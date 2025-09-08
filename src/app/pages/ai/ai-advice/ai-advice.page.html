@@ -1,0 +1,61 @@
+<!-- ONE header + ONE content -->
+
+<ion-header translucent="true" class="home-bg">
+  <ion-toolbar class="home-bg">
+    <app-header [showBack]="true"></app-header>
+  </ion-toolbar>
+</ion-header>
+
+
+<ion-content class="ai-bg has-floating has-composer">
+  <!-- Floating tool banner (sits just under the header, never hides Back) -->
+  <div class="advisor-fab" *ngIf="currentTool() as t">
+    <div class="avatar" [style.background]="t.color">
+      <span>{{ t.emoji }}</span>
+    </div>
+    <div class="meta">
+      <div class="name">{{ t.name }}</div>
+      <div class="sub">Your AI partner is ready to answer your questions</div>
+    </div>
+  </div>
+
+  <!-- Spacer equals banner height so chat starts below it -->
+  <div class="top-spacer"></div>
+
+  <!-- Conversation -->
+  <ion-list class="chat" lines="none">
+    <ion-item *ngFor="let m of messages(); trackBy: trackById"
+              [class.user]="m.role==='user'"
+              [class.bot]="m.role==='assistant'">
+      <ion-label>
+        <div class="bubble">{{ m.text }}</div>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+</ion-content>
+
+<!-- Bottom composer + autosuggest (outside content is OK so they're pinned) -->
+<div class="composer-wrap">
+  <!-- Autosuggest docked to the same wrapper so width/position matches input -->
+  <div class="autosuggest" [class.hidden]="!showSuggestions() || !suggestions().length">
+    <div class="title">Suggestions</div>
+    <ul>
+      <li *ngFor="let s of suggestions()" (click)="applySuggestion(s)">{{ s }}</li>
+    </ul>
+  </div>
+
+  <div class="composer">
+    <ion-textarea
+      autoGrow="true"
+      [formControl]="form.controls.prompt"
+      [placeholder]="loading() ? 'Thinking…' : 'Ask for guidance…'"
+      (keyup.enter)="send()">
+    </ion-textarea>
+
+    <ion-button class="send" [disabled]="!form.valid || loading()" (click)="send()">
+      <ion-icon slot="icon-only" name="arrow-up-circle"></ion-icon>
+    </ion-button>
+  </div>
+
+  <ion-progress-bar *ngIf="loading()" type="indeterminate"></ion-progress-bar>
+</div>

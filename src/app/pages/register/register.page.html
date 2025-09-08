@@ -1,0 +1,49 @@
+<ion-content class="astro-bg">
+  <div class="astro-header">
+    <div class="zodiac-img-bg"></div>
+    <h1>Create Account</h1>
+    <p>Join Horoscope AI and keep your readings in sync</p>
+  </div>
+
+  <div class="astro-card">
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <ion-item class="astro-input" lines="none">
+        <ion-input formControlName="name" placeholder="Full Name (e.g., Jane Doe)"></ion-input>
+      </ion-item>
+      <div class="hint error" *ngIf="f.name.touched && f.name.invalid">Name is required (min 2 chars)</div>
+
+      <ion-item class="astro-input" lines="none">
+        <ion-input type="email" formControlName="email" placeholder="you@example.com" autocomplete="email"></ion-input>
+      </ion-item>
+      <div class="hint error" *ngIf="f.email.touched && f.email.invalid">Enter a valid email</div>
+
+      <ion-item class="astro-input" lines="none">
+        <ion-input type="password" formControlName="password" placeholder="Password (min 6, letter & number)"></ion-input>
+      </ion-item>
+      <div class="hint error" *ngIf="f.password.touched && f.password.errors?.['weak']">
+        Password must be 6+ chars and include a letter & a number
+      </div>
+
+      <ion-item class="astro-input" lines="none">
+        <ion-input type="password" formControlName="confirm" placeholder="Confirm password"></ion-input>
+      </ion-item>
+     <div class="hint error" *ngIf="f.confirm.touched && f.confirm.errors?.['mismatch']">
+        Passwords do not match
+      </div>
+
+      <ion-button
+  expand="block"
+  [disabled]="loading || form.invalid"
+  (click)="submit()">
+  <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
+  <span *ngIf="!loading">Create Account</span>
+</ion-button>
+
+    </form>
+
+    <div class="divider">Already have an account?</div>
+    <div class="login-link">
+      <a routerLink="/login">Back to Login</a>
+    </div>
+  </div>
+</ion-content>

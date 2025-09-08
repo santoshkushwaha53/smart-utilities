@@ -1,0 +1,87 @@
+<!-- <ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Advisors</ion-title>
+  </ion-toolbar>
+</ion-header> -->
+
+
+<ion-content class="home-bg">
+  <!-- Header -->
+  <app-header></app-header>
+  <!-- My chats (tools as avatars) -->
+  <section class="my-chats">
+    <div class="title">My chats</div>
+
+    <div class="row">
+      <button
+        class="avatar"
+        *ngFor="let t of tools()"
+        [class.selected]="selectedTool()?.id === t.id"
+        [style.--bg]="t.color"
+        (click)="chooseTool(t)"
+        aria-pressed="{{ selectedTool()?.id === t.id }}"
+        role="button">
+        <ion-avatar><div class="circle">{{ t.emoji }}</div></ion-avatar>
+        <div class="name">{{ t.name }}</div>
+      </button>
+    </div>
+
+    <a class="all" (click)="chooseTool(tools()[0])">
+      All advisors <ion-icon name="chevron-forward-outline"></ion-icon>
+    </a>
+  </section>
+
+  <!-- Ask card -->
+  <section class="ask-card">
+    <div class="head">
+      <div class="pic" [style.background]="(selectedTool()?.color || tools()[0]?.color) ?? '#7C59FF'">⭐</div>
+      <div class="title">Ask your question</div>
+    </div>
+
+    <div class="box">
+      <ion-textarea
+        autoGrow="true"
+        [formControl]="form.controls.prompt"
+        placeholder="Ask an advisor what worries you the most.">
+      </ion-textarea>
+    </div>
+
+    <div class="meta">
+      <div class="ok">✔ 97% user satisfaction rating</div>
+      <div class="rate">60 🪙 / min</div>
+    </div>
+
+    <ion-button expand="block" class="ask-btn" (click)="goAsk('button')">
+      Ask now
+    </ion-button>
+  </section>
+
+  <!-- People usually ask -->
+  <section class="usual">
+    <div class="sect-title">People usually ask:</div>
+
+    <div class="chips">
+      <button class="chip"
+              *ngFor="let c of categories"
+              [class.active]="activeCat()===c"
+              (click)="activeCat.set(c)">
+        {{ c }}
+      </button>
+    </div>
+
+    <div class="questions">
+      <button class="q" *ngFor="let q of quickList()" (click)="goAsk('quick', q)">
+        <span>{{ q }}</span>
+        <ion-icon name="chevron-forward-outline"></ion-icon>
+      </button>
+    </div>
+  </section>
+
+  <div class="spacer"></div>
+</ion-content>
+
+<!-- Bottom dock reused everywhere -->
+<app-dock active="ai"></app-dock>

@@ -1,0 +1,120 @@
+<ion-content class="home-bg">
+
+  <!-- Header -->
+   <app-header></app-header>
+
+
+
+
+  <!-- ZODIAC HERO -->
+  <div class="zodiac-hero">
+    <div class="zodiac-img" [style.background-image]="'url(assets/icon/' + currentSign + '.png)'"></div>
+    <h1 class="z-title">{{ currentSign }}</h1>
+  </div>
+
+  <!-- Feature tiles — horizontally scrollable -->
+  <div class="tile-row">
+    <button class="tile-compact"
+            *ngFor="let t of (tiles$ | async)!"
+            (click)="openTip(t, $event)"
+            [style.--accent]="t.accent || '#5FF3A1'">
+      <div class="thumb onebox" [ngStyle]="bgStyle(t.bg)" [class.placeholder]="!t.bg">
+
+        <!-- Ionicon name -->
+        <ion-icon
+          *ngIf="!t.bg && t.icon && !t.icon.endsWith('.png') && !t.icon.endsWith('.svg')"
+          [name]="t.icon">
+        </ion-icon>
+
+        <!-- Custom PNG/SVG -->
+        <img
+          *ngIf="!t.bg && t.icon && (t.icon.endsWith('.png') || t.icon.endsWith('.svg'))"
+          [src]="t.icon"
+          width="32" height="32" style="object-fit:contain;" />
+
+        <div class="label">{{ t.title }}</div>
+      </div>
+    </button>
+  </div>
+
+  <!-- Popover for tips -->
+  <ion-popover [isOpen]="isPopoverOpen" [event]="popoverEvent" (didDismiss)="isPopoverOpen=false" translucent="true">
+    <ng-template>
+      <ion-content class="tip-popover">
+        <div class="tip-card">
+          <h3>{{ tipTitle }}</h3>
+          <p>{{ tipBody }}</p>
+          <ion-button expand="block" size="small" (click)="isPopoverOpen=false">OK</ion-button>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-popover>
+
+  <!-- PERIOD TABS -->
+  <ion-segment class="horoscope-tabs" [value]="period()" (ionChange)="setPeriod($any($event).detail.value)">
+    <ion-segment-button value="today">Today</ion-segment-button>
+    <ion-segment-button value="tomorrow">Tomorrow</ion-segment-button>
+    <ion-segment-button value="week">Weekly</ion-segment-button>
+    <ion-segment-button value="month">Monthly</ion-segment-button>
+    <ion-segment-button value="year">Yearly</ion-segment-button>
+  </ion-segment>
+
+  <!-- PREDICTION CARD -->
+  <ion-card class="horoscope-card">
+    <ion-card-header>
+      <ion-card-title>{{ titleFor(period()) }}</ion-card-title>
+      <ion-card-subtitle>{{ rangeLabel() }}</ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>
+      <p class="lead">{{ prediction() }}</p>
+      <div class="pill-row">
+        <span class="pill good">Focus</span>
+        <span class="pill warn">Avoid</span>
+        <span class="pill calm">Lucky</span>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Example extra card -->
+  <div class="horoscope-card">
+    <div class="card-head">Horoscope</div>
+    <h2 class="card-title">Embrace positive changes</h2>
+
+    <div class="transit">
+      <div class="pill">
+        <ion-icon name="planet-outline"></ion-icon>
+        <span>Transits influencing: <b>5</b></span>
+      </div>
+    </div>
+
+    <div class="focus-trouble">
+      <div class="col">
+        <h5 class="label focus">Focus</h5>
+        <ul>
+          <li>Insightful</li>
+          <li>Communication</li>
+          <li>Transformation</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h5 class="label trouble">Troubles</h5>
+        <ul>
+          <li>Misunderstandings</li>
+          <li>Impatience</li>
+          <li>Distractions</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="positive">Positive Energy Ahead</p>
+    <ion-button expand="block" class="cta">More Insights for me</ion-button>
+  </div>
+
+  <div class="spacer-100"></div>
+  <div class="dock-spacer" aria-hidden="true"></div>
+</ion-content>
+
+<!-- Fixed bottom dock (outside ion-content) -->
+<!-- Bottom dock reused everywhere -->
+<app-dock active="ai"></app-dock>
+

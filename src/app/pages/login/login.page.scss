@@ -1,0 +1,179 @@
+/* Make ion-content use our gradient (Ionic reads --background) */
+ion-content.astro-bg {
+  --background: radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%);
+}
+
+/* Fallback (helps some browsers) */
+.astro-bg {
+  background: radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%);
+  min-height: 100%;
+  color: #fff;
+  text-align: center;
+}
+
+/* Hide any default toolbar on this page */
+ion-header ion-toolbar {
+  --background: transparent;
+  --border-color: transparent;
+  --color: #fff;
+}
+
+/* Hero */
+.astro-header {
+  margin-top: 32px;
+  h1 { font-size: 28px; font-weight: 800; margin: 10px 0 4px; }
+  p  { font-size: 13px; opacity: .85; margin: 0; }
+}
+
+/* Wheel */
+.zodiac-img-bg {
+  width: 200px; height: 200px; margin: 0 auto 12px;
+  background:
+    url("/assets/images/zodiac-chart.png") center/contain no-repeat,
+    radial-gradient(120px 120px at 50% 50%, #ffffff22, transparent 70%);
+  filter: drop-shadow(0 18px 28px rgba(0,0,0,.45));
+  border-radius: 999px;
+}
+
+/* Glass card */
+.astro-card {
+  width: min(92vw, 560px);
+  margin: 18px auto 36px;
+  padding: 18px 18px 22px;
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.06)),
+    radial-gradient(120% 100% at 0% 100%, #6b3cff22 0%, transparent 60%),
+    radial-gradient(120% 100% at 100% 100%, #ff2de022 0%, transparent 60%);
+  border: 1px solid rgba(255,255,255,0.20);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 30px 70px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+/* Inputs (deeper, pill-like) */
+.astro-input {
+  --background: transparent;
+  --color: #fff;
+  border-radius: 16px;
+  margin: 10px 0;
+  padding: 0 10px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.03));
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow: 0 16px 40px rgba(0,0,0,.20), inset 0 6px 14px rgba(255,255,255,.03), inset 0 -3px 8px rgba(0,0,0,.25);
+  ion-input { --color:#fff; font-size: 15px; }
+}
+
+/* Forgot link aligned right */
+.row-right { display: flex; justify-content: flex-end; margin: 6px 4px 8px; }
+.link { background: none; border: none; color: #cfd4ff; font-size: 12px; cursor: pointer; }
+
+/* CTA button (blue gradient + glow) */
+.astro-btn {
+  --background: linear-gradient(180deg, #3872ff 0%, #2a54f7 100%);
+  --border-radius: 14px;
+  --box-shadow: 0 18px 36px rgba(42,84,247,.45);
+  height: 48px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  margin-top: 6px;
+}
+
+/* Divider */
+.divider {
+  color: #ccc; font-size: 12px; text-align: center; margin: 16px 0 8px; position: relative;
+}
+.divider::before, .divider::after {
+  content: ''; position: absolute; top: 50%; width: 36%; height: 1px; background: rgba(255,255,255,.28);
+}
+.divider::before { left: 0; } .divider::after { right: 0; }
+
+/* Social buttons (square, muted) */
+.social-row { display: flex; justify-content: center; gap: 14px; margin: 10px 0 6px; }
+.social-btn {
+  width: 54px; height: 54px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18);
+  background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05));
+  box-shadow: 0 12px 28px rgba(0,0,0,.25), inset 0 8px 16px rgba(255,255,255,.03), inset 0 -4px 10px rgba(0,0,0,.25);
+  display: grid; place-items: center; transition: transform .15s ease, filter .15s ease;
+}
+.social-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.social-btn ion-icon { font-size: 24px; color: #dbe2ff; }
+
+/* Bottom link */
+.register-link { color: #cfcfcf; font-size: 13px; margin-top: 8px; }
+.register-link span { color: #71a4ff; font-weight: 700; cursor: pointer; }
+.register-link span:hover { text-decoration: underline; }
+.social-btn.facebook ion-icon { color: #1877F2; }   /* Facebook Blue */
+.social-btn.google ion-icon   { color: #DB4437; }   /* Google Red */
+.social-btn.mail ion-icon     { color: #FFD700; }   /* Gold for mail */
+/* --- Fix light/white inputs on dark theme (Ionic + autofill) --- */
+
+/* Ensure the item/input surface stays transparent/dark */
+.astro-input {
+  --ion-item-background: transparent;
+  --background: transparent;
+  --color: #e9edff;
+  --placeholder-color: #b9c3ff;
+  --highlight-color-focused: #71a4ff;
+  caret-color: #e9edff;
+
+  ion-input {
+    --background: transparent;
+    --color: #e9edff;
+    --placeholder-color: #b9c3ff;
+
+    /* target the native input inside ion-input */
+    input,
+    .native-input {
+      background: transparent !important;
+      color: #e9edff !important;
+      caret-color: #e9edff !important;
+    }
+  }
+}
+
+/* iOS/Safari & Chromium autofill paints white. Force dark look. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #e9edff !important;
+  /* cover the white autofill background with a transparent layer */
+  transition: background-color 9999s ease-in-out 0s !important;
+  box-shadow: 0 0 0px 1000px transparent inset !important;
+}
+
+/* In case the browser still paints a light background on the host */
+ion-item.astro-input::part(native) {
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.03)) !important;
+  border-radius: 16px;
+}
+
+/* Make the floating caret and selection readable */
+*::selection { background: rgba(113,164,255,.35); color: #fff; }
+
+/* Brand icon colors brighter for contrast on dark glass */
+.social-btn.facebook ion-icon { color: #2d88ff; filter: drop-shadow(0 2px 6px rgba(45,136,255,.4)); }
+.social-btn.google   ion-icon { color: #ff5542; filter: drop-shadow(0 2px 6px rgba(255,85,66,.35)); }
+.social-btn.mail     ion-icon { color: #ffd769; filter: drop-shadow(0 2px 6px rgba(255,215,105,.35)); }
+/* Title and subtitle styling */
+.astro-header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  background: linear-gradient(90deg, #71a4ff, #ff7ab8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.astro-header h1:hover {
+  transform: scale(1.05);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 18px rgba(113, 164, 255, 0.8);
+}
+
+.astro-header p {
+  font-size: 14px;
+  color: #cfd4ff;
+  opacity: 0.9;
+  margin: 0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  font-style: italic;
+}

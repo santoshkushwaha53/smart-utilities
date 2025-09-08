@@ -35,3 +35,122 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.system.css';
+/* === Astro Select Popover (Centered, Styled) === */
+/* === Astro Select Popover (Centered + Styled) === */
+ion-popover.astro-popover {
+  --backdrop-opacity: 0.35;
+  --width: 300px;
+  --max-width: 92vw;
+  z-index: 10000;
+
+  /* Center the popover content */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+ion-popover.astro-popover::part(backdrop) {
+  background: #000;
+  opacity: var(--backdrop-opacity);
+}
+
+ion-popover.astro-popover::part(content) {
+  background: #0e1a2e;
+  border: 1px solid rgba(231, 201, 156, 0.45);
+  border-radius: 16px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6);
+  overflow: hidden;
+  width: 300px;
+  max-height: 400px;
+}
+
+/* List styling */
+ion-popover.astro-popover ion-list {
+  background: transparent;
+  padding: 6px 0;
+}
+
+ion-popover.astro-popover ion-item {
+  --background: transparent;
+  --color: #e9edff;
+  --padding-start: 14px;
+  --inner-padding-end: 14px;
+  font-size: 15px;
+  border-radius: 10px;
+  margin: 0 8px;
+  transition: background 0.2s;
+}
+
+ion-popover.astro-popover ion-item:hover {
+  background: rgba(255,255,255,.06);
+}
+
+ion-popover.astro-popover ion-item[aria-selected="true"] {
+  background: rgba(47,158,166,.35);
+  --color:#fff;
+  border:1px solid rgba(231,201,156,.45);
+}
+
+/* Optional scrollbar cosmetics */
+ion-popover.astro-popover ::-webkit-scrollbar {
+  width: 8px;
+}
+ion-popover.astro-popover ::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.18);
+  border-radius: 8px;
+}
+/* Global app theme for all pages */
+ion-content {
+  --ion-background-color: transparent;
+  --background: radial-gradient(130% 80% at 50% -10%, #2a0a5a 0%, #0b132f 40%, #081021 100%);
+  --ion-text-color: #eef3f9;
+  color: var(--ion-text-color);
+}
+
+/* PAGE */
+/* Theme the content via CSS variables (works with Ionic’s Shadow DOM) */
+ion-content.home-bg {
+  --ion-background-color: transparent;
+  --background: linear-gradient(180deg, #2b3137 0%, #1b1d22 100%);
+  --ion-text-color: #eef3f9;
+  color: var(--ion-text-color);
+}
+
+/* If you want the same header styles everywhere, keep them global */
+.header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 10px;
+  padding: 14px 18px 6px;
+}
+.header .title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+.header .title ion-icon {
+  vertical-align: middle;
+  opacity: .7;
+  margin-left: 2px;
+  transform: translateY(1px);
+}
+.header .zodiacs {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
+  opacity: .9;
+}
+.header .zodiacs span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.header .zodiacs span ion-icon { color: #f2d79b; }
+.header .actions { display: flex; gap: 12px; }
+.header .actions .btn {
+  font-size: 22px;
+  color: #f2d79b;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}

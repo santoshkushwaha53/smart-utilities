@@ -1,0 +1,204 @@
+<ion-content class="astro-bg">
+  <!-- Top bar -->
+ <div class="topbar">
+  <ion-icon name="chevron-back-outline" class="back-btn" (click)="goBack()"></ion-icon>
+</div>
+
+  <!-- Moon + Title -->
+  <div class="hero">
+  <div class="zodiac-img-bg"></div>
+
+    <!-- Titles switch by mode -->
+    <ng-container *ngIf="viewMode(); else editTitle">
+      <h1> Profile</h1>
+    
+    </ng-container>
+    <ng-template #editTitle>
+      <h1>Edit</h1>
+      <p>To make your journey more insightful, let’s get to know you better.</p>
+    </ng-template>
+  </div>
+
+  <!-- ===== VIEW MODE ===== -->
+  <div class="panel view-panel" *ngIf="viewMode() && profile() as p">
+    <div class="row-card" (click)="openField('name')">
+      <div class="label">Name</div>
+      <div class="value">{{ p.firstName }} {{ p.lastName || '' }}</div>
+      <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+    </div>
+
+    <div class="row-card" (click)="openField('name')"  style="display: none;">
+      <div class="label">Email</div>
+      <div class="value strong">{{ p.email || '—' }}</div>
+      <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+    </div>
+
+    <div class="row-card" (click)="openField('gender')">
+      <div class="label">Gender</div>
+    <div class="value">{{ displayGender(p.gender) }}</div>
+
+      <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+    </div>
+
+    <div class="row-card" *ngIf="p.relationship" (click)="openField('gender')">
+      <div class="label">Relationship</div>
+     <div class="value strong">{{ titleCase(p.relationship) }}</div>
+
+      <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+    </div>
+
+    <div class="row-card" (click)="openField('birth')">
+      <div class="label">Date of birth</div>
+      <div class="value">
+        {{ (p.birth?.year ?? '—') }} {{ p.birth?.month ? '-' : '' }}{{ p.birth?.month ?? '' }}{{ p.birth?.day ? '-' : '' }}{{ p.birth?.day ?? '' }}
+      </div>
+      <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+    </div>
+
+ <div class="row-card" (click)="openField('birth')">
+  <div class="label">Place of birth</div>
+  <div class="value">{{ formatPlace(p) }}</div>
+  <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+</div>
+
+<div class="row-card" (click)="openField('birth')">
+  <div class="label">Time of birth</div>
+  <div class="value">{{ formatTime12(p.birthTime) }}</div>
+  <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+</div>
+
+
+    <div class="row-card" *ngIf="p.zodiac">
+      <div class="label">Zodiac</div>
+      <div class="value strong">{{ p.zodiac }}</div>
+    </div>
+  </div>
+
+  <!-- ===== EDIT / NEW (Wizard) — your original layout kept intact ===== -->
+  <form [formGroup]="form" *ngIf="!viewMode()">
+    <!-- STEP 0: Name -->
+    <div class="panel thin" *ngIf="step()===0">
+      <ion-item class="line-input">
+        <ion-input formControlName="firstName" placeholder="Name"></ion-input>
+      </ion-item>
+      <ion-button type="button" expand="block" class="cta"
+                  (click)="editFromView() ? finish() : next()">
+        {{ editFromView() ? 'Save' : 'Next' }}
+      </ion-button>
+    </div>
+
+    <!-- STEP 1: Gender & Relationship -->
+    <div class="panel thin" *ngIf="step()===1">
+<div class="choice" [class.active]="isGender('female')" (click)="form.controls.gender.setValue('female')">
+  <div class="icon">♀</div><div class="txt">Female</div>
+  <ion-icon name="checkmark" class="tick" *ngIf="isGender('female')"></ion-icon>
+</div>
+
+<div class="choice" [class.active]="isGender('male')" (click)="form.controls.gender.setValue('male')">
+  <div class="icon">♂</div><div class="txt">Male</div>
+  <ion-icon name="checkmark" class="tick" *ngIf="isGender('male')"></ion-icon>
+</div>
+
+<div class="choice" [class.active]="isGender('non-binary')" (click)="form.controls.gender.setValue('non-binary')">
+  <div class="icon">⚧</div><div class="txt">Non-binary</div>
+  <ion-icon name="checkmark" class="tick" *ngIf="isGender('non-binary')"></ion-icon>
+</div>
+
+
+      <h3 class="section">Relationship Status</h3>
+
+      <div class="choice small" [class.active]="form.value.relationship==='soulmate'" (click)="form.controls.relationship.setValue('soulmate')">
+        <div class="txt">Soulmate</div><ion-icon name="checkmark" class="tick" *ngIf="form.value.relationship==='soulmate'"></ion-icon>
+      </div>
+      <div class="choice small" [class.active]="form.value.relationship==='engaged'" (click)="form.controls.relationship.setValue('engaged')">
+        <div class="txt">Engaged</div><ion-icon name="checkmark" class="tick" *ngIf="form.value.relationship==='engaged'"></ion-icon>
+      </div>
+      <div class="choice small" [class.active]="form.value.relationship==='married'" (click)="form.controls.relationship.setValue('married')">
+        <div class="txt">Married</div><ion-icon name="checkmark" class="tick" *ngIf="form.value.relationship==='married'"></ion-icon>
+      </div>
+      <div class="choice small" [class.active]="form.value.relationship==='difficult'" (click)="form.controls.relationship.setValue('difficult')">
+        <div class="txt">Difficult</div><ion-icon name="checkmark" class="tick" *ngIf="form.value.relationship==='difficult'"></ion-icon>
+      </div>
+      <div class="choice small" [class.active]="form.value.relationship==='single'" (click)="form.controls.relationship.setValue('single')">
+        <div class="txt">Single</div><ion-icon name="checkmark" class="tick" *ngIf="form.value.relationship==='single'"></ion-icon>
+      </div>
+
+      <ion-button type="button" expand="block" class="cta"
+                  (click)="editFromView() ? finish() : next()">
+        {{ editFromView() ? 'Save' : 'Next' }}
+      </ion-button>
+    </div>
+
+    <!-- STEP 2: Birth details -->
+    <div class="panel thin" *ngIf="step()===2">
+      <div class="row-3">
+        <ion-item class="field">
+          <ion-select formControlName="year"  placeholder="Year"  interface="popover" [interfaceOptions]="{ cssClass:'astro-popover' }">
+            <ion-select-option *ngFor="let y of years()" [value]="y">{{ y }}</ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <ion-item class="field">
+          <ion-select formControlName="month" placeholder="Month" interface="popover" [interfaceOptions]="{ cssClass:'astro-popover' }">
+            <ion-select-option *ngFor="let m of months()" [value]="m.value">{{ m.label }}</ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <ion-item class="field">
+          <ion-select formControlName="day"   placeholder="Day"   interface="popover" [interfaceOptions]="{ cssClass:'astro-popover' }">
+            <ion-select-option *ngFor="let d of days()" [value]="d">{{ d }}</ion-select-option>
+          </ion-select>
+        </ion-item>
+      </div>
+
+      <ion-item class="field inline">
+        <ion-label>Know Birth Time?</ion-label>
+        <ion-toggle formControlName="birthTimeKnown"></ion-toggle>
+      </ion-item>
+
+      <ion-item class="field">
+        <ion-input formControlName="birthTime" type="time" placeholder="HH:mm"></ion-input>
+      </ion-item>
+
+      <ion-item class="field">
+        <ion-select formControlName="countryCode" placeholder="Country" interface="popover"
+                    [interfaceOptions]="{ cssClass:'astro-popover' }"
+                    (ionChange)="onCityInput(form.controls.city.value ?? '')">
+          <ion-select-option *ngFor="let c of countries()" [value]="c.code">{{ c.name }}</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <div class="field">
+        <ion-item class="field">
+          <ion-input formControlName="city" placeholder="City"
+                     (ionInput)="onCityInput(($any($event).detail?.value) ?? '')"></ion-input>
+        </ion-item>
+        <ul class="suggestions" *ngIf="citySuggestions().length">
+          <li *ngFor="let s of citySuggestions()" (click)="pickCity(s)">{{ s }}</li>
+        </ul>
+      </div>
+
+      <ion-button type="button" expand="block" class="cta"
+                  (click)="editFromView() ? finish() : next()">
+        {{ editFromView() ? 'Save' : 'Next' }}
+      </ion-button>
+    </div>
+
+    <!-- STEP 3: Zodiac -->
+    <div class="panel thin" *ngIf="step()===3">
+      <div class="grid">
+        <button class="card" *ngFor="let s of signs"
+                [class.active]="selectedSign()===s.id" (click)="chooseSign(s.id)">
+          <div class="badge"><img [src]="iconUrl(s)" [alt]="s.id" loading="lazy" /></div>
+          <div class="name">{{ s.id }}</div>
+        </button>
+      </div>
+
+     <ion-button type="button" expand="block" class="cta"
+            (click)="onPrimaryAction()">
+  {{ editFromView() ? 'Save' : (step()===3 ? 'Finish' : 'Next') }}
+</ion-button>
+
+    </div>
+  </form>
+</ion-content>
