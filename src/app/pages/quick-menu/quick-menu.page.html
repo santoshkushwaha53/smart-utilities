@@ -1,0 +1,33 @@
+<ion-content class="qm-bg">
+    <div class="qm-wrap">
+    
+  <!-- Header -->
+  <app-header class="dynamic-text" autoContrast></app-header>
+
+      <ion-grid class="quick-grid">
+        <ion-row>
+          <ion-col size="6" sizeMd="4" sizeLg="3"
+                   *ngFor="let i of itemsToShow; trackBy: trackByLabel">
+            <ion-card class="astro-card" (click)="go(i)">
+              <ion-icon [name]="i.icon" class="c-icon"></ion-icon>
+              <div class="c-label">{{ i.label }}</div>
+              <ion-button *ngIf="i.badge" class="badge" size="small" fill="clear" disabled>
+                {{ i.badge }}
+              </ion-button>
+            </ion-card>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+
+      <div class="actions">
+        <ion-button fill="outline" shape="round" (click)="toggleAll()">
+          {{ showAll ? 'Show less' : 'Load all' }}
+        </ion-button>
+      </div>
+    </div>
+ <div class="spacer-100"></div>
+  <div class="dock-spacer" aria-hidden="true"></div>
+</ion-content>
+
+<!-- Fixed bottom dock (outside ion-content) -->
+<app-dock active="ai"></app-dock>

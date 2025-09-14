@@ -1,0 +1,78 @@
+
+<ion-header translucent="true" class="fixed-header">
+  <ion-toolbar class="clear-toolbar">
+    <ion-buttons slot="start">
+      <ion-button fill="clear" (click)="handleBack()">
+        <ion-icon name="chevron-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title class="top-title">Your Zodiac Sign </ion-title>
+  </ion-toolbar>
+
+  <!-- Full-width progress bar -->
+  <ion-toolbar class="progress-toolbar">
+    <div class="progress-wrap">
+     <ion-progress-bar [value]="progressValue()"></ion-progress-bar>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="app-bg">
+  
+  <!-- Dynamic heading -->
+
+
+  <!-- HERO CARD: auto-decided sign shown big on top -->
+  <ng-container *ngIf="heroSign() as hero">
+    <div class="hero-card pad">
+      <a class="hero-link"
+         [routerLink]="['/home']"
+         [queryParams]="{ sign: hero.id }"
+         (click)="persistSign(hero.id)">
+        <div class="icon-hero aura">
+          <img [src]="iconUrl(hero)" [alt]="hero.id" />
+        </div>
+        <div class="hero-name">{{ hero.id }}</div>
+        <div class="hero-range">{{ rangeByName.get(hero.id.toLowerCase()) }}</div>
+      </a>
+    </div>
+  </ng-container>
+  <div class="hero-copy">
+    <h2 class="headline">
+      {{ hasDob ? 'Your Zodiac Sign' : 'Choose Your Zodiac Sign' }}
+    </h2>
+    <p class="sub">
+      <ng-container *ngIf="hasDob; else noDobCopy">
+        Based on your birth date{{ userZodiac ? ', you are ' + userZodiac + '.' : '.' }}
+        You can confirm or pick a different sign below.
+      </ng-container>
+      <ng-template #noDobCopy>
+        Select your sign to unlock personalized insights and begin your journey.
+      </ng-template>
+    </p>
+  </div>
+  <div class="pad">
+    <ion-searchbar
+      placeholder="Search sign…"
+      (ionInput)="onSearch($event)">
+    </ion-searchbar>
+  </div>
+
+  <!-- Grid below (rest of zodiac) -->
+  <div class="sign-grid pad">
+    <a class="sign"
+       *ngFor="let s of gridItems()"
+       [routerLink]="['/home']"
+       [queryParams]="{ sign: s.id }"
+       (click)="persistSign(s.id)">
+
+      <div class="icon-wrap">
+        <img [src]="iconUrl(s)" [alt]="s.id" />
+        <div class="label">
+          <div class="name">{{ s.id }}</div>
+          <div class="range">{{ rangeByName.get(s.id.toLowerCase()) }}</div>
+        </div>
+      </div>
+    </a>
+  </div>
+</ion-content>

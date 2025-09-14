@@ -1,9 +1,62 @@
-/* Background */
-ion-content.astro-bg{
-  --ion-background-color: transparent;
-  --background: radial-gradient(130% 80% at 50% -10%, #2a0a5a 0%, #0b132f 40%, #081021 100%);
-  color:#fff;
+/* Force the page background (ion-content) */
+ion-content.app-bg,
+ion-content.astro-bg {
+ background:
+    url('/assets/images/app-inner-bg.png') center / cover no-repeat,
+    radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%);
+  opacity: 1; /* override iOS translucent dimming if present */
 }
+
+/* Header wrapper — you already add class="fixed-header" on ion-header */
+ion-header.fixed-header {
+  position: relative;
+  z-index: 10;
+
+  /* Make toolbar/title/buttons inherit white */
+  --color: #fff;               /* affects title + buttons/icons */
+  color: #fff;                 /* fallback */
+}
+
+/* Paint the toolbar background inside Shadow DOM */
+ion-header.fixed-header ion-toolbar::part(background) {
+  background:
+    url('/assets/images/app-inner-bg.png') center / cover no-repeat,
+    radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%);
+  opacity: 1; /* override iOS translucent dimming if present */
+}
+
+/* Ensure the toolbar container/text is white */
+ion-header.fixed-header ion-toolbar::part(container),
+ion-header.fixed-header ion-toolbar::part(content) {
+  color: #fff;
+}
+
+/* Buttons + icons inside the header */
+ion-header.fixed-header ion-button,
+ion-header.fixed-header ion-icon,
+ion-header.fixed-header .button-native,
+ion-header.fixed-header .toolbar-title {
+  --color: #fff;
+  color: #fff !important;
+}
+
+/* Progress toolbar under the main toolbar */
+ion-header.fixed-header .progress-toolbar {
+  --color: #fff;
+}
+ion-header.fixed-header .progress-toolbar ion-progress-bar::part(progress) {
+  background: #fff;        /* white fill */
+}
+ion-header.fixed-header .progress-toolbar ion-progress-bar::part(track) {
+  background: rgba(255,255,255,0.25); /* lighter track */
+}
+
+/* If using iOS translucent headers, remove blur/dimming */
+ion-header.fixed-header.header-translucent-ios ion-toolbar::part(background) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* Wheel */
 .zodiac-img-bg {
   width: 200px; height: 200px; margin: 0 auto 12px;
@@ -129,23 +182,43 @@ ion-toggle{
 .card{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   aspect-ratio: 5/3; width:100%;
-  background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.04));
-  border:1px solid rgba(255,255,255,0.18);
-  border-radius:18px;
+  // background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.04));
+  // border:1px solid rgba(255,255,255,0.18);
+  // border-radius:18px;
+  background: transparent;
   box-shadow:0 16px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.06);
   color:#e9edff; text-align:center; gap:10px;
 }
 .card .badge{
-  width:68px;height:68px;border-radius:999px;display:grid;place-items:center;
-  background: radial-gradient(52px 52px at 50% 50%, #5f44d8, #8d5be6);
-  box-shadow: 0 8px 18px rgba(0,0,0,.35), 0 0 10px rgba(141,91,230,.5);
+  width:190px;height:190px;border-radius:999px;display:grid;place-items:center;
+  // background: radial-gradient(52px 52px at 50% 50%, #5f44d8, #8d5be6);
+box-shadow: 0 8px 18px rgba(0,0,0,.35), 0 0 10px rgba(141,91,230,.5);
 }
-.card .badge img{width:42px;height:42px;object-fit:contain;}
+.card .badge img{width:200px;height:200px;object-fit:contain;}
 .card .name{font-weight:800}
-.card.active{
-  outline:2px solid #20e0c7; outline-offset:0;
-  box-shadow:0 18px 36px rgba(32,224,199,.25), inset 0 1px 0 rgba(255,255,255,.10);
+.card.active {
+  width: 190px;
+  height: 190px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  //background: linear-gradient(145deg, #0a1a2f, #10233f); /* subtle dark base */
+  color: #e6faff; /* softer text color */
+  box-shadow:
+    0 0 8px rgba(0, 224, 255, 0.4),   /* soft inner aura */
+    0 0 16px rgba(0, 224, 255, 0.25), /* mild glow */
+    0 0 32px rgba(0, 224, 255, 0.15); /* faint outer halo */
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
+
+.card.active:hover {
+  transform: scale(1.05);
+  box-shadow:
+    0 0 10px rgba(0, 224, 255, 0.6),
+    0 0 20px rgba(0, 224, 255, 0.35),
+    0 0 40px rgba(0, 224, 255, 0.25);
+}
+
 
 /* Analysis */
 .panel.analyze{ text-align:center; }
@@ -527,3 +600,162 @@ input:-webkit-autofill:focus{
 }
 
 /* Keep your existing .panel, .thin, .line-input, .choice, .cta, etc. as-is */
+.wheel {
+  --wheel-size: min(56vw, 420px);
+  position: relative;
+  width: var(--wheel-size);
+  height: var(--wheel-size);
+  margin: 0 auto;
+  border-radius: 50%;
+  overflow: hidden;              /* hard clip to circle */
+  background: transparent;       /* remove gradient that looked like aura */
+  box-shadow: none;              /* remove outer glow */
+  animation: none;               /* optional: turn off pulse to avoid edge shimmer */
+  z-index: 1;
+}
+
+/* Only the spinning image, clipped by border-radius */
+.wheel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url('/assets/images/zodaiac-wheel-details.png') center/contain no-repeat;
+  /* no masks/clip-path needed; overflow + border-radius do the job */
+  -webkit-mask: none;
+  mask: none;
+  animation: spin 50s linear infinite;
+}
+
+/* kill inner glow entirely */
+.wheel::after { content: none; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Spotlight zodiac wheel (minimal) */
+.zodiac-hero { text-align: center; margin-top: 8px; }
+.zw {
+  position: relative;
+  width: min(64vw, 320px);
+  aspect-ratio: 1/1;
+  margin: 8px auto;
+  filter: drop-shadow(0 12px 28px rgba(0,0,0,.35));
+  isolation: isolate;
+}
+.zw-ring {
+  width: 100%; height: 100%; display: block;
+  transform: rotate(var(--angle, 0deg));
+  transition: transform 900ms cubic-bezier(.2,.8,.2,1);
+}
+.zw-spotlight {
+  position: absolute; inset: 0; border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 55% at 50% 55%, rgba(0,224,255,.10), rgba(0,224,255,0) 65%),
+    rgba(0,0,0,.15);
+  -webkit-mask-image:
+    conic-gradient(from -15deg at 50% 50%, transparent 0 30deg, black 30deg 360deg);
+          mask-image:
+    conic-gradient(from -15deg at 50% 50%, transparent 0 30deg, black 30deg 360deg);
+}
+.zw-pointer {
+  position: absolute;
+  top: -6px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 12px solid #7fd6ff;
+  filter: drop-shadow(0 0 6px rgba(127,214,255,.8));
+}
+@media (prefers-reduced-motion: reduce) { .zw-ring { transition-duration: 0s; } }
+/* HERO base */
+.hero {
+  text-align: center;
+  margin-top: 8px;
+  margin-bottom: 16px;
+}
+
+.hero-circle {
+  width: 160px;
+  height: 160px;
+  margin: 6px auto 10px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 12px 28px rgba(0,0,0,.35), inset 0 0 22px rgba(26,223,193,.08);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.hero-circle.icon-only { background: radial-gradient(60% 60% at 50% 50%, rgba(255,255,255,.05), rgba(0,0,0,0)); }
+
+.hero-img {
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 24px rgba(0,0,0,.35));
+}
+
+.gender-symbol {
+  font-size: 74px;
+  line-height: 1;
+  color: #eaf8ff;
+  text-shadow: 0 2px 10px rgba(0,0,0,.5);
+}
+
+.sub { opacity: .9; line-height: 1.35; max-width: 520px; margin: 8px auto 0; padding: 0 8px; }
+
+/* Spotlight zodiac wheel from earlier */
+.zodiac-hero { text-align: center; margin-top: 6px; }
+.zw {
+  position: relative;
+  width: min(64vw, 320px);
+  aspect-ratio: 1/1;
+  margin: 6px auto 8px;
+  filter: drop-shadow(0 12px 28px rgba(0,0,0,.35));
+  isolation: isolate;
+}
+.zw-ring {
+  width: 100%; height: 100%; display: block;
+  transform: rotate(var(--angle, 0deg));
+  transition: transform 900ms cubic-bezier(.2,.8,.2,1);
+}
+.zw-spotlight {
+  position: absolute; inset: 0; border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 55% at 50% 55%, rgba(0,224,255,.10), rgba(0,224,255,0) 65%),
+    rgba(0,0,0,.15);
+  -webkit-mask-image:
+    conic-gradient(from -15deg at 50% 50%, transparent 0 30deg, black 30deg 360deg);
+          mask-image:
+    conic-gradient(from -15deg at 50% 50%, transparent 0 30deg, black 30deg 360deg);
+}
+.zw-pointer {
+  position: absolute;
+  top: -6px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 12px solid #7fd6ff;
+  filter: drop-shadow(0 0 6px rgba(127,214,255,.8));
+}
+@media (prefers-reduced-motion: reduce) { .zw-ring { transition-duration: 0s; } }
+
+/* Map preview (Step 2) */
+.map-hero {
+  margin: 12px auto 8px;
+  max-width: 560px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 14px 34px rgba(0,0,0,.35), inset 0 0 22px rgba(26,223,193,.06);
+  backdrop-filter: blur(8px);
+}
+.map-hero img {
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+/* keep your existing styles below (panels, fields, progress, etc.) */

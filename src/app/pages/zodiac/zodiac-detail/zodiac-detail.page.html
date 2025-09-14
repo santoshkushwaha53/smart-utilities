@@ -1,0 +1,68 @@
+<ion-header class="home-bg" translucent="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/zodiac"></ion-back-button>
+    </ion-buttons>
+    <ion-title class="title">{{ signName() }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ai-bg">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="zodiac-img" [style.background-image]="'url(' + iconUrl() + ')'"></div>
+    <h1 class="z-title">{{ signName() }}</h1>
+  </div>
+
+  <!-- FEATURE SHORTCUTS -->
+  <div class="feature-grid">
+    <div class="feature-card">
+      <ion-icon name="leaf-outline"></ion-icon>
+      <span>Daily Tips</span>
+    </div>
+    <div class="feature-card">
+      <ion-icon name="body-outline"></ion-icon>
+      <span>Mindfulness</span>
+    </div>
+    <div class="feature-card">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <span>Do / Don’t</span>
+    </div>
+    <div class="feature-card">
+      <ion-icon name="star-outline"></ion-icon>
+      <span>Today’s Star</span>
+    </div>
+  </div>
+
+  <!-- PERIOD TABS -->
+  <div class="pad segment-wrap" *ngIf="bundle(); else loading">
+    <ion-segment class="pill-segment" [value]="period()" (ionChange)="onPeriod($event)" mode="ios">
+      <ion-segment-button value="today"><ion-label>Today</ion-label></ion-segment-button>
+      <ion-segment-button value="tomorrow"><ion-label>Tomorrow</ion-label></ion-segment-button>
+      <ion-segment-button value="weekly"><ion-label>Weekly</ion-label></ion-segment-button>
+      <ion-segment-button value="monthly"><ion-label>Monthly</ion-label></ion-segment-button>
+      <ion-segment-button value="yearly"><ion-label>Yearly</ion-label></ion-segment-button>
+    </ion-segment>
+
+    <!-- HOROSCOPE CARD -->
+    <div class="card">
+      <h2 class="card-title">{{ periodLabel() }}</h2>
+      <p class="card-text">{{ textForPeriod() }}</p>
+    </div>
+  </div>
+
+  <ng-template #loading>
+    <div class="pad center">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p class="loading">Fetching {{ signKey() }} horoscope…</p>
+    </div>
+  </ng-template>
+
+
+    <div class="spacer-100"></div>
+  <div class="dock-spacer" aria-hidden="true"></div>
+</ion-content>
+<!-- Fixed bottom dock (outside ion-content) -->
+<!-- Bottom dock reused everywhere -->
+<app-dock active="ai"></app-dock>

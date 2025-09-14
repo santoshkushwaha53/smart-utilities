@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Preferences } from '@capacitor/preferences';
 import { environment } from '../../environments/environment';
 
@@ -11,7 +11,7 @@ type CurrentUser = {
   name: string;
   email: string;
   passwordHash?: string;  // local fallback only
-  token?: string;         // JWT from /login-basic
+  token?: string;         // JWT from API (/login-basic or OAuth or /register-login)
   profile?: any | null;   // optional profile blob returned by API
 };
 
@@ -20,6 +20,35 @@ type LoginResponse = {
   token: string;
   user: { id: string; email: string };
   profile: any | null;
+};
+
+/* -------------------- NEW: API response helpers (non-breaking) -------------------- */
+type ApiRegisterLoginResponse = {
+  ok: boolean;
+  id?: string;
+  jwt?: string;           // /register-login returns jwt
+  error?: string;
+};
+
+type ApiRegisterFullResponse = {
+  ok: boolean;
+  id?: string;
+  token?: string;         // /user_deatils (full register) returns token here in our API plan
+  error?: string;
+};
+
+type ApiMeResponse = {
+  ok: boolean;
+  claims?: {
+    sub: string;
+    email?: string;
+    name?: string | null;
+    picture?: string | null;
+    providers?: string[];
+    needs_email?: boolean;
+  };
+  profile?: any | null;
+  error?: string;
 };
 
 @Injectable({ providedIn: 'root' })
@@ -65,14 +94,15 @@ export class AuthService {
     try {
       const payload = { email, password };
       const res = await this.http
-        .post<{ ok: boolean; id?: string; error?: string }>(`${this.base}/register-login`, payload)
+        .post<{ ok: boolean; id?: string; error?: string; jwt?: string }>(`${this.base}/register-login`, payload)
         .toPromise();
 
       if (!res?.ok || !res.id) {
         throw new Error(res?.error || 'Registration failed');
       }
 
-      const cu: CurrentUser = { id: res.id, name, email, token: undefined, profile: null };
+      // Store JWT too if API returned it (non-breaking enhancement)
+      const cu: CurrentUser = { id: res.id, name, email, token: res.jwt || undefined, profile: null };
       await Preferences.set({ key: CURRENT_USER_KEY, value: JSON.stringify(cu) });
       this.currentUser.set(cu);
       this.startIdleWatch();
@@ -233,4 +263,124 @@ export class AuthService {
     });
     this.activityUnsubs = [];
   }
+
+  /* =============================================================================
+   *                      APPENDED AUTH-API METHODS (UI SIDE)
+   *  These wrap your API endpoints so components can call a single service.
+   *  They DO NOT break your existing register()/login() logic above.
+   * ============================================================================= */
+
+  /** Call unified API: POST /api/auth/register-login */
+  async apiRegisterOrLogin(email: string, password: string): Promise<ApiRegisterLoginResponse> {
+    const payload = { email: email.toLowerCase().trim(), password };
+    const res = await this.http
+      .post<ApiRegisterLoginResponse>(`${this.base}/register-login`, payload)
+      .toPromise();
+
+    // If a JWT is returned, adopt it (non-breaking enhancement)
+    if (res?.ok && res.jwt) {
+      await this.adoptOAuthJWT(res.jwt); // reuse same path to store token
+    }
+    return res!;
+  }
+
+  /** Call full register SP: POST /api/auth/user_deatils (same misspelling as API to avoid breaking) */
+  async apiRegisterFull(body: {
+    email: string; password: string; first_name: string;
+    last_name?: string | null; date_of_birth?: string | null;
+    gender?: 'male'|'female'|'non-binary'|'other'|null;
+    relationship?: 'single'|'married'|'engaged'|'soulmate'|'difficult'|null;
+    zodiac_sign?: string | null;
+  }): Promise<ApiRegisterFullResponse> {
+    const res = await this.http
+      .post<ApiRegisterFullResponse>(`${this.base}/user_deatils`, {
+        ...body,
+        email: body.email.toLowerCase().trim()
+      })
+      .toPromise();
+
+    // If token returned, persist
+    if (res?.ok && res.token) {
+      await this.setToken(res.token);
+    }
+    return res!;
+  }
+
+  /** Fetch current claims/profile with Authorization header */
+/** Fetch current claims/profile with Authorization header */
+/** Fetch current claims/profile */
+async apiMe(): Promise<{ ok: boolean; claims?: any; profile?: any } | null> {
+  const token = this.getToken();
+  if (!token) return null;
+  try {
+    return (await this.http
+      .get<{ ok: boolean; claims?: any; profile?: any }>(
+        `${this.base}/me`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+      .toPromise()) ?? null;   // 👈 convert undefined → null
+  } catch {
+    return null;
+  }
+}
+  /** Store a JWT in the same place your login flow uses */
+  async setToken(token: string) {
+    const cu = this.currentUser() || ({ name: '', email: '' } as CurrentUser);
+    const merged: CurrentUser = { ...cu, token };
+    await Preferences.set({ key: CURRENT_USER_KEY, value: JSON.stringify(merged) });
+    this.currentUser.set(merged);
+    this.startIdleWatch();
+  }
+
+  /**
+   * Adopt a JWT coming from OAuth popup (Facebook/Google) or from /register-login.
+   * Optionally pass a profile blob if you already have it.
+   */
+  async adoptOAuthJWT(jwt: string, profile?: { email?: string | null; name?: string | null; picture?: string | null } | null) {
+  const snapshot = this.currentUser() || { name: '', email: '' };
+
+  const cu = {
+    ...snapshot,
+    token: jwt,
+    // keep previous name unless we have a better one
+    name: profile?.name || snapshot.name || '',
+    email: profile?.email || snapshot.email || '',
+    profile: snapshot.profile ?? null
+  };
+
+  await Preferences.set({ key: 'current_user_v1', value: JSON.stringify(cu) });
+  this.currentUser.set(cu);
+  this.startIdleWatch();
+}
+  /** Check if an app_userlogin row exists for email */
+async apiUserExists(email: string): Promise<boolean> {
+  const e = email.toLowerCase().trim();
+  try {
+    const res = await this.http
+      .get<any>(`${this.base}/who/${encodeURIComponent(e)}`)
+      .toPromise();
+    return !!res?.email; // your /who returns a row or null
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ensure email is present in app_userlogin.
+ * If not present, registers it with a strong random password.
+ * IMPORTANT: we DO NOT adopt any JWT from this call, so your FB JWT stays active.
+ */
+async apiEnsureEmailExists(email: string): Promise<{ ok: boolean }> {
+  const token = this.getToken();
+  if (!token) return { ok: false };
+  try {
+    return await this.http.post<{ ok: boolean }>(
+      `${this.base}/ensure-email`,
+      { email },
+      { headers: { Authorization: `Bearer ${token}` } }
+    ).toPromise() as { ok: boolean };
+  } catch {
+    return { ok: false };
+  }
+}
 }

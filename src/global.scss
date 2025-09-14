@@ -101,10 +101,15 @@ ion-popover.astro-popover ::-webkit-scrollbar-thumb {
 }
 /* Global app theme for all pages */
 ion-content {
-  --ion-background-color: transparent;
-  --background: radial-gradient(130% 80% at 50% -10%, #2a0a5a 0%, #0b132f 40%, #081021 100%);
-  --ion-text-color: #eef3f9;
-  color: var(--ion-text-color);
+  --background: 
+    url('./assets/images/app-bg1.png') center/cover no-repeat,
+    radial-gradient(
+      circle at 50% 20%,
+      #0a1931 0%,   /* deep space blue */
+      #0d1e40 30%,  /* midnight indigo */
+      #102859 60%,  /* darker blue */
+      #050b1a 100%  /* near-black space */
+    );
 }
 
 /* PAGE */
@@ -154,3 +159,56 @@ ion-content.home-bg {
   color: #f2d79b;
   filter: drop-shadow(0 2px 6px rgba(0,0,0,.35));
 }
+.app-bg {
+  --background: 
+    url('./assets/images/app-inner-bg.png') center/cover no-repeat,
+    radial-gradient(
+      circle at 50% 20%,
+      #0a1931 0%,   /* deep space blue */
+      #0d1e40 30%,  /* midnight indigo */
+      #102859 60%,  /* darker blue */
+      #050b1a 100%  /* near-black space */
+    );
+    color: #ffffff;
+}
+/* src/global.scss */
+.auto-contrast-difference {
+  color: #fff;                 /* base */
+  mix-blend-mode: difference;  /* auto invert vs background */
+}
+/* global.scss or the page .scss */
+h2 ,h1,h3,p,span{
+  color: #eef7ff !important;                 /* readable on dark BG */
+  text-shadow: 0 1px 2px rgba(0,0,0,.55);    /* adds contrast */
+}
+:host{  color: #eef7ff !important;                 /* readable on dark BG */
+  text-shadow: 0 1px 2px rgba(0,0,0,.55);    /* adds contrast */}
+  /* page.scss or global.scss */
+ion-card {
+  color: #fff;               /* children with .ion-inherit-color pick this up */
+}
+ion-icon[name="chevron-back-outline"] {
+  color: #fff !important;
+}
+.back-icon {
+  font-size: 24px;
+  color: #ffffff;        /* ensure visible on your BG */
+  opacity: 1 !important; /* guard against accidental 0 opacity */
+}
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title.clicky { cursor: pointer; }
+
+.back-inline {
+  font-size: 22px;
+  color: #fff;
+  opacity: 0.95;
+  cursor: pointer;
+  transition: transform .12s ease, opacity .12s ease;
+}
+.back-inline:hover { opacity: 1; transform: translateX(-1px); }
+.back-inline:active { transform: translateX(-2px) scale(.98); }

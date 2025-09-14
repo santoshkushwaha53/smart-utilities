@@ -1,11 +1,64 @@
 /* Make ion-content use our gradient (Ionic reads --background) */
-ion-content.astro-bg {
-  --background: radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%);
+/* Use background image instead of gradient */
+/* ~30% smaller wheel */
+.wheel {
+  --wheel-size: min(56vw, 420px);
+  position: relative;
+  width: var(--wheel-size);
+  height: var(--wheel-size);
+  margin: 0 auto;
+  border-radius: 50%;
+  overflow: hidden;              /* hard clip to circle */
+  background: transparent;       /* remove gradient that looked like aura */
+  box-shadow: none;              /* remove outer glow */
+  animation: none;               /* optional: turn off pulse to avoid edge shimmer */
+  z-index: 1;
 }
+
+/* Only the spinning image, clipped by border-radius */
+.wheel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url('/assets/images/zodiac-wheel4.png') center/contain no-repeat;
+  /* no masks/clip-path needed; overflow + border-radius do the job */
+  -webkit-mask: none;
+  mask: none;
+  animation: spin 50s linear infinite;
+}
+
+/* kill inner glow entirely */
+.wheel::after { content: none; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Hide any default toolbar on this page */
+ion-header,
+ion-toolbar {
+  display: none !important;
+}
+
+/* Hero */
+.astro-header {
+  margin-top: 32px;
+  h1 { 
+    font-size: 28px; 
+    font-weight: 800; 
+    margin: 10px 0 4px; 
+  }
+  p { 
+    font-size: 13px; 
+    opacity: .85; 
+    margin: 0; 
+  }
+}
+
 
 /* Fallback (helps some browsers) */
 .astro-bg {
-  background: radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%);
+  background:
+   url("/assets/images/zodiac-chart.png") center/contain no-repeat,
+   radial-gradient(120px 120px at 50% 50%, #ffffff22, transparent 70%);
   min-height: 100%;
   color: #fff;
   text-align: center;
@@ -26,19 +79,27 @@ ion-header ion-toolbar {
 }
 
 /* Wheel */
+// .zodiac-img-bg {
+//   width: 200px; height: 200px; margin: 0 auto 12px;
+//   background:
+//     url("/assets/images/zodiac-chart.png") center/contain no-repeat,
+//     radial-gradient(120px 120px at 50% 50%, #ffffff22, transparent 70%);
+//   filter: drop-shadow(0 18px 28px rgba(0,0,0,.45));
+//   border-radius: 999px;
+// }
 .zodiac-img-bg {
-  width: 200px; height: 200px; margin: 0 auto 12px;
-  background:
-    url("/assets/images/zodiac-chart.png") center/contain no-repeat,
-    radial-gradient(120px 120px at 50% 50%, #ffffff22, transparent 70%);
-  filter: drop-shadow(0 18px 28px rgba(0,0,0,.45));
-  border-radius: 999px;
+  animation: pulse 2.5s infinite ease-in-out;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.85; }
 }
 
 /* Glass card */
 .astro-card {
   width: min(92vw, 560px);
-  margin: 18px auto 36px;
+  margin: 100px auto 36px;
   padding: 18px 18px 22px;
   border-radius: 28px;
   background:
@@ -162,6 +223,7 @@ ion-item.astro-input::part(native) {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  text-align: center;
 }
 
 .astro-header h1:hover {

@@ -1,10 +1,7 @@
-<ion-content class="home-bg">
+<ion-content class="app-bg">
 
   <!-- Header -->
-   <app-header></app-header>
-
-
-
+  <app-header class="dynamic-text" autoContrast></app-header>
 
   <!-- ZODIAC HERO -->
   <div class="zodiac-hero">
@@ -67,15 +64,35 @@
     </ion-card-header>
     <ion-card-content>
       <p class="lead">{{ prediction() }}</p>
+
+      <!-- your original static pills (unchanged) -->
       <div class="pill-row">
         <span class="pill good">Focus</span>
         <span class="pill warn">Avoid</span>
         <span class="pill calm">Lucky</span>
       </div>
+
+      <!-- NEW: optional dynamic extras (only show when API provides them) -->
+      <div class="pill-row" *ngIf="activeDaily() as d">
+        <span class="pill good" *ngIf="d.mood">Mood: {{ d.mood }}</span>
+        <span class="pill warn" *ngIf="d.compatibility">Compatibility: {{ d.compatibility }}</span>
+        <span class="pill calm" *ngIf="d.lucky_number || d.lucky_time">
+          Lucky
+          <ng-container *ngIf="d.lucky_number">&nbsp;#{{ d.lucky_number }}</ng-container>
+          <ng-container *ngIf="d.lucky_time">&nbsp;@ {{ d.lucky_time }}</ng-container>
+        </span>
+      </div>
+
+      <!-- NEW: source chip (optional) -->
+      <ion-chip outline *ngIf="activeDaily()?.provider">
+        <ion-label>Source: {{ activeDaily()?.provider }}
+          <ng-container *ngIf="activeDaily()?.cache">&nbsp;({{ activeDaily()?.cache }})</ng-container>
+        </ion-label>
+      </ion-chip>
     </ion-card-content>
   </ion-card>
 
-  <!-- Example extra card -->
+  <!-- Example extra card (kept as-is) -->
   <div class="horoscope-card">
     <div class="card-head">Horoscope</div>
     <h2 class="card-title">Embrace positive changes</h2>
@@ -107,7 +124,7 @@
     </div>
 
     <p class="positive">Positive Energy Ahead</p>
-    <ion-button expand="block" class="cta">More Insights for me</ion-button>
+    <ion-button expand="block" class="cta" (click)="goToAdvice()">More Insights for me</ion-button>
   </div>
 
   <div class="spacer-100"></div>
@@ -115,6 +132,4 @@
 </ion-content>
 
 <!-- Fixed bottom dock (outside ion-content) -->
-<!-- Bottom dock reused everywhere -->
 <app-dock active="ai"></app-dock>
-

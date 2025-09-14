@@ -30,7 +30,7 @@ import { IonIcon } from '@ionic/angular/standalone';
         <span>Compatibility</span>
       </a>
 
-      <a class="dock-btn" [class.on]="active==='chart'" routerLink="/birth-chart">
+      <a class="dock-btn" [class.on]="active==='chart'" routerLink="/quick-menu">
         <ion-icon name="planet-outline"></ion-icon>
         <span>Birth Chart</span>
       </a>

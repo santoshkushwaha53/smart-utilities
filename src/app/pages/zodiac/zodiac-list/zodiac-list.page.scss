@@ -1,0 +1,254 @@
+.page {
+  --bg: #0a1b22;
+  background: var(--bg);
+  color: #fff;
+}
+.home-bg { --background: transparent; }
+.title  { color: #fff; font-weight: 600; }
+.pad { padding: 0 12px; }
+
+/* ====== HERO with selected sign ====== */
+.zodiac-hero {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px 12px 8px;
+  position: relative;
+}
+
+.zodiac-img {
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background-size: 76% auto;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  background-color: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 0 0 3px rgba(26,209,191,.28),
+    0 0 26px rgba(26,209,191,.45),
+    0 20px 44px rgba(0,0,0,.5);
+  position: relative;
+  overflow: hidden;
+}
+.zodiac-img::after {
+  /* soft inner glow */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(70% 70% at 50% 50%, rgba(255,255,255,.05), rgba(0,0,0,0) 65%);
+  pointer-events: none;
+}
+.z-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+
+/* ====== Heading copy below hero ====== */
+.hero-copy {
+  text-align: center;
+  padding: 6px 12px 2px;
+  color: #dff7f1;
+}
+.headline { margin: 6px 0 4px; font-size: 22px; font-weight: 800; }
+.sub { opacity: .86; margin: 0; }
+
+/* ====== Grid below (round glass cards) ====== */
+.sign-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 12px 0 20px;
+  justify-items: center;
+}
+
+a.sign {
+  all: unset;
+  cursor: pointer;
+  width: 178px;
+  display: flex;
+  justify-content: center;
+}
+
+.icon-wrap {
+  position: relative;
+  width: 160px; height: 160px; border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: 0 12px 26px rgba(0,0,0,.35), inset 0 0 24px rgba(26,223,193,.06);
+  display: grid; place-items: center;
+  overflow: hidden; backdrop-filter: blur(10px);
+  transition: transform .15s ease;
+}
+a.sign:hover .icon-wrap { transform: translateY(-2px); }
+
+.icon-wrap img {
+  width: 78%; height: 78%; object-fit: contain;
+  filter: drop-shadow(0 4px 14px rgba(0,0,0,.35));
+}
+
+.icon-wrap .label {
+  position: absolute; left: 10px; right: 10px; bottom: 8px;
+  text-align: center; padding: 6px 6px 4px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(6,12,28,.35), rgba(6,12,28,.05));
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: inset 0 0 12px rgba(255,255,255,.04);
+}
+.icon-wrap .label .name  { font-size: 13px; font-weight: 800; color: #e9f9f4; }
+.icon-wrap .label .range { font-size: 10px; color: #cfd6ff; opacity: .9; }
+
+@media (max-width: 430px) {
+  .zodiac-img { width: 200px; height: 200px; }
+}
+
+/* Keep Ionic from painting white behind the content */
+ion-content.app-bg::part(background) { background: transparent; }
+
+/* Header should always be above content */
+.fixed-header {
+  position: relative;
+  z-index: 10;
+  background:
+    //radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%),
+    url('/assets/images/app-inner-bg.png') center/cover repeat;
+  color: #fff;
+}
+
+.clear-toolbar { --background: transparent; --border-color: transparent; color: #fff; }
+.top-title { color: #fff; font-weight: 700; letter-spacing: .3px; }
+
+/* Progress bar styles */
+.progress-toolbar { --background: transparent; }
+.progress-wrap { width: 100%; padding: 6px 12px 10px; }
+ion-progress-bar {
+  height: 6px;
+  border-radius: 999px;
+  --background: rgba(255,255,255,.18);                  /* track */
+  --progress-background: linear-gradient(90deg,#18d1b7,#2a6fff); /* fill */
+  overflow: hidden;
+}
+.app-bg {
+  --background: none;
+  background:
+    //radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%),
+    url('/assets/images/app-inner-bg.png') center/cover repeat;
+  color: #fff;
+}
+
+/* Slightly reduce space before the grid */
+.sign-grid {
+  margin: 8px 0 18px;
+}
+
+/* ─────────────────────────────
+   2) Make the search bar stylish/visible
+   (no HTML change needed)
+   ───────────────────────────── */
+.pad ion-searchbar {
+  --background: rgba(255,255,255,.08);
+  --color: #ffffff;
+  --placeholder-color: rgba(255,255,255,.75);
+  --icon-color: rgba(255,255,255,.85);
+  --clear-button-color: rgba(255,255,255,.9);
+  --cancel-button-color: #fff;
+  margin: 6px 0 12px;
+}
+
+/* style the real container via shadow parts */
+.pad ion-searchbar::part(container) {
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 12px 26px rgba(0,0,0,.35), inset 0 0 18px rgba(26,223,193,.08);
+  background: rgba(255,255,255,.08);
+}
+.pad ion-searchbar::part(input) {
+  color: #fff;
+  caret-color: #fff;
+}
+/* HERO container */
+.hero-card {
+  margin-top: 6px !important;   /* bring closer to progress bar */
+  margin-bottom: 6px !important; /* reduce space before text */
+  padding: 0 !important;        /* remove inner padding */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The round image wrapper */
+.icon-hero.aura {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  margin: 0 auto 6px auto; /* tighter bottom margin */
+  padding: 0 !important;
+}
+
+/* Image inside */
+.icon-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Title + range */
+.hero-name {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  margin: 2px 0 2px;   /* less spacing */
+  line-height: 1.2;
+  text-align: center;
+}
+.hero-range {
+  font-size: 13px;
+  color: #fff;
+  opacity: .85;
+  margin: 0;          /* remove extra spacing */
+  line-height: 1.2;
+  text-align: center;
+}
+/* ── Hard-override spacing around the hero (keep hero size) */
+:host ::ng-deep .hero-card.pad {
+  margin-top: 6px !important;      /* close to the header */
+  margin-bottom: 4px !important;   /* less air before the headline */
+  padding: 0 !important;
+}
+
+/* Stack inside the hero: keep the 160x160 circle, remove gaps */
+:host ::ng-deep .hero-card .hero-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px !important;             /* was larger; this trims space between rows */
+}
+:host ::ng-deep .icon-hero.aura {
+  width: 300px;                    /* same size as before */
+  height: 300px;
+  margin: 0 !important;            /* no extra outer gap */
+  padding: 0 !important;
+}
+:host ::ng-deep .hero-name  { margin: 2px 0 0 !important; line-height: 1.15; }
+:host ::ng-deep .hero-range { margin: 0 0 6px !important; line-height: 1.15; }
+
+/* Headline/copy block right under the hero */
+:host ::ng-deep .hero-copy {
+  margin-top: -6px !important;     /* pull the block up under the hero */
+  padding-top: 0 !important;
+  text-align: center;
+}
+:host ::ng-deep .hero-copy .headline { margin: 4px 0 2px !important; }
+:host ::ng-deep .hero-copy .sub      { margin: 0 0 8px !important; }
+
+/* Searchbar a bit closer */
+:host ::ng-deep .pad ion-searchbar { margin-top: 8px !important; }
+
+/* (Optional) make sure no extra page padding sneaks in above content */
+:host ::ng-deep ion-content.app-bg::part(scroll) { padding-top: 0 !important; }
