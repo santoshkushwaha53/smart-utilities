@@ -1,0 +1,108 @@
+<app-background-effects
+  [enabled]="true"
+  [nodes]="24" [connections]="18"
+  [planets]="6" [giantPlanets]="3" [giantMin]="28" [giantMax]="42"
+  [saturns]="2" [comets]="3" [asteroids]="14" [stars]="140">
+</app-background-effects>
+
+<app-header class="dynamic-text" autoContrast></app-header>
+
+<ion-content class="app-bg compat-safe">
+  <div class="container">
+    <header class="header">
+      <h1 class="header-title">✨ Cosmic Compatibility</h1>
+      <p class="header-subtitle">When Two Souls Align</p>
+    </header>
+
+    <section class="compat-list">
+      <!-- Card 1 -->
+      <ion-card class="glow-card" routerLink="/horoscope-detail" routerDirection="forward">
+        <div class="card-row">
+          <div class="right">
+            <span class="chip-icon purple" aria-hidden="true">♈</span>
+            <h3 class="title">Horoscope Signs</h3>
+            <p class="desc">Classic zodiac compatibility based on sun signs and elemental harmony.</p>
+          </div>
+          <div class="left">
+            <button class="wheel-btn" type="button"
+                    >
+              <!-- IMPORTANT: fix this path -->
+              <img class="wheel-img spin"
+                   src="assets/zodiac/horoscope-chakra.png"
+                   alt="Zodiac wheel" />
+            </button>
+          </div>
+        </div>
+      </ion-card>
+
+      <!-- Card 2 -->
+      <ion-card class="glow-card">
+        <div class="card-row">
+          <div class="right">
+            <span class="chip-icon gold" aria-hidden="true">🌟</span>
+            <h3 class="title">Birth Chart Synastry</h3>
+            <p class="desc">A full comparison of planetary positions and aspects between two charts.</p>
+          </div>
+          <div class="left">
+            <button class="wheel-btn" type="button"
+                    (click)="openWheelModal('Birth Chart','☉',$event)">
+              <img class="wheel-img spin"
+                   src="assets/zodiac/birth-chakra.png"
+                   alt="Birth chart wheel" />
+            </button>
+          </div>
+        </div>
+      </ion-card>
+
+      <!-- Card 3 -->
+      <ion-card class="glow-card">
+        <div class="card-row">
+          <div class="right">
+            <span class="chip-icon teal" aria-hidden="true">🌙</span>
+            <h3 class="title">Moon &amp; Venus Vibes</h3>
+            <p class="desc">Emotional and romantic chemistry guided by lunar and venusian energy.</p>
+          </div>
+          <div class="left">
+            <button class="wheel-btn" type="button"
+                    (click)="openWheelModal('Moon & Venus','🌕',$event)">
+              <img class="wheel-img spin"
+                   src="assets/images/zodiac-chart.png"
+                   alt="Moon & Venus wheel" />
+            </button>
+          </div>
+        </div>
+      </ion-card>
+    </section>
+  </div>
+
+  <div class="bottom-spacer" aria-hidden="true"></div>
+
+  <!-- Modal (unchanged logic) -->
+  <ion-modal [isOpen]="isModalOpen" (didDismiss)="closeWheelModal()" class="hs-modal">
+    <ng-template>
+      <ion-content class="modal-body">
+        <div class="modal-head">
+          <ion-button fill="clear" class="close" (click)="closeWheelModal()" aria-label="Close">
+            <ion-icon name="close"></ion-icon>
+          </ion-button>
+          <h2 class="modal-title">{{ modalTitle }} — {{ modalSymbol }}</h2>
+        </div>
+        <div class="modal-hero wheel-lg">
+          <img class="wheel-img spin"
+               [src]="modalTitle==='Horoscope'
+                        ? 'assets/zodiac/horoscope-chakra.png'
+                        : modalTitle==='Birth Chart'
+                          ? 'assets/zodiac/birth-chakra.png'
+                          : 'assets/images/zodiac-chart.png'"
+               alt="Wheel preview"/>
+        </div>
+        <div class="modal-actions">
+          <ion-button expand="block" class="cta" (click)="closeWheelModal()">Done</ion-button>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>
+
+
+<app-dock active="compat"></app-dock>

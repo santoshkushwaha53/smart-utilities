@@ -52,4 +52,16 @@ setProfile(profile: any) {
     this._session.set(null);
     await Preferences.remove({ key: KEY });
   }
+   /** HARD RESET: completely clear session (use on logout). */
+  clearAll() {
+    this._session.set(null);
+    // If you mirror anything to storage, clear it here too:
+    try {
+      localStorage.removeItem('guest_profile');
+      localStorage.removeItem('Reqform_Landing');
+      localStorage.removeItem('IsGuestUser');
+      localStorage.removeItem('allow_guest_details');
+      localStorage.removeItem('STEP_KEY');
+    } catch {}
+  }
 }

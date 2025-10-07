@@ -1,54 +1,33 @@
-<ion-content class="app-bg">
+<!-- home.page.html (bottom, after ion-content) -->
+<app-background-effects
+  [enabled]="true"
+  [nodes]="24" [connections]="18"
+  [planets]="6" [giantPlanets]="3" [giantMin]="28" [giantMax]="42"
+  [saturns]="2"
+  [comets]="3"
+  [asteroids]="14" [stars]="140">
+</app-background-effects>
 
+<ion-content class="app-bg22">
   <!-- Header -->
   <app-header class="dynamic-text" autoContrast></app-header>
 
   <!-- ZODIAC HERO -->
-  <div class="zodiac-hero">
-    <div class="zodiac-img" [style.background-image]="'url(assets/icon/' + currentSign + '.png)'"></div>
-    <h1 class="z-title">{{ currentSign }}</h1>
+   <!-- Zodiac Wheel -->
+    <!-- <zodiac-wheel
+    centerImage="assets/images/planets-hero/earth.png"
+    (signSelected)="onSignSelected($event)">
+  </zodiac-wheel> -->
+<zodiac-wheel (signSelected)="onSignSelected($event)" [wheelSize]="240"></zodiac-wheel>
+  <!-- (optional) show what was picked -->
+  <div *ngIf="pickedSign" class="picked-note">
+    Selected: {{ pickedSign.label }}
   </div>
 
-  <!-- Feature tiles — horizontally scrollable -->
-  <div class="tile-row">
-    <button class="tile-compact"
-            *ngFor="let t of (tiles$ | async)!"
-            (click)="openTip(t, $event)"
-            [style.--accent]="t.accent || '#5FF3A1'">
-      <div class="thumb onebox" [ngStyle]="bgStyle(t.bg)" [class.placeholder]="!t.bg">
-
-        <!-- Ionicon name -->
-        <ion-icon
-          *ngIf="!t.bg && t.icon && !t.icon.endsWith('.png') && !t.icon.endsWith('.svg')"
-          [name]="t.icon">
-        </ion-icon>
-
-        <!-- Custom PNG/SVG -->
-        <img
-          *ngIf="!t.bg && t.icon && (t.icon.endsWith('.png') || t.icon.endsWith('.svg'))"
-          [src]="t.icon"
-          width="32" height="32" style="object-fit:contain;" />
-
-        <div class="label">{{ t.title }}</div>
-      </div>
-    </button>
-  </div>
-
-  <!-- Popover for tips -->
-  <ion-popover [isOpen]="isPopoverOpen" [event]="popoverEvent" (didDismiss)="isPopoverOpen=false" translucent="true">
-    <ng-template>
-      <ion-content class="tip-popover">
-        <div class="tip-card">
-          <h3>{{ tipTitle }}</h3>
-          <p>{{ tipBody }}</p>
-          <ion-button expand="block" size="small" (click)="isPopoverOpen=false">OK</ion-button>
-        </div>
-      </ion-content>
-    </ng-template>
-  </ion-popover>
 
   <!-- PERIOD TABS -->
   <ion-segment class="horoscope-tabs" [value]="period()" (ionChange)="setPeriod($any($event).detail.value)">
+     <ion-segment-button value="yesterday">Yesterday</ion-segment-button>
     <ion-segment-button value="today">Today</ion-segment-button>
     <ion-segment-button value="tomorrow">Tomorrow</ion-segment-button>
     <ion-segment-button value="week">Weekly</ion-segment-button>
@@ -56,23 +35,125 @@
     <ion-segment-button value="year">Yearly</ion-segment-button>
   </ion-segment>
 
+  <!-- NEW: Focus & Mood (visual meters) -->
+ <ion-card class="horoscope-card focus-box">
+  <ion-card-header>
+    <ion-card-title>Focus & Mood</ion-card-title>
+    <ion-card-subtitle>{{ rangeLabel() }}</ion-card-subtitle>
+  </ion-card-header>
+
+  <ion-card-content>
+    <!-- 7 donuts in a horizontal scroll row -->
+    <div class="donut-row">
+
+      <!-- Career -->
+      <div class="meter career" role="button" tabindex="0"
+           (click)="openFocusCompare('career')" (keyup.enter)="openFocusCompare('career')">
+        <svg class="donut" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="bg" cx="18" cy="18" r="15.9155" pathLength="100"></circle>
+          <circle class="fg" cx="18" cy="18" r="15.9155" pathLength="100"
+                  [attr.stroke-dasharray]="(focus.today.career || 0) + ' 100'"></circle>
+        </svg>
+        <div class="pct-badge">{{ focus.today.career || 0 }}%</div>
+        <div class="lbl">Career</div>
+      </div>
+
+      <!-- Love -->
+      <div class="meter love" role="button" tabindex="0"
+           (click)="openFocusCompare('love')" (keyup.enter)="openFocusCompare('love')">
+        <svg class="donut" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="bg" cx="18" cy="18" r="15.9155" pathLength="100"></circle>
+          <circle class="fg" cx="18" cy="18" r="15.9155" pathLength="100"
+                  [attr.stroke-dasharray]="(focus.today.love || 0) + ' 100'"></circle>
+        </svg>
+        <div class="pct-badge">{{ focus.today.love || 0 }}%</div>
+        <div class="lbl">Love</div>
+      </div>
+
+      <!-- Health -->
+      <div class="meter health" role="button" tabindex="0"
+           (click)="openFocusCompare('health')" (keyup.enter)="openFocusCompare('health')">
+        <svg class="donut" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="bg" cx="18" cy="18" r="15.9155" pathLength="100"></circle>
+          <circle class="fg" cx="18" cy="18" r="15.9155" pathLength="100"
+                  [attr.stroke-dasharray]="(focus.today.health || 0) + ' 100'"></circle>
+        </svg>
+        <div class="pct-badge">{{ focus.today.health || 0 }}%</div>
+        <div class="lbl">Health</div>
+      </div>
+
+      <!-- Family -->
+      <div class="meter family" role="button" tabindex="0"
+           (click)="openFocusCompare('family')" (keyup.enter)="openFocusCompare('family')">
+        <svg class="donut" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="bg" cx="18" cy="18" r="15.9155" pathLength="100"></circle>
+          <circle class="fg" cx="18" cy="18" r="15.9155" pathLength="100"
+                  [attr.stroke-dasharray]="(focus.today.family || 0) + ' 100'"></circle>
+        </svg>
+        <div class="pct-badge">{{ focus.today.family || 0 }}%</div>
+        <div class="lbl">Family</div>
+      </div>
+
+      <!-- Wealth -->
+      <div class="meter wealth">
+        <svg class="donut" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="bg" cx="18" cy="18" r="15.9155" pathLength="100"></circle>
+          <circle class="fg" cx="18" cy="18" r="15.9155" pathLength="100"
+                  [attr.stroke-dasharray]="(focus.today.wealth || 0) + ' 100'"></circle>
+        </svg>
+        <div class="pct-badge">{{ focus.today.wealth || 0 }}%</div>
+        <div class="lbl">Wealth</div>
+      </div>
+
+      <!-- Wellness -->
+      <div class="meter wellness">
+        <svg class="donut" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="bg" cx="18" cy="18" r="15.9155" pathLength="100"></circle>
+          <circle class="fg" cx="18" cy="18" r="15.9155" pathLength="100"
+                  [attr.stroke-dasharray]="(focus.today.wellness || 0) + ' 100'"></circle>
+        </svg>
+        <div class="pct-badge">{{ focus.today.wellness || 0 }}%</div>
+        <div class="lbl">Wellness</div>
+      </div>
+
+      <!-- Luck (dynamic color by % using ngClass) -->
+      <div class="meter luck" [ngClass]="getBand(focus.today.luck)">
+        <svg class="donut" viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="bg" cx="18" cy="18" r="15.9155" pathLength="100"></circle>
+          <circle class="fg" cx="18" cy="18" r="15.9155" pathLength="100"
+                  [attr.stroke-dasharray]="(focus.today.luck || 0) + ' 100'"></circle>
+        </svg>
+        <div class="pct-badge">{{ focus.today.luck || 0 }}%</div>
+        <div class="lbl">Luck</div>
+      </div>
+
+    </div>
+
+    <!-- Legend hidden for now -->
+    <!-- <div class="focus-values"> … </div> -->
+  </ion-card-content>
+</ion-card>
+
+
+
   <!-- PREDICTION CARD -->
+   
   <ion-card class="horoscope-card">
     <ion-card-header>
       <ion-card-title>{{ titleFor(period()) }}</ion-card-title>
       <ion-card-subtitle>{{ rangeLabel() }}</ion-card-subtitle>
     </ion-card-header>
     <ion-card-content>
-      <p class="lead">{{ prediction() }}</p>
-
-      <!-- your original static pills (unchanged) -->
+      <!-- <p class="lead">{{ prediction() }}</p> -->
+<p class="lead">{{ uiCard()?.summary || prediction() }}</p>
+      <!-- original static pills -->
       <div class="pill-row">
         <span class="pill good">Focus</span>
         <span class="pill warn">Avoid</span>
         <span class="pill calm">Lucky</span>
       </div>
 
-      <!-- NEW: optional dynamic extras (only show when API provides them) -->
+      <!-- dynamic extras when available -->
       <div class="pill-row" *ngIf="activeDaily() as d">
         <span class="pill good" *ngIf="d.mood">Mood: {{ d.mood }}</span>
         <span class="pill warn" *ngIf="d.compatibility">Compatibility: {{ d.compatibility }}</span>
@@ -82,17 +163,215 @@
           <ng-container *ngIf="d.lucky_time">&nbsp;@ {{ d.lucky_time }}</ng-container>
         </span>
       </div>
+<!-- NEW: extra pills from pivot/public-raw -->
+<div class="pill-row" *ngIf="uiCard() as c">
+  <span class="pill good" *ngIf="c.lovePercent !== null">Love: {{ c.lovePercent }}%</span>
+  <span class="pill calm" *ngIf="c.number || c.color">
+    Lucky Number
+    <ng-container *ngIf="c.number">&nbsp;#{{ c.number }}</ng-container>
+  </span>
+  <span class="pill calm" *ngIf="c.number || c.color">
+    Lucky Color
+    <ng-container *ngIf="c.color">&nbsp;• {{ c.color }}</ng-container>
+  </span>
+  
+</div>
 
-      <!-- NEW: source chip (optional) -->
-      <ion-chip outline *ngIf="activeDaily()?.provider">
-        <ion-label>Source: {{ activeDaily()?.provider }}
-          <ng-container *ngIf="activeDaily()?.cache">&nbsp;({{ activeDaily()?.cache }})</ng-container>
-        </ion-label>
-      </ion-chip>
+<!-- Cosmic Tips Section -->
+        
+     <section class="cosmic-tips-section" *ngIf="uiCard() as c">
+  <div class="tips-container">
+
+    <!-- Lucky Color -->
+    <div class="tip-card lucky-color-card">
+      <div class="tip-icon">🎨</div>
+      <div class="tip-content">
+        <div class="tip-label">Lucky Color</div>
+        <div class="color-display">
+          <div class="color-orb" style="background: linear-gradient(45deg, #fbbf24, #f59e0b)"></div>
+          <span class="color-name">{{ c.color }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lucky Numbers -->
+    <div class="tip-card lucky-number-card">
+      <div class="tip-icon">🔢</div>
+      <div class="tip-content">
+        <div class="tip-label">Lucky Numbers</div>
+        <div class="numbers-display">
+          <span class="lucky-number">{{ c.number }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cosmic Tip -->
+    <div class="tip-card cosmic-tip-card">
+      <div class="tip-icon">✨</div>
+      <div class="tip-content">
+        <div class="tip-label">Cosmic Tip</div>
+        <div class="tip-text">{{ c.loveText }}</div>
+      </div>
+    </div>
+
+    <!-- Energy Boost -->
+    <div class="tip-card energy-tip-card">
+      <div class="tip-icon">⚡</div>
+      <div class="tip-content">
+        <div class="tip-label">Energy Boost</div>
+        <div class="tip-text">Wear a citrine crystal for confidence</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
     </ion-card-content>
+<ion-button expand="block" class="cta" (click)="goToAdvice()">More Insights for me</ion-button>
   </ion-card>
 
-  <!-- Example extra card (kept as-is) -->
+    <!-- Planetary Strength -->
+  <ion-card class="barcard planet-strength">
+  <ion-card-header>
+    <ion-card-title>Planetary Strength</ion-card-title>
+    <ion-card-subtitle>Relative influence today</ion-card-subtitle>
+  </ion-card-header> 
+
+<!-- home.page.html -->
+<app-planet-widgets
+  class="barcard planet-strength"
+  [envelope]="planetEnvelope"
+  [period]="period()"></app-planet-widgets>
+</ion-card>
+
+
+  <!-- SUN & MOON WIDGET -->
+  <ion-card class="barcard planet-strength">
+    <!-- e.g., in some page template -->
+<sun-moon-widget
+  [date]=now
+  [coords]="{ lat: userLat, lon: userLon }" >
+</sun-moon-widget>
+
+  </ion-card>
+
+    <ion-card class="barcard planet-strength">
+    <!-- e.g., in some page template -->
+     <!-- Eclipse widget -->
+<!-- <eclipse-widget
+  [date]=now
+  [coords]="{ lat: userLat, lon: userLon }">
+</eclipse-widget> -->
+<eclipse-widget
+  [date]=now
+  [coords]="{ lat: userLat, lon: userLon }"
+  [useImages]="true"
+  sunImageUrl="assets/eclipse/sun-tex.png"
+  moonImageUrl="assets/eclipse/moon-tex.png"
+  shadowImageUrl="assets/eclipse/shadow-soft.png"
+  [sign]=currentSign
+  impactUrl="assets/Data/eclipse_impact.json"
+  infoImageUrl="assets/eclipse/eclipse-hero.png">
+</eclipse-widget>
+
+
+  </ion-card>
+
+
+<!-- Full-screen modal -->
+ <ion-modal
+  #planetModal
+  [isOpen]="isOpen"
+  (didDismiss)="onModalDidDismiss()"
+  class="planet-modal planet-modal--teal"
+  [backdropDismiss]="true"
+>
+  <ng-template>
+    <!-- Floating close (bullet-proof) -->
+    <button class="pm-close" type="button" (click)="dismissModal()" aria-label="Close">×</button>
+
+    <ion-content class="pm-body">
+      <!-- Curved hero header -->
+      <section class="pm-hero-card">
+        <div class="pm-hero-glow">
+          <!-- Single hero image: NO aura/ring/orbiters; larger; spins in place -->
+          <img
+            class="pm-planet spin"
+            *ngIf="selectedPlanet"
+            [src]="getModalImg(selectedPlanet)"
+            [alt]="selectedPlanet?.name || ''"
+          />
+        </div>
+
+        <!-- top bar: back / title / filter -->
+        <div class="pm-topbar">
+          <ion-button fill="clear" class="pm-back" (click)="dismissModal()" aria-label="Back">
+            <ion-icon name="chevron-back-outline"></ion-icon>
+          </ion-button>
+
+          <h2 class="pm-title">Current Planet Status</h2>
+
+          <ion-button fill="clear" class="pm-filter" aria-label="Filter">
+            <ion-icon name="options-outline"></ion-icon>
+          </ion-button>
+        </div>
+      </section>
+
+      <!-- Body content -->
+      <section class="pm-panel">
+        <h3 class="pm-section-title">Today’s influence</h3>
+
+        <div class="pm-range-row">
+          <ion-range [value]="selectedPlanet?.value || 50" min="0" max="100" pin="false" snaps="false"></ion-range>
+        </div>
+
+        <div class="pm-pills">
+          <div class="pill">
+            <div class="icon"><ion-icon name="navigate-outline"></ion-icon></div>
+            <div class="label">Transit</div>
+          </div>
+          <div class="pill">
+            <div class="icon"><ion-icon name="scan-circle-outline"></ion-icon></div>
+            <div class="label">Aspects</div>
+          </div>
+          <div class="pill">
+            <div class="icon"><ion-icon name="refresh-outline"></ion-icon></div>
+            <div class="label">Remedy</div>
+          </div>
+        </div>
+
+        <hr class="pm-divider" />
+
+        <p class="pm-paragraph">
+          {{ selectedPlanet?.message || 'A focused window to align actions with the current planetary mood. Stay present, use the momentum wisely, and avoid overreacting.' }}
+        </p>
+
+        <ion-button expand="block" size="large" class="pm-cta" (click)="dismissModal()">
+          More details
+        </ion-button>
+      </section>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+  <!-- Feature tiles — horizontally scrollable -->
+    <div class="horoscope-card">
+  <app-cosmic-cards-widget
+  [categories]="uiCard()?.categories"
+  headerTitle="Cosmic Wellbeing"
+  headerSubtitle="AI-powered astrology insights for your life journey">
+</app-cosmic-cards-widget>
+
+    </div>
+  <!--Taroo acrd-->
+<div class="horoscope-card">
+ <app-tarot-spread
+  [imgsrc]="imgBase"
+  [apiDeck]="deckFromApi"></app-tarot-spread>
+
+</div>
+
+
+  <!-- Example extra card (kept) -->
   <div class="horoscope-card">
     <div class="card-head">Horoscope</div>
     <h2 class="card-title">Embrace positive changes</h2>
@@ -124,12 +403,12 @@
     </div>
 
     <p class="positive">Positive Energy Ahead</p>
-    <ion-button expand="block" class="cta" (click)="goToAdvice()">More Insights for me</ion-button>
+    
   </div>
 
   <div class="spacer-100"></div>
   <div class="dock-spacer" aria-hidden="true"></div>
 </ion-content>
 
-<!-- Fixed bottom dock (outside ion-content) -->
-<app-dock active="ai"></app-dock>
+<!-- Fixed bottom dock -->
+<app-dock active="today"></app-dock>

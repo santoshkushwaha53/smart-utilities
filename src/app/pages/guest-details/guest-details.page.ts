@@ -46,7 +46,7 @@ export class GuestDetailsPage {
   constructor(private router: Router) {
     // restore saved profile
     const p = this.db.getProfile();
-    if (p?.name) this.name = p.name;
+    if (p?.name) this.name = p.name.trim();
     if (p?.dob?.y && p?.dob?.m && p?.dob?.d) {
       this.year = p.dob.y;
       this.month = p.dob.m;
@@ -55,10 +55,15 @@ export class GuestDetailsPage {
       // align wheel if DOB exists
       if (this.isDobValid()) this.onDobChange();
     }
-    // restore step
-    const savedStep = localStorage.getItem(STEP_KEY);
-    if (savedStep) {
-      this._step.set(Number(savedStep) as 1|2);
+
+    // restore step (but DO NOT allow step 2 if name is empty)
+    const savedStep = Number(localStorage.getItem(STEP_KEY) || '1') as 1|2;
+    if (savedStep === 2 && !this.hasValidName()) {
+      // 🔒 guard against stale storage after logout or manual tampering
+      this._step.set(1);
+      localStorage.setItem(STEP_KEY, '1');
+    } else {
+      this._step.set(savedStep);
     }
   }
 
@@ -132,8 +137,19 @@ export class GuestDetailsPage {
     return !!(this.day && this.month && this.year);
   }
 
-  // persist step
+  /** ✅ Added: strict name validation used everywhere */
+  private hasValidName(): boolean {
+    return !!this.name && this.name.trim().length > 0;
+  }
+
+  // persist step (but prevent forcing step 2 when name is empty)
   persistStep(s: 1|2) {
+    // ✅ Guard: never persist step 2 unless name is valid
+    if (s === 2 && !this.hasValidName()) {
+      this._step.set(1);
+      localStorage.setItem(STEP_KEY, '1');
+      return;
+    }
     this._step.set(s);
     localStorage.setItem(STEP_KEY, String(s));
   }
@@ -144,6 +160,12 @@ export class GuestDetailsPage {
   }
 
   next() {
+    // ✅ Block advancing to DOB if name is empty
+    if (!this.hasValidName()) {
+      // keep you on step 1; optionally show a toast in the template
+      this.persistStep(1);
+      return;
+    }
     this.db.upsertProfile({ name: this.name.trim() });
     this.persistStep(2);
   }

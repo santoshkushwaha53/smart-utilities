@@ -1,0 +1,117 @@
+:host {
+  display: block;
+}
+
+/* starry background that keeps planets readable */
+.zodiac-wrap {
+  --bg1: #0a0f1a;
+  --bg2: #0f1c2c;
+  --ring: #35e7c5;
+  padding: 16px;
+  border-radius: 24px;
+  background:
+    radial-gradient(1200px 800px at 50% 10%, rgba(53,231,197,0.08), transparent 60%),
+    radial-gradient(800px 800px at 80% 80%, rgba(59,130,246,0.08), transparent 60%),
+    linear-gradient(135deg, var(--bg1), var(--bg2));
+  position: relative;
+  overflow: hidden;
+}
+
+/* Stars */
+.zodiac-wrap::before {
+  content: "";
+  position: absolute; inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 20% 30%, #fff, transparent),
+    radial-gradient(2px 2px at 40% 70%, #fff, transparent),
+    radial-gradient(1px 1px at 55% 15%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 55%, #fff, transparent),
+    radial-gradient(1px 1px at 85% 80%, #fff, transparent);
+  background-repeat: repeat;
+  background-size: 100px 100px, 140px 140px, 120px 120px, 160px 160px, 180px 180px;
+  opacity: .25;
+  pointer-events: none;
+}
+
+.zodiac-wheel {
+  /* always a perfect circle */
+  aspect-ratio: 1 / 1;
+  width: min(92vw, 520px);
+  margin: 0 auto;
+  position: relative;
+  border-radius: 50%;
+  border: 2px solid rgba(53,231,197,.55);
+  box-shadow: 0 0 30px rgba(53,231,197,.25) inset;
+
+  /* rotate whole wheel */
+  --angle-deg: 0;
+  transform: rotate(calc(var(--angle-deg) * 1deg));
+  transition: transform .6s ease;
+}
+
+/* center hero */
+.hero {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 40%, rgba(20,80,90,.35), rgba(10,20,30,.6));
+  border: 1px solid rgba(53,231,197,.4);
+  box-shadow: 0 0 24px rgba(53,231,197,.18) inset;
+}
+.hero img {
+  width: 80%; height: 80%; object-fit: contain;
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,.6));
+}
+.hero-glyph {
+  font-size: clamp(64px, 16vw, 140px);
+  color: #fff;
+  text-shadow: 0 0 16px rgba(255,255,255,.25);
+}
+
+/* 12 ticks positioned with polar math in CSS */
+.tick {
+  --i: 0; /* index 0..11 */
+  position: absolute;
+  left: 50%; top: 50%;
+  transform:
+    rotate(calc(var(--i) * 30deg))
+    translateY(calc(-50% + -42%))
+    rotate(calc(var(--i) * -30deg));
+  transform-origin: center;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sign {
+  display: grid; place-items: center;
+  width: clamp(28px, 6vw, 40px);
+  height: clamp(28px, 6vw, 40px);
+  border-radius: 50%;
+  font-size: clamp(16px, 4.2vw, 24px);
+  color: #eafdf9;
+  background: rgba(12, 40, 45, .55);
+  border: 1px solid rgba(53,231,197,.6);
+  box-shadow: 0 0 10px rgba(53,231,197,.25);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.tick:hover .sign { transform: scale(1.12); box-shadow: 0 0 18px rgba(53,231,197,.45); }
+.tick.active .sign { background: rgba(53,231,197,.25); }
+
+/* tiny Sun/Moon dots sitting on a small arc */
+.dot {
+  --dot-angle: 0deg;
+  position: absolute; left: 50%; top: 50%;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  transform:
+    rotate(var(--dot-angle))
+    translateY(calc(-50% + -34%))
+    rotate(calc(var(--dot-angle) * -1));
+  box-shadow: 0 0 12px rgba(255,255,255,.6);
+}
+.dot.sun  { background: #ffd158; width: 12px; height: 12px; }
+.dot.moon { background: #f2f6ff; opacity: .9; }

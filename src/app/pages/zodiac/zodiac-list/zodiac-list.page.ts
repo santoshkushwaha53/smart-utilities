@@ -26,18 +26,18 @@ export class ZodiacListPage {
   private router = inject(Router);
   // icons live in /assets/icon/ with same names as ids
   signs: IconSign[] = [
-    { id: 'Aries',       file: 'Aries.png' },
-    { id: 'Taurus',      file: 'Taurus.png' },
-    { id: 'Gemini',      file: 'Gemini.png' },
-    { id: 'Cancer',      file: 'Cancer.png' },
-    { id: 'Leo',         file: 'Leo.png' },
-    { id: 'Virgo',       file: 'Virgo.png' },
-    { id: 'Libra',       file: 'Libra.png' },
-    { id: 'Scorpio',     file: 'Scorpio.png' },
-    { id: 'Sagittarius', file: 'Sagittarius.png' },
-    { id: 'Capricorn',   file: 'Capricorn.png' },
-    { id: 'Aquarius',    file: 'Aquarius.png' },
-    { id: 'Pisces',      file: 'Pisces.png' }
+    { id: 'Aries',       file: 'aries.png' },
+    { id: 'Taurus',      file: 'taurus.png' },
+    { id: 'Gemini',      file: 'gemini.png' },
+    { id: 'Cancer',      file: 'cancer.png' },
+    { id: 'Leo',         file: 'leo.png' },
+    { id: 'Virgo',       file: 'virgo.png' },
+    { id: 'Libra',       file: 'libra.png' },
+    { id: 'Scorpio',     file: 'scorpio.png' },
+    { id: 'Sagittarius', file: 'sagittarius.png' },
+    { id: 'Capricorn',   file: 'capricorn.png' },
+    { id: 'Aquarius',    file: 'aquarius.png' },
+    { id: 'Pisces',      file: 'pisces.png' }
   ];
 
   // "aries" -> "Mar 21 – Apr 19"
@@ -88,7 +88,7 @@ export class ZodiacListPage {
     return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
   }
 
-  iconUrl(s: IconSign) { return `assets/icon/${s.file}`; }
+  iconUrl(s: IconSign) { return `assets/zodiac/sign/${s.file}`; }
 
   onSearch(ev: any) {
     this.term.set((ev?.target?.value ?? '').toLowerCase().trim());

@@ -1,0 +1,387 @@
+/* HERO */
+.daily-hero{
+  position:relative;
+  background: radial-gradient(120% 120% at 50% -20%, #12273a 0%, #0b1828 45%, #0b1423 100%);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:22px; padding:18px 16px 16px;
+  color:#eaf2ff; box-shadow:0 24px 60px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.03);
+  overflow:hidden; cursor:pointer; margin-bottom:14px;
+}
+.hero-head{ margin-bottom:10px; }
+.hero-overline{ font-size:11px; letter-spacing:.18em; text-transform:uppercase; opacity:.7; }
+.hero-title{ margin:6px 0 0; font-weight:900; font-size:20px; letter-spacing:.2px; }
+.hero-stack{ position:relative; height:240px; margin: 8px 0 78px;   /* ↑ was 14px; no z-index here */ }
+.hero-card{
+  position:absolute; width:170px; height:270px; object-fit:cover; border-radius:12px;
+  box-shadow:0 16px 34px rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.08);
+  left:50%; top:8px; transform-origin:50% 85%;
+}
+.hero-card.c3{ transform:translateX(-50%) rotate(-14deg) translateX(-70px); z-index:1; filter:brightness(.9); }
+.hero-card.c2{ transform:translateX(-50%) rotate(0deg); z-index:2; }
+.hero-card.c1{ transform:translateX(-50%) rotate(14deg) translateX(70px); z-index:3; }
+.hero-cta{
+  position: relative;
+  z-index: 10;                      /* button ABOVE cards */
+  margin-top: 0;                    /* stack already has extra bottom space */
+
+  /* theme styling */
+  --padding-start: 18px;
+  --padding-end: 18px;
+  --border-radius: 16px;
+  --color: #fff;
+  --background: linear-gradient(90deg,#21e0b8 0%, #1a7bff 100%);
+  --background-activated: linear-gradient(90deg,#1bd0aa 0%, #166dea 100%);
+  --box-shadow: 0 12px 30px rgba(26,123,255,.35);
+  height: 52px;
+  font-weight: 900;
+  letter-spacing: .2px;
+}
+/* Reading */
+.reading{ margin-top:18px; background:linear-gradient(180deg, rgba(11,17,40,.6), rgba(7,13,36,.6));
+  border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:12px; color:#eaf2ff; }
+.reading h3{ margin:0 0 10px; font-weight:900; }
+.reading-row{ display:grid; grid-template-columns:90px 1fr; gap:10px; padding:8px 0; border-top:1px dashed rgba(255,255,255,.1); }
+.reading-row:first-child{ border-top:none; }
+.r-label{ font-weight:800; color:#dff9ff; opacity:.9; }
+.r-title{ font-weight:800; margin-bottom:4px; }
+.r-text{ opacity:.95; }
+
+/* MODAL BASE */
+/* ---------------- Modal base ---------------- */
+.tarot-modal{ --height:100%; --width:100%; --backdrop-opacity:.5; }
+
+/* FIX the earlier typo: this must be .tm-body, not "-body" */
+.tm-body{
+  --color:#eaf2ff;
+  background: #0a122c url('/assets/images/app-bg1.png') center/cover no-repeat fixed;
+  position: relative;
+  padding-bottom: calc(max(24px, env(safe-area-inset-bottom)) + 280px); /* was 180px */
+
+}
+.tm-body::before{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background: radial-gradient(120% 55% at 50% 0%,
+              rgba(22,34,82,.85) 0%, rgba(9,15,40,.92) 40%, rgba(7,11,30,.98) 100%);
+}
+
+/* close button */
+.tm-close{
+  position:fixed; top:10px; right:12px; z-index:10000;
+  width:36px; height:36px; border-radius:999px;
+  background:rgba(0,0,0,.45); color:#fff; font-size:22px; line-height:36px; text-align:center;
+  border:1px solid rgba(255,255,255,.18); box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+
+/* header */
+.choose-head{ padding-top: calc(max(22px, env(safe-area-inset-top)) + 48px); }
+.choose-head .title{
+  margin: 0 auto;
+  font-weight: 900; font-size: 26px; letter-spacing:.2px;
+}
+
+/* ---------------- Stage (hero area) ---------------- */
+.stage{
+  position: relative;
+  height: clamp(380px, 58vh, 540px);
+ overflow: hidden;               /* keep everything inside */
+  display: grid; place-items: center;
+  isolation: isolate;             /* glow containment */
+   position: relative;
+  padding-bottom: 96px;      /* space inside the stage for the CTA */
+  margin-bottom: 16px;       /* gap to anything below (fan, etc.) */
+  z-index: 1;                          /* sits above the bg overlay */
+
+}
+
+/* aura */
+.stage::before{
+  content:""; position:absolute; inset:0; z-index:0;
+  background:
+    radial-gradient(120% 70% at 50% 38%, rgba(86,118,255,.28), transparent 60%),
+    radial-gradient(70% 40% at 50% 46%, rgba(0,176,255,.18), transparent 55%);
+}
+
+/* decorative backs behind center */
+.stack{ position:absolute; inset:0; pointer-events:none; z-index:1; }
+.stack .back{
+  position:absolute; width: clamp(220px, 46vw, 320px); aspect-ratio: 11/18;
+  object-fit: cover; border-radius: 18px;
+  opacity:.32; filter: drop-shadow(0 18px 30px rgba(0,0,0,.55)) blur(.15px);
+}
+.stack .b1{ left: 6%; right:auto; top:22%; transform: rotate(-9deg) translateY(4px); opacity:.26; }
+.stack .b2{ right:6%; left:auto; top:22%; transform: rotate( 9deg) translateY(4px); opacity:.26; }
+.stack .b3{ left:50%; top:17%; transform: translateX(-50%) scale(.94); opacity:.20; }
+
+/* center card (above stack) */
+.center-card{
+  position: relative; z-index:2;
+  width: clamp(240px, 56vw, 360px); aspect-ratio:11/18;
+  filter: drop-shadow(0 24px 40px rgba(0,0,0,.55));
+  perspective: 1200px;
+  margin-bottom: 0px;    /* push it up a little above the fan */
+}
+.center-card img{
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; border-radius:20px; backface-visibility:hidden;
+}
+.center-card .back  { transform: rotateY(0deg); }
+.center-card .front { transform: rotateY(180deg); }
+
+/* flip to reveal */
+.stage.is-revealed .center-card .back  { transition: transform .65s cubic-bezier(.2,.8,.2,1);      transform: rotateY(-180deg); }
+.stage.is-revealed .center-card .front { transition: transform .65s cubic-bezier(.2,.8,.2,1) .02s; transform: rotateY(0deg); }
+
+/* subtle pop on flip */
+.fx-flipping .center-card{ animation: cardPop .65s cubic-bezier(.2,.9,.2,1) both; }
+@keyframes cardPop{ 0%{transform:scale(1)} 30%{transform:scale(1.02)} 100%{transform:scale(1)} }
+
+/* CTA – gradient pill like the home screen button */
+.cta-primary{
+  --padding-start: 24px; --padding-end: 24px;
+  --border-radius: 18px; --color: #fff;
+  --background: linear-gradient(90deg,#21e0b8 0%, #1a7bff 100%);
+  --background-activated: linear-gradient(90deg,#1bd0aa 0%, #166dea 100%);
+  --box-shadow: 0 14px 34px rgba(26,123,255,.35);
+  height:56px; font-weight:900; font-size:18px; letter-spacing:.2px;
+  margin-top:14px;
+  padding-top: 25px;
+}
+
+/* reveal panel */
+.reveal-panel.big{
+  background: rgba(22,28,45,.82);
+  border-radius: 22px; backdrop-filter: blur(8px);
+  margin-top:14px; padding:16px;
+}
+.reveal-panel.big.fx-in{ animation: panelIn .55s cubic-bezier(.2,1,.2,1) .05s both; }
+@keyframes panelIn{
+  0%{ transform: translateY(24px) scale(.98); opacity:0; }
+  60%{ transform: translateY(-2px) scale(1.001); opacity:1; }
+  100%{ transform: translateY(0) scale(1); opacity:1; }
+}
+.reveal-title{ margin:0 0 4px; font-weight:800; font-size:22px; }
+.reveal-sub{ color:rgba(255,255,255,.82); margin-bottom:12px; }
+
+/* chips */
+.reveal-actions{ display:flex; gap:12px; margin:14px 0 10px; }
+.pill{ --padding-start:18px; --padding-end:18px; --border-radius:14px; height:48px; font-weight:700; letter-spacing:.2px; }
+.pill ion-icon{ font-size:20px; margin-right:6px; }
+.pill.solid{
+  --background: rgba(255,255,255,.10);
+  --background-activated: rgba(255,255,255,.16);
+  --color:#f1f5ff; --box-shadow:0 8px 20px rgba(0,0,0,.25);
+}
+.pill.outline{
+  --background: transparent; --color:#cfd8ff;
+  border:1px solid rgba(231,236,255,.25);
+}
+
+/* ---------------- Bottom fan (unchanged, with perf hints) ---------------- */
+.fan-wrap.bottom{ position:absolute; left:0; right:0; bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 2;
+  display:flex; justify-content:center; pointer-events:none; 
+  //padding-bottom: 16px;   /* ⟵ add some breathing space above screen edge */
+  bottom: calc(max(16px, env(safe-area-inset-bottom)));
+}
+.fan{ --n:10; --step:7deg; --radius:200px; --scale:1; position:relative; width:min(92vw,560px); height:190px; margin:0 auto; pointer-events:auto; }
+.fan-card{
+  position:absolute; bottom:0; left:50%; transform-origin: bottom center;
+  --offset: calc(var(--i) - ((var(--n) - 1) / 2));
+  transform: translateX(-50%) rotate(calc(var(--offset) * var(--step))) translateY(calc(-1 * var(--radius))) scale(var(--scale));
+  transition: transform .25s ease, filter .25s ease, box-shadow .25s ease;
+  background:transparent; border:0; cursor:pointer;
+  filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); will-change: transform, filter;
+}
+.fan-card img{ width:100px; height:160px; object-fit:cover; border-radius:14px; border:2px solid rgba(255,255,255,.06); display:block; pointer-events:none; }
+@media (hover:hover){
+  .fan-card:hover, .fan-card:focus-visible{
+    transform: translateX(-50%) rotate(calc(var(--offset) * var(--step))) translateY(calc(-1 * var(--radius) - 8px)) scale(calc(var(--scale) * 1.03));
+    z-index:3;
+  }
+}
+.fan-card{ --wiggle: 0deg; }
+.fan.shuffling .fan-card{
+  animation: fanPulse 1.05s ease-in-out infinite alternate;
+  transform: translateX(-50%) rotate(calc(var(--offset) * var(--step) + var(--wiggle))) translateY(calc(-1 * var(--radius)));
+}
+@keyframes fanPulse{
+  from{ filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
+  to  { filter: drop-shadow(0 18px 26px rgba(0,0,0,.55)); }
+}
+/* ===== Header spacing so title never overlaps the close icon ===== */
+.choose-head{
+  /* push the title row below the fixed 36px close button + a little air */
+  padding-top: calc(max(22px, env(safe-area-inset-top)) + 48px);
+}
+.choose-head .title{
+  font-weight: 900;
+  font-size: 26px;
+  letter-spacing: .2px;
+  text-align: center;
+}
+
+/* keep the close button where it is */
+.tm-close{ top: 10px; right: 12px; }
+
+/* ===== Stage / Fan layering & spacing ===== */
+.tm-body{ position: relative; }
+.tm-body::before{ z-index: 0; }      /* background below everything */
+
+
+.fan-wrap.bottom{
+  z-index: 2;                          /* always above the stage */
+}
+
+/* Make the dashed arc & caption always visible and readable */
+.fan-arc{
+  position:absolute; left:50%; bottom:18px;
+  width:82%; height:120px; transform:translateX(-50%);
+  border-bottom:2px dashed rgba(255,255,255,.35);
+  border-bottom-color: rgba(255,255,255,.28);
+  border-radius:0 0 300px 300px / 0 0 120px 120px;
+  pointer-events:none; z-index:1;
+  filter: drop-shadow(0 2px 10px rgba(0,0,0,.45));
+  height: 100px;
+}
+.fan-caption{
+  position:absolute; left:50%; bottom:-2px; transform:translateX(-50%);
+  font-size:12px; letter-spacing:.5px; color:#ffffff;
+  text-shadow: 0 2px 8px rgba(0,0,0,.55);
+  pointer-events:none; z-index:1;
+color: rgba(255,255,255,.85);
+  text-shadow: 0 2px 8px rgba(0,0,0,.55);
+  z-index: 2; /* was 1 */
+  letter-spacing: .4px;
+  
+  bottom: -6px;    
+}
+
+/* Slightly drop the stacked background cards so they don't crowd the fan */
+.stack .b1{ top: 27%; }  /* was 24% */
+.stack .b2{ top: 27%; }  /* was 24% */
+.stack .b3{ top: 27%; }  /* was 19% */
+/* ===== Themed action pills (Stories / Share) ===== */
+.reveal-actions{ display:flex; gap:12px; margin:14px 0 10px; }
+
+.pill{
+  --padding-start: 18px; --padding-end: 18px;
+  --border-radius: 14px; height: 48px; font-weight: 700; letter-spacing: .2px;
+  ion-icon{ font-size:20px; margin-right:6px; }
+}
+
+.pill.solid{ /* Stories */
+  --background: rgba(255,255,255,.10);
+  --background-activated: rgba(255,255,255,.16);
+  --color:#f1f5ff;
+  --box-shadow: 0 8px 20px rgba(0,0,0,.25);
+}
+
+.pill.outline{
+  --background: transparent;
+  --color:#d7e0ff;                          /* already close to theme */
+  border: 1px solid rgba(231,236,255,.28);
+  box-shadow: 0 0 0 0 rgba(231,236,255,0);   /* no glow by default */
+}
+.pill.outline:hover,
+.pill.outline:focus-visible{
+  background: rgba(231,236,255,.08);
+  border-color: rgba(231,236,255,.38);
+  box-shadow: 0 6px 18px rgba(231,236,255,.12);
+}
+
+
+/* ===== Keep the fan extra smooth while shuffling ===== */
+.fan-card{ will-change: transform, filter; }
+.fan.shuffling .fan-card{
+  animation: fanPulse 1.05s ease-in-out infinite alternate;
+}
+
+/* (unchanged) */
+@keyframes fanPulse{
+  from{ filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
+  to  { filter: drop-shadow(0 18px 26px rgba(0,0,0,.55)); }
+}
+/* Blur/darken the backdrop so the modal reads as a layer above home */
+.tarot-modal::part(backdrop){
+  backdrop-filter: blur(8px);
+  background: rgba(3,6,18,.55);
+}
+
+/* Subtle frame & depth for the modal content */
+/* ===== Modal 3D “floating” effect ===== */
+.tarot-modal::part(content) {
+  border-radius: 22px;
+  box-shadow: 0 28px 60px rgba(0,0,0,.65),
+              0 0 40px rgba(32,64,255,.25) inset; /* outer + glow */
+  transform: translateY(0) scale(0.98);
+  animation: modalPop .45s cubic-bezier(.2,.9,.3,1) forwards;
+}
+
+@keyframes modalPop {
+  0%   { opacity: 0; transform: translateY(30px) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(0.98); }
+}
+/* === Back button on the same row as the close button === */
+/* Back button lives on the same row as the close "X" */
+/* back icon – same row as the close 'X' and always readable */
+/* Back chip aligned with the close 'X' and always visible */
+.choose-head .back-btn{
+  position: fixed;
+  top: 10px;            /* aligns with .tm-close = 10/12 */
+  left: 12px;
+  z-index: 10002;       /* above stage/cards */
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9999px;
+
+  /* ensure the icon renders white even on 'clear' buttons */
+  color: #fff !important;
+}
+
+/* style the native host of ion-button (reliable across modes) */
+.choose-head .back-btn::part(native){
+  background: rgba(0,0,0,.45);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 9999px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+
+/* make the chevron large and white */
+.choose-head .back-btn ion-icon{
+  font-size: 20px;
+  color: #fff;
+  pointer-events: none;
+}
+
+
+/* === Float the "Open your card" button under the card, wider === */
+.stage{ position: relative; padding-bottom: 96px; }
+.stage .cta-primary{
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  width: min(440px, 88vw);
+  height: 60px;
+  z-index: 3;
+}
+
+/* make sure the content itself leaves some room at the very bottom (iOS safe area) */
+.tm-body{
+  --pad-b: max(24px, env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--pad-b) + 24px);
+}
+/* === Align the background stack cards to the same vertical row as the center === */
+.stack .b1,
+.stack .b2,
+.stack .b3 { top: 18% !important; }  /* one consistent row */
+
+.stack .b1 { left: 8%;  transform: rotate(-10deg); opacity: .26; }
+.stack .b2 { right: 8%; transform: rotate( 10deg); opacity: .26; }
+.stack .b3 { left: 50%; transform: translateX(-50%) scale(.96); opacity: .20; }

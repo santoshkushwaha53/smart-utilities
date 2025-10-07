@@ -1,0 +1,110 @@
+<ion-content class="palm-bg">
+  <div class="wrap">
+    <ion-header class="glass hdr" translucent="true">
+      <ion-toolbar>
+        <ion-title>🖐️ Palm Reading (Beta)</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <section class="tips">
+      <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+      Align your palm to the outline. Good lighting, no heavy shadows, and keep the camera 15–25 cm away.
+    </section>
+
+    <div class="capture-grid">
+      <!-- RIGHT -->
+      <div class="capture">
+        <div class="frame" [class.filled]="!!right">
+          <img *ngIf="right" [src]="right" alt="Right palm preview" />
+          <div class="overlay-hand right" *ngIf="!right"></div>
+          <div class="cta">
+            <ion-button size="default" (click)="capture('right')">
+              <ion-icon slot="start" name="camera-outline"></ion-icon>
+              Scan Right Palm
+            </ion-button>
+            <ion-button *ngIf="right" fill="clear" (click)="remove('right')">Retake</ion-button>
+          </div>
+        </div>
+        <small class="hint">Keep fingers relaxed and visible.</small>
+      </div>
+
+      <!-- LEFT -->
+      <div class="capture">
+        <div class="frame" [class.filled]="!!left">
+          <img *ngIf="left" [src]="left" alt="Left palm preview" />
+          <div class="overlay-hand left" *ngIf="!left"></div>
+          <div class="cta">
+            <ion-button size="default" (click)="capture('left')">
+              <ion-icon slot="start" name="camera-outline"></ion-icon>
+              Scan Left Palm
+            </ion-button>
+            <ion-button *ngIf="left" fill="clear" (click)="remove('left')">Retake</ion-button>
+          </div>
+        </div>
+        <small class="hint">Avoid motion blur; hold steady.</small>
+      </div>
+    </div>
+
+    <div class="actions">
+      <ion-button expand="block" size="large" [disabled]="!ready || loading" (click)="analyze()">
+        🔮 Read My Palm
+      </ion-button>
+      <ion-spinner *ngIf="loading" name="crescent" class="loading"></ion-spinner>
+      <p class="privacy">We process images on-device for this preview. You can delete scans anytime.</p>
+    </div>
+  </div>
+
+  <!-- Results modal -->
+  <ion-modal [isOpen]="showResult" (didDismiss)="closeResult()" class="result-modal">
+    <ng-template>
+      <ion-header class="glass">
+        <ion-toolbar>
+          <ion-title>Reading Result</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="closeResult()">Close</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="modal-bg">
+        <div class="result-wrap" *ngIf="result as r">
+          <div class="thumbs">
+            <img *ngIf="right" [src]="right" alt="Right palm" />
+            <img *ngIf="left"  [src]="left"  alt="Left palm" />
+          </div>
+
+          <div class="bars">
+            <div class="bar">
+              <div class="label">Love (Heart)</div>
+              <div class="track"><div class="fill" [style.width.%]="r.scores.love"></div></div>
+              <div class="pct">{{ r.scores.love }}%</div>
+            </div>
+            <div class="bar">
+              <div class="label">Intellect (Head)</div>
+              <div class="track"><div class="fill" [style.width.%]="r.scores.intellect"></div></div>
+              <div class="pct">{{ r.scores.intellect }}%</div>
+            </div>
+            <div class="bar">
+              <div class="label">Vitality (Life)</div>
+              <div class="track"><div class="fill" [style.width.%]="r.scores.vitality"></div></div>
+              <div class="pct">{{ r.scores.vitality }}%</div>
+            </div>
+            <div class="bar">
+              <div class="label">Destiny (Fate)</div>
+              <div class="track"><div class="fill" [style.width.%]="r.scores.destiny"></div></div>
+              <div class="pct">{{ r.scores.destiny }}%</div>
+            </div>
+          </div>
+
+          <ion-list class="glass summary">
+            <ion-item *ngFor="let s of r.summary" lines="none">{{ s }}</ion-item>
+          </ion-list>
+
+          <p class="disclaimer">
+            For wellness & entertainment. Not medical or legal advice.
+          </p>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

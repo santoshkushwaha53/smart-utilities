@@ -1,0 +1,114 @@
+/* ---------------- Page base ---------------- */
+:host, .ion-page { background: transparent !important; }
+ion-content.app-bg { --background: transparent !important; color: #eaf2ff; }
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Frame */
+.container { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+
+/* Header */
+.header { text-align: center; padding: 44px 0 10px; }
+.header-title{
+  font-family:'Playfair Display', ui-serif, Georgia, 'Times New Roman', serif;
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 800; line-height: 1.1; margin: 0 0 6px;
+  background: linear-gradient(135deg,#f6c76e 0%,#1BB59A 55%,#EF4444 100%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+.header-subtitle{ margin:0; color:#cbd5e1; opacity:.9; }
+
+.compat-list { display: grid; gap: 16px; }
+
+/* -------------- Card -------------- */
+/* Keep card look simple; inner .card-row handles layout */
+ion-card.glow-card{
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(20,24,45,.82);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 38px rgba(0,0,0,.32), inset 0 0 0 1px rgba(255,255,255,.04);
+  overflow: hidden;
+  padding: 0;
+}
+
+/* Row = text | wheel */
+.glow-card .card-row{
+  --wheel-size: clamp(120px, 28vw, 220px); /* shrinks on smaller screens */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 3vw, 28px);
+  padding: clamp(14px, 2.6vw, 22px);
+}
+
+/* Text column (left) */
+.glow-card .right{
+  flex: 1 1 340px; min-width: 0;
+}
+.right .title{
+  margin: 4px 0 6px;
+  color:#fff; font-weight:900; line-height:1.15;
+  font-size: clamp(18px, 2.8vw, 26px);
+}
+.right .desc{
+  margin:0; color:#c9d4ea; line-height:1.45;
+  font-size: clamp(13px, 2.1vw, 16px);
+}
+
+/* Sign chip */
+.chip-icon{
+  display:inline-grid; place-items:center;
+  width: 36px; height: 36px; border-radius: 999px;
+  margin-bottom: 6px; margin-right: 8px;
+  font-size: 18px; font-weight: 800; color:#0b1324; vertical-align: middle;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+}
+.chip-icon.purple{ background:linear-gradient(135deg,#c7a7ff,#8fd3ff); }
+.chip-icon.gold  { background:linear-gradient(135deg,#ffd88a,#9af1d0); }
+.chip-icon.teal  { background:linear-gradient(135deg,#9af1d0,#8fd3ff); }
+
+/* Wheel column (right) */
+.glow-card .left{
+  flex: 0 0 var(--wheel-size);
+  min-width: var(--wheel-size);
+  display:grid; place-items:center;
+}
+
+/* Wheel image button */
+.wheel-btn{
+  display:grid; place-items:center;
+  padding:0; border:0; background:transparent; cursor:pointer;
+}
+.wheel-img{
+  width: var(--wheel-size);
+  height: var(--wheel-size);
+  border-radius: 50%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 28px rgba(0,0,0,.45));
+}
+
+/* Rotation */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 24s linear infinite; }
+
+/* Modal wheel (bigger) */
+.wheel-lg .wheel-img{
+  width: min(360px, 86vw);
+  height: min(360px, 86vw);
+  border-radius: 50%;
+}
+
+/* Responsive tweaks: keep row, just shrink wheel/text */
+@media (max-width: 600px){
+  .glow-card .card-row{ --wheel-size: clamp(104px, 34vw, 180px); gap: 12px; }
+  .right .title{ font-size: clamp(17px, 4.6vw, 22px); }
+  .right .desc{ font-size: clamp(12.5px, 3.6vw, 15px); }
+  .chip-icon{ width: 32px; height: 32px; font-size: 16px; }
+}
+@media (max-width: 360px){
+  .glow-card .card-row{ --wheel-size: 96px; padding: 12px; }
+}
+
+/* ---- Bottom safe-area so content never hides under a dock ---- */
+ion-content.compat-safe { --padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+.bottom-spacer { height: calc(90px + env(safe-area-inset-bottom)); }

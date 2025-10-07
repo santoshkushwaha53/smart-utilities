@@ -37,7 +37,7 @@
 
 .thumb.onebox {
   position: relative; display: grid; place-items: center;
-  height: 90px; border-radius: 14px;
+  height: 150px; border-radius: 14px;
   background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
   border: 1.5px solid #67c26a;
   box-shadow: 0 6px 14px rgba(0,0,0,.25), inset 0 0 0 1.5px rgba(103,194,106,.25);
@@ -70,31 +70,32 @@
 
 /* SEGMENT TABS (Today/Tomorrow/…) */
 .horoscope-tabs {
-  --background: rgba(255,255,255,0.06);
+  // --background: rgba(255,255,255,0.06);
   --indicator-color: #20e0c7;
   --indicator-height: 3px;
   --color: #dfe7ff;
   --color-checked: #111;
-  margin: 10px auto 14px;
-  width: min(92vw, 560px);
-  border-radius: 14px;
+  margin: 8px auto 14px;
+  width: 100;
+  //border-radius: 14px;
   backdrop-filter: blur(10px) saturate(140%);
-  box-shadow: 0 12px 30px rgba(0,0,0,.25);
+  //box-shadow: 0 12px 30px rgba(0,0,0,.25);
+  border-bottom: 2px solid rgba(255,255,255,.12);
 }
 .horoscope-tabs ion-segment-button {
   --color: #dfe7ff;
   --color-checked: #111;
-  --background-checked: rgba(32,224,199,.18);
+  //--background-checked: rgba(32,224,199,.18);
   font-weight: 800;
   letter-spacing: .2px;
-  border-radius: 12px;
+  //border-radius: 12px;
 }
 
 /* CARDS */
 .horoscope-card {
   width: min(92vw,560px);
   margin: 6px auto 18px;
-  padding: 18px;
+  //padding: 18px;
   border-radius: 22px;
   background: linear-gradient(180deg, rgba(11,17,40,.55), rgba(7,13,36,.55)),
               radial-gradient(100% 100% at 0% 0%, rgba(255,255,255,.06), rgba(255,255,255,.02));
@@ -148,31 +149,31 @@
 /* iOS momentum */
 @supports (-webkit-touch-callout: none) { .tile-row { -webkit-overflow-scrolling: touch; } }
 /* SEGMENT: increase height, center content, avoid clipping */
-.horoscope-tabs {
-  overflow: visible;                 /* let shadows/indicator show */
-  --indicator-height: 3px;
-}
+// .horoscope-tabs {
+//   overflow: visible;                 /* let shadows/indicator show */
+//   --indicator-height: 3px;
+// }
 
-.horoscope-tabs ion-segment-button {
-  /* spacing & readable size */
-  --padding-start: 12px;
-  --padding-end: 12px;
-  --min-height: 42px;
-  font-weight: 800;
-  letter-spacing: .2px;
+// .horoscope-tabs ion-segment-button {
+//   /* spacing & readable size */
+//   --padding-start: 12px;
+//   --padding-end: 12px;
+//   --min-height: 42px;
+//   font-weight: 800;
+//   letter-spacing: .2px;
 
-  /* prevent cut text on some devices */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  line-height: 1.1;
+//   /* prevent cut text on some devices */
+//   display: inline-flex;
+//   align-items: center;
+//   justify-content: center;
+//   white-space: nowrap;
+//   line-height: 1.1;
 
-  /* visual polish */
-  border-radius: 12px;
-  margin: 0 2px;
-  --background-checked: rgba(32,224,199,.18);
-}
+//   /* visual polish */
+//   border-radius: 12px;
+//   margin: 0 2px;
+//   --background-checked: rgba(32,224,199,.18);
+// }
 /* keep the three pills separated and centered */
 .pill-row {
   display: flex !important;
@@ -232,10 +233,10 @@
   -webkit-overflow-scrolling: touch;
 }
 .tile-compact { flex: 0 0 110px; }
-.horoscope-tabs ion-segment-button[aria-pressed="true"] {
-  --color: #111;
-  filter: saturate(110%);
-}
+// .horoscope-tabs ion-segment-button[aria-pressed="true"] {
+//   --color: #111;
+//   filter: saturate(110%);
+// }
 
 /* page.scss or global.scss */
 ion-card {
@@ -248,3 +249,1093 @@ ion-card-title.ios.hydrated {
   color: #ffffff !important;
   text-shadow: 0 1px 2px rgba(0,0,0,.45); /* optional for extra contrast */
 }
+
+/* ───────── Focus & Mood (neo/galaxy meters) ───────── */
+.focus-card{
+  width: min(92vw,560px);
+  margin: 8px auto 16px;
+  padding: 16px 14px 12px;
+  border-radius: 18px;
+  background:
+    radial-gradient(140% 120% at 10% -10%, rgba(74,121,255,.18), transparent 40%),
+    radial-gradient(120% 120% at 90% 0%, rgba(32,224,199,.16), transparent 40%),
+    linear-gradient(180deg, rgba(12,18,45,.72), rgba(8,14,40,.72));
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 16px 40px rgba(0,0,0,.35);
+  color:#eaf2ff;
+}
+.focus-head{
+  display:flex; align-items:center; justify-content:space-between;
+  margin: 2px 2px 12px;
+  h3{ margin:0; font-size:18px; font-weight:800; letter-spacing:.2px; }
+  .i{ font-size:18px; opacity:.9 }
+}
+.meters{
+  display:grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 8px;
+}
+.meter{
+  display:grid; place-items:center; gap:6px; padding:8px 0;
+  .ring{
+    --val: 50;                /* 0..100; template overrides */
+    width:64px; height:64px; border-radius:50%;
+    background:
+      conic-gradient(#4cc3ff calc(var(--val)*1%), rgba(255,255,255,.08) 0);
+    mask:
+      radial-gradient(circle at 50% 50%, transparent 58%, #000 59%);
+    -webkit-mask:
+      radial-gradient(circle at 50% 50%, transparent 58%, #000 59%);
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.12);
+  }
+  .pct{ font-weight:800; font-size:14px; letter-spacing:.2px; margin-top:-4px; }
+  .lbl{ font-size:12px; opacity:.9 }
+}
+/* color accents per meter */
+.meter .ring{ background: conic-gradient(#5bd0ff calc(var(--val)*1%), rgba(255,255,255,.08) 0); }
+.meter.love .ring{ background: conic-gradient(#ff7f51 calc(var(--val)*1%), rgba(255,255,255,.08) 0); }
+.meter.health .ring{ background: conic-gradient(#52e095 calc(var(--val)*1%), rgba(255,255,255,.08) 0); }
+.meter.family .ring{ background: conic-gradient(#6a86ff calc(var(--val)*1%), rgba(255,255,255,.08) 0); }
+
+.focus-card .disclaimer{
+  margin: 10px 6px 4px;
+  font-size: 12px; line-height: 1.4; opacity: .85;
+}
+
+/* ───────── Tabs polish (keeps your logic) ───────── */
+// .horoscope-tabs{
+//   --background: rgba(255,255,255,0.06);
+//   --indicator-color: #20e0c7;
+//   --indicator-height: 3px;
+//   overflow: visible;
+//   margin: 10px auto 12px;
+//   width: min(92vw,560px);
+//   border-radius: 14px;
+//   backdrop-filter: blur(10px) saturate(140%);
+//   box-shadow: 0 12px 30px rgba(0,0,0,.25);
+// }
+// .horoscope-tabs ion-segment-button{
+//   --padding-start: 12px;
+//   --padding-end: 12px;
+//   --min-height: 42px;
+//   font-weight: 800;
+//   letter-spacing: .2px;
+//   border-radius: 12px;
+//   margin: 0 2px;
+//   --background-checked: rgba(32,224,199,.18);
+// }
+// .horoscope-tabs ion-segment-button[aria-pressed="true"]{
+//   --color: #111;
+//   filter: saturate(110%);
+// }
+/* planets-strength.block.scss */
+/* planets-strength.block.scss */
+
+.planet-strength {
+  --card-bg: linear-gradient(180deg, rgba(11,17,40,.6), rgba(7,13,36,.6));
+  --stroke: rgba(255,255,255,.12);
+  --text: #eaf2ff;
+
+  background: var(--card-bg);
+  border: 1px solid var(--stroke);
+  border-radius: 22px;
+  color: var(--text);
+}
+
+ion-card-title { font-weight: 900; }
+ion-card-subtitle { opacity: .85; }
+
+.axis {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  font-size: 10px;
+  opacity: .6;
+  margin: 4px 2px 0;
+}
+
+.planet-bars{
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 240px;               /* total chart height */
+  padding: 8px 6px 2px;
+  margin-top: 6px;
+}
+
+/* background grid lines */
+.planet-bars::before{
+  content:"";
+  position:absolute; inset:0 0 0 0;
+  background:
+    linear-gradient(to top, rgba(255,255,255,.06) 1px, transparent 1px) 0 0/100% calc(25%),
+    radial-gradient(200px 12px at 0 100%, rgba(255,255,255,.04), transparent);
+  pointer-events:none;
+  border-radius: 14px;
+}
+
+.pbar{
+  --barW: 44px;
+  --planetSize: 48px;
+  width: var(--barW);
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* ===== Planet-specific palettes (overrides). Each sets 3 stops. ===== */
+.pbar.sun     { --bar-start: #FFECB3; --bar-mid: #FFCC80; --bar-end: #FFB74D; }
+.pbar.moon    { --bar-start: #A3CFFF; --bar-mid: #80B9FF; --bar-end: #6C94D9; }
+.pbar.mars    { --bar-start: #FFB2A1; --bar-mid: #FF8C6A; --bar-end: #E87959; }
+.pbar.mercury { --bar-start: #A2F1E2; --bar-mid: #80E0D0; --bar-end: #4BC2B1; }
+.pbar.jupiter { --bar-start: #FFF4A1; --bar-mid: #F1D75D; --bar-end: #E1B93A; }
+.pbar.venus   { --bar-start: #FF9FF5; --bar-mid: #FF6ACB; --bar-end: #E224A7; }
+.pbar.saturn  { --bar-start: #B0A9FF; --bar-mid: #8F7BE3; --bar-end: #6D54C9; }
+
+
+/* vertical column */
+.column {
+  //width: 100%;
+  max-width: 100%;  /* Ensure it doesn't exceed container width */
+  min-width: 40px; /* Set a minimum width to prevent it from shrinking too much */
+  
+  background: 
+    linear-gradient(
+      180deg,
+      var(--bar-start, hsla(var(--hue), 82%, 64%, .95)),
+      var(--bar-mid,   hsla(var(--hue), 82%, 54%, .95)) 55%,
+      var(--bar-end,   hsla(var(--hue), 82%, 44%, .95))
+    );
+  
+  box-shadow: 
+    0 14px 30px rgba(0,0,0,.35), 
+    inset 0 0 0 1px rgba(255,255,255,.15);
+  
+  //border: 1px solid rgba(255,255,255,.18);
+  
+  //border-radius: 12px;  /* Ensuring rounded corners for a soft look */
+  transition: transform .18s ease;
+  
+  /* Add padding for better visual spacing */
+  //padding: 1px;
+  
+  /* Add margin for spacing around the bar */
+  //margin: 1px;
+  
+  /* Ensure it is responsive */
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .column {
+    //padding: 8px;  /* Reduce padding on smaller screens */
+    //margin: 5px;   /* Adjust margin for better spacing */
+    min-width: 40px;  /* Allow smaller widths on mobile */
+  }
+}
+
+@media (max-width: 480px) {
+  .column {
+    //padding: 5px;  /* Reduce padding further on very small screens */
+    min-width: 40px;  /* Allow even smaller width */
+  }
+}
+
+
+/* planet bubble: sits EXACTLY on the bar top using the --val (%) you pass */
+.planet{
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--val) * 1% - 2px);   /* <- sticks to column top */
+  width: var(--planetSize);
+  height: var(--planetSize);
+  display: grid; place-items: center;
+  border-radius: 50%;
+  // background: radial-gradient(80% 80% at 50% 30%, #fff 0%, #d7e7ff 40%, #9ac7ff 70%, #6aa7ff 100%);
+  // box-shadow:
+  //   0 10px 18px rgba(0,0,0,.32),
+  //   0 0 36px hsla(var(--hue),80%,60%,.35);
+  overflow: hidden;
+  z-index: 2;
+}
+
+.planet img{
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+
+.planet ion-icon{
+  font-size: calc(var(--planetSize) * .46);
+  color: #1c274c;
+  opacity: .9;
+}
+
+.label{
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .2px;
+  color: #dfe7ff;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* micro interaction */
+.pbar:hover .column{ transform: translateY(-2px); }
+/* % badge pinned to the bar top using --val */
+.pct{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  bottom: calc(var(--val) * 1% + 4px);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing:.2px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  color:#0b1530;
+  background: linear-gradient(180deg,#fff,#dfeaff);
+  box-shadow: 0 6px 14px rgba(0,0,0,.28), inset 0 0 0 1px rgba(0,0,0,.06);
+  z-index:3;
+  pointer-events:none; /* clicks pass through to .pbar */
+}
+
+/* tiny golden zodiac just above each bubble */
+.zodiac{
+  position:absolute;
+  left:50%;
+  transform: translateX(-50%) rotate(-8deg);
+  bottom: calc(var(--val) * 1% + 54px);
+  font-size: 14px;
+  color: #ffd166;            /* golden */
+  text-shadow: 0 2px 6px rgba(0,0,0,.35);
+  pointer-events:none;
+  user-select:none;
+}
+
+/* Popover styling */
+.planet-popover{
+  --background: linear-gradient(180deg,#0e1634,#0a122c);
+  --color:#eaf2ff;
+  padding: 12px 14px;
+}
+.planet-popover h3{
+  margin:0 0 8px; font-weight:900; letter-spacing:.3px;
+}
+.planet-popover .pop-row{
+  display:flex; gap:10px; align-items:center; margin-bottom:8px;
+}
+.planet-popover img{
+  width:44px;height:44px;border-radius:50%;
+  box-shadow:0 6px 14px rgba(0,0,0,.35);
+}
+.planet-popover .pop-line{ font-size:12px; opacity:.9; }
+.planet-popover .pop-msg{ margin:8px 0 0; font-size:13px; line-height:1.35; opacity:.95; }
+/* planet bubble: now 1cm above bar top */
+.planet{
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--val) * 1% + 1cm);   /* ← 1cm gap */
+  width: var(--planetSize, 48px);
+  height: var(--planetSize, 48px);
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(80% 80% at 50% 30%, #fff 0%, #d7e7ff 40%, #9ac7ff 70%, #6aa7ff 100%);
+  box-shadow: 0 10px 18px rgba(0,0,0,.32), 0 0 36px hsla(var(--hue),80%,60%,.35);
+  overflow: hidden;
+  z-index: 2;
+}
+
+/* keep % label near bar top (unchanged) */
+.pct{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  bottom: calc(var(--val) * 1% + 4px);
+  font-size:11px;font-weight:800;letter-spacing:.2px;
+  padding:2px 6px;border-radius:8px;color:#0b1530;
+  background:linear-gradient(180deg,#fff,#dfeaff);
+  box-shadow:0 6px 14px rgba(0,0,0,.28), inset 0 0 0 1px rgba(0,0,0,.06);
+  z-index:3; pointer-events:none;
+}
+
+/* move zodiac with the bubble (sits just above bubble) */
+.zodiac{
+  position:absolute;
+  left:50%; transform: translateX(-50%) rotate(-8deg);
+  bottom: calc(var(--val) * 1% + 1cm + 54px);
+  font-size:14px; color:#ffd166; text-shadow:0 2px 6px rgba(0,0,0,.35);
+  pointer-events:none; user-select:none;
+}
+
+/* ===== Full-screen modal styles (like your 2nd screenshot) ===== */
+.planet-modal {
+  --backdrop-opacity: 0.5;
+  --height: 100%;
+  --width: 100%;
+  --border-radius: 16px;
+}
+
+.planet-modal ion-toolbar{
+  --background: linear-gradient(180deg,#0e1634,#0a122c);
+  --color: #eaf2ff;
+  --border-color: rgba(255,255,255,.06);
+  border-bottom: 1px solid var(--border-color);
+}
+.planet-modal ion-title{ font-weight: 900; letter-spacing:.3px; }
+
+.pm-body{
+  --background: linear-gradient(180deg,#0e1634,#0a122c);
+  --color:#eaf2ff;
+}
+
+.pm-strip{
+  display:flex; gap:8px; padding:10px 12px 6px; overflow:auto;
+}
+.pm-strip img{
+  width:32px;height:32px;border-radius:50%;
+  opacity:.6; box-shadow:0 4px 10px rgba(0,0,0,.35);
+}
+.pm-strip img.active{ opacity:1; outline:2px solid rgba(255,255,255,.2); }
+
+.pm-hero{
+  display:flex; align-items:center; gap:16px; padding:16px 16px 8px;
+}
+.pm-hero img{
+  width:84px;height:84px;border-radius:50%;
+  box-shadow:0 10px 24px rgba(0,0,0,.4);
+}
+.pm-badges .chip{
+  display:inline-block; margin-right:8px; padding:6px 10px;
+  border-radius:999px; background:rgba(255,255,255,.09);
+  border:1px solid rgba(255,255,255,.12); font-size:12px;
+}
+
+.pm-text{
+  padding:0 16px 24px; line-height:1.45; font-size:14px; opacity:.96;
+}
+.pm-text .lead{ margin:6px 0 12px; font-size:15px; opacity:.98; }
+.pm-text h4{ margin:12px 0 6px; font-weight:800; }
+.pm-text ul{ margin:0; padding-left:18px; }
+.planet-modal ion-toolbar{
+  --background: linear-gradient(180deg,#0e1634,#0a122c);
+  --color: #ffffff;
+}
+.planet-modal ion-button, 
+.planet-modal ion-icon { color: #ffffff !important; }
+.pm-close { pointer-events: auto; z-index: 10000; }
+.planet-modal ion-header { position: relative; z-index: 1000; }
+/* ===== Base modal shell ===== */
+.planet-modal--teal {
+  --backdrop-opacity: .5;
+  --height: 100%;
+  --width: 100%;
+}
+
+/* floating “×” */
+.pm-close{
+  position: fixed; top: 14px; right: 14px; z-index: 10000;
+  width: 36px; height: 36px; border-radius: 999px;
+  background: rgba(0,0,0,.45); color:#fff; font-size:22px; line-height:36px;
+  text-align:center; border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+
+/* ===== Content ===== */
+.pm-body{
+  --background: radial-gradient(120% 120% at 50% -10%, #0e3a46 0%, #09343f 38%, #062934 100%);
+  --color:#eaf6ff;
+  color: var(--color);
+}
+
+/* Hero card with rounded bottom corners */
+.pm-hero-card{
+  position: relative;
+  height: 220px;
+  padding: 0 14px;
+  background: linear-gradient(180deg, rgba(13,91,104,.85), rgba(8,62,73,.88));
+  border-bottom-left-radius: 28px;
+  border-bottom-right-radius: 28px;
+  box-shadow: 0 14px 30px rgba(0,0,0,.35) inset;
+}
+
+/* Topbar */
+.pm-topbar{
+  position: absolute; inset: 0 0 auto 0; height: 52px; display:flex;
+  align-items:center; justify-content:space-between; padding: 4px 6px 0 2px;
+}
+.pm-topbar ion-button { --color: #e9fbff; }
+.pm-title{
+  margin: 0; font-weight: 800; letter-spacing:.2px; font-size: 22px; color: #eafcff;
+}
+
+/* Planet glow & ring */
+.pm-hero-glow{
+  position:absolute; inset: 40px 0 0 0; display:grid; place-items:center;
+}
+.pm-hero-glow img{
+  width: 200px; height: 200px; border-radius: 50%;
+  box-shadow: 0 30px 80px rgba(0,255,255,.15), 0 0 60px rgba(0,225,255,.25);
+}
+.pm-planet-ring{
+  position:absolute; width: 160px; height: 160px; border-radius:50%;
+  box-shadow: 0 0 1px rgba(255,255,255,.2);
+  background:
+    radial-gradient(60% 60% at 50% 50%, rgba(255,255,255,.6), rgba(255,255,255,0) 60%),
+    conic-gradient(from 0deg, rgba(255,255,255,.0), rgba(255,255,255,.25), rgba(255,255,255,.0));
+  filter: blur(2px);
+}
+
+/* Panel body */
+.pm-panel{ padding: 18px 16px 26px; }
+
+.pm-section-title{
+  margin: 4px 0 10px;
+  font-weight: 700; font-size: 18px; color: #dff9ff;
+}
+
+/* Slider row */
+.pm-range-row{ padding: 2px 2px 12px; }
+.pm-range-row ion-range{
+  --bar-background: rgba(255,255,255,.22);
+  --bar-background-active: rgba(255,255,255,.65);
+  --knob-size: 22px;
+  --knob-background: #ffffff;
+  --pin-background: #0e3a46;
+  --pin-color: #fff;
+}
+
+/* Pills */
+.pm-pills{
+  display:flex; justify-content:space-between; gap: 12px; padding: 8px 2px 4px;
+}
+.pill{ display:grid; justify-items:center; gap: 8px; }
+.pill .icon{
+  width:56px; height:56px; border-radius:50%;
+  display:grid; place-items:center;
+  background: radial-gradient(110% 110% at 30% 20%, rgba(255,255,255,.35), rgba(255,255,255,.05));
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 8px 22px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.pill .icon ion-icon{ font-size: 26px; color: #e9fbff; opacity:.95; }
+.pill .label{ font-size: 12px; color:#cfefff; opacity:.92; }
+
+/* Divider */
+.pm-divider{
+  border: none; height: 1px; margin: 12px 0;
+  background: rgba(255,255,255,.12);
+}
+
+/* Description & CTA */
+.pm-paragraph{ margin: 10px 4px 18px; line-height: 1.45; opacity:.96; }
+.pm-cta{
+  --background: linear-gradient(180deg,#e9fcff,#c8f3ff);
+  --color: #08333f;
+  --border-radius: 16px;
+  height: 48px; font-weight: 800; letter-spacing:.2px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.35);
+}
+/* Animations only run when modal has .pm-anim (isOpen) and user allows motion */
+@media (prefers-reduced-motion: no-preference) {
+  .pm-anim .pm-planet {
+    animation: floatY 6s ease-in-out infinite, slowSpin 48s linear infinite;
+    transform-origin: 50% 50%;
+  }
+
+  .pm-anim .pm-planet-ring {
+    animation: ringSpin 36s linear infinite;
+    transform-origin: 50% 50%;
+    opacity: .9;
+  }
+
+  .pm-anim .pm-orbiter.o1 { animation: orbit1 18s linear infinite; }
+  .pm-anim .pm-orbiter.o2 { animation: orbit2 22s linear infinite; }
+  .pm-anim .pm-orbiter.o3 { animation: orbit3 26s linear infinite; }
+}
+
+/* Base sizes/positions */
+.pm-hero-glow{ position:absolute; inset:40px 0 0 0; display:grid; place-items:center; }
+.pm-planet{ width:120px; height:120px; border-radius:50%; box-shadow:0 30px 80px rgba(0,255,255,.15),0 0 60px rgba(0,225,255,.25); }
+.pm-planet-ring{ position:absolute; width:160px; height:160px; border-radius:50%; }
+
+.pm-orbiter{
+  position:absolute; width:24px; height:24px; border-radius:50%;
+  opacity:.7; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35));
+  object-fit: cover;
+}
+
+/* start positions for the three orbiters */
+.pm-orbiter.o1{ top:18px;  left:calc(50% - 12px); }
+.pm-orbiter.o2{ top:78px;  left:calc(50% - 110px); }
+.pm-orbiter.o3{ top:78px;  left:calc(50% + 86px); }
+
+/* Keyframes */
+@keyframes floatY {
+  0%,100% { transform: translateY(0) }
+  50%     { transform: translateY(-10px) }
+}
+@keyframes slowSpin {
+  0%   { transform: rotate(0deg) }
+  100% { transform: rotate(360deg) }
+}
+@keyframes ringSpin {
+  0%   { transform: rotate(0deg) scale(1) }
+  50%  { transform: rotate(180deg) scale(1.02) }
+  100% { transform: rotate(360deg) scale(1) }
+}
+
+/* Elliptical orbits around the center */
+@keyframes orbit1 {
+  0%   { transform: translate(-100px, -20px) rotate(0deg);   }
+  25%  { transform: translate(  10px, -60px) rotate(90deg);  }
+  50%  { transform: translate( 100px,  10px) rotate(180deg); }
+  75%  { transform: translate(  -8px,  60px) rotate(270deg); }
+  100% { transform: translate(-100px, -20px) rotate(360deg); }
+}
+@keyframes orbit2 {
+  0%   { transform: translate( 90px, -10px) }
+  33%  { transform: translate(  0px,  70px) }
+  66%  { transform: translate(-90px,   0px) }
+  100% { transform: translate( 90px, -10px) }
+}
+@keyframes orbit3 {
+  0%   { transform: translate(-60px,  30px) }
+  50%  { transform: translate( 60px, -40px) }
+  100% { transform: translate(-60px,  30px) }
+}
+/* Bigger hero image, centered; no aura/ring/orbiters */
+.pm-hero-card { position: relative; height: 220px; padding: 0 14px; }
+.pm-hero-glow { position: absolute; inset: 40px 0 0 0; display: grid; place-items: center; }
+
+/* Adjust size here: */
+.pm-planet {
+  width: 240px;   /* a bit bigger than before */
+  height: 240px;
+  border-radius: 50%;
+  object-fit: cover;
+  /* remove any previous glow/shadows if you had them */
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* Spin in place ONLY (no floating) */
+.spin {
+  animation: planetSpin 18s linear infinite;
+  transform-origin: 50% 50%;
+}
+
+@keyframes planetSpin {
+  to { transform: rotate(360deg); }
+}
+.focus-box { margin-top: 12px; }
+
+.donut-row {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x mandatory;
+}
+.donut-row::-webkit-scrollbar { height: 6px; }
+.donut-row::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 6px; }
+
+.meter {
+  flex: 0 0 auto;
+  width: 92px;
+  text-align: center;
+  color: var(--ion-text-color, #fff);
+  scroll-snap-align: start;
+  position: relative;
+}
+.meter .lbl { font-size: 12px; opacity: .8; margin-top: 4px; }
+
+.donut { width: 72px; height: 72px; transform: rotate(-90deg); }
+.donut .bg { fill: none; stroke: rgba(255,255,255,.18); stroke-width: 3.6; }
+.donut .fg { fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; transition: stroke-dasharray .35s ease, color .25s ease; }
+
+.pct-badge {
+  position: absolute; top: 34px; left: 50%; transform: translate(-50%, -50%);
+  background: #fff; color: #000; font-weight: 700; padding: 2px 8px;
+  border-radius: 999px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+}
+
+/* base colors per category */
+.meter.career   { color: #3a86ff; }
+.meter.love     { color: #ef476f; }
+.meter.health   { color: #06d6a0; }
+.meter.family   { color: #8e8cff; }
+.meter.wealth   { color: #ffb703; }
+.meter.wellness { color: #9b5de5; }
+
+/* LUCK: dynamic by percentage band */
+.meter.luck      { color: #9aa0a6; }     /* default/none */
+.meter.luck.low  { color: #ef476f; }     /* <50%  red */
+.meter.luck.mid  { color: #ffd166; }     /* 50–69% amber */
+.meter.luck.high { color: #2dd4bf; }     /* 70%+ teal/green */
+ /* Zodiac Wheel */
+        .zodiac-section {
+            display: flex;
+            justify-content: center;
+            //margin: 40px 0;
+            position: relative;
+        }
+
+ .zodiac-wheel {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background-image: url('/assets/images/home-header.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  //animation: rotate 60s linear infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 40px rgba(96, 165, 250, 0.3);
+}
+
+
+    .zodiac-center {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: url('/assets/images/home-header.png') center/contain no-repeat;
+      /* replace with your zodiac sign image */
+      //background-color: rgba(0,0,0,0.4);
+      box-shadow: 0 0 20px rgba(255,255,255,0.5);
+    }
+
+    @keyframes rotate {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+        .zodiac-inner {
+            width: 200px;
+            height: 100px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .floating-glyph {
+            font-size: 48px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+ion-content { position: relative; z-index: 1; }
+ion-content {
+  --background: transparent;    /* show the night sky */
+  position: relative;
+  z-index: 1;
+}
+
+/* If your main wrapper/card is white, soften it */
+.app-card, .page-shell {
+  background: rgba(255,255,255, .06);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,.12);
+}
+ion-content { --background: transparent; position: relative; z-index: 1; }
+:host, .ion-page { background: transparent !important; }
+
+/* Cosmic Tips Section */
+        .cosmic-tips-section {
+            margin: 30px 0;
+        }
+
+        .tips-container {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding: 10px 0;
+            scroll-behavior: smooth;
+        }
+
+        .tips-container::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .tips-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+        }
+
+        .tips-container::-webkit-scrollbar-thumb {
+            background: linear-gradient(45deg, #60a5fa, #a855f7);
+            border-radius: 2px;
+        }
+
+        .tip-card {
+            min-width: 200px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .tip-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.1), transparent);
+            animation: tipShimmer 3s infinite;
+        }
+
+        .tip-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(96, 165, 250, 0.3);
+            border-color: rgba(96, 165, 250, 0.5);
+        }
+
+        .lucky-color-card {
+            border-color: rgba(251, 191, 36, 0.4);
+            box-shadow: 0 4px 15px rgba(251, 191, 36, 0.2);
+        }
+
+        .lucky-number-card {
+            border-color: rgba(168, 85, 247, 0.4);
+            box-shadow: 0 4px 15px rgba(168, 85, 247, 0.2);
+        }
+
+        .cosmic-tip-card {
+            border-color: rgba(96, 165, 250, 0.4);
+            box-shadow: 0 4px 15px rgba(96, 165, 250, 0.2);
+        }
+
+        .energy-tip-card {
+            border-color: rgba(34, 197, 94, 0.4);
+            box-shadow: 0 4px 15px rgba(34, 197, 94, 0.2);
+        }
+
+        .tip-icon {
+            font-size: 24px;
+            animation: tipIconFloat 3s ease-in-out infinite;
+        }
+
+        .tip-content {
+            flex: 1;
+        }
+
+        .tip-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .color-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .color-orb {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.5);
+            animation: colorPulse 2s ease-in-out infinite;
+        }
+
+        .color-name {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .numbers-display {
+            display: flex;
+            gap: 8px;
+        }
+
+        .lucky-number {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(45deg, #a855f7, #8b5cf6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            animation: numberBounce 2s ease-in-out infinite;
+            animation-delay: calc(var(--i) * 0.2s);
+        }
+
+        .lucky-number:nth-child(1) { --i: 0; }
+        .lucky-number:nth-child(2) { --i: 1; }
+        .lucky-number:nth-child(3) { --i: 2; }
+
+        .tip-text {
+            font-size: 13px;
+            line-height: 1.4;
+            opacity: 0.9;
+        }
+
+        @keyframes tipShimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        @keyframes tipIconFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+        }
+
+        @keyframes colorPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 15px rgba(251, 191, 36, 0.5); }
+            50% { transform: scale(1.1); box-shadow: 0 0 25px rgba(251, 191, 36, 0.8); }
+        }
+
+        @keyframes numberBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 0 15px;
+            }
+            
+            .tabs-container {
+                margin: 20px 0;
+            }
+            
+            .sun-moon-grid,
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .zodiac-wheel {
+                width: 220px;
+                height: 220px;
+            }
+            
+            .zodiac-inner {
+                width: 160px;
+                height: 160px;
+            }
+            
+            .floating-glyph {
+                font-size: 36px;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header-left, .header-right {
+                gap: 8px;
+            }
+            
+            .logo {
+                font-size: 20px;
+            }
+            
+            // .horoscope-card {
+            //     padding: 25px 20px;
+            // }
+            
+            .horoscope-title {
+                font-size: 22px;
+            }
+            
+            .horoscope-text {
+                font-size: 16px;
+            }
+            
+            .meters-container,
+            .planets-container {
+                padding: 20px 15px;
+            }
+            
+            .planets-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .eclipse-visual {
+                width: 150px;
+                height: 150px;
+            }
+            
+            .eclipse-sun {
+                width: 90px;
+                height: 90px;
+                top: 30px;
+                left: 30px;
+            }
+            
+            .eclipse-moon {
+                width: 75px;
+                height: 75px;
+                top: 37px;
+                left: 15px;
+            }
+            
+            .eclipse-corona {
+                width: 120px;
+                height: 120px;
+                top: 15px;
+                left: 15px;
+            }
+            
+            .sun-moon-compact-card {
+                padding: 20px;
+            }
+            
+            .moon-phase-row {
+                gap: 15px;
+                margin-bottom: 20px;
+            }
+            
+            .moon-disc {
+                width: 45px;
+                height: 45px;
+            }
+            
+            .moon-info-line {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+            
+            .moon-illumination-text {
+                font-size: 13px;
+            }
+            
+            .moon-phase-name {
+                font-size: 12px;
+            }
+            
+            .moon-times {
+                font-size: 11px;
+            }
+            
+            .sun-times {
+                font-size: 11px;
+            }
+            
+            .celestial-times {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .eclipses-row {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .eclipse-container {
+                flex-direction: column;
+                gap: 20px;
+                padding: 20px;
+                text-align: center;
+            }
+
+            .eclipse-visual,
+            .lunar-eclipse-visual {
+                width: 120px;
+                height: 120px;
+            }
+
+            .eclipse-sun {
+                width: 80px;
+                height: 80px;
+                top: 20px;
+                left: 20px;
+            }
+
+            .eclipse-moon {
+                width: 65px;
+                height: 65px;
+                top: 27px;
+                left: 10px;
+            }
+
+            .eclipse-corona {
+                width: 100px;
+                height: 100px;
+                top: 10px;
+                left: 10px;
+            }
+
+            .lunar-earth {
+                width: 50px;
+                height: 50px;
+                top: 35px;
+                left: 10px;
+            }
+
+            .lunar-moon {
+                width: 35px;
+                height: 35px;
+                top: 42px;
+                right: 15px;
+            }
+
+            .celestial-times-card {
+                padding: 20px;
+            }
+
+            .big-celestial-arc {
+                max-height: 150px;
+            }
+
+            .celestial-times-labels {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+
+            .time-label-left,
+            .time-label-center,
+            .time-label-right {
+                text-align: center;
+            }
+
+            .eclipse-popup-content {
+                padding: 20px;
+                max-width: 95%;
+            }
+
+            .eclipse-popup-visual {
+                width: 150px;
+                height: 150px;
+            }
+
+            .mechanics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tips-container {
+                justify-content: flex-start;
+            }
+        }

@@ -122,93 +122,244 @@ ion-content.home-bg {
 }
 
 /* If you want the same header styles everywhere, keep them global */
+/* ==== HEADER: keep everything on one line ==== */
 .header {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: start;
-  gap: 10px;
-  padding: 14px 18px 6px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px 10px;
+  flex-wrap: nowrap;            /* don't wrap on wide screens */
+  min-width: 0;                 /* allow children to shrink if needed */
 }
-.header .title {
-  margin: 0 0 6px;
+
+/* left/user block stays as-is */
+.header .title { 
+  margin: 0;
   font-size: 26px;
   font-weight: 800;
   letter-spacing: .2px;
+  color: #eef7ff !important;    /* ensure visible on dark bg */
+  text-shadow: 0 1px 2px rgba(0,0,0,.55);
 }
-.header .title ion-icon {
-  vertical-align: middle;
-  opacity: .7;
-  margin-left: 2px;
-  transform: translateY(1px);
-}
-.header .zodiacs {
-  display: flex;
-  gap: 14px;
-  font-size: 13px;
-  opacity: .9;
-}
-.header .zodiacs span {
+.user-row { display: flex; align-items: center; gap: 8px; }
+.zodiacs { display: flex; gap: 14px; font-size: 13px; opacity: .9; white-space: nowrap; }
+.zodiacs span { display: inline-flex; align-items: center; gap: 6px; }
+.zodiacs span ion-icon { color: #f2d79b; }
+
+/* push toggle to the far right; icons sit next to it */
+.toggle-container {
+  margin-left: auto;            /* <-- pushes right side */
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-.header .zodiacs span ion-icon { color: #f2d79b; }
-.header .actions { display: flex; gap: 12px; }
-.header .actions .btn {
-  font-size: 22px;
-  color: #f2d79b;
-  filter: drop-shadow(0 2px 6px rgba(0,0,0,.35));
-}
-.app-bg {
-  --background: 
-    url('./assets/images/app-inner-bg.png') center/cover no-repeat,
-    radial-gradient(
-      circle at 50% 20%,
-      #0a1931 0%,   /* deep space blue */
-      #0d1e40 30%,  /* midnight indigo */
-      #102859 60%,  /* darker blue */
-      #050b1a 100%  /* near-black space */
-    );
-    color: #ffffff;
-}
-/* src/global.scss */
-.auto-contrast-difference {
-  color: #fff;                 /* base */
-  mix-blend-mode: difference;  /* auto invert vs background */
-}
-/* global.scss or the page .scss */
-h2 ,h1,h3,p,span{
-  color: #eef7ff !important;                 /* readable on dark BG */
-  text-shadow: 0 1px 2px rgba(0,0,0,.55);    /* adds contrast */
-}
-:host{  color: #eef7ff !important;                 /* readable on dark BG */
-  text-shadow: 0 1px 2px rgba(0,0,0,.55);    /* adds contrast */}
-  /* page.scss or global.scss */
-ion-card {
-  color: #fff;               /* children with .ion-inherit-color pick this up */
-}
-ion-icon[name="chevron-back-outline"] {
-  color: #fff !important;
-}
-.back-icon {
-  font-size: 24px;
-  color: #ffffff;        /* ensure visible on your BG */
-  opacity: 1 !important; /* guard against accidental 0 opacity */
-}
-.user-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 28px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+  backdrop-filter: blur(10px) saturate(140%);
+  flex: 0 0 auto;               /* don't let it stretch */
 }
 
-.title.clicky { cursor: pointer; }
-
-.back-inline {
-  font-size: 22px;
-  color: #fff;
-  opacity: 0.95;
+.toggle-btn {
+  border: 0;
+  padding: 8px 16px;
+  border-radius: 22px;
+  background: transparent;
   cursor: pointer;
-  transition: transform .12s ease, opacity .12s ease;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255,255,255,.85);
+  transition: background .2s ease, box-shadow .2s ease, color .2s ease, transform .1s ease;
+  white-space: nowrap;
 }
-.back-inline:hover { opacity: 1; transform: translateX(-1px); }
-.back-inline:active { transform: translateX(-2px) scale(.98); }
+.toggle-btn.active {
+  color: #111;
+  background: linear-gradient(45deg, #60a5fa, #a855f7);
+  box-shadow: 0 4px 14px rgba(96,165,250,.35);
+}
+
+/* gear + diamond sit right after the toggle */
+.header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;               /* keep width tight */
+}
+
+.header-icon {
+  width: 40px; height: 40px;
+  border-radius: 999px;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 6px 16px rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.06);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
+}
+.header-icon:hover { transform: translateY(-1px); background: rgba(255,255,255,.12); }
+.header-icon ion-icon, .header-icon { color: #eaf2ff; }
+
+/* gold diamond look */
+.diamond-icon {
+  background: radial-gradient(120% 120% at 30% 20%, #FFD66E, #F59E0B 60%);
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 6px 18px rgba(251,191,36,.35), inset 0 0 0 1px rgba(255,255,255,.08);
+  color: #111;
+}
+
+/* ---- small screens: allow clean wrap under the name ---- */
+@media (max-width: 560px) {
+  .header { flex-wrap: wrap; row-gap: 10px; }
+  .toggle-container { order: 2; }   /* toggle first on the right block */
+  .header-right { order: 3; }
+}
+/* ========== MEGA MODAL (GLOBAL) ========== */
+/* Backdrop & content shell */
+ion-modal.mega-modal::part(backdrop){
+  background: linear-gradient(135deg, rgba(0,0,0,.92), rgba(10,12,20,.96));
+  backdrop-filter: blur(10px);
+}
+ion-modal.mega-modal::part(content){
+  --background: transparent;
+  --width: 100vw;
+  --height: 100vh;
+  --border-radius: 0;
+  --box-shadow: none;
+  padding: 0;
+}
+
+/* Page-sized inner content with high-contrast “sky” */
+.mega-modal-content.sky{
+  background:
+    radial-gradient(140% 100% at 50% -20%, #0b132b 10%, #070b1b 52%, #060814 88%),
+    radial-gradient(60% 120% at 82% 18%, rgba(27,181,154,.14) 0%, transparent 60%),
+    radial-gradient(60% 120% at 18% 82%, rgba(167,139,250,.14) 0%, transparent 60%);
+  color:#eaf2ff;
+  position: relative;
+}
+
+.mega-modal-content.sky::before{
+  content:"";
+  position: fixed; inset: 0;
+  background: linear-gradient(180deg, rgba(7,11,27,.96), rgba(7,11,27,.98));
+  pointer-events: none; z-index: 0;
+}
+
+/* Close button pinned to right edge */
+.mp-close{
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  z-index: 3;
+  width: 36px; height: 36px; border-radius: 999px;
+  display:grid; place-items:center;
+  font-size: 18px; line-height: 1;
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.28);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.mp-close:hover{ background: rgba(255,255,255,.18); }
+
+/* Centered hero + readable type */
+.mp-hero{ position: relative; z-index: 1; display:grid; place-items:center; margin: 8px 0 14px; }
+.mp-orb-icon{
+  width: 86px; height: 86px; border-radius: 50%;
+  display:grid; place-items:center;
+  background: linear-gradient(135deg,#12182e,#0f1428);
+  border: 2px solid rgba(255,255,255,.22);
+  box-shadow: 0 14px 32px rgba(0,0,0,.5), 0 0 22px rgba(27,181,154,.30);
+}
+.mp-emoji{ font-size: 38px; }
+
+.mp-title{
+  margin: 12px 0 4px;
+  font-weight: 900;
+  font-size: clamp(22px, 4.5vw, 28px);
+  letter-spacing: .2px;
+  background: linear-gradient(135deg,#b9ffe3,#22d3ee 60%,#1bb59a);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-align:center;
+}
+.mp-sub{
+  margin: 0 16px 6px;
+  color: #ffffff;
+  opacity: .92;
+  font-size: .98rem;
+  line-height: 1.45;
+  text-align: center;
+  max-width: 560px;
+}
+
+/* Donut + mini bars */
+.mp-donut{ margin: 10px auto 16px; box-shadow: 0 18px 42px rgba(0,0,0,.45); }
+.mp-donut-inner{ background:#0b1024; border: 12px solid rgba(255,255,255,.12); }
+.mp-num{ color:#fff; text-shadow: 0 2px 10px rgba(0,0,0,.45); }
+.mp-cap{ color:#cbd5e1; }
+
+.mp-mini-list{ padding: 8px 16px 20px; }
+.mp-mini-list .mini{ display:grid; grid-template-columns: 160px 1fr 44px; gap:10px; align-items:center; }
+.mini-name{ color:#eaf2ff; font-weight:700; }
+.mini-val{ color:#eaf2ff; font-weight:800; }
+.mini-bar{ height:8px; background: rgba(255,255,255,.18); border-radius:999px; overflow:hidden; }
+.mini-bar > span{ height:100%; background: linear-gradient(90deg,#22d3ee,#1bb59a,#f6c76e); }
+/* Keep backdrop + full-bleed content from the previous answer */
+ion-modal.mega-modal::part(content){ --background: transparent; }
+
+/* Swiper pagination at top, on-brand */
+.mega-modal-content.sky .swiper-pagination-bullets {
+  position: sticky; top: 10px; z-index: 2;
+  padding: 10px 14px 4px;
+  display: flex; justify-content: center; gap: 8px;
+}
+.mega-modal-content.sky .swiper-pagination-bullet {
+  width: 8px; height: 8px; border-radius: 999px;
+  background: rgba(255,255,255,.25); opacity: 1;
+}
+.mega-modal-content.sky .swiper-pagination-bullet-active {
+  background: #1BB59A; box-shadow: 0 0 12px #1BB59A;
+}
+
+/* Slide container spacing */
+.mp-slides { height: 100%; }
+.mp { padding: 12px 14px 26px; }
+
+/* Guidance list */
+.cg-list { display: grid; gap: 12px; padding: 0 8px 24px; }
+.cg-item {
+  width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+  display: grid; grid-template-columns: 22px 1fr; gap: 10px;
+}
+.cg-dot { font-size: 8px; color: #1BB59A; line-height: 24px; }
+.cg-text { color: #eaf2ff; }
+/* Dots */
+.mp-dots{
+  position: sticky; top: 10px; z-index: 2;
+  display:flex; justify-content:center; gap:8px; padding: 8px 0 2px;
+}
+.mp-dots > button{
+  width:8px; height:8px; border-radius:999px; border:0;
+  background: rgba(255,255,255,.25);
+}
+.mp-dots > button.active{
+  background:#1BB59A; box-shadow:0 0 12px #1BB59A;
+}
+
+/* Slides container */
+.mp-slides{
+  height: 100%;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.mp-slide{
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  padding-bottom: 28px;
+}

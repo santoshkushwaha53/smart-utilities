@@ -1,0 +1,41 @@
+.tarot-wrap{ width:220px; height:360px; perspective:1200px; cursor:pointer; margin:10px auto; }
+.tarot-card{
+  position:relative; width:100%; height:100%;
+  transform-style:preserve-3d; transition:transform .7s cubic-bezier(.2,.8,.2,1);
+  border-radius:18px;
+  box-shadow:0 18px 44px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.06);
+  background: radial-gradient(120% 100% at 50% -10%, #0e3a46, #082f39 48%, #072632);
+}
+.tarot-wrap:not(.flipped) .tarot-card{ transform:rotateY(180deg); }
+
+.face{ position:absolute; inset:0; border-radius:18px; backface-visibility:hidden; overflow:hidden; display:grid; place-items:center; padding:14px; }
+.face::before{
+  content:""; position:absolute; inset:0; border-radius:18px; padding:1px;
+  background: linear-gradient(135deg, rgba(155,255,245,.7), rgba(120,170,255,.4), rgba(255,140,215,.5));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; pointer-events:none;
+}
+.face::after{
+  content:""; position:absolute; inset:0;
+  background:
+    radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.35), transparent 45%),
+    radial-gradient(1px 1px at 70% 60%, rgba(255,255,255,.28), transparent 45%),
+    radial-gradient(1px 1px at 40% 80%, rgba(255,255,255,.22), transparent 45%);
+  opacity:.4; pointer-events:none;
+}
+
+.front{ display:grid; grid-template-rows:1fr auto auto; align-items:end; }
+.ring{
+  position:absolute; left:50%; top:20%; width:240px; height:240px; transform:translateX(-50%); border-radius:50%;
+  background: radial-gradient(60% 60% at 50% 50%, rgba(255,255,255,.22), rgba(255,255,255,0) 60%),
+             conic-gradient(from 0deg, rgba(255,255,255,.04), rgba(255,255,255,.22), rgba(255,255,255,.04));
+  filter:blur(1px); opacity:.6; pointer-events:none;
+}
+.art{ width:74%; border-radius:12px; object-fit:cover; box-shadow:0 14px 28px rgba(0,0,0,.45); }
+.title{ margin-top:10px; font-weight:900; font-size:18px; letter-spacing:.4px; color:#eafcff; text-align:center; }
+.subtitle{ margin-top:2px; font-size:12px; color:#cfefff; opacity:.85; text-align:center; }
+
+.back{ transform:rotateY(180deg); display:grid; place-items:center; }
+.back-img{ width:86%; border-radius:12px; object-fit:cover; box-shadow:0 12px 24px rgba(0,0,0,.45); }
+
+@media (hover:hover){ .tarot-wrap:hover .tarot-card{ transform: translateY(-2px) rotateY(var(--rot,0deg)); } }

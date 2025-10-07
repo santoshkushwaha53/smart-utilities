@@ -1,0 +1,414 @@
+/* Container/page */
+.container { max-width: 1400px; margin: 0 auto; }
+.page-title {
+  text-align: center; font-size: 3rem; margin-bottom: 50px;
+  background: linear-gradient(90deg, #1bb59a, #22c55e);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.section { margin-bottom: 60px; }
+.section-title {
+  font-size: 2rem; font-weight: 600; margin-bottom: 30px; text-align: center;
+  background: linear-gradient(90deg, #1bb59a, #22c55e);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+
+/* Cards/Charts */
+.planet-chart, .holo-bars {
+  background: rgba(10, 12, 20, 0.3); border-radius: 20px; padding: 30px;
+  backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.05);
+  color: #e6f7f4;
+}
+
+.chart-bar {
+  display: flex; align-items: center; gap: 15px; margin-bottom: 20px; padding: 15px;
+  border-radius: 12px; transition: all .3s ease; background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.05);
+  &:hover { background: rgba(255,255,255,0.05); transform: translateX(5px); border-color: rgba(27,181,154,0.3); }
+}
+.chart-icon { width: 50px; height: 50px; border-radius: 50%; display:flex; align-items:center; justify-content:center; font-size:24px; flex-shrink:0; position:relative;
+  &::after { content:""; position:absolute; inset:-3px; border-radius:50%; background:linear-gradient(45deg, transparent, rgba(255,255,255,.1), transparent); z-index:-1; } }
+.chart-content { flex:1; min-width:0; }
+.chart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.chart-name { font-weight:600; font-size:16px; }
+.chart-score { font-variant-numeric: tabular-nums; font-weight:700; font-size:18px; color:#1bb59a; }
+.chart-track { height:12px; background: rgba(255,255,255,0.05); border-radius:6px; overflow:hidden; position:relative; margin-bottom:8px; }
+.chart-fill { height:100%; border-radius:6px; transition: width 1s ease; position:relative; background: linear-gradient(90deg, var(--planet-color), #1bb59a);
+  &::after { content:""; position:absolute; inset:0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent); animation: shimmer 2s infinite; } }
+.chart-badges { display:flex; gap:6px; flex-wrap:wrap; }
+.chip { font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,.06); text-transform:capitalize; font-weight:500; }
+.chip.exalted { background: linear-gradient(90deg, #22c55e, #1bb59a); }
+.chip.domicile { background: linear-gradient(90deg, #3b82f6, #1bb59a); }
+.chip.neutral  { background: rgba(255,255,255,0.1); }
+.chip.detriment{ background: linear-gradient(90deg, #f59e0b, #ef4444); }
+.chip.fall     { background: linear-gradient(90deg, #ef4444, #dc2626); }
+.chip.retro    { background: rgba(147, 51, 234, 0.3); }
+.chip.combust  { background: rgba(239, 68, 68, 0.3); }
+
+/* Galaxy Wheel */
+.galaxy-wheel { display:flex; justify-content:center; align-items:center; min-height:500px; position:relative; }
+.wheel-container { position:relative; width:400px; height:400px; transition: transform .4s ease; }
+.wheel-bg { position:absolute; inset:0; border-radius:50%; background: radial-gradient(circle, rgba(27,181,154,.1) 0%, rgba(10,12,20,.8) 70%); border:2px solid rgba(27,181,154,.3); }
+.planet-orbit { position:absolute; border-radius:50%; border:1px solid rgba(255,255,255,.1); animation: rotate 20s linear infinite; }
+.planet-dot { position:absolute; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; cursor:pointer; transition: all .3s ease;
+  &:hover { transform: scale(1.5); z-index: 10; } }
+
+/* Holographic bars */
+.bar-item { display:flex; align-items:center; gap:15px; margin-bottom:20px; padding:10px; border-radius:12px; transition: all .3s ease; cursor:pointer;
+  &:hover { background: rgba(255,255,255,0.02); } }
+.bar-icon { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.bar-content { flex:1; }
+.bar-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.bar-name { font-weight:600; }
+.bar-track { height:8px; background: rgba(255,255,255,0.05); border-radius:4px; overflow:hidden; position:relative; }
+.bar-fill  { height:100%; background: linear-gradient(90deg, #1bb59a, #22c55e); border-radius:4px; transition: width 1s ease; position:relative;
+  &::after { content:""; position:absolute; inset:0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent); animation: shimmer 2s infinite; } }
+
+/* Controls */
+.controls { text-align:center; margin: 30px 0; }
+.btn { background: linear-gradient(90deg, #1bb59a, #22c55e); border:none; padding:12px 24px; border-radius:8px; color:#fff; font-weight:600; cursor:pointer; margin:0 10px; transition: all .3s ease;
+  &:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(27,181,154,.3); } }
+
+/* ===== Full-page modal (top, blocks page) ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;                     /* top/left/right/bottom = 0 */
+  width: 100vw;
+  height: 100dvh;               /* handles mobile URL bar */
+  /* fallback for older browsers */
+  height: 100vh;
+
+  background: linear-gradient(135deg, rgba(0,0,0,.92), rgba(10,12,20,.96));
+  backdrop-filter: blur(10px);
+
+  display: flex;
+  align-items: flex-start;       /* ⬅️ content at the top */
+  justify-content: center;
+
+  padding: 0;                    /* no vertical offset */
+  z-index: 2147483647;           /* sit above everything */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;          /* prevent clicks when hidden */
+  transition: opacity .22s ease, visibility .22s ease;
+
+  &.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+.modal-content {
+  /* full page sheet */
+  width: 100vw;
+  height: 100dvh;                /* fill viewport */
+  height: 100vh;                 /* fallback */
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+
+  /* keep your palette */
+  background: linear-gradient(135deg, rgba(10,12,20,.95), rgba(26,27,46,.95));
+
+  overflow-y: auto;              /* scroll inside the sheet */
+
+  /* IMPORTANT: no transform here (keeps child animations smooth) */
+}
+
+/* keep your header & close styling */
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.modal-close {
+  background: none; border: 0; color: #e6f7f4; font-size: 24px; cursor: pointer;
+  padding: 6px; border-radius: 50%;
+  transition: background .2s ease, transform .2s ease;
+}
+.modal-close:hover { background: rgba(255,255,255,.08); transform: rotate(90deg); }
+
+
+/* Meteor + stars */
+.meteor { position:absolute; width:2px; height:2px; background:#fff; border-radius:50%; box-shadow: 0 0 10px #fff, 0 0 20px #1bb59a, 0 0 30px #1bb59a; animation: meteorFall 3s linear infinite;
+  &::before { content:''; position:absolute; top:0; right:0; width:100px; height:1px; background: linear-gradient(90deg, transparent, #fff, #1bb59a); transform: rotate(45deg); transform-origin:right; } }
+.meteor:nth-child(1){ top:-10%; left:10%; animation-delay:0s; }
+.meteor:nth-child(2){ top:-10%; left:30%; animation-delay:1s; }
+.meteor:nth-child(3){ top:-10%; left:50%; animation-delay:2s; }
+.meteor:nth-child(4){ top:-10%; left:70%; animation-delay:.5s; }
+.meteor:nth-child(5){ top:-10%; left:90%; animation-delay:1.5s; }
+
+.planet-display { text-align:center; margin-bottom:30px; position:relative; }
+.space-scene { position:relative; width:100%; height:200px; background: radial-gradient(ellipse at center, rgba(27,181,154,.1) 0%, rgba(10,12,20,.8) 70%); border-radius:15px; margin-bottom:20px; overflow:hidden; display:flex; align-items:center; justify-content:space-between; padding:20px; }
+.earth-container { position:relative; width:80px; height:80px; }
+.earth { width:80px; height:80px; border-radius:50%; background: linear-gradient(135deg, #4ade80 0%, #22c55e 30%, #3b82f6 60%, #1e40af 100%); position:relative; animation: earthRotate 10s linear infinite; box-shadow: 0 0 20px rgba(34,197,94,.3);
+  &::before { content:''; position:absolute; inset:5px; border-radius:50%;
+    background: radial-gradient(circle at 20% 30%, #22c55e 10%, transparent 20%),
+                radial-gradient(circle at 60% 20%, #16a34a 8%, transparent 18%),
+                radial-gradient(circle at 80% 60%, #15803d 12%, transparent 22%),
+                radial-gradient(circle at 30% 70%, #166534 6%, transparent 16%); }
+  &::after { content:''; position:absolute; inset:0; border-radius:50%; background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,.2) 50%, transparent 60%); }
+}
+.planet-large-icon { width:120px; height:120px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:60px; position:relative; animation: planetPulse 3s ease-in-out infinite; z-index:2;
+  &::before { content:""; position:absolute; inset:-10px; border-radius:50%; background: linear-gradient(45deg, var(--planet-color), transparent, var(--planet-color)); animation: rotate 4s linear infinite; z-index:-1; }
+  &::after { content:""; position:absolute; inset:-5px; border-radius:50%; background: radial-gradient(circle, var(--planet-color) 0%, transparent 70%); filter: blur(15px); opacity:.6; z-index:-2; }
+}
+.connection-line { position:absolute; top:50%; left:50%; width:200px; height:2px; background: linear-gradient(90deg, var(--planet-color), transparent, #22c55e); transform: translateY(-50%); animation: connectionPulse 2s ease-in-out infinite; }
+
+.stars { position:absolute; width:100%; height:100%; top:0; left:0; }
+.star { position:absolute; width:2px; height:2px; background:#fff; border-radius:50%; animation: twinkle 3s ease-in-out infinite; }
+.star:nth-child(1){ top:20%; left:15%; animation-delay:0s; }
+.star:nth-child(2){ top:30%; left:80%; animation-delay:1s; }
+.star:nth-child(3){ top:60%; left:25%; animation-delay:2s; }
+.star:nth-child(4){ top:80%; left:70%; animation-delay:.5s; }
+.star:nth-child(5){ top:15%; left:60%; animation-delay:1.5s; }
+
+.planet-title { font-size:2rem; font-weight:700; margin-bottom:10px; background: linear-gradient(90deg, var(--planet-color), #1bb59a); -webkit-background-clip:text; -webkit-text-fill-color: transparent; }
+.planet-subtitle { font-size:1.1rem; opacity:.8; margin-bottom:20px; }
+
+.info-grid { display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-bottom:25px; }
+.info-item { background: rgba(255,255,255,.03); padding:15px; border-radius:12px; border:1px solid rgba(255,255,255,.05); }
+.info-label { font-size:12px; text-transform:uppercase; letter-spacing:1px; opacity:.7; margin-bottom:5px; }
+.info-value { font-size:16px; font-weight:600; }
+
+.impact-section { background: rgba(27,181,154,.05); border:1px solid rgba(27,181,154,.2); border-radius:15px; padding:20px; margin-top:20px; }
+.impact-title { font-size:1.2rem; font-weight:600; margin-bottom:15px; color:#1bb59a; }
+.impact-text { line-height:1.6; opacity:.9; }
+
+/* Animations */
+@keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+@keyframes rotate { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+@keyframes meteorFall {
+  0% { transform: translateY(-100vh) translateX(0); opacity:1; }
+  70% { opacity:1; }
+  100% { transform: translateY(100vh) translateX(-100px); opacity:0; }
+}
+@keyframes earthRotate { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+@keyframes planetPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+@keyframes connectionPulse { 0%,100%{opacity:.3} 50%{opacity:.8} }
+
+/* Responsive */
+@media (max-width:768px){
+  .wheel-container{width:300px;height:300px}
+  .chart-bar{flex-direction:column;text-align:center;gap:10px}
+  .chart-header{justify-content:center;gap:15px}
+  .planet-chart{padding:20px}
+  .modal-content{width:95%;padding:20px}
+  .info-grid{grid-template-columns:1fr}
+  .planet-large-icon{widtåh:100px;height:100px;font-size:50px}
+}
+/* ───────────────── Forecast-style compact list ───────────────── */
+.planet-forecast{
+  background: rgba(10, 12, 20, 0.3);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 18px;
+  backdrop-filter: blur(10px);
+  padding: 8px 0;
+}
+
+.forecast-row{
+  display: grid;
+  grid-template-columns: 64px 1fr 1.6fr 64px; /* icon | name/pos | rail | right% */
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  transition: background .2s ease, transform .15s ease;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.forecast-row:last-child{ border-bottom: 0; }
+.forecast-row:hover{ background: rgba(255,255,255,0.03); transform: translateX(2px); }
+
+.cell.left{ display:grid; justify-items:center; gap:6px; }
+.icon-wrap{
+  width:38px; height:38px; border-radius:50%;
+  display:grid; place-items:center; font-size:20px; position:relative;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+}
+.luck-under{ font-size:12px; font-weight:700; opacity:.9; }
+
+.cell.namepos{ min-width: 0; }
+.p-name{ font-weight:800; font-size:16px; letter-spacing:.2px; }
+.p-pos{ font-size:12px; opacity:.8; }
+
+.cell.rail{ display:flex; align-items:center; }
+.mini-rail{
+  position: relative;
+  width: 100%;
+  height: 8px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 6px;
+  overflow: visible;
+}
+.rail-cap{
+  position:absolute; top:50%;
+  width: 14px; height: 5px; border-radius: 999px;
+  background: rgba(255,255,255,0.22);
+  transform: translateY(-50%);
+}
+.cap--min{ left:-6px; } .cap--max{ right:-6px; }
+
+.range{
+  position:absolute; top:0; bottom:0;
+  left:0; width:30%;
+  background: linear-gradient(90deg, var(--planet-color), #f59e0b);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+}
+
+.knob{
+  position:absolute; top:50%;
+  width:6px; height:6px; border-radius:999px; background:#fff;
+  box-shadow: 0 0 10px rgba(255,255,255,.6);
+  transform: translate(-50%, -50%);
+}
+
+.cell.right{ text-align:right; }
+.cell.right .pct{ font-size:18px; font-weight:800; color:#1bb59a; }
+
+/* Responsive */
+@media (max-width: 768px){
+  .forecast-row{ grid-template-columns: 56px 1fr 1.2fr 56px; }
+  .icon-wrap{ width:34px; height:34px; font-size:18px; }
+  .mini-rail{ height:7px; }
+  .cell.right .pct{ font-size:16px; }
+}
+/* ───────── Weather-style compact list ───────── */
+.wx-card{
+  background: rgba(10,12,20,.35);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 16px;
+  //padding: 8px;
+  backdrop-filter: blur(10px);
+}
+
+.wx-row{
+  --pad-y: 10px;
+  display: grid;
+  grid-template-columns: 64px 1fr minmax(120px, 28%) 64px;
+  align-items: center;
+  gap: 10px;
+  padding: var(--pad-y) 8px;
+  border-radius: 14px;
+  transition: background .18s ease, transform .18s ease;
+}
+.wx-row + .wx-row{
+  border-top: 1px solid rgba(255,255,255,.06);
+}
+.wx-row:hover{
+  background: rgba(255,255,255,.04);
+  transform: translateX(2px);
+  cursor: pointer;
+}
+
+/* left icon + left % */
+.wx-left{ display:grid; justify-items:center; gap:6px; }
+.wx-icon{
+  width: 44px; height: 44px; border-radius: 50%;
+  display:grid; place-items:center; font-size: 22px;
+  color: var(--planet-color);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.wx-left-pct{ font-size: 12px; opacity: .9; font-weight: 700; }
+
+/* middle name + position */
+.wx-mid{ min-width: 0; }
+.wx-name{
+  font-size: 18px; font-weight: 800; letter-spacing: .2px;
+}
+.wx-pos{ font-size: 13px; opacity: .8; }
+
+/* thin bar area */
+.wx-bar{ display:flex; align-items:center; }
+.wx-track{
+  width: 100%; height: 8px; border-radius: 999px;
+  background: rgba(255,255,255,.12);
+  position: relative; overflow: hidden;
+}
+.wx-fill{
+  height: 100%;
+  border-radius: 999px;
+  /* fill from LEFT (no center nub) */
+  background: linear-gradient(90deg, var(--planet-color), var(--planet-color));
+  width: 0%;
+  transition: width 800ms ease;
+}
+
+/* right percentage */
+.wx-right{
+  font-weight: 800; font-size: 18px;
+  color: #2dd4bf; /* matches your luck high tint */
+}
+
+/* tighter on mobile */
+@media (max-width: 640px){
+  .wx-row{
+    grid-template-columns: 56px 1fr minmax(100px, 34%) 54px;
+    --pad-y: 8px;
+  }
+  .wx-name{ font-size: 16px; }
+  .wx-right{ font-size: 16px; }
+}
+/* ===== Full-page modal (sits on top of everything) ===== */
+/* ---- Put the glassy backdrop back ---- */
+/* ========= Planet details: Ionic modal look & feel ========= */
+
+/* Fullscreen, glassy backdrop */
+/* Backdrop & host sizes */
+ion-modal.planet-modal::part(backdrop){
+  background: linear-gradient(135deg, rgba(0,0,0,.92), rgba(10,12,20,.96));
+  backdrop-filter: blur(10px);
+}
+ion-modal.planet-modal::part(content){
+  --width: 100vw;
+  --height: 100vh;
+  --border-radius: 0;
+  --box-shadow: none;
+  background: transparent;
+  padding: 0;                 /* scroll lives in ion-content */
+}
+
+/* The IonContent (scroll host) */
+.planet-modal-content{
+  --background: transparent;
+}
+
+/* Visual sheet that holds your existing modal markup */
+.planet-sheet{
+  margin: 12px auto;
+  width: min(980px, calc(100% - 24px));
+  background: linear-gradient(135deg, rgba(10,12,20,.95), rgba(26,27,46,.95));
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  color: #e6f7f4;
+  overflow: hidden;          /* keeps rounded corners while scrolling */
+}
+
+/* Header & close button (clickable) */
+.planet-sheet .modal-header{
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.planet-sheet .modal-close{
+  pointer-events:auto;
+  background:none; border:0; color:#e6f7f4; font-size:24px; line-height:1;
+  cursor:pointer; padding:6px; border-radius:50%;
+  transition: background .2s ease, transform .2s ease;
+}
+.planet-sheet .modal-close:hover{ background:rgba(255,255,255,.08); transform:rotate(90deg); }
+
+/* Don’t block taps/scroll with the decorative layers */
+.planet-sheet .meteor,
+.planet-sheet .stars{ pointer-events:none; }
+
+/* Ensure the planet icon is perfectly circular and the line is centered */
+.planet-sheet .planet-large-icon{ width:120px; height:120px; border-radius:50%; }
+.planet-sheet .connection-line{
+  top:50%; left:50%; transform: translate(-50%, -50%);
+}
+
+/* Make sure the inner content doesn’t force 100% height */
+.planet-sheet .modal-content{ height:auto; max-height:none; }

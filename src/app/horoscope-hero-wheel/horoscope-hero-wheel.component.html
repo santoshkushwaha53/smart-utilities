@@ -1,0 +1,30 @@
+<!-- ZODIAC WHEEL -->
+<div class="zodiac-wrap">
+  <div class="zodiac-wheel" [style.--angle-deg]="angleDeg">
+    <!-- center hero (only place we use an image) -->
+    <div class="hero">
+      <img *ngIf="heroImgUrl; else heroGlyph" [src]="heroImgUrl" [alt]="selectedSign" />
+      <ng-template #heroGlyph>
+        <div class="hero-glyph">{{ glyphFor(selectedSign) }}</div>
+      </ng-template>
+    </div>
+
+    <!-- 12 signs around the ring -->
+    <button
+      class="tick"
+      *ngFor="let z of zodiacs; index as i"
+      type="button"
+      [style.--i]="i"
+      [class.active]="z.key === selectedSign"
+      (click)="selectSign(z.key)"
+      [attr.aria-label]="z.key"
+      [title]="z.key"
+    >
+      <span class="sign">{{ z.glyph }}</span>
+    </button>
+
+    <!-- small Sun / Moon dots -->
+    <div class="dot sun" [style.--dot-angle]="sunAngle"></div>
+    <div class="dot moon" [style.--dot-angle]="moonAngle"></div>
+  </div>
+</div>

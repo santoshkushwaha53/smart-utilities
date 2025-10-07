@@ -1,0 +1,23 @@
+<div class="tarot-wrap" [class.flipped]="flipped" (click)="onWrapClick()">
+  <div class="tarot-card">
+    <!-- FRONT -->
+    <div class="face front">
+      <div class="ring"></div>
+
+      <img
+        class="art"
+        [src]="card?.img || backSrc"
+        [alt]="card?.title || 'Tarot Card'"
+        [style.transform]="reversed ? 'rotate(180deg)' : ''"
+      />
+
+      <div class="subtitle" *ngIf="positionLabel">{{ positionLabel }}</div>
+      <div class="title" *ngIf="showTitle && card">{{ card.title }}</div>
+    </div>
+
+    <!-- BACK -->
+    <div class="face back">
+      <img class="back-img" [src]="backSrc" alt="Tarot back" />
+    </div>
+  </div>
+</div>

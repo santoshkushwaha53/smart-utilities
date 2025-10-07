@@ -75,11 +75,11 @@
 
     <!-- STEP 5: Address -->
     <ng-container *ngIf="!viewMode() && step() === 5">
-      <div class="hero-circle">
-        <img class="hero-img" src="assets/images/map-preview.png" alt="Map" />
+      <div class="hero-circle icon-only">
+        <span class="gender-symbol">📍</span>
       </div>
       <h1>Your place of birth</h1>
-      <p class="sub">Add your birth country and city to refine your chart.</p>
+      <p class="sub">Search your birth place or tap the map to drop a pin.</p>
     </ng-container>
 
     <!-- STEP 6: Zodiac -->
@@ -256,7 +256,8 @@
       <ion-button type="button" expand="block" class="cta" (click)="editFromView() ? finish() : next()">
         {{ editFromView() ? 'Save' : 'Next' }}
       </ion-button>
-      <!-- Skip removed from here -->
+
+      <ion-button type="button" fill="clear" expand="block" (click)="skipDob()">Skip for now</ion-button>
     </div>
 
     <!-- STEP 4: Birth Time -->
@@ -273,17 +274,32 @@
       <ion-button type="button" expand="block" class="cta" (click)="editFromView() ? finish() : next()">
         {{ editFromView() ? 'Save' : 'Next' }}
       </ion-button>
-
-      <!-- Skip is here now -->
-      <ion-button type="button" fill="clear" expand="block" (click)="skipBirthTime()">Skip for now</ion-button>
     </div>
 
-    <!-- STEP 5: Address -->
+    <!-- STEP 5: Address (Map + Search + Dropdowns) -->
     <div class="panel thin" *ngIf="step()===5">
+      <!-- Always-visible map -->
       <div class="map-hero">
-        <img src="assets/images/map-preview.png" alt="Map preview" />
+        <div id="map" class="map-container"></div>
       </div>
 
+      <!-- Search (Nominatim) -->
+      <ion-item class="field">
+        <ion-label position="floating">Search your birth place</ion-label>
+        <ion-input
+          [(ngModel)]="mapQuery"
+          [ngModelOptions]="{ standalone: true }"
+          (ionInput)="searchPlace($event)"
+          placeholder="Start typing a place..."></ion-input>
+      </ion-item>
+
+      <ul class="suggestions" *ngIf="mapSearchResults.length">
+        <li *ngFor="let r of mapSearchResults" (click)="chooseSearchResult(r)">
+          {{ r.display_name }}
+        </li>
+      </ul>
+
+      <!-- Fallback / manual choice -->
       <ion-item class="field">
         <ion-select formControlName="countryCode" placeholder="Country" interface="popover"
                     [interfaceOptions]="{ cssClass:'astro-popover' }"
@@ -311,21 +327,9 @@
 
     <!-- STEP 6: Zodiac -->
     <div class="panel thin" *ngIf="step()===6">
-      <!-- Optional dropdown (safe, no redirect) -->
-      <ion-item class="field" style="margin-bottom:12px;">
-        <ion-select placeholder="Select zodiac"
-                    [value]="selectedSign()"
-                    interface="popover"
-                    [interfaceOptions]="{ cssClass:'astro-popover' }"
-                    (ionChange)="onZodiacChange($any($event).detail?.value)">
-          <ion-select-option *ngFor="let s of signs" [value]="s.id">{{ s.id }}</ion-select-option>
-        </ion-select>
-      </ion-item>
-
       <div class="grid">
         <button class="card" *ngFor="let s of signs"
-                [class.active]="selectedSign()===s.id"
-                (click)="chooseSign(s.id)">
+                [class.active]="selectedSign()===s.id" (click)="chooseSign(s.id)">
           <div class="badge"><img [src]="iconUrl(s)" [alt]="s.id" loading="lazy" /></div>
           <div class="name">{{ s.id }}</div>
         </button>

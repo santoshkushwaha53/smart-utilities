@@ -1,0 +1,141 @@
+<!-- HERO: cards of the day -->
+<div class="daily-hero" (click)="openChooser(nextEmptyIndex())">
+  <div class="hero-head">
+    <div class="hero-overline">DAILY READINGS</div>
+    <h3 class="hero-title">Cards of the day</h3>
+  </div>
+
+  <div class="hero-stack">
+    <img class="hero-card c3" [src]="backSrc" alt="Tarot back" />
+    <img class="hero-card c2" [src]="backSrc" alt="Tarot back" />
+    <img class="hero-card c1" [src]="backSrc" alt="Tarot back" />
+  </div>
+
+  <ion-button class="hero-cta" expand="block" size="large">Your Card Awaits</ion-button>
+</div>
+
+<!-- Reading only (shows once all 3 chosen) -->
+<div class="reading" *ngIf="hasFullReading()">
+  <h3>Your Reading</h3>
+  <div class="reading-row" *ngFor="let slot of spread; let i = index">
+    <div class="r-label">{{ positionLabel(i) }}</div>
+    <div class="r-body">
+      <div class="r-title">
+        {{ slot.card?.title }} <small *ngIf="slot.reversed">(reversed)</small>
+      </div>
+      <div class="r-text">
+        {{ slot.reversed ? slot.card?.reversed : slot.card?.upright }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FULLSCREEN MODAL -->
+<ion-modal
+  #chooserModal
+  [isOpen]="isChooserOpen"
+  (didDismiss)="isChooserOpen=false; choosingIndex=null; modalPhase='choose'; previewCard=undefined"
+  class="tarot-modal"
+  [backdropDismiss]="true"
+>
+  <ng-template>
+    <button class="tm-close" type="button"
+            (click)="isChooserOpen=false; choosingIndex=null; modalPhase='choose'">×</button>
+
+    <ion-content class="tm-body">
+      <!-- header -->
+      <div class="choose-head">
+       <ion-button class="back-btn" fill="clear"
+            (click)="modalPhase='choose'; previewCard=undefined">
+   <ion-icon name="chevron-back-outline"></ion-icon>
+</ion-button>
+        <div class="title">Find out your Card of the Day</div>
+      </div>
+
+      <!-- STAGE (hero area) -->
+      <div class="stage"
+           [class.is-preview]="modalPhase==='preview'"
+           [class.is-revealed]="modalPhase==='revealed'"
+           [class.fx-flipping]="isFlipping">
+
+        <!-- decorative stack behind -->
+        <div class="stack" aria-hidden="true">
+          <img class="back b1" [src]="backSrc" alt="">
+          <img class="back b2" [src]="backSrc" alt="">
+          <img class="back b3" [src]="backSrc" alt="">
+        </div>
+
+        <!-- center card -->
+        <div class="center-card">
+          <!-- show back by default and while previewing -->
+          <img class="back"  *ngIf="modalPhase!=='revealed'" [src]="backSrc" alt="">
+          <!-- show front only when revealed -->
+          <img class="front" *ngIf="modalPhase==='revealed' && previewCard"
+     [src]="previewCard.img"
+     [alt]="previewCard.title"/>
+        </div>
+
+        <!-- CTA -->
+        <ion-button *ngIf="modalPhase==='preview'" class="cta-primary" (click)="openPreview()">
+          Open your card
+        </ion-button>
+      </div>
+
+      <!-- reveal panel -->
+      <div class="reveal-panel big"
+           *ngIf="modalPhase==='revealed' && previewCard"
+           [class.fx-in]="true">
+        <h2 class="reveal-title">{{ previewCard.title }}</h2>
+        <div class="reveal-sub">
+          {{ previewReversed ? 'Reversed Meaning' : 'Upright Meaning' }}
+        </div>
+
+        <div class="reveal-actions">
+          <ion-button class="pill solid" fill="solid">
+            <ion-icon name="logo-instagram" slot="start"></ion-icon>
+            Stories
+          </ion-button>
+
+          <ion-button class="pill outline" fill="outline">
+            <ion-icon name="share-outline" slot="start"></ion-icon>
+            Share
+          </ion-button>
+        </div>
+
+        <div class="section-title">Meaning</div>
+        <p class="body">
+          {{ previewReversed ? previewCard.reversed : previewCard.upright }}
+        </p>
+
+        <ion-button expand="block" class="cta-primary" (click)="commitPreviewToSpread()">
+          Use this card
+        </ion-button>
+      </div>
+
+      <!-- bottom fan -->
+      <div class="fan-wrap bottom" *ngIf="modalPhase==='choose'">
+        <div class="fan"
+             [class.shuffling]="isShuffling"
+             [style.--n]="fanCount"
+             role="listbox"
+             (mouseenter)="isShuffling = true" (mouseleave)="isShuffling = false"
+             (focusin)="isShuffling = true"   (focusout)="isShuffling = false">
+
+          <button class="fan-card"
+                  *ngFor="let _ of fanArray; let idx = index"
+                  type="button"
+                  (click)="onFanTap(idx)"
+                  [style.--i]="idx"
+                  [style.--wiggle]="(idx % 2 === 0 ? '2deg' : '-2deg')"
+                  aria-label="Pick card">
+            <img [src]="backSrc" alt="Tarot back" />
+          </button>
+
+          <div class="fan-arc"></div>
+          <div class="fan-caption">Choose the card</div>
+        </div>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+

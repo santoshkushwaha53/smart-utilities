@@ -1,6 +1,7 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { addIcons } from 'ionicons';
 import {
   IonContent, IonItem, IonInput, IonButton, IonLabel, IonToggle,
@@ -14,6 +15,8 @@ import { AuthService } from '../../services/auth.service';
 import { LocalDbService, ProfileRow } from '../../db/db.service';
 import { UserApiService } from '../../services/user-store.service';
 import { AuthSessionService } from '../../services/auth-session.service';
+
+import * as L from 'leaflet';
 
 type Country = { code: string; name: string; cities?: string[] };
 type ZodiacSign = { id: string; file: string };
@@ -35,13 +38,15 @@ function isRelationship(v: unknown): v is Relationship {
 
 type Gender = 'male' | 'female' | 'non-binary';
 type Analyze = { sign:string; element:string; polarity:string; planet:string };
-type EditField = null | 'name' | 'gender' | 'relationship' | 'birth' | 'birthtime' | 'address' | 'zodiac';
+type EditField =
+  | null | 'name' | 'gender' | 'relationship'
+  | 'birth' | 'birthtime' | 'address' | 'zodiac';
 
 @Component({
   standalone: true,
   selector: 'app-details',
   imports: [
-    CommonModule, ReactiveFormsModule,
+    CommonModule, ReactiveFormsModule, FormsModule,
     IonHeader, IonToolbar, IonTitle, IonButtons,
     IonContent, IonItem, IonInput, IonButton, IonLabel, IonToggle,
     IonSelect, IonSelectOption, IonIcon, IonList, IonProgressBar
@@ -58,6 +63,12 @@ export class DetailsPage {
   private db      = inject(LocalDbService);
   private userApi = inject(UserApiService);
   private session = inject(AuthSessionService);
+
+  /** Leaflet map state */
+  map!: L.Map;
+  marker!: L.Marker;
+  mapQuery = '';
+  mapSearchResults: any[] = [];
 
   constructor() {
     addIcons({ 'chevron-back-outline': chevronBackOutline, 'chevron-forward-outline': chevronForwardOutline });
@@ -80,35 +91,57 @@ export class DetailsPage {
       this.patchFormFromProfile(mapped);
     }
 
-    // DOB watchers → days + wheel angle + LIVE zodiac
+    // DOB watchers → days + wheel angle
     const y$ = this.form.controls.year.valueChanges.pipe(startWith(this.form.controls.year.value));
     const m$ = this.form.controls.month.valueChanges.pipe(startWith(this.form.controls.month.value));
-    const d$ = this.form.controls.day.valueChanges.pipe(startWith(this.form.controls.day.value));
-
     combineLatest([y$, m$]).subscribe(([y, m]) => {
       this.updateDays(y, m);
-    });
-
-    combineLatest([m$, d$]).subscribe(([m, d]) => {
       this.updateWheelAngleFromState();
-      this.updateSignFromDobIfPossible(); // keep zodiac synced with DOB
     });
+    this.form.controls.day.valueChanges
+      .pipe(startWith(this.form.controls.day.value))
+      .subscribe(() => this.updateWheelAngleFromState());
 
     this.updateDays(this.form.controls.year.value, this.form.controls.month.value);
     this.updateWheelAngleFromState();
-    this.updateSignFromDobIfPossible();
 
-    // toggle birth time input + clear when unknown
+    // toggle birth time input
     this.form.controls.birthTimeKnown.valueChanges
       .pipe(startWith(this.form.controls.birthTimeKnown.value))
       .subscribe(known => {
-        if (known) {
-          this.form.controls.birthTime.enable({ emitEvent: false });
-        } else {
-          this.form.controls.birthTime.disable({ emitEvent: false });
-          this.form.patchValue({ birthTime: '' }, { emitEvent: false });
-        }
+        if (known) this.form.controls.birthTime.enable({ emitEvent: false });
+        else       this.form.controls.birthTime.disable({ emitEvent: false });
       });
+  }
+
+  ngOnInit() {
+  // ✅ Make sure the URLs are relative (no leading slash)
+  // and point to files under src/assets/leaflet/
+  const defaultIcon = L.icon({
+    iconUrl: 'assets/leaflet/marker-icon.png',
+    iconRetinaUrl: 'assets/leaflet/marker-icon-2x.png',
+    shadowUrl: 'assets/leaflet/marker-shadow.png',
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    tooltipAnchor: [16, -28],
+    shadowSize: [41, 41]
+  });
+
+  // Apply globally so every L.marker() uses it
+  L.Marker.prototype.options.icon = defaultIcon;
+
+  // (Optional, still fine to also set this)
+  L.Icon.Default.mergeOptions({
+    iconUrl: 'assets/leaflet/marker-icon.png',
+    iconRetinaUrl: 'assets/leaflet/marker-icon-2x.png',
+    shadowUrl: 'assets/leaflet/marker-shadow.png'
+  });
+  }
+
+  ionViewDidEnter() {
+    // Initialize / refresh map when we land on Address step
+    if (this.step() === 5) this.ensureMapReady();
   }
 
   /** ───────── Wizard state (0..6) ─────────
@@ -117,7 +150,7 @@ export class DetailsPage {
   step = signal<number>(0);
 
   stepName = computed(() => {
-    if (this.viewMode()) return 'Profile view'; // NEW: show Profile view when viewing
+    if (this.viewMode()) return 'Profile view';
     switch (this.step()) {
       case 0: return 'Name';
       case 1: return 'Gender';
@@ -130,7 +163,7 @@ export class DetailsPage {
     }
   });
 
-  // 7 steps total; in view mode show full
+  // Progress: full when viewing profile
   progressValue = computed(() => this.viewMode() ? 1 : (this.step() + 1) / 7);
 
   /** landing flag */
@@ -185,13 +218,8 @@ export class DetailsPage {
   selectedSign = signal<string | null>(null);
   iconUrl(s: ZodiacSign) { return `assets/icon/${s.file}`; }
   chooseSign(id: string) {
-    // Selecting a sign should NOT navigate. Just set and update visuals.
     this.selectedSign.set(id);
     this.updateWheelAngleFromState();
-  }
-  onZodiacChange(id: string | null | undefined) {
-    if (!id) return;
-    this.chooseSign(id); // same behavior, no redirect
   }
 
   // hero helpers
@@ -224,16 +252,6 @@ export class DetailsPage {
     this.angleDeg = idx * 30;
   }
 
-  /** Keep selectedSign in sync with DOB whenever both are present */
-  private updateSignFromDobIfPossible() {
-    const m = this.form.controls.month.value;
-    const d = this.form.controls.day.value;
-    if (m && d) {
-      const sign = this.signFromDob(m, d);
-      this.selectedSign.set(sign);
-    }
-  }
-
   // form
   form = this.fb.group({
     firstName: ['', [Validators.required, Validators.minLength(2)]],
@@ -251,7 +269,6 @@ export class DetailsPage {
   });
 
   async ionViewWillEnter() { await this.loadProfileToView(); }
-  async ngOnInit()         { await this.loadProfileToView(); }
 
   private async loadProfileToView() {
     const sp = this.session.profile();
@@ -282,8 +299,13 @@ export class DetailsPage {
       if (this.landingFlow) this.step.set(0);
     }
   }
-
+//filters by email before patching.
   private patchFormFromProfile(p: ProfileRow) {
+  const formEmail    = (this.form.controls.email.value || '').toLowerCase().trim();
+  const profileEmail = (p.email || '').toLowerCase().trim();
+
+  // Only patch if emails match, or if form email is empty (first load / guest)
+  if (!formEmail || formEmail === profileEmail) {
     this.form.patchValue({
       firstName: p.firstName,
       lastName:  p.lastName ?? '',
@@ -302,8 +324,14 @@ export class DetailsPage {
     if (p.zodiac) this.selectedSign.set(p.zodiac);
     this.updateDays(this.form.controls.year.value, this.form.controls.month.value);
     this.updateWheelAngleFromState();
-    this.updateSignFromDobIfPossible();
+  } else {
+    // Optional: helpful log; no behavior change
+    console.warn(
+      `patchFormFromProfile skipped: profile email (${profileEmail}) ≠ form email (${formEmail})`
+    );
   }
+}
+
 
   private mapSessionProfileToLocal(sp: any): ProfileRow {
     const isoBirth: string | null | undefined = sp?.birth;
@@ -357,11 +385,6 @@ export class DetailsPage {
   }
 
   openField(field: Exclude<EditField, null>) {
-    // NEW: Always refresh the form from the latest profile so single-field edits
-    // carry all other values through to Save.
-    const p = this.profile();
-    if (p) this.patchFormFromProfile(p); // << NEW
-
     this.viewMode.set(false);
     this.editFromView.set(field);
     this.step.set(
@@ -373,12 +396,17 @@ export class DetailsPage {
       field === 'address'     ? 5 :
                                 6
     );
+    if (this.step() === 5) {
+      // ensure map renders when entering address from view mode
+      setTimeout(() => this.ensureMapReady(), 0);
+    }
   }
 
   /** Back button in header */
   handleBack(): void {
     if (!this.viewMode() && this.step() > 0) {
       this.step.update(v => Math.max(0, v - 1));
+      if (this.step() === 5) setTimeout(() => this.invalidateMapSize(), 0);
       return;
     }
     this.goBack();
@@ -390,10 +418,12 @@ export class DetailsPage {
       this.note('Please enter your name.'); return;
     }
     if (this.editFromView()) { this.finish(); return; }
+    // if arriving from landing and you want to jump straight to DOB, that is now step 3
     this.step.set(this.landingFlow ? 3 : 1);
   }
 
   async next() {
+    // Step validations per step
     if (this.step() === 1 && this.form.controls.gender.invalid) {
       return this.note('Please select your gender.');
     }
@@ -404,19 +434,22 @@ export class DetailsPage {
         (!this.form.controls.year.value || !this.form.controls.month.value || !this.form.controls.day.value)) {
       return this.note('Please complete your birth date.');
     }
+    // After DOB, compute zodiac for the hero
     if (this.step() === 3) {
-      this.updateSignFromDobIfPossible(); // ensure computed before moving on
+      const sign = this.signFromDob(this.form.controls.month.value!, this.form.controls.day.value!);
+      this.selectedSign.set(sign);
       this.updateWheelAngleFromState();
     }
+
     this.step.update(v => Math.min(6, v + 1));
+    if (this.step() === 5) setTimeout(() => this.ensureMapReady(), 0);
   }
 
   async finish() {
     try {
       await this.saveProfile();
       const id = (this.form.controls.email.value || '').toLowerCase().trim();
-      this.profile.set(await this.db.get(id));           // refresh local view
-      this.session.setProfile(this.profile() as any);    // keep session in sync
+      this.profile.set(await this.db.get(id));
       this.viewMode.set(true);
       this.editFromView.set(null);
     } catch (err: any) {
@@ -458,21 +491,6 @@ export class DetailsPage {
     else this.finish();
   }
 
-  /** Skip moved from DOB to Birth Time (step 4) */
-  async skipBirthTime() {
-    this.form.patchValue({ birthTimeKnown: false, birthTime: '' }, { emitEvent: false });
-
-    if (this.editFromView()) {
-      // In edit mode, return to view WITHOUT auto-saving anything else
-      this.viewMode.set(true);
-      this.editFromView.set(null);
-      return;
-    }
-    // In create flow, continue forward
-    this.step.update(v => Math.min(6, v + 1));
-  }
-
-  /** legacy guest path (kept) */
   async skipDob() {
     const rand = Math.random().toString(36).slice(2, 10);
     const guestId = `guest-${Date.now()}-${rand}`;
@@ -537,9 +555,8 @@ export class DetailsPage {
       zodiac: this.selectedSign() ?? undefined,
     });
 
-    // keep all stores in sync + reflect everywhere
     this.session.setProfile(row as any);
-    this.profile.set(row);
+    await this.note(apiRes.upserted === 'updated' ? 'Profile updated.' : 'Profile saved.');
   }
 
   private async note(message: string) {
@@ -549,5 +566,100 @@ export class DetailsPage {
   goBack(): void {
     if (window.history.length > 1) history.back();
     else this.router.navigateByUrl('/home');
+  }
+
+  /* ─────────────── Leaflet helpers ─────────────── */
+
+  private ensureMapReady() {
+    if (!this.map) {
+      this.initMap();
+    } else {
+      this.invalidateMapSize();
+    }
+  }
+
+  private initMap() {
+    this.map = L.map('map', { zoomControl: true }).setView([20, 0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(this.map);
+
+    this.map.on('click', (e: any) => {
+      const { lat, lng } = e.latlng;
+      this.placeMarker(lat, lng);
+      this.reverseGeocode(lat, lng);
+    });
+
+    setTimeout(() => this.invalidateMapSize(), 0);
+  }
+
+  private invalidateMapSize() {
+    try { this.map?.invalidateSize(); } catch {}
+  }
+
+  private placeMarker(lat: number, lng: number) {
+    if (this.marker) this.map.removeLayer(this.marker);
+    this.marker = L.marker([lat, lng]).addTo(this.map);
+  }
+
+  async reverseGeocode(lat: number, lng: number) {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`;
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' }});
+    const data = await res.json();
+
+    const city = data.address?.city || data.address?.town || data.address?.village || '';
+    const country = (data.address?.country_code || '').toUpperCase();
+
+    if (city) this.form.controls.city.setValue(city);
+    if (country) this.form.controls.countryCode.setValue(country);
+  }
+
+ private searchTimeout: any;
+
+async searchPlace(ev: any) {
+  clearTimeout(this.searchTimeout);
+  const q: string = ev?.target?.value ?? this.mapQuery;
+  this.mapQuery = q;
+
+  if (!q || q.trim().length < 3) {
+    this.mapSearchResults = [];
+    return;
+  }
+
+  this.searchTimeout = setTimeout(async () => {
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, {
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'MyAstroApp/1.0 (contact: youremail@example.com)' // <-- REQUIRED
+        }
+      });
+      this.mapSearchResults = await res.json();
+    } catch (err) {
+      console.error('Search failed:', err);
+      this.mapSearchResults = [];
+    }
+  }, 500); // wait 500ms after typing
+}
+
+
+  chooseSearchResult(result: any) {
+    this.mapSearchResults = [];
+    this.mapQuery = result.display_name || '';
+
+    const lat = parseFloat(result.lat);
+    const lon = parseFloat(result.lon);
+    this.map.setView([lat, lon], 10);
+    this.placeMarker(lat, lon);
+
+    const city = result.address?.city || result.address?.town || result.address?.village || '';
+    const country = (result.address?.country_code || '').toUpperCase();
+
+    if (city) this.form.controls.city.setValue(city);
+    if (country) this.form.controls.countryCode.setValue(country);
+
+    // Keep the map visible/refreshed after selection
+    setTimeout(() => this.invalidateMapSize(), 0);
   }
 }

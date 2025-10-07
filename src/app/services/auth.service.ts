@@ -201,9 +201,31 @@ export class AuthService {
     this.stopIdleWatch();
     this.currentUser.set(null);
     await Preferences.remove({ key: CURRENT_USER_KEY });
+    try {
+  // clear mirrors / cached copies (if any)
+      localStorage.removeItem('current_user_v1'); // mirror of Preferences (used by UI/header)
+      sessionStorage.clear();                     // optional, safe
+
+      // let any open pages react immediately
+      window.dispatchEvent(new Event('app:logout'));
+    } catch {}
     // optional: you could broadcast reason
     console.log('Logged out', reason ? `(${reason})` : '');
   }
+
+  // ⬇️⬇️⬇️ APPENDED (non-breaking): signOut alias + guest helper ⬇️⬇️⬇️
+  /** Treats both registered and guest users the same way; simply clears session. */
+  async signOut(): Promise<void> {
+    await this.logout('manual-signout');
+  }
+
+  /** Lightweight helper if you ever want different treatment for guest users. */
+  isGuestUser(): boolean {
+    const cu = this.currentUser();
+    // consider “guest” if no token & no passwordHash, or an id prefixed with guest-
+    return !!cu && !cu.token && !cu.passwordHash || !!cu?.id?.startsWith?.('guest-');
+  }
+  // ⬆️⬆️⬆️ APPENDED END ⬆️⬆️⬆️
 
   // -------------------- SESSION HELPERS --------------------
   private async restoreFromStorage() {
@@ -307,22 +329,23 @@ export class AuthService {
   }
 
   /** Fetch current claims/profile with Authorization header */
-/** Fetch current claims/profile with Authorization header */
-/** Fetch current claims/profile */
-async apiMe(): Promise<{ ok: boolean; claims?: any; profile?: any } | null> {
-  const token = this.getToken();
-  if (!token) return null;
-  try {
-    return (await this.http
-      .get<{ ok: boolean; claims?: any; profile?: any }>(
-        `${this.base}/me`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      )
-      .toPromise()) ?? null;   // 👈 convert undefined → null
-  } catch {
-    return null;
+  /** Fetch current claims/profile with Authorization header */
+  /** Fetch current claims/profile */
+  async apiMe(): Promise<{ ok: boolean; claims?: any; profile?: any } | null> {
+    const token = this.getToken();
+    if (!token) return null;
+    try {
+      return (await this.http
+        .get<{ ok: boolean; claims?: any; profile?: any }>(
+          `${this.base}/me`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+        .toPromise()) ?? null;   // 👈 convert undefined → null
+    } catch {
+      return null;
+    }
   }
-}
+
   /** Store a JWT in the same place your login flow uses */
   async setToken(token: string) {
     const cu = this.currentUser() || ({ name: '', email: '' } as CurrentUser);
@@ -337,50 +360,52 @@ async apiMe(): Promise<{ ok: boolean; claims?: any; profile?: any } | null> {
    * Optionally pass a profile blob if you already have it.
    */
   async adoptOAuthJWT(jwt: string, profile?: { email?: string | null; name?: string | null; picture?: string | null } | null) {
-  const snapshot = this.currentUser() || { name: '', email: '' };
+    const snapshot = this.currentUser() || { name: '', email: '' };
 
-  const cu = {
-    ...snapshot,
-    token: jwt,
-    // keep previous name unless we have a better one
-    name: profile?.name || snapshot.name || '',
-    email: profile?.email || snapshot.email || '',
-    profile: snapshot.profile ?? null
-  };
+    const cu = {
+      ...snapshot,
+      token: jwt,
+      // keep previous name unless we have a better one
+      name: profile?.name || snapshot.name || '',
+      email: profile?.email || snapshot.email || '',
+      profile: snapshot.profile ?? null
+    };
 
-  await Preferences.set({ key: 'current_user_v1', value: JSON.stringify(cu) });
-  this.currentUser.set(cu);
-  this.startIdleWatch();
-}
+    await Preferences.set({ key: 'current_user_v1', value: JSON.stringify(cu) });
+    this.currentUser.set(cu);
+    this.startIdleWatch();
+  }
+
   /** Check if an app_userlogin row exists for email */
-async apiUserExists(email: string): Promise<boolean> {
-  const e = email.toLowerCase().trim();
-  try {
-    const res = await this.http
-      .get<any>(`${this.base}/who/${encodeURIComponent(e)}`)
-      .toPromise();
-    return !!res?.email; // your /who returns a row or null
-  } catch {
-    return false;
+  async apiUserExists(email: string): Promise<boolean> {
+    const e = email.toLowerCase().trim();
+    try {
+      const res = await this.http
+        .get<any>(`${this.base}/who/${encodeURIComponent(e)}`)
+        .toPromise();
+      return !!res?.email; // your /who returns a row or null
+    } catch {
+      return false;
+    }
   }
-}
 
-/**
- * Ensure email is present in app_userlogin.
- * If not present, registers it with a strong random password.
- * IMPORTANT: we DO NOT adopt any JWT from this call, so your FB JWT stays active.
- */
-async apiEnsureEmailExists(email: string): Promise<{ ok: boolean }> {
-  const token = this.getToken();
-  if (!token) return { ok: false };
-  try {
-    return await this.http.post<{ ok: boolean }>(
-      `${this.base}/ensure-email`,
-      { email },
-      { headers: { Authorization: `Bearer ${token}` } }
-    ).toPromise() as { ok: boolean };
-  } catch {
-    return { ok: false };
+  /**
+   * Ensure email is present in app_userlogin.
+   * If not present, registers it with a strong random password.
+   * IMPORTANT: we DO NOT adopt any JWT from this call, so your FB JWT stays active.
+   */
+  async apiEnsureEmailExists(email: string): Promise<{ ok: boolean }> {
+    const token = this.getToken();
+    if (!token) return { ok: false };
+    try {
+      return await this.http.post<{ ok: boolean }>(
+        `${this.base}/ensure-email`,
+        { email },
+        { headers: { Authorization: `Bearer ${token}` } }
+      ).toPromise() as { ok: boolean };
+    } catch {
+      return { ok: false };
+    }
   }
-}
+
 }

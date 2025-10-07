@@ -268,4 +268,8 @@ const r = await fetch(`${environment.apiBase}/auth/google`, {
       await this.show('Google sign-in failed.');
     }
   }
+   loginAsGuest() {
+    // redirect to landing page
+    this.router.navigateByUrl('/landing-start');
+   }
 }

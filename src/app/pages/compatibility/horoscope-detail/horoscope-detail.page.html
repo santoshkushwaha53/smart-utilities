@@ -1,0 +1,103 @@
+<ion-modal class="mega-modal ss planet-modal"
+           [isOpen]="showModal()"
+           (willDismiss)="onModalWillDismiss()"
+           [backdropDismiss]="true">
+  <ng-template>
+    <ion-content class="mega-modal-content ss" [fullscreen]="true">
+      <div class="ss-wrap">
+        <div class="ss-header">
+          <div class="ss-strip"></div>
+          <button class="ss-close" type="button" (click)="closeModal()" aria-label="Close">✕</button>
+        </div>
+
+        <!-- dots are dynamic -->
+       <!-- dots -->
+<div class="dot-nav">
+  <button *ngFor="let _ of currentSlides(); let i=index"
+          class="dot"
+          [class.active]="slideIndex()===i"
+          (click)="goToSlide(i)"></button>   <!-- <— remove sliderRef param -->
+</div>
+
+        <!-- HERO reflects the active slide -->
+        <div class="ss-hero">
+          <div class="ss-orb">
+            <span class="ss-emoji">
+              {{ heroEmoji() }}
+            </span>
+          </div>
+          <h2 class="ss-title">{{ detailTitle() }}</h2>
+          <p class="ss-sub">{{ detailCopy() }}</p>
+        </div>
+
+        <!-- one slide per item (5 for aspects, 4 for elements, 3 for modality, 4 for overlaps) -->
+      <div class="ss-slider" (scroll)="onSlideScroll($event)" #sliderRef>
+  <section class="slide mp-section" *ngFor="let key of currentSlides(); let i=index">
+
+            <!-- ASPECT PAGE -->
+            <ng-container *ngIf="detailType()==='aspect'">
+             <div class="big-ring" [style.--val.%]="aspectVal(key)" style="--clr:#39e1c0">
+  <div class="ring-center"><div class="ring-num">{{ aspectVal(key) }}%</div><div class="ring-cap">Potential</div></div>
+</div>
+
+<h4 class="modal-subtitle">{{ aspectLabel(key) }} — Focus</h4>
+
+<div class="focus-bars">
+  <div class="fb-row" *ngFor="let s of aspectSubsSafe(key)">
+    <div class="fb-name">{{ s.name }}</div>
+    <div class="fb-bar"><span class="fb-fill" [style.width.%]="s.value"></span></div>
+    <div class="fb-val">{{ s.value }}%</div>
+  </div>
+</div>
+
+            </ng-container>
+
+            <!-- ELEMENT PAGE -->
+           <ng-container *ngIf="detailType()==='element'">
+  <div class="elemental-hero">
+    <div class="hero-emoji">{{ elementEmojiSafe(key) }}</div>
+    <div class="hero-name">{{ key | titlecase }}</div>
+  </div>
+
+  <div class="big-ring" [style.--val.%]="elementVal(key)" style="--clr:#7c3aed">
+    <div class="ring-center">
+      <div class="ring-num">{{ elementVal(key) }}%</div>
+      <div class="ring-cap">Share</div>
+    </div>
+  </div>
+</ng-container>
+
+            <!-- MODALITY PAGE -->
+            <ng-container *ngIf="detailType()==='modality'">
+              <div class="elemental-hero">
+                <div class="hero-name">{{ key | titlecase }} Modality</div>
+              </div>
+              <div class="big-ring" [style.--val.%]="emModalityPct(key)" style="--clr:#22d3ee">
+                <div class="ring-center"><div class="ring-num">{{ emModalityPct(key) }}%</div><div class="ring-cap">Weight</div></div>
+              </div>
+              <div class="focus-bars">
+                <div class="fb-row" *ngFor="let e of elementKeys">
+                  <div class="fb-name">{{ e | titlecase }}</div>
+                  <div class="fb-bar"><span class="fb-fill" [style.width.%]="emScore(e, key)"></span></div>
+                  <div class="fb-val">{{ emScore(e, key) }}%</div>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- OVERLAP PAGE -->
+            <ng-container *ngIf="detailType()==='overlap'">
+              <ng-container *ngIf="overlaps()[i] as r">
+                <div class="overlap-bar big">
+                  <span class="fill" [style.--w.%]="r.overlap"></span>
+                  <span class="pct">{{ r.overlap }}%</span>
+                </div>
+                <p class="helper">You {{ r.you }}% • Partner {{ r.partner }}%</p>
+              </ng-container>
+            </ng-container>
+
+          </section>
+        </div>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>

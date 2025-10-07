@@ -1,0 +1,22 @@
+<ion-header translucent>
+  <ion-toolbar>
+    <ion-title>{{ title }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="close()" aria-label="Close">
+        <ion-icon name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  <div class="bar-wrap" role="img" aria-label="Comparison chart for {{ bucket }}">
+    <div class="bar" *ngFor="let s of series; index as i">
+      <div class="col" [style.height.%]="s.value"></div>
+      <div class="val">{{ s.value }}%</div>
+      <div class="lab">{{ s.label }}</div>
+    </div>
+  </div>
+
+  <div class="hint">Tap outside or press Esc to close.</div>
+</ion-content>

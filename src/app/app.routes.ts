@@ -3,31 +3,58 @@ import { Routes } from '@angular/router';
 import { canMatchGuestDetails } from './route-guards';
 
 export const routes: Routes = [
-  // (optional while testing) land on landing-start by default:
-  // { path: '', pathMatch: 'full', redirectTo: 'landing-start' },
+  // Default
   { path: '', pathMatch: 'full', redirectTo: 'login' },
 
-  { path: 'login', loadComponent: () => import('./pages/login/login.page').then(m => m.LoginPage) },
-  { path: 'register', loadComponent: () => import('./pages/register/register.page').then(m => m.RegisterPage) },
-  { path: 'details', loadComponent: () => import('./pages/details/details.page').then(m => m.DetailsPage) },
-  { path: 'home', loadComponent: () => import('./pages/home/home.page').then(m => m.HomePage) },
+  // Auth / basics
+  { path: 'login',        loadComponent: () => import('./pages/login/login.page').then(m => m.LoginPage) },
+  { path: 'register',     loadComponent: () => import('./pages/register/register.page').then(m => m.RegisterPage) },
+  { path: 'details',      loadComponent: () => import('./pages/details/details.page').then(m => m.DetailsPage) },
+  { path: 'home',         loadComponent: () => import('./pages/home/home.page').then(m => m.HomePage) },
 
-  { path: 'zodiac', loadComponent: () => import('./pages/zodiac/zodiac-list/zodiac-list.page').then(m => m.ZodiacListPage) },
+  // Zodiac
+  { path: 'zodiac',       loadComponent: () => import('./pages/zodiac/zodiac-list/zodiac-list.page').then(m => m.ZodiacListPage) },
   { path: 'zodiac/:sign', loadComponent: () => import('./pages/home/home.page').then(m => m.HomePage) },
 
-  { path: 'ai-advice', loadComponent: () => import('./pages/ai/ai-advice/ai-advice.page').then(m => m.AiAdvicePage) },
-  { path: 'ai-home', loadComponent: () => import('./pages/ai/ai-home/ai-home.page').then(m => m.AiHomePage) },
-  { path: 'dashboard', loadComponent: () => import('./pages/home/home.page').then(m => m.HomePage) },
+  // AI
+  { path: 'ai-advice',    loadComponent: () => import('./pages/ai/ai-advice/ai-advice.page').then(m => m.AiAdvicePage) },
+  { path: 'ai-home',      loadComponent: () => import('./pages/ai/ai-home/ai-home.page').then(m => m.AiHomePage) },
 
-  { path: 'quick-menu', loadComponent: () => import('./pages/quick-menu/quick-menu.page').then(m => m.QuickMenuPage) },
+  // Dashboard / quick menu
+  { path: 'dashboard',    loadComponent: () => import('./pages/home/home.page').then(m => m.HomePage) },
+  { path: 'quick-menu',   loadComponent: () => import('./pages/quick-menu/quick-menu.page').then(m => m.QuickMenuPage) },
 
+  // Guest details (guarded)
   {
     path: 'guest-details',
     loadComponent: () => import('./pages/guest-details/guest-details.page').then(m => m.GuestDetailsPage),
-    canMatch: [canMatchGuestDetails]   // ← guard ONLY this route
+    canMatch: [canMatchGuestDetails],
   },
 
+  // Landing / settings
   { path: 'landing-start', loadComponent: () => import('./pages/landing/landing-start/landing-start.page').then(m => m.LandingStartPage) },
+  { path: 'settings',      loadComponent: () => import('./pages/settings/settings.page').then(m => m.SettingsPage) },
 
-  { path: '**', redirectTo: 'landing-start' } // keep last
+  // Compatibility
+  { path: 'compatibility', loadComponent: () => import('./pages/compatibility/compatibility.page').then(m => m.CompatibilityPage) },
+  // 🔧 Alias so any '/compat' links route correctly
+  { path: 'compat', redirectTo: 'compatibility', pathMatch: 'full' },
+
+  // Detail pages opened from the compatibility cards
+  { path: 'horoscope-detail',    loadComponent: () => import('./pages/compatibility/horoscope-detail/horoscope-detail.page').then(m => m.HoroscopeDetailPage) },
+  { path: 'birth-chart-detail',  loadComponent: () => import('./pages/compatibility/birth-chart-detail/birth-chart-detail.page').then(m => m.BirthChartDetailPage) },
+  { path: 'moon-venus-detail',   loadComponent: () => import('./pages/compatibility/moon-venus-detail/moon-venus-detail.page').then(m => m.MoonVenusDetailPage) },
+
+  // ✅ Palm Reading (unique page & chunk)
+  {
+    path: 'palm',
+    loadComponent: () =>
+      import('./pages/palm-reading/palm-reading.page')
+        .then(m => m.PalmReadingPage)     // <- must export PalmReadingPage
+  },
+  // Optional alias / deeplink
+  { path: 'scan/palm', redirectTo: 'palm', pathMatch: 'full' },
+
+  // Wildcard
+  { path: '**', redirectTo: 'landing-start' },
 ];

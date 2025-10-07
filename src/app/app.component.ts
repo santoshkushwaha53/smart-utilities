@@ -1,7 +1,9 @@
 // src/app/app.component.ts
-import { Component, AfterViewInit, OnDestroy } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy, OnInit } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 import { Router, NavigationStart, NavigationEnd, GuardsCheckStart, NavigationCancel } from '@angular/router';
+import { StartupPrefetchService } from './services/startup-prefetch.service';
+import { StorageInitService } from './services/storage-init.service';
 
 @Component({
   selector: 'app-root',
@@ -9,11 +11,16 @@ import { Router, NavigationStart, NavigationEnd, GuardsCheckStart, NavigationCan
   imports: [IonApp, IonRouterOutlet],
   template: `<ion-app><ion-router-outlet /></ion-app>`
 })
-export class AppComponent implements AfterViewInit, OnDestroy {
+export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private mo?: MutationObserver;
   private resizeHandler = () => this.updateAutoContrast();
+  private onVisibilityChange!: () => void;
 
-  constructor(private router: Router) {
+  constructor(
+    private router: Router,
+    private prefetch: StartupPrefetchService,
+    private storageInit: StorageInitService      // 🔹 added
+  ) {
     // keep your logs intact
     this.router.events.subscribe(e => {
       if (e instanceof NavigationStart)  console.log('▶️ NavStart to', e.url);
@@ -30,14 +37,43 @@ export class AppComponent implements AfterViewInit, OnDestroy {
       }
     });
   }
-ngOnInit() {
-  const profile = localStorage.getItem('guest_profile');
-  if (profile) {
-    this.router.navigateByUrl('/home');
-  } else {
-    this.router.navigateByUrl('/guest-details');
+
+  ngOnInit() {
+    // 🔹 Ensure storage is initialized BEFORE any code uses it
+    // Safe to call multiple times; it will no-op after the first success.
+    this.storageInit.init()
+      .then(() => {
+        // ---- Your existing navigation logic ----
+        const profile = localStorage.getItem('guest_profile');
+        if (profile) {
+          this.router.navigateByUrl('/home');
+        } else {
+          this.router.navigateByUrl('/guest-details');
+        }
+
+        // ---- Prefetch horoscope data on app start (non-blocking) ----
+        // Rate-limited inside StartupPrefetchService.
+        this.prefetch.run().catch(console.warn);
+
+        // ---- Refresh when app/tab becomes visible again ----
+        this.onVisibilityChange = () => {
+          if (document.visibilityState === 'visible') {
+            // storage already initialized; just rerun prefetch guard
+            this.prefetch.run().catch(() => {});
+          }
+        };
+        document.addEventListener('visibilitychange', this.onVisibilityChange);
+      })
+      .catch(err => {
+        console.error('Storage init failed:', err);
+        // App can still run, but local cache will be unavailable.
+        // Keep your existing navigation logic so the UI continues:
+        const profile = localStorage.getItem('guest_profile');
+        if (profile) this.router.navigateByUrl('/home');
+        else this.router.navigateByUrl('/guest-details');
+      });
   }
-}
+
   ngAfterViewInit(): void {
     // Initial run
     this.updateAutoContrast();
@@ -53,6 +89,7 @@ ngOnInit() {
   ngOnDestroy(): void {
     window.removeEventListener('resize', this.resizeHandler);
     this.mo?.disconnect();
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   /**
@@ -95,7 +132,7 @@ ngOnInit() {
 
   private isTransparent(bg: string): boolean {
     // rgba(0,0,0,0) or transparent keyword
-    return bg.includes('rgba') && bg.endsWith(', 0)') || bg === 'transparent';
+    return (bg.includes('rgba') && bg.endsWith(', 0)')) || bg === 'transparent';
   }
 
   private parseRGB(bg: string): [number, number, number] | null {
@@ -106,3 +143,4 @@ ngOnInit() {
     return [parts[0], parts[1], parts[2]];
   }
 }
+// src/app/services/storage-init.service.ts

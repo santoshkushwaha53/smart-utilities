@@ -1,51 +1,154 @@
-qm-bg {
-    --background: transparent;
-  }
-  .qm-wrap { padding: 8px 10px 24px; }
-  .qm-title {
-    margin: 10px 6px 4px;
-    font-weight: 800;
-    font-size: 22px;
-    color: #e6fbff;
-    text-shadow: 0 1px 2px rgba(0,0,0,.45);
-  }
+/* Edge-to-edge feel without touching the screen sides */
+.home-bg { --background: transparent; }
+.qm-wrap { padding: 4px 8px 16px; }
 
-  .quick-grid { --gap: 12px; padding: 6px var(--gap); }
-  ion-col { padding: var(--gap) !important; }
+/* Tight grid gutters */
+.quick-grid { --gap: 8px; padding: 0; }
+ion-row { margin: 0; }
+ion-col { padding: 6px !important; }
 
-  .astro-card {
-    height: 92px;
-    display: grid;
-    place-items: center;
-    gap: 8px;
-    border-radius: 16px;
-    background: rgba(10, 20, 40, .35);
-    -webkit-backdrop-filter: blur(8px);
-            backdrop-filter: blur(8px);
-    border: 1px solid rgba(0, 224, 255, .22);
-    box-shadow:
-      0 0 10px rgba(0, 224, 255, .10),
-      inset 0 0 0 1px rgba(255,255,255,.06);
-    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-    position: relative;
-  }
-  .astro-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(0, 224, 255, .45);
-    box-shadow:
-      0 8px 18px rgba(0,0,0,.25),
-      0 0 22px rgba(0, 224, 255, .18);
-  }
+/* Remove ion-card default margins so it fills the column */
+ion-card.menu-card { margin: 0; width: 100%; }
 
-  .c-icon { font-size: 26px; color: #e6fbff; opacity: .95; }
-  .c-label { font-weight: 700; font-size: 13px; color: #e6fbff; opacity: .92; }
+/* ───────── Card look: glass cosmic ───────── */
+.menu-card {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,.10);
+  background:
+    linear-gradient(180deg, rgba(16,22,45,.94), rgba(12,18,38,.94)),
+    radial-gradient(120% 120% at 50% -30%, rgba(255,255,255,.05), rgba(255,255,255,.02));
+  color: #eef6ff;
+  box-shadow: 0 14px 32px rgba(0,0,0,.32);
+  cursor: pointer;
+  /* Remove internal padding to control layout ourselves */
+  --padding-start: 0;
+  --padding-end: 0;
+  --inner-padding-start: 0;
+}
 
-  .badge {
-    position: absolute;
-    top: 6px; right: 8px;
-    --padding-start: 6px; --padding-end: 6px;
-    --color: #8cf1ff; opacity: .9;
-  }
+/* One strict row: icon | text | chevron */
+.menu-card .row{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 100px;
+  padding: 12px;                 /* outer padding */
+}
 
-  .actions { display: grid; place-items: center; padding: 6px 10px 20px; }
-  .actions ion-button { --border-color: rgba(0,224,255,.45); --color: #e6fbff; }
+/* Left icon rail (fixed width) */
+.rail{
+  flex: 0 0 84px;                /* fixed rail so body never misaligns */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.rail::after{                     /* subtle divider */
+  content: "";
+  position: absolute;
+  right: -2px; top: 10px; bottom: 10px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(120,211,255,0), rgba(120,211,255,.28), rgba(120,211,255,0));
+  opacity: .5;
+  pointer-events: none;
+}
+
+/* Icon block */
+.m-icon{
+  width: 64px; height: 64px; border-radius: 16px;
+  display: grid; place-items: center;
+  background: rgba(255,255,255,.055);
+  border: 1px solid rgba(255,255,255,.10);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.05),
+    0 8px 18px rgba(0,0,0,.24);
+}
+.m-icon.xl{ width: 72px; height: 72px; border-radius: 18px; }
+.m-icon ion-icon{ font-size: 34px; color: #78d3ff; filter: drop-shadow(0 2px 4px rgba(0,0,0,.32)); }
+
+/* Right text body (flexible, clamps lines) */
+.body{
+  flex: 1 1 auto;
+  min-width: 0;                  /* enables text truncation on flex items */
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 4px 2px 4px 6px;      /* small offset from divider */
+}
+.m-title{
+  margin: 0;
+  font-weight: 900;
+  letter-spacing: .2px;
+  font-size: 19px;
+  color:#fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;           /* keep title on one line */
+}
+.m-sub{
+  margin: 0;
+  font-size: 13px;
+  opacity:.82;
+  color:#cfe3ff;
+  line-height: 1.32;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;         /* clamp to two lines */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* End chevron (fixed) */
+.chev{
+  flex: 0 0 22px;
+  font-size: 18px;
+  opacity: .82;
+  color:#98c6ff;
+}
+
+/* Hover / pressed feedback */
+.menu-card:hover{
+  border-color: rgba(120,211,255,.34);
+  box-shadow: 0 16px 36px rgba(0,0,0,.36), 0 0 14px rgba(120,211,255,.14);
+  transform: translateY(-1px);
+}
+.menu-card:active::after{
+  content:""; position:absolute; inset:0; border-radius:inherit;
+  box-shadow: inset 0 0 0 2px rgba(120,211,255,.28);
+}
+
+/* Tiny badge (e.g., AI/new) */
+.m-badge{
+  position: absolute; top: 8px; right: 10px;
+  padding: 3px 8px;
+  font-size: 10px; font-weight: 900; letter-spacing:.2px;
+  color: #0b1024; border-radius: 999px;
+  background: linear-gradient(90deg,#ffb86b,#ffd86b);
+  box-shadow: 0 6px 14px rgba(255,184,107,.35);
+}
+
+/* Alternating icon hues (subtle accent) */
+ion-col:nth-child(4n+1) .m-icon ion-icon{ color:#78d3ff; }
+ion-col:nth-child(4n+2) .m-icon ion-icon{ color:#ff9b78; }
+ion-col:nth-child(4n+3) .m-icon ion-icon{ color:#7ef3a3; }
+ion-col:nth-child(4n+4) .m-icon ion-icon{ color:#a99cff; }
+
+/* Reduce bottom spacers */
+.spacer-100 { height: 60px; }
+.dock-spacer { height: calc(60px + env(safe-area-inset-bottom)); }
+
+/* Tablet/Desktop tweaks */
+@media (min-width: 768px){
+  .menu-card .row{ min-height: 110px; padding: 14px; }
+  .rail{ flex-basis: 96px; }
+  .rail::after{ right: -1px; }
+  .m-title{ font-size: 20px; }
+  .m-icon.xl{ width: 78px; height: 78px; }
+  .m-icon ion-icon{ font-size: 38px; }
+}
+
+/* RTL support */
+:host-context([dir="rtl"]) .rail::after{ left: -2px; right: auto; }
+:host-context([dir="rtl"]) .chev{ transform: scaleX(-1); }

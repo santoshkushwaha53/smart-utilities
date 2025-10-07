@@ -759,3 +759,221 @@ input:-webkit-autofill:focus{
 }
 
 /* keep your existing styles below (panels, fields, progress, etc.) */
+/* ====== Map / Geocoder UI fixes ====== */
+
+/* Make the search input readable on dark backgrounds */
+.geo-search-input,
+.geo-search-input ion-input {
+  --color: #fff;                /* input text */
+  --placeholder-color: rgba(255,255,255,.7);
+  color: #fff;
+}
+
+.geo-search-input ion-input::part(native) {
+  color: #fff;
+}
+
+/* Results list on dark background */
+.geo-results,
+.geo-results li {
+  color: #fff !important;       /* <-- force white text */
+}
+
+.geo-results {
+  margin-top: 8px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 16px;
+  padding: 8px 12px;
+  max-height: 220px;
+  overflow: auto;
+  z-index: 5;                   /* keep above the map */
+  position: relative;           /* create stacking context */
+}
+
+.geo-results li {
+  list-style: none;
+  padding: 10px 6px;
+  line-height: 1.35;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+  cursor: pointer;
+}
+.geo-results li:last-child { border-bottom: 0; }
+.geo-results li:hover { background: rgba(255,255,255,.08); }
+
+/* Make sure the map stays visible and rounded */
+#leaflet-map,
+.leaflet-container {
+  height: 300px;                 /* or whatever you use */
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+/* Leaflet default controls readable on dark backgrounds */
+.leaflet-control, .leaflet-popup-content, .leaflet-popup-tip {
+  color: #111;                   /* leaflet controls are light UIs */
+}
+
+/* If your card has dark text defaults, neutralize them inside */
+.map-hero, .map-hero * {
+  --ion-text-color: #fff;
+}
+/* Suggestions dropdown — readable, elevated, above the map */
+.panel.thin .suggestions {
+  margin-top: 8px;
+  list-style: none;
+  padding: 6px 0;
+  border-radius: 14px;
+  background: rgba(12, 16, 36, 0.92); /* dark glass */
+  backdrop-filter: blur(6px);
+  color: #fff;                          /* white text */
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+  max-height: 240px;                    /* scroll when long */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  position: relative;                   /* give z-index context */
+  z-index: 50;                          /* sit above map/cards */
+  white-space: normal;
+}
+
+.panel.thin .suggestions li {
+  padding: 12px 14px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #fff;
+  cursor: pointer;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.panel.thin .suggestions li:first-child {
+  border-top: 0;
+}
+
+.panel.thin .suggestions li:hover,
+.panel.thin .suggestions li:active {
+  background: rgba(255,255,255,0.08);
+}
+
+/* Make the search input readable too */
+.panel.thin ion-item.field ion-input {
+  --color: #fff;                             /* input text */
+  --placeholder-color: rgba(255,255,255,.6); /* placeholder */
+}
+
+/* If your parent card accidentally clips children */
+.panel.thin { overflow: visible; }
+.map-container {
+  width: 100%;
+  height: 260px; /* keeps it visible always */
+  border-radius: 14px;
+  margin-bottom: 12px;
+  z-index: 1;
+}
+
+.suggestions {
+  margin: 8px 0 14px;
+  list-style: none;
+  padding: 0;
+  border-radius: 12px;
+  background: rgba(12, 16, 36, 0.95);
+  backdrop-filter: blur(6px);
+  max-height: 240px;
+  overflow-y: auto;
+  position: relative;
+  z-index: 9;
+  border: 1px solid rgba(255,255,255,.12);
+}
+.suggestions li {
+  padding: 12px 14px;
+  color: #fff;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.suggestions li:hover {
+  background: rgba(255,255,255,0.1);
+}
+/* ─────────────────────────────────────────────────────────────
+   DETAIL PAGE TYPOGRAPHY (scoped)
+   - Matches the "Love / Cosmic Guidance" look
+   - Uses CSS vars for theme-level overrides later
+   ───────────────────────────────────────────────────────────── */
+
+.details-typography{
+  /* Theme tokens (override from :root/app to re-theme) */
+  --typo-font: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto,
+               "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
+  --typo-heading-gradient: linear-gradient(90deg,#4fd1c5,#7f5cff);
+  --typo-text: #e6edf8;
+  --typo-muted: #dbeafe;
+  --typo-label: #cbd5ff;
+
+  font-family: var(--typo-font);
+  color: var(--typo-text);
+}
+
+/* Big titles → gradient (like “Love”) */
+.details-typography .hero h1,
+.details-typography .sheet-title,
+.details-typography .section{
+  font-weight: 800;
+  letter-spacing: .3px;
+  background: var(--typo-heading-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: none;               /* cleaner, more modern */
+  margin-top: 8px;
+}
+
+/* Body/lead/sub copy */
+.details-typography .sub,
+.details-typography .panel p{
+  color: var(--typo-text);
+  opacity: .92;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Small labels */
+.details-typography .label,
+.details-typography .row-card .label,
+.details-typography .profile-grid label,
+.details-typography .list-row .meta,
+.details-typography ion-label{
+  color: var(--typo-label);
+  opacity: .95;
+  font-weight: 600;
+}
+
+/* Values remain bright for contrast */
+.details-typography .value,
+.details-typography .row-card .value{ color:#fff; }
+
+/* Inputs/selects text color (doesn’t change structure) */
+.details-typography .line-input ion-input,
+.details-typography .field ion-input,
+.details-typography .field ion-select{
+  --color: var(--typo-text);
+  --placeholder-color: color-mix(in srgb, var(--typo-text) 55%, transparent);
+  font-size: 16px;
+}
+
+/* CTA emphasis same as other screen */
+.details-typography .cta{
+  font-weight: 800;
+  letter-spacing: .3px;
+}
+
+/* Optional: make the header title match gradient on this page */
+ion-header.fixed-header .top-title{
+  background: var(--typo-heading-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+ion-header.fixed-header .top-title.white{
+  color: #fff;                     /* keep white variant */
+  background: none;
+  -webkit-background-clip: none;
+  -webkit-text-fill-color: initial;
+}

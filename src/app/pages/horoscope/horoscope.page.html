@@ -1,0 +1,169 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Horoscope</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+
+  <!-- Filters -->
+  <ion-grid>
+    <ion-row>
+      <ion-col size="12" size-md="3">
+        <ion-item>
+          <ion-label>Sign</ion-label>
+          <ion-select [value]="sign()" (ionChange)="sign.set($event.detail.value); onChange()">
+            <ion-select-option *ngFor="let s of ['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces']" [value]="s">
+              {{ s | titlecase }}
+            </ion-select-option>
+          </ion-select>
+        </ion-item>
+      </ion-col>
+
+      <ion-col size="12" size-md="3">
+        <ion-item>
+          <ion-label>System</ion-label>
+          <ion-segment [value]="system()" (ionChange)="system.set($event.detail.value); onChange()">
+            <ion-segment-button value="vedic">Vedic</ion-segment-button>
+            <ion-segment-button value="western">Western</ion-segment-button>
+          </ion-segment>
+        </ion-item>
+      </ion-col>
+
+      <ion-col size="12" size-md="6">
+        <ion-item>
+          <ion-label>Period</ion-label>
+          <ion-segment [value]="period()" (ionChange)="period.set($event.detail.value); date.set(null); onChange()">
+            <ion-segment-button value="daily">Daily</ion-segment-button>
+            <ion-segment-button value="today">Today</ion-segment-button>
+            <ion-segment-button value="tomorrow">Tomorrow</ion-segment-button>
+            <ion-segment-button value="weekly">Weekly</ion-segment-button>
+            <ion-segment-button value="monthly">Monthly</ion-segment-button>
+            <ion-segment-button value="yearly">Yearly</ion-segment-button>
+          </ion-segment>
+        </ion-item>
+      </ion-col>
+    </ion-row>
+
+    <!-- Date selector (only for daily/today/tomorrow) -->
+    <ion-row *ngIf="periodIsDaily()">
+      <ion-col size="12">
+        <ion-item>
+          <ion-label>Date</ion-label>
+          <ion-select placeholder="Latest available (default)" [value]="date()"
+                      (ionChange)="useDate($event.detail.value)">
+            <ion-select-option [value]="null">Auto (Latest)</ion-select-option>
+            <ion-select-option *ngFor="let d of availableDates()" [value]="d">{{ d }}</ion-select-option>
+          </ion-select>
+        </ion-item>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
+
+  <!-- Loading / Error -->
+  <ion-card *ngIf="loading()"> <ion-card-content>Loading…</ion-card-content> </ion-card>
+  <ion-card *ngIf="!loading() && error()"> <ion-card-content color="danger">{{ error() }}</ion-card-content> </ion-card>
+
+  <!-- Results -->
+  <ng-container *ngIf="!loading() && !error() && row() as r">
+
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Summary</ion-card-title>
+        <ion-card-subtitle>
+          {{ r.requested_date ? ('Requested: ' + r.requested_date + ' • ') : '' }}
+          {{ r.resolved_date ? ('Resolved: ' + r.resolved_date) : '' }}
+        </ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <p [innerText]="r.today_horoscope || '—'"></p>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-grid>
+      <ion-row>
+
+        <ion-col size="12" size-md="6">
+          <ion-card>
+            <ion-card-header><ion-card-title>Love</ion-card-title></ion-card-header>
+            <ion-card-content>
+              <p [innerText]="r.love_text || '—'"></p>
+              <ion-item lines="none" *ngIf="r.love_percent !== null">
+                <ion-label>Love %</ion-label>
+                <ion-progress-bar [value]="(r.love_percent || 0) / 100"></ion-progress-bar>
+                <ion-note slot="end">{{ r.love_percent }}%</ion-note>
+              </ion-item>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <ion-col size="12" size-md="6">
+          <ion-card>
+            <ion-card-header><ion-card-title>Career</ion-card-title></ion-card-header>
+            <ion-card-content>
+              <p [innerText]="r.career_text || '—'"></p>
+              <ion-item lines="none">
+                <ion-label>Job</ion-label>
+                <ion-note slot="end" [innerText]="r.job_text || '—'"></ion-note>
+              </ion-item>
+              <ion-item lines="none">
+                <ion-label>Business</ion-label>
+                <ion-note slot="end" [innerText]="r.business_text || '—'"></ion-note>
+              </ion-item>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <ion-col size="12" size-md="6">
+          <ion-card>
+            <ion-card-header><ion-card-title>Money</ion-card-title></ion-card-header>
+            <ion-card-content>
+              <p [innerText]="r.money_text || '—'"></p>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <ion-col size="12" size-md="6">
+          <ion-card>
+            <ion-card-header><ion-card-title>Relationships</ion-card-title></ion-card-header>
+            <ion-card-content>
+              <p [innerText]="r.relationships_text || '—'"></p>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <ion-col size="12" size-md="6">
+          <ion-card>
+            <ion-card-header><ion-card-title>Numerology</ion-card-title></ion-card-header>
+            <ion-card-content>
+              <p [innerText]="r.numerology_text || '—'"></p>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <ion-col size="12" size-md="6">
+          <ion-card>
+            <ion-card-header><ion-card-title>Lucky</ion-card-title></ion-card-header>
+            <ion-card-content>
+              <ion-item lines="none">
+                <ion-label>Color</ion-label>
+                <div style="display:flex; align-items:center; gap:.5rem;">
+                  <div [style.background]= "r.lucky_color || '#ccc'"
+                       style="width:22px;height:22px;border-radius:50%;border:1px solid #ddd"></div>
+                  <ion-note [innerText]="r.lucky_color || '—'"></ion-note>
+                </div>
+              </ion-item>
+              <ion-item lines="none">
+                <ion-label>Number</ion-label>
+                <ion-note slot="end">{{ r.lucky_number ?? '—' }}</ion-note>
+              </ion-item>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+      </ion-row>
+    </ion-grid>
+
+  </ng-container>
+
+</ion-content>
