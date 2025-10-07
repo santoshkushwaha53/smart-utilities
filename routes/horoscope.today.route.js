@@ -58,7 +58,7 @@ async function fetchJSON(url, opts, retries = RETRIES){
    Providers (normalize to one shape)
 ========================= */
 
-// 1) Aztro (daily yesterday/today/tomorrow; POST)
+// 1) Aztro (today yesterday/today/tomorrow; POST)
 async function providerAztro(sign, day){
   const url = `https://aztro.sameerkumar.website/?sign=${encodeURIComponent(sign)}&day=${day}`;
   const raw = await fetchJSON(url, { method: "POST" });
@@ -76,9 +76,9 @@ async function providerAztro(sign, day){
   };
 }
 
-// 2) Horoscope-App (Vercel) daily
+// 2) Horoscope-App (Vercel) today
 async function providerVercel(sign, day){
-  const base = "https://horoscope-app-api.vercel.app/api/v1/get-horoscope/daily";
+  const base = "https://horoscope-app-api.vercel.app/api/v1/get-horoscope/today";
   const params = new URLSearchParams({ sign, day });
   const raw = await fetchJSON(`${base}?${params.toString()}`, { method: "GET" });
   const data = raw?.data || {};
@@ -96,7 +96,7 @@ async function providerVercel(sign, day){
   };
 }
 
-// 3) Ohmanda (daily)
+// 3) Ohmanda (today)
 async function providerOhmanda(sign){
   const url = `https://ohmanda.com/api/horoscope/${encodeURIComponent(sign)}`;
   const raw = await fetchJSON(url, { method: "GET" });
@@ -223,7 +223,7 @@ router.get("/", async (req, res) => {
         return res.status(200).json({ ...cached.data, cache: "stale", note: "All providers temporarily unavailable" });
       }
       const status = upErr?.status || 502;
-      return res.status(502).json({ error: "Daily providers unavailable", status });
+      return res.status(502).json({ error: "today providers unavailable", status });
     }
   } catch (e) {
     return res.status(500).json({ error: "Server error", message: String(e) });

@@ -11,14 +11,14 @@ import prokeralaRouter from './routes/prokerala.route.js';
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import fbAuthRoutes from './routes/auth.facebook.js';
-import dailyHoroscopeRoute from './routes/horoscope.daily.route.js';
+import todayHoroscopeRoute from './routes/horoscope.today.route.js';
 import googleAuthRoutes from './routes/auth.google.js';
 import predictionRouter from './routes/prediction.route.js';
 import horoscopeReadTableRouter from './routes/horoscope.read.table.route.js';
 import horoscopeRouter from './routes/horoscope.route.js'; // unified router
 import aiBatchRouter from "./routes/ai.batch.route.js";
 import { query } from './src/db.js';
-
+import rawPublicHoroscope from "./routes/horoscope.public.raw.route.js";
 dotenv.config();
 console.log("[BOOT] index.js file =", new URL(import.meta.url).pathname);
 // --- App bootstrap ----------------------------------------------------------
@@ -50,8 +50,8 @@ app.use('/api/horoscope/providers', providersAdminRouter); // <-- ensure this is
 // Status for providers (if you need it on same base, keep it AFTER admin or BEFORE — both work)
 app.use('/api/horoscope/providers', statusProvidersRouter);
 
-// Daily helper endpoints (legacy/simple)
-app.use('/api/horoscope/daily', dailyHoroscopeRoute);
+// today helper endpoints (legacy/simple)
+app.use('/api/horoscope/today', todayHoroscopeRoute);
 
 // Prokerala raw/cache caller
 app.use('/api/prokerala', prokeralaRouter);
@@ -91,7 +91,7 @@ app.get('/__routes_simple', (_req, res) => {
   }
   res.type('application/json').send(JSON.stringify(out));
 });
-
+app.use("/api/public", rawPublicHoroscope);
 // --- Route inspector (to debug mounts) --------------------------------------
 function printMounted(appRef) {
   const paths = [];
@@ -167,11 +167,11 @@ async function postJSON(url, body) {
   if (!r.ok) throw new Error(`HTTP ${r.status} ${await r.text()}`);
   return r.json();
 }
-async function prewarmDaily() {
+async function prewarmtoday() {
   for (const sign of SIGNS) {
     for (const day of ["today","tomorrow"]) {
       try {
-        const url = `/api/horoscope/daily?sign=${sign}&day=${day}`;
+        const url = `/api/horoscope/today?sign=${sign}&day=${day}`;
         await fetch(`http://localhost:${port}${url}`, { headers: { "User-Agent": "SohumAstroAI/1.0" } });
         console.log("prewarmed:", url);
       } catch (e) {
@@ -180,11 +180,11 @@ async function prewarmDaily() {
     }
   }
 }
-async function prewarmGenericDailyAndTomorrow() {
+async function prewarmGenerictodayAndTomorrow() {
   const base = `http://localhost:${port}/api/horoscope/get`;
   for (const sign of SIGNS) {
     for (const system of ['vedic','western']) {
-      for (const period of ['daily','tomorrow']) {
+      for (const period of ['today','tomorrow']) {
         try {
           await postJSON(base, { audience: 'generic', sign, system, period, topics: TOPICS, lang:'en', tone:'concise' });
           console.log('prewarm/get ok:', sign, system, period);
@@ -235,10 +235,10 @@ server.on('listening', () => {
 
 // --- Enable optional prewarmers --------------------------------------------
 if (ENABLE_PREWARM) {
-  prewarmDaily();
-  prewarmGenericDailyAndTomorrow();
+  prewarmtoday();
+  prewarmGenerictodayAndTomorrow();
   prewarmGenericWindowsIfDue();
-  setInterval(prewarmDaily, 8 * 60 * 60 * 1000);
-  setInterval(prewarmGenericDailyAndTomorrow, 12 * 60 * 60 * 1000);
+  setInterval(prewarmtoday, 8 * 60 * 60 * 1000);
+  setInterval(prewarmGenerictodayAndTomorrow, 12 * 60 * 60 * 1000);
   setInterval(prewarmGenericWindowsIfDue, 60 * 60 * 1000);
 }

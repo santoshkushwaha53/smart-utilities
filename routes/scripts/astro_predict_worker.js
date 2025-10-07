@@ -4,7 +4,7 @@ import OpenAI from 'openai';
 
 // ---------- config ----------
 const TABLE = 'astro_positions'; // <-- change if your table name differs
-const MODEL = 'gpt-4o-mini';     // cheap, good-enough daily guidance
+const MODEL = 'gpt-4o-mini';     // cheap, good-enough today guidance
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -105,7 +105,7 @@ async function processOne(client) {
 
   // Gather inputs from row
   const system = row.system || 'western';
-  const period = row.period || 'daily';
+  const period = row.period || 'today';
   const lang = row.language || 'en';
   const tz = 'Asia/Kuala_Lumpur'; // set or read from a column/user profile
   const topics = (row.topic && row.topic.trim()) ? row.topic.split(',').map(s => s.trim()) : ['general'];

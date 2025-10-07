@@ -8,7 +8,7 @@ const TONE   = process.env.TONE   || 'concise';
 const SLEEP  = Number(process.env.SLEEP_SECS || 65); // 65s to stay under 5/min limit
 
 const SIGNS   = ['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'];
-const PERIODS = ['yesterday','daily','tomorrow','weekly','monthly','yearly'];
+const PERIODS = ['yesterday','today','tomorrow','weekly','monthly','yearly'];
 const TOPICS  = ['general','love','career','money','health','relationships','numerology','lucky_number','lucky_color','family','job'];
 
 const OUTDIR = 'logs/guest_backfill_throttled_node';

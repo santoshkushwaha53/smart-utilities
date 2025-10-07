@@ -47,8 +47,8 @@ function resolveWindow({ period, system, isPersonal, profile, pkMode }) {
   const today = new Date();
   let start = new Date(today), end = new Date(today), singleISO = null;
 
-  switch ((period || 'daily').toLowerCase()) {
-    case 'daily':
+  switch ((period || 'today').toLowerCase()) {
+    case 'today':
     case 'today':
       singleISO = `${fmt(today)}T10:30:00+08:00`;
       break;
@@ -289,7 +289,7 @@ router.post('/get', async (req, res) => {
       audience = 'generic',
       sign = 'aries',
       system = SYSTEM_DEFAULT,
-      period = 'daily',
+      period = 'today',
       topics = ['general'],
       lang = 'en',
       tone = 'concise',

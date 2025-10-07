@@ -10,7 +10,7 @@
 // Notes:
 // - Bulk runner uses each row's own period/lang/system (no period filter).
 // - On success, flips is_ai_predicted='Y' and updates updated_at.
-// - LLM prompt includes multi-timeframe + character limits for summaries.
+// - Adds a progress guard to avoid infinite retry loops on errors.
 // -----------------------------------------------------------------------------
 
 import express from "express";
@@ -104,7 +104,182 @@ function sanitizeLLM(content) {
   return s;
 }
 
-// ----- sign helpers ---------------------------------------------------------
+// ---------- HARD-RULES prompt (kept as you had) -----------------------------
+
+const ALL_SIGNS = [
+  "aries","taurus","gemini","cancer","leo","virgo",
+  "libra","scorpio","sagittarius","capricorn","aquarius","pisces"
+];
+
+const WORD_LIMITS = {
+  yesterday: [100,150],
+  today:     [100,150],
+  tomorrow:  [100,150],
+  weekly:    [150,200],
+  monthly:   [200,250],
+  yearly:    [250,300],
+  other:     [100,150]
+};
+
+function buildHardRulesPrompt({
+  periods, system, lang, tone,
+  planet_status, planet_movements
+}) {
+  const PERIODS = Array.isArray(periods) && periods.length ? periods.map(String) : [];
+  const CATS = ["general","love","family","career","wealth","health","wellness","luck"];
+
+  const WORD_LIMITS = {
+    yesterday:[100,150], today:[100,150], today:[100,150], tomorrow:[100,150],
+    weekly:[150,200], monthly:[200,250], yearly:[250,300], other:[100,150]
+  };
+
+  const systemMsg = [
+    "You are an expert Western astrologer and structured-data generator.",
+    "Return JSON ONLY. No commentary. Use second person (“you”). Tone: practical, supportive, non-fatalistic.",
+    "HARD RULES:",
+    "1) Use EXACT period names provided; keep one uniform object shape for all periods.",
+    "2) Always include ALL 12 signs as lowercase keys.",
+    "3) For each sign include movements:{since_yesterday[],into_tomorrow[]} derived from global planet_movements:",
+    "   include items whose current sign equals this sign OR whose sign_change→to_sign equals this sign.",
+    "   Each item: {body, delta_deg|null, sign_change, to_sign, retro_flip}. If none, [].",
+    "4) For EVERY requested period, add an `influences` array listing planetary impacts on this sign for that period.",
+    "   Each influence item: {body, sign, degree, retrograde, positive, negative, solutions, focus, avoid}.",
+    "5) For EVERY requested period and EACH category (general,love,family,career,wealth,health,wellness,luck) include:",
+    "   {score_percent:int 0..100, summary, positive, negative, solutions, tips[2–4], do[3–6], dont[3–6], lucky_color:nonempty, lucky_number:int 1..99}.",
+    "6) Summary word caps: yesterday/today/today/tomorrow 100–150; weekly 150–200; monthly 200–250; yearly 250–300.",
+    "   If longer, shorten—do not omit detail. No emojis. No medical/financial guarantees.",
+    "7) Period specials:",
+    "   weekly.special = {weekly_lucky_day};",
+    "   monthly.special = {monthly_lucky_day:int};",
+    "   yearly.special  = {yearly_lucky_months[], best_overall_advice, month_breakdown:{",
+    "     Jan..Dec: {career,love,wealth,health,family,wellness,social,luck, highlight:boolean}}}.",
+    "8) If planet data is missing, still produce predictions; movements/influences may be empty.",
+    "9) VALID JSON ONLY—match SCHEMA. No extra keys. No nulls—use empty strings/arrays."
+  ].join(" ");
+
+  // Minimal schema exemplar: replicated to ALL 12 signs and EVERY requested period (exact names).
+  const schema = {
+    system, lang, periods: PERIODS,
+    planet_status: [{"body":"","sign":"","degree":0,"retrograde":false,"note":""}],
+    planet_movements: {
+      since_yesterday: [{"body":"","delta_deg":0,"sign_change":false,"to_sign":"","retro_flip":false}],
+      into_tomorrow:   [{"body":"","delta_deg":0,"sign_change":false,"to_sign":"","retro_flip":false}]
+    },
+    signs: {
+      "aries": {
+        movements: { since_yesterday:[], into_tomorrow:[] },
+        periods: {
+          "<period>": {
+            influences: [
+              { "body":"", "sign":"", "degree":0, "retrograde":false,
+                "positive":"", "negative":"", "solutions":"", "focus":"", "avoid":"" }
+            ],
+            special: {
+              weekly_lucky_day: "",
+              monthly_lucky_day: 0,
+              yearly_lucky_months: [],
+              best_overall_advice: "",
+              month_breakdown: {
+                "January":  {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "February": {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "March":    {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "April":    {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "May":      {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "June":     {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "July":     {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "August":   {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "September":{career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "October":  {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "November": {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false},
+                "December": {career:"",love:"",wealth:"",health:"",family:"",wellness:"",social:"",luck:"",highlight:false}
+              }
+            },
+            categories: {
+              general:  { score_percent:0, summary:"", positive:"", negative:"", solutions:"", tips:[], do:[], dont:[], lucky_color:"", lucky_number:0 },
+              love:     { score_percent:0, summary:"", positive:"", negative:"", solutions:"", tips:[], do:[], dont:[], lucky_color:"", lucky_number:0 },
+              family:   { score_percent:0, summary:"", positive:"", negative:"", solutions:"", tips:[], do:[], dont:[], lucky_color:"", lucky_number:0 },
+              career:   { score_percent:0, summary:"", positive:"", negative:"", solutions:"", tips:[], do:[], dont:[], lucky_color:"", lucky_number:0 },
+              wealth:   { score_percent:0, summary:"", positive:"", negative:"", solutions:"", tips:[], do:[], dont:[], lucky_color:"", lucky_number:0 },
+              health:   { score_percent:0, summary:"", positive:"", negative:"", solutions:"", tips:[], do:[], dont:[], lucky_color:"", lucky_number:0 },
+              wellness: { score_percent:0, summary:"", positive:"", negative:"", solutions:"", tips:[], do:[], dont:[], lucky_color:"", lucky_number:0 },
+              luck:     { score_percent:0, summary:"", positive:"", negative:"", solutions:"", tips:[], do:[], dont:[], lucky_color:"", lucky_number:0 }
+            }
+          }
+        }
+      }
+    }
+  };
+
+  const userMsg = JSON.stringify({
+    system, lang, tone,
+    periods: PERIODS,
+    sign_keys: [
+      "aries","taurus","gemini","cancer","leo","virgo",
+      "libra","scorpio","sagittarius","capricorn","aquarius","pisces"
+    ],
+    categories: CATS,
+    word_limits: WORD_LIMITS,
+    planet_status: Array.isArray(planet_status) ? planet_status : [],
+    planet_movements: planet_movements || { since_yesterday:[], into_tomorrow:[] },
+    movement_rules: "For each sign, include planets whose current sign equals the sign OR whose sign_change target equals that sign, for both since_yesterday and into_tomorrow.",
+    period_specials: {
+      weekly:  ["weekly_lucky_day"],
+      monthly: ["monthly_lucky_day"],
+      yearly:  ["yearly_lucky_months","best_overall_advice","month_breakdown"]
+    },
+    // Output contract: replicate this shape for ALL 12 signs and EVERY requested period (exact names).
+    schema
+  });
+
+  return { systemMsg, userMsg };
+}
+
+
+
+function trimToWordLimits(obj, periodsList){
+  const limits = WORD_LIMITS;
+  const periods = Array.isArray(periodsList) ? periodsList : [];
+  if (!obj || !obj.signs) return obj;
+
+  for (const sign of ALL_SIGNS) {
+    const sp = obj.signs[sign]?.periods;
+    if (!sp) continue;
+
+    for (const p of periods) {
+      const cats = sp[p]?.categories;
+      if (!cats) continue;
+
+      for (const key of ["general","love","family","career","wealth","health","wellness","luck"]) {
+        const c = cats[key];
+        if (!c || typeof c.summary !== "string") continue;
+        const lim = limits[p] || limits.other;
+        const words = c.summary.trim().split(/\s+/);
+        if (words.length > lim[1]) c.summary = words.slice(0, lim[1]).join(" ");
+      }
+    }
+  }
+  return obj;
+}
+
+function ensureAllSigns(obj, periodsList){
+  if (!obj.signs) obj.signs = {};
+  for (const sign of ALL_SIGNS) {
+    if (!obj.signs[sign]) obj.signs[sign] = { movements:{ since_yesterday:[], into_tomorrow:[] }, periods:{} };
+    const sp = obj.signs[sign].periods || (obj.signs[sign].periods = {});
+    for (const p of periodsList) {
+      if (!sp[p]) sp[p] = { categories: {} };
+      const cats = sp[p].categories;
+      for (const key of ["general","love","family","career","wealth","health","wellness","luck"]) {
+        if (!cats[key]) {
+          cats[key] = { score_percent: 0, summary: "", tips: [], do: [], dont: [], lucky_color: "", lucky_number: 0 };
+        }
+      }
+    }
+  }
+  return obj;
+}
+
+// ----- legacy helpers kept as-is -------------------------------------------
 const SIGN_BY_NUM = {
   1: "Aries", 2: "Taurus", 3: "Gemini", 4: "Cancer",
   5: "Leo", 6: "Virgo", 7: "Libra", 8: "Scorpio",
@@ -182,14 +357,14 @@ function computeWindow(period, now = new Date()) {
   if (period === "yesterday") { const y = new Date(today); y.setUTCDate(today.getUTCDate() - 1); return { start: fmt(y), end: fmt(y) }; }
   if (period === "tomorrow")  { const t = new Date(today); t.setUTCDate(today.getUTCDate() + 1); return { start: fmt(t), end: fmt(t) }; }
   if (period === "weekly") { const day = (today.getUTCDay() + 6) % 7; const start = new Date(today); start.setUTCDate(today.getUTCDate() - day); const end = new Date(start); end.setUTCDate(start.getUTCDate() + 6); return { start: fmt(start), end: fmt(end) }; }
-  if (period === "monthly") { const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)); const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth()+1, 0)); return { start: fmt(start), end: fmt(end) }; }
+  if (period === "monthly") { const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)); const end = new Date(Date.UTC(today.getUTCFullYear(), today.getMonth()+1, 0)); return { start: fmt(start), end: fmt(end) }; }
   if (period === "yearly")  { const start = `${today.getUTCFullYear()}-01-01`; const end = `${today.getUTCFullYear()}-12-31`; return { start, end }; }
   return { start: fmt(d0), end: fmt(d0) };
 }
 function computeAllWindows(now = new Date()) {
   return {
     yesterday: computeWindow("yesterday", now),
-    daily:     computeWindow("daily", now),
+    today:     computeWindow("today", now),
     tomorrow:  computeWindow("tomorrow", now),
     weekly:    computeWindow("weekly", now),
     monthly:   computeWindow("monthly", now),
@@ -198,7 +373,7 @@ function computeAllWindows(now = new Date()) {
 }
 
 // raw rows -------------------------------------------------------------------
-async function fetchLatestRawRow(client, { system = "western", period = "daily" }) {
+async function fetchLatestRawRow(client, { system = "western", period = "today" }) {
   const { rows } = await client.query(
     `SELECT ${SRC_ID_COL} AS id, text, created_at
        FROM public.${SRC_TABLE}
@@ -208,7 +383,7 @@ async function fetchLatestRawRow(client, { system = "western", period = "daily" 
   );
   return rows?.[0] || null;
 }
-async function fetchLatestPendingRawRow(client, { system = "western", period = "daily" }) {
+async function fetchLatestPendingRawRow(client, { system = "western", period = "today" }) {
   const { rows } = await client.query(
     `SELECT ${SRC_ID_COL} AS id, text, created_at, period, lang, system
        FROM public.${SRC_TABLE}
@@ -220,7 +395,7 @@ async function fetchLatestPendingRawRow(client, { system = "western", period = "
   return rows?.[0] || null;
 }
 
-// prompt overrides -----------------------------------------------------------
+// prompt overrides (legacy) --------------------------------------------------
 async function fetchDbPromptOverride(client, { purpose, period, lang, tone, isSystem }) {
   try {
     const { rows } = await client.query(
@@ -238,7 +413,7 @@ async function fetchDbPromptOverride(client, { purpose, period, lang, tone, isSy
   }
 }
 
-// audience-aware messages with multi-timeframe + char ranges -----------------
+// legacy prompt builder (kept) -----------------------------------------------
 async function buildMessages(client, {
   audience = "generic",
   period, lang, tone, sign, system, window, windowsAll,
@@ -251,10 +426,9 @@ async function buildMessages(client, {
     purpose: "horoscope_prediction", period, lang, tone, isSystem: false
   });
 
-  const cats = ['general','love','family','relationships','career','money','wealth','health','wellness','luck'];
   const LEN = {
     yesterday: [100,150],
-    daily:     [100,150],
+    today:     [100,150],
     tomorrow:  [100,150],
     weekly:    [150,200],
     monthly:   [200,250],
@@ -275,7 +449,7 @@ async function buildMessages(client, {
       "window":{"start":"","end":""},
       "windows_all":{
         "yesterday":{"start":"","end":""},
-        "daily":{"start":"","end":""},
+        "today":{"start":"","end":""},
         "tomorrow":{"start":"","end":""},
         "weekly":{"start":"","end":""},
         "monthly":{"start":"","end":""},
@@ -307,32 +481,26 @@ async function buildMessages(client, {
       `Style:${tone}. Audience:personal. Lang:${lang}. Primary Period:${period}.`,
       baseSchema.replace("}", `,"categories":{${categoryBlock}},"periods":{
         "yesterday":{"categories":{${categoryBlock}}},
-        "daily":{"categories":{${categoryBlock}}},
+        "today":{"categories":{${categoryBlock}}},
         "tomorrow":{"categories":{${categoryBlock}}},
         "weekly":{"categories":{${categoryBlock}}},
         "monthly":{"categories":{${categoryBlock}}},
         "yearly":{"categories":{${categoryBlock}}}
-      }}`),
-      `CharLimits:${JSON.stringify(LEN)}`,
-      constraints
+      }}`)
     ].join(" ");
 
     const userPayload = {
-      sign: signList[0] || null,
-      system,
-      period,
-      window,
-      windows_all: windowsAll,
+      sign: (resolveSignListForAudience(audience, sign)[0] || null),
+      system, period, window, windows_all: windowsAll,
       planet_status: planetStatus,
       planet_movements: movements,
       categories: ['general','love','family','relationships','career','money','wealth','health','wellness','luck']
     };
 
     const userMsg = userDb ?? JSON.stringify(userPayload);
-    return { systemMsg, userMsg, mode: "single", signList };
+    return { systemMsg, userMsg, mode: "single" };
   }
 
-  // generic -> multi-sign
   const systemMsg = sysDb ?? [
     "You are an expert astrologer.",
     "OUTPUT: JSON ONLY. Root must match schema. Be concise. Avoid repetition. Respect per-period char ranges.",
@@ -340,32 +508,26 @@ async function buildMessages(client, {
     baseSchema.replace("}", `,"signs":{
       "aries":{"categories":{${categoryBlock}},"periods":{
         "yesterday":{"categories":{${categoryBlock}}},
-        "daily":{"categories":{${categoryBlock}}},
+        "today":{"categories":{${categoryBlock}}},
         "tomorrow":{"categories":{${categoryBlock}}},
         "weekly":{"categories":{${categoryBlock}}},
         "monthly":{"categories":{${categoryBlock}}},
         "yearly":{"categories":{${categoryBlock}}}
       }}
       /* same for other requested signs */
-    }}`),
-    "Keys under 'signs' MUST be lowercase sign names (aries..pisces). Include ONLY requested signs.",
-    `CharLimits:${JSON.stringify(LEN)}`,
-    constraints
+    }}`)
   ].join(" ");
 
   const userPayload = {
-    system,
-    period,
-    window,
-    windows_all: windowsAll,
+    system, period, window, windows_all: windowsAll,
     planet_status: planetStatus,
     planet_movements: movements,
-    signs: signList,
+    signs: resolveSignListForAudience(audience, sign),
     categories: ['general','love','family','relationships','career','money','wealth','health','wellness','luck']
   };
 
   const userMsg = userDb ?? JSON.stringify(userPayload);
-  return { systemMsg, userMsg, mode: "multi", signList };
+  return { systemMsg, userMsg, mode: "multi" };
 }
 
 // ---- endpoints -------------------------------------------------------------
@@ -407,7 +569,7 @@ router.post("/predict/pending", async (req, res, next) => {
     return res.json({ ok: true, processed: 0, message: "Bypass OK", echo: req.body });
   }
 
-  const { limit = 10, audience = "generic", period = "daily", lang = "en" } = req.body || {};
+  const { limit = 10, audience = "generic", period = "today", lang = "en" } = req.body || {};
 
   const client  = await pool.connect();
   const started = Date.now();
@@ -488,27 +650,22 @@ router.post("/predict/pending", async (req, res, next) => {
 });
 
 // 1a) Peek pending counts (helps avoid wasted calls)
-// Put near the top with other constants if not present already:
 const PENDING_PRED = "COALESCE(UPPER(TRIM(is_ai_predicted)),'N')='N'";
 
-// --- FIXED: Peek pending counts & sample rows (no LIMIT in aggregate)
 router.get("/predict/pending/_peek", async (req, res) => {
   try {
     const { system = null, lang = null } = req.query;
 
-    // Build WHERE + params (case-insensitive filters)
     const vals = [];
     const parts = [PENDING_PRED];
     if (system) { vals.push(system); parts.push(`LOWER(system) = LOWER($${vals.length})`); }
     if (lang)   { vals.push(lang);   parts.push(`LOWER(lang)   = LOWER($${vals.length})`); }
     const where = `WHERE ${parts.join(" AND ")}`;
 
-    // 1) Count (separate query)
     const countSql = `SELECT COUNT(*)::int AS pending_count FROM public.${SRC_TABLE} ${where}`;
     const { rows: rc } = await pool.query(countSql, vals);
     const pending_count = rc?.[0]?.pending_count ?? 0;
 
-    // 2) Sample (LIMIT belongs here, not inside an aggregate)
     const sampleSql = `
       SELECT ${SRC_ID_COL} AS id, period, system, lang, created_at
         FROM public.${SRC_TABLE}
@@ -524,14 +681,16 @@ router.get("/predict/pending/_peek", async (req, res) => {
   }
 });
 
-
-// 1b) Bulk processor — NO period filter (uses row.period) with optional system/lang filters
+// 1b) Bulk processor — NO period filter (uses row.period). Progress guard added.
 router.post("/predict/pending/all", async (req, res) => {
   const batchSize = Math.max(1, Math.min(50, Number(req.body?.batch_size ?? 5)));
   const maxRows   = Math.max(1, Math.min(5000, Number(req.body?.max_rows ?? 100)));
-  const audience  = req.body?.audience ?? "generic";
   const tone      = req.body?.tone   ?? "concise";
-  const sign      = req.body?.sign   ?? "all"; // generic -> all signs
+  const debug     = !!req.body?.debug;
+  const noLock    = !!req.body?.no_lock;
+
+  const MAX_EMPTY_BATCHES = Number(process.env.AI_MAX_EMPTY_BATCHES ?? 1); // <— guard
+  let emptyBatchStreak = 0;
 
   const started = Date.now();
   const allResults = [];
@@ -540,14 +699,14 @@ router.post("/predict/pending/all", async (req, res) => {
   let batches = 0;
   let totalFlipped = 0;
 
-  // context rows for planet status/movements (choose a system = western by default or provided)
+  // context rows for planet status/movements
   const systemForContext = (req.body?.system && req.body.system !== "*" ? req.body.system : "western");
   const clientOnce = await pool.connect();
   let rawY=null, rawD=null, rawT=null;
   try {
     await clientOnce.query("BEGIN");
     rawY = await fetchLatestRawRow(clientOnce, { system: systemForContext, period: 'yesterday' });
-    rawD = await fetchLatestRawRow(clientOnce, { system: systemForContext, period: 'daily'     });
+    rawD = await fetchLatestRawRow(clientOnce, { system: systemForContext, period: 'today'     });
     rawT = await fetchLatestRawRow(clientOnce, { system: systemForContext, period: 'tomorrow'  });
     await clientOnce.query("COMMIT");
   } catch {
@@ -557,74 +716,93 @@ router.post("/predict/pending/all", async (req, res) => {
   }
   const planet_status    = rawD ? derivePlanetStatusFromRaw(rawD.text) : [];
   const planet_movements = (rawY && rawD && rawT) ? buildMovements(rawY.text, rawD.text, rawT.text) : { since_yesterday:[], into_tomorrow:[] };
-  const windowsAll       = computeAllWindows();
 
-  // Select a batch of pending rows. Optional filters: system/lang (case-insensitive).
+  // helper to build WHERE + params (case-insensitive), NO period filter
+  const buildFilters = (body) => {
+    const where = ["COALESCE(UPPER(TRIM(is_ai_predicted)),'N')='N'"];
+    const vals = [];
+    let idx = 1;
+    if (body.system && body.system !== "*" && body.system !== "all") {
+      where.push(`LOWER(system)=LOWER($${idx++})`);
+      vals.push(body.system);
+    }
+    if (body.lang && body.lang !== "*" && body.lang !== "all") {
+      where.push(`LOWER(lang)=LOWER($${idx++})`);
+      vals.push(body.lang);
+    }
+    return { where: where.join(" AND "), vals, next: idx };
+  };
+
   const selectBatch = async (client, limit) => {
-  const where = ["COALESCE(UPPER(TRIM(is_ai_predicted)),'N')='N'"];
-  const vals = [];
-  let idx = 1;
+    const { where, vals, next } = buildFilters(req.body || {});
+    const params = vals.slice();
+    params.push(limit);
+    const limitParam = `$${next}`;
 
-  const body = req.body || {};
-  if (body.system && body.system !== "*" && body.system !== "all") {
-    where.push(`LOWER(system)=LOWER($${idx++})`);
-    vals.push(body.system);
-  }
-  if (body.lang && body.lang !== "*" && body.lang !== "all") {
-    where.push(`LOWER(lang)=LOWER($${idx++})`);
-    vals.push(body.lang);
-  }
+    const baseSql = `
+      SELECT ${SRC_ID_COL} AS src_id, text, period, lang, system, created_at
+        FROM public.${SRC_TABLE}
+       WHERE ${where}
+       ORDER BY created_at
+       LIMIT ${limitParam}
+    `;
+    const sql = noLock ? baseSql : baseSql + " FOR UPDATE SKIP LOCKED";
 
-  vals.push(limit);
-  const sql = `
-    SELECT ${SRC_ID_COL} AS src_id, text, period, lang, system, created_at
-      FROM public.${SRC_TABLE}
-     WHERE ${where.join(" AND ")}
-     ORDER BY created_at
-     LIMIT $${idx}
-     FOR UPDATE SKIP LOCKED
-  `;
-  const r = await client.query(sql, vals);
-  return r.rows;
-};
+    const countSql = `SELECT COUNT(*)::int AS n FROM public.${SRC_TABLE} WHERE ${where}`;
+    const { rows: cr } = await client.query(countSql, vals);
+    const matchCount = cr?.[0]?.n ?? 0;
+
+    const r = await client.query(sql, params);
+    return { rows: r.rows, matchCount, where, vals: params };
+  };
 
   while (totalProcessed < maxRows) {
     const client = await pool.connect();
     let processedThisBatch = 0;
     let flippedThisBatch = 0;
     const batchResults = [];
+    let batchDebug = null;
 
     try {
       await client.query("BEGIN");
 
-      const pendings = await selectBatch(client, Math.min(batchSize, maxRows - totalProcessed));
+      const sel = await selectBatch(client, Math.min(batchSize, maxRows - totalProcessed));
+      const pendings = sel.rows;
+
+      if (debug) {
+        batchDebug = {
+          where: sel.where,
+          params: sel.vals,
+          pending_match_count_in_tx: sel.matchCount,
+          selected_count: pendings.length,
+          locking: noLock ? "NO LOCK" : "FOR UPDATE SKIP LOCKED",
+          empty_batch_streak: emptyBatchStreak
+        };
+        console.log("[BULK DEBUG]", batchDebug);
+      }
+
       if (pendings.length === 0) {
         await client.query("ROLLBACK");
         client.release();
+        if (debug) allResults.push({ batch: batches + 1, processed: 0, flipped: 0, results: [], debug: batchDebug });
         break;
       }
 
       console.log(`[BULK] locked ${pendings.length} pending rows`);
 
       for (const row of pendings) {
-        const { src_id, text, period: rowPeriod, lang: rowLang, system: rowSystem } = row;
+        const { src_id, period: rowPeriod, lang: rowLang, system: rowSystem } = row;
         try {
-          const window = computeWindow(rowPeriod || "daily");
+          const periods = [String(rowPeriod || "today")];
 
-          const { systemMsg, userMsg } = await buildMessages(
-            client, {
-              audience,
-              period: rowPeriod || "daily",
-              lang: rowLang || "en",
-              tone,
-              sign,
-              system: rowSystem || systemForContext,
-              window,
-              windowsAll,
-              planetStatus: planet_status,
-              movements: planet_movements
-            }
-          );
+          const { systemMsg, userMsg } = buildHardRulesPrompt({
+            periods,
+            system: rowSystem || systemForContext || "western",
+            lang:   rowLang || "en",
+            tone,
+            planet_status,
+            planet_movements
+          });
 
           const r = await openai.chat.completions.create({
             model: process.env.HORO_MODEL || "gpt-4o-mini",
@@ -638,13 +816,17 @@ router.post("/predict/pending/all", async (req, res) => {
 
           const usage = r.usage || {};
           const cost  = estimateCostUSD(usage);
+
           const predictionText = sanitizeLLM(r.choices?.[0]?.message?.content ?? "{}");
-          const parsed = safeParseMaybeTwice(predictionText);
+          let parsed = safeParseMaybeTwice(predictionText);
+          parsed = ensureAllSigns(parsed, periods);
+          parsed = trimToWordLimits(parsed, periods);
+          const finalText = JSON.stringify(parsed);
 
           const action = await upsertPredictionByFk(client, {
             srcId: src_id,
-            text: predictionText,
-            period: rowPeriod || "daily",
+            text: finalText,
+            period: rowPeriod || "today",
             lang: rowLang || "en",
             modelName: process.env.HORO_MODEL || "gpt-4o-mini",
             promptTokens: usage?.prompt_tokens ?? usage?.input_tokens ?? null,
@@ -670,8 +852,7 @@ router.post("/predict/pending/all", async (req, res) => {
             status: "ok",
             action,
             usage, cost_usd: cost,
-            period: rowPeriod, lang: rowLang, system: rowSystem,
-            prediction: parsed
+            period: rowPeriod, lang: rowLang, system: rowSystem
           });
 
           if (totalProcessed >= maxRows) break;
@@ -683,18 +864,48 @@ router.post("/predict/pending/all", async (req, res) => {
 
       await client.query("COMMIT");
       batches++;
+
+      // ---- Progress guard: stop if we made no progress this batch -------------
+      if (processedThisBatch === 0 && flippedThisBatch === 0) {
+        emptyBatchStreak++;
+      } else {
+        emptyBatchStreak = 0;
+      }
+      if (emptyBatchStreak > MAX_EMPTY_BATCHES) {
+        if (debug) {
+          allResults.push({
+            batch: batches,
+            processed: processedThisBatch,
+            flipped: flippedThisBatch,
+            results: batchResults,
+            debug: { ...batchDebug, stopped_reason: "no_progress_guard" }
+          });
+        } else {
+          allResults.push({ batch: batches, processed: processedThisBatch, flipped: flippedThisBatch, results: batchResults });
+        }
+        try { client.release(); } catch {}
+        break;
+      }
+      // -------------------------------------------------------------------------
+
+      allResults.push({
+        batch: batches,
+        processed: processedThisBatch,
+        flipped: flippedThisBatch,
+        results: batchResults,
+        ...(debug && { debug: batchDebug })
+      });
+
+      if (totalProcessed >= maxRows) break;
     } catch (batchErr) {
       await client.query("ROLLBACK");
       batchResults.push({ status: "batch_error", error: String(batchErr?.message || batchErr) });
-      allResults.push({ batch: batches + 1, processed: processedThisBatch, results: batchResults });
+      allResults.push({ batch: batches + 1, processed: 0, results: batchResults });
       client.release();
       break;
     } finally {
       try { client.release(); } catch {}
     }
-
-    allResults.push({ batch: batches, processed: processedThisBatch, flipped: flippedThisBatch, results: batchResults });
-    if (totalProcessed >= maxRows) break;
   }
 
   return res
@@ -711,15 +922,16 @@ router.post("/predict/pending/all", async (req, res) => {
     }));
 });
 
-// 2) Audience-aware single run (returns prediction JSON). Flips 1 row flag when pending exists.
+// 2) Single run — defaults to HARD RULES; add "hard": false to use legacy buildMessages
 router.post('/predict/generate', async (req, res) => {
   const {
     audience = 'generic',
-    period   = 'daily',
+    period   = 'today',
     system   = 'western',
     lang     = 'en',
     tone     = 'concise',
-    sign     = 'all'
+    sign     = 'all',
+    hard     = true
   } = req.body || {};
 
   const client  = await pool.connect();
@@ -729,7 +941,7 @@ router.post('/predict/generate', async (req, res) => {
     await client.query('BEGIN');
 
     const rawY = await fetchLatestRawRow(client, { system, period: 'yesterday' });
-    const rawD = await fetchLatestRawRow(client, { system, period: 'daily' });
+    const rawD = await fetchLatestRawRow(client, { system, period: 'today' });
     const rawT = await fetchLatestRawRow(client, { system, period: 'tomorrow' });
 
     let rawP = await fetchLatestPendingRawRow(client, { system, period });
@@ -745,12 +957,24 @@ router.post('/predict/generate', async (req, res) => {
     const planet_movements = (rawY && rawD && rawT)
       ? buildMovements(rawY.text, rawD.text, rawT.text)
       : { since_yesterday: [], into_tomorrow: [] };
-    const window     = computeWindow(period);
-    const windowsAll = computeAllWindows();
 
-    const { systemMsg, userMsg } = await buildMessages(
-      client, { audience, period, lang, tone, sign, system, window, windowsAll, planetStatus: planet_status, movements: planet_movements }
-    );
+    let systemMsg, userMsg;
+    if (hard) {
+      const periods = [String(period)];
+      ({ systemMsg, userMsg } = buildHardRulesPrompt({
+        periods,
+        system, lang, tone,
+        planet_status, planet_movements
+      }));
+    } else {
+      const window     = computeWindow(period);
+      const windowsAll = computeAllWindows();
+      ({ systemMsg, userMsg } = await buildMessages(
+        client, { audience, period, lang, tone, sign, system,
+                  window, windowsAll,
+                  planetStatus: planet_status, movements: planet_movements }
+      ));
+    }
 
     let predictionText = '{}';
     let usage = {};
@@ -773,11 +997,19 @@ router.post('/predict/generate', async (req, res) => {
         .send(JSON.stringify({ ok:false, error:`OpenAI: ${apiErr?.status || ''} ${apiErr?.message || apiErr}` }));
     }
 
+    let finalOut = predictionText;
+    if (hard) {
+      const parsed = safeParseMaybeTwice(predictionText);
+      const periods = [String(period)];
+      const trimmed = trimToWordLimits(ensureAllSigns(parsed, periods), periods);
+      finalOut = JSON.stringify(trimmed);
+    }
+
     const cost = estimateCostUSD(usage);
 
     const action = await upsertPredictionByFk(client, {
       srcId: rawP.id,
-      text: predictionText,
+      text: finalOut,
       period, lang,
       modelName: process.env.HORO_MODEL || 'gpt-4o-mini',
       promptTokens: usage?.prompt_tokens ?? usage?.input_tokens ?? null,
@@ -795,7 +1027,7 @@ router.post('/predict/generate', async (req, res) => {
 
     await client.query('COMMIT');
 
-    const parsed = safeParseMaybeTwice(predictionText);
+    const parsedReturn = safeParseMaybeTwice(finalOut);
     return res.status(200).type('application/json')
       .send(JSON.stringify({
         ok: true,
@@ -804,8 +1036,9 @@ router.post('/predict/generate', async (req, res) => {
         model: process.env.HORO_MODEL || 'gpt-4o-mini',
         usage,
         cost_usd: cost,
-        prediction: parsed,
-        flagged_rows: flagUpd.rowCount
+        prediction: parsedReturn,
+        flagged_rows: flagUpd.rowCount,
+        prompt_mode: hard ? "hard_rules" : "legacy"
       }));
   } catch (err) {
     await client.query('ROLLBACK');

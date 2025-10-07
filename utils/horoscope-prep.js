@@ -99,7 +99,7 @@ function deriveFeatures(placements) {
 /** Build strict JSON request for common services. */
 export function buildLLMInputFromText(text, {
   audience = "generic",
-  period = "daily",
+  period = "today",
   lang = "en"
 } = {}) {
   const parsed = safeParseJSON(text);

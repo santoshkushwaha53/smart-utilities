@@ -39,7 +39,7 @@ function parseCoords(s) {
   return `${lat},${lng}`;
 }
 
-/* --- Sign-based GENERIC daily horoscope (no coordinates) --- */
+/* --- Sign-based GENERIC today horoscope (no coordinates) --- */
 router.get('/horoscope', async (req, res) => {
   try {
     const q = HoroscopeSchema.parse(req.query);

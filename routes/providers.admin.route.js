@@ -19,7 +19,7 @@ const FEATURES = [
 ];
 
 const SYSTEMS = ['western', 'vedic'];
-const PERIODS = ['yesterday', 'daily', 'tomorrow', 'weekly', 'monthly', 'yearly'];
+const PERIODS = ['yesterday', 'today', 'tomorrow', 'weekly', 'monthly', 'yearly'];
 
 // Topics are now free-form in your schema; this list only drives the /routes grid.
 const TOPICS = [

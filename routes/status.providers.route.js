@@ -57,7 +57,7 @@ router.get('/status', async (_req, res) => {
   const results = await Promise.all([
     // Community/free (non-critical to your app)
     check('aztro', () => fetchWithMeta('https://aztro.sameerkumar.website/?sign=leo&day=today', { method: 'POST' })),
-    check('horoscope-app', () => fetchWithMeta('https://horoscope-app-api.vercel.app/api/v1/get-horoscope/daily?sign=leo&day=today')),
+    check('horoscope-app', () => fetchWithMeta('https://horoscope-app-api.vercel.app/api/v1/get-horoscope/today?sign=leo&day=today')),
     check('ohmanda', () => fetchWithMeta('https://ohmanda.com/api/horoscope/leo')),
 
     // Real dependencies

@@ -9,7 +9,7 @@ LANG="${LANG:-en}"
 TONE="${TONE:-concise}"
 
 SIGNS=(aries taurus gemini cancer leo virgo libra scorpio sagittarius capricorn aquarius pisces)
-PERIODS=(yesterday daily tomorrow weekly monthly yearly)
+PERIODS=(yesterday today tomorrow weekly monthly yearly)
 TOPICS='["general","love","career","money","health","relationships","numerology","lucky_number","lucky_color"]'
 
 SLEEP_SECS="${SLEEP_SECS:-15}"     # keep under provider limit (<=5 req/min)
@@ -53,6 +53,6 @@ JSON
   done
 done
 
-echo "✅ Completed. Example: cat $OUT/daily_leo.json | jq ."
+echo "✅ Completed. Example: cat $OUT/today_leo.json | jq ."
 BASH
 chmod +x scripts/backfill_guest_all_throttled.sh

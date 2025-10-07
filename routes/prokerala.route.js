@@ -43,7 +43,7 @@ function deriveContextTs(context_ts, params) {
 
 function cacheTTLClause(calc_type) {
   // Only add TTL for high-churn resources to avoid stale cache forever.
-  // Panchang varies daily; cache for 24h. Everything else: no TTL (your original behavior).
+  // Panchang varies today; cache for 24h. Everything else: no TTL (your original behavior).
   if (calc_type && calc_type.toLowerCase().startsWith('panchang')) {
     return "AND created_at >= now() - interval '24 hours'";
   }

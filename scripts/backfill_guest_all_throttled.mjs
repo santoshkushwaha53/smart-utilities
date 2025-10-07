@@ -12,7 +12,7 @@ const SLEEP  = Number(process.env.SLEEP_SECS || 15);  // throttle between calls
 
 // Domains
 const SIGNS   = ['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'];
-const PERIODS = ['yesterday','daily','tomorrow','weekly','monthly','yearly'];
+const PERIODS = ['yesterday','today','tomorrow','weekly','monthly','yearly'];
 const TOPICS  = ['general','love','career','money','health','relationships','numerology','lucky_number','lucky_color','family','job'];
 
 // Output directory is namespaced by SYSTEM to avoid cross-system cache/file collisions

@@ -7,7 +7,7 @@ import { buildMessages } from './prompt.js';
  * rawJson = your "today" snapshot (you can also pass movements & status via options)
  */
 export async function writePredictionFromRaw({
-  period = 'daily',
+  period = 'today',
   lang = 'en',
   tone = 'concise',
   rawJson,

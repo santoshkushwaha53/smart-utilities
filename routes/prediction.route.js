@@ -8,7 +8,7 @@ const router = express.Router();
 POST /api/prediction/run
 {
   "rawEventId": "UUID from astro_raw_event",
-  "period": "daily",
+  "period": "today",
   "audience_scope": "generic",      // or "personal"
   "lang": "en",
   "tone": "concise",
@@ -21,7 +21,7 @@ router.post('/run', async (req, res) => {
   try {
     const {
       rawEventId,
-      period = 'daily',
+      period = 'today',
       audience_scope = 'generic',
       lang = 'en',
       tone = 'concise',

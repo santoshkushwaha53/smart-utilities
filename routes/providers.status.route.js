@@ -13,7 +13,7 @@ app.get('/api/horoscope/providers/status', async (_req, res) => {
     ),
     // Horoscope-App (Vercel)
     check('horoscope-app', () =>
-      fetch('https://horoscope-app-api.vercel.app/api/v1/get-horoscope/daily?sign=leo&day=today')
+      fetch('https://horoscope-app-api.vercel.app/api/v1/get-horoscope/today?sign=leo&day=today')
         .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
     ),
     // Ohmanda

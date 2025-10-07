@@ -1,6 +1,6 @@
 // routes/horoscope.read.table.route.js
 // Read-only endpoint that pivots topics into UI-friendly columns.
-// Works for: today/tomorrow/daily (from horoscope_generic) and weekly/monthly/yearly (from astro_prediction)
+// Works for: today/tomorrow/today (from horoscope_generic) and weekly/monthly/yearly (from astro_prediction)
 
 import { Router } from 'express';
 import { query } from '../src/db.js';
@@ -13,11 +13,11 @@ async function getSignId(signCode) {
   return r.rows[0].id;
 }
 
-// If user asks "daily", try both 'daily' and 'today' so we can find cached rows.
+// If user asks "today", try both 'today' and 'today' so we can find cached rows.
 function periodCandidates(p) {
   const v = String(p).toLowerCase();
-  if (v === 'daily') return ['daily', 'today'];
-  if (v === 'today') return ['today', 'daily'];
+  if (v === 'today') return ['today', 'today'];
+  if (v === 'today') return ['today', 'today'];
   if (v === 'tomorrow') return ['tomorrow'];
   return [v];
 }
@@ -39,14 +39,14 @@ router.get('/read/table', async (req, res) => {
   try {
     const sign = String(req.query.sign || 'leo').toLowerCase();
     const system = String(req.query.system || 'vedic').toLowerCase();        // 'vedic' | 'western'
-    const period = String(req.query.period || 'daily').toLowerCase();        // today|tomorrow|daily|weekly|monthly|yearly
+    const period = String(req.query.period || 'today').toLowerCase();        // today|tomorrow|today|weekly|monthly|yearly
     const lang = String(req.query.lang || 'en').toLowerCase();
     const date = req.query.date || new Date().toISOString().slice(0, 10);
 
     const sign_id = await getSignId(sign);
 
-    // --- DAILY / TODAY / TOMORROW (pivot from horoscope_generic) ---
-    if (['today', 'tomorrow', 'daily'].includes(period)) {
+    // --- today / TODAY / TOMORROW (pivot from horoscope_generic) ---
+    if (['today', 'tomorrow', 'today'].includes(period)) {
       const periods = periodCandidates(period);
       const sqlPivot = `
         WITH base AS (
