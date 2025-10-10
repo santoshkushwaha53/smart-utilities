@@ -1,4 +1,4 @@
-import { Component, computed, signal, inject ,ElementRef, ViewChild } from '@angular/core';
+import { Component, computed, signal, inject, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { RouterLink } from '@angular/router';
@@ -32,6 +32,7 @@ interface CosmicData {
 export class HoroscopeDetailPage {
   private http = inject(HttpClient);
 
+  // ---- data dictionaries
   readonly signs: Sign[] = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
   readonly names: Record<Sign,string> = {
     '♈':'Aries','♉':'Taurus','♊':'Gemini','♋':'Cancer','♌':'Leo','♍':'Virgo',
@@ -50,14 +51,17 @@ export class HoroscopeDetailPage {
     love:'❤️', communication:'💬', trust:'🛡️', passion:'🔥', values:'⚖️'
   };
   elIcon = (k: keyof Elements) => `assets/images/elements/${k}.png`;
+  elementEmojiMap: Record<keyof Elements, string> = { fire:'🔥', air:'🌬️', water:'💧', earth:'🌱' };
+  elementEmoji(k: keyof Elements){ return this.elementEmojiMap[k]; }
 
+  // ---- state
   yourSign  = signal<Sign>('♌');
   partner   = signal<{symbol: Sign; name: string} | null>(null);
-
   chooserOpen     = signal(true);
   resultsVisible  = signal(false);
   loading         = signal(false);
-@ViewChild('sliderRef', { read: ElementRef }) sliderRef?: ElementRef<HTMLElement>;
+
+  @ViewChild('sliderRef', { read: ElementRef }) sliderRef?: ElementRef<HTMLElement>;
 
   score = signal(0);
   desc  = signal('Pick a partner sign to see your detailed cosmic report.');
@@ -85,7 +89,7 @@ export class HoroscopeDetailPage {
   showVSHeader  = computed(() => this.resultsVisible());
   partnerSymbol = computed<Sign|''>(() => this.partner()?.symbol ?? '');
 
-  /* radar (unchanged) */
+  // ---- radar
   radarKeys: AspectKey[] = ['love','communication','trust','passion','values'];
   radarHover = signal<AspectKey | null>(null);
   radarVal = (k:AspectKey) => this.aspects()[k] || 0;
@@ -102,6 +106,7 @@ export class HoroscopeDetailPage {
   }
   setRadarHover(k:AspectKey|null){ this.radarHover.set(k); }
 
+  // ---- matrix helpers
   elementKeys: Array<keyof Elements> = ['fire','air','water','earth'];
   modalityKeys: Array<'cardinal'|'fixed'|'mutable'> = ['cardinal','fixed','mutable'];
   emScore(e:keyof Elements, m:'cardinal'|'fixed'|'mutable'){
@@ -119,8 +124,8 @@ export class HoroscopeDetailPage {
     return Math.round(100 * weights);
   }
 
+  // ---- generated data (placeholder)
   cosmic = signal<CosmicData>(this.buildCosmicData());
-
   private buildCosmicData(): CosmicData {
     const rows = ['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
     const cols = rows.slice();
@@ -145,10 +150,7 @@ export class HoroscopeDetailPage {
       const lab = ['Mercury sextile Moon','Mars trine Sun','Venus square Mars','Sun conjunct Mercury','Moon trine Jupiter','Mars sextile Venus','Saturn square Sun'][k%7];
       return { date: d.toISOString(), label: lab, severity: 35 + (k*9)%65, note: 'Stay present and speak clearly.' };
     });
-    return {
-      aspectHeatmap: { rows, cols, cells },
-      houses: { selected: [], notes: housesNotes },
-      transits,
+    return { aspectHeatmap: { rows, cols, cells }, houses: { selected: [], notes: housesNotes }, transits,
       ai: {
         strengths: [
           'Natural leadership balance creates dynamic partnership energy',
@@ -193,68 +195,71 @@ export class HoroscopeDetailPage {
     return m[c.type];
   }
 
-  selectedTransit = signal(0);
-  selectTransit(i:number){ this.selectedTransit.set(i); }
-
-  /* ---------------- MODAL ---------------- */
+  // ---- modal state
   showModal   = signal(false);
   detailType  = signal<DetailType>('aspect');
   detailTitle = signal('');
 
   detailAspectKey = signal<AspectKey>('love');
   detailElementKey = signal<keyof Elements>('fire');
-
   detailOverlap = signal<{label:string; overlap:number; you:number; partner:number} | null>(null);
 
   slideIndex = signal(0);
 
-  currentSlides(): any[] {
-    switch (this.detailType()) {
-      case 'aspect':   return this.aspectList.map(a => a.key);
-      case 'element':  return this.elementKeys;
-      case 'modality': return this.modalityKeys;
-      case 'overlap':  return this.overlaps().map((_, i) => i);
-      default: return [];
-    }
+  /** dots count must match visible slides */
+  get modalSlides(): number[] {
+    const t = this.detailType();
+    if (t === 'aspect') return [0,1,2];
+    if (t === 'element') return [0,1,2];
+    if (t === 'overlap') return [0,1];
+    if (t === 'modality') return [0,1,2];
+    return [0];
   }
 
-  private setHeroForSlide(idx:number){
-    if (this.detailType()==='aspect'){
-      const key = this.aspectList[idx]?.key ?? 'love';
-      this.detailAspectKey.set(key);
-      this.detailTitle.set(this.aspectLabel(key));
-    } else if (this.detailType()==='element'){
-      const key = this.elementKeys[idx] ?? 'fire';
-      this.detailElementKey.set(key);
-      this.detailTitle.set(`${key[0].toUpperCase()+key.slice(1)} Element`);
-    } else if (this.detailType()==='modality'){
-      const key = this.modalityKeys[idx] ?? 'cardinal';
-      this.detailTitle.set(`${key[0].toUpperCase()+key.slice(1)} Modality`);
-    } else if (this.detailType()==='overlap'){
-      const r = this.overlaps()[idx];
-      if (r) { this.detailOverlap.set(r); this.detailTitle.set(`${r.label} • Common Ground`); }
+  /** keep title/hero in sync with current selection (not the slide index) */
+  private refreshHero(){
+    const t = this.detailType();
+    if (t === 'aspect'){
+      const k = this.detailAspectKey();
+      this.detailTitle.set(this.aspectLabel(k));
+    } else if (t === 'element'){
+      const k = this.detailElementKey();
+      this.detailTitle.set(`${k[0].toUpperCase()+k.slice(1)} Element`);
+    } else if (t === 'overlap' && this.detailOverlap()){
+      const r = this.detailOverlap()!;
+      this.detailTitle.set(`${r.label} • Common Ground`);
+    } else if (t === 'modality'){
+      this.detailTitle.set('Modality');
     }
   }
 
   onSlideScroll(ev: Event){
-  const el = ev.target as HTMLElement;
-  const w = el?.clientWidth || 1;
-  const idx = Math.round((el?.scrollLeft || 0) / w);
-  if (this.slideIndex() !== idx){
-    this.slideIndex.set(idx);
-    this.setHeroForSlide(idx);
+    const el = ev.target as HTMLElement;
+    const w = el?.clientWidth || 1;
+    const idx = Math.round((el?.scrollLeft || 0) / w);
+    if (this.slideIndex() !== idx){
+      this.slideIndex.set(idx);
+      this.refreshHero();
+    }
   }
-}
 
-goToSlide(index: number){
-  const el = this.sliderRef?.nativeElement;
-  if (!el) return;
-  const w = el.clientWidth || 0;
-  el.scrollTo({ left: index * w, behavior: 'smooth' });
-  this.slideIndex.set(index);
-  this.setHeroForSlide(index);
-}
+  goToSlide(index: number){
+    const el = this.sliderRef?.nativeElement;
+    if (!el) return;
+    const w = el.clientWidth || 0;
+    el.scrollTo({ left: index * w, behavior: 'smooth' });
+    this.slideIndex.set(index);
+    this.refreshHero();
+  }
 
+  private scrollToIdx(idx:number){
+    const el = this.sliderRef?.nativeElement;
+    if (!el) return;
+    const w = el.clientWidth || 0;
+    el.scrollTo({ left: Math.max(0, idx) * w, behavior: 'auto' });
+    this.slideIndex.set(Math.max(0, idx));
+    this.refreshHero();
+  }
 
   heroEmoji(){
     if (this.detailType()==='aspect')   return this.aspectEmoji[this.detailAspectKey()];
@@ -263,62 +268,54 @@ goToSlide(index: number){
     return '✨';
   }
 
+  // ---- open modal helpers
+  openAspectDetail(key: AspectKey, _label?: string){
+    this.detailType.set('aspect');
+    this.detailAspectKey.set(key);
+    this.showModal.set(true);
+    setTimeout(()=>{ this.scrollToIdx(0); }, 30);
+  }
+
+  clickPie(){
+    this.detailType.set('element');
+    this.detailElementKey.set('fire');
+    this.showModal.set(true);
+    setTimeout(()=>{ this.scrollToIdx(0); }, 30);
+  }
+
   clickElement(k:keyof Elements){
     this.detailType.set('element');
-    const idx = this.elementKeys.indexOf(k);
+    this.detailElementKey.set(k);
     this.showModal.set(true);
-    setTimeout(()=>this.scrollToIdx(idx), 30);
+    setTimeout(()=>{ this.scrollToIdx(0); }, 30);
   }
-  /** --- template-safe accessors (fix strict template errors) --- */
-aspectVal(key: any): number {
-  return this.aspects()[(key as AspectKey)] ?? 0;
-}
-elementVal(key: any): number {
-  return this.elements()[(key as keyof Elements)] ?? 0;
-}
-aspectSubsSafe(key: any){
-  return this.aspectSubs(key as AspectKey);
-}
-elementEmojiSafe(key: any){
-  return this.elementEmoji(key as keyof Elements);
-}
 
-  openModality(m:'cardinal'|'fixed'|'mutable'){
+  openModality(_m:'cardinal'|'fixed'|'mutable'){
     this.detailType.set('modality');
-    const idx = this.modalityKeys.indexOf(m);
     this.showModal.set(true);
-    setTimeout(()=>this.scrollToIdx(idx), 30);
+    setTimeout(()=>{ this.scrollToIdx(0); }, 30);
   }
+
   clickOverlap(row:{label:string; overlap:number; you:number; partner:number}){
     this.detailType.set('overlap');
-    const idx = this.overlaps().findIndex(o=>o.label===row.label);
+    this.detailOverlap.set(row);
     this.showModal.set(true);
-    setTimeout(()=>this.scrollToIdx(Math.max(0, idx)), 30);
+    setTimeout(()=>{ this.scrollToIdx(0); }, 30);
   }
-private scrollToIdx(idx:number){
-  const el = this.sliderRef?.nativeElement;
-  if (!el) return;
-  const w = el.clientWidth || 0;
-  el.scrollTo({ left: Math.max(0, idx) * w, behavior: 'auto' });
-  this.slideIndex.set(Math.max(0, idx));
-  this.setHeroForSlide(Math.max(0, idx));
-}
 
   closeModal(){ this.showModal.set(false); }
   onModalWillDismiss(){ this.showModal.set(false); }
 
-  /* -------- analysis + JSON bind (unchanged, just calls) -------- */
+  // ---- analysis (kept)
   async startAnalysis(){
     if (!this.partner() || this.partner()!.symbol === this.yourSign()) return;
     this.loading.set(true);
 
-    // optional long JSON if you have it
     try {
       const data = await this.http.get<CosmicData>('assets/Data/sample-compat.json').toPromise();
       if (data) this.cosmic.set(data);
     } catch {}
 
-    // compute aspect + elements
     const idxYou = this.signs.indexOf(this.yourSign());
     const idxP   = this.signs.indexOf(this.partner()!.symbol);
     const clamp  = (n:number) => Math.max(0, Math.min(100, Math.round(n)));
@@ -380,8 +377,69 @@ private scrollToIdx(idx:number){
     return 'Different tempos — patience grows harmony.';
   }
 
-  elementEmojiMap: Record<keyof Elements, string> = { fire:'🔥', air:'🌬️', water:'💧', earth:'🌱' };
-  elementEmoji(k: keyof Elements){ return this.elementEmojiMap[k]; }
+  // ---- modal helpers used by template
+  pieBg(){
+    const e = this.elements();
+    const p1 = e.fire, p2 = p1 + e.air, p3 = p2 + e.water;
+    return `conic-gradient(#f43f5e 0 ${p1}%, #3b82f6 ${p1}% ${p2}%, #0ea5e9 ${p2}% ${p3}%, #22c55e ${p3}% 100%)`;
+  }
+
+  // for old template calls with dynamic keys
+  aspectVal(key: any): number { return this.aspects()[(key as AspectKey)] ?? 0; }
+  elementVal(key: any): number { return this.elements()[(key as keyof Elements)] ?? 0; }
+  aspectSubsSafe(key: any){ return this.aspectSubs(key as AspectKey); }
+  elementEmojiSafe(key: any){ return this.elementEmoji(key as keyof Elements); }
+
+  detailValue(): number {
+    if (this.detailType()==='aspect')   return this.aspects()[this.detailAspectKey()];
+    if (this.detailType()==='element')  return this.elements()[this.detailElementKey()];
+    if (this.detailType()==='modality') return 100; // not used right now
+    const o = this.detailOverlap(); return o ? o.overlap : 0;
+  }
+
+  aspectLong(k: AspectKey, v: number){
+    const tone = v>=90?'exceptional': v>=80?'strong': v>=70?'good':'developing';
+    const map: Record<AspectKey,string> = {
+      love:`Love is ${tone}. Keep the rituals that make you feel seen.`,
+      communication:`Communication is ${tone}. Pace & tone check-ins keep it smooth.`,
+      trust:`Trust is ${tone}. Be reliably honest; name needs early.`,
+      passion:`Passion is ${tone}. Balance spark with rest & play.`,
+      values:`Values are ${tone}. Revisit priorities together monthly.`
+    };
+    return map[k];
+  }
+
+  modalGuidance(): string[] {
+    if (this.detailType()==='aspect'){
+      const k = this.detailAspectKey(); const v = this.aspects()[k];
+      const boost = v>=85 ? 'lean all the way in' : v>=70 ? 'nurture it' : 'keep it gentle';
+      const name = this.aspectLabel(k);
+      return [
+        `${name}: ${boost} with a 10-minute weekly check-in`,
+        'Name one small win you appreciate in each other',
+        'Plan a short activity that fits both of your energies'
+      ];
+    }
+    if (this.detailType()==='element'){
+      const el = this.detailElementKey();
+      const label = {fire:'Fire', air:'Air', water:'Water', earth:'Earth'}[el];
+      return [
+        `${label}: schedule one activity that expresses this element`,
+        'Share a note on what makes you feel seen this week',
+        'End the day with a 2-minute gratitude swap'
+      ];
+    }
+    if (this.detailType()==='overlap' && this.detailOverlap()){
+      const r = this.detailOverlap()!;
+      return [
+        `${r.label}: celebrate your ${r.overlap}% common ground`,
+        'Pick a tiny habit to do together for 7 days',
+        'Create a “pause & praise” ritual mid-week'
+      ];
+    }
+    return [];
+  }
+
   detailCopy(){
     if (this.detailType()==='aspect'){
       const k = this.detailAspectKey(); const v = this.aspects()[k];
@@ -400,7 +458,6 @@ private scrollToIdx(idx:number){
       const r = this.detailOverlap()!;
       return `Shared strength in ${r.label.toLowerCase()} at ${r.overlap}%. You ${r.you}% • Partner ${r.partner}%.`;
     }
-    if (this.detailType()==='modality') return 'How this modality distributes across elements and overall weight.';
     return 'Cosmic detail.';
   }
   elementCopy(e: keyof Elements){
@@ -413,7 +470,7 @@ private scrollToIdx(idx:number){
     return msg[e];
   }
 
-  /* misc */
+  // ---- basic UI actions
   reopenChooser() { this.resetView(); }
   cycleYourSign() {
     const i = this.signs.indexOf(this.yourSign());
@@ -432,115 +489,21 @@ private scrollToIdx(idx:number){
     this.score.set(0);
     this.desc.set('Pick a partner sign to see your detailed cosmic report.');
   }
-  pieBg(){
-    const e = this.elements();
-    const p1 = e.fire, p2 = p1 + e.air, p3 = p2 + e.water;
-    return `conic-gradient(#f43f5e 0 ${p1}%, #3b82f6 ${p1}% ${p2}%, #0ea5e9 ${p2}% ${p3}%, #22c55e ${p3}% 100%)`;
+
+  // share / download
+  shareResults(){
+    const title = 'Cosmic Compatibility Match';
+    const text  = `Our cosmic match: ${this.score()}% — via SohumAstroAI ✨`;
+    const url   = location.href;
+    (async () => {
+      try{
+        if ((navigator as any).share) await (navigator as any).share({ title, text, url });
+        else {
+          await navigator.clipboard.writeText(`${title}\n${text}\n${url}`);
+          alert('Copied to clipboard! Share anywhere ✨');
+        }
+      } catch {/* no-op */}
+    })();
   }
-  /** ===== Compatibility shims so old template calls keep working ===== **/
-
-// allow (click)="openAspectDetail(a.key, a.label)"
-openAspectDetail(key: AspectKey, _label?: string){
-  this.detailType.set('aspect');
-  const idx = this.aspectList.findIndex(a => a.key === key);
-  this.showModal.set(true);
-  setTimeout(()=>this.scrollToIdx(Math.max(0, idx)), 30);
-}
-
-// used by (click)="clickPie()"
-clickPie(){
-  this.detailType.set('element');
-  this.showModal.set(true);
-  setTimeout(()=>this.scrollToIdx(0), 30);
-}
-
-// used by (click)="shareResults()"
-shareResults(){
-  const title = 'Cosmic Compatibility Match';
-  const text  = `Our cosmic match: ${this.score()}% — via SohumAstroAI ✨`;
-  const url   = location.href;
-  (async () => {
-    try{
-      if ((navigator as any).share) await (navigator as any).share({ title, text, url });
-      else {
-        await navigator.clipboard.writeText(`${title}\n${text}\n${url}`);
-        alert('Copied to clipboard! Share anywhere ✨');
-      }
-    } catch {/* ignore */ }
-  })();
-}
-
-// used by (click)="downloadPdf()"
-downloadPdf(){ window.print(); }
-
-// let templates keep using *ngFor="let _ of modalSlides"
-get modalSlides(){ return this.currentSlides(); }
-
-// ring value shown in some older templates
-detailValue(): number {
-  if (this.detailType()==='aspect')   return this.aspects()[this.detailAspectKey()];
-  if (this.detailType()==='element')  return this.elements()[this.detailElementKey()];
-  if (this.detailType()==='modality'){
-    const idx = this.slideIndex();
-    const key = this.modalityKeys[idx] ?? 'cardinal';
-    return this.emModalityPct(key);
-  }
-  const o = this.overlaps()[this.slideIndex()];
-  return o ? o.overlap : 0;
-}
-
-// long description line under aspect title
-aspectLong(k: AspectKey, v: number){
-  const tone = v>=90?'exceptional': v>=80?'strong': v>=70?'good':'developing';
-  const map: Record<AspectKey,string> = {
-    love:`Love is ${tone}. Keep the rituals that make you feel seen.`,
-    communication:`Communication is ${tone}. Pace & tone check-ins keep it smooth.`,
-    trust:`Trust is ${tone}. Be reliably honest; name needs early.`,
-    passion:`Passion is ${tone}. Balance spark with rest & play.`,
-    values:`Values are ${tone}. Revisit priorities together monthly.`
-  };
-  return map[k];
-}
-
-// bullets at bottom of the modal
-modalGuidance(): string[] {
-  if (this.detailType()==='aspect'){
-    const k = this.detailAspectKey(); const v = this.aspects()[k];
-    const boost = v>=85 ? 'lean all the way in' : v>=70 ? 'nurture it' : 'keep it gentle';
-    const name = this.aspectLabel(k);
-    return [
-      `${name}: ${boost} with a 10-minute weekly check-in`,
-      'Name one small win you appreciate in each other',
-      'Plan a short activity that fits both of your energies'
-    ];
-  }
-  if (this.detailType()==='element'){
-    const el = this.detailElementKey();
-    const label = {fire:'Fire', air:'Air', water:'Water', earth:'Earth'}[el];
-    return [
-      `${label}: schedule one activity that expresses this element`,
-      'Share a note on what makes you feel seen this week',
-      'End the day with a 2-minute gratitude swap'
-    ];
-  }
-  if (this.detailType()==='overlap' && this.detailOverlap()){
-    const r = this.detailOverlap()!;
-    return [
-      `${r.label}: celebrate your ${r.overlap}% common ground`,
-      'Pick a tiny habit to do together for 7 days',
-      'Create a “pause & praise” ritual mid-week'
-    ];
-  }
-  if (this.detailType()==='modality'){
-    const m = this.modalityKeys[this.slideIndex()] ?? 'cardinal';
-    const name = m[0].toUpperCase()+m.slice(1);
-    return [
-      `${name}: pick one micro-goal that matches this mode`,
-      'Balance routine with play this week',
-      'Keep planning light and flexible'
-    ];
-  }
-  return [];
-}
-
+  downloadPdf(){ window.print(); }
 }

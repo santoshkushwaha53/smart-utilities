@@ -1,3 +1,352 @@
+<app-background-effects
+  class="bg"
+  [enabled]="true"
+  [nodes]="24" [connections]="18"
+  [planets]="6" [giantPlanets]="3" [giantMin]="28" [giantMax]="42"
+  [saturns]="2" [comets]="3" [asteroids]="14" [stars]="140">
+</app-background-effects>
+
+<ion-header translucent="true" class="glass-header">
+  <ion-toolbar class="clear-toolbar">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/compatibility" class="header-back"></ion-back-button>
+    </ion-buttons>
+    <ion-title class="header-title">Horoscope Compatibility</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="app-bg compat-safe">
+  <div class="detail-container" id="print-root">
+    <h1 class="page-title">Horoscope Signs Compatibility</h1>
+
+    <!-- CHOOSER -->
+    <ion-card class="sign-picker-card" *ngIf="chooserOpen()">
+      <div class="avatar-row">
+        <button type="button" class="avatar-orb" (click)="cycleYourSign()" style="--size:96px">
+          <span class="orb-outer"></span>
+          <span class="orb-inner clamp">
+            <img class="sign-ico round fit" [src]="signImg(yourSign())" [alt]="names[yourSign()]" />
+          </span>
+          <div class="avatar-caption">You</div>
+          <div class="name">{{ names[yourSign()] }}</div>
+        </button>
+
+        <button type="button" class="avatar-orb partner" style="--size:96px">
+          <span class="orb-outer"></span>
+          <span class="orb-inner clamp">
+            <ng-container *ngIf="partner(); else qmark">
+              <img class="sign-ico round fit" [src]="signImg(partner()!.symbol)" [alt]="partner()!.name" />
+            </ng-container>
+            <ng-template #qmark><div class="qmark">?</div></ng-template>
+          </span>
+          <div class="avatar-caption">Partner</div>
+          <div class="name">{{ partner()?.name || '—' }}</div>
+        </button>
+      </div>
+
+      <div class="sign-grid">
+        <button
+          *ngFor="let s of signs"
+          type="button"
+          class="sign-btn"
+          [class.active]="partner()?.symbol === s"
+          [disabled]="s === yourSign()"
+          title="{{ s === yourSign() ? 'Choose a different sign' : names[s] }}"
+          (click)="choosePartner(s)">
+          <span class="btn-ring"></span>
+          <span class="glyph">
+            <img class="sign-ico" [src]="signImg(s)" [alt]="names[s]" />
+          </span>
+        </button>
+      </div>
+
+      <ion-button class="cta neon" expand="block" size="large" shape="round"
+        [disabled]="!partner() || partner()?.symbol === yourSign()"
+        (click)="startAnalysis()">
+        START COSMIC ANALYSIS
+      </ion-button>
+    </ion-card>
+
+    <!-- LOADER -->
+    <div class="ai-loader" *ngIf="loading()">
+      <div class="chakra">
+        <div class="ring one"></div><div class="ring two"></div><div class="ring three"></div>
+        <div class="spark">✨</div>
+      </div>
+      <div class="ai-label">Consulting the stars…</div>
+      <div class="ai-sub">SohumAstroAI is crafting your cosmic report</div>
+    </div>
+
+    <!-- VS -->
+    <ion-card class="glass-card vs-card" *ngIf="showVSHeader() && partner() as p">
+      <div class="vs-row">
+        <button class="vs-item" type="button" (click)="reopenChooser()">
+          <img class="sign-ico round fit" [src]="signImg(yourSign())" [alt]="names[yourSign()]" />
+          <div class="vs-name">{{ names[yourSign()] }}</div>
+        </button>
+        <div class="vs-badge">VS</div>
+        <button class="vs-item" type="button" (click)="reopenChooser()">
+          <img class="sign-ico round fit" [src]="signImg(p.symbol)" [alt]="p.name" />
+          <div class="vs-name">{{ p.name }}</div>
+        </button>
+      </div>
+    </ion-card>
+
+    <!-- RESULTS -->
+    <section class="result" [class.active]="resultsVisible()">
+
+      <!-- Score -->
+      <ion-card class="glass-card match-card">
+        <div class="score-donut">
+          <div class="donut"><div class="inner">
+            <div class="score">{{ score() }}%</div>
+            <div class="caption">Cosmic Match</div>
+          </div></div>
+        </div>
+        <p class="desc card-p">{{ desc() }}</p>
+      </ion-card>
+
+      <!-- Breakdown -->
+      <ion-card class="glass-card">
+        <h3 class="section-title">Compatibility Breakdown</h3>
+        <div class="breakdown-grid">
+          <button *ngFor="let a of aspectList"
+                  class="bd-card"
+                  type="button"
+                  (click)="openAspectDetail(a.key, a.label)">
+            <div class="bd-icon" [style.background]="aspectColor[a.key] + '33'">
+              <span class="emoji">{{ aspectEmoji[a.key] }}</span>
+            </div>
+            <div class="bd-body">
+              <div class="bd-head">
+                <div class="bd-title">{{ a.label }}</div>
+                <div class="bd-val">{{ aspects()[a.key] }}%</div>
+              </div>
+              <div class="bd-bar"><span [style.width.%]="aspects()[a.key]"></span></div>
+            </div>
+          </button>
+        </div>
+      </ion-card>
+
+      <!-- Common Ground -->
+      <ion-card class="glass-card">
+        <h3 class="section-title">Common Ground</h3>
+        <div class="cg-chart">
+          <div class="cg-item" *ngFor="let r of overlaps()" (click)="clickOverlap(r)">
+            <div class="cg-name">{{ r.label }}</div>
+            <div class="cg-bar pretty">
+              <span class="fill" [style.width.%]="r.overlap"></span>
+              <span class="pct">{{ r.overlap }}%</span>
+            </div>
+          </div>
+        </div>
+      </ion-card>
+
+      <!-- Elemental -->
+      <ion-card class="glass-card">
+        <h3 class="section-title">Elemental Balance</h3>
+        <div class="elemental-wrap">
+          <button class="pie clicky" type="button" [style.background]="pieBg()" (click)="clickPie()">
+            <div class="pie-inner"></div>
+          </button>
+          <ul class="legend icon-legend">
+            <li (click)="clickElement('fire')">
+              <img class="el-ico big" [src]="elIcon('fire')" alt="Fire" />
+              <span>Fire — {{ elements().fire }}%</span>
+            </li>
+            <li (click)="clickElement('air')">
+              <img class="el-ico big" [src]="elIcon('air')" alt="Air" />
+              <span>Air — {{ elements().air }}%</span>
+            </li>
+            <li (click)="clickElement('water')">
+              <img class="el-ico big" [src]="elIcon('water')" alt="Water" />
+              <span>Water — {{ elements().water }}%</span>
+            </li>
+            <li (click)="clickElement('earth')">
+              <img class="el-ico big" [src]="elIcon('earth')" alt="Earth" />
+              <span>Earth — {{ elements().earth }}%</span>
+            </li>
+          </ul>
+        </div>
+      </ion-card>
+
+      <!-- Radar -->
+      <ion-card class="glass-card">
+        <h3 class="section-title">Compatibility Radar</h3>
+        <div class="radar-wrap">
+          <svg viewBox="0 0 240 240" class="radar" role="img" aria-label="Compatibility radar">
+            <circle cx="120" cy="120" r="110" class="ring"></circle>
+            <circle cx="120" cy="120" r="80"  class="ring"></circle>
+            <circle cx="120" cy="120" r="50"  class="ring"></circle>
+
+            <g *ngFor="let k of radarKeys; let i = index">
+              <line x1="120" y1="120" [attr.x2]="axisX(i)" [attr.y2]="axisY(i)" class="axis"></line>
+            </g>
+
+            <polygon class="poly" [attr.points]="radarPolygonPoints()"></polygon>
+
+            <g *ngFor="let k of radarKeys; let i = index">
+              <circle class="pt"
+                [attr.cx]="radarPointX(i, radarVal(k))"
+                [attr.cy]="radarPointY(i, radarVal(k))"
+                r="4"
+                (mouseenter)="setRadarHover(k)" (mouseleave)="setRadarHover(null)"
+                (focus)="setRadarHover(k)" (blur)="setRadarHover(null)"
+                tabindex="0"
+                [attr.aria-label]="k + ' ' + radarVal(k) + '%'"></circle>
+            </g>
+          </svg>
+
+          <div class="radar-labels">
+            <div class="rl" *ngFor="let k of radarKeys; let i=index"
+                 [style.left.px]="axisX(i, 125)" [style.top.px]="axisY(i, 125)">
+              {{ k | titlecase }}
+            </div>
+          </div>
+        </div>
+        <div class="helper" style="text-align:center" *ngIf="radarHover() as rH">
+          {{ rH | titlecase }}: <b>{{ radarVal(rH) }}%</b>
+        </div>
+      </ion-card>
+
+      <!-- Element & Modality Matrix -->
+      <ion-card class="glass-card">
+        <h3 class="section-title">Element &amp; Modality</h3>
+        <div class="em-table">
+          <table>
+            <thead>
+            <tr>
+              <th></th>
+              <th *ngFor="let m of modalityKeys" style="text-align:center">{{ m | titlecase }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr *ngFor="let e of elementKeys">
+              <th class="rowhdr">
+                <img class="el-ico" [src]="elIcon(e)" [alt]="e" style="margin-right:6px" /> {{ e | titlecase }}
+              </th>
+              <td *ngFor="let m of modalityKeys">
+                <div class="em-cell"
+                     [attr.title]="emNote(e,m)"
+                     [attr.aria-label]="e + ' ' + m + ' ' + emScore(e,m) + '%'">
+                  <span class="em-int" [style.opacity]="0.18 + emScore(e,m)/140"></span>
+                  <span class="em-bar"><span class="em-fill" [style.width.%]="emScore(e,m)"></span></span>
+                  <span class="em-val">{{ emScore(e,m) }}%</span>
+                </div>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+          <div class="em-legend">
+            <div>Elements — Fire {{ emElementPct('fire') }}% • Earth {{ emElementPct('earth') }}% • Air {{ emElementPct('air') }}% • Water {{ emElementPct('water') }}%</div>
+            <div>Modalities — Cardinal {{ emModalityPct('cardinal') }}% • Fixed {{ emModalityPct('fixed') }}% • Mutable {{ emModalityPct('mutable') }}%</div>
+          </div>
+        </div>
+      </ion-card>
+
+      <!-- Heatmap -->
+      <ion-card class="glass-card">
+        <h3 class="section-title">Planetary Aspect Heatmap</h3>
+        <div class="heatmap">
+          <table>
+            <thead>
+            <tr>
+              <th>Your ↓ / Partner →</th>
+              <th *ngFor="let c of cosmic().aspectHeatmap.cols" style="text-align:center">{{ c }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr *ngFor="let r of cosmic().aspectHeatmap.rows; let i = index">
+              <th class="rowhdr">{{ r }}</th>
+              <td *ngFor="let _ of cosmic().aspectHeatmap.cols; let j=index"
+                  [title]="cosmic().aspectHeatmap.cells[i][j].note"
+                  [attr.aria-label]="r + ' vs ' + cosmic().aspectHeatmap.cols[j] + ': ' + cosmic().aspectHeatmap.cells[i][j].type + ' (' + cosmic().aspectHeatmap.cells[i][j].orb + '%)'">
+                <span class="hm-cell"
+                      [style.background]="aspectBg(cosmic().aspectHeatmap.cells[i][j])"
+                      [style.opacity]="0.18 + cosmic().aspectHeatmap.cells[i][j].orb/140"></span>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </ion-card>
+
+      <!-- Houses -->
+      <ion-card class="glass-card">
+        <h3 class="section-title">House Overlay Ring</h3>
+        <div class="ring-wrap">
+          <div class="ring-outer">
+            <div class="ring-inner">
+              <ng-container *ngFor="let _ of [].constructor(12); let i = index">
+                <button class="house-tick"
+                        type="button"
+                        [style.left.px]="houseX(i)"
+                        [style.top.px]="houseY(i)"
+                        [style.background]="isHouseSelected(i+1) ? 'linear-gradient(90deg,#1ecfb3,#7c3aed)' : 'rgba(255,255,255,.06)'"
+                        [style.border]="isHouseSelected(i+1) ? '2px solid rgba(255,255,255,.7)' : '1px solid rgba(255,255,255,.14)'"
+                        (click)="selectHouse(i+1)">
+                  {{ i+1 }}
+                </button>
+              </ng-container>
+            </div>
+          </div>
+
+          <div class="ring-notes">
+            <ng-container *ngIf="cosmic().houses.selected.length; else noSel">
+              <div *ngFor="let h of cosmic().houses.selected" class="note-line">
+                <b>House {{ h }}</b>: {{ cosmic().houses.notes[h] }}
+              </div>
+            </ng-container>
+            <ng-template #noSel>
+              <div class="helper">Tap a house number to see its meaning.</div>
+            </ng-template>
+          </div>
+        </div>
+      </ion-card>
+
+      <!-- AI Insights -->
+      <ion-card class="glass-card">
+        <h3 class="share-title">AI Cosmic Insights</h3>
+        <div class="ai-grids">
+          <div class="ai-card">
+            <h4>Strengths</h4>
+            <ul><li *ngFor="let s of cosmic().ai.strengths">{{ s }}</li></ul>
+          </div>
+          <div class="ai-card">
+            <h4>Frictions</h4>
+            <ul><li *ngFor="let f of cosmic().ai.frictions">{{ f }}</li></ul>
+          </div>
+          <div class="ai-card">
+            <h4>How to Glow Together</h4>
+            <ul><li *ngFor="let g of cosmic().ai.glow">{{ g }}</li></ul>
+          </div>
+        </div>
+      </ion-card>
+
+      <!-- Share -->
+      <ion-card class="share-card glass-card">
+        <h3 class="share-title">Share Your Cosmic Bond</h3>
+        <div class="share-preview">
+          <div class="donut small"><div class="inner">
+            <div class="score">{{ score() }}%</div>
+          </div></div>
+          <div class="share-txt">
+            <div class="share-h">Cosmic Compatibility Match</div>
+            <div class="share-s">Discovered with SohumAstroAI ✨</div>
+          </div>
+        </div>
+        <div class="share-actions">
+          <ion-button class="cta neon" (click)="shareResults()">Share Your Cosmic Bond</ion-button>
+          <ion-button fill="outline" (click)="downloadPdf()">Download PDF</ion-button>
+        </div>
+      </ion-card>
+    </section>
+  </div>
+
+  <div class="bottom-spacer"></div>
+</ion-content>
+
+<!-- DETAIL MODAL -->
 <ion-modal class="mega-modal ss planet-modal"
            [isOpen]="showModal()"
            (willDismiss)="onModalWillDismiss()"
@@ -10,92 +359,111 @@
           <button class="ss-close" type="button" (click)="closeModal()" aria-label="Close">✕</button>
         </div>
 
-        <!-- dots are dynamic -->
-       <!-- dots -->
-<div class="dot-nav">
-  <button *ngFor="let _ of currentSlides(); let i=index"
-          class="dot"
-          [class.active]="slideIndex()===i"
-          (click)="goToSlide(i)"></button>   <!-- <— remove sliderRef param -->
-</div>
+        <!-- dots -->
+        <div class="dot-nav">
+          <button *ngFor="let _ of modalSlides; let i=index"
+                  class="dot"
+                  [class.active]="slideIndex()===i"
+                  (click)="goToSlide(i)"></button>
+        </div>
 
-        <!-- HERO reflects the active slide -->
+        <!-- HERO -->
         <div class="ss-hero">
-          <div class="ss-orb">
-            <span class="ss-emoji">
-              {{ heroEmoji() }}
-            </span>
-          </div>
+          <div class="ss-orb"><span class="ss-emoji">{{ heroEmoji() }}</span></div>
           <h2 class="ss-title">{{ detailTitle() }}</h2>
           <p class="ss-sub">{{ detailCopy() }}</p>
         </div>
 
-        <!-- one slide per item (5 for aspects, 4 for elements, 3 for modality, 4 for overlaps) -->
-      <div class="ss-slider" (scroll)="onSlideScroll($event)" #sliderRef>
-  <section class="slide mp-section" *ngFor="let key of currentSlides(); let i=index">
+        <!-- SLIDER -->
+        <div class="ss-slider" (scroll)="onSlideScroll($event)" #sliderRef>
 
-            <!-- ASPECT PAGE -->
-            <ng-container *ngIf="detailType()==='aspect'">
-             <div class="big-ring" [style.--val.%]="aspectVal(key)" style="--clr:#39e1c0">
-  <div class="ring-center"><div class="ring-num">{{ aspectVal(key) }}%</div><div class="ring-cap">Potential</div></div>
-</div>
+          <!-- Aspect pages -->
+          <ng-container *ngIf="detailType()==='aspect'">
+            <!-- 1 -->
+            <section class="slide mp-section">
+              <div class="big-ring" [style.--val.%]="detailValue()" style="--clr:#39e1c0">
+                <div class="ring-center">
+                  <div class="ring-num">{{ detailValue() }}%</div>
+                  <div class="ring-cap">Potential</div>
+                </div>
+              </div>
+              <p class="mp-sub aspect-blurb">{{ aspectLong(detailAspectKey(), detailValue()) }}</p>
+            </section>
+            <!-- 2 -->
+            <section class="slide mp-section">
+              <h4 class="modal-subtitle">{{ aspectLabel(detailAspectKey()) }} — Focus</h4>
+              <div class="focus-bars">
+                <div class="fb-row" *ngFor="let s of aspectSubs(detailAspectKey())">
+                  <div class="fb-name">{{ s.name }}</div>
+                  <div class="fb-bar"><span class="fb-fill" [style.width.%]="s.value"></span></div>
+                  <div class="fb-val">{{ s.value }}%</div>
+                </div>
+              </div>
+            </section>
+            <!-- 3 -->
+            <section class="slide mp-section">
+              <h4 class="modal-subtitle">Do This This Week</h4>
+              <ul class="guidance-list">
+                <li *ngFor="let g of modalGuidance()">{{ g }}</li>
+              </ul>
+            </section>
+          </ng-container>
 
-<h4 class="modal-subtitle">{{ aspectLabel(key) }} — Focus</h4>
-
-<div class="focus-bars">
-  <div class="fb-row" *ngFor="let s of aspectSubsSafe(key)">
-    <div class="fb-name">{{ s.name }}</div>
-    <div class="fb-bar"><span class="fb-fill" [style.width.%]="s.value"></span></div>
-    <div class="fb-val">{{ s.value }}%</div>
-  </div>
-</div>
-
-            </ng-container>
-
-            <!-- ELEMENT PAGE -->
-           <ng-container *ngIf="detailType()==='element'">
-  <div class="elemental-hero">
-    <div class="hero-emoji">{{ elementEmojiSafe(key) }}</div>
-    <div class="hero-name">{{ key | titlecase }}</div>
-  </div>
-
-  <div class="big-ring" [style.--val.%]="elementVal(key)" style="--clr:#7c3aed">
-    <div class="ring-center">
-      <div class="ring-num">{{ elementVal(key) }}%</div>
-      <div class="ring-cap">Share</div>
-    </div>
-  </div>
-</ng-container>
-
-            <!-- MODALITY PAGE -->
-            <ng-container *ngIf="detailType()==='modality'">
+          <!-- Element pages -->
+          <ng-container *ngIf="detailType()==='element'">
+            <!-- 1 -->
+            <section class="slide mp-section">
               <div class="elemental-hero">
-                <div class="hero-name">{{ key | titlecase }} Modality</div>
+                <div class="hero-emoji">{{ elementEmoji(detailElementKey()) }}</div>
+                <div class="hero-name">{{ detailElementKey() | titlecase }}</div>
               </div>
-              <div class="big-ring" [style.--val.%]="emModalityPct(key)" style="--clr:#22d3ee">
-                <div class="ring-center"><div class="ring-num">{{ emModalityPct(key) }}%</div><div class="ring-cap">Weight</div></div>
+              <div class="big-ring" [style.--val.%]="elements()[detailElementKey()]" style="--clr:#7c3aed">
+                <div class="ring-center">
+                  <div class="ring-num">{{ elements()[detailElementKey()] }}%</div>
+                  <div class="ring-cap">Share</div>
+                </div>
               </div>
+              <p class="mp-sub">{{ elementCopy(detailElementKey()) }}</p>
+            </section>
+            <!-- 2 -->
+            <section class="slide mp-section">
+              <h4 class="modal-subtitle">Element Mix</h4>
               <div class="focus-bars">
                 <div class="fb-row" *ngFor="let e of elementKeys">
                   <div class="fb-name">{{ e | titlecase }}</div>
-                  <div class="fb-bar"><span class="fb-fill" [style.width.%]="emScore(e, key)"></span></div>
-                  <div class="fb-val">{{ emScore(e, key) }}%</div>
+                  <div class="fb-bar"><span class="fb-fill" [style.width.%]="elements()[e]"></span></div>
+                  <div class="fb-val">{{ elements()[e] }}%</div>
                 </div>
               </div>
-            </ng-container>
+            </section>
+            <!-- 3 -->
+            <section class="slide mp-section">
+              <h4 class="modal-subtitle">Try This</h4>
+              <ul class="guidance-list">
+                <li *ngFor="let g of modalGuidance()">{{ g }}</li>
+              </ul>
+            </section>
+          </ng-container>
 
-            <!-- OVERLAP PAGE -->
-            <ng-container *ngIf="detailType()==='overlap'">
-              <ng-container *ngIf="overlaps()[i] as r">
-                <div class="overlap-bar big">
-                  <span class="fill" [style.--w.%]="r.overlap"></span>
-                  <span class="pct">{{ r.overlap }}%</span>
-                </div>
-                <p class="helper">You {{ r.you }}% • Partner {{ r.partner }}%</p>
-              </ng-container>
-            </ng-container>
+          <!-- Overlap pages -->
+          <ng-container *ngIf="detailType()==='overlap'">
+            <!-- 1 -->
+            <section class="slide mp-section" *ngIf="detailOverlap() as r">
+              <div class="overlap-bar big">
+                <span class="fill" [style.--w.%]="r.overlap"></span>
+                <span class="pct">{{ r.overlap }}%</span>
+              </div>
+              <p class="helper">You {{ r.you }}% • Partner {{ r.partner }}%</p>
+            </section>
+            <!-- 2 -->
+            <section class="slide mp-section">
+              <h4 class="modal-subtitle">Build On This</h4>
+              <ul class="guidance-list">
+                <li *ngFor="let g of modalGuidance()">{{ g }}</li>
+              </ul>
+            </section>
+          </ng-container>
 
-          </section>
         </div>
       </div>
     </ion-content>
