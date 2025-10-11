@@ -1,0 +1,1 @@
+import{b as r,d as n}from"./chunk-EYTKMML7.js";import{f as e}from"./chunk-CBXJW4OS.js";var o=e(()=>{"use strict"});var s,f=e(()=>{"use strict";n();o();s=r("Preferences",{web:()=>import("./chunk-PXXZM7IC.js").then(t=>new t.PreferencesWeb)})});export{s as a,f as b};
