@@ -1,1 +1,0 @@
-import{f as o}from"./chunk-CBXJW4OS.js";var t,e=o(()=>{"use strict";t={production:!0,apiBase:"https://sohumastroai.onrender.com",googleClientId:"YOUR-PROD-GOOGLE-CLIENT-ID.apps.googleusercontent.com",availablePeriods:["today","tomorrow","weekly","monthly","yearly"]}});export{t as a,e as b};
