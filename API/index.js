@@ -26,7 +26,8 @@ console.log("[BOOT] index.js file =", new URL(import.meta.url).pathname);
 // --- App bootstrap ----------------------------------------------------------
 const app = express();
 const ENABLE_PREWARM = process.env.ENABLE_PREWARM === 'true';
-const port = process.env.PORT || 4000;
+//const port = process.env.PORT || 4000; for local dev
+const PORT = process.env.PORT;               // <-- no fallback on Render
 
 app.use(helmet({
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
