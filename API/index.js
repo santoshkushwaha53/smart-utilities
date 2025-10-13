@@ -26,39 +26,44 @@ console.log("[BOOT] index.js file =", new URL(import.meta.url).pathname);
 // --- App bootstrap ----------------------------------------------------------
 const app = express();
 const ENABLE_PREWARM = process.env.ENABLE_PREWARM === 'true';
-//const port = process.env.PORT || 4000; for local dev
-const PORT = process.env.PORT;               // <-- no fallback on Render
 
-app.use(helmet({
-  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
-  crossOriginEmbedderPolicy: true,
-}));
+// One PORT everywhere (Render sets process.env.PORT; default 4000 locally)
+const PORT = Number(process.env.PORT ?? 4000);
 
-// 🔧 CORS: allow dev + your production domains (m., root, and www)
-const ALLOWLIST = [
-  'http://localhost:8100',
-  'http://localhost:4200',
+/* ----------------------------- CORS (FIRST) ------------------------------ */
+// Allow dev (ANY localhost port) + your production domains
+const PROD_ALLOW = new Set([
   'https://m.sohumastroai.com',
   'https://sohumastroai.com',
   'https://www.sohumastroai.com',
-];
+]);
+const isLocalhost = (origin) =>
+  !!origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
 const corsOptions = {
   origin: (origin, cb) => {
-    // Allow non-browser tools (no Origin) and allowlisted sites
-    if (!origin || ALLOWLIST.includes(origin)) return cb(null, true);
+    // allow non-browser tools (no Origin), any localhost, or exact prod domains
+    if (!origin || isLocalhost(origin) || PROD_ALLOW.has(origin)) return cb(null, true);
     return cb(new Error('Not allowed by CORS'));
   },
-  credentials: true, // keep true to preserve login flows if you use cookies
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
+  methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+  allowedHeaders: ['Content-Type','Authorization'],
   maxAge: 86400,
 };
-
 app.use(cors(corsOptions));
-// Handle preflight for all routes
+// Express v5-safe preflight matcher (no bare "*")
 app.options(/.*/, cors(corsOptions));
 
+/* ---------------------------- Helmet (SECOND) ---------------------------- */
+// Keep protections, but relax cross-origin policies for API usage
+app.use(helmet({
+  crossOriginEmbedderPolicy: false,                     // allow cross-origin fetch usage
+  crossOriginResourcePolicy: { policy: 'cross-origin' },// don't force same-origin for resources
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+}));
+
+/* ---------------------------- Body/Cookies/Logs -------------------------- */
 app.use(express.json({ limit: '5mb' }));
 app.use(cookieParser());
 
@@ -68,11 +73,9 @@ app.use((req, _res, next) => {
   next();
 });
 
-// --- Routes (mount order matters!) ------------------------------------------
+/* ------------------------------- Routes ---------------------------------- */
 // Admin/probing for provider routing (READ-ONLY admin API)
-app.use('/api/horoscope/providers', providersAdminRouter); // <-- ensure this is mounted
-
-// Status for providers (if you need it on same base, keep it AFTER admin or BEFORE — both work)
+app.use('/api/horoscope/providers', providersAdminRouter);
 app.use('/api/horoscope/providers', statusProvidersRouter);
 
 // today helper endpoints (legacy/simple)
@@ -96,19 +99,22 @@ app.use('/api/horoscope', horoscopeRouter);
 // ✅ Read-table helper under /api/horoscope/read to avoid shadowing
 app.use('/api/horoscope/read', horoscopeReadTableRouter);
 
+// Public raw endpoints
+app.use("/api/public", rawPublicHoroscope);
+
 // Health
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
-// Mount AI batch route
-app.use("/api/ai", aiBatchRouter);
+// Utilities for quick inspection
 app.get('/api/ai/ping2', (_req, res) => res.json({ ok: true, direct: true }));
+app.use("/api/ai", aiBatchRouter);
+
 app.get('/__routes_simple', (_req, res) => {
   const out = [];
   for (const layer of (app._router?.stack || [])) {
     if (layer.route?.path) {
       out.push({ mount: '/', path: layer.route.path, methods: Object.keys(layer.route.methods) });
     } else if (layer.name === 'router' && layer.handle?.stack) {
-      // best-effort: show mounted router’s routes
       for (const r of layer.handle.stack) {
         if (r.route?.path) out.push({ mount: '(router)', path: r.route.path, methods: Object.keys(r.route.methods) });
       }
@@ -117,9 +123,7 @@ app.get('/__routes_simple', (_req, res) => {
   res.type('application/json').send(JSON.stringify(out));
 });
 
-app.use("/api/public", rawPublicHoroscope);
-
-// --- Route inspector (to debug mounts) --------------------------------------
+/* ------------------------ Route inspector (debug) ------------------------ */
 function printMounted(appRef) {
   const paths = [];
   appRef?._router?.stack?.forEach((layer) => {
@@ -141,9 +145,7 @@ function printMounted(appRef) {
 
 app.get('/__routes', (_req, res) => {
   try {
-    if (!app || !app._router || !app._router.stack) {
-      return res.json({ routes: [] });
-    }
+    if (!app || !app._router || !app._router.stack) return res.json({ routes: [] });
     const routes = [];
     for (const layer of app._router.stack) {
       if (layer?.route?.path) {
@@ -168,7 +170,7 @@ app.get('/__routes', (_req, res) => {
   }
 });
 
-// --- DB whoami --------------------------------------------------------------
+/* ------------------------------ DB whoami -------------------------------- */
 app.get('/api/db/whoami', async (_req, res) => {
   const r = await query(`
     SELECT
@@ -181,7 +183,7 @@ app.get('/api/db/whoami', async (_req, res) => {
   res.json(r.rows[0]);
 });
 
-// --- Optional prewarmers ----------------------------------------------------
+/* --------------------------- Optional prewarmers ------------------------- */
 const SIGNS = ["aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius","capricorn","aquarius","pisces"];
 const TOPICS = ['general','love','career','money','health','relationships','numerology','lucky_number','lucky_color'];
 
@@ -199,7 +201,7 @@ async function prewarmtoday() {
     for (const day of ["today","tomorrow"]) {
       try {
         const url = `/api/horoscope/today?sign=${sign}&day=${day}`;
-        await fetch(`http://localhost:${port}${url}`, { headers: { "User-Agent": "SohumAstroAI/1.0" } });
+        await fetch(`http://localhost:${PORT}${url}`, { headers: { "User-Agent": "SohumAstroAI/1.0" } });
         console.log("prewarmed:", url);
       } catch (e) {
         console.log("prewarm failed:", sign, day, String(e));
@@ -208,7 +210,7 @@ async function prewarmtoday() {
   }
 }
 async function prewarmGenerictodayAndTomorrow() {
-  const base = `http://localhost:${port}/api/horoscope/get`;
+  const base = `http://localhost:${PORT}/api/horoscope/get`;
   for (const sign of SIGNS) {
     for (const system of ['vedic','western']) {
       for (const period of ['today','tomorrow']) {
@@ -227,7 +229,7 @@ async function prewarmGenericWindowsIfDue() {
   const day = now.getDay(); // 0 Sun..6 Sat
   const date = now.getDate();
   const month = now.getMonth(); // 0..11
-  const base = `http://localhost:${port}/api/horoscope/get`;
+  const base = `http://localhost:${PORT}/api/horoscope/get`;
 
   if (day === 1 && now.getHours() === 0 && now.getMinutes() >= 10 && now.getMinutes() < 60) {
     for (const sign of SIGNS) for (const system of ['vedic','western']) {
@@ -243,24 +245,22 @@ async function prewarmGenericWindowsIfDue() {
   }
   if (date === 1 && month === 0 && now.getHours() === 0 && now.getMinutes() >= 20 && now.getMinutes() < 60) {
     for (const sign of SIGNS) for (const system of ['vedic','western']) {
-      try { await postJSON(base, { audience:'generic', sign, system, period:'yearly', topics: TOPICS, lang:'en', tone:'detailed' }); }
+      try { await postJSON(base, { audience:'generic', sign, system, period:'yearly', topics: TOPICS, lang:'detailed' }); }
       catch (e) { console.error('prewarm yearly fail:', sign, system, e.message); }
     }
   }
 }
 
-// --- Start server (capture the server handle!) ------------------------------
-const server = app.listen(port, () => {
-  console.log(`API listening on http://localhost:${port}`);
+/* ------------------------------ Start server ----------------------------- */
+const server = app.listen(PORT, () => {
+  console.log(`[BOOT] Listening on PORT=${PORT}`);
   printMounted(app);
 });
-
-// If you want to hook on 'listening', now you can – server is defined.
 server.on('listening', () => {
   try { printMounted(app); } catch {}
 });
 
-// --- Enable optional prewarmers --------------------------------------------
+/* -------------------------- Enable prewarmers ----------------------------- */
 if (ENABLE_PREWARM) {
   prewarmtoday();
   prewarmGenerictodayAndTomorrow();
