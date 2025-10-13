@@ -23,15 +23,24 @@ import { AppContextService } from '../../app/services/app-context.service';
     /* left/user block */
     .user{ flex:1 1 auto; min-width:0; }
     .user-row{ display:flex; align-items:center; gap:8px; }
+
     .title.clicky{
       margin:0; font-size:26px; font-weight:800; letter-spacing:.2px;
       color:#eef7ff !important; text-shadow:0 1px 2px rgba(0,0,0,.55);
       cursor:pointer;
     }
+
     .back-inline{ font-size:22px; color:#fff; opacity:.95; cursor:pointer; }
-    .zodiacs{ display:flex; gap:14px; font-size:13px; opacity:.9; white-space:nowrap; }
-    .zodiacs span{ display:inline-flex; align-items:center; gap:6px; }
-    .zodiacs span ion-icon{ color:#f2d79b; }
+
+    /* Zodiac line — ensure text is visible on dark bg */
+    .zodiacs{
+      display:flex; gap:14px; font-size:13px; white-space:nowrap;
+      color:#eaf2ff;                         /* <— make text light */
+      text-shadow:0 1px 2px rgba(0,0,0,.45); /* subtle readability */
+      opacity:1;                             /* ensure not faded */
+    }
+    .zodiacs span{ display:inline-flex; align-items:center; gap:6px; color:#eaf2ff; }
+    .zodiacs span ion-icon{ color:#f2d79b; } /* gold icons stay */
 
     /* ------ RIGHT CLUSTER: toggle + icons (stays together) ------ */
     .right-cluster{
@@ -57,10 +66,11 @@ import { AppContextService } from '../../app/services/app-context.service';
       border:0; padding:8px 16px; border-radius:22px; background:transparent;
       font-size:13px; font-weight:700; color:rgba(255,255,255,.85);
       cursor:pointer; transition:background .2s, box-shadow .2s, color .2s, transform .1s;
-      white-space:nowrap;
+      white-space:nowrap; text-transform:none;
     }
     .toggle-btn.active{
-      color:#111; background:linear-gradient(45deg,#60a5fa,#a855f7);
+      color:#fff; /* was #111, which looked black on dark */
+      background:linear-gradient(45deg,#60a5fa,#a855f7);
       box-shadow:0 4px 14px rgba(96,165,250,.35);
     }
 
@@ -84,6 +94,10 @@ import { AppContextService } from '../../app/services/app-context.service';
       box-shadow:0 6px 18px rgba(251,191,36,.35), inset 0 0 0 1px rgba(255,255,255,.08);
       color:#111;
     }
+
+    /* Fallback in case any global rules override color */
+    :host ::ng-deep .zodiacs,
+    :host ::ng-deep .zodiacs span { color:#eaf2ff !important; }
 
     /* guard against any global grid/header rules */
     :host ::ng-deep .header{ display:flex !important; flex-wrap:nowrap !important; }
@@ -142,16 +156,18 @@ export class HeaderComponent {
   @Input() systemAstro: 'western' | 'vedic' = 'western';
 
   @Output() toggleSystem = new EventEmitter<'western'|'vedic'>();
-  @Output() openSettingsEv = new EventEmitter<void>();
   @Output() premiumClick = new EventEmitter<void>();
   @Output() back = new EventEmitter<Event>();
   @Output() profile = new EventEmitter<void>();
 
   m = computed(() => this.ctx.headerModel());
 
-  /* emitters for parent */
   onToggle(sys: 'western'|'vedic') { this.toggleSystem.emit(sys); }
-  onOpenSettings() { this.openSettingsEv.emit(); }
+
+  onOpenSettings() { 
+    this.router.navigateByUrl('/settings');
+  }
+
   onPremium() { this.premiumClick.emit(); }
 
   go(url: string) { this.router.navigateByUrl(url); }

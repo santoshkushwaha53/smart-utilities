@@ -1,91 +1,639 @@
-/* reuse your cosmic background */
-.app-bg.settings-bg {
+:host {
+  /* Accent palette */
+  --accent-cyan: #38BDF8;
+  --accent-violet: #A855F7;
+  --accent-mint: #10B981;
+  --accent-coral: #EF4444;
+  --accent-gold: #FACC15;
 
-  --background: none;
-  background:
-    //radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%),
-    url('/assets/images/app-inner-bg.png') center/cover repeat;
-  color: #fff;
+  /* Legacy vars kept so nothing breaks */
+  --violet: #6366F1;
+  --danger: #EF4444;
+  --gold: #FFD700;
 }
 
-.theme-toolbar {
-  --background: rgba(8, 16, 33, 0.85);
+/* =========================
+   HEADER
+   ========================= */
+ion-header { position: relative; z-index: 20; }
+.glass-header {
+  --background: linear-gradient(180deg, rgba(11,16,32,.75), rgba(14,22,51,.75));
   --color: #fff;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.45);
+  padding-inline: 12px;
+  position: relative;
+}
+ion-toolbar.glass-header::after{
+  content:"";
+  position:absolute; left:24px; right:24px; bottom:0; height:2px; border-radius:2px;
+  background: linear-gradient(90deg, transparent 0%, var(--accent-gold) 15%, var(--accent-gold) 85%, transparent 100%);
+  opacity:.7;
+}
+.back-button,.premium-gem{
+  --padding-start:0; --padding-end:0; width:44px;height:44px;border-radius:14px;
+  box-shadow:0 10px 24px rgba(0,0,0,.35);
+}
+.back-button{ --background: rgba(255,255,255,.08); --color:#fff; }
+.premium-gem{ --background: var(--accent-gold); --color:#1C1C1C; }
+.header-title{
+  font-weight: 900; font-size: 22px; text-align:center;
+  background: linear-gradient(180deg,#fff 0%,#E0E7FF 50%,#C7D2FE 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+
+/* =========================
+   BASE COSMIC BACKGROUND
+   ========================= */
+   /* Make sure there is always a dark fallback color */
+:host, ion-content.cosmic-content { background-color: #0B1020; }
+
+ion-content.cosmic-content{
+  --background: transparent;
+  position: relative;
+  z-index: 0;
+}
+
+
+/* All decorative layers must cover the viewport while scrolling */
+.cosmic-content .nebula-background,
+.cosmic-content .space-dust,
+.cosmic-content .starfield,
+.cosmic-content .comet,
+.cosmic-content .asteroid,
+.cosmic-content .shooting-star {
+  position: fixed;     /* was absolute → causes white below first screen */
+  inset: 0;
+  z-index: 0;          /* stay behind UI and modals */
+  pointer-events: none;
+}
+
+/* Keep the page UI above the fixed layers */
+.page-padding,
+.settings-section,
+.section-card,
+ion-list,
+ion-item {
+  position: relative;
+  z-index: 1;
+}
+
+/* scroll spacing */
+ion-content.cosmic-content::part(scroll){ padding-top: 12px; }
+
+/* =========================
+   GLOBAL TYPOGRAPHY
+   ========================= */
+body, ion-content{ font-size: 15px; line-height: 1.5; }
+.section-title{
+  font-weight: 900; font-size: 22px; margin:0 0 6px 0;
+  background: linear-gradient(180deg,#fff 0%,#E0E7FF 55%,#C7D2FE 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.section-subtitle{ color:#C7D2FE; opacity:.8; margin:0; }
+
+/* =========================
+   CARDS (Glassmorphism)
+   ========================= */
+.page-padding{ padding:16px 20px 32px; display:flex; flex-direction:column; gap:20px; }
+
+.glass-card,
+.section-card{
+  border-radius: 24px;
+  background: rgba(255,255,255,.08); /* 8% */
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 28px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.10);
+  overflow: hidden;
+}
+
+/* premium banner inside a glass card */
+.premium-card{ background: rgba(255,255,255,.08); }
+.premium-banner{ display:flex; align-items:center; justify-content:space-between; padding:18px; }
+.pro-tag{
+  background: linear-gradient(135deg, var(--accent-gold), #ffd773);
+  color:#1C1C1C; font-size:11px; font-weight:800; padding:4px 10px; border-radius:12px; letter-spacing:.7px;
+}
+.premium-text{ margin:0; font-size:18px; font-weight:900; color:#E6ECFF; }
+.get-button{
+  --border-radius:14px; --background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+  --background-activated: linear-gradient(135deg, #27b3f4, #9446f0);
+  color:#fff; box-shadow:0 14px 30px rgba(56,189,248,.25);
+}
+
+/* section header area */
+.section-header-card{ padding:18px 22px 14px; }
+
+/* Ion list rows sit on glass and stay transparent */
+ion-list.menu-list{
+  margin:0; padding:0;
+  background: transparent;
+  border-top: 1px solid rgba(255,255,255,.08);
+  --ion-item-background: transparent;
+}
+ion-item.menu-item{
+  --background: transparent;
+  --min-height: 86px;
+  --inner-padding-start: 14px;
+  --inner-padding-end: 14px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --inner-border-width: 0;
+  color:#EAF0FF;
+}
+ion-item.menu-item:not(:last-child)::part(native){
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+/* icon chip + texts */
+.menu-icon-wrapper{
+  width:56px; height:56px; border-radius:16px;
+  background: rgba(255,255,255,.10);
+  display:grid; place-items:center;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 10px 26px rgba(0,0,0,.35);
+}
+.menu-icon { font-size:26px; opacity:.95; }
+.menu-label{ font-weight:900; font-size:20px; color:#fff; }
+.menu-caption{ margin-top:6px; color:#C7D2FE; opacity:.9; font-size:14px; }
+.menu-arrow{ color: var(--accent-gold); opacity:.85; font-size:18px; }
+
+/* account/danger tints keep the same glass shell, just thematic edge */
+.account-card{
+  box-shadow: 0 28px 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(56,189,248,.08);
+}
+.danger-card{
+  background: rgba(255,255,255,.08);
+  border-color: rgba(239,68,68,.28);
+  box-shadow: 0 28px 60px rgba(0,0,0,.55), 0 0 20px rgba(239,68,68,.08) inset;
+}
+ion-item.menu-item.danger .menu-label{ color:#ffe6e6; }
+ion-item.menu-item.danger .menu-caption{ color: #ffdede; }
+ion-item.menu-item.danger .menu-icon-wrapper{ background: rgba(239,68,68,.18); }
+
+/* =========================
+   MODALS (kept working)
+   ========================= */
+ion-modal.cosmic-modal{
+  z-index:20000;
+  --backdrop-background: rgba(0,0,0,.85);
+  --backdrop-opacity: .65;
+  --width: fit-content;
+  --max-width: 680px;
+  --height: auto;
+  --max-height: 85vh;
+  --border-radius: 24px;
+  --box-shadow: none;
+  --background: transparent;
+}
+ion-modal.cosmic-modal::part(backdrop){ backdrop-filter: blur(10px); }
+ion-modal.cosmic-modal::part(content){
+  background: transparent; box-shadow:none; border-radius:24px; overflow:visible; pointer-events:auto;
+}
+.modal{
+  position:relative; width:min(92vw,680px); max-height:85vh; overflow:hidden; border-radius:24px;
+  padding:22px 22px 24px;
+  background:
+    radial-gradient(1000px 480px at 50% -120px, rgba(56,189,248,.12), transparent 70%),
+    radial-gradient(700px 360px at 85% -90px, rgba(168,85,247,.10), transparent 65%),
+    linear-gradient(180deg, rgba(13,18,34,.98), rgba(10,14,26,.98));
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow: 0 28px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04) inset;
+  color:#E8E8EF;
+}
+.modal::after{
+  content:''; position:absolute; left:10%; right:10%; bottom:-40px; height:120px;
+  background: radial-gradient(40% 60% at 50% 0%, rgba(56,189,248,.35) 0%, rgba(56,189,248,0) 70%);
+  filter: blur(18px); pointer-events:none;
+}
+.modal-header{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.modal-title{
+  font-size:22px; font-weight:900;
+  background: linear-gradient(180deg,#fff 0%,#E0E7FF 55%,#C7D2FE 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.close-button{
+  --padding-start:8px; --padding-end:8px; --padding-top:8px; --padding-bottom:8px;
+  --background: rgba(255,255,255,.08);
+  --background-activated: rgba(255,255,255,.16);
+  --border-radius:14px;
   backdrop-filter: blur(6px);
 }
+.modal-body.scroll{ max-height:calc(85vh - 72px); overflow:auto; padding-right:4px; }
 
-.settings-wrap {
-  padding: 16px;
+/* options / toggles / boxes */
+.language-option,.theme-option{
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:14px 16px; margin:12px 0 0; border-radius:16px;
+  background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+}
+.lang-left,.theme-left{ display:flex; align-items:center; gap:12px; }
+.flag{ font-size:20px; }
+.bold{ font-weight:700; }
+.tiny{ font-size:12px; opacity:.75; }
+.muted{ color:#C7D2FE; opacity:.75; }
+
+.radio-button{ width:22px; height:22px; border-radius:999px; border:2px solid rgba(255,255,255,.35); display:grid; place-items:center; transition:border-color .2s; }
+.radio-button .radio-inner{ width:10px;height:10px;border-radius:999px;background:transparent; transition: background .2s, box-shadow .2s; }
+.radio-button.selected{ border-color: var(--accent-cyan); box-shadow:0 0 0 3px rgba(56,189,248,.18); }
+.radio-button.selected .radio-inner{ background: var(--accent-cyan); box-shadow:0 0 10px rgba(56,189,248,.45); }
+
+.notification-item{ display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 6px; border-bottom:1px solid rgba(255,255,255,.08); }
+.notification-item:last-child{ border-bottom:0; }
+.toggle-switch{ --h:28px; width:50px; height:var(--h); border-radius:calc(var(--h)/2); background:rgba(255,255,255,.18); position:relative; cursor:pointer; transition:background .2s; }
+.toggle-switch .toggle-slider{ position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:999px; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.25); transition:transform .23s cubic-bezier(.25,.8,.25,1); }
+.toggle-switch.active{ background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet)); }
+.toggle-switch.active .toggle-slider{ transform: translateX(22px); }
+
+.time-box{ margin-top:16px; padding:14px; border-radius:16px; background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); }
+.time-row{ display:flex; align-items:center; gap:10px; }
+
+.info-box,.plan-box{ background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:14px; }
+.plan-price{ font-size:24px; font-weight:800; margin:0 0 4px 0; }
+.ok{ color: var(--accent-mint); }
+
+.cta-button{ --border-radius:16px; --padding-top:14px; --padding-bottom:14px; font-weight:800; letter-spacing:.2px; }
+.cta-button.primary-button{
+  --background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+  --background-activated: linear-gradient(135deg,#27b3f4,#9446f0);
+  color:#fff;
+}
+.cta-button.outline-button{
+  --border-color: rgba(255,255,255,.28);
+  --color: #E8E8EF;
+  --background: rgba(255,255,255,.06);
 }
 
-/* Premium banner */
-.banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  margin: 12px 0 18px;
+/* support sheet keeps the same glass aesthetic */
+.support-sheet::part(content){
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(180deg, rgba(13,18,34,.98), rgba(10,14,26,.98));
+  box-shadow: 0 -24px 40px rgba(0,0,0,.6);
+}
+
+/* keep background layers behind everything */
+.nebula-background,.space-dust,.starfield,.comet,.asteroid,.shooting-star{
+  z-index:0 !important; pointer-events:none !important;
+}
+/* Hide Ionic's default detail chevron; keep our gold .menu-arrow */
+ion-item.menu-item {
+  --detail-icon-opacity: 0;
+}
+ion-item.menu-item::part(detail-icon) {
+  display: none;
+}
+/* =========================
+   ACCENT COLORS
+   ========================= */
+/* ===================================================
+   Cosmic • Elegant • Mystical-AI  Icon Treatment
+   (non-breaking: keeps your selectors & logic)
+   =================================================== */
+
+/* Accent palette (kept) */
+:host{
+  --accent-cyan:   #38BDF8;
+  --accent-violet: #A855F7;
+  --accent-mint:   #10B981;
+  --accent-coral:  #EF4444;
+  --accent-gold:   #FACC15;
+
+  /* shared fx */
+  --icon-glow-strength: .38;     /* raise for stronger neon */
+  --icon-aurora-opacity: .28;    /* aura ring intensity    */
+  --icon-press-scale:   .98;
+}
+
+/* ——— Glass chip base (adds depth, stays subtle) ——— */
+.menu-icon-wrapper{
+  position: relative;
+  isolation: isolate;
+  background: rgba(255,255,255,.06);
   border-radius: 16px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
-  box-shadow: 0 8px 20px rgba(0,0,0,.25);
-}
-.banner .kicker {
-  display: inline-block;
-  font-size: 11px;
-  letter-spacing: .14em;
-  background: #ffce63;
-  color: #1b1200;
-  border-radius: 6px;
-  padding: 2px 6px;
-  margin-bottom: 6px;
-}
-.banner h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-/* Cards / list look */
-ion-list.card {
-  --background: transparent;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 16px;
+  backdrop-filter: blur(6px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.07),
+    0 10px 24px rgba(0,0,0,.35);
   overflow: hidden;
-  margin: 14px 0;
-}
-ion-item {
-  --background: transparent;
-  color: #fff;
-}
-.muted { opacity: .8; }
-
-/* Sections */
-.section {
-  margin: 18px 0 10px;
-}
-.title2 {
-  font-weight: 700;
-  font-size: 16px;
-}
-.sub {
-  opacity: .85;
-  font-size: 13px;
-  margin-bottom: 10px;
 }
 
-/* Buttons */
-.btn-pill {
-  --border-radius: 999px;
-  font-weight: 700;
+/* Soft starlight grain across the chip */
+.menu-icon-wrapper::after{
+  content:"";
+  position:absolute; inset:0;
+  background-image:
+    radial-gradient(1px 1px at 20% 15%, rgba(255,255,255,.12) 40%, transparent 42%),
+    radial-gradient(1px 1px at 72% 38%, rgba(255,255,255,.10) 40%, transparent 42%),
+    radial-gradient(1px 1px at 40% 70%, rgba(255,255,255,.08) 40%, transparent 42%);
+  mix-blend-mode: screen;
+  opacity:.35;
+  pointer-events:none;
 }
-.btn-pill.ghost {
-  --background: transparent;
-  --border-color: rgba(255,255,255,0.35);
-  border: 1px solid var(--border-color);
-  color: #fff;
+
+/* ——— Aurora ring (mystical halo) ———
+   Uses :has() when available; harmless no-op elsewhere. */
+.menu-icon-wrapper::before{
+  content:"";
+  position:absolute; inset:-2px;
+  border-radius:inherit;
+  background:
+    radial-gradient(120% 120% at 20% -10%,
+      color-mix(in srgb, var(--accent, #8B5CF6) 50%, transparent) 0%,
+      transparent 55%)
+    ,
+    conic-gradient(from 220deg,
+      color-mix(in srgb, var(--accent, #8B5CF6) 60%, transparent) 0 22%,
+      transparent 22% 64%,
+      color-mix(in srgb, var(--accent, #8B5CF6) 35%, transparent) 64% 100%);
+  filter: blur(10px);
+  opacity: var(--icon-aurora-opacity);
+  z-index:-1;
+  pointer-events:none;
 }
-.btn-pill.danger {
-  margin-top: 8px;
+
+/* ——— Icon core styling (neon & micro-motion) ——— */
+ion-icon.menu-icon{
+  font-size: 26px;           /* keeps your size */
+  transform: translateZ(0);  /* GPU hint */
+  transition: transform .16s ease, filter .16s ease;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.35));
 }
+ion-item.menu-item:active ion-icon.menu-icon{
+  transform: scale(var(--icon-press-scale));
+}
+
+/* ===== Per-icon color + glow (your same selectors) ===== */
+/* Language */
+ion-item.menu-item ion-icon.menu-icon[name="language-outline"]{
+  color: var(--accent-cyan);
+  filter:
+    drop-shadow(0 0 10px rgba(56,189,248,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="language-outline"]){ --accent: var(--accent-cyan); }
+
+/* Theme/Palette */
+ion-item.menu-item ion-icon.menu-icon[name="color-palette-outline"]{
+  color: var(--accent-violet);
+  filter:
+    drop-shadow(0 0 10px rgba(168,85,247,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="color-palette-outline"]){ --accent: var(--accent-violet); }
+
+/* Notifications */
+ion-item.menu-item ion-icon.menu-icon[name="notifications-outline"]{
+  color: var(--accent-mint);
+  filter:
+    drop-shadow(0 0 10px rgba(16,185,129,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="notifications-outline"]){ --accent: var(--accent-mint); }
+
+/* Log in/out */
+ion-item.menu-item ion-icon.menu-icon[name="log-in-outline"],
+ion-item.menu-item ion-icon.menu-icon[name="log-out-outline"]{
+  color: var(--accent-mint);
+  filter:
+    drop-shadow(0 0 10px rgba(16,185,129,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="log-in-outline"]),
+.menu-icon-wrapper:has(ion-icon[name="log-out-outline"]){ --accent: var(--accent-mint); }
+
+/* Billing card */
+ion-item.menu-item ion-icon.menu-icon[name="card-outline"]{
+  color: var(--accent-violet);
+  filter:
+    drop-shadow(0 0 10px rgba(168,85,247,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="card-outline"]){ --accent: var(--accent-violet); }
+
+/* Refresh */
+ion-item.menu-item ion-icon.menu-icon[name="refresh-outline"]{
+  color: var(--accent-cyan);
+  filter:
+    drop-shadow(0 0 10px rgba(56,189,248,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="refresh-outline"]){ --accent: var(--accent-cyan); }
+
+/* Support */
+ion-item.menu-item ion-icon.menu-icon[name="chatbubbles-outline"]{
+  color: var(--accent-cyan);
+  filter:
+    drop-shadow(0 0 10px rgba(56,189,248,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="chatbubbles-outline"]){ --accent: var(--accent-cyan); }
+
+/* FAQ */
+ion-item.menu-item ion-icon.menu-icon[name="help-circle-outline"]{
+  color: var(--accent-gold);
+  filter:
+    drop-shadow(0 0 10px rgba(250,204,21,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="help-circle-outline"]){ --accent: var(--accent-gold); }
+
+/* About */
+ion-item.menu-item ion-icon.menu-icon[name="information-circle-outline"]{
+  color: var(--accent-cyan);
+  filter:
+    drop-shadow(0 0 10px rgba(56,189,248,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="information-circle-outline"]){ --accent: var(--accent-cyan); }
+
+/* Privacy */
+ion-item.menu-item ion-icon.menu-icon[name="shield-checkmark-outline"]{
+  color: var(--accent-mint);
+  filter:
+    drop-shadow(0 0 10px rgba(16,185,129,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="shield-checkmark-outline"]){ --accent: var(--accent-mint); }
+
+/* Terms / Documents */
+ion-item.menu-item ion-icon.menu-icon[name="document-text-outline"]{
+  color: var(--accent-violet);
+  filter:
+    drop-shadow(0 0 10px rgba(168,85,247,var(--icon-glow-strength)))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="document-text-outline"]){ --accent: var(--accent-violet); }
+
+/* Danger */
+ion-item.menu-item.danger ion-icon.menu-icon[name="log-out-outline"],
+ion-item.menu-item.danger ion-icon.menu-icon[name="trash-outline"]{
+  color: var(--accent-coral);
+  filter:
+    drop-shadow(0 0 12px rgba(239,68,68,.45))
+    drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.menu-icon-wrapper:has(ion-icon[name="trash-outline"]),
+.menu-icon-wrapper:has(ion-icon[name="log-out-outline"]){ --accent: var(--accent-coral); }
+
+/* End chevron stays golden & crisp */
+.menu-arrow{
+  color: var(--accent-gold);
+  opacity:.98;
+  filter: drop-shadow(0 0 6px rgba(250,204,21,.28));
+}
+
+/* ——— Optional: very gentle “breathing” for icons ——— */
+@media (prefers-reduced-motion: no-preference){
+  ion-item.menu-item ion-icon.menu-icon{
+    animation: aiBreath 3.4s ease-in-out infinite;
+  }
+  @keyframes aiBreath{
+    0%,100%{ filter: drop-shadow(0 0 8px rgba(255,255,255,.08)) drop-shadow(0 2px 6px rgba(0,0,0,.35)); }
+    50%     { filter: drop-shadow(0 0 12px rgba(255,255,255,.14)) drop-shadow(0 2px 6px rgba(0,0,0,.35)); }
+  }
+}
+/* ===================================================
+   End Cosmic • Elegant • Mystical-AI  Icon Treatment
+   =================================================== */
+   /* =========================
+   COSMIC / ELEGANT / MYSTICAL POLISH
+   (safe overrides – no TS/HTML changes)
+   ========================= */
+
+/* --- Mystic title sheen --- */
+.header-title,
+.section-title,
+.modal-title {
+  background: linear-gradient(180deg,#ffffff 0%, #E0E7FF 45%, #C7D2FE 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;                 /* reveal the gradient */
+  text-shadow: 0 1px 8px rgba(13,18,38,.25);
+}
+
+/* --- Modal close button: fixed to top-right corner of card --- */
+.modal {
+  position: relative;                 /* anchor */
+  padding-top: 26px;                  /* room for the close chip */
+}
+.modal .close-button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  --background: rgba(255,255,255,.08);
+  --background-activated: rgba(255,255,255,.16);
+  --color: #C7D2FE;
+  --border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.modal .close-button ion-icon {
+  font-size: 20px;
+  color: #C7D2FE;                     /* mystical bluish */
+}
+
+/* --- Toggle switch: CLEAR on/off colors --- */
+.toggle-switch {
+  --h: 28px;
+  width: 52px; height: var(--h);
+  border-radius: calc(var(--h) / 2);
+  background: linear-gradient(180deg, #F8FAFC 0%, #E2E8F0 100%); /* OFF base */
+  border: 1px solid rgba(148,163,184,.35);
+  box-shadow:
+    inset 0 2px 6px rgba(15,23,42,.15),
+    0 2px 10px rgba(0,0,0,.18);
+  transition: background .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.toggle-switch .toggle-slider {
+  top: 3px; left: 3px;
+  width: 22px; height: 22px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,.25), inset 0 -2px 6px rgba(0,0,0,.12);
+  transition: transform .23s cubic-bezier(.25,.8,.25,1), box-shadow .23s;
+}
+
+/* OFF = soft amber/rose hint to read as disabled */
+.toggle-switch:not(.active) {
+  background:
+    radial-gradient(140% 100% at 0% 0%, rgba(250,204,21,.18) 0%, rgba(255,255,255,.0) 50%),
+    linear-gradient(180deg, #F1F5F9 0%, #E5E7EB 100%);
+  border-color: rgba(251,191,36,.55);
+}
+
+/* ON = verdant cosmic mint */
+.toggle-switch.active {
+  background:
+    radial-gradient(140% 120% at 100% 0%, rgba(16,185,129,.45) 0%, rgba(16,185,129,0) 55%),
+    linear-gradient(180deg, #22C55E 0%, #16A34A 100%);
+  border-color: rgba(16,185,129,.9);
+  box-shadow:
+    inset 0 2px 10px rgba(0,0,0,.2),
+    0 6px 18px rgba(16,185,129,.32);
+}
+.toggle-switch.active .toggle-slider {
+  transform: translateX(24px);
+  box-shadow:
+    0 6px 16px rgba(16,185,129,.45),
+    inset 0 -2px 6px rgba(0,0,0,.12);
+}
+
+/* --- Radio: selected gets luminous cyan-violet ring --- */
+.radio-button {
+  border: 2px solid rgba(203,213,225,.55);
+  background: rgba(255,255,255,.02);
+}
+.radio-button.selected {
+  border-color: transparent;
+  background:
+    conic-gradient(from 180deg, #38BDF8, #A855F7 50%, #38BDF8 100%);
+  box-shadow: 0 0 0 3px rgba(56,189,248,.18);
+  padding: 1px;                       /* reveal the conic ring cleanly */
+}
+.radio-button.selected .radio-inner {
+  background: radial-gradient(circle at 50% 40%, #A855F7 0%, #38BDF8 100%);
+  box-shadow: 0 0 10px rgba(168,85,247,.45), 0 0 18px rgba(56,189,248,.35);
+}
+
+/* --- Primary & Outline CTAs: subtle 3D buttons --- */
+.cta-button.primary-button {
+  --background: linear-gradient(180deg,#60A5FA 0%, #2563EB 100%);
+  --background-activated: linear-gradient(180deg,#4F46E5 0%, #1E3A8A 100%);
+  --color: #fff;
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow:
+    0 14px 26px rgba(30,58,138,.45),
+    inset 0 1px 0 rgba(255,255,255,.25);
+  transform: translateZ(0);
+  transition: transform .08s ease, box-shadow .12s ease;
+}
+.cta-button.primary-button:active {
+  transform: translateY(1px);
+  box-shadow:
+    0 8px 18px rgba(30,58,138,.45),
+    inset 0 2px 0 rgba(255,255,255,.15);
+}
+
+.cta-button.outline-button {
+  --background: linear-gradient(180deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.02) 100%);
+  --border-color: rgba(148,163,184,.35);
+  --color: #E2E8F0;
+  box-shadow:
+    0 10px 22px rgba(2,6,23,.35),
+    inset 0 1px 0 rgba(255,255,255,.12);
+}
+.cta-button.outline-button:active { transform: translateY(1px); }
+
+/* --- Enhance time box & info boxes in modals for consistency --- */
+.time-box,
+.info-box,
+.plan-box {
+  background: linear-gradient(180deg, rgba(148,163,184,.06) 0%, rgba(30,41,59,.18) 100%);
+  border: 1px solid rgba(203,213,225,.14);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.04);
+}
+
+/* --- Make chevron arrow persistently gold (you already do this) --- */
+.menu-arrow { color: #FACC15 !important; opacity: .95 !important; }
+
+/* --- OPTIONAL: make secondary (helper) lines in modals easier to read --- */
+.notification-item .tiny.muted,
+.modal .muted { color: #C7D2FE; opacity: .78; }

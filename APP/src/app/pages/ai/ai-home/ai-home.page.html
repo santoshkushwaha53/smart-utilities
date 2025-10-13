@@ -1,87 +1,211 @@
-<!-- <ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/home"></ion-back-button>
-    </ion-buttons>
-    <ion-title>Advisors</ion-title>
-  </ion-toolbar>
-</ion-header> -->
 
+<ion-content
+  class="ai-cosmic"
+  [fullscreen]="true"
+  [scrollEvents]="true"
+  (ionScroll)="onScroll()"
+>
 
-<ion-content class="home-bg">
-  <!-- Header -->
-  <app-header></app-header>
-  <!-- My chats (tools as avatars) -->
-  <section class="my-chats">
-    <div class="title">My chats</div>
+  <!-- 🔭 Universe Loader Overlay -->
+<!-- 🔭 Universe Loader Overlay -->
+<div class="universe-fetch" [class.active]="isLoading()">
+  <div class="uf-scene">
+    <div class="uf-sun"></div>
+    <div class="uf-orbit uf-o1"><span class="uf-planet p1"></span></div>
+    <div class="uf-orbit uf-o2"><span class="uf-planet p2"></span></div>
+    <div class="uf-orbit uf-o3"><span class="uf-planet p3"></span></div>
+    <div class="uf-orbit uf-o4"><span class="uf-planet p4"></span></div>
+  </div>
+  <div class="uf-caption">Fetching your stars…</div>
+  <div class="uf-subcaption">Aligning constellations and energies</div>
+</div>
+  <!-- end Universe Loader Overlay -->
+  <div class="mobile-container">
+    <div class="content">
+      <!-- ===== Advisor card (AFTER chat starts) ===== -->
+  <!-- AI Advisor Card -->
+<div
+  class="advisor-card floating fullbleed"
+  *ngIf="advisorCardVisible()"
+>
+  <div class="card-badge">Your AI Astrologer</div>
 
-    <div class="row">
-      <button
-        class="avatar"
-        *ngFor="let t of tools()"
-        [class.selected]="selectedTool()?.id === t.id"
-        [style.--bg]="t.color"
-        (click)="chooseTool(t)"
-        aria-pressed="{{ selectedTool()?.id === t.id }}"
-        role="button">
-        <ion-avatar><div class="circle">{{ t.emoji }}</div></ion-avatar>
-        <div class="name">{{ t.name }}</div>
-      </button>
+  <div class="advisor-left">
+    <div class="advisor-avatar big">
+      <img src="assets/images/AIAdvisor.jpg" alt="Orcale — AI advisor" />
+      <span class="online-dot" title="Online"></span>
     </div>
-
-    <a class="all" (click)="chooseTool(tools()[0])">
-      All advisors <ion-icon name="chevron-forward-outline"></ion-icon>
-    </a>
-  </section>
-
-  <!-- Ask card -->
-  <section class="ask-card">
-    <div class="head">
-      <div class="pic" [style.background]="(selectedTool()?.color || tools()[0]?.color) ?? '#7C59FF'">⭐</div>
-      <div class="title">Ask your question</div>
+    <div class="advisor-meta">
+      <div class="advisor-name">Orcale</div>
+      <div class="advisor-title">AI Advisor • reading your stars</div>
     </div>
+  </div>
 
-    <div class="box">
-      <ion-textarea
-        autoGrow="true"
-        [formControl]="form.controls.prompt"
-        placeholder="Ask an advisor what worries you the most.">
-      </ion-textarea>
+  <div class="advisor-right">
+    <div class="selected-sign" [title]="activeSignLabel()">
+      <img [src]="getSignIcon(activeSign())" [alt]="activeSignLabel()" />
     </div>
+  </div>
 
-    <div class="meta">
-      <div class="ok">✔ 97% user satisfaction rating</div>
-      <div class="rate">60 🪙 / min</div>
+  <div class="card-row credit-row">
+    <div class="credit-info">
+      <div class="credit-cost"><span>🪙</span> {{ costPerMsg() }} pts / message</div>
+      <div class="credit-balance">Balance: {{ credits() }} pts</div>
     </div>
+    <button class="add-credits-btn" (click)="addCredits()">+Add</button>
+  </div>
+</div>
 
-    <ion-button expand="block" class="ask-btn" (click)="goAsk('button')">
-      Ask now
-    </ion-button>
-  </section>
 
-  <!-- People usually ask -->
-  <section class="usual">
-    <div class="sect-title">People usually ask:</div>
+      <!-- ===== end Advisor card ===== -->
 
-    <div class="chips">
-      <button class="chip"
-              *ngFor="let c of categories"
-              [class.active]="activeCat()===c"
-              (click)="activeCat.set(c)">
-        {{ c }}
-      </button>
+      <!-- ===== Chat stream ===== -->
+      <div class="chat-area" #chatArea>
+        <!-- Presenter hero (BEFORE chat starts) -->
+        <!-- Presenter (shown BEFORE chat starts) -->
+<section class="presenter" *ngIf="presenterVisible()">
+  <figure class="presenter-photo">
+    <img src="assets/images/oracle.jpg" alt="Orcale — your AI astrologer" />
+    <figcaption class="presenter-caption">
+      <div class="presenter-name">Orcale</div>
+      <div class="presenter-title">AI Advisor • reading your stars</div>
+    </figcaption>
+  </figure>
+
+  <!-- Welcome message directly under the presenter photo -->
+  <div class="message ai welcome">
+    <div class="ai-avatar">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="m12 1 1.5 2.5L16 2l-1.5 2.5L16 7l-2.5-1.5L12 8l-1.5-2.5L8 7l1.5-2.5L8 2l2.5 1.5L12 1z"/>
+      </svg>
     </div>
-
-    <div class="questions">
-      <button class="q" *ngFor="let q of quickList()" (click)="goAsk('quick', q)">
-        <span>{{ q }}</span>
-        <ion-icon name="chevron-forward-outline"></ion-icon>
-      </button>
+    <div class="message-bubble">
+      <p>
+        Welcome! I'm your AI astrologer. Based on current planetary alignments,
+        this is an excellent time for new beginnings in love and career.
+      </p>
+      <div class="ai-insights">
+        <div class="insight-item">
+          <span class="insight-glyph">♀️</span>
+          <span>Venus in your 7th house brings romantic opportunities</span>
+        </div>
+        <div class="insight-item">
+          <span class="insight-glyph">♃</span>
+          <span>Jupiter's influence supports career growth</span>
+        </div>
+        <div class="insight-item">
+          <span class="insight-glyph">🌙</span>
+          <span>New moon energy perfect for manifestation</span>
+        </div>
+      </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <div class="spacer"></div>
+        <!-- end Presenter hero -->
+
+        <!-- Messages -->
+       <ng-container *ngFor="let m of messages(); trackBy: trackByMsg">
+          <div class="message" [class.user]="m.role==='user'" [class.ai]="m.role==='ai'">
+            <div class="ai-avatar" *ngIf="m.role==='ai'">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="m12 1 1.5 2.5L16 2l-1.5 2.5L16 7l-2.5-1.5L12 8l-1.5-2.5L8 7l1.5-2.5L8 2l2.5 1.5L12 1z"></path>
+              </svg>
+            </div>
+
+            <!-- html or text -->
+            <ng-container *ngIf="m.html; else plain">
+              <div class="message-bubble" [innerHTML]="m.html"></div>
+            </ng-container>
+            <ng-template #plain>
+              <div class="message-bubble">{{ m.text }}</div>
+            </ng-template>
+          </div>
+        </ng-container>
+
+        <!-- typing -->
+        <div class="ai-typing" [class.active]="typing()">
+          <div class="ai-avatar">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="m12 1 1.5 2.5L16 2l-1.5 2.5L16 7l-2.5-1.5L12 8l-1.5-2.5L8 7l1.5-2.5L8 2l2.5 1.5L12 1z"></path>
+            </svg>
+          </div>
+          <div class="message-bubble">
+            <span class="muted">AI typing</span>
+            <div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>
+          </div>
+        </div>
+      </div>
+      <!-- ===== end Chat stream ===== -->
+    </div>
+  </div>
+
+  <!-- Fixed input dock (2 rows: input + chips) -->
+ <!-- … your <ion-content> closes here -->
 </ion-content>
 
-<!-- Bottom dock reused everywhere -->
+<!-- Input dock stays above the bottom tab bar -->
+<div class="input-dock fixed-dock">
+  <div class="char-counter">{{ charCount() }} / {{ maxLen }}</div>
+
+  <div class="dock-row">
+    <svg class="topic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="m12 2 7 10-7 10-7-10 7-10z"></path>
+    </svg>
+
+    <input
+      class="chat-input"
+      type="text"
+      [placeholder]="placeholder()"
+      [value]="draft()"
+      [attr.maxlength]="maxLen"
+      (input)="onDraftInput($any($event.target).value)"
+      (keydown.enter)="sendMessage()"
+    />
+
+    <!-- suggestions (under input, behind buttons) -->
+    <div class="auto-suggest-dropdown" [class.active]="showSuggest()">
+      <div class="suggest-item" *ngFor="let s of suggestions(); trackBy: trackByStr" (click)="pickSuggestion(s)">
+        {{ s }}
+      </div>
+    </div>
+
+    <!-- actions on the RIGHT -->
+    <div class="input-actions">
+      <button class="action-btn" (click)="startVoiceInput()" aria-label="Voice">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m12 1-3 3v8l3 3 3-3V4l-3-3z"></path>
+          <path d="M8 11v2a4 4 0 0 0 8 0v-2"></path>
+          <path d="M12 19v4"></path>
+          <path d="M8 23h8"></path>
+        </svg>
+      </button>
+      <button class="action-btn send" (click)="sendMessage()" aria-label="Send">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22,2 15,22 11,13 2,9 22,2"></polygon>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="dock-chips" aria-label="Quick topics">
+    <button class="topic-chip mini"
+            *ngFor="let t of topics(); trackBy: trackByStr"
+            [ngClass]="[ chipClass(t), currentTopic()===t ? 'active' : '' ]"
+            (click)="selectTopic(t)">
+      <span class="chip-emoji">{{ chipEmoji(t) }}</span>
+      <span>{{ tLabel(t) }}</span>
+    </button>
+  </div>
+</div>
+
+
+
+
+<!-- keep your global dock if you use it -->
 <app-dock active="ai"></app-dock>

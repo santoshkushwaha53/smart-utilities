@@ -1,81 +1,185 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, HostListener, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
-import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { FormsModule } from '@angular/forms';
+import { DockComponent } from '../../../shared/doc/dock.component';
+import { HeaderComponent } from '../../../shared/doc/header.component';
+
+type Hand = 'left' | 'right';
 
 @Component({
   selector: 'app-palm-reading',
   standalone: true,
-  imports: [CommonModule, IonicModule],
+  imports: [CommonModule, IonicModule, FormsModule, DockComponent, HeaderComponent],
   templateUrl: './palm-reading.page.html',
-  styleUrls: ['./palm-reading.page.scss']
+  styleUrls: ['./palm-reading.page.scss'],
 })
-export class PalmReadingPage {
-  right: string | null = null;
-  left: string | null = null;
+export class PalmReadingPage implements OnInit {
+  // UI state
+  activeHand: Hand = 'right';
+  isProcessing = false;
+  showResults = false;               // <— controls capture vs results view
+  activeFilter = 'love';
+  credits = 120;
 
-  loading = false;
-  showResult = false as boolean;
-  result: {
-    summary: string[];
-    scores: { love: number; intellect: number; vitality: number; destiny: number };
-  } | null = null;
+  // Image preview
+  previewSrc: string | null = null;
 
-  async capture(side: 'right'|'left') {
-    const photo = await Camera.getPhoto({
-      quality: 70,
-      width: 1200,
-      correctOrientation: true,
-      resultType: CameraResultType.DataUrl,
-      source: CameraSource.Prompt, // offers Camera or Gallery on all platforms
-      promptLabelHeader: `Scan ${side} palm`,
-      promptLabelPhoto: 'Use photo',
-      promptLabelPicture: 'Take photo'
-    });
+  // Filters
+  filters = [
+    { name: 'Love',   icon: 'heart',     color: '#EC4899' },
+    { name: 'Career', icon: 'briefcase', color: '#F59E0B' },
+    { name: 'Wealth', icon: 'cash',      color: '#10B981' },
+    { name: 'Health', icon: 'fitness',   color: '#EF4444' },
+    { name: 'Future', icon: 'star',      color: '#A855F7' },
+  ];
 
-    const dataUrl = photo.dataUrl ?? (photo.base64String ? `data:image/${photo.format};base64,${photo.base64String}` : null);
-    if (!dataUrl) return;
+  // Parallax ref
+  @ViewChild('parallax', { read: ElementRef }) parallax?: ElementRef<HTMLImageElement>;
 
-    if (side === 'right') this.right = dataUrl;
-    else this.left = dataUrl;
+  constructor(private el: ElementRef<HTMLElement>) {}
+
+  ngOnInit(): void {
+    if (window && 'DeviceOrientationEvent' in window) {
+      window.addEventListener('deviceorientation', this.onDeviceTilt as any, { passive: true });
+    }
   }
 
-  remove(side: 'right'|'left') {
-    if (side === 'right') this.right = null;
-    else this.left = null;
+  // Desktop parallax
+  @HostListener('document:mousemove', ['$event'])
+  onMouseMove(e: MouseEvent) {
+    const img = this.el.nativeElement.querySelector('.constellation-parallax') as HTMLElement | null;
+    if (!img) return;
+    const cx = window.innerWidth / 2;
+    const dx = (e.clientX - cx) / cx; // -1..1
+    const y = 20 + (e.clientY / window.innerHeight) * 4;
+    img.style.transform = `translateX(calc(-50% + ${dx * 20}px)) translateY(${(y - 20) * 0.8}px)`;
   }
 
-  get ready() { return !!this.right && !!this.left; }
+  private onDeviceTilt = (e: DeviceOrientationEvent) => {
+    const img = this.el.nativeElement.querySelector('.constellation-parallax') as HTMLElement | null;
+    if (!img) return;
+    const gamma = e.gamma ?? 0;
+    img.style.transform = `translateX(calc(-50% + ${gamma * 0.8}px))`;
+  };
 
-  async analyze() {
-    if (!this.ready) return;
-    this.loading = true;
+  toggleHand(hand: Hand) {
+    this.activeHand = hand;
+  }
 
-    // ▼ Placeholder on-device “analysis” (deterministic from image length)
-    const f = (s: string) => s.length % 100;
-    const heart = (f(this.right!) + 2 * f(this.left!)) % 100;     // love / emotions
-    const head  = (2 * f(this.right!) + f(this.left!)) % 100;     // intellect
-    const life  = (3 * f(this.right!) + f(this.left!)) % 100;     // vitality
-    const fate  = (f(this.right!) + 2 * f(this.left!)) % 100;     // destiny
+  selectFilter(filterName: string) {
+    this.activeFilter = filterName;
+  }
 
-    this.result = {
-      summary: this.makeSummary(heart, head, life, fate),
-      scores:  { love: heart, intellect: head, vitality: life, destiny: fate }
+  // File chosen -> preview -> start scan
+  onFileChosen(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.previewSrc = reader.result as string;
+      setTimeout(() => this.startReading(), 150);  // auto-start for smooth UX
     };
-
-    this.loading = false;
-    this.showResult = true;
+    reader.readAsDataURL(file);
   }
 
-  private makeSummary(heart: number, head: number, life: number, fate: number) {
-    const bucket = (v: number) => v > 75 ? 'very strong' : v > 55 ? 'strong' : v > 35 ? 'balanced' : v > 20 ? 'subtle' : 'faint';
-    return [
-      `Heart line appears ${bucket(heart)} → warm connections & relationship flow.`,
-      `Head line appears ${bucket(head)} → clarity, planning, and learning pace.`,
-      `Life line appears ${bucket(life)} → stamina & lifestyle rhythms.`,
-      `Fate line appears ${bucket(fate)} → career flow & purpose direction.`
-    ];
+  // Camera button (simple, cross-platform)
+  openCamera() {
+    const cameraInput = document.createElement('input');
+    cameraInput.type = 'file';
+    cameraInput.accept = 'image/*';
+    (cameraInput as any).capture = 'environment';
+    cameraInput.onchange = (e: any) => this.onFileChosen(e);
+    cameraInput.click();
   }
 
-  closeResult(){ this.showResult = false; }
+  // Scan flow
+  startReading() {
+    if (!this.previewSrc) console.warn('Starting without an image – demo mode.');
+    this.isProcessing = true;
+    this.showResults = false;
+
+    // simulate async inference
+    setTimeout(() => {
+      this.isProcessing = false;
+      this.showResults = true;
+      setTimeout(() => {
+        document.getElementById('lifeline-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 0);
+    }, 1200);
+  }
+
+  retakeReading() {
+    this.showResults = false;
+    // keep preview so user can rescan; uncomment to clear:
+    // this.previewSrc = null;
+  }
+
+  saveReading() {
+    const snapshot = {
+      hand: this.activeHand,
+      focus: this.activeFilter,
+      ...this.readingData
+    };
+    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'palm-reading.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  openCredits() {
+    alert('Credits shop coming soon ✨');
+  }
+
+  // Helper for icons
+  getIconName(name: string): string {
+    const key = name.toLowerCase();
+    switch (key) {
+      case 'love': return 'heart-outline';
+      case 'career': return 'briefcase-outline';
+      case 'wealth': return 'cash-outline';
+      case 'health': return 'fitness-outline';
+      case 'future': return 'star-outline';
+      default: return 'ellipse-outline';
+    }
+  }
+
+  // ---- Demo reading data ----
+  readingData = {
+    summaryBullets: [
+      'Strong Venus mount indicates natural charm and artistic abilities',
+      'Apollo line suggests recognition and success in creative fields',
+      'Jupiter influence brings leadership opportunities this year'
+    ],
+    tags: [
+      { icon: 'heart-outline', text: 'Warmth & magnetism' },
+      { icon: 'color-palette-outline', text: 'Creative recognition' },
+      { icon: 'trophy-outline', text: 'Leadership moments' }
+    ],
+    lucky: { day: 'Friday', element: 'Water', color: 'Deep Blue' },
+    mounts: { venus: 4.2, jupiter: 3.6, saturn: 3.4, apollo: 4.5, mercury: 3.9 },
+    lines: {
+      lifeline: {
+        summary: 'Your lifeline shows strong vitality and resilience. The deep, clear curve indicates excellent health and longevity.',
+        detail:  'Length and depth suggest natural healing abilities and steady energy. Branches indicate periods of growth and renewal.'
+      },
+      headline: {
+        summary: 'A well-balanced mind with strong analytical abilities. Your headline reveals excellent decision-making skills.',
+        detail:  'Straight path signals logic; gentle curves add creative intuition. You blend reason with imagination effectively.'
+      },
+      heartline: {
+        summary: 'Deep emotional connections and strong capacity for love. Your heartline indicates loyalty and passionate relationships.',
+        detail:  'Upward curve shows optimism in love. Fine lines indicate empathy and meaningful bonds.'
+      },
+      fate: {
+        summary: 'Strong career potential with natural leadership abilities. Success through determination and hard work.',
+        detail:  'Clear vertical line points to recognition. Multiple success periods across your career arc.'
+      }
+    }
+  };
 }

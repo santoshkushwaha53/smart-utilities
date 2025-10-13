@@ -2,7 +2,8 @@
 import { Injectable } from '@angular/core';
 import { Storage } from '@ionic/storage-angular';
 import { HoroscopePublicCacheService } from './horoscope-public-cache.service';
-
+// ⬇️ keep your existing keys, just extend with a tiny auth block
+import { environment } from '../../environments/environment';
 const LAST_FULL_SYNC_KEY = 'horoscope:lastFullSyncAt';
 const FULL_SYNC_MIN_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6h
 
@@ -11,7 +12,7 @@ export class StartupPrefetchService {
   private ready = this.storage.create();
 
   // defaults; you can wire these to a SettingsService later
-  private API_BASE = 'http://localhost:4000';
+  private API_BASE = environment.apiBase; 
   private SYSTEM = 'western';
   private LANG = 'en';
 

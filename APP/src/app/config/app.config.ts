@@ -1,12 +1,19 @@
 // ⬇️ keep your existing keys, just extend with a tiny auth block
+import { environment } from '../../environments/environment';
+
+const API = environment.apiBase; 
+
 export const APP_CONFIG = {
   appName: 'Horoscope AI',
   notifyHourLocal: 8,
 
   /** API + OAuth (edit if your ports/domains differ) */
-  apiBase: 'http://localhost:4000',
+  apiBase: API,
+
   /** Must match what your server uses for postMessage target (CLIENT_URL) */
-  postMessageOrigin: 'http://localhost:8100',
+  postMessageOrigin: environment.production
+    ? 'https://m.sohumastroai.com'   // ✅ live mobile site
+    : 'http://localhost:8100',       // dev fallback
 
   oauth: {
     facebook: {

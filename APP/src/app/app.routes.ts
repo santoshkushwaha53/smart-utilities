@@ -46,14 +46,8 @@ export const routes: Routes = [
   { path: 'moon-venus-detail',   loadComponent: () => import('./pages/compatibility/moon-venus-detail/moon-venus-detail.page').then(m => m.MoonVenusDetailPage) },
 
   // ✅ Palm Reading (unique page & chunk)
-  {
-    path: 'palm',
-    loadComponent: () =>
-      import('./pages/palm-reading/palm-reading.page')
-        .then(m => m.PalmReadingPage)     // <- must export PalmReadingPage
-  },
-  // Optional alias / deeplink
-  { path: 'scan/palm', redirectTo: 'palm', pathMatch: 'full' },
+  { path: 'palm-reading', loadComponent: () => import('./pages/palm-reading/palm-reading.page').then(m => m.PalmReadingPage) },
+ 
 
   // Wildcard
   { path: '**', redirectTo: 'landing-start' },

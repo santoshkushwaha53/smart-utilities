@@ -14,7 +14,13 @@ import { Preferences } from '@capacitor/preferences';
 import { AuthSessionService } from '../../services/auth-session.service';
 import { FbAuthResult, FacebookAuthService } from '../../services/facebook-auth.service';
 import { environment } from '../../../environments/environment';
+import { planetOutline, personOutline, sparklesOutline } from 'ionicons/icons';
 
+addIcons({
+  'planet-outline': planetOutline,
+  'person-outline': personOutline,
+  'sparkles-outline': sparklesOutline
+});
 /* ========= allow TS to access window.google (FILE-SCOPE, not inside class) ========= */
 declare global {
   interface Window { google?: any; }

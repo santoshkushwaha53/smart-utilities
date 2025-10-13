@@ -37,7 +37,8 @@ import { CosmicCardsWidgetComponent } from '../cosmic-cards-widget/cosmic-cards-
 import { firstValueFrom } from 'rxjs';
 import { BackgroundEffectsComponent } from 'src/shared/background-effects/background-effects.component';
 import { ZodiacWheelComponent, ZodiacSign } from '../../horoscope-hero-wheel/zodiac-wheel.component';
-
+// ⬇️ keep your existing keys, just extend with a tiny auth block
+import { environment } from '../../../environments/environment';
 
 type Period   = 'today' | 'tomorrow' | 'week' | 'month' | 'year';
 type Day      = 'yesterday' | 'today' | 'tomorrow';
@@ -198,7 +199,7 @@ export class HomePage {
   private sessionSvc = inject(AuthSessionService);
 
   // IMPORTANT: use the ROOT (no trailing /api). Cache service builds the full path.
-  private apiRoot = 'http://localhost:4000';
+  private apiRoot = environment.apiBase; 
 
   // keep period + daily caches
   period = signal<Period>('today');

@@ -1,110 +1,313 @@
-<ion-content class="palm-bg">
-  <div class="wrap">
-    <ion-header class="glass hdr" translucent="true">
-      <ion-toolbar>
-        <ion-title>🖐️ Palm Reading (Beta)</ion-title>
-      </ion-toolbar>
-    </ion-header>
-
-    <section class="tips">
-      <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
-      Align your palm to the outline. Good lighting, no heavy shadows, and keep the camera 15–25 cm away.
-    </section>
-
-    <div class="capture-grid">
-      <!-- RIGHT -->
-      <div class="capture">
-        <div class="frame" [class.filled]="!!right">
-          <img *ngIf="right" [src]="right" alt="Right palm preview" />
-          <div class="overlay-hand right" *ngIf="!right"></div>
-          <div class="cta">
-            <ion-button size="default" (click)="capture('right')">
-              <ion-icon slot="start" name="camera-outline"></ion-icon>
-              Scan Right Palm
-            </ion-button>
-            <ion-button *ngIf="right" fill="clear" (click)="remove('right')">Retake</ion-button>
-          </div>
-        </div>
-        <small class="hint">Keep fingers relaxed and visible.</small>
-      </div>
-
-      <!-- LEFT -->
-      <div class="capture">
-        <div class="frame" [class.filled]="!!left">
-          <img *ngIf="left" [src]="left" alt="Left palm preview" />
-          <div class="overlay-hand left" *ngIf="!left"></div>
-          <div class="cta">
-            <ion-button size="default" (click)="capture('left')">
-              <ion-icon slot="start" name="camera-outline"></ion-icon>
-              Scan Left Palm
-            </ion-button>
-            <ion-button *ngIf="left" fill="clear" (click)="remove('left')">Retake</ion-button>
-          </div>
-        </div>
-        <small class="hint">Avoid motion blur; hold steady.</small>
-      </div>
-    </div>
-
-    <div class="actions">
-      <ion-button expand="block" size="large" [disabled]="!ready || loading" (click)="analyze()">
-        🔮 Read My Palm
-      </ion-button>
-      <ion-spinner *ngIf="loading" name="crescent" class="loading"></ion-spinner>
-      <p class="privacy">We process images on-device for this preview. You can delete scans anytime.</p>
-    </div>
+<ion-content [fullscreen]="true" class="ai-cosmic">
+  <!-- Universe BG -->
+  <div class="cosmic-background" aria-hidden="true">
+    <div class="starfield"></div>
+    <div class="shooting-star shooting-star-1"></div>
+    <div class="shooting-star shooting-star-2"></div>
+    <div class="shooting-star shooting-star-3"></div>
+    <div class="planet planet-saturn"></div>
+    <div class="planet planet-sun"></div>
+    <div class="planet planet-earth"></div>
+    <div class="planet planet-jupiter"></div>
+    <div class="planet planet-mars"></div>
+    <div class="planet planet-venus"></div>
+    <div class="asteroid asteroid-1"></div>
+    <div class="asteroid asteroid-2"></div>
+    <div class="asteroid asteroid-3"></div>
+    <div class="comet comet-1"></div>
+    <div class="comet comet-2"></div>
+    <div class="nebula nebula-1"></div>
+    <div class="nebula nebula-2"></div>
+    <div class="nebula nebula-3"></div>
+    <div class="orbit-ring orbit-ring-1"></div>
+    <div class="orbit-ring orbit-ring-2"></div>
+    <div class="orbit-ring orbit-ring-3"></div>
+    <div class="cosmic-dust"></div>
   </div>
 
-  <!-- Results modal -->
-  <ion-modal [isOpen]="showResult" (didDismiss)="closeResult()" class="result-modal">
-    <ng-template>
-      <ion-header class="glass">
-        <ion-toolbar>
-          <ion-title>Reading Result</ion-title>
-          <ion-buttons slot="end">
-            <ion-button (click)="closeResult()">Close</ion-button>
-          </ion-buttons>
-        </ion-toolbar>
-      </ion-header>
+  <!-- Parallax watermark (desktop) -->
+  <img src="assets/constellation-leo.svg" class="constellation-parallax" alt="" aria-hidden="true" />
 
-      <ion-content class="modal-bg">
-        <div class="result-wrap" *ngIf="result as r">
-          <div class="thumbs">
-            <img *ngIf="right" [src]="right" alt="Right palm" />
-            <img *ngIf="left"  [src]="left"  alt="Left palm" />
-          </div>
+  <div class="content">
+    <div class="header">
+      <div class="aurora-backdrop"></div>
+      <h1 class="page-title">AI Palm Reading</h1>
+      <p class="page-subtitle">Uncover your destiny with cosmic insights.</p>
+    </div>
 
-          <div class="bars">
-            <div class="bar">
-              <div class="label">Love (Heart)</div>
-              <div class="track"><div class="fill" [style.width.%]="r.scores.love"></div></div>
-              <div class="pct">{{ r.scores.love }}%</div>
-            </div>
-            <div class="bar">
-              <div class="label">Intellect (Head)</div>
-              <div class="track"><div class="fill" [style.width.%]="r.scores.intellect"></div></div>
-              <div class="pct">{{ r.scores.intellect }}%</div>
-            </div>
-            <div class="bar">
-              <div class="label">Vitality (Life)</div>
-              <div class="track"><div class="fill" [style.width.%]="r.scores.vitality"></div></div>
-              <div class="pct">{{ r.scores.vitality }}%</div>
-            </div>
-            <div class="bar">
-              <div class="label">Destiny (Fate)</div>
-              <div class="track"><div class="fill" [style.width.%]="r.scores.destiny"></div></div>
-              <div class="pct">{{ r.scores.destiny }}%</div>
-            </div>
-          </div>
-
-          <ion-list class="glass summary">
-            <ion-item *ngFor="let s of r.summary" lines="none">{{ s }}</ion-item>
-          </ion-list>
-
-          <p class="disclaimer">
-            For wellness & entertainment. Not medical or legal advice.
-          </p>
+    <!-- Credits -->
+    <div class="credits-panel" role="group" aria-label="Credits">
+      <div class="credits-info">
+        <div class="credits-cost">
+          <ion-icon name="flash" color="warning" aria-hidden="true"></ion-icon>
+          <span>5 Credits per Reading</span>
         </div>
-      </ion-content>
-    </ng-template>
-  </ion-modal>
+        <div class="credits-balance">
+          <ion-icon name="wallet-outline" color="success" aria-hidden="true"></ion-icon>
+          <span>Balance: {{ credits }}</span>
+        </div>
+      </div>
+      
+
+       <button class="add-credits-btn" (click)="openCredits()">+Add</button>
+    </div>
+
+   
+
+    <!-- Processing -->
+    <div class="processing-card" [class.active]="isProcessing">
+      <div class="processing-spinner" aria-hidden="true">
+        <div class="spinner-ring"></div>
+        <div class="comet-tail"></div>
+      </div>
+      <p class="processing-text">Analyzing Cosmic Alignment...</p>
+      <p class="processing-details">Mapping lines of the mind, heart, and life.</p>
+      <div class="processing-steps" aria-hidden="true">
+        <div class="step-dot"></div><div class="step-dot"></div><div class="step-dot"></div><div class="step-dot"></div>
+      </div>
+    </div>
+
+    <!-- CAPTURE (hidden once results show) -->
+    <div class="capture-section" *ngIf="!isProcessing && !showResults">
+      <div class="hand-detection">
+        <span class="detection-label">Detected hand:</span>
+        <div class="hand-toggle" role="tablist" aria-label="Choose hand">
+          <div class="toggle-option" role="tab" [attr.aria-selected]="activeHand === 'left'"
+               [class.active]="activeHand === 'left'" (click)="toggleHand('left')" tabindex="0">
+            Left
+          </div>
+          <div class="toggle-option" role="tab" [attr.aria-selected]="activeHand === 'right'"
+               [class.active]="activeHand === 'right'" (click)="toggleHand('right')" tabindex="0">
+            Right
+          </div>
+        </div>
+      </div>
+
+      <div class="camera-frame">
+        <div class="camera-preview">
+          <img *ngIf="previewSrc; else noPreview" [src]="previewSrc" class="preview-img" alt="Palm preview"/>
+          <ng-template #noPreview>
+            <ion-icon class="hand-outline" [name]="activeHand === 'left' ? 'hand-left-outline' : 'hand-right-outline'"></ion-icon>
+          </ng-template>
+
+          <div class="focus-brackets" aria-hidden="true">
+            <div class="bracket bracket-tl"></div><div class="bracket bracket-tr"></div>
+            <div class="bracket bracket-bl"></div><div class="bracket bracket-br"></div>
+          </div>
+          <span class="alignment-hint">Align your palm</span>
+        </div>
+      </div>
+
+      <div class="capture-buttons">
+        <ion-button class="btn-primary" expand="block" (click)="startReading()">
+          <ion-icon name="scan-circle-outline" aria-hidden="true"></ion-icon>
+         AI Scan
+        </ion-button>
+
+        <!-- Hidden file input for gallery -->
+        <input #fileInput type="file" accept="image/*" (change)="onFileChosen($event)" hidden />
+
+        <ion-button class="btn-secondary" (click)="fileInput.click()">
+          <ion-icon name="cloud-upload-outline"></ion-icon>
+          Upload Photo
+        </ion-button>
+
+        <ion-button class="btn-icon" fill="clear" (click)="openCamera()" aria-label="Use camera">
+          <ion-icon name="camera-outline"></ion-icon>
+        </ion-button>
+      </div>
+
+      <p class="capture-tips">
+        <ion-icon name="bulb-outline" aria-hidden="true"></ion-icon>
+        Good light • No accessories • Full palm visible
+      </p>
+
+      <div class="privacy-notice" role="note">
+        <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+        Scans processed on-device • Deleted after result
+      </div>
+    </div>
+
+    <!-- OPTIONAL topic filters (hide with scan page) -->
+    <div class="topic-filters" *ngIf="!isProcessing && !showResults">
+      <h2 class="page-subtitle" style="text-align:center;margin-bottom:16px;">Focus Your Reading</h2>
+      <div class="filter-chips">
+        <div *ngFor="let filter of filters"
+             class="filter-chip"
+             [class.active]="activeFilter === filter.name.toLowerCase()"
+             (click)="selectFilter(filter.name.toLowerCase())"
+             [style.--chip-color]="filter.color">
+          <ion-icon [name]="getIconName(filter.name)"></ion-icon>
+          {{ filter.name }}
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-section" *ngIf="showResults">
+      <!-- Line cards -->
+      <div class="palm-line-card" id="lifeline-card">
+        <div class="line-header">
+          <div class="line-icon" style="background:linear-gradient(135deg,#EF4444,#DC2626)">
+            <ion-icon name="pulse-outline"></ion-icon>
+          </div>
+          <div class="line-title">Lifeline</div>
+        </div>
+        <div class="line-summary">{{ readingData.lines.lifeline.summary }}</div>
+        <div class="line-interpretation">{{ readingData.lines.lifeline.detail }}</div>
+      </div>
+
+      <div class="palm-line-card" id="headline-card">
+        <div class="line-header">
+          <div class="line-icon" style="background:linear-gradient(135deg,#3B82F6,#1D4ED8)">
+            <ion-icon name="bulb-outline"></ion-icon>
+          </div>
+          <div class="line-title">Headline</div>
+        </div>
+        <div class="line-summary">{{ readingData.lines.headline.summary }}</div>
+        <div class="line-interpretation">{{ readingData.lines.headline.detail }}</div>
+      </div>
+
+      <div class="palm-line-card" id="heartline-card">
+        <div class="line-header">
+          <div class="line-icon" style="background:linear-gradient(135deg,#EC4899,#BE185D)">
+            <ion-icon name="heart-outline"></ion-icon>
+          </div>
+          <div class="line-title">Heartline</div>
+        </div>
+        <div class="line-summary">{{ readingData.lines.heartline.summary }}</div>
+        <div class="line-interpretation">{{ readingData.lines.heartline.detail }}</div>
+      </div>
+
+      <div class="palm-line-card" id="fate-card">
+        <div class="line-header">
+          <div class="line-icon" style="background:linear-gradient(135deg,#F59E0B,#D97706)">
+            <ion-icon name="star-outline"></ion-icon>
+          </div>
+          <div class="line-title">Fate/Sun Line</div>
+        </div>
+        <div class="line-summary">{{ readingData.lines.fate.summary }}</div>
+        <div class="line-interpretation">{{ readingData.lines.fate.detail }}</div>
+      </div>
+
+      <!-- Mounts -->
+      <div class="mounts-section" id="mounts-card">
+        <div class="mounts-title">
+          <ion-icon name="planet-outline"></ion-icon>
+          Planetary Mounts
+        </div>
+
+        <div class="mounts-grid">
+          <div class="mount-badge">
+            <div class="mount-planet">♀</div>
+            <div class="mount-name">Venus</div>
+            <div class="mount-score">{{ readingData.mounts.venus | number:'1.1-1' }}</div>
+            <div class="score-dots">
+              <div class="score-dot" [class.filled]="readingData.mounts.venus>=1"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.venus>=2"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.venus>=3"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.venus>=4"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.venus>=5"></div>
+            </div>
+          </div>
+
+          <div class="mount-badge">
+            <div class="mount-planet">♃</div>
+            <div class="mount-name">Jupiter</div>
+            <div class="mount-score">{{ readingData.mounts.jupiter | number:'1.1-1' }}</div>
+            <div class="score-dots">
+              <div class="score-dot" [class.filled]="readingData.mounts.jupiter>=1"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.jupiter>=2"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.jupiter>=3"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.jupiter>=4"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.jupiter>=5"></div>
+            </div>
+          </div>
+
+          <div class="mount-badge">
+            <div class="mount-planet">♄</div>
+            <div class="mount-name">Saturn</div>
+            <div class="mount-score">{{ readingData.mounts.saturn | number:'1.1-1' }}</div>
+            <div class="score-dots">
+              <div class="score-dot" [class.filled]="readingData.mounts.saturn>=1"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.saturn>=2"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.saturn>=3"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.saturn>=4"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.saturn>=5"></div>
+            </div>
+          </div>
+
+          <div class="mount-badge">
+            <div class="mount-planet">☉</div>
+            <div class="mount-name">Apollo</div>
+            <div class="mount-score">{{ readingData.mounts.apollo | number:'1.1-1' }}</div>
+            <div class="score-dots">
+              <div class="score-dot" [class.filled]="readingData.mounts.apollo>=1"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.apollo>=2"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.apollo>=3"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.apollo>=4"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.apollo>=5"></div>
+            </div>
+          </div>
+
+          <div class="mount-badge">
+            <div class="mount-planet">☿</div>
+            <div class="mount-name">Mercury</div>
+            <div class="mount-score">{{ readingData.mounts.mercury | number:'1.1-1' }}</div>
+            <div class="score-dots">
+              <div class="score-dot" [class.filled]="readingData.mounts.mercury>=1"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.mercury>=2"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.mercury>=3"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.mercury>=4"></div>
+              <div class="score-dot" [class.filled]="readingData.mounts.mercury>=5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reading panel -->
+      <div class="reading-panel" id="reading-card">
+        <div class="reading-title">
+          <ion-icon name="sparkles-outline"></ion-icon>
+          <span>Reading</span>
+        </div>
+
+        <p class="reading-intro">
+          Your palm reveals fascinating cosmic connections! Here are your key insights:
+        </p>
+
+        <ul class="reading-points">
+          <li *ngFor="let p of readingData.summaryBullets">{{ p }}</li>
+        </ul>
+
+        <div class="reading-tags">
+          <span class="reading-pill" *ngFor="let t of readingData.tags">
+            <ion-icon [name]="t.icon"></ion-icon> {{ t.text }}
+          </span>
+        </div>
+
+        <div class="lucky-box">
+          <div class="title">Your Lucky Elements</div>
+          <div class="lucky-line">
+            Day: {{ readingData.lucky.day }} • Element: {{ readingData.lucky.element }} • Color: {{ readingData.lucky.color }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="action-buttons">
+        <ion-button class="action-btn btn-retake" fill="outline" (click)="retakeReading()">
+          <ion-icon name="refresh-outline"></ion-icon>
+          Retake Scan
+        </ion-button>
+        <ion-button class="action-btn btn-save" (click)="saveReading()">
+          <ion-icon name="bookmark-outline"></ion-icon>
+          Save Reading
+        </ion-button>
+      </div>
+    </div>
+  </div>
 </ion-content>
+
+<!-- Global dock (kept) -->
+<app-dock active="readings"></app-dock>
