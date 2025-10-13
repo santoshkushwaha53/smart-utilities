@@ -40,12 +40,14 @@ type EclipseImpact = {
   standalone: true,
   imports: [CommonModule, HttpClientModule, IonicModule],
   template: `
-  <div class="smw-card">
-    <div class="smw-head">
-      <h5>Next Solar & Lunar Eclipses (local)</h5>
-      <h3>Eclipses</h3>
-    </div>
+    <ion-card class="horoscope-card planet-strength">
+  <ion-card-header>
+    <ion-card-title>Eclipses</ion-card-title>
+    <ion-card-subtitle>Next Solar & Lunar Eclipses (local)</ion-card-subtitle>
+  </ion-card-header> 
 
+  <div class="smw-card">
+   
     <!-- Two compact tiles (Solar + Lunar) -->
     <div class="row two">
       <!-- ===== SOLAR TILE ===== -->
@@ -123,7 +125,7 @@ type EclipseImpact = {
       </button>
     </div>
   </div>
-
+    </ion-card>
   <!-- ===== FULL-SCREEN MODAL ===== -->
   <ion-modal
     [isOpen]="showModal()"

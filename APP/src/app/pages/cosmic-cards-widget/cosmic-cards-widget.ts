@@ -1,7 +1,7 @@
 // src/app/pages/cosmic-cards-widget/cosmic-cards-widget.ts
 import { Component, Input, ChangeDetectionStrategy, HostListener, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-
+import { IonicModule ,IonModal,ModalController} from '@ionic/angular';
 type Cat = {
   key: string;
   title: string;
@@ -15,7 +15,7 @@ type Cat = {
 @Component({
   selector: 'app-cosmic-cards-widget',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule,IonicModule],
   templateUrl: './cosmic-cards-widget.html',
   styleUrls: ['./cosmic-cards-widget.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

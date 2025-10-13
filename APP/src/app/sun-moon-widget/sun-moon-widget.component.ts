@@ -11,12 +11,13 @@ export type Coords = { lat: number; lon: number };
   standalone: true,
   imports: [CommonModule, IonicModule],
   template: `
-  <div class="smw-card cosmic-scope">
-    <div class="smw-head">
-      <h5>Rise/Set • Sun Position • Moon Phase & Light</h5>
-      <h3>Sun & Moon</h3>
-    </div>
+     <ion-card class="horoscope-card smw-card cosmic-scope">
+  <ion-card-header>
+    <ion-card-title>Sun & Moon</ion-card-title>
+    <ion-card-subtitle>Rise/Set • Sun Position • Moon Phase & Light</ion-card-subtitle>
+  </ion-card-header> 
 
+ 
     <div class="row two">
       <!-- SUN CARD -->
       <button class="cosmic-card" (click)="openModal('sun')" type="button" aria-label="Sun details">
@@ -58,8 +59,8 @@ export type Coords = { lat: number; lon: number };
           </p>
         </div>
       </button>
-    </div>
-  </div>
+   
+  </div></ion-card>
 
   <!-- FULL-SCREEN MODAL (Cosmic skin) -->
   <ion-modal

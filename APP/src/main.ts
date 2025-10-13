@@ -1,5 +1,5 @@
 // src/main.ts
-import { importProvidersFrom, APP_INITIALIZER } from '@angular/core';
+import { importProvidersFrom, APP_INITIALIZER, isDevMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -15,13 +15,16 @@ import { AuthSessionService } from './app/services/auth-session.service';
 import { authInterceptor } from './app/services/auth.interceptor';
 import { environment } from './environments/environment';
 
-// ✅ NEW: pre-define the memory driver BEFORE bootstrap
+// ✅ NEW: service worker provider for the application builder
+import { provideServiceWorker } from '@angular/service-worker';
+
+// ✅ Keep your custom memory driver exactly as you had it
 import { defineMemoryDriver, MEMORY_DRIVER_NAME } from './app/services/memory-driver';
 
 // (keep your service imports even if not used here)
 import { StorageInitService } from './app/services/storage-init.service';
 
-// keep your existing helper if you want (not used below)
+// Optional: old initializer example left here if needed later
 // function initStorageFactory(storageInit: StorageInitService) {
 //   return () => storageInit.init();
 // }
@@ -35,6 +38,7 @@ import { StorageInitService } from './app/services/storage-init.service';
     console.warn('[Storage] defineMemoryDriver warning:', e);
   }
 
+  // In dev, make sure no SW is registered to avoid caching confusion
   if (!environment.production && 'serviceWorker' in navigator) {
     const regs = await navigator.serviceWorker.getRegistrations();
     regs.forEach(r => r.unregister());
@@ -47,10 +51,10 @@ import { StorageInitService } from './app/services/storage-init.service';
       provideRouter(routes),
       provideHttpClient(withInterceptors([authInterceptor])),
 
-      // Ionic standalone (no AppModule needed)
+      // Ionic (standalone)
       provideIonicAngular(),
 
-      // ✅ Ionic Storage: include memory driver FIRST so setDriver never throws
+      // Ionic Storage with your memory driver
       importProvidersFrom(
         IonicStorageModule.forRoot({
           name: '__horoscope_ai',
@@ -58,13 +62,19 @@ import { StorageInitService } from './app/services/storage-init.service';
         })
       ),
 
-      // Your existing session hydration initializer (unchanged)
+      // Session hydration (unchanged)
       {
         provide: APP_INITIALIZER,
         useFactory: (s: AuthSessionService) => () => s.hydrate(),
         deps: [AuthSessionService],
         multi: true,
       },
+
+      // ✅ PWA: register Angular service worker in production only
+      provideServiceWorker('ngsw-worker.js', {
+        enabled: !isDevMode(),
+        registrationStrategy: 'registerWhenStable:30000'
+      })
     ],
   });
 })().catch(console.error);

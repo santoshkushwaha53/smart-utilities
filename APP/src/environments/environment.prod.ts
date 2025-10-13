@@ -1,5 +1,7 @@
 export const environment = {
   production: true,
-  apiBase: 'https://YOUR-PROD-API.example.com/api',
+  apiBase: 'https://sohumastroai.onrender.com',
   googleClientId: 'YOUR-PROD-GOOGLE-CLIENT-ID.apps.googleusercontent.com',
-} as const;
+  availablePeriods: ['today','tomorrow','weekly','monthly','yearly'] as const,
+};
+export type Period = typeof environment.availablePeriods[number];

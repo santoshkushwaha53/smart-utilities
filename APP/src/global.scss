@@ -35,6 +35,20 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.system.css';
+/* Ionic core & basic CSS */
+@import "@ionic/angular/css/core.css";
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+
+/* Optional utilities */
+@import "@ionic/angular/css/display.css";
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/float-elements.css";
+@import "@ionic/angular/css/text-alignment.css";
+@import "@ionic/angular/css/text-transformation.css";
+@import "@ionic/angular/css/flex-utils.css";
+
 /* === Astro Select Popover (Centered, Styled) === */
 /* === Astro Select Popover (Centered + Styled) === */
 ion-popover.astro-popover {
@@ -362,4 +376,133 @@ ion-modal.mega-modal::part(content){ --background: transparent; }
   flex: 0 0 100%;
   scroll-snap-align: start;
   padding-bottom: 28px;
+}
+.main-title {
+  font-size: 28px; font-weight: 700;
+  background: linear-gradient(135deg, var(--teal), var(--cyan), var(--purple));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px;
+}
+.subtitle { font-size: 14px; opacity: .75; }
+     /* ───────── HOROSCOPE CARDS ───────── */
+.horoscope-card {
+  width: min(92vw, 560px);
+  //margin: 6px auto 18px;
+  margin: auto;
+  margin-top: 10px;;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(11,17,40,.55), rgba(7,13,36,.55)),
+              radial-gradient(100% 100% at 0% 0%, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 28px 60px rgba(0,0,0,.38);
+  color: #e9edff;
+  //padding: 18px;
+}
+
+/* ───────── Title & Subtitles ───────── */
+.horoscope-card ion-card-title {
+  font-weight: 900;
+  font-size: clamp(22px, 5vw, 30px);
+  letter-spacing: .2px;
+  line-height: 1.15;
+  margin: 0 0 6px;
+
+  /* gradient main title */
+  background: linear-gradient(
+    135deg,
+    var(--teal, #14B8A6),
+    var(--cyan, #38BDF8) 45%,
+    var(--violet, #9D4EDD)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 1px 0 rgba(0,0,0,.25);
+}
+
+.horoscope-card ion-card-title::after {
+  content: "";
+  display: block;
+  height: 2px;
+  margin-top: 6px;
+  width: 64px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(20,184,166,0),
+    rgba(20,184,166,.6),
+    rgba(56,189,248,.6),
+    rgba(157,78,221,0)
+  );
+  filter: drop-shadow(0 2px 6px rgba(56,189,248,.35));
+}
+
+.horoscope-card ion-card-subtitle {
+  opacity: .85;
+  color: #eef7ff !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.45);
+}
+
+.horoscope-card .lead {
+  margin: 6px 0 12px;
+  font-size: 16px;
+  color: rgba(234,242,255,.92);
+}
+
+/* ───────── Additional Text / Elements ───────── */
+.horoscope-card .card-head {
+  font-size: 14px;
+  opacity: .75;
+  margin-bottom: 6px;
+}
+
+.horoscope-card .card-title {
+  margin: 0 0 10px;
+  font-weight: 900;
+  line-height: 1.2;
+  font-size: clamp(20px, 4.8vw, 28px);
+}
+
+.horoscope-card .transit .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.18);
+}
+
+/* ───────── Focus & Trouble Section ───────── */
+.horoscope-card .focus-trouble {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.horoscope-card .focus-trouble .label { margin: 0 0 6px; font-weight: 700; }
+.horoscope-card .focus-trouble .focus { color: #9ef39b; }
+.horoscope-card .focus-trouble .trouble { color: #ff7b7b; }
+.horoscope-card .focus-trouble ul { margin: 0; padding-left: 18px; }
+
+.horoscope-card .positive {
+  color: #20e0c7;
+  font-weight: 700;
+  margin: 10px 0 14px;
+}
+
+/* ───────── CTA Button ───────── */
+.horoscope-card .cta {
+  --background: linear-gradient(90deg, #1ccfb3, #2a8ef7);
+  --border-radius: 14px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  box-shadow: 0 14px 28px rgba(32,224,199,.25);
+}
+
+/* ───────── Responsive Adjustments ───────── */
+@media (max-width: 360px) {
+  .horoscope-card ion-card-title {
+    font-size: clamp(20px, 5.5vw, 26px);
+  }
 }
