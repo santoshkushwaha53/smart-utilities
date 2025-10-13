@@ -19,8 +19,10 @@ import horoscopeRouter from './routes/horoscope.route.js'; // unified router
 import aiBatchRouter from "./routes/ai.batch.route.js";
 import { query } from './src/db.js';
 import rawPublicHoroscope from "./routes/horoscope.public.raw.route.js";
+
 dotenv.config();
 console.log("[BOOT] index.js file =", new URL(import.meta.url).pathname);
+
 // --- App bootstrap ----------------------------------------------------------
 const app = express();
 const ENABLE_PREWARM = process.env.ENABLE_PREWARM === 'true';
@@ -30,11 +32,33 @@ app.use(helmet({
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   crossOriginEmbedderPolicy: true,
 }));
-app.use(cors({
-  origin: ['http://localhost:8100', 'http://localhost:4200'],
-  credentials: true,
-}));
-app.use(express.json({ limit: '1mb' }));
+
+// 🔧 CORS: allow dev + your production domains (m., root, and www)
+const ALLOWLIST = [
+  'http://localhost:8100',
+  'http://localhost:4200',
+  'https://m.sohumastroai.com',
+  'https://sohumastroai.com',
+  'https://www.sohumastroai.com',
+];
+
+const corsOptions = {
+  origin: (origin, cb) => {
+    // Allow non-browser tools (no Origin) and allowlisted sites
+    if (!origin || ALLOWLIST.includes(origin)) return cb(null, true);
+    return cb(new Error('Not allowed by CORS'));
+  },
+  credentials: true, // keep true to preserve login flows if you use cookies
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 86400,
+};
+
+app.use(cors(corsOptions));
+// Handle preflight for all routes
+app.options(/.*/, cors(corsOptions));
+
+app.use(express.json({ limit: '5mb' }));
 app.use(cookieParser());
 
 // tiny logger
@@ -91,7 +115,9 @@ app.get('/__routes_simple', (_req, res) => {
   }
   res.type('application/json').send(JSON.stringify(out));
 });
+
 app.use("/api/public", rawPublicHoroscope);
+
 // --- Route inspector (to debug mounts) --------------------------------------
 function printMounted(appRef) {
   const paths = [];
