@@ -23,11 +23,33 @@ import { defineMemoryDriver, MEMORY_DRIVER_NAME } from './app/services/memory-dr
 
 // (keep your service imports even if not used here)
 import { StorageInitService } from './app/services/storage-init.service';
-
+import { provideLottieOptions } from 'ngx-lottie';
+import player from 'lottie-web';
 // Optional: old initializer example left here if needed later
 // function initStorageFactory(storageInit: StorageInitService) {
 //   return () => storageInit.init();
 // }
+// main.ts
+import { addIcons } from 'ionicons';
+import {
+  refreshOutline, closeOutline, speedometerOutline, trendingUpOutline,
+  radioButtonOnOutline, timeOutline, filterOutline, barChartOutline, downloadOutline
+} from 'ionicons/icons';
+import { registerAppIcons } from './app/icon.registry';
+import { cosmicLoaderInterceptor } from './shared/cosmic-loader/cosmic-loader.interceptor';
+
+registerAppIcons();
+addIcons({
+  'refresh-outline': refreshOutline,
+  'close-outline': closeOutline,
+  'speedometer-outline': speedometerOutline,
+  'trending-up-outline': trendingUpOutline,
+  'radio-button-on-outline': radioButtonOnOutline,
+  'time-outline': timeOutline,
+  'filter-outline': filterOutline,
+  'bar-chart-outline': barChartOutline,
+  'download-outline': downloadOutline,
+});
 
 (async () => {
   // Define custom memory driver so Ionic Storage can use it during bootstrap
@@ -48,6 +70,7 @@ import { StorageInitService } from './app/services/storage-init.service';
     providers: [
       // Angular core
       provideAnimations(),
+      provideLottieOptions({ player: () => player }),
       provideRouter(routes),
       provideHttpClient(withInterceptors([authInterceptor])),
 
@@ -74,7 +97,8 @@ import { StorageInitService } from './app/services/storage-init.service';
       provideServiceWorker('ngsw-worker.js', {
         enabled: !isDevMode(),
         registrationStrategy: 'registerWhenStable:30000'
-      })
+      }),
+      provideHttpClient(withInterceptors([cosmicLoaderInterceptor]))
     ],
   });
 })().catch(console.error);

@@ -1,3 +1,4 @@
+// src/app/services/db-service.ts
 import { Injectable } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 
@@ -17,12 +18,43 @@ export interface ProfileRow {
   createdAt: number;
   updatedAt: number;
 }
+export interface PointsHistoryRow {
+  id: string;               // uuid (request or server id); client-side if missing
+  opening: number;
+  spend: number;
+  closing: number;
+  reason: string;
+  location?: string | null;
+  question?: string | null;
+  clientTs?: string | null; // ISO
+  serverTs?: string | null; // ISO (fill from API)
+}
+const POINTS_TABLE_PREFIX = 'db_points_history_v1:'; // per user ring buffer
+const POINTS_MAX = 100;
+/** Why: app needs a quick JSON snapshot for subscription UI/offline. */
+export interface SubscriptionSummary {
+  hasActiveSubscription: boolean;
+  planType: string | null;
+  isFree: boolean | null;
+  startAt: string | null;
+  endAt: string | null;
+  daysRemaining: number | null;
+  points: number;                    // granted points for the plan
+  pointsBalance: number;             // running balance
+  remainingPointsToExpire: number | null; // currently null unless you add expiry logic
+  grantedBy: string | null;
+  fetchedAt: string;                 // client timestamp when cached
+}
 
 type Table = Record<string, ProfileRow>;
+type SubTable = Record<string, SubscriptionSummary>;
+
 const TABLE_KEY = 'db_profiles_v1';
+const SUB_TABLE_KEY = 'db_subscriptions_v1';
 
 @Injectable({ providedIn: 'root' })
 export class LocalDbService {
+  /* -------- profiles (existing) -------- */
   private async read(): Promise<Table> {
     const { value } = await Preferences.get({ key: TABLE_KEY });
     return value ? JSON.parse(value) as Table : {};
@@ -56,4 +88,76 @@ export class LocalDbService {
     if (!p) return false;
     return !!(p.firstName && p.email && p.birth?.year && p.birth?.month && p.birth?.day);
   }
+
+  /* -------- subscriptions (NEW) -------- */
+  // Why: separate key avoids breaking existing profile storage.
+  private async subRead(): Promise<SubTable> {
+    const { value } = await Preferences.get({ key: SUB_TABLE_KEY });
+    return value ? JSON.parse(value) as SubTable : {};
+  }
+  private async subWrite(table: SubTable) {
+    await Preferences.set({ key: SUB_TABLE_KEY, value: JSON.stringify(table) });
+  }
+
+  /** Save/overwrite the subscription summary for a user. */
+  async saveSubscription(userId: string, summary: SubscriptionSummary): Promise<void> {
+    if (!userId) return;
+    const table = await this.subRead();
+    table[userId] = summary;
+    await this.subWrite(table);
+  }
+
+  /** Read the cached subscription summary for a user. */
+  async getSubscription(userId: string): Promise<SubscriptionSummary | null> {
+    if (!userId) return null;
+    const table = await this.subRead();
+    return table[userId] ?? null;
+  }
+
+  /** Optional: remove cached subscription for a user (e.g., logout). */
+  async clearSubscription(userId: string): Promise<void> {
+    if (!userId) return;
+    const table = await this.subRead();
+    if (table[userId]) {
+      delete table[userId];
+      await this.subWrite(table);
+    }
+  }
+  private async readPoints(userId: string): Promise<PointsHistoryRow[]> {
+    const { value } = await Preferences.get({ key: POINTS_TABLE_PREFIX + userId });
+    return value ? JSON.parse(value) as PointsHistoryRow[] : [];
+  }
+  private async writePoints(userId: string, rows: PointsHistoryRow[]) {
+    await Preferences.set({ key: POINTS_TABLE_PREFIX + userId, value: JSON.stringify(rows.slice(0, POINTS_MAX)) });
+  }
+
+async addPointsHistory(userId: string, row: PointsHistoryRow) {
+  const list = await this.readPoints(userId);
+  const without = row.id ? list.filter(r => r.id !== row.id) : list;
+  const next = [row, ...without].slice(0, POINTS_MAX);
+  await this.writePoints(userId, next);
+}
+
+async getPointsHistory(userId: string): Promise<PointsHistoryRow[]> {
+  const rows = await this.readPoints(userId);
+  return rows.sort(
+    (a, b) =>
+      Date.parse(b.serverTs || b.clientTs || '0') -
+      Date.parse(a.serverTs || a.clientTs || '0')
+  );
+}
+
+  async clearPointsHistory(userId: string) {
+    await Preferences.remove({ key: POINTS_TABLE_PREFIX + userId });
+  }
+ // nice-to-have: replace all on sync
+async replacePointsHistory(userId: string, rows: PointsHistoryRow[]) {
+  const sorted = (rows ?? []).sort(
+    (a, b) =>
+      Date.parse(b.serverTs || b.clientTs || '0') -
+      Date.parse(a.serverTs || a.clientTs || '0')
+  );
+  await this.writePoints(userId, sorted.slice(0, POINTS_MAX));
+}
+
 }

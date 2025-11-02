@@ -1,3 +1,4 @@
+<!-- app background -->
 <app-background-effects
   class="bg"
   [enabled]="true"
@@ -5,25 +6,26 @@
   [planets]="6" [giantPlanets]="3" [giantMin]="28" [giantMax]="42"
   [saturns]="2" [comets]="3" [asteroids]="14" [stars]="140">
 </app-background-effects>
-
+<div class="horoscope-page">
+<!-- header -->
 <ion-header translucent="true" class="glass-header">
   <ion-toolbar class="clear-toolbar">
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/compatibility" class="header-back"></ion-back-button>
     </ion-buttons>
-    <ion-title class="header-title">Horoscope Compatibility</ion-title>
+    <ion-card-title class="header-title">Horoscope Compatibility </ion-card-title>
   </ion-toolbar>
 </ion-header>
 
+</div>
+<!-- content -->
 <ion-content class="app-bg compat-safe">
   <div class="detail-container" id="print-root">
-    <h1 class="page-title">Horoscope Signs Compatibility</h1>
-
     <!-- CHOOSER -->
     <ion-card class="sign-picker-card" *ngIf="chooserOpen()">
       <div class="avatar-row">
         <button type="button" class="avatar-orb" (click)="cycleYourSign()" style="--size:96px">
-          <span class="orb-outer"></span>
+          <!-- <span class="orb-outer"></span> -->
           <span class="orb-inner clamp">
             <img class="sign-ico round fit" [src]="signImg(yourSign())" [alt]="names[yourSign()]" />
           </span>
@@ -32,7 +34,7 @@
         </button>
 
         <button type="button" class="avatar-orb partner" style="--size:96px">
-          <span class="orb-outer"></span>
+          <!-- <span class="orb-outer"></span> -->
           <span class="orb-inner clamp">
             <ng-container *ngIf="partner(); else qmark">
               <img class="sign-ico round fit" [src]="signImg(partner()!.symbol)" [alt]="partner()!.name" />
@@ -77,25 +79,32 @@
       <div class="ai-sub">SohumAstroAI is crafting your cosmic report</div>
     </div>
 
-    <!-- VS -->
-    <ion-card class="glass-card vs-card" *ngIf="showVSHeader() && partner() as p">
+   
+    <!-- RESULTS -->
+<section class="result" [class.active]="resultsVisible()">
+
+    
+ <!-- VS -->
+    <ion-card class="glass-card vs-card" *ngIf="resultsVisible() && partner() as p">
       <div class="vs-row">
         <button class="vs-item" type="button" (click)="reopenChooser()">
-          <img class="sign-ico round fit" [src]="signImg(yourSign())" [alt]="names[yourSign()]" />
+          <span class="vs-ico">
+            <img class="sign-ico" [src]="signImg(yourSign())" [alt]="names[yourSign()]" />
+          </span>
           <div class="vs-name">{{ names[yourSign()] }}</div>
         </button>
+
         <div class="vs-badge">VS</div>
+
         <button class="vs-item" type="button" (click)="reopenChooser()">
-          <img class="sign-ico round fit" [src]="signImg(p.symbol)" [alt]="p.name" />
+          <span class="vs-ico">
+            <img class="sign-ico" [src]="signImg(p.symbol)" [alt]="p.name" />
+          </span>
           <div class="vs-name">{{ p.name }}</div>
         </button>
       </div>
     </ion-card>
-
-    <!-- RESULTS -->
-    <section class="result" [class.active]="resultsVisible()">
-
-      <!-- Score -->
+  <!-- Match Score -->
       <ion-card class="glass-card match-card">
         <div class="score-donut">
           <div class="donut"><div class="inner">
@@ -105,32 +114,331 @@
         </div>
         <p class="desc card-p">{{ desc() }}</p>
       </ion-card>
+   <!-- PLANET PAIR HIGHLIGHTS (CLONED DESIGN + MODAL LAUNCH) -->
+  <ion-card class="glass-card pp2-card" *ngIf="havePartner()">
+  <h3 class="share-title">Planet Pair Highlights</h3>
+  <p class="pp2-sub">Tap any planet to see detailed insights</p>
 
-      <!-- Breakdown -->
-      <ion-card class="glass-card">
-        <h3 class="section-title">Compatibility Breakdown</h3>
-        <div class="breakdown-grid">
-          <button *ngFor="let a of aspectList"
-                  class="bd-card"
-                  type="button"
-                  (click)="openAspectDetail(a.key, a.label)">
-            <div class="bd-icon" [style.background]="aspectColor[a.key] + '33'">
-              <span class="emoji">{{ aspectEmoji[a.key] }}</span>
-            </div>
-            <div class="bd-body">
-              <div class="bd-head">
-                <div class="bd-title">{{ a.label }}</div>
-                <div class="bd-val">{{ aspects()[a.key] }}%</div>
-              </div>
-              <div class="bd-bar"><span [style.width.%]="aspects()[a.key]"></span></div>
-            </div>
-          </button>
-        </div>
-      </ion-card>
+  <div class="pp2-grid">
+    <button
+      class="pp2-tile"
+      type="button"
+      *ngFor="let P of planetPairs()"
+      [disabled]="P.disabled"
+      (click)="openPlanetPair(P)"
+      [attr.aria-label]="P.title + ' pair details'">
+      <div class="pp2-hero">
+        <span class="pp2-emoji" aria-hidden="true">{{ P.iconL }}</span>
+        <span class="pp2-swap" aria-hidden="true">↔</span>
+        <span class="pp2-emoji" aria-hidden="true">{{ P.iconR }}</span>
+      </div>
+
+      <div class="pp2-name">{{ P.title }}</div>
+      <div class="pp2-copy">{{ P.summary }}</div>
+
+      <div class="pp2-disabled-overlay" *ngIf="P.disabled">
+        <span> Add birth details to unlock </span>
+      </div>
+    </button>
+  </div>
+</ion-card>
+
+<!-- PLANET MODAL -->
+<ion-modal class="planet-sheet" [isOpen]="planetModalOpen()" (willDismiss)="closePlanetModal()">
+  <ng-template>
+    <ion-content class="planet-sheet-content" [fullscreen]="true">
+      <div class="pm-wrap" *ngIf="selectedPair() as S">
+        <header class="pm-header">
+          <div class="pm-hero">
+            <span class="pm-emoji">{{ S.iconL }}</span>
+            <span class="pm-swap">↔</span>
+            <span class="pm-emoji">{{ S.iconR }}</span>
+          </div>
+          <h2 class="pm-title">{{ S.title }}: {{ S.heading }}</h2>
+          <button class="pm-close" type="button" (click)="closePlanetModal()" aria-label="Close">✕</button>
+        </header>
+
+        <section class="pm-intro">
+          <p>{{ S.details.intro }}</p>
+        </section>
+
+        <section class="pm-block">
+          <h3>✨ Strengths</h3>
+          <ul>
+            <li *ngFor="let x of S.details.strengths">{{ x }}</li>
+          </ul>
+        </section>
+
+        <section class="pm-block warn">
+          <h3>⚡ Challenges</h3>
+          <ul>
+            <li *ngFor="let x of S.details.challenges">{{ x }}</li>
+          </ul>
+        </section>
+
+        <section class="pm-block lilac">
+          <h3>💡 How to Navigate</h3>
+          <ul>
+            <li *ngFor="let x of S.details.navigate">{{ x }}</li>
+          </ul>
+        </section>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
+
+    <!-- FAMOUS PAIR + CONFLICT STYLE -->
+   <!-- ARCHETYPE & CONFLICT (same grid + modal behavior as Planet Pairs) -->
+<ion-card class="glass-card arch2-card" *ngIf="havePartner()">
+  <h3 class="share-title">Archetype & Conflict Style</h3>
+
+  <div class="pp2-grid">
+    <!-- Archetype tile -->
+    <button
+      class="pp2-tile"
+      type="button"
+      (click)="openArchTile('archetype')"
+      aria-label="Open Archetype details">
+      <div class="pp2-hero">
+        <span class="pp2-emoji" aria-hidden="true">🎭</span>
+        <span class="pp2-swap" aria-hidden="true">×</span>
+        <span class="pp2-emoji" aria-hidden="true">🏗️</span>
+      </div>
+      <div class="pp2-name">Archetype</div>
+      <div class="pp2-copy">{{ famousArchetype() }}</div>
+    </button>
+
+    <!-- Conflict tile -->
+    <button
+      class="pp2-tile"
+      type="button"
+      (click)="openArchTile('conflict')"
+      aria-label="Open Conflict Style details">
+      <div class="pp2-hero">
+        <span class="pp2-emoji" aria-hidden="true">⚔️</span>
+        <span class="pp2-swap" aria-hidden="true">↔</span>
+        <span class="pp2-emoji" aria-hidden="true">🛡️</span>
+      </div>
+      <div class="pp2-name">Conflict Style</div>
+      <div class="pp2-copy">{{ conflictSnippetText() }}</div>
+    </button>
+  </div>
+</ion-card>
+
+<!-- ARCHETYPE / CONFLICT MODAL -->
+<ion-modal class="planet-sheet" [isOpen]="archModalOpen()" (willDismiss)="closeArchModal()">
+  <ng-template>
+    <ion-content class="planet-sheet-content" [fullscreen]="true">
+      <div class="pm-wrap" *ngIf="selectedArch() as A">
+        <header class="pm-header">
+          <div class="pm-hero">
+            <span class="pm-emoji">{{ A.iconL }}</span>
+            <span class="pm-swap">{{ A.joiner }}</span>
+            <span class="pm-emoji">{{ A.iconR }}</span>
+          </div>
+          <h2 class="pm-title">{{ A.title }} — {{ A.heading }}</h2>
+          <button class="pm-close" type="button" (click)="closeArchModal()" aria-label="Close">✕</button>
+        </header>
+
+        <section class="pm-intro"><p>{{ A.details.intro }}</p></section>
+
+        <section class="pm-block">
+          <h3>✨ Strengths</h3>
+          <ul><li *ngFor="let x of A.details.strengths">{{ x }}</li></ul>
+        </section>
+
+        <section class="pm-block warn">
+          <h3>⚠️ Watchouts</h3>
+          <ul><li *ngFor="let x of A.details.watchouts">{{ x }}</li></ul>
+        </section>
+
+        <section class="pm-block lilac">
+          <h3>🎯 Try This</h3>
+          <ul><li *ngFor="let x of A.details.tryThis">{{ x }}</li></ul>
+        </section>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
+
+    <!-- LOVE LANGUAGES -->
+    <!-- LOVE LANGUAGES (Planet-Pair style tiles + modal) -->
+<!-- LOVE LANGUAGES — 3 ROWS OF CHIPS -->
+<ion-card class="glass-card love3-card" *ngIf="havePartner()">
+  <h3 class="share-title">Love Languages</h3>
+
+  <div class="love-rows">
+
+    <!-- Shared -->
+    <button class="love-row" type="button"
+            data-kind="shared"
+            (click)="openLoveTile('shared')"
+            aria-label="Open Shared Love Languages">
+      <div class="row-head">
+        <span class="row-emoji" aria-hidden="true">🤝</span>
+        <span class="row-title">Shared</span>
+      </div>
+      <div class="chips single-row">
+        <span class="chip" *ngFor="let c of loveLangVM().shared; trackBy: trackByVal">{{ c }}</span>
+        <span class="chip muted" *ngIf="!loveLangVM().shared.length">—</span>
+      </div>
+      <span class="row-more" aria-hidden="true">›</span>
+    </button>
+
+    <!-- You -->
+    <button class="love-row" type="button"
+            data-kind="you"
+            (click)="openLoveTile('yours')"
+            aria-label="Open Your Love Languages">
+      <div class="row-head">
+        <span class="row-emoji" aria-hidden="true">🫶</span>
+        <span class="row-title">You</span>
+      </div>
+      <div class="chips single-row">
+        <span class="chip ghost" *ngFor="let c of loveLangVM().yours; trackBy: trackByVal">{{ c }}</span>
+        <span class="chip muted" *ngIf="!loveLangVM().yours.length">—</span>
+      </div>
+      <span class="row-more" aria-hidden="true">›</span>
+    </button>
+
+    <!-- Partner -->
+    <button class="love-row" type="button"
+            data-kind="partner"
+            (click)="openLoveTile('partner')"
+            aria-label="Open Partner Love Languages">
+      <div class="row-head">
+        <span class="row-emoji" aria-hidden="true">💞</span>
+        <span class="row-title">Partner</span>
+      </div>
+      <div class="chips single-row">
+        <span class="chip ghost" *ngFor="let c of loveLangVM().partner; trackBy: trackByVal">{{ c }}</span>
+        <span class="chip muted" *ngIf="!loveLangVM().partner.length">—</span>
+      </div>
+      <span class="row-more" aria-hidden="true">›</span>
+    </button>
+
+  </div>
+</ion-card>
+
+
+<!-- LOVE LANGUAGES MODAL -->
+<ion-modal class="planet-sheet" [isOpen]="loveModalOpen()" (willDismiss)="closeLoveModal()">
+  <ng-template>
+    <ion-content class="planet-sheet-content" [fullscreen]="true">
+      <div class="pm-wrap" *ngIf="selectedLove() as L">
+        <header class="pm-header">
+          <div class="pm-hero">
+            <span class="pm-emoji">{{ L.iconL }}</span>
+            <span class="pm-swap">{{ L.joiner }}</span>
+            <span class="pm-emoji">{{ L.iconR }}</span>
+          </div>
+          <h2 class="pm-title">Love Languages — {{ L.title }}</h2>
+          <button class="pm-close" type="button" (click)="closeLoveModal()" aria-label="Close">✕</button>
+        </header>
+
+        <section class="pm-intro"><p>{{ L.details.intro }}</p></section>
+
+        <section class="pm-block">
+          <h3>✨ Strengths</h3>
+          <ul><li *ngFor="let x of L.details.strengths">{{ x }}</li></ul>
+        </section>
+
+        <section class="pm-block warn">
+          <h3>⚠️ Watchouts</h3>
+          <ul><li *ngFor="let x of L.details.watchouts">{{ x }}</li></ul>
+        </section>
+
+        <section class="pm-block lilac">
+          <h3>🎯 Try This</h3>
+          <ul><li *ngFor="let x of L.details.tryThis">{{ x }}</li></ul>
+        </section>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
+
+   <!-- Compatibility Breakdown (Stable/Cinematic) -->
+    <div class="cb-backdrop" *ngIf="bdOpen()" (click)="closeBreakdownModal()"></div>
+
+<!-- COMPATIBILITY BREAKDOWN MODAL — planet-sheet style -->
+<ion-modal class="planet-sheet" [isOpen]="bdOpen()" (willDismiss)="closeBreakdownModal()">
+  <ng-template>
+    <ion-content class="planet-sheet-content" [fullscreen]="true">
+      <div class="pm-wrap" *ngIf="bdData() as D">
+        <header class="pm-header">
+          <div class="pm-hero">
+            <span class="pm-emoji">{{ D.emoji }}</span>
+            <span class="pm-swap">↔</span>
+            <span class="pm-emoji">{{ D.emoji }}</span>
+          </div>
+          <h2 class="pm-title">{{ D.label }} — Compatibility</h2>
+          <button class="pm-close" type="button" (click)="closeBreakdownModal()" aria-label="Close">✕</button>
+        </header>
+
+        <section class="pm-intro">
+          <p>{{ aspectLong(D.key, D.score) }}</p>
+        </section>
+
+        <section class="pm-block">
+          <h3>✨ Strengths</h3>
+          <ul><li *ngFor="let x of D.strengths">{{ x }}</li></ul>
+        </section>
+
+        <section class="pm-block warn">
+          <h3>⚡ Challenges</h3>
+          <ul><li *ngFor="let x of D.challenges">{{ x }}</li></ul>
+        </section>
+
+        <section class="pm-block lilac">
+          <h3>💡 How to Navigate</h3>
+          <ul><li *ngFor="let x of D.tips">{{ x }}</li></ul>
+        </section>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
+
+<!-- Compatibility Breakdown — One-chip-per-row -->
+<!-- Compatibility Breakdown – SCOPED + SAFE -->
+<ion-card class="glass-card cb-card">
+  <div class="cb-head">
+    <h3 class="share-title">Compatibility Breakdown</h3>
+  <!-- <p class="pp2-sub">Tap any aspect to see detailed insights</p> -->
+  
+  </div>
+
+  <div class="cb-list">
+    <button
+  *ngFor="let a of aspectList"
+  class="cb-row"
+  type="button"
+  (click)="openBreakdown(a.key)"
+  [style.--cb-tint]="aspectColor[a.key]"
+  [attr.aria-label]="a.label + ' ' + aspects()[a.key] + '%'">
+
+      <span class="cb-ico">{{ aspectEmoji[a.key] }}</span>
+      <span class="cb-label">{{ a.label }}</span>
+      <span class="cb-pct">{{ aspects()[a.key] }}%</span>
+
+      <span class="cb-bar">
+        <span class="cb-fill" [style.width.%]="aspects()[a.key]"></span>
+      </span>
+    </button>
+  </div>
+</ion-card>
+
+
+
+
+    <!-- DETAILED COSMIC METRICS -->
 
       <!-- Common Ground -->
       <ion-card class="glass-card">
-        <h3 class="section-title">Common Ground</h3>
+        <h3 class="share-title">Common Ground</h3>
         <div class="cg-chart">
           <div class="cg-item" *ngFor="let r of overlaps()" (click)="clickOverlap(r)">
             <div class="cg-name">{{ r.label }}</div>
@@ -142,37 +450,47 @@
         </div>
       </ion-card>
 
-      <!-- Elemental -->
-      <ion-card class="glass-card">
-        <h3 class="section-title">Elemental Balance</h3>
-        <div class="elemental-wrap">
-          <button class="pie clicky" type="button" [style.background]="pieBg()" (click)="clickPie()">
-            <div class="pie-inner"></div>
-          </button>
-          <ul class="legend icon-legend">
-            <li (click)="clickElement('fire')">
-              <img class="el-ico big" [src]="elIcon('fire')" alt="Fire" />
-              <span>Fire — {{ elements().fire }}%</span>
-            </li>
-            <li (click)="clickElement('air')">
-              <img class="el-ico big" [src]="elIcon('air')" alt="Air" />
-              <span>Air — {{ elements().air }}%</span>
-            </li>
-            <li (click)="clickElement('water')">
-              <img class="el-ico big" [src]="elIcon('water')" alt="Water" />
-              <span>Water — {{ elements().water }}%</span>
-            </li>
-            <li (click)="clickElement('earth')">
-              <img class="el-ico big" [src]="elIcon('earth')" alt="Earth" />
-              <span>Earth — {{ elements().earth }}%</span>
-            </li>
-          </ul>
-        </div>
-      </ion-card>
+      <!-- Elemental Balance -->
+     <!-- Elemental Balance (unchanged structure; only the data-* bindings added) -->
+<ion-card class="glass-card">
+  <h3 class="share-title">Elemental Balance</h3>
+  <div class="elemental-wrap">
+    <button
+      class="pie clicky"
+      type="button"
+      [style.background]="pieBg()"
+      (click)="clickPie()">
+      <!-- center label / percent are pulled from these attributes -->
+      <div class="pie-inner"
+           [attr.data-label]="centerLabel()"
+           [attr.data-value]="centerVal()"></div>
+    </button>
 
-      <!-- Radar -->
+    <ul class="legend icon-legend">
+      <li (click)="clickElement('fire')">
+        <img class="el-ico big" [src]="elIcon('fire')" alt="Fire" />
+        <span>Fire — {{ elements().fire }}%</span>
+      </li>
+      <li (click)="clickElement('air')">
+        <img class="el-ico big" [src]="elIcon('air')" alt="Air" />
+        <span>Air — {{ elements().air }}%</span>
+      </li>
+      <li (click)="clickElement('water')">
+        <img class="el-ico big" [src]="elIcon('water')" alt="Water" />
+        <span>Water — {{ elements().water }}%</span>
+      </li>
+      <li (click)="clickElement('earth')">
+        <img class="el-ico big" [src]="elIcon('earth')" alt="Earth" />
+        <span>Earth — {{ elements().earth }}%</span>
+      </li>
+    </ul>
+  </div>
+</ion-card>
+
+
+      <!-- Compatibility Radar -->
       <ion-card class="glass-card">
-        <h3 class="section-title">Compatibility Radar</h3>
+        <h3 class="share-title">Compatibility Radar</h3>
         <div class="radar-wrap">
           <svg viewBox="0 0 240 240" class="radar" role="img" aria-label="Compatibility radar">
             <circle cx="120" cy="120" r="110" class="ring"></circle>
@@ -211,42 +529,102 @@
 
       <!-- Element & Modality Matrix -->
       <ion-card class="glass-card">
-        <h3 class="section-title">Element &amp; Modality</h3>
-        <div class="em-table">
-          <table>
-            <thead>
-            <tr>
-              <th></th>
-              <th *ngFor="let m of modalityKeys" style="text-align:center">{{ m | titlecase }}</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr *ngFor="let e of elementKeys">
-              <th class="rowhdr">
-                <img class="el-ico" [src]="elIcon(e)" [alt]="e" style="margin-right:6px" /> {{ e | titlecase }}
-              </th>
-              <td *ngFor="let m of modalityKeys">
-                <div class="em-cell"
-                     [attr.title]="emNote(e,m)"
-                     [attr.aria-label]="e + ' ' + m + ' ' + emScore(e,m) + '%'">
-                  <span class="em-int" [style.opacity]="0.18 + emScore(e,m)/140"></span>
-                  <span class="em-bar"><span class="em-fill" [style.width.%]="emScore(e,m)"></span></span>
-                  <span class="em-val">{{ emScore(e,m) }}%</span>
-                </div>
-              </td>
-            </tr>
-            </tbody>
-          </table>
-          <div class="em-legend">
-            <div>Elements — Fire {{ emElementPct('fire') }}% • Earth {{ emElementPct('earth') }}% • Air {{ emElementPct('air') }}% • Water {{ emElementPct('water') }}%</div>
-            <div>Modalities — Cardinal {{ emModalityPct('cardinal') }}% • Fixed {{ emModalityPct('fixed') }}% • Mutable {{ emModalityPct('mutable') }}%</div>
+        <h3 class="share-title">Element &amp; Modality</h3>
+        <!-- ELEMENT CARDS -->
+<div class="el-grid">
+  <button class="el-card fire"  type="button" (click)="openElementModal('fire')">
+    <div class="atoms">
+      <span class="a one"></span><span class="a two"></span><span class="a three"></span>
+    </div>
+    <div class="row">
+      <img class="ico" [src]="elIcon('fire')" alt="Fire">
+      <div class="label">Fire</div>
+      <div class="pct">{{ emElementPct('fire') }}%</div>
+    </div>
+    <div class="bar"><span class="fill" [style.width.%]="emElementPct('fire')"></span></div>
+  </button>
+
+  <button class="el-card earth" type="button" (click)="openElementModal('earth')">
+    <div class="atoms">
+      <span class="a one"></span><span class="a two"></span><span class="a three"></span>
+    </div>
+    <div class="row">
+      <img class="ico" [src]="elIcon('earth')" alt="Earth">
+      <div class="label">Earth</div>
+      <div class="pct">{{ emElementPct('earth') }}%</div>
+    </div>
+    <div class="bar"><span class="fill" [style.width.%]="emElementPct('earth')"></span></div>
+  </button>
+
+  <button class="el-card air"   type="button" (click)="openElementModal('air')">
+    <div class="atoms">
+      <span class="a one"></span><span class="a two"></span><span class="a three"></span>
+    </div>
+    <div class="row">
+      <img class="ico" [src]="elIcon('air')" alt="Air">
+      <div class="label">Air</div>
+      <div class="pct">{{ emElementPct('air') }}%</div>
+    </div>
+    <div class="bar"><span class="fill" [style.width.%]="emElementPct('air')"></span></div>
+  </button>
+
+  <button class="el-card water" type="button" (click)="openElementModal('water')">
+    <div class="atoms">
+      <span class="a one"></span><span class="a two"></span><span class="a three"></span>
+    </div>
+    <div class="row">
+      <img class="ico" [src]="elIcon('water')" alt="Water">
+      <div class="label">Water</div>
+      <div class="pct">{{ emElementPct('water') }}%</div>
+    </div>
+    <div class="bar"><span class="fill" [style.width.%]="emElementPct('water')"></span></div>
+  </button>
+</div>
+
+<!-- ELEMENT DETAIL MODAL -->
+<ion-modal class="planet-sheet" [isOpen]="emModalOpen" (willDismiss)="closeElementModal()">
+  <ng-template>
+    <ion-content class="planet-sheet-content" [fullscreen]="true">
+      <div class="pm-wrap" *ngIf="emModalData as M">
+        <header class="pm-header">
+          <div class="pm-hero">
+            <!-- <img class="pm-el-ico" [src]="elIcon(M.kind)" [alt]="M.kind" /> -->
+            <span class="pm-swap">•</span>
+            <span class="pm-emoji">{{ (M.kind==='fire' ? '🔥' : M.kind==='earth' ? '🌱' : M.kind==='air' ? '💨' : '💧') }}</span>
           </div>
-        </div>
+          <h2 class="pm-title">{{ M.kind | titlecase }} — {{ M.pct }}%</h2>
+          <button class="pm-close" type="button" (click)="closeElementModal()" aria-label="Close">✕</button>
+        </header>
+
+        <section class="pm-intro">
+          <p>{{ elementPercentCopy(M.kind, M.pct) }}</p>
+        </section>
+
+        <section class="pm-block">
+          <h3>What the % means</h3>
+          <ul>
+            <li>The % is the <b>share of this element</b> across your combined placements (Sun/Moon/Mercury…).</li>
+            <li>Higher % = more of this element’s <b>tone</b> in your duo’s chemistry.</li>
+            <li>It’s not “good/bad” — it just highlights <b>style & emphasis</b>.</li>
+          </ul>
+        </section>
+
+        <section class="pm-block lilac">
+          <h3>How it shows up</h3>
+          <ul>
+            <li *ngFor="let t of elementTips(M.kind)">{{ t }}</li>
+          </ul>
+        </section>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
       </ion-card>
 
-      <!-- Heatmap -->
+      <!-- Planetary Aspect Heatmap -->
       <ion-card class="glass-card">
-        <h3 class="section-title">Planetary Aspect Heatmap</h3>
+        <h3 class="share-title">Planetary Aspect Heatmap</h3>
         <div class="heatmap">
           <table>
             <thead>
@@ -258,22 +636,24 @@
             <tbody>
             <tr *ngFor="let r of cosmic().aspectHeatmap.rows; let i = index">
               <th class="rowhdr">{{ r }}</th>
-              <td *ngFor="let _ of cosmic().aspectHeatmap.cols; let j=index"
-                  [title]="cosmic().aspectHeatmap.cells[i][j].note"
-                  [attr.aria-label]="r + ' vs ' + cosmic().aspectHeatmap.cols[j] + ': ' + cosmic().aspectHeatmap.cells[i][j].type + ' (' + cosmic().aspectHeatmap.cells[i][j].orb + '%)'">
-                <span class="hm-cell"
-                      [style.background]="aspectBg(cosmic().aspectHeatmap.cells[i][j])"
-                      [style.opacity]="0.18 + cosmic().aspectHeatmap.cells[i][j].orb/140"></span>
-              </td>
+          <td *ngFor="let _ of cosmic().aspectHeatmap.cols; let j=index"
+    [title]="cosmic().aspectHeatmap.cells[i][j].note"
+    [attr.aria-label]="r + ' vs ' + cosmic().aspectHeatmap.cols[j] + ': ' + cosmic().aspectHeatmap.cells[i][j].type + ' (' + cosmic().aspectHeatmap.cells[i][j].orb + '%)'"
+    [class.dim]="!isCellActive(i, j)">
+  <span class="hm-cell"
+        [style.background]="aspectBg(cosmic().aspectHeatmap.cells[i][j])"
+        [style.opacity]="0.18 + cosmic().aspectHeatmap.cells[i][j].orb/140"></span>
+</td>
+              
             </tr>
             </tbody>
           </table>
         </div>
       </ion-card>
 
-      <!-- Houses -->
+      <!-- House Overlay Ring -->
       <ion-card class="glass-card">
-        <h3 class="section-title">House Overlay Ring</h3>
+        <h3 class="share-title">House Overlay Ring</h3>
         <div class="ring-wrap">
           <div class="ring-outer">
             <div class="ring-inner">
@@ -304,7 +684,7 @@
         </div>
       </ion-card>
 
-      <!-- AI Insights -->
+      <!-- AI Cosmic Insights -->
       <ion-card class="glass-card">
         <h3 class="share-title">AI Cosmic Insights</h3>
         <div class="ai-grids">
@@ -324,22 +704,93 @@
       </ion-card>
 
       <!-- Share -->
-      <ion-card class="share-card glass-card">
-        <h3 class="share-title">Share Your Cosmic Bond</h3>
-        <div class="share-preview">
-          <div class="donut small"><div class="inner">
-            <div class="score">{{ score() }}%</div>
-          </div></div>
-          <div class="share-txt">
-            <div class="share-h">Cosmic Compatibility Match</div>
-            <div class="share-s">Discovered with SohumAstroAI ✨</div>
-          </div>
-        </div>
-        <div class="share-actions">
-          <ion-button class="cta neon" (click)="shareResults()">Share Your Cosmic Bond</ion-button>
-          <ion-button fill="outline" (click)="downloadPdf()">Download PDF</ion-button>
-        </div>
-      </ion-card>
+     <!-- Share / Download -->
+<ion-card class="glass-card share-card v2">
+  <h3 class="share-title grad-text">Share Your Cosmic Bond</h3>
+
+  <div class="share-body">
+    <div class="score-stack">
+      <div class="donut small">
+        <div class="inner"><div class="score">{{ score() }}%</div></div>
+      </div>
+    </div>
+
+    <div class="share-copy">
+      <div class="share-h">Cosmic Compatibility Match</div>
+      <div class="share-s">Discovered with SohumAstroAI ✨</div>
+    </div>
+  </div>
+
+  <div class="share-cta-row">
+    <ion-button class="cta neon big" (click)="shareResults()">
+      <span class="spark">⚡</span> Quick Share
+    </ion-button>
+
+    <!-- PDF button with red icon -->
+    <button class="pdf-btn" type="button" (click)="downloadPdf()" aria-label="Download PDF">
+      <span class="ico pdf" aria-hidden="true">
+        <!-- PDF file icon -->
+        <svg viewBox="0 0 24 24" width="20" height="20">
+          <path fill="#E53935"
+                d="M14 2H6c-1.1 0-2 .9-2 2v16a2 2 0 0 0 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm1 7V3.5L18.5 9H15z"/>
+          <path fill="#E53935"
+                d="M7.5 17h1v-1h1a1.5 1.5 0 0 0 0-3h-2v4zm1-3h1a.5.5 0 0 1 0 1h-1v-1zm4.5 3h-1v-4h1a2 2 0 0 1 0 4zm0-3h-.5v2H13a1 1 0 0 0 0-2zm1.5 3h3v-1h-2v-1h1.5v-1H14.5v4z"/>
+        </svg>
+      </span>
+      <span>Download PDF</span>
+    </button>
+  </div>
+
+  <!-- Social chips -->
+  <div class="soc-row" role="group" aria-label="Share to social networks">
+    <button class="soc-chip wa" type="button" (click)="shareTo('whatsapp')" aria-label="Share on WhatsApp">
+      <span class="ico" aria-hidden="true">
+        <!-- WhatsApp -->
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="#25D366"
+                d="M20.52 3.48A11.86 11.86 0 0 0 12.04 0 11.86 11.86 0 0 0 .18 11.84C.18 18.4 5.6 24 12.04 24c2.1 0 4.06-.56 5.78-1.55l3.9 1.02-1.04-3.8a11.72 11.72 0 0 0 1.84-6.83c0-3.17-1.24-6.14-3.54-8.36zM12.04 22C6.36 22 1.96 17.49 1.96 11.84 1.96 6.2 6.36 1.68 12.04 1.68c5.68 0 10.08 4.52 10.08 10.16 0 2.11-.63 4.08-1.83 5.75l.52 1.88-1.91-.51A10.05 10.05 0 0 1 12.04 22z"/>
+          <path fill="#fff"
+                d="M17.5 13.9c-.24-.12-1.41-.7-1.63-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1-.37-1.9-1.2-.7-.62-1.18-1.38-1.32-1.62-.14-.24-.02-.37.1-.49.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.77-.2-.48-.4-.4-.54-.4h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.68 2.56 4.08 3.48.57.24 1.02.38 1.36.48.57.18 1.1.16 1.52.1.46-.08 1.41-.58 1.6-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28z"/>
+        </svg>
+      </span>
+      <span>WhatsApp</span>
+    </button>
+
+    <button class="soc-chip fb" type="button" (click)="shareTo('facebook')" aria-label="Share on Facebook">
+      <span class="ico" aria-hidden="true">
+        <!-- Facebook -->
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.09 4.39 23.09 10.12 24v-8.42H7.08v-3.51h3.04V9.39c0-3 1.79-4.66 4.53-4.66 1.31 0 2.68.24 2.68.24v2.95H15.9c-1.49 0-1.95.93-1.95 1.89v2.27h3.32l-.53 3.51h-2.79V24C19.61 23.09 24 18.09 24 12.07z"/>
+        </svg>
+      </span>
+      <span>Facebook</span>
+    </button>
+
+    <button class="soc-chip ig" type="button" (click)="shareTo('instagram')" aria-label="Share on Instagram">
+      <span class="ico" aria-hidden="true">
+        <!-- Instagram (gradient handled in CSS) -->
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="currentColor"
+                d="M12 2.2c3.2 0 3.58 0 4.85.07 1.17.06 1.8.25 2.23.42.56.22.96.48 1.39.91.43.43.69.83.91 1.39.17.43.36 1.06.42 2.23.07 1.27.07 1.65.07 4.85s0 3.58-.07 4.85c-.06 1.17-.25 1.8-.42 2.23-.22.56-.48.96-.91 1.39-.43.43-.83.69-1.39.91-.43.17-1.06.36-2.23.42-1.27.07-1.65.07-4.85.07s-3.58 0-4.85-.07c-1.17-.06-1.8-.25-2.23-.42a3.94 3.94 0 0 1-1.39-.91 3.94 3.94 0 0 1-.91-1.39c-.17-.43-.36-1.06-.42-2.23C2.2 15.58 2.2 15.2 2.2 12s0-3.58.07-4.85c.06-1.17.25-1.8.42-2.23.22-.56.48-.96.91-1.39.43-.43.83-.69 1.39-.91.43-.17 1.06-.36 2.23-.42C8.42 2.2 8.8 2.2 12 2.2zM12 5.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm7.05-.9a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9zM12 8.6A3.4 3.4 0 1 1 8.6 12 3.41 3.41 0 0 1 12 8.6z"/>
+        </svg>
+      </span>
+      <span>Instagram</span>
+    </button>
+
+    <button class="soc-chip x" type="button" (click)="shareTo('x')" aria-label="Share on X">
+      <span class="ico" aria-hidden="true">
+        <!-- X -->
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="#0F1419"
+                d="M18.244 3H21l-6.585 7.52L22 21h-5.5l-4.3-5.37L7 21H3.24l6.99-7.98L2 3h5.6l3.93 4.92L18.244 3zm-.966 16h1.52L8.79 5h-1.53l10.02 14z"/>
+        </svg>
+      </span>
+      <span>X</span>
+    </button>
+  </div>
+</ion-card>
+
+
     </section>
   </div>
 
@@ -347,6 +798,7 @@
 </ion-content>
 
 <!-- DETAIL MODAL -->
+<!-- DETAIL MODAL (full) -->
 <ion-modal class="mega-modal ss planet-modal"
            [isOpen]="showModal()"
            (willDismiss)="onModalWillDismiss()"
@@ -354,12 +806,13 @@
   <ng-template>
     <ion-content class="mega-modal-content ss" [fullscreen]="true">
       <div class="ss-wrap">
+        <!-- Top header -->
         <div class="ss-header">
           <div class="ss-strip"></div>
           <button class="ss-close" type="button" (click)="closeModal()" aria-label="Close">✕</button>
         </div>
 
-        <!-- dots -->
+        <!-- dot nav (auto: 1 / 2 / 3 dots based on detailType) -->
         <div class="dot-nav">
           <button *ngFor="let _ of modalSlides; let i=index"
                   class="dot"
@@ -367,21 +820,21 @@
                   (click)="goToSlide(i)"></button>
         </div>
 
-        <!-- HERO -->
-        <div class="ss-hero">
+        <!-- SHARED HERO (used by all branches except where we inline a custom hero) -->
+        <div class="ss-hero" *ngIf="detailType()!=='breakdown'">
           <div class="ss-orb"><span class="ss-emoji">{{ heroEmoji() }}</span></div>
           <h2 class="ss-title">{{ detailTitle() }}</h2>
           <p class="ss-sub">{{ detailCopy() }}</p>
         </div>
 
-        <!-- SLIDER -->
+        <!-- SLIDES AREA -->
         <div class="ss-slider" (scroll)="onSlideScroll($event)" #sliderRef>
 
-          <!-- Aspect pages -->
+          <!-- ========= ASPECT (3 slides) ========= -->
           <ng-container *ngIf="detailType()==='aspect'">
             <!-- 1 -->
             <section class="slide mp-section">
-              <div class="big-ring" [style.--val.%]="detailValue()" style="--clr:#39e1c0">
+             <div class="big-ring" [style.--val]="detailValue()" style="--clr:#39e1c0">
                 <div class="ring-center">
                   <div class="ring-num">{{ detailValue() }}%</div>
                   <div class="ring-cap">Potential</div>
@@ -389,6 +842,7 @@
               </div>
               <p class="mp-sub aspect-blurb">{{ aspectLong(detailAspectKey(), detailValue()) }}</p>
             </section>
+
             <!-- 2 -->
             <section class="slide mp-section">
               <h4 class="modal-subtitle">{{ aspectLabel(detailAspectKey()) }} — Focus</h4>
@@ -400,6 +854,7 @@
                 </div>
               </div>
             </section>
+
             <!-- 3 -->
             <section class="slide mp-section">
               <h4 class="modal-subtitle">Do This This Week</h4>
@@ -409,7 +864,7 @@
             </section>
           </ng-container>
 
-          <!-- Element pages -->
+          <!-- ========= ELEMENT (3 slides) ========= -->
           <ng-container *ngIf="detailType()==='element'">
             <!-- 1 -->
             <section class="slide mp-section">
@@ -417,7 +872,8 @@
                 <div class="hero-emoji">{{ elementEmoji(detailElementKey()) }}</div>
                 <div class="hero-name">{{ detailElementKey() | titlecase }}</div>
               </div>
-              <div class="big-ring" [style.--val.%]="elements()[detailElementKey()]" style="--clr:#7c3aed">
+              <div class="big-ring" [style.--val.%]="elements()[detailElementKey()]"
+                   style="--clr:#7c3aed">
                 <div class="ring-center">
                   <div class="ring-num">{{ elements()[detailElementKey()] }}%</div>
                   <div class="ring-cap">Share</div>
@@ -425,6 +881,7 @@
               </div>
               <p class="mp-sub">{{ elementCopy(detailElementKey()) }}</p>
             </section>
+
             <!-- 2 -->
             <section class="slide mp-section">
               <h4 class="modal-subtitle">Element Mix</h4>
@@ -436,6 +893,7 @@
                 </div>
               </div>
             </section>
+
             <!-- 3 -->
             <section class="slide mp-section">
               <h4 class="modal-subtitle">Try This</h4>
@@ -445,7 +903,7 @@
             </section>
           </ng-container>
 
-          <!-- Overlap pages -->
+          <!-- ========= OVERLAP (2 slides) ========= -->
           <ng-container *ngIf="detailType()==='overlap'">
             <!-- 1 -->
             <section class="slide mp-section" *ngIf="detailOverlap() as r">
@@ -464,8 +922,100 @@
             </section>
           </ng-container>
 
-        </div>
-      </div>
+          <!-- ========= MODALITY (3 slides) ========= -->
+          <ng-container *ngIf="detailType()==='modality'">
+            <section class="slide mp-section">
+             <div class="big-ring" [style.--val.%]="elements()[detailElementKey()]">
+                <div class="ring-center">
+                  <div class="ring-num">{{ emModalityPct('fixed') }}%</div>
+                  <div class="ring-cap">Fixed baseline</div>
+                </div>
+              </div>
+              <p class="mp-sub">Balance initiator energy with adaptable rhythms.</p>
+            </section>
+
+            <section class="slide mp-section">
+              <h4 class="modal-subtitle">Modality Mix</h4>
+              <div class="focus-bars">
+                <div class="fb-row">
+                  <div class="fb-name">Cardinal</div>
+                  <div class="fb-bar"><span class="fb-fill" [style.width.%]="emModalityPct('cardinal')"></span></div>
+                  <div class="fb-val">{{ emModalityPct('cardinal') }}%</div>
+                </div>
+                <div class="fb-row">
+                  <div class="fb-name">Fixed</div>
+                  <div class="fb-bar"><span class="fb-fill" [style.width.%]="emModalityPct('fixed')"></span></div>
+                  <div class="fb-val">{{ emModalityPct('fixed') }}%</div>
+                </div>
+                <div class="fb-row">
+                  <div class="fb-name">Mutable</div>
+                  <div class="fb-bar"><span class="fb-fill" [style.width.%]="emModalityPct('mutable')"></span></div>
+                  <div class="fb-val">{{ emModalityPct('mutable') }}%</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="slide mp-section">
+              <h4 class="modal-subtitle">Try This</h4>
+              <ul class="guidance-list">
+                <li>Lock goals; keep path flexible</li>
+                <li>Weekly sync to rebalance roles</li>
+                <li>Time-box experiments, then commit</li>
+              </ul>
+            </section>
+          </ng-container>
+
+          <!-- ========= NEW: BREAKDOWN (1 page, Love-Languages style) ========= -->
+          <ng-container *ngIf="detailType()==='breakdown' && breakdown() as D">
+            <section class="slide mp-section">
+              <!-- Custom hero for breakdown (emoji + title) -->
+              <div class="ss-hero" style="padding-top:0;">
+                <div class="ss-orb"><span class="ss-emoji">{{ D.emoji }}</span></div>
+                <h2 class="ss-title">{{ D.title }} — Compatibility</h2>
+                <p class="ss-sub">{{ aspectLong(D.key, D.score) }}</p>
+              </div>
+
+              <!-- Gauge + bar -->
+              <div class="bdm-hero">
+                <div class="big-ring" [style.--val]="D.score" [style.--clr]="aspectColor[D.key]">
+                  <div class="ring-center">
+                    <div class="ring-num">{{ D.score }}%</div>
+                    <div class="ring-cap">{{ D.title }}</div>
+                  </div>
+                </div>
+                <div class="bdm-bar"><span [style.width.%]="D.score"></span></div>
+              </div>
+
+              <!-- Three chip lanes -->
+              <div class="lane">
+                <div class="lane-h">Highlights</div>
+                <div class="lane-chips">
+                  <span class="chip" *ngFor="let x of D.lines.highlights">{{ x }}</span>
+                </div>
+              </div>
+
+              <div class="lane">
+                <div class="lane-h">Watch-outs</div>
+                <div class="lane-chips">
+                  <span class="chip ghost" *ngFor="let x of D.lines.watchouts">{{ x }}</span>
+                </div>
+              </div>
+
+              <div class="lane">
+                <div class="lane-h">Try this week</div>
+                <div class="lane-chips">
+                  <span class="chip" *ngFor="let x of D.lines.actions">{{ x }}</span>
+                </div>
+              </div>
+            </section>
+          </ng-container>
+
+        </div> <!-- /ss-slider -->
+      </div>   <!-- /ss-wrap -->
     </ion-content>
   </ng-template>
 </ion-modal>
+<app-chat-widget
+  contextId="compat"
+  (insight)="onInsightFromChat($event)">
+</app-chat-widget>

@@ -1,14 +1,20 @@
+<!-- Sticky header with three rows: Title (top), Back row, Progress row -->
 <ion-header translucent="true" class="fixed-header">
+  <!-- 🔝 always-on-top title -->
+  <ion-toolbar class="title-toolbar">
+    <ion-title class="top-title">{{ stepName() }}</ion-title>
+  </ion-toolbar>
+
+  <!-- ◀️ back button row -->
   <ion-toolbar class="clear-toolbar">
     <ion-buttons slot="start">
       <ion-button fill="clear" (click)="handleBack()">
         <ion-icon name="chevron-back-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title class="top-title">{{ stepName() }}</ion-title>
   </ion-toolbar>
 
-  <!-- Full-width progress bar -->
+  <!-- ⏳ progress bar row -->
   <ion-toolbar class="progress-toolbar">
     <div class="progress-wrap">
       <ion-progress-bar [value]="progressValue()"></ion-progress-bar>
@@ -16,12 +22,8 @@
   </ion-toolbar>
 </ion-header>
 
+<!-- Unified background with header -->
 <ion-content class="app-bg">
-  <!-- Fallback back button -->
-  <div class="topbar">
-    <ion-icon name="chevron-back-outline" class="back-btn" (click)="handleBack()"></ion-icon>
-  </div>
-
   <!-- ───────────────── HERO (changes per step) ───────────────── -->
   <div class="hero">
     <!-- STEP 0: Name -->
@@ -160,8 +162,17 @@
     <!-- STEP 0: Name -->
     <div class="panel thin" *ngIf="step()===0">
       <ion-item class="line-input">
-        <ion-input formControlName="firstName" placeholder="Name"></ion-input>
+        <ion-input
+          formControlName="firstName"
+          placeholder="Name"
+          maxlength="10"
+          inputmode="text"
+          autocomplete="off"
+          autocapitalize="off"
+          (keydown.space)="$event.preventDefault()"
+        ></ion-input>
       </ion-item>
+
       <ion-button type="button" expand="block" class="cta" (click)="nextFromName()">
         {{ editFromView() ? 'Save' : 'Next' }}
       </ion-button>
@@ -278,12 +289,10 @@
 
     <!-- STEP 5: Address (Map + Search + Dropdowns) -->
     <div class="panel thin" *ngIf="step()===5">
-      <!-- Always-visible map -->
       <div class="map-hero">
         <div id="map" class="map-container"></div>
       </div>
 
-      <!-- Search (Nominatim) -->
       <ion-item class="field">
         <ion-label position="floating">Search your birth place</ion-label>
         <ion-input
@@ -299,7 +308,6 @@
         </li>
       </ul>
 
-      <!-- Fallback / manual choice -->
       <ion-item class="field">
         <ion-select formControlName="countryCode" placeholder="Country" interface="popover"
                     [interfaceOptions]="{ cssClass:'astro-popover' }"

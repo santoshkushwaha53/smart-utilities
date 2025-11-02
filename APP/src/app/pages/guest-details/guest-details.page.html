@@ -1,7 +1,8 @@
 <!-- ===========================
      GUEST DETAILS (scoped & styled)
      =========================== -->
-
+<!-- ONE shared background layer for the whole page -->
+<div class="gd-bg" aria-hidden="true"></div>
 <!-- HEADER (fixed, always visible) -->
 <ion-header translucent="true" class="gd-header">
   <ion-toolbar class="gd-toolbar">
@@ -53,10 +54,27 @@
       <div class="gd-glass-card">
         <!-- STEP 1 -->
         <section *ngIf="step() === 1">
-          <ion-item class="gd-field" lines="none">
-            <ion-label position="stacked"> Name <span class="gd-req">*</span></ion-label>
-            <ion-input placeholder="Enter your name" [(ngModel)]="name" type="text" required></ion-input>
-          </ion-item>
+         <ion-item class="gd-field" lines="none">
+  <ion-label position="stacked">
+    Name <span class="gd-req">*</span>
+  </ion-label>
+
+  <ion-input
+    placeholder="Enter your name"
+    [(ngModel)]="name"
+    (ionInput)="onNameInput($event)"
+    (ionBlur)="name = formatName(name)"
+    maxlength="10"
+    type="text"
+    inputmode="text"
+    autocomplete="off"
+    autocapitalize="none"
+    autocorrect="off"
+    required
+    pattern="[A-Za-z]{1,10}"
+  ></ion-input>
+</ion-item>
+
 
           <div class="gd-btns">
             <ion-button class="gd-cta" expand="block" (click)="next()" [disabled]="!name?.trim()">Save</ion-button>

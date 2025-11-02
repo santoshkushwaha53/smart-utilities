@@ -66,7 +66,21 @@ export class GuestDetailsPage {
       this._step.set(savedStep);
     }
   }
+name = '';
 
+  onNameInput(ev: Event) {
+    const value = (ev as any).detail?.value ?? '';
+    const formatted = this.formatName(value);
+    if (formatted !== value) {
+      this.name = formatted; // ngModel updates the input visually
+    }
+  }
+
+  formatName(v: string): string {
+    if (!v) return '';
+    const clean = v.replace(/[^A-Za-z]/g, '').slice(0, 10);
+    return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+  }
   // back button
   handleBack() {
     if (this.step() === 2) {
@@ -83,7 +97,7 @@ export class GuestDetailsPage {
   private _step = signal<1|2>(1);
   step = () => this._step();
 
-  name = '';
+
   day: number | null = null;
   month: number | null = null;
   year: number | null = null;

@@ -1,0 +1,348 @@
+:host {
+  /* Sohum Astro theme tokens */
+  --sohum-teal: #1bb59a;
+  --sohum-teal-2: #12d6c5;
+  --cosmic-deep: #070b16;
+  --card-bg: rgba(10, 14, 24, 0.82);
+  --card-border: rgba(27, 181, 154, 0.28);
+  --text: #e7eefc;
+  --muted: #a9b4c9;
+  --white: #ffffff;
+}
+.horoscope-page {
+  /* your cosmic background */
+  --cosmic-bg: radial-gradient(1200px 800px at 50% -10%, rgba(31, 64, 154, 0.25), transparent 60%),
+               radial-gradient(900px 600px at 120% 10%, rgba(27, 181, 154, 0.18), transparent 55%),
+               radial-gradient(800px 500px at -20% 80%, rgba(123, 73, 255, 0.15), transparent 60%),
+               linear-gradient(180deg, #0b1020 0%, #0a0f1d 60%, #050a16 100%);
+  background: var(--cosmic-bg);
+  position: relative;
+  color: #eaf2ff;
+}
+.subs-header {
+  --background: transparent;
+  color: var(--text);
+}
+.subs-toolbar {
+  --background: transparent;
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  ion-button {
+    --color: var(--text);
+  }
+  ion-title {
+    font-weight: 700;
+    letter-spacing: .2px;
+  }
+}
+
+.subs-content {
+  --background: transparent;
+  position: relative;
+  color: var(--text);
+}
+
+/* Cosmic bg (matches your web theme) */
+.cosmic-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(1200px 800px at 50% -10%, rgba(31, 64, 154, 0.25), transparent 60%),
+    radial-gradient(900px 600px at 120% 10%, rgba(27, 181, 154, 0.18), transparent 55%),
+    radial-gradient(800px 500px at -20% 80%, rgba(123, 73, 255, 0.15), transparent 60%),
+    linear-gradient(180deg, #0b1020 0%, #0a0f1d 60%, #050a16 100%);
+  /* Optional: drop a starfield image if you have one */
+  /* background-image:
+      url('/assets/cosmic/stars.webp'),
+      radial-gradient(...), ... ; */
+}
+
+/* Dots */
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0 6px;
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.35);
+    border: 1px solid rgba(255,255,255,.14);
+    transition: transform .2s ease, background .2s ease;
+  }
+  .dot.active {
+    background: var(--sohum-teal);
+    transform: scale(1.25);
+    box-shadow: 0 0 0 4px rgba(27, 181, 154, .15);
+  }
+}
+
+/* Swiper pagination bullets (if you keep built-in pagination) */
+.plans-swiper::part(pagination) {
+  position: relative;
+  margin-top: 4px;
+}
+.plans-swiper::part(bullet) {
+  background: rgba(255,255,255,.35);
+  opacity: 1;
+}
+.plans-swiper::part(bullet-active) {
+  background: var(--sohum-teal);
+}
+
+/* Slider container */
+.slider-wrap {
+  padding: 6px 14px 24px;
+}
+
+/* Plan card */
+.plan-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow:
+    0 10px 30px rgba(0,0,0,.35),
+    inset 0 1px 0 rgba(255,255,255,.04);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+}
+
+.plan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.plan-title h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+.plan-title .sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Price badge */
+.price-badge {
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  background: rgba(255,255,255, .08);
+  border: 1px solid rgba(255,255,255,.14);
+}
+
+/* Gold coins + points */
+.points-badge {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(27, 181, 154, 0.12);
+  border: 1px solid rgba(27, 181, 154, 0.25);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.coin-stack {
+  position: relative;
+  display: inline-flex;
+  gap: 6px;
+  min-width: 54px;
+}
+.coin-stack .coin {
+  position: relative;
+  display: inline-block;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, #fff7c7 0%, #ffe27a 18%, #ffc83d 42%, #f1a90b 65%, #b87400 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.35),
+    inset 0 -2px 4px rgba(0,0,0,.35),
+    0 2px 10px rgba(255, 215, 0, .3);
+}
+.coin-stack .coin:nth-child(2) { transform: translateX(-6px); opacity: .92; }
+.coin-stack .coin:nth-child(3) { transform: translateX(-12px); opacity: .84; }
+
+.points-text .points-strong {
+  font-weight: 800;
+}
+.points-text .points-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Features */
+.feat-list {
+  list-style: none;
+  margin: 14px 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.feat-list li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+.feat-list ion-icon {
+  font-size: 18px;
+  color: var(--sohum-teal);
+  opacity: .95;
+}
+
+/* CTA button – ensure text is visible */
+ion-button.cta {
+  --background: linear-gradient(90deg, var(--sohum-teal) 0%, var(--sohum-teal-2) 100%);
+  --background-hover: linear-gradient(90deg, #22c6a7 0%, #1ae0d1 100%);
+  --background-activated: linear-gradient(90deg, #18a88d 0%, #0fc2b3 100%);
+  --color: #ffffff; /* ✅ visible text */
+  --border-radius: 14px;
+  --box-shadow: 0 8px 16px rgba(18, 214, 197, .25), 0 0 0 1px rgba(255,255,255,.04) inset;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+ion-button.cta::part(native) {
+  padding-inline: 18px;
+  min-height: 48px;
+}
+ion-button.cta .cta-label {
+  display: inline-block;
+}
+
+/* Fineprint */
+.fineprint {
+  margin: 12px 4px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+:host {
+  --sohum-teal: #1bb59a;
+  --sohum-purple: #7b49ff;
+  --sky: #64c5ff;
+  --card-bg: rgba(12, 16, 31, 0.78);
+  --card-stroke: rgba(100, 197, 255, 0.20);
+  --text: #e7eefc;
+  --muted: #a9b4c9;
+}
+
+/* Bigger, glassy cards with the same web style */
+.plan-card.brand {
+  position: relative;
+  border-radius: 26px;
+  padding: 22px 18px 18px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-stroke);
+  box-shadow:
+    0 18px 50px rgba(0,0,0,.45),
+    inset 0 0 0 1px rgba(255,255,255,.04);
+  backdrop-filter: blur(10px);
+
+  /* teal/purple rim glow like the site */
+  &::before {
+    content: "";
+    position: absolute; inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(140deg, rgba(100,197,255,.55), rgba(123,73,255,.45));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+/* Emoji bubble (colorful icon) */
+.emoji-bubble {
+  width: 64px; height: 64px;
+  border-radius: 18px;
+  display: grid; place-items: center;
+  margin: 2px auto 12px;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255,255,255,.35), rgba(255,255,255,0) 55%),
+    radial-gradient(100% 120% at 0% 100%, rgba(100,197,255,.35), rgba(123,73,255,.30));
+  box-shadow:
+    0 12px 30px rgba(100,197,255,.25),
+    inset 0 1px 0 rgba(255,255,255,.25);
+  span { font-size: 36px; line-height: 1; }
+}
+
+/* Header row */
+.plan-head {
+  display: flex; justify-content: space-between; align-items: start; gap: 12px;
+}
+.plan-title .grad-title {
+  margin: 0; font-size: 22px; font-weight: 800; line-height: 1.15;
+  background: linear-gradient(90deg, var(--sky) 0%, var(--sohum-purple) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.plan-title .sub { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+/* Price pill */
+.price-badge {
+  padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+  font-weight: 750; letter-spacing: .2px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.14);
+  color: var(--text);
+}
+
+/* Gold coin points (kept from previous version) */
+.points-badge {
+  margin-top: 12px; padding: 12px; border-radius: 16px;
+  background: rgba(100,197,255,.10);
+  border: 1px solid rgba(100,197,255,.25);
+  display: flex; align-items: center; gap: 10px;
+}
+.coin-stack { display: inline-flex; gap: 6px; min-width: 54px; }
+.coin-stack .coin {
+  width: 18px; height: 18px; border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, #fff7c7 0%, #ffe27a 18%, #ffc83d 42%, #f1a90b 65%, #b87400 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -2px 4px rgba(0,0,0,.35), 0 2px 10px rgba(255,215,0,.3);
+}
+.coin-stack .coin:nth-child(2) { transform: translateX(-6px); opacity: .92; }
+.coin-stack .coin:nth-child(3) { transform: translateX(-12px); opacity: .84; }
+.points-text .points-strong { font-weight: 800; }
+.points-text .points-sub { color: var(--muted); font-size: 12.5px; }
+
+/* Feature list with colorful icon glow */
+.feat-list.colorful {
+  list-style: none; margin: 16px 0 18px; padding: 0; display: grid; gap: 12px;
+}
+.feat-list.colorful li {
+  display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 12px;
+}
+.feat-list.colorful ion-icon {
+  font-size: 20px; color: #9fe4ff;
+  filter: drop-shadow(0 2px 6px rgba(100,197,255,.35));
+}
+
+/* CTA – white label, bold, gradient bg */
+ion-button.cta {
+  --background: linear-gradient(90deg, var(--sohum-teal) 0%, #12d6c5 100%);
+  --background-hover: linear-gradient(90deg, #22c6a7 0%, #20e3d4 100%);
+  --background-activated: linear-gradient(90deg, #18a88d 0%, #10c2b3 100%);
+  --color: #ffffff;        /* visible label */
+  --border-radius: 14px;
+  --box-shadow: 0 10px 22px rgba(18,214,197,.25);
+  font-weight: 800; letter-spacing: .2px;
+}
+ion-button.cta::part(native) { min-height: 50px; }
+
+/* Fineprint */
+.fineprint { margin: 12px 4px 0; text-align: center; color: var(--muted); font-size: 12px; }

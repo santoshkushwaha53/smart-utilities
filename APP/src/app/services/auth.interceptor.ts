@@ -1,10 +1,25 @@
+// src/app/services/auth.interceptor.ts
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthSessionService } from './auth-session.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = inject(AuthSessionService).token();
+  let token = '';
+
+  // primary: reactive session
+  try { token = inject(AuthSessionService)?.token?.() ?? ''; } catch {}
+
+  // fallback: localStorage
+  if (!token) {
+    try {
+      token =
+        localStorage.getItem('token') ||
+        localStorage.getItem('jwt') ||
+        localStorage.getItem('access_token') ||
+        '';
+    } catch { token = ''; }
+  }
+
   if (!token) return next(req);
-  const cloned = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
-  return next(cloned);
+  return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
 };

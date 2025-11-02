@@ -977,3 +977,62 @@ ion-header.fixed-header .top-title.white{
   -webkit-background-clip: none;
   -webkit-text-fill-color: initial;
 }
+/* === Unified page background (header + content) === */
+:host {
+  --page-bg:
+    url('/assets/images/app-inner-bg.png') center / cover no-repeat,
+    radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%);
+}
+
+/* Body uses same background as header */
+ion-content.app-bg {
+  background: var(--page-bg);
+  --background: transparent;
+  opacity: 1;
+}
+
+/* Header: 3 rows share the same background; sticky to top */
+ion-header.fixed-header { position: sticky; top: 0; z-index: 100; }
+
+ion-header.fixed-header ion-toolbar.title-toolbar::part(background),
+ion-header.fixed-header ion-toolbar.clear-toolbar::part(background),
+ion-header.fixed-header ion-toolbar.progress-toolbar::part(background) {
+  background: var(--page-bg);
+  background-position: center;
+  background-size: cover;
+  opacity: 1;
+}
+
+/* Title styling and spacing */
+ion-header.fixed-header ion-toolbar.title-toolbar { --min-height: 34px; padding-top: env(safe-area-inset-top, 0px); }
+ion-header.fixed-header ion-toolbar.clear-toolbar { --min-height: 44px; }
+
+ion-header.fixed-header .top-title {
+  font-weight: 800;
+  font-size: 16px;
+  text-align: center;
+  line-height: 1;
+  margin: 6px 0 4px;
+}
+
+/* Progress bar look */
+.progress-wrap { padding: 4px 0 10px; }
+ion-header.fixed-header .progress-toolbar ion-progress-bar::part(progress) { background: #fff; }
+ion-header.fixed-header .progress-toolbar ion-progress-bar::part(track) { background: rgba(255,255,255,0.25); }
+
+/* iOS translucency off (so colors match body) */
+ion-header.fixed-header.header-translucent-ios ion-toolbar::part(background) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Ensure header elements are white */
+ion-header.fixed-header,
+ion-header.fixed-header * {
+  --ion-background-color: transparent;
+  --color: #fff;
+  color: #fff !important;
+}
+
+/* Avoid extra top offset on some platforms */
+ion-content.app-bg { --offset-top: 0px; }

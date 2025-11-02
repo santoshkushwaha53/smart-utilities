@@ -13,23 +13,31 @@
     <ion-grid class="quick-grid">
       <ion-row>
         <ion-col size="12" *ngFor="let i of items; trackBy: trackByLabel">
-          <!-- One-row card, robust flex row -->
-          <ion-card class="menu-card" (click)="go(i)" button="true">
-            <span class="m-badge" *ngIf="i.badge">{{ i.badge }}</span>
+          <!-- Card (theme via class) -->
+          <ion-card class="menu-card theme-{{ i.theme || 'teal' }}" (click)="go(i)" button="true">   <span class="m-badge" *ngIf="i.badge">{{ i.badge }}</span>
 
             <div class="row">
-              <!-- Left rail -->
+              <!-- Left: Icon rail -->
               <div class="rail" aria-hidden="true">
                 <div class="m-icon xl">
                   <ion-icon [name]="i.icon"></ion-icon>
+                  <span class="swirl" aria-hidden="true"></span>
                 </div>
               </div>
 
-              <!-- Right body -->
+              <!-- Body -->
               <div class="body">
-                <div class="m-title">{{ i.label }}</div>
+                <div class="m-title">
+                  {{ i.label }}
+                  <span *ngIf="i.points" class="chip">{{ i.points }} pts</span>
+                </div>
                 <div class="m-sub" *ngIf="i.desc">{{ i.desc }}</div>
               </div>
+
+              <!-- Info button (stops navigation) -->
+              <button class="info-btn" type="button" aria-label="Info" (click)="openInfo(i, $event)">
+                <ion-icon name="information-circle-outline"></ion-icon>
+              </button>
 
               <!-- End chevron -->
               <ion-icon class="chev" name="chevron-forward-outline" aria-hidden="true"></ion-icon>
@@ -44,5 +52,54 @@
   <div class="dock-spacer" aria-hidden="true"></div>
 </ion-content>
 
-<!-- Bottom dock (unchanged) -->
+<!-- Bottom dock -->
 <app-dock active="menu"></app-dock>
+
+<!-- ===== Reusable info modal ===== -->
+<ion-modal [isOpen]="infoOpen" (didDismiss)="closeInfo()">
+  <ng-template>
+    <div class="info-modal">
+      <div class="im-header">
+        <div class="im-icon">
+          <ion-icon [name]="selected?.icon || 'sparkles-outline'"></ion-icon>
+        </div>
+        <div class="im-title">{{ selected?.label }}</div>
+        <div class="im-sub">{{ selected?.desc || 'Explore more about this feature.' }}</div>
+      </div>
+
+      <div class="im-body">
+        <ul class="im-points">
+          <li><ion-icon name="flash-outline"></ion-icon> AI-enhanced guidance tuned to your birth chart.</li>
+          <li><ion-icon name="sparkles-outline"></ion-icon> Cinematic visualizations and smooth interactions.</li>
+          <li><ion-icon name="shield-checkmark-outline"></ion-icon> Private by default. You control your data.</li>
+        </ul>
+      </div>
+
+      <div class="im-actions">
+        <ion-button size="large" (click)="selected && go(selected)">Open</ion-button>
+        <ion-button fill="outline" size="large" (click)="closeInfo()">Close</ion-button>
+        <ion-button fill="clear" size="default" (click)="goToSubs()">Upgrade / Points</ion-button>
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<!-- Soft login prompt for protected features -->
+<ion-modal [isOpen]="loginPromptOpen" (didDismiss)="loginPromptOpen=false">
+  <ng-template>
+    <div class="info-modal">
+      <div class="im-header">
+        <div class="im-icon"><ion-icon name="lock-closed-outline"></ion-icon></div>
+        <div class="im-title">Sign in to continue</div>
+        <div class="im-sub">This feature syncs your data. Continue as guest for a preview, or sign in for full access.</div>
+      </div>
+      <div class="im-actions">
+        <ion-button (click)="proceedGuest()">Preview</ion-button>
+        <ion-button fill="outline" (click)="goLogin()">Sign in</ion-button>
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<!-- Lightweight feedback -->
+<ion-toast [isOpen]="toastOpen" [message]="toastMsg" duration="1800" (didDismiss)="toastOpen=false"></ion-toast>

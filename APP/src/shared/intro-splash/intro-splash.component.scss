@@ -1,0 +1,34 @@
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000; /* over everything */
+  background: #060f21;
+  display: grid;
+  place-items: center;
+  -webkit-user-select: none; user-select: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.intro-overlay.fade-out { opacity: 0; transform: scale(.98); }
+
+.intro-center { width: min(90vw, 420px); aspect-ratio: 1/1; display: grid; place-items: center; }
+
+.chakra-fallback {
+  position: relative; width: 80%; aspect-ratio: 1/1;
+}
+.ring { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+.ring::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(27,181,154,.0), rgba(27,181,154,.55),
+                             rgba(100,197,255,.95), rgba(27,181,154,.55), rgba(27,181,154,0) 80%);
+  mask: radial-gradient(circle at 50% 50%, transparent 56%, black 57%);
+  filter: drop-shadow(0 0 12px rgba(100,197,255,.45));
+}
+.outer { animation: spin 12s linear infinite; transform: scale(1); opacity:.9; }
+.mid   { animation: spinReverse 9s linear infinite; transform: scale(.84); opacity:.8; }
+.inner { animation: spin 6s linear infinite; transform: scale(.68); opacity:.75; }
+
+.brand { position:absolute; inset:0; display:grid; place-items:center; color:#e7eefc; font-weight:900; letter-spacing:1px; }
+.brand span { color:#64c5ff; }
+
+@keyframes spin { to { transform: rotate(360deg) scale(var(--s,1)); } }
+@keyframes spinReverse { to { transform: rotate(-360deg) scale(var(--s,1)); } }

@@ -141,7 +141,7 @@ ion-content.home-bg {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px 18px 10px;
+  padding: 5px;
   flex-wrap: nowrap;            /* don't wrap on wide screens */
   min-width: 0;                 /* allow children to shrink if needed */
 }
@@ -149,12 +149,23 @@ ion-content.home-bg {
 /* left/user block stays as-is */
 .header .title { 
   margin: 0;
-  font-size: 26px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight:600;
   letter-spacing: .2px;
   color: #eef7ff !important;    /* ensure visible on dark bg */
   text-shadow: 0 1px 2px rgba(0,0,0,.55);
 }
+.title.clicky{
+  margin:0; font-size:18px; font-weight:600; letter-spacing:.2px;
+  color:#eef7ff !important; text-shadow:0 1px 2px rgba(0,0,0,.55);
+  cursor:pointer;
+
+  text-transform: lowercase;      /* make everything lowercase */
+}
+.title.clicky::first-letter{
+  text-transform: uppercase;      /* then uppercase the first character */
+}
+
 .user-row { display: flex; align-items: center; gap: 8px; }
 .zodiacs { display: flex; gap: 14px; font-size: 13px; opacity: .9; white-space: nowrap; }
 .zodiacs span { display: inline-flex; align-items: center; gap: 6px; }
@@ -197,7 +208,7 @@ ion-content.home-bg {
 .header-right {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 0px;
   flex: 0 0 auto;               /* keep width tight */
 }
 
@@ -384,38 +395,58 @@ ion-modal.mega-modal::part(content){ --background: transparent; }
 }
 .subtitle { font-size: 14px; opacity: .75; }
      /* ───────── HOROSCOPE CARDS ───────── */
+/* ---- Horoscope card: cross-platform safe ---- */
 .horoscope-card {
-  width: min(92vw, 560px);
-  //margin: 6px auto 18px;
-  margin: auto;
-  margin-top: 10px;;
+  width: 100%;
+  max-width: 560px;
+  margin: 10px auto;
   border-radius: 22px;
-  background: linear-gradient(180deg, rgba(11,17,40,.55), rgba(7,13,36,.55)),
-              radial-gradient(100% 100% at 0% 0%, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  background:
+    linear-gradient(180deg, rgba(11,17,40,.55), rgba(7,13,36,.55)),
+    radial-gradient(100% 100% at 0% 0%, rgba(255,255,255,.06), rgba(255,255,255,.02));
   border: 1px solid rgba(255,255,255,.18);
   box-shadow: 0 28px 60px rgba(0,0,0,.38);
   color: #e9edff;
-  //padding: 18px;
+  overflow: visible;
+
+  /* 👇 add this */
+  padding: 0 6px;          /* internal breathing space (optional) */
 }
 
-/* ───────── Title & Subtitles ───────── */
+
+.horoscope-card ion-card-header,
+.horoscope-card ion-card-content {
+  /* Ionic sets tight paddings; give headings breathing room and avoid clipping */
+  padding: 14px 16px 8px;
+  overflow: visible;
+}
+
+/* ---------- Title & Subtitles ---------- */
 .horoscope-card ion-card-title {
+  display: block;
   font-weight: 900;
   font-size: clamp(22px, 5vw, 30px);
   letter-spacing: .2px;
-  line-height: 1.15;
-  margin: 0 0 6px;
 
-  /* gradient main title */
-  background: linear-gradient(
-    135deg,
-    var(--teal, #14B8A6),
-    var(--cyan, #38BDF8) 45%,
-    var(--violet, #9D4EDD)
-  );
+  /* more generous line-height to avoid top/bottom clipping in WebView */
+  line-height: 1.28;
+
+  /* tiny extra space so glow/gradient never gets cut */
+  padding-top: 2px;
+  padding-right: 2px;
+
+  white-space: normal;
+  word-break: break-word;
+  text-wrap: balance;
+
+  /* gradient text */
+  background: linear-gradient(135deg, var(--teal, #14B8A6), var(--cyan, #38BDF8) 45%, var(--violet, #9D4EDD));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+
+  /* make rendering stable on Android */
+  -webkit-font-smoothing: antialiased;
   text-shadow: 0 1px 0 rgba(0,0,0,.25);
 }
 
@@ -423,7 +454,7 @@ ion-modal.mega-modal::part(content){ --background: transparent; }
   content: "";
   display: block;
   height: 2px;
-  margin-top: 6px;
+  margin-top: 8px;           /* a bit more space under the title */
   width: 64px;
   border-radius: 999px;
   background: linear-gradient(
@@ -437,72 +468,229 @@ ion-modal.mega-modal::part(content){ --background: transparent; }
 }
 
 .horoscope-card ion-card-subtitle {
-  opacity: .85;
+  opacity: .9;
   color: #eef7ff !important;
   text-shadow: 0 1px 2px rgba(0,0,0,.45);
+
+  /* avoid clipping when it wraps to 2 lines */
+  line-height: 1.25;
+  margin-top: 2px;
 }
 
 .horoscope-card .lead {
-  margin: 6px 0 12px;
+  margin: 8px 0 12px;
   font-size: 16px;
+  line-height: 1.5;          /* safer for WebView */
   color: rgba(234,242,255,.92);
 }
 
-/* ───────── Additional Text / Elements ───────── */
-.horoscope-card .card-head {
-  font-size: 14px;
-  opacity: .75;
-  margin-bottom: 6px;
-}
+/* ---------- Keep the rest as you had, but ensure no inner clipping ---------- */
+.horoscope-card .card-title { line-height: 1.28; }
+.horoscope-card .focus-trouble { margin: 14px 16px; }
+.horoscope-card .cta { --border-radius: 14px; }
 
-.horoscope-card .card-title {
-  margin: 0 0 10px;
-  font-weight: 900;
-  line-height: 1.2;
-  font-size: clamp(20px, 4.8vw, 28px);
-}
-
-.horoscope-card .transit .pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: rgba(255,255,255,.12);
-  border: 1px solid rgba(255,255,255,.18);
-}
-
-/* ───────── Focus & Trouble Section ───────── */
-.horoscope-card .focus-trouble {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin: 14px 0;
-}
-
-.horoscope-card .focus-trouble .label { margin: 0 0 6px; font-weight: 700; }
-.horoscope-card .focus-trouble .focus { color: #9ef39b; }
-.horoscope-card .focus-trouble .trouble { color: #ff7b7b; }
-.horoscope-card .focus-trouble ul { margin: 0; padding-left: 18px; }
-
-.horoscope-card .positive {
-  color: #20e0c7;
-  font-weight: 700;
-  margin: 10px 0 14px;
-}
-
-/* ───────── CTA Button ───────── */
-.horoscope-card .cta {
-  --background: linear-gradient(90deg, #1ccfb3, #2a8ef7);
-  --border-radius: 14px;
-  font-weight: 800;
-  letter-spacing: .3px;
-  box-shadow: 0 14px 28px rgba(32,224,199,.25);
-}
-
-/* ───────── Responsive Adjustments ───────── */
+/* ---------- Small devices ---------- */
 @media (max-width: 360px) {
   .horoscope-card ion-card-title {
     font-size: clamp(20px, 5.5vw, 26px);
+    line-height: 1.3;
   }
 }
+
+/* ---------- Platform nits (optional but helps older WebViews) ---------- */
+.md .horoscope-card ion-card-header,
+.ios .horoscope-card ion-card-header {
+  /* neutralize any platform default that might hide overflow */
+  contain: layout paint;
+}
+
+/* ---------- PERIOD TABS: works on web, Android, iOS ---------- */
+.period-tabs{
+  /* make sure nothing covers it */
+  position: relative;
+  z-index: 80;
+  /* horizontal pills */
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px 14px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+  /* background stays transparent over the hero */
+  background: transparent;
+}
+.period-tabs::-webkit-scrollbar { height: 0; }
+
+.period-tabs .tab{
+  scroll-snap-align: start;
+  appearance: none;
+  border: 0;
+  outline: 0;
+  cursor: pointer;
+
+  /* big hit area */
+  padding: 8px 14px;
+  border-radius: 999px;
+
+  /* frosted pill */
+  color: #dfeaff;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: .2px;
+  background:
+    radial-gradient(120% 160% at 50% -40%, rgba(96,165,250,.25), transparent 60%),
+    rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 6px 14px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.06);
+  transition: transform .18s ease, box-shadow .25s ease, background .25s ease, color .25s ease;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.period-tabs .tab:active { transform: translateY(1px); }
+
+.period-tabs .tab.active,
+.period-tabs .tab[aria-selected="true"]{
+  color: #101420;
+  background:
+    radial-gradient(160% 200% at 50% -60%, rgba(34,211,238,.55), rgba(99,102,241,.55) 60%),
+    linear-gradient(90deg,#22d3ee,#6366f1);
+  border-color: rgba(255,255,255,.25);
+  box-shadow:
+    0 6px 18px rgba(34,211,238,.35),
+    0 8px 26px rgba(99,102,241,.30),
+    inset 0 0 0 1px rgba(255,255,255,.18);
+}
+
+/* -------- sparkling guide line that moves with scroll -------- */
+.period-tabs__sparkline{
+  position: absolute;
+  left: 12px; right: 12px; bottom: 0;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: none;
+  /* base dim glow */
+  background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+}
+.period-tabs__sparkline::before{
+  content:"";
+  position:absolute; inset:0;
+  background: linear-gradient(90deg, #22d3ee, #6366f1, #22d3ee);
+  background-size: 200% 100%;
+  filter: drop-shadow(0 0 6px rgba(99,102,241,.55)) drop-shadow(0 0 12px rgba(34,211,238,.45));
+  animation: tabsBeam 3s linear infinite;
+}
+@keyframes tabsBeam {
+  from { transform: translateX(-50%); background-position: 0 0; }
+  to   { transform: translateX(50%);  background-position: 200% 0; }
+}
+
+/* keep decorative layers from stealing taps on Android/iOS */
+.cosmic-bg, .cosmic-bg *, app-background-effects, app-background-effects *{
+  pointer-events: none !important;
+}
+.tap-surface-root{ position: relative; z-index: 2; isolation: isolate; }
+/* ========== END GLOBAL STYLES ========== */
+/* ===== Global page gutter for all content ===== */
+:root {
+  /* fluid side gutter: 12px → 24px depending on width */
+  --page-gutter-x: clamp(12px, 4vw, 24px);
+}
+
+/* Apply left/right padding to page content */
+ion-content {
+  --padding-start: var(--page-gutter-x);
+  --padding-end: var(--page-gutter-x);
+}
+
+/* Fallback for older WebViews that ignore the padding vars */
+// ion-content::part(scroll) {
+//   padding-left: var(--page-gutter-x);
+//   padding-right: var(--page-gutter-x);
+// }
+
+/* Horoscope cards: fill width within the gutter, cap max width, center on large screens */
+.horoscope-card {
+  width: 100%;
+  max-width: 560px;
+  margin: 10px auto; /* center on wide web */
+}
+
+
+.horoscope-page {
+  width: 100%;
+  max-width: 560px;
+ 
+  box-shadow: 0 28px 60px rgba(0,0,0,.38);
+  color: #e9edff;
+  overflow: visible;
+}
+
+
+.horoscope-page ion-card-header,
+.horoscope-page ion-card-content {
+  /* Ionic sets tight paddings; give headings breathing room and avoid clipping */
+  // padding: 14px 16px 8px;
+  overflow: visible;
+}
+
+/* ---------- Title & Subtitles ---------- */
+.horoscope-page ion-card-title {
+  display: block;
+  font-weight: 900;
+  font-size: clamp(22px, 5vw, 30px);
+  letter-spacing: .2px;
+
+  /* more generous line-height to avoid top/bottom clipping in WebView */
+  line-height: 1.28;
+
+  /* tiny extra space so glow/gradient never gets cut */
+  padding-top: 2px;
+  padding-right: 2px;
+
+  white-space: normal;
+  word-break: break-word;
+  text-wrap: balance;
+
+  /* gradient text */
+  background: linear-gradient(135deg, var(--teal, #14B8A6), var(--cyan, #38BDF8) 45%, var(--violet, #9D4EDD));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  /* make rendering stable on Android */
+  -webkit-font-smoothing: antialiased;
+  text-shadow: 0 1px 0 rgba(0,0,0,.25);
+}
+
+.horoscope-page ion-card-title::after {
+  content: "";
+  display: block;
+  height: 2px;
+  margin-top: 8px;           /* a bit more space under the title */
+  width: 64px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(20,184,166,0),
+    rgba(20,184,166,.6),
+    rgba(56,189,248,.6),
+    rgba(157,78,221,0)
+  );
+  filter: drop-shadow(0 2px 6px rgba(56,189,248,.35));
+}
+
+.horoscope-page ion-card-subtitle {
+  opacity: .9;
+  color: #eef7ff !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.45);
+
+  /* avoid clipping when it wraps to 2 lines */
+  line-height: 1.25;
+  margin-top: 2px;
+}
+
+
+

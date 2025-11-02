@@ -1,6 +1,27 @@
+  <!-- 🔮 HEADER -->
+<!-- ===================================== -->
+<!-- 🌌 BACKGROUND EFFECTS (never blocks taps) -->
+<!-- ===================================== -->
+<div class="cosmic-bg" aria-hidden="true" data-decorative="true">
+  <app-background-effects
+    class="bgfx"
+    [enabled]="true"
+    [nodes]="24"
+    [connections]="18"
+    [planets]="6"
+    [giantPlanets]="3"
+    [giantMin]="28"
+    [giantMax]="42"
+    [saturns]="2"
+    [comets]="3"
+    [asteroids]="14"
+    [stars]="140">
+  </app-background-effects>
+</div>
 
 <ion-content
   class="ai-cosmic"
+   [class.wide-chat]="hasAdvisor()"
   [fullscreen]="true"
   [scrollEvents]="true"
   (ionScroll)="onScroll()"
@@ -20,25 +41,140 @@
   <div class="uf-subcaption">Aligning constellations and energies</div>
 </div>
   <!-- end Universe Loader Overlay -->
-  <div class="mobile-container">
+  <!-- ===== Stage 0: Pick your AI Astrologer (rich themed cards) ===== -->
+   
+<section class="expert-select-stage" *ngIf="!hasAdvisor()">
+  <div class="picker-wrap">
+    <div class="picker-head">
+      <div class="title-row">
+        <ion-icon class="twinkle left" name="sparkles-outline" aria-hidden="true"></ion-icon>
+        <h2 class="picker-title">Choose Your Astrologer</h2>
+        <ion-icon class="twinkle right" name="sparkles-outline" aria-hidden="true"></ion-icon>
+      </div>
+      <p class="picker-sub">Pick an AI guide aligned with your question.</p>
+    </div>
+
+    <div class="panel-list">
+      <button
+        class="astro-panel"
+        *ngFor="let e of aiExperts"
+        (click)="pickAdvisor(e)"
+        [ngStyle]="{'--accent': e.accent, '--accentSoft': e.accentSoft}"
+      >
+        <!-- Avatar + status + badge -->
+        <div class="panel-top">
+          <div class="avatar-halo">
+            <div class="ring"></div>
+            <img [src]="e.avatarUrl" [alt]="e.name + ' avatar'">
+            <span class="badge" *ngIf="e.badgeIcon !== 'yin-yang-svg'">
+              <ion-icon [name]="e.badgeIcon!" aria-hidden="true"></ion-icon>
+            </span>
+            <!-- inline Yin–Yang badge (Oracle) -->
+            <span class="badge" *ngIf="e.badgeIcon === 'yin-yang-svg'" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16">
+                <circle cx="12" cy="12" r="10" fill="white" opacity=".9"/>
+                <path d="M12 2a10 10 0 0 0 0 20c-2.761 0-5-2.239-5-5s2.239-5 5-5
+                         5-2.239 5-5-2.239-5-5-5z" fill="black"/>
+                <circle cx="9.5" cy="14.5" r="1.2" fill="white"/>
+                <circle cx="14.5" cy="9.5" r="1.2" fill="black"/>
+              </svg>
+            </span>
+          </div>
+
+         
+           <span class="name">{{ e.name }} </span>
+          <span class="subtitle">{{ e.subtitle }}</span>
+           <span class="presence" [class.online]="e.status==='online'"
+                                 [class.busy]="e.status==='busy'"
+                                 [class.offline]="e.status==='offline'">
+            <span class="dot"></span>
+            {{ e.status==='online' ? 'Online' : (e.status==='busy' ? 'Busy' : 'Offline') }}
+          </span>
+        </div>
+
+        <div class="panel-body">
+         
+
+          <div class="highlight">
+            <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+            <span>{{ e.highlight }}</span>
+          </div>
+
+          <div class="rating-row">
+            <ion-icon name="star" aria-hidden="true"></ion-icon>
+            <span class="rating">{{ e.rating | number:'1.1-1' }}</span>
+            <span class="sep">·</span>
+            <span class="chats">{{ e.chats | number }} chats</span>
+          </div>
+
+          <div class="chips">
+            <span class="chip" *ngFor="let t of e.tags">{{ t }}</span>
+          </div>
+
+          <!-- 3 strengths -->
+          <div class="strengths">
+            <div class="strength" *ngFor="let s of e.strengths">
+              <ion-icon [name]="s.icon" aria-hidden="true"></ion-icon>
+              <span>{{ s.text }}</span>
+            </div>
+          </div>
+
+          <div class="facts">
+            <span class="fact">
+              <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+              Avg. response: {{ e.responseMins }} min
+            </span>
+            <!-- <span class="fact">
+              <ion-icon name="language-outline" aria-hidden="true"></ion-icon>
+              Languages: {{ e.languages.join(', ') }}
+            </span> -->
+          </div>
+
+          <div class="cost">
+         <div class="card-row credit-row">
+    <div class="credit-info">
+      <div class="credit-cost"><span>🪙</span> {{ costPerMsg() }} pts / message</div>
+      <div class="credit-balance">Balance: {{ (pointsBalance$ | async) ?? 0 }} pts</div>
+    </div>
+    <button class="add-credits-btn" (click)="addCredits()">+Add</button>
+  </div>
+          </div>
+
+          <div class="cta">Chat with {{ e.name }} </div>
+        </div>
+      </button>
+    </div>  
+  </div>
+</section>
+<!-- ===== end Stage 0 ===== -->
+
+
+  <!-- ===== Main chat interface ===== -->
+<div class="mobile-container" *ngIf="hasAdvisor()">
     <div class="content">
       <!-- ===== Advisor card (AFTER chat starts) ===== -->
   <!-- AI Advisor Card -->
 <div
   class="advisor-card floating fullbleed"
-  *ngIf="advisorCardVisible()"
->
-  <div class="card-badge">Your AI Astrologer</div>
+  *ngIf="advisorCardVisible()">
+  <button class="switch-advisor" (click)="resetAdvisor()" aria-label="Switch advisor">⇄ Switch</button>
+
+  <div class="card-badge">Mystic Sky Guide</div>
+    <!-- inside your existing advisor-card
+    <div class="advisor-name">{{ (selectedExpert()?.name || 'Oracle') }}</div>
+    <div class="advisor-title">{{ selectedExpert()?.title || 'AI Advisor • reading your stars' }}</div>
+    <img [src]="selectedExpert()?.avatarUrl || 'assets/images/AIAdvisor.jpg'" alt="advisor"> -->
 
   <div class="advisor-left">
-    <div class="advisor-avatar big">
-      <img src="assets/images/AIAdvisor.jpg" alt="Orcale — AI advisor" />
-      <span class="online-dot" title="Online"></span>
-    </div>
+   <div class="advisor-avatar big">
+  <img [src]="selectedExpert()?.avatarUrl || 'assets/images/AIAdvisor.jpg'"
+       [alt]="presenterName() + ' — AI advisor'" />
+  <span class="online-dot" title="Online"></span>
+</div>
     <div class="advisor-meta">
-      <div class="advisor-name">Orcale</div>
-      <div class="advisor-title">AI Advisor • reading your stars</div>
-    </div>
+  <div class="advisor-name">{{ presenterName() }}</div>
+  <div class="advisor-title">{{ presenterTitle() }}</div>
+</div>
   </div>
 
   <div class="advisor-right">
@@ -50,7 +186,7 @@
   <div class="card-row credit-row">
     <div class="credit-info">
       <div class="credit-cost"><span>🪙</span> {{ costPerMsg() }} pts / message</div>
-      <div class="credit-balance">Balance: {{ credits() }} pts</div>
+      <div class="credit-balance">Balance: {{ (pointsBalance$ | async) ?? 0 }} pts</div>
     </div>
     <button class="add-credits-btn" (click)="addCredits()">+Add</button>
   </div>
@@ -64,22 +200,22 @@
         <!-- Presenter hero (BEFORE chat starts) -->
         <!-- Presenter (shown BEFORE chat starts) -->
 <section class="presenter" *ngIf="presenterVisible()">
-  <figure class="presenter-photo">
-    <img src="assets/images/oracle.jpg" alt="Orcale — your AI astrologer" />
+  <figure class="presenter-photo" [ngStyle]="{'--presenter-accent': presenterAccent()}">
+    <img [src]="presenterImage()" [alt]="presenterName() + ' — your AI astrologer'" />
     <figcaption class="presenter-caption">
-      <div class="presenter-name">Orcale</div>
-      <div class="presenter-title">AI Advisor • reading your stars</div>
+      <div class="presenter-name">{{ presenterName() }}</div>
+      <div class="presenter-title">{{ presenterTitle() }}</div>
     </figcaption>
   </figure>
 
   <!-- Welcome message directly under the presenter photo -->
   <div class="message ai welcome">
-    <div class="ai-avatar">
+    <!-- <div class="ai-avatar">
       <svg viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="3"></circle>
         <path d="m12 1 1.5 2.5L16 2l-1.5 2.5L16 7l-2.5-1.5L12 8l-1.5-2.5L8 7l1.5-2.5L8 2l2.5 1.5L12 1z"/>
       </svg>
-    </div>
+    </div> -->
     <div class="message-bubble">
       <p>
         Welcome! I'm your AI astrologer. Based on current planetary alignments,
@@ -108,12 +244,12 @@
         <!-- Messages -->
        <ng-container *ngFor="let m of messages(); trackBy: trackByMsg">
           <div class="message" [class.user]="m.role==='user'" [class.ai]="m.role==='ai'">
-            <div class="ai-avatar" *ngIf="m.role==='ai'">
+            <!-- <div class="ai-avatar" *ngIf="m.role==='ai'">
               <svg viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="m12 1 1.5 2.5L16 2l-1.5 2.5L16 7l-2.5-1.5L12 8l-1.5-2.5L8 7l1.5-2.5L8 2l2.5 1.5L12 1z"></path>
               </svg>
-            </div>
+            </div> -->
 
             <!-- html or text -->
             <ng-container *ngIf="m.html; else plain">
@@ -127,14 +263,14 @@
 
         <!-- typing -->
         <div class="ai-typing" [class.active]="typing()">
-          <div class="ai-avatar">
+          <!-- <div class="ai-avatar">
             <svg viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="m12 1 1.5 2.5L16 2l-1.5 2.5L16 7l-2.5-1.5L12 8l-1.5-2.5L8 7l1.5-2.5L8 2l2.5 1.5L12 1z"></path>
             </svg>
-          </div>
+          </div> -->
           <div class="message-bubble">
-            <span class="muted">AI typing</span>
+            <span class="muted">{{ presenterName() }} typing</span>
             <div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>
           </div>
         </div>
@@ -148,7 +284,8 @@
 </ion-content>
 
 <!-- Input dock stays above the bottom tab bar -->
-<div class="input-dock fixed-dock">
+<div class="input-dock fixed-dock" *ngIf="hasAdvisor()">
+
   <div class="char-counter">{{ charCount() }} / {{ maxLen }}</div>
 
   <div class="dock-row">
@@ -156,23 +293,29 @@
       <circle cx="12" cy="12" r="4"></circle>
       <path d="m12 2 7 10-7 10-7-10 7-10z"></path>
     </svg>
+<!-- <button class="switch-mini" *ngIf="hasAdvisor()" (click)="resetAdvisor()">⇄ Switch</button> -->
 
-    <input
-      class="chat-input"
-      type="text"
-      [placeholder]="placeholder()"
-      [value]="draft()"
-      [attr.maxlength]="maxLen"
-      (input)="onDraftInput($any($event.target).value)"
-      (keydown.enter)="sendMessage()"
-    />
+<input
+  class="chat-input"
+  type="text"
+  [placeholder]="placeholder()"
+  [value]="draft()"
+  [attr.maxlength]="maxLen"
 
-    <!-- suggestions (under input, behind buttons) -->
-    <div class="auto-suggest-dropdown" [class.active]="showSuggest()">
-      <div class="suggest-item" *ngFor="let s of suggestions(); trackBy: trackByStr" (click)="pickSuggestion(s)">
-        {{ s }}
-      </div>
-    </div>
+  (input)="onDraftInput($any($event.target).value)"
+  (keydown.enter)="sendMessage()"
+/>
+
+  <!-- suggestions (under input, behind buttons) -->
+<div class="auto-suggest-dropdown"
+     [class.active]="showSuggest()"
+     *ngIf="suggestions().length > 0">
+  <div class="suggest-item"
+       *ngFor="let s of suggestions(); trackBy: trackByStr"
+       (click)="pickSuggestion(s)">
+    {{ s }}
+  </div>
+</div>
 
     <!-- actions on the RIGHT -->
     <div class="input-actions">

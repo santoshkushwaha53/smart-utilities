@@ -1,23 +1,275 @@
-<div class="tarot-wrap" [class.flipped]="flipped" (click)="onWrapClick()">
-  <div class="tarot-card">
-    <!-- FRONT -->
-    <div class="face front">
-      <div class="ring"></div>
+<!-- tarot-card.component.html -->
 
-      <img
-        class="art"
-        [src]="card?.img || backSrc"
-        [alt]="card?.title || 'Tarot Card'"
-        [style.transform]="reversed ? 'rotate(180deg)' : ''"
-      />
+<!-- ===== HEADER ===== -->
+<div class="daily-head">
+  <div class="daily-head-title">
+    Today’s Quantum Spread
+  </div>
 
-      <div class="subtitle" *ngIf="positionLabel">{{ positionLabel }}</div>
-      <div class="title" *ngIf="showTitle && card">{{ card.title }}</div>
-    </div>
-
-    <!-- BACK -->
-    <div class="face back">
-      <img class="back-img" [src]="backSrc" alt="Tarot back" />
-    </div>
+  <div class="daily-head-sub">
+    <span class="live-dot"></span>
+    <span>Synced {{ syncedAt }}</span>
   </div>
 </div>
+
+<!-- ===== MAIN CARD / DASHBOARD WRAPPER ===== -->
+<div class="daily-hero">
+  <!-- holo background overlay -->
+  <div class="hero-bg-holo">
+    <div class="gridlines"></div>
+    <div class="pulse"></div>
+  </div>
+
+  <!-- top row -->
+  <div class="hero-top-row">
+    <!-- left block -->
+    <div class="hero-top-left">
+      <div class="hero-overline">Tarot · Aura Snapshot</div>
+
+      <div class="hero-title">
+        Your cards today
+      </div>
+
+      <div class="hero-status">
+        <!-- how many cards chosen -->
+        <div class="status-chip">
+          <div class="lbl">Cards Locked</div>
+          <div class="val">{{ countChosen }}/3</div>
+        </div>
+
+        <!-- next action -->
+        <div class="status-chip alt">
+          <div class="lbl">Next Draw</div>
+          <div class="val">Tap below</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- right block: aura -->
+    <div class="hero-top-right">
+      <div class="aura-meter">
+        <div class="aura-label">Cosmic Aura</div>
+        <div class="aura-bar">
+          <span class="fill" [style.width.%]="ratioPct"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- spread board (3 slots) -->
+  <div class="spread-board">
+    <!-- SLOT 1 -->
+    <div class="slot" (click)="openPreview()">
+      <div class="slot-frame" [class.slot-empty]="countChosen < 1">
+        <div class="slot-glow"></div>
+
+        <!-- card art or back -->
+        <img
+          class="slot-img"
+          [src]="backSrc"
+          alt="Tarot card"
+        />
+
+        <div class="slot-pos-chip">
+          Past
+        </div>
+
+        <div class="slot-orient-chip">
+          Upright
+        </div>
+
+        <div
+          class="slot-draw-hint"
+          *ngIf="countChosen < 1"
+        >
+          Tap to draw
+        </div>
+      </div>
+
+      <div class="slot-meta">
+        <div class="slot-title">
+          <span *ngIf="countChosen < 1">—</span>
+          <span *ngIf="countChosen >= 1">The Fool</span>
+          <span class="rev-flag" *ngIf="false">Reversed</span>
+        </div>
+
+        <div class="slot-state">
+          <span *ngIf="countChosen < 1">Waiting for your energy</span>
+          <span *ngIf="countChosen >= 1">New beginning, leap of faith</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLOT 2 -->
+    <div class="slot">
+      <div class="slot-frame" [class.slot-empty]="countChosen < 2">
+        <div class="slot-glow"></div>
+
+        <img
+          class="slot-img"
+          [src]="backSrc"
+          alt="Tarot card"
+        />
+
+        <div class="slot-pos-chip">Present</div>
+
+        <div class="slot-orient-chip slot-rev">
+          Reversed
+        </div>
+
+        <div
+          class="slot-draw-hint"
+          *ngIf="countChosen < 2"
+        >
+          Tap to draw
+        </div>
+      </div>
+
+      <div class="slot-meta">
+        <div class="slot-title">
+          <span *ngIf="countChosen < 2">—</span>
+          <span *ngIf="countChosen >= 2">The Magician</span>
+          <span
+            class="rev-flag"
+            *ngIf="countChosen >= 2"
+          >
+            Reversed
+          </span>
+        </div>
+
+        <div class="slot-state">
+          <span *ngIf="countChosen < 2">Not revealed yet</span>
+          <span *ngIf="countChosen >= 2">Power blocked / self-doubt</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLOT 3 -->
+    <div class="slot">
+      <div class="slot-frame" [class.slot-empty]="countChosen < 3">
+        <div class="slot-glow"></div>
+
+        <img
+          class="slot-img"
+          [src]="backSrc"
+          alt="Tarot card"
+        />
+
+        <div class="slot-pos-chip">Future</div>
+
+        <div class="slot-orient-chip">
+          Upright
+        </div>
+
+        <div
+          class="slot-draw-hint"
+          *ngIf="countChosen < 3"
+        >
+          Tap to draw
+        </div>
+      </div>
+
+      <div class="slot-meta">
+        <div class="slot-title">
+          <span *ngIf="countChosen < 3">—</span>
+          <span *ngIf="countChosen >= 3">The Star</span>
+        </div>
+
+        <div class="slot-state">
+          <span *ngIf="countChosen < 3">Not revealed yet</span>
+          <span *ngIf="countChosen >= 3">Hope • Healing • Direction</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA to draw / continue -->
+  <ion-button
+    class="hero-cta"
+    expand="block"
+    (click)="onDrawTap()"
+  >
+    Draw / Continue
+  </ion-button>
+</div>
+
+<!-- ===== PERSONALIZED READING MODAL ===== -->
+<ion-modal
+  [isOpen]="previewOpen()"
+  (didDismiss)="closePreview()"
+>
+  <ng-template>
+    <div class="reading-modal" *ngIf="reading as r">
+      <!-- TOP -->
+      <div class="reading-top">
+        <div class="left">
+          <div class="card-name">{{ r.title }}</div>
+
+          <div class="sign-chip">
+            <span class="sign">{{ r.sign | titlecase }}</span>
+            <span class="tone">{{ r.vibeLine }}</span>
+          </div>
+        </div>
+
+        <button class="close-btn" (click)="closePreview()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+
+      <!-- COSMIC IMPACT -->
+      <div class="impact-block">
+        <div class="impact-label">
+          <span>Cosmic Impact Today</span>
+          <span class="impact-num">{{ r.cosmicImpactScore }}%</span>
+        </div>
+
+        <div class="impact-bar">
+          <div
+            class="impact-fill"
+            [style.width.%]="r.cosmicImpactScore"
+          ></div>
+        </div>
+
+        <div class="impact-hint">
+          Higher % means this energy is hitting you harder today.
+        </div>
+      </div>
+
+      <!-- CORE -->
+      <div class="section">
+        <div class="sec-title">What this card is saying</div>
+        <div class="sec-body">{{ r.summary }}</div>
+      </div>
+
+      <!-- ACTION -->
+      <div class="section">
+        <div class="sec-title">Do this next</div>
+        <div class="sec-body">{{ r.guidance }}</div>
+      </div>
+
+      <!-- WARNING -->
+      <div class="section warn">
+        <div class="sec-title">Watch this energy</div>
+        <div class="sec-body">{{ r.warning }}</div>
+      </div>
+
+      <!-- MINI CHIPS -->
+      <div class="chips-row">
+        <div class="chip">
+          <div class="chip-label">Love / Heart</div>
+          <div class="chip-text">{{ r.love }}</div>
+        </div>
+
+        <div class="chip">
+          <div class="chip-label">Career / Money</div>
+          <div class="chip-text">{{ r.career }}</div>
+        </div>
+
+        <div class="chip">
+          <div class="chip-label">Energy / Mind</div>
+          <div class="chip-text">{{ r.wellbeing }}</div>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>

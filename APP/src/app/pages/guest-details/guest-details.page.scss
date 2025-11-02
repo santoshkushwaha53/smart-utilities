@@ -3,11 +3,11 @@
 .gd-content::part(background){ background: transparent; }
 
 /* Background image + base color (scoped) */
-.gd-content{
-  --background: none;
-  background: url('/assets/images/app-inner-bg.png') center/cover repeat;
-  color: #fff;
-}
+// .gd-content{
+//   --background: none;
+//   background: url('/assets/images/app-inner-bg.png') center/cover repeat;
+//   color: #fff;
+// }
 
 /* Scope root typography to this page only */
 .gd-page{
@@ -18,12 +18,12 @@
 }
 
 /* HEADER */
-.gd-header{
-  position: relative;
-  z-index: 10;
-  background: url('/assets/images/app-inner-bg.png') center/cover repeat;
-  color: #fff;
-}
+// .gd-header{
+//   position: relative;
+//   z-index: 10;
+//   background: url('/assets/images/app-inner-bg.png') center/cover repeat;
+//   color: #fff;
+// }
 .gd-toolbar{ --background: transparent; --border-color: transparent; color:#fff; }
 .gd-title{ color:#fff; font-weight:700; letter-spacing:.3px; }
 
@@ -146,3 +146,38 @@ ion-button.gd-cta{
   --border-style: solid; --border-width: 1px; --border-radius: 999px;
   height: 48px; width: 44%;
 }
+/* Single background for header + content */
+/* One shared background (from earlier) */
+.gd-bg{
+  position: fixed;
+  inset: 0;
+  background: url('/assets/images/app-inner-bg.png') center/cover no-repeat;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Make every surface transparent and remove any lines/shadows */
+ion-header,
+.gd-header,
+ion-toolbar,
+.gd-toolbar,
+.gd-progressbar,
+ion-content,
+.gd-content {
+  --background: transparent !important;
+  background: transparent !important;
+  --border-color: transparent !important;
+  --shadow: none !important;      /* Android elevation */
+  box-shadow: none !important;     /* Safari/Web */
+  border: 0 !important;
+}
+
+/* Also remove the tiny bottom hairline that iOS adds to toolbars */
+ion-header::after,
+ion-toolbar::after {
+  display: none !important;
+}
+
+/* Keep Ionic from painting behind content */
+.gd-content::part(background){ background: transparent !important; }
+.gd-progressbar { --border-color: transparent !important; box-shadow: none !important; }

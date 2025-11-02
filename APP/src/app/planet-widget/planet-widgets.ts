@@ -47,7 +47,7 @@ interface PlanetVM {
   topPx: number;
 }
 
-const DEFAULT_JSON_URL = '/assets/Data/planet-data.json';
+const DEFAULT_JSON_URL = '/assets/data/planet-data.json';
 
 @Component({
   selector: 'app-planet-widgets',
@@ -63,7 +63,7 @@ export class PlanetWidgetsComponent implements OnInit, OnChanges, AfterViewInit,
   @Input() envelope?: Envelope;
 
   /** (Optional) If you want to also pass period for debugging/logging. */
-  @Input() period?: 'today'|'tomorrow'|'week'|'month'|'year';
+  @Input() period?: 'yesterday'| 'today'|'tomorrow'|'week'|'month'|'year';
 
   /** Keep the “full page vs embedded” toggle */
   @Input() asPage: boolean = false;

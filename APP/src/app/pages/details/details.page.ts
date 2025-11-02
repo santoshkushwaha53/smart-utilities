@@ -115,28 +115,31 @@ export class DetailsPage {
   }
 
   ngOnInit() {
-  // ✅ Make sure the URLs are relative (no leading slash)
-  // and point to files under src/assets/leaflet/
-  const defaultIcon = L.icon({
-    iconUrl: 'assets/leaflet/marker-icon.png',
-    iconRetinaUrl: 'assets/leaflet/marker-icon-2x.png',
-    shadowUrl: 'assets/leaflet/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    tooltipAnchor: [16, -28],
-    shadowSize: [41, 41]
-  });
+    // Leaflet icon paths (relative to /assets)
+    const defaultIcon = L.icon({
+      iconUrl: 'assets/leaflet/marker-icon.png',
+      iconRetinaUrl: 'assets/leaflet/marker-icon-2x.png',
+      shadowUrl: 'assets/leaflet/marker-shadow.png',
+      iconSize: [25, 41],
+      iconAnchor: [12, 41],
+      popupAnchor: [1, -34],
+      tooltipAnchor: [16, -28],
+      shadowSize: [41, 41]
+    });
+    L.Marker.prototype.options.icon = defaultIcon;
+    L.Icon.Default.mergeOptions({
+      iconUrl: 'assets/leaflet/marker-icon.png',
+      iconRetinaUrl: 'assets/leaflet/marker-icon-2x.png',
+      shadowUrl: 'assets/leaflet/marker-shadow.png'
+    });
 
-  // Apply globally so every L.marker() uses it
-  L.Marker.prototype.options.icon = defaultIcon;
-
-  // (Optional, still fine to also set this)
-  L.Icon.Default.mergeOptions({
-    iconUrl: 'assets/leaflet/marker-icon.png',
-    iconRetinaUrl: 'assets/leaflet/marker-icon-2x.png',
-    shadowUrl: 'assets/leaflet/marker-shadow.png'
-  });
+    // normalize firstName on every edit: A–Z only, max 10, Capitalize
+    this.form.controls.firstName.valueChanges.subscribe((v) => {
+      const normalized = this.normalizeName(v ?? '');
+      if (v !== normalized) {
+        this.form.controls.firstName.setValue(normalized, { emitEvent: false });
+      }
+    });
   }
 
   ionViewDidEnter() {
@@ -252,9 +255,20 @@ export class DetailsPage {
     this.angleDeg = idx * 30;
   }
 
+  private normalizeName(raw: string): string {
+    const lettersOnly = (raw || '').replace(/[^A-Za-z]/g, '');
+    const limited = lettersOnly.slice(0, 10);
+    if (!limited) return '';
+    return limited.charAt(0).toUpperCase() + limited.slice(1).toLowerCase();
+  }
+
   // form
   form = this.fb.group({
-    firstName: ['', [Validators.required, Validators.minLength(2)]],
+    firstName: ['', [
+      Validators.required,
+      Validators.maxLength(10),
+      Validators.pattern(/^[A-Za-z]{1,10}$/)
+    ]],
     gender: this.fb.control<Gender>('female', { nonNullable: true }),
     relationship: ['single', [Validators.required]],
     lastName: [''],
@@ -299,39 +313,35 @@ export class DetailsPage {
       if (this.landingFlow) this.step.set(0);
     }
   }
-//filters by email before patching.
+
+  //filters by email before patching.
   private patchFormFromProfile(p: ProfileRow) {
-  const formEmail    = (this.form.controls.email.value || '').toLowerCase().trim();
-  const profileEmail = (p.email || '').toLowerCase().trim();
+    const formEmail    = (this.form.controls.email.value || '').toLowerCase().trim();
+    const profileEmail = (p.email || '').toLowerCase().trim();
 
-  // Only patch if emails match, or if form email is empty (first load / guest)
-  if (!formEmail || formEmail === profileEmail) {
-    this.form.patchValue({
-      firstName: p.firstName,
-      lastName:  p.lastName ?? '',
-      email:     p.email ?? '',
-      gender:    (p.gender?.toLowerCase?.() as Gender) ?? 'female',
-      relationship: p.relationship ?? 'single',
-      year:  (p.birth?.year  || null),
-      month: (p.birth?.month || null),
-      day:   (p.birth?.day   || null),
-      birthTimeKnown: !!p.birthTimeKnown,
-      birthTime: p.birthTime ?? '',
-      countryCode: p.countryCode ?? '',
-      city: p.city ?? ''
-    }, { emitEvent: false });
+    if (!formEmail || formEmail === profileEmail) {
+      this.form.patchValue({
+        firstName: p.firstName,
+        lastName:  p.lastName ?? '',
+        email:     p.email ?? '',
+        gender:    (p.gender?.toLowerCase?.() as Gender) ?? 'female',
+        relationship: p.relationship ?? 'single',
+        year:  (p.birth?.year  || null),
+        month: (p.birth?.month || null),
+        day:   (p.birth?.day   || null),
+        birthTimeKnown: !!p.birthTimeKnown,
+        birthTime: p.birthTime ?? '',
+        countryCode: p.countryCode ?? '',
+        city: p.city ?? ''
+      }, { emitEvent: false });
 
-    if (p.zodiac) this.selectedSign.set(p.zodiac);
-    this.updateDays(this.form.controls.year.value, this.form.controls.month.value);
-    this.updateWheelAngleFromState();
-  } else {
-    // Optional: helpful log; no behavior change
-    console.warn(
-      `patchFormFromProfile skipped: profile email (${profileEmail}) ≠ form email (${formEmail})`
-    );
+      if (p.zodiac) this.selectedSign.set(p.zodiac);
+      this.updateDays(this.form.controls.year.value, this.form.controls.month.value);
+      this.updateWheelAngleFromState();
+    } else {
+      console.warn(`patchFormFromProfile skipped: profile email (${profileEmail}) ≠ form email (${formEmail})`);
+    }
   }
-}
-
 
   private mapSessionProfileToLocal(sp: any): ProfileRow {
     const isoBirth: string | null | undefined = sp?.birth;
@@ -397,7 +407,6 @@ export class DetailsPage {
                                 6
     );
     if (this.step() === 5) {
-      // ensure map renders when entering address from view mode
       setTimeout(() => this.ensureMapReady(), 0);
     }
   }
@@ -415,15 +424,14 @@ export class DetailsPage {
   /** Name → Next */
   nextFromName(): void {
     if (this.step() === 0 && this.form.controls.firstName.invalid) {
-      this.note('Please enter your name.'); return;
+      this.note('Enter a valid name (A–Z only, up to 10 chars).');
+      return;
     }
     if (this.editFromView()) { this.finish(); return; }
-    // if arriving from landing and you want to jump straight to DOB, that is now step 3
     this.step.set(this.landingFlow ? 3 : 1);
   }
 
   async next() {
-    // Step validations per step
     if (this.step() === 1 && this.form.controls.gender.invalid) {
       return this.note('Please select your gender.');
     }
@@ -434,7 +442,6 @@ export class DetailsPage {
         (!this.form.controls.year.value || !this.form.controls.month.value || !this.form.controls.day.value)) {
       return this.note('Please complete your birth date.');
     }
-    // After DOB, compute zodiac for the hero
     if (this.step() === 3) {
       const sign = this.signFromDob(this.form.controls.month.value!, this.form.controls.day.value!);
       this.selectedSign.set(sign);
@@ -614,35 +621,34 @@ export class DetailsPage {
     if (country) this.form.controls.countryCode.setValue(country);
   }
 
- private searchTimeout: any;
+  private searchTimeout: any;
 
-async searchPlace(ev: any) {
-  clearTimeout(this.searchTimeout);
-  const q: string = ev?.target?.value ?? this.mapQuery;
-  this.mapQuery = q;
+  async searchPlace(ev: any) {
+    clearTimeout(this.searchTimeout);
+    const q: string = ev?.target?.value ?? this.mapQuery;
+    this.mapQuery = q;
 
-  if (!q || q.trim().length < 3) {
-    this.mapSearchResults = [];
-    return;
-  }
-
-  this.searchTimeout = setTimeout(async () => {
-    try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(q)}`;
-      const res = await fetch(url, {
-        headers: {
-          'Accept': 'application/json',
-          'User-Agent': 'MyAstroApp/1.0 (contact: youremail@example.com)' // <-- REQUIRED
-        }
-      });
-      this.mapSearchResults = await res.json();
-    } catch (err) {
-      console.error('Search failed:', err);
+    if (!q || q.trim().length < 3) {
       this.mapSearchResults = [];
+      return;
     }
-  }, 500); // wait 500ms after typing
-}
 
+    this.searchTimeout = setTimeout(async () => {
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(q)}`;
+        const res = await fetch(url, {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'MyAstroApp/1.0 (contact: youremail@example.com)'
+          }
+        });
+        this.mapSearchResults = await res.json();
+      } catch (err) {
+        console.error('Search failed:', err);
+        this.mapSearchResults = [];
+      }
+    }, 500);
+  }
 
   chooseSearchResult(result: any) {
     this.mapSearchResults = [];
@@ -654,12 +660,11 @@ async searchPlace(ev: any) {
     this.placeMarker(lat, lon);
 
     const city = result.address?.city || result.address?.town || result.address?.village || '';
-    const country = (result.address?.country_code || '').toUpperCase();
+       const country = (result.address?.country_code || '').toUpperCase();
 
     if (city) this.form.controls.city.setValue(city);
     if (country) this.form.controls.countryCode.setValue(country);
 
-    // Keep the map visible/refreshed after selection
     setTimeout(() => this.invalidateMapSize(), 0);
   }
 }

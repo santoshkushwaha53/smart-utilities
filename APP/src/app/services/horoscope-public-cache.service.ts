@@ -104,7 +104,7 @@ export class HoroscopePublicCacheService {
     // ------------------------------
     // 🔵 API CALL HAPPENS RIGHT HERE
     // ------------------------------
-    const url = `${apiBase}/api/public/horoscope/raw`;
+    const url = `${apiBase}/public/horoscope/raw`;
 
     // `firstValueFrom` converts the Observable to a Promise and keeps the type defined
     const wrapper = await firstValueFrom(
@@ -113,7 +113,7 @@ export class HoroscopePublicCacheService {
 
     // Basic shape validation for safety
     if (!wrapper || !wrapper.ok || !wrapper.payload_text || !wrapper.meta) {
-      throw new Error('Unexpected response shape from /api/public/horoscope/raw');
+      throw new Error('Unexpected response shape from /public/horoscope/raw');
     }
 
     // Fully parse the JSON payload string into an object we can use/store

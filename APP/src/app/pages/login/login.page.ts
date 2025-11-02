@@ -1,7 +1,7 @@
 import { Component, computed, Signal, AfterViewInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router'; // ✅ NEW: ActivatedRoute
 import {
   IonContent, IonHeader, IonToolbar, IonTitle,
   IonList, IonItem, IonInput, IonButton, IonIcon, ToastController, IonNote
@@ -15,7 +15,8 @@ import { AuthSessionService } from '../../services/auth-session.service';
 import { FbAuthResult, FacebookAuthService } from '../../services/facebook-auth.service';
 import { environment } from '../../../environments/environment';
 import { planetOutline, personOutline, sparklesOutline } from 'ionicons/icons';
-
+import { SubscriptionService } from '../../services/subscription';
+import { LocalDbService } from '../../db/db.service'
 addIcons({
   'planet-outline': planetOutline,
   'person-outline': personOutline,
@@ -50,6 +51,10 @@ export class LoginPage implements AfterViewInit, OnDestroy {
 
   loading = false;
 
+  // ✅ NEW: remember where to go back and any promo code
+  private returnUrl: string | null = null;
+  private pendingCode: string | null = null;
+
   constructor(
     private fb: FormBuilder,
     private auth: AuthService,
@@ -57,12 +62,19 @@ export class LoginPage implements AfterViewInit, OnDestroy {
     private router: Router,
     private session: AuthSessionService,
     private profile: ProfileService,
-    private facebook: FacebookAuthService
+    private facebook: FacebookAuthService,
+    private route: ActivatedRoute ,// ✅ NEW
+    private subscriptionApi: SubscriptionService,
+    private localDb: LocalDbService,
   ) {
     addIcons({ logoGoogle, logoFacebook, mailOutline, callOutline, logoWhatsapp, moon, planet, sparkles });
   }
 
   ngOnInit() {
+    // ✅ NEW: capture returnUrl & code (so we can bounce back to Redeem)
+    this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    this.pendingCode = this.route.snapshot.queryParamMap.get('code');
+
     // Simulate loading for 2s, then show login
     setTimeout(() => this.loading = false, 2000);
   }
@@ -91,6 +103,19 @@ export class LoginPage implements AfterViewInit, OnDestroy {
           user:  res.user,
           profile: res.profile ?? null
         });
+
+        // ✅ NEW: persist minimal identity for other pages (e.g., Redeem)
+        const emailVal = res?.user?.email ?? email!;
+        if (emailVal) localStorage.setItem('user_email', emailVal);
+        if (res?.token) localStorage.setItem('auth_token', res.token);
+        //subscription cache
+         await this.postLoginCacheSubscription(); 
+      }
+
+      // ✅ NEW: if called from Redeem (or anywhere), go back there first
+      if (this.returnUrl) {
+        this.router.navigateByUrl(this.returnUrl);
+        return;
       }
 
       const complete = this.auth.profileComplete();
@@ -130,10 +155,25 @@ export class LoginPage implements AfterViewInit, OnDestroy {
         return;
       }
 
+      // ✅ NEW: persist for downstream checks
+      if (email) localStorage.setItem('user_email', email);
+      // If your AuthService exposes a token getter, save it too (safe optional)
+      try {
+        const token = (this.auth as any)?.token || (this.auth as any)?.getToken?.();
+        if (token) localStorage.setItem('auth_token', token);
+      } catch {}
+
+      // ✅ NEW: respect returnUrl first
+      if (this.returnUrl) {
+        this.router.navigateByUrl(this.returnUrl);
+        return;
+      }
+
       // route based on whether profile already exists (returning vs first-time)
       const returning = !!me?.profile;
       const complete = this.auth.profileComplete();
-
+    //subscription cache
+         await this.postLoginCacheSubscription(); 
       await this.router.navigateByUrl(returning && complete ? '/home' : '/details');
     } catch (e) {
       console.error(e);
@@ -144,6 +184,7 @@ export class LoginPage implements AfterViewInit, OnDestroy {
   loginWithWhatsApp(): void {
     const message = encodeURIComponent('Hello Horoscope AI, I want to sign in.');
     const url = `https://wa.me/?text=${message}`;
+    
     window.open(url, '_blank');
   }
 
@@ -191,6 +232,8 @@ export class LoginPage implements AfterViewInit, OnDestroy {
       console.error('GIS prompt failed:', e);
       await this.show('Unable to open Google sign-in.');
     }
+    //subscription cache
+         await this.postLoginCacheSubscription(); 
   }
 
   /** Initialize with client id + callback */
@@ -231,21 +274,14 @@ export class LoginPage implements AfterViewInit, OnDestroy {
         console.warn('No Google ID token in response');
         return;
       }
-    const credential = resp?.credential;
-    // const r = await fetch(`${environment.apiBase}/auth/google`, {
-    //     method: 'POST',
-    //     headers: { 'Content-Type': 'application/json' },
-    //     body: JSON.stringify({ ccredential})
-    //   });
-const r = await fetch(`${environment.apiBase}/auth/google`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  credentials: 'include',
-  body: JSON.stringify({ credential }),
-});
+      const credential = resp?.credential;
 
-  //const data = await r.json();
-  //console.log('GOOGLE LOGIN RESULT', data);
+      const r = await fetch(`${environment.apiBase}/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ credential }),
+      });
 
       if (!r.ok) {
         const text = await r.text().catch(() => '');
@@ -267,6 +303,21 @@ const r = await fetch(`${environment.apiBase}/auth/google`, {
         profile: null
       });
 
+      // ✅ NEW: persist for Redeem/auth checks
+      const em =
+        this.auth.currentUser()?.email ||
+        this.email?.() ||
+        data?.user?.email ||
+        null;
+      if (em) localStorage.setItem('user_email', em);
+      if (data?.token) localStorage.setItem('auth_token', data.token);
+
+      // ✅ NEW: go back to where we came from (e.g., /redeem?code=XXXX)
+      if (this.returnUrl) {
+        this.router.navigateByUrl(this.returnUrl);
+        return;
+      }
+
       const complete = this.auth.profileComplete();
       await this.router.navigateByUrl(complete ? '/home' : '/details');
     } catch (e: any) {
@@ -274,8 +325,21 @@ const r = await fetch(`${environment.apiBase}/auth/google`, {
       await this.show('Google sign-in failed.');
     }
   }
-   loginAsGuest() {
+
+  loginAsGuest() {
     // redirect to landing page
     this.router.navigateByUrl('/landing-start');
-   }
+  }
+  private async postLoginCacheSubscription(): Promise<void> {
+  try {
+    const token = localStorage.getItem('auth_token');
+    const user = this.auth.currentUser();                  // ensure your AuthService exposes this
+    const userId = user?.id ;
+    if (!token || !userId) return;                         // nothing to do
+    const summary = await this.subscriptionApi.fetchSummary(token);
+    await this.localDb.saveSubscription(userId, summary);
+  } catch (e) {
+    console.warn('Subscription cache skipped:', (e as any)?.message || e);
+  }
+}
 }

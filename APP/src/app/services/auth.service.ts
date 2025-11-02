@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Preferences } from '@capacitor/preferences';
 import { environment } from '../../environments/environment';
 
@@ -33,7 +33,7 @@ type ApiRegisterLoginResponse = {
 type ApiRegisterFullResponse = {
   ok: boolean;
   id?: string;
-  token?: string;         // /user_deatils (full register) returns token here in our API plan
+  token?: string;         // /user_deatils (full register) returns token
   error?: string;
 };
 
@@ -53,7 +53,13 @@ type ApiMeResponse = {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private base = `${environment.apiBase}/auth`;
+  // ✅ normalize base so it always targets /api/auth
+  private readonly apiRoot = (() => {
+    const root = (environment.apiBase || '').replace(/\/+$/, '');
+    return root.endsWith('/api') ? root : `${root}/api`;
+  })();
+  private base = `${this.apiRoot}/auth`;
+
   currentUser = signal<CurrentUser | null>(null);
 
   // ---- idle handling (5 minutes) ----
@@ -82,7 +88,7 @@ export class AuthService {
     return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
   }
 
-  // -------------------- REGISTER (unchanged) --------------------
+  // -------------------- REGISTER (unchanged behavior) --------------------
   async register(name: string, email: string, password: string) {
     email = email.toLowerCase().trim();
 
@@ -101,10 +107,14 @@ export class AuthService {
         throw new Error(res?.error || 'Registration failed');
       }
 
-      // Store JWT too if API returned it (non-breaking enhancement)
+      // Store JWT too if API returned it
       const cu: CurrentUser = { id: res.id, name, email, token: res.jwt || undefined, profile: null };
       await Preferences.set({ key: CURRENT_USER_KEY, value: JSON.stringify(cu) });
       this.currentUser.set(cu);
+
+      // mirror token (optional but helpful across webviews/tabs)
+      try { if (cu.token) { localStorage.setItem('token', cu.token); localStorage.setItem('jwt', cu.token); } } catch {}
+
       this.startIdleWatch();
       return cu;
 
@@ -134,7 +144,7 @@ export class AuthService {
     return cu;
   }
 
-  // -------------------- NEW: LOGIN VIA API --------------------
+  // -------------------- LOGIN VIA API --------------------
   async login(email: string, password: string): Promise<LoginResponse> {
     email = email.toLowerCase().trim();
     try {
@@ -157,6 +167,9 @@ export class AuthService {
 
       await Preferences.set({ key: CURRENT_USER_KEY, value: JSON.stringify(cu) });
       this.currentUser.set(cu);
+
+      // mirror token (optional)
+      try { if (cu.token) { localStorage.setItem('token', cu.token); localStorage.setItem('jwt', cu.token); } } catch {}
 
       // (re)start idle watcher on successful login
       this.startIdleWatch();
@@ -202,10 +215,12 @@ export class AuthService {
     this.currentUser.set(null);
     await Preferences.remove({ key: CURRENT_USER_KEY });
     try {
-  // clear mirrors / cached copies (if any)
+      // clear mirrors / cached copies (if any)
       localStorage.removeItem('current_user_v1'); // mirror of Preferences (used by UI/header)
-      sessionStorage.clear();                     // optional, safe
-
+      localStorage.removeItem('token');
+      localStorage.removeItem('jwt');
+      localStorage.removeItem('access_token');
+      sessionStorage.clear(); // optional, safe
       // let any open pages react immediately
       window.dispatchEvent(new Event('app:logout'));
     } catch {}
@@ -213,7 +228,6 @@ export class AuthService {
     console.log('Logged out', reason ? `(${reason})` : '');
   }
 
-  // ⬇️⬇️⬇️ APPENDED (non-breaking): signOut alias + guest helper ⬇️⬇️⬇️
   /** Treats both registered and guest users the same way; simply clears session. */
   async signOut(): Promise<void> {
     await this.logout('manual-signout');
@@ -225,71 +239,65 @@ export class AuthService {
     // consider “guest” if no token & no passwordHash, or an id prefixed with guest-
     return !!cu && !cu.token && !cu.passwordHash || !!cu?.id?.startsWith?.('guest-');
   }
-  // ⬆️⬆️⬆️ APPENDED END ⬆️⬆️⬆️
 
   // -------------------- SESSION HELPERS --------------------
   private async restoreFromStorage() {
     const raw = (await Preferences.get({ key: CURRENT_USER_KEY })).value;
-    if (!raw) return;
-    try {
-      const parsed: CurrentUser = JSON.parse(raw);
-      this.currentUser.set(parsed);
-    } catch {
-      // corrupted storage, clear it
-      await Preferences.remove({ key: CURRENT_USER_KEY });
+    if (raw) {
+      try { this.currentUser.set(JSON.parse(raw)); } catch { await Preferences.remove({ key: CURRENT_USER_KEY }); }
     }
+    // ✅ adopt token from localStorage if Preferences missing it (helps webviews/tabs)
+  try {
+  const cur = this.currentUser();
+  if (!cur?.token) {
+    const t = localStorage.getItem('token') || localStorage.getItem('jwt') || localStorage.getItem('access_token');
+    if (t) {
+      const merged: CurrentUser = { ...(cur || { name: '', email: '' }), token: t };
+      await Preferences.set({ key: CURRENT_USER_KEY, value: JSON.stringify(merged) }).catch(() => {});
+      this.currentUser.set(merged);
+    }
+  }
+} catch {}
   }
 
   // quick helpers your pages can use
   getToken(): string | undefined { return this.currentUser()?.token; }
-  isLoggedIn(): boolean { return !!this.currentUser()?.email && (!!this.currentUser()?.token || !!this.currentUser()?.passwordHash); }
+  // ✅ compat with code/interceptors that call auth.token()
+  token(): string { return this.getToken() ?? ''; }
+
   profile(): any | null { return this.currentUser()?.profile ?? null; }
   profileComplete(): boolean {
     const p = this.profile();
     return !!(p && (p.first_name || p.last_name || p.zodiac_sign)); // adjust rules as you like
   }
+  isLoggedIn(): boolean { return !!this.currentUser()?.email && (!!this.currentUser()?.token || !!this.currentUser()?.passwordHash); }
 
   // -------------------- IDLE WATCH --------------------
   private startIdleWatch() {
     this.stopIdleWatch(); // clear any previous
-
     const events: Array<keyof WindowEventMap> = ['mousemove', 'keydown', 'click', 'touchstart', 'scroll', 'focus'];
     const reset = () => this.resetIdleTimer();
-
-    // attach listeners
     events.forEach(evt => {
       const handler = () => reset();
       window.addEventListener(evt, handler, { passive: true });
       this.activityUnsubs.push(() => window.removeEventListener(evt, handler as EventListener));
     });
-
-    // start timer
     this.resetIdleTimer();
   }
 
   private resetIdleTimer() {
     if (this.idleTimer) clearTimeout(this.idleTimer);
-    this.idleTimer = setTimeout(() => {
-      // force logout after idle
-      this.logout('idle-timeout');
-    }, this.idleMs);
+    this.idleTimer = setTimeout(() => { this.logout('idle-timeout'); }, this.idleMs);
   }
 
   private stopIdleWatch() {
-    if (this.idleTimer) {
-      clearTimeout(this.idleTimer);
-      this.idleTimer = null;
-    }
-    this.activityUnsubs.forEach(unsub => {
-      try { unsub(); } catch {}
-    });
+    if (this.idleTimer) { clearTimeout(this.idleTimer); this.idleTimer = null; }
+    this.activityUnsubs.forEach(unsub => { try { unsub(); } catch {} });
     this.activityUnsubs = [];
   }
 
   /* =============================================================================
    *                      APPENDED AUTH-API METHODS (UI SIDE)
-   *  These wrap your API endpoints so components can call a single service.
-   *  They DO NOT break your existing register()/login() logic above.
    * ============================================================================= */
 
   /** Call unified API: POST /api/auth/register-login */
@@ -301,12 +309,12 @@ export class AuthService {
 
     // If a JWT is returned, adopt it (non-breaking enhancement)
     if (res?.ok && res.jwt) {
-      await this.adoptOAuthJWT(res.jwt); // reuse same path to store token
+      await this.adoptOAuthJWT(res.jwt);
     }
     return res!;
   }
 
-  /** Call full register SP: POST /api/auth/user_deatils (same misspelling as API to avoid breaking) */
+  /** Call full register SP: POST /api/auth/user_deatils (typo kept to avoid breaking) */
   async apiRegisterFull(body: {
     email: string; password: string; first_name: string;
     last_name?: string | null; date_of_birth?: string | null;
@@ -321,58 +329,50 @@ export class AuthService {
       })
       .toPromise();
 
-    // If token returned, persist
     if (res?.ok && res.token) {
       await this.setToken(res.token);
     }
     return res!;
   }
 
-  /** Fetch current claims/profile with Authorization header */
-  /** Fetch current claims/profile with Authorization header */
-  /** Fetch current claims/profile */
+  /** Fetch current claims/profile (if you create /api/auth/me later) */
   async apiMe(): Promise<{ ok: boolean; claims?: any; profile?: any } | null> {
     const token = this.getToken();
     if (!token) return null;
     try {
-      return (await this.http
-        .get<{ ok: boolean; claims?: any; profile?: any }>(
-          `${this.base}/me`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        )
-        .toPromise()) ?? null;   // 👈 convert undefined → null
+      return (await this.http.get<{ ok: boolean; claims?: any; profile?: any }>(
+        `${this.base}/me`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      ).toPromise()) ?? null;
     } catch {
       return null;
     }
   }
 
-  /** Store a JWT in the same place your login flow uses */
+  /** Store a JWT */
   async setToken(token: string) {
     const cu = this.currentUser() || ({ name: '', email: '' } as CurrentUser);
     const merged: CurrentUser = { ...cu, token };
     await Preferences.set({ key: CURRENT_USER_KEY, value: JSON.stringify(merged) });
     this.currentUser.set(merged);
+    try { localStorage.setItem('token', token); localStorage.setItem('jwt', token); } catch {}
     this.startIdleWatch();
   }
 
-  /**
-   * Adopt a JWT coming from OAuth popup (Facebook/Google) or from /register-login.
-   * Optionally pass a profile blob if you already have it.
-   */
+  /** Adopt a JWT coming from OAuth popup or /register-login */
   async adoptOAuthJWT(jwt: string, profile?: { email?: string | null; name?: string | null; picture?: string | null } | null) {
     const snapshot = this.currentUser() || { name: '', email: '' };
-
     const cu = {
       ...snapshot,
       token: jwt,
-      // keep previous name unless we have a better one
       name: profile?.name || snapshot.name || '',
       email: profile?.email || snapshot.email || '',
       profile: snapshot.profile ?? null
     };
 
-    await Preferences.set({ key: 'current_user_v1', value: JSON.stringify(cu) });
+    await Preferences.set({ key: CURRENT_USER_KEY, value: JSON.stringify(cu) });
     this.currentUser.set(cu);
+    try { if (jwt) { localStorage.setItem('token', jwt); localStorage.setItem('jwt', jwt); } } catch {}
     this.startIdleWatch();
   }
 
@@ -380,20 +380,14 @@ export class AuthService {
   async apiUserExists(email: string): Promise<boolean> {
     const e = email.toLowerCase().trim();
     try {
-      const res = await this.http
-        .get<any>(`${this.base}/who/${encodeURIComponent(e)}`)
-        .toPromise();
+      const res = await this.http.get<any>(`${this.base}/who/${encodeURIComponent(e)}`).toPromise();
       return !!res?.email; // your /who returns a row or null
     } catch {
       return false;
     }
   }
 
-  /**
-   * Ensure email is present in app_userlogin.
-   * If not present, registers it with a strong random password.
-   * IMPORTANT: we DO NOT adopt any JWT from this call, so your FB JWT stays active.
-   */
+  /** Ensure email is present in app_userlogin (requires Bearer) */
   async apiEnsureEmailExists(email: string): Promise<{ ok: boolean }> {
     const token = this.getToken();
     if (!token) return { ok: false };
@@ -407,5 +401,7 @@ export class AuthService {
       return { ok: false };
     }
   }
-
 }
+
+// 🔁 optional alias if some parts inject AuthSessionService
+export { AuthService as AuthSessionService };

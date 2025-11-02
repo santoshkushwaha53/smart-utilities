@@ -1,0 +1,274 @@
+<!-- 1. FLOATING CHAT LAUNCHER (shows only when closed) -->
+<button
+  class="chat-fab"
+  *ngIf="!chatOpen()"
+  (click)="openChat()"
+  aria-label="Open chat"
+>
+  <div class="fab-blob"></div>
+  <div class="fab-icon">
+    <ion-icon name="chatbubble-ellipses-outline"></ion-icon>
+  </div>
+  <div class="fab-label">Ask</div>
+</button>
+
+
+<!-- 2. CHAT SHEET -->
+<div class="chat-sheet" *ngIf="chatOpen()">
+
+  <!-- COSMIC LOADER OVERLAY WHILE FETCHING -->
+  <div class="loading-overlay" *ngIf="loading()">
+    <div class="loader-wrap">
+      <div class="loader-orb"></div>
+
+      <div class="loader-bar">
+        <div class="loader-fill"></div>
+      </div>
+
+      <div class="loader-text">
+        Aligning cosmic signal…
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <div class="chat-head">
+    <div class="chat-head-left">
+      <div class="chat-avatar">
+        <span *ngIf="contextId === 'palm'">✋</span>
+        <span *ngIf="contextId === 'tarot'">🃏</span>
+        <span *ngIf="contextId === 'compat'">💞</span>
+        <span *ngIf="contextId === 'subscription'">💎</span>
+        <span *ngIf="contextId === 'planner'">🗓</span>
+        <span *ngIf="contextId === 'home'">✨</span>
+        <span *ngIf="contextId === 'settings'">⚙️</span>
+        <span *ngIf="contextId !== 'palm'
+                  && contextId !== 'tarot'
+                  && contextId !== 'compat'
+                  && contextId !== 'subscription'
+                  && contextId !== 'planner'
+                  && contextId !== 'home'
+                  && contextId !== 'settings'">✨</span>
+      </div>
+
+      <div class="chat-head-text">
+        <div class="chat-title-row">
+          <span class="chat-title">Sohum Oracle</span>
+          <span class="live-chip">
+            <ion-icon name="flash-outline"></ion-icon>
+            LIVE
+          </span>
+        </div>
+
+        <div class="chat-sub">
+          <div
+            *ngIf="contextHtml; else fallbackHint"
+            class="hint-rich"
+            [innerHTML]="contextHtml">
+          </div>
+          <ng-template #fallbackHint>
+            <div class="hint-plain">
+              {{ contextHint || defaultHint() }}
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+
+    <button
+      class="chat-close-btn"
+      (click)="closeChat()"
+      aria-label="Close chat">
+      <ion-icon name="close-outline"></ion-icon>
+    </button>
+  </div>
+  <!-- /chat-head -->
+
+
+  <!-- BODY -->
+  <div class="chat-body">
+
+    <!-- FACT STRIP (page context stats, shows if parent passed liveFacts) -->
+    <div class="fact-strip" *ngIf="liveFacts || isPaidContext()">
+      <div class="fact-line">
+        <span class="k">PAGE</span>
+        <span class="v">{{ contextId }}</span>
+
+        <ng-container *ngIf="liveFacts?.hand">
+          <span class="k">HAND</span>
+          <span class="v">{{ liveFacts.hand }}</span>
+        </ng-container>
+
+        <ng-container *ngIf="liveFacts?.signal">
+          <span class="k">SIGNAL</span>
+          <span class="v">{{ liveFacts.signal }}%</span>
+        </ng-container>
+
+        <ng-container *ngIf="liveFacts?.planName">
+          <span class="k">PLAN</span>
+          <span class="v">{{ liveFacts.planName }}</span>
+        </ng-container>
+
+        <ng-container *ngIf="isPaidContext()">
+          <span class="k">CREDITS</span>
+          <span class="v">{{ balance() }}</span>
+        </ng-container>
+      </div>
+
+      <div class="fact-focus" *ngIf="liveFacts?.focus">
+        <span class="k">FOCUS:</span>
+        <span class="v">{{ liveFacts.focus | uppercase }}</span>
+      </div>
+    </div>
+    <!-- /fact-strip -->
+
+
+    <!-- THREAD -->
+    <div class="thread-scroll" #threadBox>
+
+      <div class="msg-row" *ngFor="let msg of thread(); trackBy: trackMsg">
+
+        <!-- USER -->
+        <div class="msg-bubble user" *ngIf="msg.role === 'user'">
+          <div class="bubble-header user-head">
+            <span class="who user-name">You</span>
+            <span class="mini-icon you-ico">👤</span>
+          </div>
+          <div class="bubble-text">
+            {{ msg.text }}
+          </div>
+        </div>
+
+        <!-- ORACLE -->
+        <div class="msg-bubble oracle" *ngIf="msg.role === 'oracle'">
+          <div class="bubble-header">
+            <span class="mini-icon oracle-ico">🔮</span>
+            <span class="who oracle-name">Oracle</span>
+          </div>
+          <div class="bubble-text">
+            {{ msg.text }}
+          </div>
+        </div>
+
+        <!-- NOTICE (system style) -->
+        <div class="msg-bubble oracle" *ngIf="msg.role === 'notice'">
+          <div class="bubble-header">
+            <span class="mini-icon oracle-ico">⚠️</span>
+            <span class="who oracle-name">Notice</span>
+          </div>
+          <div class="bubble-text">
+            {{ msg.text }}
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Oracle typing bubble -->
+      <div class="msg-row" *ngIf="typing()">
+        <div class="msg-bubble oracle typing-bubble">
+          <div class="bubble-header">
+            <span class="mini-icon oracle-ico">🔮</span>
+            <span class="who oracle-name">Oracle</span>
+          </div>
+          <div class="bubble-text">
+            {{ typingText() }}<span class="cursor">▋</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <!-- /thread-scroll -->
+
+
+    <!-- INPUT / SUGGESTIONS / CHIPS -->
+    <div class="chat-input-wrap">
+
+      <!-- dynamic suggestions FLOATING ABOVE bar -->
+      <div
+        class="suggest-float"
+        *ngIf="showDynamicSuggestions()">
+        <div
+          class="sugg-row"
+          *ngFor="let s of filteredSuggestions()"
+          (click)="pickSuggestion(s)">
+          <div class="sugg-ico">{{ s.icon }}</div>
+          <div class="sugg-txt">
+            <div class="sugg-label">{{ s.label }}</div>
+            <div class="sugg-desc">{{ s.desc }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- badges row: char count + credits -->
+      <div class="meta-badges">
+        <div class="char-badge">
+          {{ draftVal().length }} / {{ maxChars }}
+        </div>
+
+        <div
+          class="coin-badge"
+          *ngIf="isPaidContext()">
+          <span class="coin-ico">🪙</span>
+          <span class="coin-bal">{{ balance() }}</span>
+          <span class="coin-cost">-{{ currentCostPerMsg() }}</span>
+        </div>
+      </div>
+
+      <!-- INPUT BAR -->
+      <div class="chat-input-row">
+        <div class="lead-icon">
+          <ion-icon name="sparkles-outline"></ion-icon>
+        </div>
+
+        <textarea
+          class="ask-inline"
+          rows="1"
+          [disabled]="isRecording() || loading() || typing()"
+          [value]="draftVal()"
+          (input)="handleInputChange($event)"
+          [attr.maxlength]="maxChars"
+          [placeholder]="placeholderText()">
+        </textarea>
+
+        <button
+          class="mic-circle"
+          [class.active]="isRecording()"
+          (click)="toggleVoice()"
+          [attr.aria-label]="isRecording() ? 'Stop voice' : 'Start voice'">
+          <ion-icon [name]="isRecording() ? 'mic' : 'mic-outline'"></ion-icon>
+        </button>
+
+        <button
+          class="send-circle"
+          [class.ready]="hasText() && !loading() && !typing()"
+          [disabled]="!hasText() || loading() || typing()"
+          (click)="sendMessage()"
+          aria-label="Send">
+          <ion-icon
+            [name]="hasText() ? 'paper-plane-outline' : 'send-outline'">
+          </ion-icon>
+        </button>
+      </div>
+      <!-- /chat-input-row -->
+
+      <!-- CHIP STRIP -->
+      <div class="chip-scroll" *ngIf="showChips()">
+        <div class="chip-row">
+          <button
+            class="chip-btn"
+            *ngFor="let c of chipsForContext()"
+            (click)="pickChip(c)">
+            <span class="chip-ico">{{ c.icon }}</span>
+            <span class="chip-label">{{ c.label }}</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+    <!-- /chat-input-wrap -->
+
+  </div>
+  <!-- /chat-body -->
+
+</div>
+<!-- /chat-sheet -->

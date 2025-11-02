@@ -1,0 +1,63 @@
+/* Do NOT reset all styles; just style the overlay */
+.cosmic-overlay {
+  position: fixed; inset: 0;
+  z-index: 99999;
+  display: grid; place-items: center;
+  background: radial-gradient(1100px 800px at 50% 50%, rgba(10,18,36,.92), rgba(6,15,33,.98) 55%, #060f21 100%);
+  backdrop-filter: blur(4px);
+}
+
+.cosmic-panel {
+  position: relative;
+  width: min(88vw, 420px);
+  aspect-ratio: 1 / 1;
+  display: grid; place-items: center;
+  border-radius: 24px;
+  border: 1px solid rgba(100,197,255,.28);
+  background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+  box-shadow: 0 8px 40px rgba(18, 50, 96, .45);
+}
+
+.chakra-wrap { position: relative; width: min(72vw, 340px); aspect-ratio: 1/1; display: grid; place-items: center; }
+
+.ring {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  mask: radial-gradient(circle at 50% 50%, transparent 56%, black 57%);
+}
+.ring::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg,
+    rgba(27,181,154,.0),
+    rgba(27,181,154,.55),
+    rgba(100,197,255,.95),
+    rgba(27,181,154,.55),
+    rgba(27,181,154,0) 80%);
+  filter: drop-shadow(0 0 10px rgba(100,197,255,.45));
+}
+.ring-outer { transform: scale(1);    animation: spin 18s linear infinite; opacity: .9; }
+.ring-mid   { transform: scale(.84);  animation: spinReverse 14s linear infinite; opacity: .8; }
+.ring-inner { transform: scale(.68);  animation: spin 10s linear infinite; opacity: .75; }
+
+.progress {
+  position: relative;
+  width: 66%; aspect-ratio: 1/1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 61%, rgba(100,197,255,.24) 62% 64%, transparent 65%),
+    radial-gradient(circle at 50% 50%, rgba(100,197,255,.12) 0 58%, transparent 59%),
+    rgba(9,18,36,.35);
+  --deg: 0deg;
+}
+.progress::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from -90deg, #12d6c5 var(--deg), rgba(255,255,255,0) var(--deg));
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 58%, black 59%);
+          mask: radial-gradient(circle at 50% 50%, transparent 58%, black 59%);
+  filter: drop-shadow(0 0 8px rgba(100,197,255,.5));
+}
+
+.center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.value  { font-weight: 900; font-size: clamp(24px, 8vw, 38px); letter-spacing: .5px; color: #e7eefc; text-shadow: 0 0 14px rgba(100,197,255,.35); }
+.label  { margin-top: 6px; font-size: 12px; letter-spacing: .3px; color: #98a7bf; }
+
+@keyframes spin { to { transform: rotate(360deg) scale(var(--s,1)); } }
+@keyframes spinReverse { to { transform: rotate(-360deg) scale(var(--s,1)); } }

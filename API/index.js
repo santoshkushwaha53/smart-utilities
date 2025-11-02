@@ -4,7 +4,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-
+import promotionsRouter from './routes/promotions.route.js';
 import providersAdminRouter from './routes/providers.admin.route.js';
 import statusProvidersRouter from './routes/status.providers.route.js';
 import prokeralaRouter from './routes/prokerala.route.js';
@@ -19,7 +19,13 @@ import horoscopeRouter from './routes/horoscope.route.js'; // unified router
 import aiBatchRouter from "./routes/ai.batch.route.js";
 import { query } from './src/db.js';
 import rawPublicHoroscope from "./routes/horoscope.public.raw.route.js";
-
+import subscriptionsRouter from './routes/subscriptions.route.js';
+// [0] NEW: JWT import for auth attach middleware
+import jwt from 'jsonwebtoken';
+import pointsRouter from './routes/points.route.js'; 
+import astroChatRoute from './routes/astrochat.route.js';
+import sunCompatRouter from './routes/sun.compat.route.js';
+import tarotRoutes from './routes/tarot.routes.js';
 dotenv.config();
 console.log("[BOOT] index.js file =", new URL(import.meta.url).pathname);
 
@@ -37,13 +43,23 @@ const PROD_ALLOW = new Set([
   'https://sohumastroai.com',
   'https://www.sohumastroai.com',
 ]);
+
+// [1] keep localhost helper
 const isLocalhost = (origin) =>
   !!origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
+// [2] NEW: allow Capacitor/Ionic app schemes & common LAN testing hosts
+const APP_SCHEMES = new Set(['capacitor://localhost', 'ionic://localhost']);
+const isLan = (origin) =>
+  !!origin && /^https?:\/\/(10\.0\.2\.2|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(origin);
+
 const corsOptions = {
   origin: (origin, cb) => {
-    // allow non-browser tools (no Origin), any localhost, or exact prod domains
-    if (!origin || isLocalhost(origin) || PROD_ALLOW.has(origin)) return cb(null, true);
+    // allow non-browser tools (no Origin), any localhost, LAN IPs, mobile app schemes, or exact prod domains
+    if (!origin) return cb(null, true);
+    if (APP_SCHEMES.has(origin)) return cb(null, true);  // [3] NEW: Capacitor/Ionic
+    if (isLocalhost(origin) || isLan(origin)) return cb(null, true); // [4] NEW: LAN ok
+    if (PROD_ALLOW.has(origin)) return cb(null, true);
     return cb(new Error('Not allowed by CORS'));
   },
   credentials: true,
@@ -70,6 +86,32 @@ app.use(cookieParser());
 // tiny logger
 app.use((req, _res, next) => {
   console.log(req.method, req.path, req.query || {});
+  next();
+});
+
+// [5] NEW: JWT attach middleware (before routes)
+
+app.use((req, _res, next) => {
+  const h = req.headers?.authorization || '';
+  if (h.startsWith('Bearer ')) {
+    const token = h.slice(7);
+    try {
+      const payload = jwt.verify(token, (process.env.JWT_SECRET || '').trim());
+      // Minimal shape expected by requireAuth in promotions.route.js
+      req.user = { id: payload.sub, email: payload.email };
+    } catch (e) {
+      // Invalid/expired token → leave req.user undefined; requireAuth will 401
+      console.warn('[JWT] verify failed:', e.message);
+    }
+  }
+  next();
+});
+// Log just the redeem call once it arrives (helps confirm header & user)
+app.use((req, _res, next) => {
+  if (req.method === 'POST' && req.path === '/api/promo/redeem') {
+    console.log('[REDEEM] auth hdr:', req.headers.authorization || '(none)');
+    console.log('[REDEEM] req.user:', req.user || null);
+  }
   next();
 });
 
@@ -171,18 +213,49 @@ app.get('/__routes', (_req, res) => {
 });
 
 /* ------------------------------ DB whoami -------------------------------- */
-app.get('/api/db/whoami', async (_req, res) => {
-  const r = await query(`
-    SELECT
-      current_database() AS db,
-      inet_server_addr() AS host_ip,
-      inet_server_port() AS host_port,
-      current_user       AS db_user,
-      version()          AS version
-  `);
-  res.json(r.rows[0]);
+// Replace your existing whoami with this richer version:
+app.get('/api/debug/whoami', (req, res) => {
+  const h = req.headers?.authorization || '';
+  const bearer = h.startsWith('Bearer ') ? h.slice(7) : null;
+
+  let decoded = null;
+  let verifyError = null;
+  try {
+    if (bearer) {
+      decoded = jwt.verify(bearer, (process.env.JWT_SECRET || '').trim());
+    }
+  } catch (e) {
+    verifyError = e?.message || String(e);
+  }
+
+  res.json({
+    hasAuthHeader: !!h,
+    bearerLen: bearer ? bearer.length : 0,
+    verifyError,                // <-- if non-null, this tells you what's wrong
+    decoded: decoded
+      ? { sub: decoded.sub, email: decoded.email, iat: decoded.iat, exp: decoded.exp }
+      : null,
+    reqUser: req.user ?? null   // <-- what your middleware set
+  });
 });
 
+/*--------------Promotions------------*/
+app.use('/api', promotionsRouter);
+/*--------------Subscriptions------------*/
+
+console.log('[BOOT] subscriptionsRouter typeof =', typeof subscriptionsRouter);
+app.use('/api/subscription', subscriptionsRouter);
+
+// Inline probe to prove base works even if import breaks
+app.get('/api/subscription/ping-inline', (_req, res) => res.json({ ok: true, scope: 'index.inline' }));
+app.use('/api', pointsRouter);   
+
+//AI Astrologer Chat
+app.use('/api/astrochat', astroChatRoute);
+//Compatibility
+app.use('/api/v1/sun-compat', sunCompatRouter);
+// mount tarot under /api/tarot
+app.use('/api/tarot', tarotRoutes);
 /* --------------------------- Optional prewarmers ------------------------- */
 const SIGNS = ["aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius","capricorn","aquarius","pisces"];
 const TOPICS = ['general','love','career','money','health','relationships','numerology','lucky_number','lucky_color'];

@@ -39,8 +39,8 @@ import { BackgroundEffectsComponent } from 'src/shared/background-effects/backgr
 import { ZodiacWheelComponent, ZodiacSign } from '../../horoscope-hero-wheel/zodiac-wheel.component';
 // ⬇️ keep your existing keys, just extend with a tiny auth block
 import { environment } from '../../../environments/environment';
-
-type Period   = 'today' | 'tomorrow' | 'week' | 'month' | 'year';
+import { TarotApiService } from '../../../app/services/tarot-api.service';
+type Period   = 'yesterday' |'today' | 'tomorrow' | 'week' | 'month' | 'year';
 type Day      = 'yesterday' | 'today' | 'tomorrow';
 type Provider = 'aztro' | 'horoscope-app' | 'ohmanda';
 
@@ -178,7 +178,10 @@ export class HomePage {
   currentSign = '';  // Title Case for images (e.g. "Leo")
   dob = '';
   city = '';
-  deckFromApi: ApiTarotCard[] = [];
+   syncedAt = '';
+  majorArcana: string[] = []; // fill or fetch
+  onDraw(){ /* hook */ }
+ deckFromApi: ApiTarotCard[] = [];   // keep your binding [apiDeck]="deckFromApi"
   imgBase = '/assets/images/tarro-card/';
 
   meters: MetersResponse = { career:0, love:0, health:0, family:0, wealth:0, wellness:0, luck:0 };
@@ -203,6 +206,7 @@ export class HomePage {
 
   // keep period + daily caches
   period = signal<Period>('today');
+   private yesterdayData    = signal<DailyResponse | null>(null);
   private todayData    = signal<DailyResponse | null>(null);
   private tomorrowData = signal<DailyResponse | null>(null);
 
@@ -272,9 +276,9 @@ cosmicPayloadPeriod = computed<'daily' | 'weekly' | 'monthly'>(() => {
       if (s) {
         this.currentSign = this.titleCaseSign(s);
         try { localStorage.setItem('zodiac.sign', this.currentSign); } catch {}
-        this.refreshDaily();                 // (kept stub)
-        this.loadPivotTable();               // ⬅️ LOCAL-FIRST
-        this.loadFocusFor(this.period());    // ⬅️ LOCAL-FIRST
+        this.withLoader(() => this.refreshDaily());                 // (kept stub)
+        this.withLoader(() => this.loadPivotTable());               // ⬅️ LOCAL-FIRST
+        this.withLoader(() => this.loadFocusFor(this.period()));    // ⬅️ LOCAL-FIRST
       }
     });
 
@@ -284,27 +288,27 @@ cosmicPayloadPeriod = computed<'daily' | 'weekly' | 'monthly'>(() => {
 
     // 5) first screen data (LOCAL-FIRST reads; if warm-up above just ran,
     //    these will read the just-saved local rows and log “from local”)
-    this.refreshDaily();                 // (kept stub)
-    this.loadPivotTable();               // ⬅️ LOCAL-FIRST
-    this.loadFocusFor(this.period());    // ⬅️ LOCAL-FIRST
+    this.withLoader(() => this.refreshDaily());                 // (kept stub)
+    this.withLoader(() => this.loadPivotTable());               // ⬅️ LOCAL-FIRST
+    this.withLoader(() => this.loadFocusFor(this.period()));    // ⬅️ LOCAL-FIRST
     // constructor ...
 this.route.queryParamMap.subscribe(pm => {
   const s = pm.get('sign');
   if (s) {
     this.currentSign = this.titleCaseSign(s);
     try { localStorage.setItem('zodiac.sign', this.currentSign); } catch {}
-    this.refreshDaily();
-    this.loadPivotTable();
-    this.loadFocusFor(this.period());
-    this.loadPlanetsFor(this.period());   // 👈 add this
+    this.withLoader(() => this.refreshDaily());
+    this.withLoader(() => this.loadPivotTable());
+    this.withLoader(() => this.loadFocusFor(this.period()));
+    this.withLoader(() => this.loadPlanetsFor(this.period()));   // 👈 add this
   }
 });
 
 // After your initial warm-up/first-screen loads:
-this.refreshDaily();
-this.loadPivotTable();
-this.loadFocusFor(this.period());
-this.loadPlanetsFor(this.period());       // 👈 add this
+this.withLoader(() => this.refreshDaily());
+this.withLoader(() => this.loadPivotTable());
+this.withLoader(() => this.loadFocusFor(this.period()));
+this.withLoader(() => this.loadPlanetsFor(this.period()));       // 👈 add this
 
   }
 // Put near other fields at top of class (PlanetWidgetsComponent uses it)
@@ -346,7 +350,7 @@ console.log('list'+list.length);
 
     // 3) If still nothing (dev/offline), fall back to bundled JSON file once
     if (!list?.length) {
-      const payload = await this.http.get<any>('/assets/Data/planet-data.json').pipe(take(1)).toPromise();
+      const payload = await this.http.get<any>('/assets/data/planet-data.json').pipe(take(1)).toPromise();
       this.planetEnvelope = { ok: true, payload_text: JSON.stringify(payload) };
       this.lastPlanetLoad = {
         source: 'json',
@@ -389,7 +393,7 @@ console.log('list'+list.length);
     console.warn('[planets] load error → falling back to JSON', err);
     // last-chance fallback
     try {
-      const payload = await this.http.get<any>('/assets/Data/planet-data.json').pipe(take(1)).toPromise();
+      const payload = await this.http.get<any>('/assets/data/planet-data.json').pipe(take(1)).toPromise();
       this.planetEnvelope = { ok: true, payload_text: JSON.stringify(payload) };
       this.lastPlanetLoad = {
         source: 'json',
@@ -432,6 +436,7 @@ console.log('list'+list.length);
   bgStyle(src?: string | null) { return src ? { 'background-image': 'url("' + src + '")' } : {}; }
 
   private copy: Record<Period, string> = {
+    yesterday: 'Yesterday’s stars set the stage—reflect and recharge for today’s opportunities.',
     today:    'Today is a good day—conversations flow and small wins stack up.',
     tomorrow: 'Patience pays off tomorrow. Tie up loose ends and prep for a push.',
     week:     'A balanced week ahead. Mid-week clarity helps you choose wisely.',
@@ -443,6 +448,7 @@ console.log('list'+list.length);
 
   prediction = computed(() => {
     const p = this.period();
+    if (p === 'yesterday')    return this.yesterdayData()?.text    || this.copy.yesterday;
     if (p === 'today')    return this.todayData()?.text    || this.copy.today;
     if (p === 'tomorrow') return this.tomorrowData()?.text || this.copy.tomorrow;
     return this.copy[p];
@@ -451,6 +457,11 @@ console.log('list'+list.length);
   rangeLabel = computed(() => {
     const now = new Date();
     switch (this.period()) {
+       case 'yesterday': {
+        const d = this.todayData();
+        if (d?.current_date) return d.date_range ? `${d.current_date} (${d.date_range})` : d.current_date;
+        return new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' }).format(now);
+      }
       case 'today': {
         const d = this.todayData();
         if (d?.current_date) return d.date_range ? `${d.current_date} (${d.date_range})` : d.current_date;
@@ -488,6 +499,7 @@ console.log('list'+list.length);
 
   titleFor(p: Period) {
     switch (p) {
+      case 'yesterday': return 'Your Horoscope Yesterday';
       case 'today': return 'Your Horoscope Today';
       case 'tomorrow': return 'Your Horoscope Tomorrow';
       case 'week': return 'This Week’s Horoscope';
@@ -506,7 +518,7 @@ console.log('list'+list.length);
   // ============== DATA LOADING (kept stub) ==============
   private async refreshDaily() {
     const sign = this.apiSignLower();
-    await Promise.all([this.loadDaily('today', sign), this.loadDaily('tomorrow', sign)]);
+    await Promise.all([this.loadDaily('yesterday', sign),this.loadDaily('today', sign), this.loadDaily('tomorrow', sign)]);
   }
   private async loadDaily(_day: Day, _signArg?: string) {
     // intentionally empty: Home should not call remote APIs directly
@@ -591,7 +603,7 @@ console.log('list'+list.length);
   /* ======================= PIVOT (LOCAL-FIRST) ======================= */
 
   /** UI period → backend period names used by /read/table (kept) */
-  private mapPeriodToBackend(p: Period): 'today'|'tomorrow'|'daily'|'weekly'|'monthly'|'yearly' {
+  private mapPeriodToBackend(p: Period): 'yesterday'| 'today'|'tomorrow'|'daily'|'weekly'|'monthly'|'yearly' {
     if (p === 'week')  return 'weekly';
     if (p === 'month') return 'monthly';
     if (p === 'year')  return 'yearly';
@@ -828,13 +840,16 @@ private async loadPivotTable() {
     if (v < 70) return 'mid';
     return 'high';
   }
-
+  private api = inject(TarotApiService);
   /* ======================= misc UI bits (kept) ======================= */
 
   async ngOnInit() {
     // During dev use local JSON; in prod use your API endpoint
-    this.http.get<ApiTarotCard[]>('/assets/Data/tarot-deck.json')
-      .subscribe(cards => this.deckFromApi = cards || []);
+     // This call is safe to leave as-is; if you prefer per-card fetching, keep it empty.
+    this.api.getMajorArcanaDeck().subscribe({
+      next: (cards) => (this.deckFromApi = cards ?? []),
+      error: () => (this.deckFromApi = []),
+    });
   }
 
   isOpen = false;
@@ -904,10 +919,31 @@ private async loadPivotTable() {
   });
 
   // 4) reload all sections immediately (LOCAL-FIRST as you already do)
-  this.refreshDaily();
-  this.loadPivotTable();
-  this.loadFocusFor(this.period());
-  this.loadPlanetsFor(this.period());
+  this.withLoader(() => this.refreshDaily());
+  this.withLoader(() => this.loadPivotTable());
+  this.withLoader(() => this.loadFocusFor(this.period()));
+  this.withLoader(() => this.loadPlanetsFor(this.period()));
+}
+/**
+ * Shows the top progress bar while `task` runs.
+ * Guarantees the bar is visible for at least `minMs` (default 1000ms).
+ */
+  // ---- Universal loader state (ADD THESE FIELDS HERE) ----
+  loadingCounter = signal(0);                         // concurrent loads count
+  isLoading      = computed(() => this.loadingCounter() > 0);
+private async withLoader<T>(task: () => Promise<T>, minMs = 1000): Promise<T> {
+  const start = performance.now();
+  this.loadingCounter.update(n => n + 1);
+  try {
+    const result = await task();
+    const elapsed = performance.now() - start;
+    if (elapsed < minMs) {
+      await new Promise(r => setTimeout(r, minMs - elapsed));
+    }
+    return result;
+  } finally {
+    this.loadingCounter.update(n => Math.max(0, n - 1));
+  }
 }
 
 }

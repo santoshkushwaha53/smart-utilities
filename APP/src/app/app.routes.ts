@@ -47,7 +47,9 @@ export const routes: Routes = [
 
   // ✅ Palm Reading (unique page & chunk)
   { path: 'palm-reading', loadComponent: () => import('./pages/palm-reading/palm-reading.page').then(m => m.PalmReadingPage) },
- 
+ { path: 'subscriptions', loadComponent: () => import('./pages/subscriptions/subscriptions.page').then(m => m.SubscriptionsPage) },
+  { path: 'redeem', loadComponent: () => import('./pages/redeem/redeem.page').then(m => m.RedeemPage) },
+
 
   // Wildcard
   { path: '**', redirectTo: 'landing-start' },

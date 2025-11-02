@@ -1,0 +1,136 @@
+<ion-header translucent="true" class="redeem-header gradient" mode="ios">
+  <ion-toolbar class="redeem-toolbar gradient" mode="ios">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/subscriptions"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Redeem</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="redeem-content" mode="ios">
+  <div class="cosmic-bg"></div>
+
+  <div class="redeem-card">
+    <div class="emoji-bubble"><span>🎁</span></div>
+
+    <h2 class="title">Free Access with a Code</h2>
+    <p class="sub">Use a valid promo/offer to unlock premium temporarily.</p>
+
+    <!-- iOS App Store: Offer Codes -->
+    <ng-container *ngIf="isIOS">
+      <ion-button expand="block" class="cta-alt" mode="ios" (click)="presentAppleOfferSheet()">
+        Redeem Apple Offer Code
+      </ion-button>
+      <div class="hint">If you already have a code, you’ll redeem it with the App Store.</div>
+      <div class="divider"><span>— or —</span></div>
+    </ng-container>
+
+    <!-- Promo input -->
+    <ion-item lines="none" class="promo" mode="ios">
+      <ion-icon name="gift-outline" slot="start" class="promo-icon"></ion-icon>
+      <ion-input
+        label="Promo Code"
+        label-placement="stacked"
+        placeholder="e.g., SOHUM-FREE-7D"
+        [(ngModel)]="code"
+        (ngModelChange)="onCodeChanged($event)"
+        (keyup.enter)="redeemInternal()"
+        enterkeyhint="done"
+        mode="ios">
+      </ion-input>
+    </ion-item>
+
+    <!-- Lookup status/details -->
+    <div *ngIf="lookupLoading" class="lookup loading" role="status">
+      <ion-icon name="refresh-outline" class="spin"></ion-icon> Checking code…
+    </div>
+
+    <div *ngIf="promoInfo && !lookupLoading" class="promo-info" mode="ios">
+      <div class="row">
+        <div class="pill">
+          <ion-icon name="pricetag-outline"></ion-icon>
+          {{ promoInfo.name || 'Promotion' }}
+        </div>
+        <div class="pill alt" *ngIf="promoInfo.planLabel">
+          <ion-icon name="sparkles-outline"></ion-icon>
+          {{ promoInfo.planLabel }}
+        </div>
+      </div>
+      <ul>
+        <li *ngIf="promoInfo.points"><strong>{{ promoInfo.points }}</strong> Cosmic Points</li>
+        <li *ngIf="promoInfo.days">Access for <strong>{{ promoInfo.days }}</strong> days</li>
+        <li *ngIf="promoInfo.expiresAt">Expires on <strong>{{ promoInfo.expiresAt | date:'mediumDate' }}</strong></li>
+      </ul>
+      <p *ngIf="promoInfo.note" class="note">{{ promoInfo.note }}</p>
+    </div>
+
+    <div *ngIf="lookupError && !lookupLoading" class="lookup error" role="alert">
+      <ion-icon name="alert-circle-outline"></ion-icon> {{ lookupError }}
+    </div>
+
+    <ion-button expand="block" class="cta" mode="ios" [disabled]="busy || !code" (click)="redeemInternal()">
+      {{ busy ? 'Applying…' : 'APPLY CODE' }}
+    </ion-button>
+
+    <p class="fineprint">Codes are single-use and may expire.</p>
+  </div>
+</ion-content>
+
+<!-- AUTH MODAL (overlay) -->
+<!-- ... keep your header + content as-is ... -->
+
+<!-- AUTH MODAL — bottom sheet style like "Choose Theme" -->
+<!-- AUTH MODAL — centered window -->
+<ion-modal
+  #authModal
+  class="auth-modal"
+  mode="ios"
+  [isOpen]="authOpen"
+  (didDismiss)="authOpen = false"
+  [backdropDismiss]="true"
+  [showBackdrop]="true"
+  [keepContentsMounted]="true"
+  aria-label="Login required"
+>
+  <ng-template>
+    <ion-content class="sheet-content" mode="ios" [fullscreen]="true">
+      <div class="sheet-panel">
+
+        <button class="sheet-close" aria-label="Close" (click)="closeAuthModal()">✕</button>
+
+        <div class="sheet-icon">
+          <ion-icon name="lock-closed-outline"></ion-icon>
+        </div>
+
+        <h3 class="sheet-title">Sign in required</h3>
+        <div class="sheet-divider"></div>
+
+        <p class="sheet-sub">
+          Please <a class="text-link" (click)="goAuth('login')">sign in</a> or create an account to redeem a promo code.
+        </p>
+
+        <div *ngIf="code" class="code-pill">
+          <ion-icon name="gift-outline"></ion-icon> {{ code }}
+        </div>
+
+        <div class="btns">
+          <ion-button expand="block" class="btn-primary" mode="ios" (click)="goAuth('signup')">
+            <ion-icon slot="start" name="person-add-outline"></ion-icon>
+            Create Account
+          </ion-button>
+
+          <ion-button expand="block" class="btn-outline" mode="ios" fill="outline" (click)="goAuth('login')">
+            <ion-icon slot="start" name="log-in-outline"></ion-icon>
+            Sign In
+          </ion-button>
+
+          <ion-button expand="block" mode="ios" fill="clear" (click)="closeAuthModal()">
+            Cancel
+          </ion-button>
+        </div>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
+

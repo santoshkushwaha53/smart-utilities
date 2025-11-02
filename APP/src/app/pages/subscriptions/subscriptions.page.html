@@ -1,0 +1,96 @@
+<div class="horoscope-page">
+<!-- header -->
+<ion-header translucent="true" class="glass-header">
+  <ion-toolbar class="clear-toolbar">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home" class="header-back"></ion-back-button>
+    </ion-buttons>
+    <ion-card-title class="header-title">Choose Your Plan </ion-card-title>
+  </ion-toolbar>
+</ion-header>
+
+</div>
+
+
+
+<ion-content class="subs-content" fullscreen>
+  <!-- Cosmic background -->
+  <div class="cosmic-bg"></div>
+
+  <!-- Top dots -->
+  <div class="dots">
+    <button
+      class="dot"
+      *ngFor="let p of plans; let i = index"
+      [class.active]="i === activeIndex"
+      (click)="goTo(i)"
+      aria-label="Go to plan {{ p.title }}"
+    ></button>
+  </div>
+
+  <!-- Slider -->
+  <div class="slider-wrap">
+    <swiper-container
+      #swiperRef
+      [modules]="[IonicSlides]"
+      [options]="slideOpts"
+      (afterinit)="slidesLoaded()"
+      (slidechange)="slideChanged($event)"
+      pagination="true"
+      pagination-clickable="true"
+      class="plans-swiper"
+    >
+      <swiper-slide *ngFor="let plan of plans; let i = index">
+  <div class="plan-card brand">
+    <!-- colorful emoji icon bubble like your web tiles -->
+    <div class="emoji-bubble">
+      <span *ngIf="plan.id==='free'">🎁</span>
+      <span *ngIf="plan.id==='weekly'">⚡️</span>
+      <span *ngIf="plan.id==='monthly'">🪐</span>
+      <span *ngIf="plan.id==='yearly'">♾️</span>
+    </div>
+
+    <div class="plan-head">
+      <div class="plan-title">
+        <h2 class="grad-title">{{ plan.title }}</h2>
+        <p class="sub">{{ plan.subtitle }}</p>
+      </div>
+      <div class="price-badge">{{ plan.priceLabel }}</div>
+    </div>
+
+    <!-- Gold coin points -->
+    <div class="points-badge">
+      <span class="coin-stack" aria-hidden="true">
+        <i class="coin"></i><i class="coin"></i><i class="coin"></i>
+      </span>
+      <div class="points-text">
+        <div class="points-strong">{{ plan.points }} Cosmic Points</div>
+        <div class="points-sub">valid until {{ validUntilText(plan.pointsValidityDays) }}</div>
+      </div>
+    </div>
+
+    <ul class="feat-list colorful">
+      <li *ngFor="let f of plan.features">
+        <ion-icon [name]="f.icon"></ion-icon>
+        <span>{{ f.text }}</span>
+      </li>
+    </ul>
+
+    <ion-button class="cta" expand="block" size="large" (click)="act(plan)">
+      <span class="cta-label">{{ plan.cta }}</span>
+    </ion-button>
+
+    <p class="fineprint">
+      Payments handled by App Store / Google Play (for paid plans).<br />
+      Cancel anytime in subscriptions.
+    </p>
+  </div>
+</swiper-slide>
+
+    </swiper-container>
+  </div>
+</ion-content>
+<app-chat-widget
+  contextId="subscription"
+  (insight)="onInsightFromChat($event)">
+</app-chat-widget>
