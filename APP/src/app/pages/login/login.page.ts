@@ -17,6 +17,7 @@ import { environment } from '../../../environments/environment';
 import { planetOutline, personOutline, sparklesOutline } from 'ionicons/icons';
 import { SubscriptionService } from '../../services/subscription';
 import { LocalDbService } from '../../db/db.service'
+import { DeviceService } from '../../services/device.service'; 
 addIcons({
   'planet-outline': planetOutline,
   'person-outline': personOutline,
@@ -66,6 +67,7 @@ export class LoginPage implements AfterViewInit, OnDestroy {
     private route: ActivatedRoute ,// ✅ NEW
     private subscriptionApi: SubscriptionService,
     private localDb: LocalDbService,
+    private device: DeviceService 
   ) {
     addIcons({ logoGoogle, logoFacebook, mailOutline, callOutline, logoWhatsapp, moon, planet, sparkles });
   }
@@ -119,14 +121,38 @@ export class LoginPage implements AfterViewInit, OnDestroy {
       }
 
       const complete = this.auth.profileComplete();
-      this.router.navigateByUrl(complete ? '/home' : '/details');
+      //this.router.navigateByUrl(complete ? '/home' : '/details');
+        //  this.router.navigateByUrl(complete ? '/home' : '/assistant');
+        //  this.router.navigateByUrl(complete ? '/astro-chat' : '/assistant');
+         this.redirectAfterLogin(complete);
+         
     } catch (e: any) {
       await this.show(e?.message || 'Login failed');
     } finally {
       this.loading = false;
     }
   }
+  // 🌟 All your redirect logic here
+  private redirectAfterLogin(complete: boolean) {
+    const platform = this.device.getPlatformType(); // 'mobile-app' | 'mobile-browser' | 'pwa' | 'desktop-browser'
 
+    if (platform === 'mobile-app') {
+      // ✅ Android / iOS APP → go to home or assistant
+      this.router.navigateByUrl(complete ? '/home' : '/assistant');
+      return;
+    }
+
+    if (platform === 'mobile-browser' || platform === 'pwa') {
+      // ✅ Mobile BROWSER (Chrome / Safari) or PWA → astro-chat or assistant
+      this.router.navigateByUrl(complete ? '/astro-chat' : '/assistant');
+      return;
+    }
+
+    // 💻 Desktop / laptop
+    alert('For the best experience, please browse this site on your mobile device.');
+    // You can still redirect somewhere after alert:
+    this.router.navigateByUrl(complete ? '/home' : '/assistant');
+  }
   // ===== Facebook login =====
   async loginWithFacebook(): Promise<void> {
     try {

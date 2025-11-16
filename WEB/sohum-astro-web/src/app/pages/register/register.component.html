@@ -1,0 +1,106 @@
+<!-- src/app/pages/register/register.component.html -->
+
+<sky-layer></sky-layer>
+<sky-fx-layer></sky-fx-layer>
+
+<div class="page">
+  <header class="topbar">
+    <button class="back-link" type="button" (click)="goHome()">← Back</button>
+    <div class="spacer"></div>
+  </header>
+
+  <main class="center">
+    <div class="auth-card signup-card">
+      <!-- Close button -->
+      <button
+        type="button"
+        class="card-close"
+        aria-label="Close"
+        (click)="goHome()"
+      >
+        ×
+      </button>
+
+      <h3 class="title">Create your account</h3>
+      <p class="subtle">Join Horoscope AI and keep your readings & subscriptions in sync.</p>
+
+      <!-- (optional) social buttons to match signin -->
+      <div class="socials">
+        <button type="button" class="social-btn" disabled>
+          🔍 Continue with Google
+        </button>
+        <button type="button" class="social-btn" disabled>
+          📘 Continue with Facebook
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="signup-form">
+        <label>Full name</label>
+        <input
+          type="text"
+          formControlName="name"
+          placeholder="Full Name (e.g., Jane Doe)"
+          autocomplete="name"
+        />
+        <div class="hint error" *ngIf="f.name.touched && f.name.invalid">
+          Name is required (min 2 characters).
+        </div>
+
+        <label>Email</label>
+        <input
+          type="email"
+          formControlName="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+        />
+        <div class="hint error" *ngIf="f.email.touched && f.email.invalid">
+          Enter a valid email.
+        </div>
+        <div class="hint error" *ngIf="f.email.errors?.['taken']">
+          This email is already registered.
+        </div>
+
+        <label>Password</label>
+        <input
+          type="password"
+          formControlName="password"
+          placeholder="Password (min 6, letter & number)"
+          autocomplete="new-password"
+        />
+        <div class="hint error" *ngIf="f.password.touched && f.password.errors?.['weak']">
+          Password must be 6+ characters and include a letter & a number.
+        </div>
+
+        <label>Confirm password</label>
+        <input
+          type="password"
+          formControlName="confirm"
+          placeholder="Confirm password"
+          autocomplete="new-password"
+        />
+        <div class="hint error" *ngIf="f.confirm.touched && f.confirm.errors?.['mismatch']">
+          Passwords do not match.
+        </div>
+
+        <!-- messages -->
+        <div class="hint error" *ngIf="errorMsg">{{ errorMsg }}</div>
+        <div class="hint success" *ngIf="successMsg">{{ successMsg }}</div>
+
+        <button
+          type="submit"
+          class="primary"
+          [disabled]="form.invalid || loading"
+        >
+          {{ loading ? 'Creating account…' : '✨ Create Account' }}
+        </button>
+      </form>
+
+      <div class="footer-link">
+        <span>Already have an account?</span>
+        <button type="button" class="link-btn" (click)="goSignin()">
+          Sign in →
+        </button>
+      </div>
+    </div>
+  </main>
+</div>

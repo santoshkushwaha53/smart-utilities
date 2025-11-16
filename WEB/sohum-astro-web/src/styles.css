@@ -3993,3 +3993,51 @@ body {
   z-index: 2; /* below modals but above background */
 }
 ion-modal { z-index: 10001; } /* keep modals on top */
+/* Decorative layers should not capture clicks */
+.fx-layer,
+.cosmic-background,
+.starfield,
+.particle-dust,
+.glowing-stars-layer,
+.meteor-shower,
+.parallax-planet,
+.zodiac-starfield-layer,
+.aurora-gradient-overlay,
+.bokeh-dust-layer,
+.shooting-stars-layer,
+.hero-constellation-layer,
+.zodiac-orbit-system,
+.cosmic-planets-system,
+.cosmic-particle-dust,
+.ai-consciousness-orb {
+  pointer-events: none;
+}
+
+/* Interactive nav should accept clicks */
+.navbar, .nav-menu, .nav-auth, .nav-signin { pointer-events: auto; }
+.modal-host {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;       /* above page, below toasts/alerts as you prefer */
+  pointer-events: none; /* router renders inside; your modal component can re-enable */
+}
+.modal-host > * { pointer-events: auto; }
+dialog:not([open]) { display: none !important; }
+/* Sky is fixed + behind (Feature page only uses it) */
+.cine-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;            /* background */
+  pointer-events: none;  /* never blocks UI */
+  overflow: hidden;
+}
+
+/* Your Feature content sits above the sky */
+.cine-backdrop,
+.cine-sheet {
+  position: relative;
+  z-index: 1;
+}
+
+/* Optional: soften planets slightly */
+.cine-sky .planet { mix-blend-mode: screen; opacity: .8; }

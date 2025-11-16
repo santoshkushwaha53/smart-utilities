@@ -1,0 +1,141 @@
+<div class="upload-page">
+  <div class="upload-card">
+    <header class="upload-header">
+      <div class="title-block">
+        <h2>Upload Android APK</h2>
+        <p>Upload the latest build so users can download the application.</p>
+      </div>
+      <div class="header-right">
+        <div class="tag">ADMIN</div>
+        <button type="button" class="btn-ghost" (click)="goBack()">
+          ← Back to Dashboard
+        </button>
+      </div>
+    </header>
+
+    <!-- Drag & Drop area -->
+    <div
+      class="drop-zone"
+      (drop)="onDrop($event)"
+      (dragover)="onDragOver($event)"
+    >
+      <div class="drop-inner">
+        <div class="icon">📦</div>
+        <div class="text">
+          <strong>Drag &amp; drop</strong> your <code>.apk</code> file here
+          <br />
+          or click to browse
+        </div>
+        <input
+          type="file"
+          accept=".apk"
+          (change)="onFileSelected($event)"
+          class="file-input"
+        />
+      </div>
+    </div>
+
+    <!-- Selected file info (before upload) -->
+    <div class="file-info" *ngIf="selectedFile() as file">
+      <div class="file-main">
+        <div class="file-name">{{ file.name }}</div>
+        <div class="file-size">
+          {{ file.size / 1024 / 1024 | number : '1.2-2' }} MB
+        </div>
+      </div>
+      <button type="button" class="clear-btn" (click)="clearFile()">✕</button>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-wrapper" *ngIf="uploadProgress() !== null">
+      <div class="progress-label">
+        Uploading: {{ uploadProgress() }}%
+      </div>
+      <div class="progress-bar">
+        <div
+          class="progress-fill"
+          [style.width.%]="uploadProgress() || 0"
+        ></div>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="message success" *ngIf="message()">
+      {{ message() }}
+    </div>
+    <div class="message error" *ngIf="error()">
+      {{ error() }}
+    </div>
+
+    <!-- CURRENT APK INFO -->
+    <section class="current-apk">
+      <h3>Current APK on Server</h3>
+
+      <div *ngIf="isLoadingInfo(); else apkInfoBlock" class="current-note">
+        Loading current build…
+      </div>
+
+      <ng-template #apkInfoBlock>
+        <div *ngIf="currentApk() as apk; else noApk">
+          <div class="current-card">
+            <div class="current-main">
+              <div class="current-name">{{ apk.fileName }}</div>
+              <div class="current-meta">
+                Size:
+                {{ sizeMb(apk.fileSizeBytes) }} MB
+                <span *ngIf="apk.uploadedAt">
+                  • Uploaded:
+                  {{ apk.uploadedAt | date : 'medium' }}
+                </span>
+              </div>
+              <a
+                *ngIf="apk.downloadUrl"
+                [href]="apk.downloadUrl"
+                target="_blank"
+                rel="noopener"
+                class="current-link"
+              >
+                View / Download
+              </a>
+            </div>
+
+            <button
+              type="button"
+              class="btn-danger"
+              (click)="deleteCurrent()"
+              [disabled]="isDeleting()"
+            >
+              {{ isDeleting() ? 'Deleting…' : 'Delete APK' }}
+            </button>
+          </div>
+        </div>
+
+        <ng-template #noApk>
+          <div class="current-note">
+            No APK uploaded yet. Once you upload, the file name, size and
+            download link will appear here.
+          </div>
+        </ng-template>
+      </ng-template>
+    </section>
+
+    <footer class="actions">
+      <button
+        type="button"
+        class="btn-outline-small"
+        (click)="goBack()"
+      >
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        class="btn-primary"
+        [disabled]="!selectedFile() || isUploading()"
+        (click)="upload()"
+      >
+        {{ isUploading() ? 'Uploading...' : 'Upload APK' }}
+      </button>
+    </footer>
+  </div>
+</div>

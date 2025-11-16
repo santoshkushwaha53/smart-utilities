@@ -2,17 +2,27 @@
 import { Component, AfterViewInit, OnDestroy, OnInit } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
-import { Router, NavigationStart, NavigationEnd, GuardsCheckStart, NavigationCancel, NavigationError } from '@angular/router';
+import {
+  Router,
+  NavigationStart,
+  NavigationEnd,
+  GuardsCheckStart,
+  NavigationCancel,
+  NavigationError
+} from '@angular/router';
 import { StartupPrefetchService } from './services/startup-prefetch.service';
 import { StorageInitService } from './services/storage-init.service';
 import { SplashScreen } from '@capacitor/splash-screen';
 
 import { IntroSplashComponent } from '../shared/intro-splash/intro-splash.component';
 
-// ⬇️ NEW: cosmic loader imports
+// Cosmic loader imports
 import { Subscription } from 'rxjs';
 import { CosmicLoaderService } from '../shared/cosmic-loader/cosmic-loader.service';
 import { CosmicProgressComponent } from '../shared/cosmic-loader/cosmic-progress.component';
+
+// ✅ Device service for platform detection
+import { DeviceService } from './services/device.service';
 
 @Component({
   selector: 'app-root',
@@ -22,7 +32,7 @@ import { CosmicProgressComponent } from '../shared/cosmic-loader/cosmic-progress
     IonRouterOutlet,
     IntroSplashComponent,
     NgIf,
-    // ⬇️ NEW: mount the cosmic progress component globally
+    // global loader overlay
     CosmicProgressComponent,
   ],
   template: `
@@ -31,7 +41,7 @@ import { CosmicProgressComponent } from '../shared/cosmic-loader/cosmic-progress
 
     <ion-app [class.blur-under-intro]="showIntro">
       <ion-router-outlet></ion-router-outlet>
-      <!-- ⬇️ NEW: global loader overlay -->
+      <!-- global loader overlay -->
       <cosmic-progress></cosmic-progress>
     </ion-app>
   `,
@@ -44,7 +54,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private resizeHandler = () => this.updateAutoContrast();
   private onVisibilityChange!: () => void;
 
-  // ⬇️ NEW: keep a dedicated subscription for loader-router wiring
+  // router + loader subscription
   private navSub?: Subscription;
 
   showIntro = true;
@@ -53,8 +63,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     private router: Router,
     private prefetch: StartupPrefetchService,
     private storageInit: StorageInitService,
-    // ⬇️ NEW: inject cosmic loader
-    private loader: CosmicLoaderService
+    private loader: CosmicLoaderService,
+    private device: DeviceService            // ✅ injected
   ) {
     // existing logs
     this.router.events.subscribe(e => {
@@ -64,19 +74,22 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       if (e instanceof NavigationEnd)    console.log('✅ NavEnd at', e.urlAfterRedirects);
     });
 
-    // existing contrast updater
+    // contrast updater
     this.router.events.subscribe(e => {
-      if (e instanceof NavigationEnd) requestAnimationFrame(() => this.updateAutoContrast());
+      if (e instanceof NavigationEnd) {
+        requestAnimationFrame(() => this.updateAutoContrast());
+      }
     });
 
-    // ⬇️ NEW: show loader on navigation start, hide on end/cancel/error
-   this.navSub = this.router.events.subscribe(e => {
-  if (e instanceof NavigationStart) this.loader.show(200); // ⬅️ min 0.2s for nav/cached pages
-  if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) {
-    this.loader.hide();
-  }
-});
-
+    // loader wiring
+    this.navSub = this.router.events.subscribe(e => {
+      if (e instanceof NavigationStart) {
+        this.loader.show(200); // min 0.2s
+      }
+      if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) {
+        this.loader.hide();
+      }
+    });
   }
 
   async ngOnInit() {
@@ -85,13 +98,23 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     this.storageInit.init()
       .then(() => {
         const profile = localStorage.getItem('guest_profile');
-        if (profile) this.router.navigateByUrl('/home');
-        else this.router.navigateByUrl('/guest-details');
+        const platform = this.device.getPlatformType(); // 'mobile-app' | 'mobile-browser' | 'pwa' | 'desktop-browser'
 
+        if (!profile) {
+          // 🆕 NO profile → always landing-start (any platform)
+          this.router.navigateByUrl('/landing-start', { replaceUrl: true });
+        } else {
+          // ✅ Profile exists → route by platform
+          this.routeByPlatformAfterBootstrap(platform);
+        }
+
+        // prefetch in background
         this.prefetch.run().catch(console.warn);
 
         this.onVisibilityChange = () => {
-          if (document.visibilityState === 'visible') this.prefetch.run().catch(() => {});
+          if (document.visibilityState === 'visible') {
+            this.prefetch.run().catch(() => {});
+          }
         };
         document.addEventListener('visibilitychange', this.onVisibilityChange);
 
@@ -99,11 +122,54 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       })
       .catch(err => {
         console.error('Storage init failed:', err);
+
         const profile = localStorage.getItem('guest_profile');
-        if (profile) this.router.navigateByUrl('/home');
-        else this.router.navigateByUrl('/guest-details');
+        const platform = this.device.getPlatformType();
+
+        if (!profile) {
+          // Even if storage init fails → no profile → landing-start
+          this.router.navigateByUrl('/landing-start', { replaceUrl: true });
+        } else {
+          // Profile exists → still use platform routing
+          this.routeByPlatformAfterBootstrap(platform);
+        }
+
         setTimeout(() => this.hideIntro(), 2000);
       });
+  }
+
+  /**
+   * Centralised platform-based routing AFTER we know profile exists.
+   */
+  private routeByPlatformAfterBootstrap(platform: string) {
+    if (platform === 'mobile-app') {
+      // 📱 Native app (Android / iOS) → home
+      this.router.navigateByUrl('/home', { replaceUrl: true });
+      return;
+    }
+
+    if (platform === 'mobile-browser') {
+      // 🌐 Website on mobile browser → show landing-start first
+      this.router.navigateByUrl('/landing-start', { replaceUrl: true });
+      return;
+    }
+
+    if (platform === 'pwa' || platform === 'desktop-browser') {
+      // 💻 Desktop / PWA → ask before going to full website
+      const proceed = window.confirm(
+        'SohumAstro AI works best in our mobile app or on a mobile browser.\n\n' +
+        'Do you want to open the website version now?'
+      );
+
+      if (proceed) {
+        window.location.href = 'https://sohumastroai.com/';
+      }
+      // If user cancels → stay on current page/route
+      return;
+    }
+
+    // Fallback (unknown platform) → safe default
+    this.router.navigateByUrl('/assistant', { replaceUrl: true });
   }
 
   ngAfterViewInit(): void {
@@ -118,11 +184,12 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     window.removeEventListener('resize', this.resizeHandler);
     this.mo?.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
-    // ⬇️ NEW: clean up router-Loader subscription
     this.navSub?.unsubscribe();
   }
 
-  hideIntro() { this.showIntro = false; }
+  hideIntro() {
+    this.showIntro = false;
+  }
 
   private updateAutoContrast(): void {
     const nodes: HTMLElement[] = Array.from(

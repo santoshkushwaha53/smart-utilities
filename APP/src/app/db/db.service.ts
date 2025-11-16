@@ -159,5 +159,44 @@ async replacePointsHistory(userId: string, rows: PointsHistoryRow[]) {
   );
   await this.writePoints(userId, sorted.slice(0, POINTS_MAX));
 }
+/**
+   * Clear all saved profile + subscription + points for a single user.
+   * Call this on logout when you know the user id or email.
+   */
+  async clearUserData(userId: string): Promise<void> {
+    if (!userId) return;
 
+    // 1) Remove profile row from db_profiles_v1
+    const profileTable = await this.read();
+    if (profileTable[userId]) {
+      delete profileTable[userId];
+      await this.write(profileTable);
+    }
+
+    // 2) Remove subscription summary from db_subscriptions_v1
+    const subTable = await this.subRead();
+    if (subTable[userId]) {
+      delete subTable[userId];
+      await this.subWrite(subTable);
+    }
+
+    // 3) Remove points history for this user
+    await this.clearPointsHistory(userId);
+  }
+
+  /**
+   * (Optional) Hard reset: clear *all* app tables from Preferences.
+   * Only use if you are sure you don't store other things in Preferences.
+   */
+  async clearAll(): Promise<void> {
+    await Preferences.remove({ key: TABLE_KEY });
+    await Preferences.remove({ key: SUB_TABLE_KEY });
+
+    // Remove all points keys (db_points_history_v1:*)
+    const { keys } = await Preferences.keys();
+    const toDelete = keys.filter(k => k.startsWith(POINTS_TABLE_PREFIX));
+    for (const key of toDelete) {
+      await Preferences.remove({ key });
+    }
+  }
 }

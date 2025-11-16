@@ -91,7 +91,8 @@ export class LandingStartPage implements OnInit, AfterViewInit, OnDestroy {
     if (hasToken || hasProfile) {
       this.router.navigateByUrl('/home');
     } else {
-      this.router.navigateByUrl('/guest-details');
+      //this.router.navigateByUrl('/guest-details');
+      this.router.navigateByUrl('/assistant');
     }
   }
 }

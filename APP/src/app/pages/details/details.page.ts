@@ -4,81 +4,192 @@ import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import { addIcons } from 'ionicons';
 import {
-  IonContent, IonItem, IonInput, IonButton, IonLabel, IonToggle,
-  IonSelect, IonSelectOption, IonIcon, IonList, ToastController,
-  IonProgressBar, IonToolbar, IonHeader, IonButtons, IonTitle
+  IonContent,
+  IonItem,
+  IonInput,
+  IonButton,
+  IonLabel,
+  IonToggle,
+  IonSelect,
+  IonSelectOption,
+  IonIcon,
+  IonList,
+  ToastController,
+  IonProgressBar,
+  IonToolbar,
+  IonHeader,
+  IonButtons,
+  IonTitle
 } from '@ionic/angular/standalone';
 import { combineLatest, startWith } from 'rxjs';
 import { Router, ActivatedRoute } from '@angular/router';
-import { chevronBackOutline, chevronForwardOutline } from 'ionicons/icons';
+// details.page.ts (imports)
+import {
+  chevronBackOutline,
+  chevronForwardOutline,
+  personOutline,
+  personCircleOutline,
+  mailOutline,
+  heartOutline,
+  maleFemale,
+  calendarOutline,
+  locationOutline,
+  timeOutline,
+  starOutline,
+} from 'ionicons/icons';
+
 import { AuthService } from '../../services/auth.service';
 import { LocalDbService, ProfileRow } from '../../db/db.service';
 import { UserApiService } from '../../services/user-store.service';
 import { AuthSessionService } from '../../services/auth-session.service';
-
+import { AppContextService } from '../../services/app-context.service';
 import * as L from 'leaflet';
-
+import { DeviceService } from '../../services/device.service'; 
 type Country = { code: string; name: string; cities?: string[] };
 type ZodiacSign = { id: string; file: string };
 
 const COUNTRIES: Country[] = [
-  { code: 'US', name: 'United States',  cities: ['New York','Los Angeles','Chicago','San Francisco','Boston','Seattle'] },
-  { code: 'IN', name: 'India',          cities: ['Mumbai','Delhi','Bengaluru','Hyderabad','Pune','Kolkata'] },
-  { code: 'GB', name: 'United Kingdom', cities: ['London','Manchester','Birmingham','Leeds','Glasgow'] },
-  { code: 'CA', name: 'Canada',         cities: ['Toronto','Vancouver','Montreal','Calgary','Ottawa'] },
-  { code: 'AU', name: 'Australia',      cities: ['Sydney','Melbourne','Brisbane','Perth','Adelaide'] },
-  { code: 'SG', name: 'Singapore',      cities: ['Singapore'] },
+  { code: 'US', name: 'United States', cities: ['New York', 'Los Angeles', 'Chicago', 'San Francisco', 'Boston', 'Seattle'] },
+  { code: 'IN', name: 'India', cities: ['Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Pune', 'Kolkata'] },
+  { code: 'GB', name: 'United Kingdom', cities: ['London', 'Manchester', 'Birmingham', 'Leeds', 'Glasgow'] },
+  { code: 'CA', name: 'Canada', cities: ['Toronto', 'Vancouver', 'Montreal', 'Calgary', 'Ottawa'] },
+  { code: 'AU', name: 'Australia', cities: ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide'] },
+  { code: 'SG', name: 'Singapore', cities: ['Singapore'] }
 ];
 
-const REL_VALUES = ['single','married','engaged','soulmate','difficult'] as const;
-type Relationship = typeof REL_VALUES[number];
+const REL_VALUES = ['single', 'married', 'engaged', 'soulmate', 'difficult'] as const;
+type Relationship = (typeof REL_VALUES)[number];
 function isRelationship(v: unknown): v is Relationship {
   return typeof v === 'string' && (REL_VALUES as readonly string[]).includes(v);
 }
 
 type Gender = 'male' | 'female' | 'non-binary';
-type Analyze = { sign:string; element:string; polarity:string; planet:string };
+type Analyze = { sign: string; element: string; polarity: string; planet: string };
 type EditField =
-  | null | 'name' | 'gender' | 'relationship'
-  | 'birth' | 'birthtime' | 'address' | 'zodiac';
+  | null
+  | 'name'
+  | 'gender'
+  | 'relationship'
+  | 'birth'
+  | 'birthtime'
+  | 'address'
+  | 'zodiac';
 
 @Component({
   standalone: true,
   selector: 'app-details',
   imports: [
-    CommonModule, ReactiveFormsModule, FormsModule,
-    IonHeader, IonToolbar, IonTitle, IonButtons,
-    IonContent, IonItem, IonInput, IonButton, IonLabel, IonToggle,
-    IonSelect, IonSelectOption, IonIcon, IonList, IonProgressBar
+    CommonModule,
+    ReactiveFormsModule,
+    FormsModule,
+    IonHeader,
+    IonToolbar,
+    IonTitle,
+    IonButtons,
+    IonContent,
+    IonItem,
+    IonInput,
+    IonButton,
+    IonLabel,
+    IonToggle,
+    IonSelect,
+    IonSelectOption,
+    IonIcon,
+    IonList,
+    IonProgressBar,
+    
   ],
   templateUrl: './details.page.html',
   styleUrls: ['./details.page.scss']
 })
 export class DetailsPage {
-  private fb      = inject(FormBuilder);
-  private toast   = inject(ToastController);
-  private router  = inject(Router);
-  private route   = inject(ActivatedRoute);
-  private auth    = inject(AuthService);
-  private db      = inject(LocalDbService);
+  private fb = inject(FormBuilder);
+  private toast = inject(ToastController);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
+  private db = inject(LocalDbService);
   private userApi = inject(UserApiService);
   private session = inject(AuthSessionService);
-
+  private ctx = inject(AppContextService);
+  platform = this.device.getPlatformType(); // 'mobile-app' | 'mobile-browser' | 'pwa' | 'desktop-browser'
   /** Leaflet map state */
   map!: L.Map;
   marker!: L.Marker;
   mapQuery = '';
   mapSearchResults: any[] = [];
+heroIcon(): string {
+  // In view mode, always show a generic profile icon
+  if (this.viewMode()) {
+    return 'person-circle-outline';
+  }
 
-  constructor() {
-    addIcons({ 'chevron-back-outline': chevronBackOutline, 'chevron-forward-outline': chevronForwardOutline });
+  // When editing, derive the “current field” either from editFromView or step()
+  const field = this.editFromView();
+  const step = this.step();
+
+  const key: EditField =
+    field ??
+    (step === 0
+      ? 'name'
+      : step === 1
+      ? 'gender'
+      : step === 2
+      ? 'relationship'
+      : step === 3
+      ? 'birth'
+      : step === 4
+      ? 'birthtime'
+      : step === 5
+      ? 'address'
+      : step === 6
+      ? 'zodiac'
+      : 'name');
+
+  switch (key) {
+    case 'name':
+      return 'person-outline';
+    case 'gender':
+      return 'male-female';
+    case 'relationship':
+      return 'heart-outline';
+    case 'birth':
+      return 'calendar-outline';
+    case 'birthtime':
+      return 'time-outline';
+    case 'address':
+      return 'location-outline';
+    case 'zodiac':
+      return 'star-outline';
+    default:
+      return 'person-circle-outline';
+  }
+}
+
+  constructor(  private device: DeviceService ) {
+     addIcons({
+    // navigation
+    'chevron-back-outline': chevronBackOutline,
+    'chevron-forward-outline': chevronForwardOutline,
+
+    // profile / grid icons
+    'person-outline': personOutline,
+    'person-circle-outline': personCircleOutline,
+    'mail-outline': mailOutline,
+    'heart-outline': heartOutline,
+    'male-female': maleFemale,
+    'calendar-outline': calendarOutline,
+    'location-outline': locationOutline,
+    'time-outline': timeOutline,
+    'star-outline': starOutline,
+  });
 
     // landing flow detection
     const qp = this.route.snapshot.queryParamMap.get('from');
     const st = (history.state && (history.state as any).fromLanding) || false;
     this.landingFlow = qp === 'landing' || !!st;
 
-    // prefill email
+    // prefill email from auth user
     const u = this.auth.currentUser();
     if (u) this.form.patchValue({ email: u.email || '' });
 
@@ -108,9 +219,9 @@ export class DetailsPage {
     // toggle birth time input
     this.form.controls.birthTimeKnown.valueChanges
       .pipe(startWith(this.form.controls.birthTimeKnown.value))
-      .subscribe(known => {
+      .subscribe((known) => {
         if (known) this.form.controls.birthTime.enable({ emitEvent: false });
-        else       this.form.controls.birthTime.disable({ emitEvent: false });
+        else this.form.controls.birthTime.disable({ emitEvent: false });
       });
   }
 
@@ -141,7 +252,17 @@ export class DetailsPage {
       }
     });
   }
+// Always go home from the top back button
+goHome(): void {
+  this.navigatePlatformBased();
+}
 
+// Cancel editing → show profile grid again
+cancelEdit(): void {
+  this.viewMode.set(true);
+  this.editFromView.set(null);
+  this.step.set(0);
+}
   ionViewDidEnter() {
     // Initialize / refresh map when we land on Address step
     if (this.step() === 5) this.ensureMapReady();
@@ -155,19 +276,27 @@ export class DetailsPage {
   stepName = computed(() => {
     if (this.viewMode()) return 'Profile view';
     switch (this.step()) {
-      case 0: return 'Name';
-      case 1: return 'Gender';
-      case 2: return 'Relationship';
-      case 3: return 'Birth';
-      case 4: return 'Birth Time';
-      case 5: return 'Address';
-      case 6: return 'Zodiac';
-      default: return 'Profile';
+      case 0:
+        return 'Name';
+      case 1:
+        return 'Gender';
+      case 2:
+        return 'Relationship';
+      case 3:
+        return 'Birth';
+      case 4:
+        return 'Birth Time';
+      case 5:
+        return 'Address';
+      case 6:
+        return 'Zodiac';
+      default:
+        return 'Profile';
     }
   });
 
   // Progress: full when viewing profile
-  progressValue = computed(() => this.viewMode() ? 1 : (this.step() + 1) / 7);
+  progressValue = computed(() => (this.viewMode() ? 1 : (this.step() + 1) / 7));
 
   /** landing flag */
   landingFlow = false;
@@ -186,18 +315,28 @@ export class DetailsPage {
   }
 
   // view state
-  viewMode     = signal(false);
-  profile      = signal<ProfileRow | null>(null);
+  viewMode = signal(false);
+  profile = signal<ProfileRow | null>(null);
   editFromView = signal<EditField>(null);
-  result       = signal<Analyze | null>(null);
+  result = signal<Analyze | null>(null);
 
   // options
-  now   = new Date();
+  now = new Date();
   years = signal<number[]>(Array.from({ length: 101 }, (_, i) => this.now.getFullYear() - i));
   months = signal(
     [
-      'January','February','March','April','May','June',
-      'July','August','September','October','November','December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
     ].map((label, i) => ({ value: i + 1, label }))
   );
   days = signal<number[]>([]);
@@ -205,21 +344,23 @@ export class DetailsPage {
   citySuggestions = signal<string[]>([]);
 
   signs: ZodiacSign[] = [
-    { id: 'Aries',       file: 'Aries.png' },
-    { id: 'Taurus',      file: 'Taurus.png' },
-    { id: 'Gemini',      file: 'Gemini.png' },
-    { id: 'Cancer',      file: 'Cancer.png' },
-    { id: 'Leo',         file: 'Leo.png' },
-    { id: 'Virgo',       file: 'Virgo.png' },
-    { id: 'Libra',       file: 'Libra.png' },
-    { id: 'Scorpio',     file: 'Scorpio.png' },
+    { id: 'Aries', file: 'Aries.png' },
+    { id: 'Taurus', file: 'Taurus.png' },
+    { id: 'Gemini', file: 'Gemini.png' },
+    { id: 'Cancer', file: 'Cancer.png' },
+    { id: 'Leo', file: 'Leo.png' },
+    { id: 'Virgo', file: 'Virgo.png' },
+    { id: 'Libra', file: 'Libra.png' },
+    { id: 'Scorpio', file: 'Scorpio.png' },
     { id: 'Sagittarius', file: 'Sagittarius.png' },
-    { id: 'Capricorn',   file: 'Capricorn.png' },
-    { id: 'Aquarius',    file: 'Aquarius.png' },
-    { id: 'Pisces',      file: 'Pisces.png' }
+    { id: 'Capricorn', file: 'Capricorn.png' },
+    { id: 'Aquarius', file: 'Aquarius.png' },
+    { id: 'Pisces', file: 'Pisces.png' }
   ];
   selectedSign = signal<string | null>(null);
-  iconUrl(s: ZodiacSign) { return `assets/icon/${s.file}`; }
+  iconUrl(s: ZodiacSign) {
+    return `assets/icon/${s.file}`;
+  }
   chooseSign(id: string) {
     this.selectedSign.set(id);
     this.updateWheelAngleFromState();
@@ -231,18 +372,30 @@ export class DetailsPage {
     return g === 'male' ? '♂' : g === 'non-binary' ? '⚧' : '♀';
   }
   currentZodiacForHero(): string | null {
-    return this.selectedSign() ||
-           (this.form.controls.month.value && this.form.controls.day.value
-              ? this.signFromDob(this.form.controls.month.value!, this.form.controls.day.value!)
-              : null);
+    return (
+      this.selectedSign() ||
+      (this.form.controls.month.value && this.form.controls.day.value
+        ? this.signFromDob(this.form.controls.month.value!, this.form.controls.day.value!)
+        : null)
+    );
   }
 
   // zodiac wheel
   ringSrc = 'assets/images/dob-inner2.png';
   angleDeg = 0;
   private signIndex: Record<string, number> = {
-    aries: 0, taurus: 1, gemini: 2, cancer: 3, leo: 4, virgo: 5,
-    libra: 6, scorpio: 7, sagittarius: 8, capricorn: 9, aquarius: 10, pisces: 11
+    aries: 0,
+    taurus: 1,
+    gemini: 2,
+    cancer: 3,
+    leo: 4,
+    virgo: 5,
+    libra: 6,
+    scorpio: 7,
+    sagittarius: 8,
+    capricorn: 9,
+    aquarius: 10,
+    pisces: 11
   };
   private updateWheelAngleFromState() {
     const m = this.form.controls.month.value;
@@ -250,7 +403,10 @@ export class DetailsPage {
     let sign: string | null = null;
     if (m && d) sign = this.signFromDob(m, d);
     else sign = this.selectedSign();
-    if (!sign) { this.angleDeg = 0; return; }
+    if (!sign) {
+      this.angleDeg = 0;
+      return;
+    }
     const idx = this.signIndex[sign.toLowerCase()] ?? 0;
     this.angleDeg = idx * 30;
   }
@@ -264,32 +420,35 @@ export class DetailsPage {
 
   // form
   form = this.fb.group({
-    firstName: ['', [
-      Validators.required,
-      Validators.maxLength(10),
-      Validators.pattern(/^[A-Za-z]{1,10}$/)
-    ]],
+    firstName: [
+      '',
+      [Validators.required, Validators.maxLength(10), Validators.pattern(/^[A-Za-z]{1,10}$/)]
+    ],
     gender: this.fb.control<Gender>('female', { nonNullable: true }),
     relationship: ['single', [Validators.required]],
     lastName: [''],
     email: [''],
-    year:  [null as number | null, [Validators.required]],
+    year: [null as number | null, [Validators.required]],
     month: [null as number | null, [Validators.required]],
-    day:   [null as number | null, [Validators.required]],
+    day: [null as number | null, [Validators.required]],
     birthTimeKnown: [false],
     birthTime: [{ value: '', disabled: true }],
     countryCode: [''],
     city: ['']
   });
 
-  async ionViewWillEnter() { await this.loadProfileToView(); }
+  async ionViewWillEnter() {
+    await this.loadProfileToView();
+  }
 
   private async loadProfileToView() {
     const sp = this.session.profile();
     if (sp) {
       const mapped = this.mapSessionProfileToLocal(sp);
       this.profile.set(mapped);
-      if (this.landingFlow) { await this.router.navigateByUrl('/home'); return; }
+      if (this.landingFlow) {
+        this.navigatePlatformBased();
+      }
       this.viewMode.set(true);
       this.patchFormFromProfile(mapped);
       return;
@@ -304,7 +463,9 @@ export class DetailsPage {
 
     const saved = await this.db.get(id);
     if (saved && this.db.isComplete(saved)) {
-      if (this.landingFlow) { await this.router.navigateByUrl('/home'); return; }
+      if (this.landingFlow) {
+        this.navigatePlatformBased();
+      }
       this.profile.set(saved);
       this.viewMode.set(true);
       this.patchFormFromProfile(saved);
@@ -314,32 +475,37 @@ export class DetailsPage {
     }
   }
 
-  //filters by email before patching.
+  // filters by email before patching.
   private patchFormFromProfile(p: ProfileRow) {
-    const formEmail    = (this.form.controls.email.value || '').toLowerCase().trim();
+    const formEmail = (this.form.controls.email.value || '').toLowerCase().trim();
     const profileEmail = (p.email || '').toLowerCase().trim();
 
     if (!formEmail || formEmail === profileEmail) {
-      this.form.patchValue({
-        firstName: p.firstName,
-        lastName:  p.lastName ?? '',
-        email:     p.email ?? '',
-        gender:    (p.gender?.toLowerCase?.() as Gender) ?? 'female',
-        relationship: p.relationship ?? 'single',
-        year:  (p.birth?.year  || null),
-        month: (p.birth?.month || null),
-        day:   (p.birth?.day   || null),
-        birthTimeKnown: !!p.birthTimeKnown,
-        birthTime: p.birthTime ?? '',
-        countryCode: p.countryCode ?? '',
-        city: p.city ?? ''
-      }, { emitEvent: false });
+      this.form.patchValue(
+        {
+          firstName: p.firstName,
+          lastName: p.lastName ?? '',
+          email: p.email ?? '',
+          gender: (p.gender?.toLowerCase?.() as Gender) ?? 'female',
+          relationship: p.relationship ?? 'single',
+          year: p.birth?.year || null,
+          month: p.birth?.month || null,
+          day: p.birth?.day || null,
+          birthTimeKnown: !!p.birthTimeKnown,
+          birthTime: p.birthTime ?? '',
+          countryCode: p.countryCode ?? '',
+          city: p.city ?? ''
+        },
+        { emitEvent: false }
+      );
 
       if (p.zodiac) this.selectedSign.set(p.zodiac);
       this.updateDays(this.form.controls.year.value, this.form.controls.month.value);
       this.updateWheelAngleFromState();
     } else {
-      console.warn(`patchFormFromProfile skipped: profile email (${profileEmail}) ≠ form email (${formEmail})`);
+      console.warn(
+        `patchFormFromProfile skipped: profile email (${profileEmail}) ≠ form email (${formEmail})`
+      );
     }
   }
 
@@ -375,15 +541,16 @@ export class DetailsPage {
       city: sp?.city || undefined,
       zodiac: sp?.zodiac_sign || undefined,
       createdAt,
-      updatedAt,
+      updatedAt
     };
   }
 
   formatPlace(p: ProfileRow): string {
     const city = p.city || '—';
-    const found = COUNTRIES.find(c => c.code === p.countryCode);
+    const found = COUNTRIES.find((c) => c.code === p.countryCode);
     return found ? `${city}, ${found.name}` : city;
   }
+
   formatTime12(hhmm?: string): string {
     if (!hhmm) return '—';
     const [hStr, mStr] = hhmm.split(':');
@@ -398,13 +565,19 @@ export class DetailsPage {
     this.viewMode.set(false);
     this.editFromView.set(field);
     this.step.set(
-      field === 'name'        ? 0 :
-      field === 'gender'      ? 1 :
-      field === 'relationship'? 2 :
-      field === 'birth'       ? 3 :
-      field === 'birthtime'   ? 4 :
-      field === 'address'     ? 5 :
-                                6
+      field === 'name'
+        ? 0
+        : field === 'gender'
+        ? 1
+        : field === 'relationship'
+        ? 2
+        : field === 'birth'
+        ? 3
+        : field === 'birthtime'
+        ? 4
+        : field === 'address'
+        ? 5
+        : 6
     );
     if (this.step() === 5) {
       setTimeout(() => this.ensureMapReady(), 0);
@@ -414,7 +587,7 @@ export class DetailsPage {
   /** Back button in header */
   handleBack(): void {
     if (!this.viewMode() && this.step() > 0) {
-      this.step.update(v => Math.max(0, v - 1));
+      this.step.update((v) => Math.max(0, v - 1));
       if (this.step() === 5) setTimeout(() => this.invalidateMapSize(), 0);
       return;
     }
@@ -427,7 +600,10 @@ export class DetailsPage {
       this.note('Enter a valid name (A–Z only, up to 10 chars).');
       return;
     }
-    if (this.editFromView()) { this.finish(); return; }
+    if (this.editFromView()) {
+      this.finish();
+      return;
+    }
     this.step.set(this.landingFlow ? 3 : 1);
   }
 
@@ -438,25 +614,31 @@ export class DetailsPage {
     if (this.step() === 2 && this.form.controls.relationship.invalid) {
       return this.note('Please select your relationship status.');
     }
-    if (this.step() === 3 &&
-        (!this.form.controls.year.value || !this.form.controls.month.value || !this.form.controls.day.value)) {
+    if (
+      this.step() === 3 &&
+      (!this.form.controls.year.value ||
+        !this.form.controls.month.value ||
+        !this.form.controls.day.value)
+    ) {
       return this.note('Please complete your birth date.');
     }
     if (this.step() === 3) {
-      const sign = this.signFromDob(this.form.controls.month.value!, this.form.controls.day.value!);
+      const sign = this.signFromDob(
+        this.form.controls.month.value!,
+        this.form.controls.day.value!
+      );
       this.selectedSign.set(sign);
       this.updateWheelAngleFromState();
     }
 
-    this.step.update(v => Math.min(6, v + 1));
+    this.step.update((v) => Math.min(6, v + 1));
     if (this.step() === 5) setTimeout(() => this.ensureMapReady(), 0);
   }
 
   async finish() {
     try {
-      await this.saveProfile();
-      const id = (this.form.controls.email.value || '').toLowerCase().trim();
-      this.profile.set(await this.db.get(id));
+      const row = await this.saveProfile();
+      this.profile.set(row);
       this.viewMode.set(true);
       this.editFromView.set(null);
     } catch (err: any) {
@@ -473,22 +655,44 @@ export class DetailsPage {
   }
 
   private updateDays(year: number | null, month: number | null) {
-    if (!year || !month) { this.days.set([]); this.form.controls.day.setValue(null); return; }
+    if (!year || !month) {
+      this.days.set([]);
+      this.form.controls.day.setValue(null);
+      return;
+    }
     const dim = new Date(year, month, 0).getDate();
     this.days.set(Array.from({ length: dim }, (_, i) => i + 1));
   }
 
   onCityInput(q: string) {
     const code = this.form.controls.countryCode.value || '';
-    const cities = COUNTRIES.find(c => c.code === code)?.cities || [];
+    const cities = COUNTRIES.find((c) => c.code === code)?.cities || [];
     const query = (q || '').toLowerCase();
-    this.citySuggestions.set(query ? cities.filter(c => c.toLowerCase().includes(query)).slice(0, 6) : []);
+    this.citySuggestions.set(
+      query ? cities.filter((c) => c.toLowerCase().includes(query)).slice(0, 6) : []
+    );
   }
-  pickCity(city: string) { this.form.controls.city.setValue(city); this.citySuggestions.set([]); }
+  pickCity(city: string) {
+    this.form.controls.city.setValue(city);
+    this.citySuggestions.set([]);
+  }
 
   private signFromDob(month: number, day: number): string {
-    const cut = [20,19,21,20,21,21,23,23,23,23,22,22];
-    const names = ['Capricorn','Aquarius','Pisces','Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius'];
+    const cut = [20, 19, 21, 20, 21, 21, 23, 23, 23, 23, 22, 22];
+    const names = [
+      'Capricorn',
+      'Aquarius',
+      'Pisces',
+      'Aries',
+      'Taurus',
+      'Gemini',
+      'Cancer',
+      'Leo',
+      'Virgo',
+      'Libra',
+      'Scorpio',
+      'Sagittarius'
+    ];
     return day < cut[month - 1] ? names[(month + 10) % 12] : names[month % 12];
   }
 
@@ -524,7 +728,7 @@ export class DetailsPage {
     await this.router.navigateByUrl('/landing');
   }
 
-  private async saveProfile() {
+  private async saveProfile(): Promise<ProfileRow> {
     const v = this.form.getRawValue();
     const email = (v.email || '').toLowerCase().trim();
 
@@ -533,15 +737,15 @@ export class DetailsPage {
       first_name: v.firstName!,
       last_name: v.lastName || null,
       date_of_birth:
-        (v.year && v.month && v.day)
-          ? `${v.year}-${String(v.month).padStart(2,'0')}-${String(v.day).padStart(2,'0')}`
+        v.year && v.month && v.day
+          ? `${v.year}-${String(v.month).padStart(2, '0')}-${String(v.day).padStart(2, '0')}`
           : null,
       gender: v.gender || null,
       relationship: isRelationship(v.relationship) ? v.relationship : null,
       zodiac_sign: this.selectedSign() ?? null,
       country_code: (v.countryCode || '').trim() || null,
       city: (v.city || '').trim() || null,
-      birth_time: v.birthTimeKnown ? ((v.birthTime || '').trim() || null) : null
+      birth_time: v.birthTimeKnown ? (v.birthTime || '').trim() || null : null
     };
 
     const apiRes = await this.userApi.saveOrUpdate(payload);
@@ -556,14 +760,22 @@ export class DetailsPage {
       relationship: isRelationship(v.relationship) ? v.relationship : undefined,
       birth: { year: v.year!, month: v.month!, day: v.day! },
       birthTimeKnown: !!v.birthTimeKnown,
-      birthTime: v.birthTimeKnown ? (v.birthTime || undefined) : undefined,
-      countryCode: (v.countryCode || undefined),
-      city: (v.city || undefined),
-      zodiac: this.selectedSign() ?? undefined,
+      birthTime: v.birthTimeKnown ? v.birthTime || undefined : undefined,
+      countryCode: v.countryCode || undefined,
+      city: v.city || undefined,
+      zodiac: this.selectedSign() ?? undefined
     });
 
     this.session.setProfile(row as any);
+    this.ctx.updateFromProfile({
+      firstName: row.firstName,
+      lastName: row.lastName ?? null,
+      email: row.email,
+      zodiac_sign: row.zodiac ?? null
+    });
+
     await this.note(apiRes.upserted === 'updated' ? 'Profile updated.' : 'Profile saved.');
+    return row;
   }
 
   private async note(message: string) {
@@ -572,7 +784,9 @@ export class DetailsPage {
 
   goBack(): void {
     if (window.history.length > 1) history.back();
-    else this.router.navigateByUrl('/home');
+    else 
+      this.navigatePlatformBased();
+             
   }
 
   /* ─────────────── Leaflet helpers ─────────────── */
@@ -601,7 +815,9 @@ export class DetailsPage {
   }
 
   private invalidateMapSize() {
-    try { this.map?.invalidateSize(); } catch {}
+    try {
+      this.map?.invalidateSize();
+    } catch {}
   }
 
   private placeMarker(lat: number, lng: number) {
@@ -611,7 +827,7 @@ export class DetailsPage {
 
   async reverseGeocode(lat: number, lng: number) {
     const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`;
-    const res = await fetch(url, { headers: { 'Accept': 'application/json' }});
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
     const data = await res.json();
 
     const city = data.address?.city || data.address?.town || data.address?.village || '';
@@ -635,10 +851,12 @@ export class DetailsPage {
 
     this.searchTimeout = setTimeout(async () => {
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(q)}`;
-        const res = await fetch(url, {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(
+          q
+        )}`;
+      const res = await fetch(url, {
           headers: {
-            'Accept': 'application/json',
+            Accept: 'application/json',
             'User-Agent': 'MyAstroApp/1.0 (contact: youremail@example.com)'
           }
         });
@@ -660,11 +878,45 @@ export class DetailsPage {
     this.placeMarker(lat, lon);
 
     const city = result.address?.city || result.address?.town || result.address?.village || '';
-       const country = (result.address?.country_code || '').toUpperCase();
+    const country = (result.address?.country_code || '').toUpperCase();
 
     if (city) this.form.controls.city.setValue(city);
     if (country) this.form.controls.countryCode.setValue(country);
 
     setTimeout(() => this.invalidateMapSize(), 0);
   }
+    private async navigatePlatformBased(complete: boolean = true) {
+    // complete = true means "profile/flow done", false means "back or partial"
+    // you can ignore 'complete' if you don't need it
+
+    if (this.platform === 'mobile-app') {
+      // 📱 Native app → HOME
+      await this.router.navigateByUrl('/home', { replaceUrl: true });
+      return;
+    }
+
+    if (this.platform === 'mobile-browser') {
+      // 🌐 Mobile browser → ASTRO CHAT (or assistant, up to you)
+      await this.router.navigateByUrl('/astro-chat', { replaceUrl: true });
+      return;
+    }
+
+    if (this.platform === 'pwa' || this.platform === 'desktop-browser') {
+      // 💻 Desktop or PWA → prompt, then maybe go to website
+      const proceed = window.confirm(
+        'SohumAstro AI works best in our mobile app or mobile browser. ' +
+        'Do you want to open the website version now?'
+      );
+
+      if (proceed) {
+        window.location.href = 'https://sohumastroai.com/';
+      }
+      // Cancel → stay on current page
+      return;
+    }
+
+    // Fallback if some unknown platform
+    await this.router.navigateByUrl('/assistant', { replaceUrl: true });
+  }
+
 }

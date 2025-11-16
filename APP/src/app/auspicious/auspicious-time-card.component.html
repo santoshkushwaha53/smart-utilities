@@ -1,0 +1,141 @@
+<ion-card class="auspicious-card">
+  <div class="halo"></div>
+
+  <ion-card-header>
+    <div class="title-row">
+      <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+      <div class="title">{{ title }}</div>
+      <ion-chip class="sign-chip" outline>{{ zodiacSign }}</ion-chip>
+    </div>
+
+    <div class="tabs">
+      <button class="pill" [class.active]="dayTab() === 'today'" (click)="setTab('today')">
+        <ion-icon name="sunny-outline"></ion-icon>
+        <span>Today</span>
+      </button>
+      <button class="pill" [class.active]="dayTab() === 'tomorrow'" (click)="setTab('tomorrow')">
+        <ion-icon name="moon-outline"></ion-icon>
+        <span>Tomorrow</span>
+      </button>
+    </div>
+  </ion-card-header>
+
+  <ion-card-content>
+    <ng-container *ngIf="!error(); else errTpl">
+      <div class="skeleton" *ngIf="loading()">
+        <ion-skeleton-text animated style="width: 60%; height: 16px;"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 100%; height: 160px; border-radius: 16px; margin-top: 10px;"></ion-skeleton-text>
+        <ion-skeleton-text animated style="width: 80%; height: 28px; border-radius: 14px; margin-top: 10px;"></ion-skeleton-text>
+      </div>
+
+      <div class="content" *ngIf="!loading() && current() as cur">
+        <!-- Peak + Chart -->
+        <div class="peak-block">
+          <div class="peak-left">
+            <div class="overline">Peak window</div>
+            <div class="peak-time">
+              <ion-icon name="time-outline" class="ico-lg ico-clock"></ion-icon>
+              {{ peakText() }}
+            </div>
+            <div class="badge" [attr.data-tone]="scoreBadge(cur.peak?.score)">
+              {{ scoreBadge(cur.peak?.score) }}
+            </div>
+          </div>
+
+          <!-- CENTERED CHART -->
+          <div class="peak-right chart-wrap">
+            <canvas id="auspiciousLine" height="160" aria-label="Auspicious by hour"></canvas>
+          </div>
+        </div>
+
+        <!-- Windows -->
+        <div class="chips-row" *ngIf="windows().length">
+          <button class="win-chip win-xl"
+                  *ngFor="let w of windows()"
+                  (click)="openWindow(w)"
+                  [attr.data-tier]="scoreBadge(w.score)">
+            <ion-icon name="time-outline" class="ico-md ico-clock"></ion-icon>
+            <span class="slot-time">{{ formatHm(w.start) }}–{{ formatHm(w.end) }}</span>
+            <em class="slot-kind">{{ w.kind }}</em>
+          </button>
+        </div>
+
+        <!-- Tags (one row, clickable) -->
+        <div class="tags-row nowrap" *ngIf="tags().length">
+          <button class="tag tag-xl"
+                  *ngFor="let t of tags()"
+                  (click)="openTag(t)">
+            <span class="tag-emoji">{{ tagEmoji(t) }}</span>
+            <span class="tag-text">{{ t }}</span>
+          </button>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-template #errTpl>
+      <div class="error-row">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+        <span>{{ error() }}</span>
+      </div>
+    </ng-template>
+  </ion-card-content>
+</ion-card>
+
+<!-- ONE modal only -->
+<ion-modal [isOpen]="showModal()" (didDismiss)="closeModal()" class="auspicious-modal">
+  <ng-template>
+    <div class="modal-wrap">
+      <div class="modal-header">
+        <div class="modal-title">
+          <ion-icon name="sparkles-outline"></ion-icon>
+          <!-- Show context label -->
+          <ng-container *ngIf="selectedTag(); else winLbl">Details</ng-container>
+          <ng-template #winLbl>Auspicious Window</ng-template>
+        </div>
+        <button class="close" (click)="closeModal()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+
+      <!-- TAG DETAILS -->
+      <div *ngIf="selectedTag() as tag" class="modal-body tag-body">
+        <div class="hero-icon"><span>{{ tagIcon(tag).emoji }}</span></div>
+        <div class="hero-title">{{ tagIcon(tag).title }}</div>
+        <p class="hero-desc">{{ tagIcon(tag).desc }}</p>
+        <div class="hero-hint">
+          <ion-icon name="time-outline"></ion-icon>
+          <span>Tap a time chip to see exact windows for this intention.</span>
+        </div>
+      </div>
+
+      <!-- WINDOW DETAILS -->
+      <div *ngIf="!selectedTag() && selectedWindow() as win" class="modal-body">
+        <div class="time-row">
+          <ion-icon name="time-outline"></ion-icon>
+          <span>{{ formatHm(win.start) }} – {{ formatHm(win.end) }}</span>
+          <span class="tone" [attr.data-tone]="scoreBadge(win.score)">{{ scoreBadge(win.score) }}</span>
+        </div>
+
+        <div class="kind-row">
+          <ion-icon name="sparkles-outline"></ion-icon>
+          <div class="kind">{{ win.kind }}</div>
+        </div>
+
+        <div class="planets">
+          <div class="label">Planets in play</div>
+          <div class="planet-list">
+            <div class="planet-chip" *ngFor="let p of win.planets">
+              <span class="emoji">{{ planetEmoji(p) }}</span>
+              <span class="nm">{{ p }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="why">
+          <div class="label">Why auspicious</div>
+          <p>{{ win.reason || 'Favorable luminary strength and benefic aspects.' }}</p>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>

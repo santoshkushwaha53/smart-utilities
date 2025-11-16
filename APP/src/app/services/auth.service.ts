@@ -1,7 +1,14 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal,inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Preferences } from '@capacitor/preferences';
 import { environment } from '../../environments/environment';
+import { LocalDbService } from '../db/db.service';
+import { AppContextService } from '../services/app-context.service';
+import { Router } from '@angular/router';
+// Profile/session service
+import { AuthSessionService } from './auth-session.service';
+// guest_profile localStorage service
+import { LocalDbService as GuestProfileDbService } from '../db/guest-db.service';
 
 // keep your existing keys
 const CURRENT_USER_KEY = 'current_user_v1';
@@ -50,6 +57,22 @@ type ApiMeResponse = {
   profile?: any | null;
   error?: string;
 };
+export interface ProfileRow {
+  id: string; // primary key (email in lowercase)
+  firstName: string;
+  lastName?: string;
+  email: string;
+  gender: 'male' | 'female' | 'non-binary';
+  relationship?: 'single' | 'married' | 'engaged' | 'soulmate' | 'difficult';
+  birth: { year: number; month: number; day: number };
+  birthTimeKnown?: boolean;
+  birthTime?: string;
+  countryCode?: string;
+  city?: string;
+  zodiac?: string;
+  createdAt: number;
+  updatedAt: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -61,13 +84,17 @@ export class AuthService {
   private base = `${this.apiRoot}/auth`;
 
   currentUser = signal<CurrentUser | null>(null);
-
+private router = inject(Router);
+  private session = inject(AuthSessionService);
+  private prefsDb = inject(LocalDbService);
+  private guestDb = inject(GuestProfileDbService);
   // ---- idle handling (5 minutes) ----
   private readonly idleMs = 5 * 60 * 1000;
   private idleTimer: any = null;
   private activityUnsubs: Array<() => void> = [];
 
-  constructor(private http: HttpClient) {
+  constructor(private http: HttpClient,private localDb: LocalDbService,   // 👈 add this
+    private ctx: AppContextService,) {
     // restore session on app start
     this.restoreFromStorage().then(() => {
       if (this.currentUser()) this.startIdleWatch();
@@ -146,45 +173,78 @@ export class AuthService {
 
   // -------------------- LOGIN VIA API --------------------
   async login(email: string, password: string): Promise<LoginResponse> {
-    email = email.toLowerCase().trim();
-    try {
-      const res = await this.http
-        .post<LoginResponse>(`${this.base}/login-basic`, { email, password })
-        .toPromise();
+  email = email.toLowerCase().trim();
+  try {
+    const res = await this.http
+      .post<LoginResponse>(`${this.base}/login-basic`, { email, password })
+      .toPromise();
 
-      if (!res?.ok || !res.token) throw new Error('Login failed');
+    if (!res?.ok || !res.token) throw new Error('Login failed');
 
-      // Build the local snapshot
-      const cu: CurrentUser = {
-        id: res.user?.id,
-        name: res.profile?.first_name
-          ? `${res.profile.first_name} ${res.profile?.last_name ?? ''}`.trim()
-          : (this.currentUser()?.name ?? ''), // preserve old name if any
-        email: res.user?.email ?? email,
-        token: res.token,
-        profile: res.profile ?? null
-      };
+    const primaryEmail = (res.profile?.email ?? res.user?.email ?? email).toLowerCase();
 
-      await Preferences.set({ key: CURRENT_USER_KEY, value: JSON.stringify(cu) });
-      this.currentUser.set(cu);
+    // Build the local snapshot for auth
+    const cu: CurrentUser = {
+      id: res.user?.id,
+      name: res.profile?.first_name
+        ? `${res.profile.first_name} ${res.profile?.last_name ?? ''}`.trim()
+        : (this.currentUser()?.name ?? ''),
+      email: primaryEmail,
+      token: res.token,
+      profile: res.profile ?? null
+    };
 
-      // mirror token (optional)
-      try { if (cu.token) { localStorage.setItem('token', cu.token); localStorage.setItem('jwt', cu.token); } } catch {}
+    // 1) Save auth snapshot to Capacitor Preferences (existing behavior)
+    await Preferences.set({ key: CURRENT_USER_KEY, value: JSON.stringify(cu) });
+    this.currentUser.set(cu);
 
-      // (re)start idle watcher on successful login
-      this.startIdleWatch();
-
-      return res;
-    } catch (err: any) {
-      // fallback to local auth if server unreachable
-      if (err?.status === 0 || err?.name === 'HttpErrorResponse') {
-        console.warn('API unreachable, trying local login()', err);
-        return this.loginLocal(email, password);
-      }
-      const msg = err?.error?.error || err?.message || 'Login failed';
-      throw new Error(msg);
+    // 2) Save full profile into LocalDbService
+    if (res.profile) {
+      const row = this.mapApiProfileToRow(res.profile, primaryEmail);
+      await this.localDb.upsert(row);
+      // 3) Update header from the same profile row
+      this.ctx.updateFromProfile({
+        firstName: row.firstName,
+        lastName: row.lastName,
+        email: row.email,
+        zodiac_sign: row.zodiac,
+      });
+    } else {
+      // if no profile returned, at least update header with email/name
+      this.ctx.updateFromProfile({
+        firstName: cu.name,
+        email: cu.email,
+      });
     }
+
+    // 4) (Optional) mirror full user snapshot for AppContextService.hydrate on reload:
+    try {
+      localStorage.setItem('current_user_v1', JSON.stringify(cu));
+    } catch {}
+
+    // 5) Mirror token (existing)
+    try {
+      if (cu.token) {
+        localStorage.setItem('token', cu.token);
+        localStorage.setItem('jwt', cu.token);
+      }
+    } catch {}
+
+    // 6) Restart idle watcher
+    this.startIdleWatch();
+
+    return res;
+  } catch (err: any) {
+    // existing error handling
+    if (err?.status === 0 || err?.name === 'HttpErrorResponse') {
+      console.warn('API unreachable, trying local login()', err);
+      return this.loginLocal(email, password);
+    }
+    const msg = err?.error?.error || err?.message || 'Login failed';
+    throw new Error(msg);
   }
+}
+
 
   // ---------- Local login fallback (uses users_v1 list) ----------
   private async loginLocal(email: string, password: string): Promise<LoginResponse> {
@@ -210,27 +270,53 @@ export class AuthService {
   }
 
   // -------------------- LOGOUT --------------------
-  async logout(reason?: string) {
-    this.stopIdleWatch();
-    this.currentUser.set(null);
-    await Preferences.remove({ key: CURRENT_USER_KEY });
+ /**
+   * Full logout:
+   * - clear in-memory session
+   * - clear Capacitor Preferences DB for this user
+   * - clear guest_profile and flags from localStorage
+   * - redirect to landing-start
+   */
+  async logout(): Promise<void> {
     try {
-      // clear mirrors / cached copies (if any)
-      localStorage.removeItem('current_user_v1'); // mirror of Preferences (used by UI/header)
-      localStorage.removeItem('token');
-      localStorage.removeItem('jwt');
-      localStorage.removeItem('access_token');
-      sessionStorage.clear(); // optional, safe
-      // let any open pages react immediately
-      window.dispatchEvent(new Event('app:logout'));
-    } catch {}
-    // optional: you could broadcast reason
-    console.log('Logged out', reason ? `(${reason})` : '');
+      const profile = this.session.profile();
+
+      // if you store id/email in profile, extract it (adapt field names)
+      const userId: string | undefined =
+        profile?.id ||
+        profile?.email ||
+        profile?.userId;
+
+      // 1️⃣ Clear in-memory profile
+      this.session.clearProfile();
+
+      // 2️⃣ Clear Capacitor Preferences DB for this user
+      if (userId) {
+        await this.prefsDb.clearUserData(userId.toLowerCase());
+      }
+
+      // 3️⃣ Clear guest_profile and flags from localStorage
+      this.guestDb.clearProfile();             // removes 'guest_profile'
+      localStorage.removeItem('IsGuestUser');  // your guest flag if used
+
+      // Optionally: clear any other app-specific keys
+      // localStorage.removeItem('SomeOtherKey');
+
+      // 4️⃣ Clear sessionStorage (short-lived stuff, safe to wipe)
+      sessionStorage.clear();
+
+      // 5️⃣ Redirect to landing start – clean entry point
+      await this.router.navigateByUrl('/landing-start', { replaceUrl: true });
+    } catch (err) {
+      console.error('Error during logout:', err);
+      // Fallback redirect
+      await this.router.navigateByUrl('/landing-start', { replaceUrl: true });
+    }
   }
 
   /** Treats both registered and guest users the same way; simply clears session. */
   async signOut(): Promise<void> {
-    await this.logout('manual-signout');
+    await this.logout();
   }
 
   /** Lightweight helper if you ever want different treatment for guest users. */
@@ -287,7 +373,7 @@ export class AuthService {
 
   private resetIdleTimer() {
     if (this.idleTimer) clearTimeout(this.idleTimer);
-    this.idleTimer = setTimeout(() => { this.logout('idle-timeout'); }, this.idleMs);
+    this.idleTimer = setTimeout(() => { this.logout(); }, this.idleMs);
   }
 
   private stopIdleWatch() {
@@ -401,6 +487,40 @@ export class AuthService {
       return { ok: false };
     }
   }
+  private mapApiProfileToRow(
+  profile: any,
+  fallbackEmail: string
+): Omit<ProfileRow, 'createdAt' | 'updatedAt'> {
+  const email = (profile?.email ?? fallbackEmail).toLowerCase();
+  const birthIso = profile?.birth as string | undefined;
+
+  let birth = { year: 0, month: 0, day: 0 };
+  if (birthIso) {
+    const d = new Date(birthIso);
+    // use UTC to avoid timezone shifts
+    birth = {
+      year: d.getUTCFullYear(),
+      month: d.getUTCMonth() + 1,
+      day: d.getUTCDate(),
+    };
+  }
+
+  return {
+    id: email, // primary key = email lowercase
+    firstName: profile?.first_name ?? '',
+    lastName: profile?.last_name ?? undefined,
+    email,
+    gender: (profile?.gender as 'male' | 'female' | 'non-binary') ?? 'male',
+    relationship: profile?.relationship as any, // your API already sends 'single'
+    birth,
+    birthTimeKnown: false,
+    birthTime: undefined,
+    countryCode: profile?.country ?? undefined,
+    city: profile?.city ?? undefined,
+    zodiac: profile?.zodiac_sign ?? undefined,
+  };
+}
+
 }
 
 // 🔁 optional alias if some parts inject AuthSessionService

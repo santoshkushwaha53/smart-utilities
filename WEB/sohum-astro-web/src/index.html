@@ -1,13 +1,372 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>SohumAstro Angular</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&family=Clash+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="utf-8" />
+  <title>SohumAstro AI</title>
+  <base href="/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Favicon / Icons -->
+  <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png" />
+  <link rel="mask-icon" href="assets/icons/safari-pinned-tab.svg" color="#0a1a33" />
+  <meta name="theme-color" content="#0a1a33" />
+
+  <!-- PWA manifest -->
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <!-- Social share (optional but recommended) -->
+  <meta property="og:title" content="SohumAstro AI" />
+  <meta property="og:description" content="Where Cosmic Intelligence Meets You" />
+  <meta property="og:image" content="assets/icons/og-1200x630.png" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&family=Clash+Display:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
+
 <body>
   <app-root></app-root>
 </body>
+<!-- ★ SohumAstroAI Cosmic Chat Window (uses existing #ai-chat-bubble) ★ -->
+<style>
+  :root{
+    /* Fallbacks if your globals aren’t present */
+    --ink:#060f21; --navy-2:#0a1a33; --navy-3:#081328; --text:#E8EEFF; --muted:#98a7bf;
+    --cyan:#64c5ff; --teal:#1bb59a; --violet:#8b5cf6;
+  }
+
+  /* Ensure your existing bubble is clickable & on top */
+  .ai-chat-bubble{ position:fixed; right:16px; bottom:20px; z-index:9998; pointer-events:auto; }
+
+  /* Panel shell */
+  .sohum-chat-panel{
+    position:fixed; right:16px; bottom:92px; width:min(420px,92vw); height:min(620px,84vh);
+    display:none; z-index:10000; overflow:hidden; border-radius:18px;
+    background: radial-gradient(120% 140% at 0% 0%, rgba(100,197,255,.10) 0%, rgba(20,184,166,.08) 40%, rgba(139,92,246,.10) 80%),
+                linear-gradient(180deg, rgba(10,26,51,.96), rgba(8,19,40,.94));
+    border: 1px solid rgba(100,197,255,.28);
+    box-shadow: 0 16px 60px rgba(0,0,0,.55), inset 0 0 120px rgba(100,197,255,.08);
+    backdrop-filter: blur(14px);
+  }
+  .sohum-chat-panel.open{ display:flex; flex-direction:column; }
+
+  /* Aurora header */
+  .sohum-chat-hdr{
+    position:relative; padding:14px 16px 52px; overflow:hidden;
+    border-bottom:1px solid rgba(100,197,255,.18);
+    background:
+      radial-gradient(60% 80% at 0% 0%, rgba(100,197,255,.25) 0%, rgba(100,197,255,0) 60%),
+      radial-gradient(60% 80% at 100% 0%, rgba(139,92,246,.22) 0%, rgba(139,92,246,0) 70%);
+  }
+  .sohum-aurora{
+    position:absolute; inset:0; pointer-events:none; opacity:.6;
+    background: conic-gradient(from 180deg at 50% 10%, rgba(100,197,255,.25), rgba(27,181,154,.18), rgba(139,92,246,.25), transparent 70%);
+    filter: blur(28px); transform: translateY(-18px);
+  }
+  .sohum-chat-top{ position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .sohum-chat-title{
+    font-weight:900; letter-spacing:.2px; font-size:1.05rem;
+    background: radial-gradient(circle at 0 0, var(--cyan) 0%, var(--teal) 40%, var(--violet) 80%);
+    -webkit-background-clip:text; color:transparent; text-shadow:0 0 12px rgba(100,197,255,.35);
+  }
+  .sohum-chat-sub{ color:var(--muted); font-size:.76rem; margin-top:2px; }
+  .sohum-chip{
+    font-size:.72rem; color:var(--muted);
+    background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+    padding:4px 8px; border-radius:999px; margin-left:6px;
+  }
+  .sohum-icon{
+    width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;color:#fff;
+    background: linear-gradient(135deg, var(--teal), var(--violet));
+    box-shadow: 0 8px 22px rgba(139,92,246,.35), inset 0 0 16px rgba(255,255,255,.16);
+  }
+  .sohum-chat-close{ background:transparent;border:0;color:var(--text);font-size:18px;cursor:pointer;opacity:.9; }
+
+  /* floating header badges */
+  .sohum-badges{ position:absolute; left:16px; right:16px; bottom:10px; display:flex; gap:8px; flex-wrap:wrap; }
+  .sohum-badge{
+    background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); color:var(--text);
+    font-size:.72rem; padding:5px 10px; border-radius:999px;
+  }
+
+  /* Body with subtle stars */
+  .sohum-chat-body{
+    position:relative; flex:1; overflow:auto; padding:16px 14px 12px; display:flex; flex-direction:column; gap:12px;
+    background: radial-gradient(60% 80% at 10% 0%, rgba(100,197,255,.04) 0%, transparent 70%);
+  }
+  .sohum-stars:before, .sohum-stars:after{
+    content:''; position:absolute; inset:0; pointer-events:none; background-repeat:repeat;
+    background-image:
+      radial-gradient(1px 1px at 12% 20%, rgba(255,255,255,.8) 50%, transparent 51%),
+      radial-gradient(1px 1px at 70% 35%, rgba(255,255,255,.7) 50%, transparent 51%),
+      radial-gradient(1px 1px at 30% 70%, rgba(255,255,255,.6) 50%, transparent 51%),
+      radial-gradient(1px 1px at 85% 80%, rgba(255,255,255,.7) 50%, transparent 51%);
+    opacity:.35;
+  }
+  .sohum-stars:after{ filter: blur(1px); opacity:.25; }
+
+  /* Messages */
+  .msg{max-width:85%;padding:12px 14px;border-radius:14px;line-height:1.35;color:var(--text);position:relative; white-space:pre-wrap;}
+  .msg.user{
+    align-self:flex-end; background:linear-gradient(180deg, rgba(100,197,255,.16), rgba(100,197,255,.08));
+    border:1px solid rgba(100,197,255,.30); box-shadow: inset 0 0 18px rgba(100,197,255,.10);
+  }
+  .msg.bot{
+    align-self:flex-start; background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+    border:1px solid rgba(255,255,255,.16);
+  }
+  .msg .meta{display:block;margin-top:6px;font-size:.74rem;color:var(--muted)}
+  .msg-badge{position:absolute; top:-10px; left:-10px; width:24px; height:24px; border-radius:50%;
+    display:grid;place-items:center; font-size:13px; background:linear-gradient(135deg,var(--teal),var(--violet)); color:#fff; border:1px solid rgba(255,255,255,.25)}
+  .msg.user .msg-badge{ left:auto; right:-10px; background:linear-gradient(135deg,var(--cyan),var(--teal)); }
+
+  /* Typing dots */
+  .typing{display:inline-grid; grid-auto-flow:column; gap:6px}
+  .typing span{width:6px;height:6px;border-radius:6px;background:rgba(255,255,255,.7); animation:blip 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.15s} .typing span:nth-child(3){animation-delay:.3s}
+  @keyframes blip{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-3px);opacity:.5}}
+
+  /* Quick chips */
+  .chipbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid rgba(100,197,255,.12)}
+  .chip{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--text);padding:6px 10px;font-size:.8rem;border-radius:999px;cursor:pointer}
+  .chip:hover{background:rgba(255,255,255,.1)}
+
+  /* Input */
+  .sohum-chat-input{position:relative;padding:12px;border-top:1px solid rgba(100,197,255,.18);display:flex;gap:8px;background:linear-gradient(180deg, rgba(10,26,51,.5), rgba(10,26,51,.9))}
+  .sohum-chat-input input{
+    flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--text);
+    padding:12px;border-radius:12px;outline:none;
+  }
+  .sohum-chat-input .send{
+    border:0;background:linear-gradient(135deg,var(--teal),var(--violet));color:#fff;font-weight:800;
+    padding:0 16px;border-radius:12px;cursor:pointer; box-shadow:0 10px 24px rgba(139,92,246,.3);
+  }
+  /* Suggest list (appears only while typing) */
+  .sohum-chat-suggest{
+    display:none; position:absolute; left:12px; right:12px; bottom:62px; background:var(--navy-3);
+    border:1px solid rgba(100,197,255,.20); border-radius:12px; box-shadow:0 14px 30px rgba(0,0,0,.45); max-height:200px; overflow:auto;
+  }
+  .sohum-chat-suggest button{
+    width:100%; text-align:left; background:transparent; border:0; color:var(--text); padding:10px 12px; cursor:pointer;
+  }
+  .sohum-chat-suggest button:hover{ background:rgba(255,255,255,.06); }
+
+  /* Mobile */
+  @media (max-width:540px){ .sohum-chat-panel{ right:10px; left:10px; width:auto; height:70vh; bottom:90px; } }
+</style>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+
+  /* ---------- Deep conversational FAQ (40+ Q&A) + suggestions + polite fallback ---------- */
+  window.SohumChat = window.SohumChat || {};
+
+  const SUGGESTIONS = [
+    "What is SohumAstroAI?","How does it work?","What makes it different?","Is my data private?",
+    "How accurate are readings?","What are Cosmic Points?","Free vs Pro vs Elite plans","How to download the app?",
+    "Do I need birth time?","How do compatibility readings work?","What are transits?","How does AI Oracle chat work?",
+    "Do you support PDFs and exports?","Can I use it without signup?","How do points get used?","How to see points history?",
+    "Which languages are supported?","How does billing work?","How to cancel or refund?","How to reset my password?",
+    "Do you store birth charts?","How can I delete my data?","Do you sell data?","Does it work offline?",
+    "Any limits on questions?","Can I talk to a human astrologer?","Do you use Vedic or Western?","Which planets matter most?",
+    "What’s the best question to ask?","Why do answers vary daily?","My chart looks wrong—help!","Does time zone affect readings?",
+    "How do I change birth details?","What is synastry?","Do you have student pricing?","Can I gift a plan?",
+    "How to manage notifications?","Is there an API or partnership?","How does support work?","How to contact support?"
+  ];
+
+  const KB = [
+    { q:"What is SohumAstroAI?", a:`SohumAstroAI is your calm, practical astrology companion. We blend classical techniques and live planetary data with AI to offer guidance you can actually use—about timing, mood, relationships, and purpose.`},
+    { q:"How does it work?", a:`Ask something like “Is today good for interviews?” or “How can I calm my energy?”. We check transits, your saved profile (if provided), and our knowledge graph, then explain patterns in plain language with steps/rituals.`},
+    { q:"What makes it different?", a:`We’re not generic one-liners. We’re transit-aware in real time, conversation-first (AI Oracle with memory), relationship-focused (Moon+Venus synastry), wellness-minded (mood/chakra nudges), and practical (PDF exports, points tracking).`},
+    { q:"Is my data private?", a:`Yes. Encrypted in transit and at rest. Birth details are optional. You can export or delete your data anytime. We never sell personal data.`},
+    { q:"How accurate are readings?", a:`Astrology is symbolic, not deterministic. Precision improves with birth date/time/place. We share confidence notes and emphasize actions you control.`},
+    { q:"What are Cosmic Points?", a:`Credits you spend on AI chats, deep-dive reports, and premium widgets. Plans include points; usage debits from your balance. View spend history in Settings.`},
+    { q:"Free vs Pro vs Elite plans", a:`• Free: basic daily + 3 AI Q/day.\n• Pro Monthly: priority AI, deeper synastry, advanced transit timelines, PDFs.\n• Elite Yearly: annual themes, unlimited PDFs (fair use), labs/beta access, big point pack.`},
+    { q:"How to download the app?", a:`Use the App Store/Google Play buttons here—or try the Web Demo. One account works across web, iOS, and Android.`},
+    { q:"Do I need birth time?", a:`It helps (ascendant/houses). If unknown, we still give useful transit-based guidance with a gentle accuracy caveat.`},
+    { q:"How do compatibility readings work?", a:`We focus on Moon (emotional rhythm) and Venus (affection style). You’ll see harmonies, tensions, and kind suggestions for better flow with timing tips.`},
+    { q:"What are transits?", a:`Current planetary movements across your chart—the “weather.” We summarize into mood, focus, and timing so you can plan realistically.`},
+    { q:"How does AI Oracle chat work?", a:`Type naturally. The AI remembers session context and explains patterns with examples (“today favors review over launches”). No fatalism; always next steps.`},
+    { q:"Do you support PDFs and exports?", a:`Yes—Pro and Elite can export selected readings (horoscope, compatibility, transits) as neat PDFs.`},
+    { q:"Can I use it without signup?", a:`Yes. The website demo answers general questions. For personalized charts and saved history, sign in.`},
+    { q:"How do points get used?", a:`Short replies use fewer points; deep-dives and PDFs use more. We hint at bigger costs upfront—no surprises.`},
+    { q:"How to see points history?", a:`Settings → Points & Usage. Filter by date and category (chat, reports, widgets).`},
+    { q:"Which languages are supported?", a:`English now. Evaluating Hindi/Spanish next—drop your preference via Contact.`},
+    { q:"How does billing work?", a:`iOS/Android use Apple/Google billing. Web uses our secure provider. Cancel anytime—access lasts to the period end.`},
+    { q:"How to cancel or refund?", a:`Cancel in the same store or on web via Settings → Billing. We offer a 7-day good-faith refund; contact us with your order email.`},
+    { q:"How to reset my password?", a:`Use “Forgot password?” on sign-in. Check spam if no email; otherwise ping us via Contact.`},
+    { q:"Do you store birth charts?", a:`If you save them—securely. You can view/export/delete anytime from Settings.`},
+    { q:"How can I delete my data?", a:`Settings → Privacy → Delete My Data. You can export a copy first.`},
+    { q:"Do you sell data?", a:`No. Never. Aggregate, anonymized usage helps improve features only.`},
+    { q:"Does it work offline?", a:`Cached content works offline; AI chat and live transits need internet.`},
+    { q:"Any limits on questions?", a:`Free has small daily caps. Pro/Elite raise caps and reply length. We warn before you hit a limit.`},
+    { q:"Can I talk to a human astrologer?", a:`AI-first app. For sensitive topics, contact us—we can share vetted referrals where available.`},
+    { q:"Do you use Vedic or Western?", a:`We support both directions. By default we use a modern, transit-focused fusion; style toggles are rolling out in Settings.`},
+    { q:"Which planets matter most?", a:`Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn—plus nodes/outers when relevant.`},
+    { q:"What’s the best question to ask?", a:`Specific, action-oriented: “Best day to pitch this week?”, “How to communicate with a Virgo partner?”, “Ritual to balance anxiety today?”`},
+    { q:"Why do answers vary daily?", a:`The sky moves; tone and emphasis shift. We surface what’s most helpful *today* so you can align effort with the current.`},
+    { q:"My chart looks wrong—help!", a:`Recheck birth time, date format, and time zone; small changes affect ascendant. Try “unknown time” mode or contact us—we’ll help.`},
+    { q:"Does time zone affect readings?", a:`Yes—especially timing notes. Ensure your device time zone is correct.`},
+    { q:"How do I change birth details?", a:`Profile → Birth Details → Edit. You can keep multiple profiles and switch for compatibility.`},
+    { q:"What is synastry?", a:`Relationship astrology—how two charts interact. We simplify into resonance, friction, and gentle suggestions.`},
+    { q:"Do you have student pricing?", a:`Sometimes promos. Message us via Contact with your school email for current options.`},
+    { q:"Can I gift a plan?", a:`Yes—gift codes roll out with seasonal promos. Ask us via Contact for availability.`},
+    { q:"How to manage notifications?", a:`Settings → Notifications. Choose transit alerts, ritual nudges, or quiet hours.`},
+    { q:"Is there an API or partnership?", a:`We’re exploring partnerships. If you’re a wellness platform/creator, reach us via Contact with a short brief.`},
+    { q:"How does support work?", a:`Quick questions? Ask here. For account/billing/data, scroll to **Contact** below or email **hello@sohumastro.ai**.`},
+    { q:"How to contact support?", a:`Use the **Contact** section at the bottom of this page or email **hello@sohumastro.ai**. We’ll get back soon.`}
+  ];
+
+  window.SohumChat.setKnowledge = (list) => Array.isArray(list) && list.forEach(x=>x?.q&&x?.a&&KB.push(x));
+
+  // Conversational answer with polite fallback → link to #contact
+  window.SohumChat.answer = function(userQ){
+    const q = (userQ||"").toLowerCase().trim();
+    if(!q) return "I’m listening — what’s on your mind today? 🌙";
+
+    let hit = KB.find(x => x.q.toLowerCase() === q);
+    if(!hit) hit = KB.find(x => x.q.toLowerCase().includes(q) || q.includes(x.q.toLowerCase()));
+    if(hit){
+      return `${hit.a}\n\nIf you’d like, ask a follow-up and I’ll tailor it further ✨`;
+    }
+    return `Sorry — I don’t have a perfect answer for that yet.  
+Here are a few ways I can still help:
+
+• Try rephrasing with a bit more detail (topic + goal), or  
+• Use the suggestions that appear as you type, or  
+• Head to our **Contact** section for a quick human hand.
+
+Scroll to **Contact** below or open #contact.  
+Prefer email? Write to **hello@sohumastro.ai** — we’ll take care of you. 💫`;
+  };
+
+  /* ---------- Build panel & wire up to your existing bubble ---------- */
+  function readyBubble(cb){
+    const tryFind=()=>{ const b=$('#ai-chat-bubble'); if(b) cb(b); else setTimeout(tryFind,80); };
+    (document.readyState==='loading') ? document.addEventListener('DOMContentLoaded',tryFind) : tryFind();
+  }
+
+  readyBubble((bubble)=>{
+    // Build panel once
+    let panel = document.querySelector('.sohum-chat-panel');
+    if(!panel){
+      panel = document.createElement('div');
+      panel.className = 'sohum-chat-panel';
+      panel.innerHTML = `
+        <div class="sohum-chat-hdr">
+          <div class="sohum-aurora"></div>
+          <div class="sohum-chat-top">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="sohum-icon">🔮</div>
+              <div>
+                <div class="sohum-chat-title">SohumAstro AI</div>
+                <div class="sohum-chat-sub">Your cosmic guide<span class="sohum-chip">Beta</span></div>
+              </div>
+            </div>
+            <button class="sohum-chat-close" aria-label="Close">✕</button>
+          </div>
+          <div class="sohum-badges">
+            <div class="sohum-badge">Encrypted</div>
+            <div class="sohum-badge">Transit-aware</div>
+            <div class="sohum-badge">No generic fluff</div>
+          </div>
+        </div>
+        <div class="chipbar"></div>
+        <div class="sohum-chat-body sohum-stars" aria-live="polite"></div>
+        <div class="sohum-chat-input">
+          <input type="text" placeholder="Ask about transits, compatibility, timing…" aria-label="Message"/>
+          <button class="send">Send</button>
+          <div class="sohum-chat-suggest" role="listbox"></div>
+        </div>`;
+      document.body.appendChild(panel);
+    }
+
+    const body = panel.querySelector('.sohum-chat-body');
+    const input = panel.querySelector('input');
+    const sendBtn = panel.querySelector('.send');
+    const suggestBox = panel.querySelector('.sohum-chat-suggest');
+    const closeBtn = panel.querySelector('.sohum-chat-close');
+    const chipbar = panel.querySelector('.chipbar');
+
+    // Chips (quick prompts)
+    SUGGESTIONS.slice(0,6).forEach(t=>{
+      const c=document.createElement('button'); c.className='chip'; c.textContent=t;
+      c.addEventListener('click',()=>{ input.value=t; input.focus(); });
+      chipbar.appendChild(c);
+    });
+
+    // History helpers
+    const KEY='sohum_chat_history_v3';
+    const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return[]}};
+    const save=h=>localStorage.setItem(KEY,JSON.stringify(h.slice(-150)));
+
+    const escape=s=>s.replace(/[&<>\"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[m]));
+    function addMsg(role, text, badge){
+      const m = document.createElement('div'); m.className=`msg ${role}`;
+      m.innerHTML = `${escape(text)}<span class="meta">${role==='bot'?'SohumAI':'You'} · ${new Date().toLocaleTimeString()}</span>`;
+      if (badge){ const b=document.createElement('div'); b.className='msg-badge'; b.textContent=badge; m.appendChild(b); }
+      body.appendChild(m); body.scrollTop = body.scrollHeight;
+    }
+    const dots = () => `<span class="typing"><span></span><span></span><span></span></span>`;
+    function showTyping(){ const m=document.createElement('div'); m.className='msg bot'; m.innerHTML=dots(); m.dataset.typing='1'; body.appendChild(m); body.scrollTop=body.scrollHeight; return m; }
+    function hideTyping(el){ el && el.remove(); }
+
+    // Fuzzy suggestions only while typing
+    const fuzzy=(q,pool)=>{q=q.toLowerCase().trim(); if(!q) return []; return pool.map(t=>({t,s:t.toLowerCase().indexOf(q)})).filter(x=>x.s!==-1).sort((a,b)=>a.s-b.s).slice(0,8).map(x=>x.t)};
+    let timer;
+    input.addEventListener('input',()=>{
+      clearTimeout(timer);
+      timer=setTimeout(()=>{
+        const q=input.value.trim();
+        if(q.length<2){ suggestBox.style.display='none'; return; }
+        const results=fuzzy(q, SUGGESTIONS.concat(KB.map(x=>x.q)));
+        if(!results.length){ suggestBox.style.display='none'; return; }
+        suggestBox.innerHTML='';
+        results.forEach(r=>{
+          const b=document.createElement('button'); b.textContent=r;
+          b.addEventListener('click',()=>{ input.value=r; suggestBox.style.display='none'; input.focus(); });
+          suggestBox.appendChild(b);
+        });
+        suggestBox.style.display='block';
+      },110);
+    });
+
+    function openPanel(){
+      panel.classList.add('open');
+      body.innerHTML='';
+      const hist=load();
+      if(!hist.length){
+        addMsg('bot',"Hi! I’m SohumAI — your cosmic guide. Ask about today’s transits, compatibility, or the best days for important moves.",'🔮');
+        addMsg('bot',"Tip: start typing to see smart suggestions.",'✨');
+      } else hist.forEach(m=>addMsg(m.role,m.text,m.role==='bot'?'🔮':'🧑'));
+      input.focus();
+    }
+    function closePanel(){ panel.classList.remove('open'); }
+
+    bubble.addEventListener('click', openPanel);
+    closeBtn.addEventListener('click', closePanel);
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePanel(); });
+
+    function send(txt){
+      const q=(txt||input.value||'').trim(); if(!q) return;
+      addMsg('user', q, '🧑'); input.value=''; suggestBox.style.display='none';
+      const typing = showTyping();
+      setTimeout(()=>{
+        hideTyping(typing);
+        const rep = window.SohumChat.answer(q);
+        addMsg('bot', rep, '🔮');
+        const h=load(); h.push({t:Date.now(),role:'user',text:q},{t:Date.now()+1,role:'bot',text:rep}); save(h);
+      }, 350);
+    }
+    sendBtn.addEventListener('click',()=>send());
+    input.addEventListener('keydown',e=>{ if(e.key==='Enter') send(); });
+  });
+})();
+</script>
+
 </html>

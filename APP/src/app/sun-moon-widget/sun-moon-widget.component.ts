@@ -11,125 +11,177 @@ export type Coords = { lat: number; lon: number };
   standalone: true,
   imports: [CommonModule, IonicModule],
   template: `
-     <ion-card class="horoscope-card smw-card cosmic-scope">
-  <ion-card-header>
-    <ion-card-title>Sun & Moon</ion-card-title>
-    <ion-card-subtitle>Rise/Set • Sun Position • Moon Phase & Light</ion-card-subtitle>
-  </ion-card-header> 
+<!-- inside your ion-card, replace the current .row.two block with this -->
+<div class="wx-row">
+  <!-- SUN tile -->
+  <button class="wx-tile sun" type="button" (click)="openModal('sun')" aria-label="Sun details">
+    <div class="tile-header">
+      <div class="tile-label">SUNRISE</div>
+      <div class="tile-time">{{ srStr12 }}</div>
+    </div>
 
- 
-    <div class="row two">
-      <!-- SUN CARD -->
-      <button class="cosmic-card" (click)="openModal('sun')" type="button" aria-label="Sun details">
-        <div class="card-icon cosmic-sun">
-          <svg [attr.viewBox]="'0 0 ' + VW + ' 60'" class="sun-svg" preserveAspectRatio="xMidYMid slice">
-            <line [attr.x1]="AX0" y1="52" [attr.x2]="AX1" y2="52" class="horizon"/>
-            <path [attr.d]="sunLineD" class="sun-line"></path>
-            <circle [attr.cx]="sunLineX" [attr.cy]="sunLineY" r="7.5" class="sun-dot"/>
-          </svg>
-        </div>
+    <!-- compact arc like iOS -->
+    <div class="sun-mini">
+      <svg [attr.viewBox]="'0 0 ' + VW + ' 54'" class="sun-mini-svg" preserveAspectRatio="xMidYMid slice">
+        <line [attr.x1]="AX0" y1="42" [attr.x2]="AX1" y2="42" class="horizon"/>
+        <path [attr.d]="sunLineD" class="sun-line"></path>
+        <circle [attr.cx]="sunLineX" [attr.cy]="sunLineY" r="5.5" class="sun-dot"/>
+      </svg>
+    </div>
 
-        <div class="card-text-overlay">
-          <h3 class="card-title">Sun</h3>
-          <p class="card-subtitle">Sunset <b>{{ ssStr12 }}</b> • Sunrise <b>{{ srStr12 }}</b></p>
-        </div>
-      </button>
+    <div class="tile-foot">
+      <span>Sunset</span><b>{{ ssStr12 }}</b>
+    </div>
+  </button>
 
-      <!-- MOON CARD -->
-      <button class="cosmic-card" (click)="openModal('moon')" type="button" aria-label="Moon details">
-        <div class="card-icon cosmic-moon">
-          <svg [attr.viewBox]="'0 0 ' + (MOON_R*2+12) + ' ' + (MOON_R*2+12)"
-               class="moon-svg" preserveAspectRatio="xMidYMid meet">
-            <g [attr.transform]="'translate(' + (MOON_R+6) + ' ' + (MOON_R+6) + ')'">
-              <defs><clipPath [attr.id]="clipId"><circle cx="0" cy="0" [attr.r]="MOON_R"/></clipPath></defs>
-              <circle cx="0" cy="0" [attr.r]="MOON_R + 6" fill="rgba(0,0,0,0.2)"/>
-              <circle cx="0" cy="0" [attr.r]="MOON_R" class="moon-dark"/>
-              <g [attr.clip-path]="'url(#' + clipId + ')'">
-                <rect x="0" [attr.y]="-MOON_R" [attr.width]="MOON_R" [attr.height]="2*MOON_R" class="moon-lit"/>
-                <ellipse [attr.cx]="phaseCxLocal" cy="0" [attr.rx]="phaseRx" [attr.ry]="MOON_R" class="moon-mask"/>
-              </g>
+  <!-- MOON tile -->
+  <button class="wx-tile moon" type="button" (click)="openModal('moon')" aria-label="Moon details">
+    <div class="moon-grid">
+      <div class="moon-left">
+        <div class="tile-label">{{ phaseTitle | uppercase }}</div>
+        <div class="stat"><span>Illumination</span><b>{{ (moonFraction()*100) | number:'1.0-0' }}%</b></div>
+        <div class="divider"></div>
+        <div class="stat"><span>Moonset</span><b>{{ msStr12 }}</b></div>
+        <div class="divider"></div>
+        <div class="stat"><span>Next Full Moon</span><b>{{ daysToFull() }} DAYS</b></div>
+      </div>
+
+      <div class="moon-disk">
+        <svg [attr.viewBox]="'0 0 ' + (MOON_R*2+12) + ' ' + (MOON_R*2+12)"
+             class="moon-svg" preserveAspectRatio="xMidYMid meet">
+          <g [attr.transform]="'translate(' + (MOON_R+6) + ' ' + (MOON_R+6) + ')'">
+            <defs><clipPath [attr.id]="clipId"><circle cx="0" cy="0" [attr.r]="MOON_R"/></clipPath></defs>
+            <circle cx="0" cy="0" [attr.r]="MOON_R" class="moon-dark"/>
+            <g [attr.clip-path]="'url(#' + clipId + ')'">
+              <rect x="0" [attr.y]="-MOON_R" [attr.width]="MOON_R" [attr.height]="2*MOON_R" class="moon-lit"/>
+              <ellipse [attr.cx]="phaseCxLocal" cy="0" [attr.rx]="phaseRx" [attr.ry]="MOON_R" class="moon-mask"/>
             </g>
-          </svg>
-        </div>
+          </g>
+        </svg>
+        <div class="moon-gloss"></div>
+      </div>
+    </div>
+  </button>
+</div>
 
-        <div class="card-text-overlay">
-          <h3 class="card-title">Moon</h3>
-          <p class="card-subtitle">
-            {{ phaseTitle }} • {{ (moonFraction()*100) | number:'1.0-0' }}% lit
-          </p>
-        </div>
-      </button>
-   
-  </div></ion-card>
 
   <!-- FULL-SCREEN MODAL (Cosmic skin) -->
   <ion-modal
-    [isOpen]="showModal()"
-    (willDismiss)="onModalWillDismiss()"
-    backdropDismiss="true"
-    cssClass="planet-modal cosmic-modal"
-  >
-    <ng-template>
-      <ion-content class="planet-modal-content" [fullscreen]="true">
-        <div class="detail-content">
-          <div class="detail-header">
-            <div class="pagination-dots">
-              <div class="dot" [class.active]="activeView()==='sun'" (click)="activeView.set('sun')"></div>
-              <div class="dot" [class.active]="activeView()==='moon'" (click)="activeView.set('moon')"></div>
-            </div>
-            <button class="close-btn" (click)="closeModal()" type="button" aria-label="Close">×</button>
+  [isOpen]="showModal()"
+  (willDismiss)="onModalWillDismiss()"
+  backdropDismiss="true"
+  [cssClass]="['cu-modal','sky-modal', fullModal ? 'full' : 'sheet']">
+  <ng-template>
+    <ion-content class="cu-content" [fullscreen]="true">
+      <div class="sheet sky-wrapper">
+
+        <!-- top controls -->
+        <div class="sky-topbar">
+          <div class="segmented">
+            <button (click)="activeView.set('sun')" [class.active]="activeView()==='sun'">Sun</button>
+            <button (click)="activeView.set('moon')" [class.active]="activeView()==='moon'">Moon</button>
           </div>
-
-          <!-- PANELS -->
-          <div class="detail-panel" [class.active]="activeView()==='sun'">
-            <div class="panel-top">
-              <div class="detail-hero-icon">☀️</div>
-              <h2 class="detail-title">Sun</h2>
-              <p class="ai-insight">
-                Today’s daylight arc and times for your location.
-              </p>
-
-              <svg [attr.viewBox]="'0 0 ' + VW + ' 140'" class="modal-sun" preserveAspectRatio="xMidYMid slice">
-                <rect x="0" y="0" [attr.width]="VW" height="140" class="modal-bg"></rect>
-                <line [attr.x1]="AX0" y1="100" [attr.x2]="AX1" y2="100" class="horizon"/>
-                <path [attr.d]="sunLineDModal" class="sun-line thick"></path>
-                <circle [attr.cx]="sunLineX" [attr.cy]="sunLineYModal" r="11" class="sun-dot"/>
-              </svg>
-
-              <ul class="kv">
-                <li><span>First Light</span><b>{{ firstLight12 }}</b></li>
-                <li><span>Sunrise</span><b>{{ srStr12 }}</b></li>
-                <li><span>Sunset</span><b>{{ ssStr12 }}</b></li>
-                <li><span>Last Light</span><b>{{ lastLight12 }}</b></li>
-                <li><span>Total Daylight</span><b>{{ totalDaylightStr }}</b></li>
-                <li><span>Daylight Remaining</span><b>{{ daylightRemainingStr }}</b></li>
-              </ul>
-              <p class="cosmic-footer">🌟 Powered by Cosmic AI</p>
-            </div>
-          </div>
-
-          <div class="detail-panel" [class.active]="activeView()==='moon'">
-            <div class="panel-top">
-              <div class="detail-hero-icon">🌙</div>
-              <h2 class="detail-title">{{ phaseTitle }}</h2>
-              <p class="ai-insight">
-                Illumination, rise/set and days to the next full moon.
-              </p>
-
-              <ul class="kv">
-                <li><span>Illumination</span><b>{{ (moonFraction()*100) | number:'1.0-0' }}%</b></li>
-                <li><span>Moonset</span><b>{{ msStr12 }}</b></li>
-                <li><span>Moonrise</span><b>{{ mrStr12 }}</b></li>
-                <li><span>Next Full Moon</span><b>{{ daysToFull() }} DAYS</b></li>
-                <li><span>Distance</span><b>{{ moonDistanceKm | number:'1.0-0' }} KM</b></li>
-              </ul>
-              <p class="cosmic-footer">🌟 Powered by Cosmic AI</p>
-            </div>
-          </div>
+          <button class="xbtn" (click)="closeModal()" aria-label="Close">✕</button>
         </div>
-      </ion-content>
-    </ng-template>
-  </ion-modal>
+
+        <!-- ============== SUN PANEL (DAY SKY) ============== -->
+        <section class="sky-panel day" [class.active]="activeView()==='sun'">
+
+          <!-- SKY HEADER with HERO + ARC AT TOP -->
+          <div class="sky-hero day">
+            <!-- animated clouds -->
+            <svg class="clouds" viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <g class="cloud c1"><path d="M60 110c20-26 60-26 80 0 22-14 56-12 72 6 26-4 45 10 45 30H20c0-23 18-36 40-36z" /></g>
+              <g class="cloud c2"><path d="M330 80c14-18 42-18 56 0 16-10 34-8 44 2 14-2 24 6 24 18H310c0-14 10-20 20-20z" /></g>
+            </svg>
+
+            <!-- SUN ARC AT TOP -->
+            <div class="sun-arc-wrap">
+          <svg [attr.viewBox]="'0 0 ' + VW + ' 120'" class="sun-arc" preserveAspectRatio="xMidYMid slice">
+            <line [attr.x1]="AX0" y1="96" [attr.x2]="AX1" y2="96" class="horizon"/>
+            <path [attr.d]="sunLineDModal" class="sun-line thick"></path>
+            <circle [attr.cx]="sunLineX" [attr.cy]="sunLineYModal" r="13" class="sun-dot"/>
+          </svg>
+
+          <!-- Time labels on the horizon -->
+          <span class="time-label left">{{ srStr12 }}</span>
+          <span class="time-label right">{{ ssStr12 }}</span>
+        </div>
+
+            <!-- BIG SUN BADGE -->
+            <div class="badge sun">
+              <div class="sun-core"></div>
+              <i class="ray r1"></i><i class="ray r2"></i><i class="ray r3"></i><i class="ray r4"></i>
+            </div>
+            <h2 class="hero-title">Sun</h2>
+
+            <!-- helper bubble -->
+            <div class="tip-bubble">
+              Today’s daylight arc and times for your location.
+            </div>
+          </div>
+
+          <!-- STATS -->
+          <div class="stats-grid">
+            <div class="stat"><span>First light</span><b>{{ firstLight12 }}</b></div>
+            <div class="stat"><span>Sunrise</span><b>{{ srStr12 }}</b></div>
+            <div class="stat"><span>Sunset</span><b>{{ ssStr12 }}</b></div>
+            <div class="stat"><span>Last light</span><b>{{ lastLight12 }}</b></div>
+            <div class="stat"><span>Total daylight</span><b>{{ totalDaylightStr }}</b></div>
+            <div class="stat"><span>Remaining</span><b>{{ daylightRemainingStr }}</b></div>
+          </div>
+        </section>
+
+        <!-- ============== MOON PANEL (NIGHT SKY) ============== -->
+        <section class="sky-panel night" [class.active]="activeView()==='moon'">
+
+          <!-- NIGHT SKY HEADER -->
+          <div class="sky-hero night">
+            <!-- stars -->
+            <div class="stars">
+              <i *ngFor="let _ of starsRow; let i = index; trackBy: trackByIndex"
+   class="star"
+   [style.left.%]="(i * 7) % 100"
+   [style.top.%]="(i * 11) % 100"></i>   </div>
+            <!-- meteor -->
+            <div class="meteor"></div>
+
+            <!-- BIG MOON BADGE -->
+            <div class="badge moon">
+              <svg [attr.viewBox]="'0 0 ' + (MOON_R*2+12) + ' ' + (MOON_R*2+12)"
+                   class="moon-svg big" preserveAspectRatio="xMidYMid meet">
+                <g [attr.transform]="'translate(' + (MOON_R+6) + ' ' + (MOON_R+6) + ')'">
+                  <defs><clipPath [attr.id]="clipId"><circle cx="0" cy="0" [attr.r]="MOON_R"/></clipPath></defs>
+                  <circle cx="0" cy="0" [attr.r]="MOON_R" class="moon-dark"/>
+                  <g [attr.clip-path]="'url(#' + clipId + ')'">
+                    <rect x="0" [attr.y]="-MOON_R" [attr.width]="MOON_R" [attr.height]="2*MOON_R" class="moon-lit"/>
+                    <ellipse [attr.cx]="phaseCxLocal" cy="0" [attr.rx]="phaseRx" [attr.ry]="MOON_R" class="moon-mask"/>
+                  </g>
+                </g>
+              </svg>
+            </div>
+
+            <h2 class="hero-title">{{ phaseTitle }}</h2>
+            <div class="tip-bubble night">
+              Moon phase, illumination and rise/set at your location.
+            </div>
+          </div>
+
+          <!-- MOON STATS -->
+          <div class="stats-grid">
+            <div class="stat"><span>Illumination</span><b>{{ (moonFraction()*100) | number:'1.0-0' }}%</b></div>
+            <div class="stat"><span>Moonrise</span><b>{{ mrStr12 }}</b></div>
+            <div class="stat"><span>Moonset</span><b>{{ msStr12 }}</b></div>
+            <div class="stat"><span>Next Full Moon</span><b>{{ daysToFull() }} days</b></div>
+            <div class="stat"><span>Distance</span><b>{{ moonDistanceKm | number:'1.0-0' }} km</b></div>
+          </div>
+        </section>
+
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
   `,
   styles: [`
     /* ---------- Cosmic background scope (keeps your page clean) ---------- */
@@ -327,18 +379,219 @@ export type Coords = { lat: number; lon: number };
       .cosmic-moon .moon-svg{ width: 84px; height: 84px; }
       .detail-title{ font-size:24px; }
     }
+    /* iOS Weather-style row */
+/* ========= Tiles (iOS Weather-like) ========= */
+.wx-row{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+@media (max-width:768px){ .wx-row{ grid-template-columns:1fr } }
+
+.wx-tile{
+  position:relative; border-radius:18px; overflow:hidden;
+  border:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(0,0,0,.08));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+  padding:12px; display:flex; flex-direction:column; gap:8px; cursor:pointer;
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.wx-tile:active{ transform:scale(.99) }
+.tile-header{ display:flex; align-items:flex-end; justify-content:space-between }
+.tile-label{ color:#cfe0ff; font-weight:800; font-size:11px; letter-spacing:.3px; opacity:.95 }
+.tile-time{ color:#fff; font-weight:900; font-size:28px; line-height:1 }
+.tile-foot{ display:flex; justify-content:space-between; align-items:baseline; font-size:12px; color:rgba(255,255,255,.86) }
+.tile-foot b{ color:#fff; font-weight:900 }
+
+/* Sun mini arc in tile */
+.sun-mini{ height:64px; border:1px solid rgba(255,255,255,.08); border-radius:14px; overflow:hidden;
+  background: radial-gradient(140% 120% at 20% 0%, #1b2c4d 0%, #10213f 45%, #0b162e 100%); }
+.sun-mini-svg{ width:100%; height:100% }
+.horizon{ stroke:rgba(255,255,255,.5); stroke-width:2 }
+.sun-line{ fill:none; stroke:#fff; stroke-width:2.5; filter:drop-shadow(0 0 6px rgba(255,255,255,.45)) }
+.sun-dot{ fill:#ffd166; stroke:#d6a021; stroke-width:1.3; filter:drop-shadow(0 0 8px rgba(255,209,102,.75)) }
+
+/* Moon tile */
+.moon-grid{ display:grid; grid-template-columns:1.3fr .9fr; gap:8px; align-items:center }
+.stat{ display:flex; justify-content:space-between; font-size:12px; color:rgba(255,255,255,.86) }
+.stat b{ color:#fff; font-weight:900 }
+.divider{ height:1px; background:rgba(255,255,255,.08); margin:6px 0 }
+.moon-disk{ position:relative; width:96px; height:96px; border-radius:50%; justify-self:end;
+  display:grid; place-items:center; background: radial-gradient(120% 120% at 30% 30%, rgba(255,255,255,.08), transparent);
+  border:1px solid rgba(255,255,255,.08); }
+.moon-svg{ width:86px; height:86px }
+.moon-dark{ fill:#0a1328 } .moon-lit{ fill:#f5faff } .moon-mask{ fill:#0a1328 }
+.moon-gloss{ position:absolute; top:10px; left:10px; width:46px; height:46px; border-radius:50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.16), transparent 70%) }
+
+/* ========= Modal (shared) ========= */
+ion-modal.sky-modal::part(backdrop){ background:rgba(0,0,0,.85); backdrop-filter:blur(10px) }
+ion-modal.sky-modal::part(content){ --border-radius:0; background:transparent }
+
+/* FULL vs SHEET sizes */
+ion-modal.sky-modal.full::part(content){ --width:100vw; --height:100vh }
+ion-modal.sky-modal.sheet::part(content){ --width:min(920px,92vw); --height:min(86vh,760px) }
+
+/* blur the underlying page when sheet mode is active */
+body.blur-bg ion-app > .ion-page:not(.ion-page-invisible){ 
+  filter: blur(10px) brightness(.8); transform: scale(.985); transition: all .25s ease;
+}
+
+/* wrapper & topbar */
+.cu-content{ --background:transparent }
+.sky-wrapper{ position:relative; width:100%; height:100%; margin:0; padding:0; display:flex; flex-direction:column }
+.sky-topbar{ display:flex; justify-content:center; align-items:center; padding:58px 12px 6px; position:relative; z-index:5 }
+.segmented{ display:flex; gap:8px }
+.segmented button{
+  padding:8px 14px; border-radius:14px; border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.08); color:#fff; font-weight:800;
+}
+.segmented button.active{ background:rgba(255,255,255,.22) }
+.xbtn{
+  position:absolute; top:10px; right:12px; z-index:10;
+  width:40px; height:40px; border-radius:50%; border:0;
+  background:rgba(0,0,0,.35); color:#fff; font-size:18px; backdrop-filter: blur(8px);
+}
+
+/* panels */
+.sky-panel{ display:none; border-radius:22px; overflow:hidden; border:1px solid rgba(255,255,255,.12) }
+.sky-panel.active{ display:block; animation: fadeIn .4s ease both }
+@keyframes fadeIn{ from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none} }
+
+/* DAY panel */
+.sky-panel.day{
+  background: linear-gradient(180deg,#7ec8ff 0%, #4f86ff 35%, #1d2b64 100%);
+  box-shadow: inset 0 0 120px rgba(255,255,255,.25);
+}
+.sky-hero.day{ position:relative; padding:12px 12px 6px; min-height:200px }
+.sun-arc-wrap{ position:relative; width:100%; height:120px }
+.sun-arc{ position:absolute; inset:0; width:100%; height:100% }
+.time-label{
+  position:absolute; bottom:8px; font-weight:900; font-size:12px; color:#fff;
+  padding:4px 8px; border-radius:10px; background:rgba(0,0,0,.28);
+  border:1px solid rgba(255,255,255,.18); backdrop-filter: blur(8px);
+}
+.time-label.left{ left:12px } .time-label.right{ right:12px }
+
+/* clouds + sun badge */
+.clouds{ position:absolute; inset:0; pointer-events:none }
+.cloud path{ fill:rgba(255,255,255,.9) }
+.cloud.c1{ animation: cloudDrift 38s linear infinite } .cloud.c2{ animation: cloudDrift 52s linear infinite reverse; opacity:.75 }
+@keyframes cloudDrift{ from{transform:translateX(-8%)} to{transform:translateX(30%)} }
+.badge.sun{ position:absolute; right:16px; top:16px; width:86px; height:86px; border-radius:50%; display:grid; place-items:center; filter:drop-shadow(0 8px 24px rgba(0,0,0,.25)) }
+.sun-core{ width:66px; height:66px; border-radius:50%; background: radial-gradient(circle at 35% 30%, #fff3ad 0%, #ffd166 35%, #ffad42 70%, #ff8a00 100%); animation: pulse 3.2s ease-in-out infinite }
+.ray{ position:absolute; inset:0; border-radius:50%; box-shadow:0 0 0 10px rgba(255,209,102,.15) inset }
+@keyframes pulse{ 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+
+.hero-title{ margin:10px 14px 8px; font-size:28px; font-weight:900; color:#fff; text-shadow:0 4px 14px rgba(0,0,0,.2) }
+.tip-bubble{ margin:0 12px 12px; padding:12px 14px; max-width:560px; border-radius:14px; background: rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.35); color:#08213a; font-weight:700 }
+
+/* NIGHT panel */
+.sky-panel.night{ background: radial-gradient(120% 140% at 50% -10%, #0a1224 0%, #101c3a 40%, #0a0f1e 100%) }
+.sky-hero.night{ position:relative; padding:18px 12px 6px; min-height:220px }
+.stars{ position:absolute; inset:0; overflow:hidden; pointer-events:none }
+.star{ position:absolute; width:2px; height:2px; background:#fff; border-radius:50%; animation: twinkle 3s ease-in-out infinite; opacity:.75 }
+@keyframes twinkle{ 0%,100%{opacity:.35; transform:scale(.9)} 50%{opacity:1; transform:scale(1)} }
+.meteor{ position:absolute; top:42px; left:-20%; width:220px; height:2px; border-radius:2px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.9)); transform: rotate(12deg); animation: shoot 7s ease-in-out infinite }
+@keyframes shoot{ 0%{opacity:0; transform:translateX(0) rotate(12deg)} 15%{opacity:1} 55%{transform:translateX(140%) rotate(12deg)} 75%{opacity:0} 100%{opacity:0} }
+.badge.moon{ position:absolute; right:16px; top:16px; width:100px; height:100px; border-radius:50%; display:grid; place-items:center; background: radial-gradient(120% 120% at 30% 30%, rgba(255,255,255,.08), transparent); border:1px solid rgba(255,255,255,.12) }
+.moon-svg.big{ width:90px; height:90px }
+.tip-bubble.night{ background: rgba(12,22,44,.6); color:#d9e7ff; border-color: rgba(255,255,255,.18) }
+
+/* Stats grid centered */
+.stats-grid{
+  max-width: 680px; margin: 12px auto 18px;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;
+  padding:12px; background:rgba(0,0,0,.18); border-top:1px solid rgba(255,255,255,.14);
+}
+@media (max-width:768px){ .stats-grid{ grid-template-columns:1fr 1fr; max-width:560px } }
+.stat{ background: rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); padding:12px; border-radius:14px; color:#e8f1ff }
+.stat span{ font-size:12px; opacity:.9 } .stat b{ display:block; margin-top:2px; font-size:14px; color:#fff; font-weight:900 }
+/* --- stop clipping anywhere in the modal --- */
+.sky-panel, .sky-panel * {
+  box-sizing: border-box;
+  min-width: 0;                /* let flex/grid children shrink */
+}
+
+/* --- header: give space so title doesn't collide with the hero badge --- */
+.sky-hero.day .hero-title,
+.sky-hero.night .hero-title {
+  padding-right: 120px;        /* width of the badge + buffer */
+  line-height: 1.15;
+  white-space: normal;         /* allow wrap */
+  overflow: visible;
+}
+
+/* If your moon badge is bigger, bump this: */
+.badge.moon { width: 110px; height: 110px; }
+.moon-svg.big { width: 100px; height: 100px; }
+
+/* --- stats grid: allow wrapping and prevent crop --- */
+.stats-grid {
+  align-content: start;
+}
+.stat {
+  min-height: 56px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-content: center;
+  gap: 2px;
+  overflow: visible;
+}
+.stat span {
+  font-size: 12px;
+  line-height: 1.15;
+  white-space: normal;
+  overflow: visible;
+}
+.stat b {
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: 900;
+  white-space: normal;         /* break onto 2nd line when needed */
+  word-break: break-word;      /* break long numbers/words if needed */
+}
+
+/* --- value units on new line look nicer (e.g., “km”) --- */
+.stat b .unit {
+  display: block;              /* moves unit under the number */
+  font-weight: 800;
+  opacity: .9;
+}
+
+/* --- sunrise/sunset pills: keep numbers inside the chip --- */
+.time-label {
+  max-width: calc(50% - 18px); /* keeps pills from colliding */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- small screens: widen right padding a bit less --- */
+@media (max-width: 390px){
+  .sky-hero.day .hero-title,
+  .sky-hero.night .hero-title { padding-right: 96px; }
+}
+
   `]
 })
 export class SunMoonWidgetComponent {
   @Input() date = new Date();
   @Input() coords: Coords = { lat: 3.1390, lon: 101.6869 };
   @Input() width = 250;
-
+fullModal = true;                 // true = full screen, false = blurred sheet
+private BLUR_CLASS = 'blur-bg';   // applied to <body> when modal opens (sheet mode)
   showModal = signal(false);
   activeView = signal<'sun' | 'moon'>('sun');
-  openModal(view: 'sun' | 'moon'){ this.activeView.set(view); this.showModal.set(true); }
-  closeModal(){ this.showModal.set(false); }
-  onModalWillDismiss(){ this.showModal.set(false); }
+ openModal(view: 'sun' | 'moon') {
+  this.activeView.set(view);
+  this.showModal.set(true);
+  if (!this.fullModal) document.body.classList.add(this.BLUR_CLASS);
+}
+closeModal() {
+  this.showModal.set(false);
+  document.body.classList.remove(this.BLUR_CLASS);
+}
+  onModalWillDismiss() {
+  this.showModal.set(false);
+  document.body.classList.remove(this.BLUR_CLASS);
+}
 
   get VW() { return this.width; }
   readonly AX0 = 12;
@@ -376,6 +629,10 @@ export class SunMoonWidgetComponent {
       times: SunCalc.getMoonTimes(this.date, lat, lon),
     };
   }
+// inside export class SunMoonWidgetComponent { ... }
+
+starsRow = Array.from({ length: 28 }).map((_, i) => i);  // for *ngFor in the night sky
+trackByIndex = (i: number) => i;                         // optional: better *ngFor perf
 
   /* progress + arcs (unchanged, just restyled) */
   get dayProgress(): number {

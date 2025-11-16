@@ -28,7 +28,7 @@ import sunCompatRouter from './routes/sun.compat.route.js';
 import tarotRoutes from './routes/tarot.routes.js';
 dotenv.config();
 console.log("[BOOT] index.js file =", new URL(import.meta.url).pathname);
-
+import auspiciousRouter from './routes/auspicious.route.js';
 // --- App bootstrap ----------------------------------------------------------
 const app = express();
 const ENABLE_PREWARM = process.env.ENABLE_PREWARM === 'true';
@@ -256,6 +256,7 @@ app.use('/api/astrochat', astroChatRoute);
 app.use('/api/v1/sun-compat', sunCompatRouter);
 // mount tarot under /api/tarot
 app.use('/api/tarot', tarotRoutes);
+app.use('/api/astro', auspiciousRouter);
 /* --------------------------- Optional prewarmers ------------------------- */
 const SIGNS = ["aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius","capricorn","aquarius","pisces"];
 const TOPICS = ['general','love','career','money','health','relationships','numerology','lucky_number','lucky_color'];

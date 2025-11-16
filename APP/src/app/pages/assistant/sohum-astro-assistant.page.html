@@ -1,0 +1,268 @@
+<ion-content class="assistant-bg">
+  <!-- Cinematic FX layers (behind content) -->
+  <div class="fx-layer starfield"></div>
+  <div class="fx-layer nebula"></div>
+  <div class="fx-layer meteors"></div>
+
+  <!-- PAGE SHELL -->
+  <div class="assistant-shell">
+    <!-- IN-PAGE HEADER (back + title) -->
+    <header class="page-header">
+      <button class="back-btn" type="button" (click)="goBack()">
+        <ion-icon name="chevron-back-outline"></ion-icon>
+      </button>
+      <div class="page-header-text">
+        <div class="page-title-main">SohumAstro Assistant</div>
+        <div class="page-title-sub">Profile &amp; birth details guide</div>
+      </div>
+    </header>
+
+    <!-- Zodiac spotlight wheel -->
+    <div class="zodiac-hero">
+      <div class="zw">
+        <img
+          class="zw-ring"
+          src="/assets/images/dob-inner2.png"
+          alt="Zodiac wheel"
+          [style.--angle]="wheelAngle + 'deg'"
+        />
+        <div class="zw-spotlight"></div>
+        <div class="zw-pointer"></div>
+      </div>
+    </div>
+
+    <!-- HERO COPY -->
+    <section class="assistant-hero">
+      <p class="pill">✨ PROFILE &amp; BIRTH DETAILS GUIDE</p>
+      <h1>Let’s tune your <span>cosmic profile</span></h1>
+      <p class="hero-sub">
+        I’ll ask a few short questions so SohumAstro AI can craft readings
+        that match <strong>your story</strong> – name, birth date, time and place.
+      </p>
+    </section>
+
+    <!-- MAIN CHAT CARD -->
+    <section class="assistant-card">
+      <!-- Bot header inside card -->
+      <header class="bot-header">
+        <div class="bot-avatar">
+          <img src="assets/images/maskable-512.png" alt="assistant" />
+        </div>
+        <div class="bot-meta">
+          <div class="bot-name">SohumAstro Assistant</div>
+          <div class="bot-tag">Profile &amp; birth details guide</div>
+        </div>
+      </header>
+
+      <!-- Scrollable chat area -->
+      <div class="chat-scroll" #chatScroll>
+        <ng-container *ngFor="let m of messages">
+          <div
+            class="bubble-row"
+            [class.bot]="m.from === 'bot'"
+            [class.user]="m.from === 'user'"
+          >
+            <div class="bubble" [class.cta]="m.cta">
+              <span [innerHTML]="m.text"></span>
+            </div>
+          </div>
+        </ng-container>
+<!-- typing indicator -->
+<div class="bubble-row bot" *ngIf="isTyping">
+  <div class="bubble typing">
+    <span class="typing-label">SohumAstro AI is typing</span>
+    <span class="typing-dots">
+      <span></span><span></span><span></span>
+    </span>
+  </div>
+</div>
+        <!-- GENDER step -->
+        <div *ngIf="step === 'gender'" class="chip-row">
+          <button
+            class="chip"
+            [class.active]="gender === 'female'"
+            (click)="selectGender('female')"
+          >
+            ♀ Female
+          </button>
+          <button
+            class="chip"
+            [class.active]="gender === 'male'"
+            (click)="selectGender('male')"
+          >
+            ♂ Male
+          </button>
+          <button
+            class="chip"
+            [class.active]="gender === 'non-binary'"
+            (click)="selectGender('non-binary')"
+          >
+            ⚧ Non-binary
+          </button>
+        </div>
+
+        <!-- RELATIONSHIP step -->
+        <div *ngIf="step === 'relationship'" class="chip-row wrap">
+          <button
+            class="chip"
+            [class.active]="relationship === 'single'"
+            (click)="selectRelationship('single')"
+          >
+            🌱 Single
+          </button>
+          <button
+            class="chip"
+            [class.active]="relationship === 'engaged'"
+            (click)="selectRelationship('engaged')"
+          >
+            💍 Engaged
+          </button>
+          <button
+            class="chip"
+            [class.active]="relationship === 'married'"
+            (click)="selectRelationship('married')"
+          >
+            💞 Married
+          </button>
+          <button
+            class="chip"
+            [class.active]="relationship === 'soulmate'"
+            (click)="selectRelationship('soulmate')"
+          >
+            🔗 Soulmate
+          </button>
+          <button
+            class="chip"
+            [class.active]="relationship === 'difficult'"
+            (click)="selectRelationship('difficult')"
+          >
+            🌧 Difficult
+          </button>
+        </div>
+
+        <!-- DOB picker -->
+        <!-- DOB picker -->
+<div *ngIf="step === 'dob'" class="picker-card">
+  <ion-datetime
+    class="dob-wheel"
+    [class.has-value]="!!dobISO"
+    presentation="date"
+    [preferWheel]="true"
+    [showDefaultButtons]="false"
+    [min]="minDobISO"
+    [max]="maxDobISO"
+    (ionChange)="onDobChange($event)"
+  ></ion-datetime>
+
+  <button
+    class="picker-cta"
+    type="button"
+    [class.enabled]="!!dobISO"
+    [disabled]="!dobISO"
+    (click)="confirmDob()"
+  >
+    {{ dobISO ? 'Confirm date of birth' : 'Pick your date of birth' }}
+  </button>
+</div>
+
+
+        <!-- TIME picker -->
+<!-- TIME picker -->
+<div *ngIf="step === 'time'" class="picker-card">
+  <ion-datetime
+    class="time-wheel"
+    [class.has-value]="!!timeISO"
+    presentation="time"
+    [preferWheel]="true"
+    [showDefaultButtons]="false"
+    (ionChange)="onTimeChange($event)"
+  ></ion-datetime>
+
+  <div class="time-actions">
+    <button class="ghost-btn" type="button" (click)="skipTime()">
+      I’m not sure
+    </button>
+    <button
+      class="picker-cta small"
+      type="button"
+      [class.enabled]="!!timeISO"
+      [disabled]="!timeISO"
+      (click)="confirmTime()"
+    >
+      Use this time
+    </button>
+  </div>
+</div>
+
+
+
+        <!-- PLACE + MAP -->
+        <div *ngIf="step === 'place'" class="place-card">
+          <div class="map-wrapper">
+            <div id="assistant-map" class="map-container"></div>
+          </div>
+          <div class="place-summary" *ngIf="placeDisplay">
+            {{ placeDisplay }}
+          </div>
+          <p class="place-hint">
+            Tap the map or start typing below. I’ll suggest matches, and you can
+            pick the one that feels right.
+          </p>
+        </div>
+
+        <!-- SUMMARY / SIGN + SAVE -->
+        <div *ngIf="step === 'summary'" class="summary-card">
+          <div class="sign-row">
+            <img
+              class="sign-icon"
+              [src]="'assets/icon/' + zodiacSign + '.png'"
+              [alt]="zodiacSign"
+            />
+            <div class="sign-text">
+              <div class="label">Sun sign detected</div>
+              <div class="value">{{ zodiacSign }}</div>
+            </div>
+          </div>
+          <p class="summary-copy">
+            Based on your date, time &amp; place of birth, SohumAstro AI will
+            now shape your readings around your
+            <strong>{{ zodiacSign }}</strong> signature energy.
+          </p>
+          <button class="save-btn" type="button" (click)="saveProfile()">
+            Save details &amp; continue to SohumAstro AI
+          </button>
+        </div>
+      </div>
+
+      <!-- PLACE SEARCH SUGGESTIONS (for map) -->
+      <ul
+        class="place-suggestions"
+        *ngIf="step === 'place' && placeSuggestions.length"
+      >
+        <li *ngFor="let s of placeSuggestions" (click)="pickSuggestion(s)">
+          {{ s.display_name }}
+        </li>
+      </ul>
+
+      <!-- COMPOSER (fixed size, always visible) -->
+      <div class="composer-shell" *ngIf="showComposer">
+        <div class="composer">
+          <input
+            class="composer-input"
+            [placeholder]="composerPlaceholder"
+            [(ngModel)]="chatInput"
+            (ngModelChange)="onComposerChange($event)"
+            (keyup.enter)="sendFromComposer()"
+          />
+          <button
+            class="composer-send"
+            type="button"
+            (click)="sendFromComposer()"
+          >
+            <ion-icon name="send"></ion-icon>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</ion-content>

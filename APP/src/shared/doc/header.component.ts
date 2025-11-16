@@ -448,7 +448,7 @@ import {
 
   <!-- RIGHT: system toggle + icons -->
   <div class="right-cluster">
-    <div class="toggle-container">
+    <div class="toggle-container" *ngIf="showSystemToggle">
       <button class="toggle-btn"
               [class.active]="systemAstro==='western'"
               (click)="onToggle('western')">Western</button>
@@ -518,7 +518,8 @@ export class HeaderComponent {
 
   @Input() showBack = false;
   @Input() systemAstro: 'western' | 'vedic' = 'western';
-
+  // 👇 NEW: control visibility of Western/Vedic toggle
+  @Input() showSystemToggle = true;
   @Output() toggleSystem = new EventEmitter<'western'|'vedic'>();
   @Output() premiumClick = new EventEmitter<void>();
   @Output() back = new EventEmitter<Event>();
@@ -568,12 +569,13 @@ export class HeaderComponent {
 
   goProfile() {
     this.profile.emit();
-    const usertype = localStorage.getItem('Reqform_Landing');
-    if (usertype === 'Y') {
-      localStorage.setItem('allow_guest_details', '1');
-      this.router.navigateByUrl('/zodiac');
-    } else {
-      this.router.navigateByUrl('/details');
-    }
+    // const usertype = localStorage.getItem('Reqform_Landing');
+    // if (usertype === 'Y') {
+    //   localStorage.setItem('details', '1');
+    //   //this.router.navigateByUrl('/zodiac');
+    // } else {
+    //   this.router.navigateByUrl('/details');
+    // }
+    this.router.navigateByUrl('/details');
   }
 }

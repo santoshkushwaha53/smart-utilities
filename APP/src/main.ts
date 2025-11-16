@@ -32,8 +32,13 @@ import player from 'lottie-web';
 // main.ts
 import { addIcons } from 'ionicons';
 import {
-  refreshOutline, closeOutline, speedometerOutline, trendingUpOutline,
-  radioButtonOnOutline, timeOutline, filterOutline, barChartOutline, downloadOutline
+  refreshOutline, speedometerOutline, trendingUpOutline,
+  radioButtonOnOutline, timeOutline, filterOutline, barChartOutline, downloadOutline, arrowUpCircle,
+  arrowUpCircleOutline,
+  close,
+  closeOutline,
+  sunnyOutline,
+  moonOutline,
 } from 'ionicons/icons';
 import { registerAppIcons } from './app/icon.registry';
 import { cosmicLoaderInterceptor } from './shared/cosmic-loader/cosmic-loader.interceptor';
@@ -49,6 +54,12 @@ addIcons({
   'filter-outline': filterOutline,
   'bar-chart-outline': barChartOutline,
   'download-outline': downloadOutline,
+   arrowUpCircle,
+  arrowUpCircleOutline,
+  close,
+  closeOutline,
+  sunnyOutline,
+  moonOutline,
 });
 
 (async () => {

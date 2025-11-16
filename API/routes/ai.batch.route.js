@@ -157,7 +157,7 @@ function buildHardRulesPrompt({
     "9) VALID JSON ONLY—match SCHEMA. No extra keys. No nulls—use empty strings/arrays."
   ].join(" ");
 
-  // Minimal schema exemplar: replicated to ALL 12 signs and EVERY requested period (exact names).
+  // Minimal schema exemplar…
   const schema = {
     system, lang, periods: PERIODS,
     planet_status: [{"body":"","sign":"","degree":0,"retrograde":false,"note":""}],
@@ -233,8 +233,6 @@ function buildHardRulesPrompt({
 
   return { systemMsg, userMsg };
 }
-
-
 
 function trimToWordLimits(obj, periodsList){
   const limits = WORD_LIMITS;
@@ -530,6 +528,39 @@ async function buildMessages(client, {
   return { systemMsg, userMsg, mode: "multi" };
 }
 
+// ---------- NEW: single helper to call Responses API (JSON) -----------------
+async function callOpenAIJson({ systemMsg, userMsg, model, temperature = 0.6 }) {
+  const r = await openai.responses.create({
+    model: model || process.env.HORO_MODEL || "gpt-4o-mini",
+    input: [
+      { role: "system", content: systemMsg },
+      { role: "user",   content: userMsg }
+    ],
+    temperature,
+    text: {
+      format: {
+        type: "json_schema",
+        json_schema: {
+          name: "GenericObject",
+          schema: { type: "object", additionalProperties: true },
+          strict: true
+        }
+      }
+    }
+  });
+
+  const raw = r.output_text ?? (r.output?.[0]?.content?.[0]?.text ?? "{}");
+  // usage keys differ between APIs; normalize for our estimator
+  const usage = r.usage || {};
+  if (!("prompt_tokens" in usage) && "input_tokens" in usage) {
+    usage.prompt_tokens = usage.input_tokens;
+  }
+  if (!("completion_tokens" in usage) && "output_tokens" in usage) {
+    usage.completion_tokens = usage.output_tokens;
+  }
+  return { text: raw, usage, model: r.model || model };
+}
+
 // ---- endpoints -------------------------------------------------------------
 
 router.get("/ping", (_req, res) => res.json({ ok: true, where: "ai.batch.route" }));
@@ -561,7 +592,7 @@ router.post('/predict/_echo', (req, res) => {
   return res.status(200).type('application/json').send(JSON.stringify({ ok: true, you_sent: req.body || null }));
 });
 
-// 1) Legacy per-batch endpoint (kept)
+// 1) Legacy per-batch endpoint (kept) — now uses Responses API
 router.post("/predict/pending", async (req, res, next) => {
   console.log("[PENDING_HANDLER] hit", { test: req.query?.test ?? null });
 
@@ -602,24 +633,20 @@ router.post("/predict/pending", async (req, res, next) => {
         const textStr = typeof text === "string" ? text : JSON.stringify(text);
         const { system, instruction, context } = buildLLMInputFromText(textStr, { audience, period, lang });
 
-        const r = await openai.chat.completions.create({
+        // ---- NEW: Responses API call (JSON) ----
+        const { text: llmText, usage, model } = await callOpenAIJson({
+          systemMsg: system,
+          userMsg: JSON.stringify([instruction, context]),
           model: process.env.HORO_MODEL || "gpt-4o-mini",
-          temperature: 0.6,
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: instruction },
-            { role: "user", content: JSON.stringify(context) },
-          ],
-          response_format: { type: "json_object" },
+          temperature: 0.6
         });
 
-        const usage = r.usage || {};
         const cost  = estimateCostUSD(usage);
-        const predictionText = sanitizeLLM(r.choices?.[0]?.message?.content ?? "{}");
+        const predictionText = sanitizeLLM(llmText);
 
         const action = await upsertPredictionByFk(client, {
           srcId: src_id, text: predictionText, period, lang,
-          modelName: process.env.HORO_MODEL || "gpt-4o-mini",
+          modelName: model || (process.env.HORO_MODEL || "gpt-4o-mini"),
           promptTokens: usage?.prompt_tokens ?? usage?.input_tokens ?? null,
           completionTokens: usage?.completion_tokens ?? usage?.output_tokens ?? null,
           costUSD: cost
@@ -804,20 +831,17 @@ router.post("/predict/pending/all", async (req, res) => {
             planet_movements
           });
 
-          const r = await openai.chat.completions.create({
+          // ---- NEW: Responses API call (JSON) ----
+          const { text: llmText, usage, model } = await callOpenAIJson({
+            systemMsg,
+            userMsg,
             model: process.env.HORO_MODEL || "gpt-4o-mini",
-            temperature: 0.6,
-            messages: [
-              { role: "system", content: systemMsg },
-              { role: "user",   content: userMsg }
-            ],
-            response_format: { type: "json_object" },
+            temperature: 0.6
           });
 
-          const usage = r.usage || {};
           const cost  = estimateCostUSD(usage);
 
-          const predictionText = sanitizeLLM(r.choices?.[0]?.message?.content ?? "{}");
+          const predictionText = sanitizeLLM(llmText);
           let parsed = safeParseMaybeTwice(predictionText);
           parsed = ensureAllSigns(parsed, periods);
           parsed = trimToWordLimits(parsed, periods);
@@ -828,7 +852,7 @@ router.post("/predict/pending/all", async (req, res) => {
             text: finalText,
             period: rowPeriod || "today",
             lang: rowLang || "en",
-            modelName: process.env.HORO_MODEL || "gpt-4o-mini",
+            modelName: model || (process.env.HORO_MODEL || "gpt-4o-mini"),
             promptTokens: usage?.prompt_tokens ?? usage?.input_tokens ?? null,
             completionTokens: usage?.completion_tokens ?? usage?.output_tokens ?? null,
             costUSD: cost
@@ -976,20 +1000,18 @@ router.post('/predict/generate', async (req, res) => {
       ));
     }
 
+    // ---- NEW: Responses API call (JSON) ----
     let predictionText = '{}';
     let usage = {};
     try {
-      const r = await openai.chat.completions.create({
+      const { text: llmText, usage: u, model } = await callOpenAIJson({
+        systemMsg,
+        userMsg,
         model: process.env.HORO_MODEL || 'gpt-4o-mini',
-        temperature: 0.6,
-        messages: [
-          { role: 'system', content: systemMsg },
-          { role: 'user',   content: userMsg }
-        ],
-        response_format: { type: 'json_object' }
+        temperature: 0.6
       });
-      usage = r.usage || {};
-      predictionText = sanitizeLLM(r.choices?.[0]?.message?.content ?? '{}');
+      usage = u;
+      predictionText = sanitizeLLM(llmText);
     } catch (apiErr) {
       console.error('OpenAI error:', apiErr?.status, apiErr?.message);
       await client.query('ROLLBACK');

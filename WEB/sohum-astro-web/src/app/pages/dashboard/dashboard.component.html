@@ -1,0 +1,291 @@
+<div class="dashboard-page">
+  <div class="dash-shell">
+    <!-- Top bar -->
+    <header class="dash-header">
+      <div class="brand">
+        <div class="logo-dot"></div>
+        <div class="brand-text">
+          <div class="app-name">SohumAstroAI</div>
+          <div class="app-tagline">Admin Control Center</div>
+        </div>
+      </div>
+
+      <div class="user-block">
+        <span class="user-name">Hi, Admin</span>
+        <button type="button" class="btn-outline">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN GRID -->
+    <main class="dash-main">
+      <!-- LEFT COLUMN: Metrics & Charts -->
+      <section class="dash-main-left">
+        <!-- SUMMARY METRICS -->
+        <div class="summary-row">
+          <div class="summary-card">
+            <div class="summary-label">Total Users</div>
+            <div class="summary-value">
+              {{ totalUsers() | number }}
+            </div>
+            <div class="summary-sub">Across all platforms</div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-label">Active Today</div>
+            <div class="summary-value">
+              {{ activeToday() | number }}
+            </div>
+            <div class="summary-sub">Unique users in last 24h</div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-label">API Requests Today</div>
+            <div class="summary-value">
+              {{ apiRequestsToday() | number }}
+            </div>
+            <div class="summary-sub">Horoscope + AI calls</div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-label">Monthly API Cost</div>
+            <div class="summary-value">
+              ${{ monthlyApiCostUSD() | number : '1.0-2' }}
+            </div>
+            <div class="summary-sub">Prokerala + OpenAI + infra</div>
+          </div>
+        </div>
+
+        <!-- FEATURE USAGE -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Feature Usage</div>
+            <div class="panel-sub">
+              Which parts of the horoscope app users love most
+            </div>
+          </div>
+
+          <div class="feature-list">
+            <div
+              class="feature-row"
+              *ngFor="let f of features()"
+            >
+              <div class="feature-name">{{ f.name }}</div>
+              <div class="feature-bar">
+                <div
+                  class="feature-fill"
+                  [style.width.%]="f.percent"
+                ></div>
+              </div>
+              <div class="feature-percent">{{ f.percent }}%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBSCRIPTIONS & PROMOS -->
+        <div class="panel panel-grid">
+          <div class="panel-block">
+            <div class="panel-header tight">
+              <div class="panel-title">Subscriptions</div>
+              <div class="panel-sub">Free vs Paid users</div>
+            </div>
+
+            <div class="subscription-stats">
+              <div class="sub-row">
+                <span class="sub-label">Active subscriptions</span>
+                <span class="sub-value">
+                  {{ activeSubscriptions() | number }}
+                </span>
+              </div>
+
+              <div class="sub-row">
+                <span class="sub-label">
+                  Free users
+                </span>
+                <span class="sub-value">
+                  {{ subscriptionBreakdown().free | number }}
+                  ({{ subscriptionBreakdown().freePct }}%)
+                </span>
+              </div>
+
+              <div class="sub-row">
+                <span class="sub-label">
+                  Paid users (Weekly / Monthly / Yearly)
+                </span>
+                <span class="sub-value">
+                  {{ subscriptionBreakdown().paid | number }}
+                  ({{ subscriptionBreakdown().paidPct }}%)
+                </span>
+              </div>
+
+              <div class="sub-bar">
+                <div
+                  class="sub-free"
+                  [style.width.%]="subscriptionBreakdown().freePct"
+                ></div>
+                <div
+                  class="sub-paid"
+                  [style.width.%]="subscriptionBreakdown().paidPct"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-block">
+            <div class="panel-header tight">
+              <div class="panel-title">Promotion Codes</div>
+              <div class="panel-sub">Promo cost & usage</div>
+            </div>
+
+            <div class="promo-stats">
+              <div class="promo-row">
+                <span class="promo-label">Active promo codes</span>
+                <span class="promo-value">
+                  {{ promoInfo().activeCodes }}
+                </span>
+              </div>
+
+              <div class="promo-row">
+                <span class="promo-label">Redemptions (this month)</span>
+                <span class="promo-value">
+                  {{ promoInfo().redemptionsThisMonth | number }}
+                </span>
+              </div>
+
+              <div class="promo-row">
+                <span class="promo-label">Promo cost impact</span>
+                <span class="promo-value">
+                  ${{ promoInfo().costImpactUSD | number : '1.0-2' }}
+                </span>
+              </div>
+
+              <p class="promo-note">
+                Use Promotion Management to create, pause,
+                and track campaign performance.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: API & ADMIN MENUS -->
+      <section class="dash-main-right">
+        <!-- API STATUS -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">API Health & Cost</div>
+            <div class="panel-sub">
+              Status of astrology, AI, and database services
+            </div>
+          </div>
+
+          <div class="api-list">
+            <div
+              class="api-card"
+              *ngFor="let a of apiStatus()"
+            >
+              <div class="api-header">
+                <div>
+                  <div class="api-name">{{ a.name }}</div>
+                  <div class="api-provider">
+                    Provider: {{ a.provider }}
+                  </div>
+                </div>
+                <span
+                  class="api-pill"
+                  [class.ok]="a.status === 'healthy'"
+                  [class.warn]="a.status === 'degraded'"
+                  [class.down]="a.status === 'down'"
+                >
+                  {{ a.status | titlecase }}
+                </span>
+              </div>
+
+              <div class="api-metrics">
+                <div class="api-metric">
+                  <span>Latency</span>
+                  <strong>{{ a.latencyMs }} ms</strong>
+                </div>
+                <div class="api-metric">
+                  <span>Error rate</span>
+                  <strong>{{ a.errorRate }}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADMIN MENUS / NAVIGATION -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Admin Actions</div>
+            <div class="panel-sub">
+              Manage users, APIs, subscriptions & promotions
+            </div>
+          </div>
+
+          <div class="admin-menu">
+            <a
+              class="admin-item"
+              [routerLink]="['/upload-apk']"
+            >
+              <div class="admin-icon">📦</div>
+              <div class="admin-text">
+                <div class="admin-title">Upload Android APK</div>
+                <div class="admin-sub">
+                  Upload latest build to serve users.
+                </div>
+              </div>
+              <div class="admin-chevron">›</div>
+            </a>
+
+            <div class="admin-item">
+              <div class="admin-icon">👥</div>
+              <div class="admin-text">
+                <div class="admin-title">Users & Usage Analytics</div>
+                <div class="admin-sub">
+                  View user growth, retention and cohorts.
+                </div>
+              </div>
+              <div class="admin-tag">Coming soon</div>
+            </div>
+
+            <div class="admin-item">
+              <div class="admin-icon">⚙️</div>
+              <div class="admin-text">
+                <div class="admin-title">API Management</div>
+                <div class="admin-sub">
+                  Configure API keys, limits & failover rules.
+                </div>
+              </div>
+              <div class="admin-tag">Coming soon</div>
+            </div>
+
+            <div class="admin-item">
+              <div class="admin-icon">💳</div>
+              <div class="admin-text">
+                <div class="admin-title">Subscription Plans</div>
+                <div class="admin-sub">
+                  Manage Weekly / Monthly / Yearly offerings.
+                </div>
+              </div>
+              <div class="admin-tag">Coming soon</div>
+            </div>
+
+            <div class="admin-item">
+              <div class="admin-icon">🎁</div>
+              <div class="admin-text">
+                <div class="admin-title">Promotion Codes & Campaigns</div>
+                <div class="admin-sub">
+                  Create, edit, and monitor promo campaigns.
+                </div>
+              </div>
+              <div class="admin-tag">Coming soon</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>

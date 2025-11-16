@@ -40,6 +40,8 @@ import { ZodiacWheelComponent, ZodiacSign } from '../../horoscope-hero-wheel/zod
 // ⬇️ keep your existing keys, just extend with a tiny auth block
 import { environment } from '../../../environments/environment';
 import { TarotApiService } from '../../../app/services/tarot-api.service';
+import { AuspiciousTimeCardComponent } from '../../auspicious/auspicious-time-card.component';
+
 type Period   = 'yesterday' |'today' | 'tomorrow' | 'week' | 'month' | 'year';
 type Day      = 'yesterday' | 'today' | 'tomorrow';
 type Provider = 'aztro' | 'horoscope-app' | 'ohmanda';
@@ -160,7 +162,7 @@ interface PlanetLoadMeta {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [IonicModule, CommonModule,SunMoonWidgetComponent,ZodiacWheelComponent, CosmicCardsWidgetComponent,BackgroundEffectsComponent,PlanetWidgetsComponent, EclipseWidgetComponent,HttpClientModule, RouterModule, DockComponent, HeaderComponent,TarotCardComponent,TarotSpreadComponent],
+  imports: [IonicModule,AuspiciousTimeCardComponent, CommonModule,SunMoonWidgetComponent,ZodiacWheelComponent, CosmicCardsWidgetComponent,BackgroundEffectsComponent,PlanetWidgetsComponent, EclipseWidgetComponent,HttpClientModule, RouterModule, DockComponent, HeaderComponent,TarotCardComponent,TarotSpreadComponent],
   templateUrl: './home.page.html',
   styleUrls: ['./home.page.scss'],
   animations: [

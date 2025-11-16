@@ -1,0 +1,331 @@
+<ion-header class="astro-header" translucent="true">
+  <app-header [showBack]="false" [showSystemToggle]="false" class="dynamic-text" autoContrast></app-header>
+</ion-header>
+
+<!-- cosmicPulse class = background reacts when asking -->
+<ion-content
+  fullscreen
+  class="astro-content"
+  [class.cosmic-pulse]="cosmicPulse"
+>
+  <!-- Cosmic background layers -->
+  <div class="cosmic-background"></div>
+  <div class="starfield"></div>
+  <div class="meteor" *ngFor="let m of [1,2,3,4,5]"></div>
+  <div class="nebula-glow"></div>
+  <div class="glowing-stars-layer"></div>
+  <div class="meteor-shower"></div>
+  <div class="parallax-planet planet-1"></div>
+  <div class="parallax-planet planet-2"></div>
+  <div class="parallax-planet planet-3"></div>
+  <div class="particle-dust"></div>
+
+  <div class="content-inner">
+    <div *ngIf="isOffline" class="banner banner-offline">
+      <ion-icon name="cloud-offline-outline"></ion-icon>
+      <span>Offline — showing your saved answers from earlier.</span>
+    </div>
+
+    <!-- Recent questions row -->
+    <div class="recent-row">
+      <div class="recent-header">
+        <span class="recent-title">
+          <ion-icon name="time-outline"></ion-icon>
+          Continuing from your last session…
+        </span>
+      </div>
+      <div class="recent-scroll">
+        <button
+          *ngFor="let q of recentQuestions"
+          type="button"
+          class="recent-chip"
+          (click)="tapRecentQuestion(q)"
+        >
+          <ion-icon name="refresh-circle-outline"></ion-icon>
+          <span>{{ q }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Planetary Snapshot Card -->
+    
+
+    <!-- 🔭 Cosmic loader (universe progress bar) -->
+    <div *ngIf="isLoadingUniverse" class="cosmic-loader">
+      <div class="loader-label">
+        <ion-icon name="sparkles-outline"></ion-icon>
+        <span>Reading your stars…</span>
+      </div>
+      <div class="loader-bar">
+        <div class="loader-fill"></div>
+      </div>
+      <div class="loader-sub">
+        Gathering signals from the universe for your answer…
+      </div>
+    </div>
+
+    <!-- Chat history -->
+  <!-- Chat history -->
+<section class="chat-scroll">
+  <ng-container *ngFor="let msg of messages()">
+    <!-- Planet card message -->
+    <div *ngIf="msg.isPlanetCard; else normalMsg" class="planet-card-row">
+      <div class="planet-card-chat">
+        <header class="planet-header">
+          <div class="planet-title">
+            <span>Today’s Planetary Snapshot</span>
+          </div>
+          <div class="live-dot">
+            <span class="dot"></span>
+            <span class="label">Live</span>
+          </div>
+        </header>
+
+        <div class="planet-rows">
+          <div *ngFor="let p of planetSnapshot" class="planet-row">
+            <div class="planet-row-left">
+              <div class="planet-icon-wrap">
+                <ion-icon [name]="p.icon"></ion-icon>
+              </div>
+              <div class="planet-row-text">
+                <div class="planet-row-name">
+                  {{ p.name }} <span class="in">in</span>
+                  <span class="sign">{{ p.sign }}</span>
+                </div>
+                <div class="planet-row-house">{{ p.house }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="planet-footer-chat">
+          <ion-icon name="cloud-download-outline"></ion-icon>
+          <span>Fetched from Astro API</span>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Normal chat message -->
+    <ng-template #normalMsg>
+      <div
+        class="msg-row"
+        [class.from-user]="msg.from === 'user'"
+        [class.from-ai]="msg.from === 'ai'"
+      >
+        <div class="side-avatar" *ngIf="msg.from === 'ai'">
+          <div class="ai-orb">
+            <div class="ai-orb-core"></div>
+          </div>
+        </div>
+
+        <div class="bubble-block">
+          <div class="bubble-header" *ngIf="msg.from === 'ai'">
+            <span class="bubble-author">
+              <ion-icon name="sparkles-outline"></ion-icon>
+              Sohum Astro AI
+            </span>
+            <span *ngIf="msg.pointsUsed" class="points-badge">
+              <ion-icon name="diamond-outline"></ion-icon>
+              {{ msg.pointsUsed }} pts deducted
+            </span>
+          </div>
+
+          <div
+            class="bubble"
+            [class.bubble-user]="msg.from === 'user'"
+            [class.bubble-ai]="msg.from === 'ai'"
+            [class.bubble-system]="msg.from === 'system' && !msg.isPlanetCard"
+            [class.bubble-loading]="msg.isLoading"
+            [class.bubble-error]="msg.isError"
+          >
+            <button
+              *ngIf="msg.from === 'ai' && !msg.isLoading && !msg.isError"
+              type="button"
+              class="tts-btn"
+              (click)="playTts(msg)"
+            >
+              <ion-icon
+                [name]="msg.isReadingAloud ? 'volume-high' : 'volume-medium-outline'"
+              ></ion-icon>
+            </button>
+
+            <ng-container *ngIf="msg.isLoading; else normalText">
+              <div class="skeleton-line w60"></div>
+              <div class="skeleton-line w80"></div>
+              <div class="skeleton-line w40"></div>
+              <div class="bubble-meta small">
+                <ion-icon name="sparkles-outline"></ion-icon>
+                Consulting your planetary chart…
+              </div>
+            </ng-container>
+
+            <ng-template #normalText>
+              <div class="bubble-text" [innerHTML]="msg.text"></div>
+
+              <div *ngIf="msg.isError" class="bubble-meta error">
+                <ion-icon name="warning-outline"></ion-icon>
+                <span>The cosmic channel is a bit noisy. Please try again.</span>
+                <button type="button" class="retry-pill" (click)="retryMessage(msg)">
+                  <ion-icon name="refresh-outline"></ion-icon>
+                  Retry
+                </button>
+              </div>
+
+              <div *ngIf="msg.isReadingAloud" class="bubble-meta reading">
+                <ion-icon name="volume-high"></ion-icon>
+                <span>Reading aloud…</span>
+                <div class="waveform">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+            </ng-template>
+          </div>
+
+          <div class="bubble-footer" *ngIf="!msg.isPlanetCard">
+            <span class="who" *ngIf="msg.from === 'user'">You</span>
+            <span class="who" *ngIf="msg.from === 'ai'">Sohum Astro AI</span>
+            <span class="meta-dot" *ngIf="msg.isFree !== undefined">•</span>
+            <span class="tag" *ngIf="msg.isFree === true">
+              <ion-icon name="leaf-outline"></ion-icon>
+              Free
+            </span>
+            <span class="tag premium" *ngIf="msg.isFree === false">
+              <ion-icon name="diamond-outline"></ion-icon>
+              Premium
+            </span>
+          </div>
+        </div>
+
+        <div class="side-avatar" *ngIf="msg.from === 'user'">
+          <ion-avatar class="user-orb">
+            <img [src]="avatarUrl" alt="You" />
+          </ion-avatar>
+        </div>
+      </div>
+    </ng-template>
+  </ng-container>
+
+  <!-- AI typing indicator -->
+  <div class="typing-row" *ngIf="aiTyping">
+    <div class="ai-orb small"><div class="ai-orb-core"></div></div>
+    <div class="typing-bubble">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span class="typing-text">I’m writing your answer…</span>
+    </div>
+  </div>
+</section>
+
+  </div>
+</ion-content>
+
+<ion-footer class="astro-footer">
+
+  <div class="status-strip">
+    <div class="status-left">
+      <ion-icon name="leaf-outline"></ion-icon>
+      <span>Free questions: {{ freeQuestionsRemaining }} remaining today</span>
+    </div>
+    <div class="status-right">
+      <ion-icon name="diamond-outline"></ion-icon>
+      <span>Premium Q: {{ premiumQuestionCost }} points</span>
+    </div>
+  </div>
+
+  <!-- Topic chips row -->
+  
+
+  <!-- Auto-suggestions (scrollable) -->
+  <div
+    class="suggestions-panel"
+    *ngIf="showSuggestions && filteredSuggestions().length > 0"
+  >
+    <div class="suggestions-header">
+      <ion-icon name="sparkles-outline"></ion-icon>
+      <span>Cosmic suggestions for you</span>
+    </div>
+
+    <div class="suggestions-list">
+      <button
+        *ngFor="let s of filteredSuggestions()"
+        type="button"
+        class="suggest-card"
+        (click)="selectSuggestion(s)"
+      >
+        <div class="card-left">
+          <span class="bullet">✨</span>
+          <span class="text">{{ s.text }}</span>
+        </div>
+
+        <div class="card-right">
+          <span class="badge free" *ngIf="s.isFree">
+            <ion-icon name="leaf-outline"></ion-icon>
+            Free
+          </span>
+          <span class="badge premium" *ngIf="!s.isFree">
+            <ion-icon name="sparkles-outline"></ion-icon>
+            {{ s.points || premiumQuestionCost }} pts
+          </span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+ 
+
+ <!-- Topic chips row (Love / Career / Health / Money) -->
+<div class="suggestions-scroll">
+  <button
+    type="button"
+    class="suggest-chip"
+    *ngFor="let chip of topicChips"
+    [class.active]="selectedTopic === chip.id"
+    (click)="selectTopicChip(chip.id)">
+    <div class="chip-icon free">
+      <span>{{ chip.emoji }}</span>
+    </div>
+    <span class="label">{{ chip.label }}</span>
+  </button>
+</div>
+
+
+  <div class="input-row">
+    <button
+      type="button"
+      class="mic-btn"
+      [class.active]="micActive"
+      (click)="toggleMic()"
+    >
+      <ion-icon [name]="micActive ? 'mic' : 'mic-outline'"></ion-icon>
+    </button>
+
+    <div class="input-shell">
+<ion-textarea
+  auto-grow="true"
+  rows="1"
+  maxlength="400"
+  class="chat-input"
+  [(ngModel)]="inputText"
+  placeholder="Ask your horoscope question…"
+  (ionInput)="onInputChanged()"
+  (ionFocus)="onInputFocus()"
+  (ionBlur)="onInputBlur()"
+  (keyup.enter)="sendMessage()"
+></ion-textarea>
+
+    </div>
+
+    <button
+      type="button"
+      class="send-btn"
+      [disabled]="!inputText.trim()"
+      (click)="sendMessage()"
+    >
+      <ion-icon name="send-outline"></ion-icon>
+    </button>
+  </div>
+
+  <div class="listening-row" *ngIf="micActive">
+    <div class="pulse-ring"></div>
+    <span>Listening…</span>
+  </div>
+</ion-footer>

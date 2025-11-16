@@ -34,4 +34,7 @@ export class LocalDbService {
     const p = this.getProfile();
     return !!(p?.name && p?.dob?.y && p?.dob?.m && p?.dob?.d && p?.zodiac);
   }
+  clearProfile() {
+    localStorage.removeItem(KEY);
+  }
 }

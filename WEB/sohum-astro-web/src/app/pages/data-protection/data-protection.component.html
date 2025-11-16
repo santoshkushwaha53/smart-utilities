@@ -1,0 +1,419 @@
+<!-- src/app/pages/data-protection/data-protection.component.html -->
+
+<div class="dp-page">
+  <!-- Background layers -->
+  <div class="dp-bg">
+    <div class="stars"></div>
+    <div class="nebula"></div>
+    <div class="gradient-orbit orbit-1"></div>
+    <div class="gradient-orbit orbit-2"></div>
+  </div>
+
+  <main class="dp-shell">
+    <!-- Top navigation bar -->
+    <div class="top-bar">
+      <button type="button" class="top-btn" (click)="goBack()">
+        <span class="icon">←</span>
+        <span>Back</span>
+      </button>
+
+      <a routerLink="/" class="top-btn home-btn">
+        <span class="icon">⌂</span>
+        <span>Home</span>
+      </a>
+    </div>
+
+    <!-- Hero -->
+    <header class="dp-hero">
+      <div class="badge-row">
+        <span class="chip chip-outline">🔐 Security</span>
+        <span class="chip">Data Protection & Safety</span>
+      </div>
+
+      <h1 class="hero-title">
+        {{ appName }} <span>Data Protection & Security Policy</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        This page explains how {{ appName }} protects your data in production, including
+        encryption, storage, access control, backups, and incident response. Our goal is
+        simple: keep your personal and astrological data as safe as possible while using
+        only the minimum information required.
+      </p>
+
+      <div class="hero-meta">
+        <div class="meta-item">
+          <span class="meta-label">Last Updated</span>
+          <span class="meta-value">{{ lastUpdated }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Environment</span>
+          <span class="meta-value">Production systems & services</span>
+        </div>
+      </div>
+
+      <p class="legal-note">
+        This Policy describes our general technical and organizational measures.
+        It does not replace our Privacy Policy or Terms of Service. For detailed legal
+        obligations and your rights, please refer to those documents as well.
+      </p>
+    </header>
+
+    <section class="dp-layout">
+      <!-- Side nav -->
+      <nav class="side-nav" aria-label="Data protection sections">
+        <div class="side-nav-inner">
+          <div class="side-nav-title">Jump to</div>
+          <button type="button" (click)="scrollTo('principles')" class="side-nav-link">
+            Principles & Scope
+          </button>
+          <button type="button" (click)="scrollTo('data-we-protect')" class="side-nav-link">
+            Data We Protect
+          </button>
+          <button type="button" (click)="scrollTo('encryption')" class="side-nav-link">
+            Encryption & Storage
+          </button>
+          <button type="button" (click)="scrollTo('access-control')" class="side-nav-link">
+            Access Control & Internal Practices
+          </button>
+          <button type="button" (click)="scrollTo('infrastructure')" class="side-nav-link">
+            Infrastructure & Backups
+          </button>
+          <button type="button" (click)="scrollTo('retention')" class="side-nav-link">
+            Retention & Deletion
+          </button>
+          <button type="button" (click)="scrollTo('rights')" class="side-nav-link">
+            User Rights & Requests
+          </button>
+          <button type="button" (click)="scrollTo('incidents')" class="side-nav-link">
+            Incidents & Breach Handling
+          </button>
+          <button type="button" (click)="scrollTo('compliance')" class="side-nav-link">
+            Compliance & Transfers
+          </button>
+          <button type="button" (click)="scrollTo('contact')" class="side-nav-link">
+            Contact
+          </button>
+        </div>
+      </nav>
+
+      <!-- Main card -->
+      <article class="dp-card">
+        <!-- 1. Principles -->
+        <section id="principles" class="dp-section">
+          <h2>1. Data Protection Principles & Scope</h2>
+          <p>
+            We design {{ appName }} using a privacy-first, security-conscious approach.
+            Our data protection measures in production are based on the following
+            principles:
+          </p>
+          <ul>
+            <li><strong>Data minimization:</strong> We collect and store only what is necessary for our services.</li>
+            <li><strong>Defense in depth:</strong> Multiple layers of security controls rather than a single barrier.</li>
+            <li><strong>Secure by default:</strong> Encryption, access controls, and safe defaults are turned on by default.</li>
+            <li><strong>Transparency:</strong> We clearly explain how your data flows and how it is protected.</li>
+          </ul>
+          <p>
+            This Policy applies to our production databases, services, APIs, and related
+            cloud infrastructure used to operate {{ appName }}.
+          </p>
+        </section>
+
+        <!-- 2. Data we protect -->
+        <section id="data-we-protect" class="dp-section">
+          <h2>2. Types of Data We Protect</h2>
+          <p>
+            The measures described here apply to the personal and usage data we process
+            as part of {{ appName }}. This includes, for example:
+          </p>
+
+          <div class="card-grid">
+            <div class="info-card">
+              <div class="info-icon">🌌</div>
+              <h3>2.1 Astrological Profile Data</h3>
+              <ul>
+                <li>Date and time of birth</li>
+                <li>Place of birth / location</li>
+                <li>Optional name or nickname</li>
+                <li>Optional gender or profile attributes</li>
+              </ul>
+              <p class="note">
+                These elements are required to compute accurate horoscopes and celestial
+                charts.
+              </p>
+            </div>
+
+            <div class="info-card">
+              <div class="info-icon">💬</div>
+              <h3>2.2 AI Questions & Interaction History</h3>
+              <ul>
+                <li>Questions asked to our AI or astrology assistants</li>
+                <li>Context used to generate AI output (signs, planets, windows)</li>
+                <li>Optional saved reading history (where enabled)</li>
+              </ul>
+              <p class="note">
+                History can often be cleared or deleted via settings or by contacting us.
+              </p>
+            </div>
+
+            <div class="info-card">
+              <div class="info-icon">📱</div>
+              <h3>2.3 Technical & Usage Data</h3>
+              <ul>
+                <li>Device type, OS, app version</li>
+                <li>Basic diagnostics and performance logs</li>
+                <li>Aggregated analytics used to improve the Service</li>
+              </ul>
+              <p class="note">
+                We do not store sensitive device identifiers or advertising IDs for
+                third-party marketing.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Encryption & storage -->
+        <section id="encryption" class="dp-section">
+          <h2>3. Encryption, Storage & Secrets Management</h2>
+          <p>
+            We use modern cryptographic methods to protect data in transit and at rest in
+            our production systems.
+          </p>
+
+          <div class="pill-row">
+            <div class="pill">
+              <span>🧊</span>
+              <span>Data at rest encryption (e.g., AES-256)</span>
+            </div>
+            <div class="pill">
+              <span>🌐</span>
+              <span>Transport encryption (HTTPS / TLS)</span>
+            </div>
+            <div class="pill">
+              <span>🔑</span>
+              <span>Secrets stored in environment / key vaults</span>
+            </div>
+          </div>
+
+          <ul>
+            <li>
+              <strong>Data at rest:</strong> Production databases and storage volumes are
+              encrypted at rest using industry-standard encryption mechanisms provided by
+              our cloud or database providers.
+            </li>
+            <li>
+              <strong>Data in transit:</strong> All communication between apps, APIs,
+              and our backend is protected via HTTPS/TLS to reduce the risk of eavesdropping
+              and tampering.
+            </li>
+            <li>
+              <strong>Sensitive fields:</strong> Key profile elements (birth details and
+              other sensitive attributes) may be further encrypted or tokenized at the
+              application level, in addition to database-level encryption.
+            </li>
+            <li>
+              <strong>API keys & secrets:</strong> Keys for horoscope APIs, AI models,
+              and databases are not hard-coded in code. They are stored in environment
+              variables or secure secret management tools in production.
+            </li>
+          </ul>
+        </section>
+
+        <!-- 4. Access control -->
+        <section id="access-control" class="dp-section">
+          <h2>4. Access Control & Internal Practices</h2>
+          <p>
+            Access to production data is strictly limited and controlled.
+          </p>
+          <ul>
+            <li>
+              <strong>Least privilege:</strong> Team members only receive the minimum
+              level of access needed for their role (for example, read-only vs. full
+              admin privileges).
+            </li>
+            <li>
+              <strong>Role-based access:</strong> Access to production databases and
+              infrastructure is granted based on role and is regularly reviewed.
+            </li>
+            <li>
+              <strong>Authentication:</strong> Administrative consoles and hosting
+              dashboards are protected with strong authentication; multi-factor
+              authentication (MFA) is enforced where available.
+            </li>
+            <li>
+              <strong>Logging:</strong> Access to production and sensitive operations
+              may be logged for security and audit purposes.
+            </li>
+            <li>
+              <strong>Training & awareness:</strong> Team members are expected to follow
+              secure development and data handling practices (for example, avoiding
+              real user data in unprotected test environments).
+            </li>
+          </ul>
+        </section>
+
+        <!-- 5. Infrastructure & backups -->
+        <section id="infrastructure" class="dp-section">
+          <h2>5. Infrastructure, Hosting & Backups</h2>
+          <p>
+            {{ appName }} is hosted on reputable infrastructure providers that offer
+            strong baseline security. On top of that, we apply our own application-level
+            controls.
+          </p>
+
+          <div class="card-grid two">
+            <div class="info-card">
+              <div class="info-icon">☁️</div>
+              <h3>5.1 Hosting & Network</h3>
+              <p>
+                Our production environment typically uses managed hosting services
+                (such as cloud platforms and managed databases) that provide physical
+                and network security, patching, and redundancy at the infrastructure
+                level.
+              </p>
+              <p class="note">
+                We do not operate our own data centers; instead, we rely on cloud
+                providers with strong security track records.
+              </p>
+            </div>
+
+            <div class="info-card">
+              <div class="info-icon">💾</div>
+              <h3>5.2 Backups & Resilience</h3>
+              <p>
+                We maintain periodic backups of production databases to help recover
+                from failures, corruption, or operational errors.
+              </p>
+              <ul>
+                <li>Backups are stored in secure, access-controlled locations.</li>
+                <li>Backup retention is limited to a reasonable period.</li>
+                <li>Where feasible, we test restoration procedures.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. Retention & deletion -->
+        <section id="retention" class="dp-section">
+          <h2>6. Data Retention & Deletion</h2>
+          <p>
+            We keep data only as long as reasonably necessary to provide {{ appName }}
+            and fulfill our legal and operational obligations.
+          </p>
+          <ul>
+            <li>
+              <strong>Account data:</strong> Retained while your account is active.
+              If you delete your account or request deletion, we remove or anonymize
+              your personal data within a reasonable time, subject to legal requirements.
+            </li>
+            <li>
+              <strong>AI history:</strong> In some cases, you may be able to clear
+              individual conversations or disable history. Otherwise, you can request
+              deletion via support.
+            </li>
+            <li>
+              <strong>Logs & analytics:</strong> Kept for a limited retention window to
+              support debugging, security, and product improvement, then aggregated or
+              deleted.
+            </li>
+          </ul>
+          <p>
+            When data is deleted from primary systems, it may still exist for a limited
+            time in backups until those backups are overwritten or purged.
+          </p>
+        </section>
+
+        <!-- 7. Rights & requests -->
+        <section id="rights" class="dp-section">
+          <h2>7. User Rights, Access & Correction</h2>
+          <p>
+            Data protection is closely tied to your individual rights over your data.
+            Depending on your jurisdiction, you may have the right to:
+          </p>
+          <ul>
+            <li>Request access to the personal data we hold about you.</li>
+            <li>Request correction of inaccurate or incomplete data.</li>
+            <li>Request deletion of your data, subject to legal obligations.</li>
+            <li>Request restriction or objection to certain types of processing.</li>
+          </ul>
+          <p>
+            You can often exercise some of these rights directly via in-app settings
+            (for example, editing your profile or deleting your account). For other
+            requests, you can contact us using the details in the Contact section.
+          </p>
+        </section>
+
+        <!-- 8. Incidents & breach -->
+        <section id="incidents" class="dp-section">
+          <h2>8. Security Incidents & Breach Handling</h2>
+          <p>
+            While we take significant steps to protect your data, no system is
+            completely immune to incidents. We maintain internal procedures to:
+          </p>
+          <ul>
+            <li>Detect unusual activity or potential security incidents.</li>
+            <li>Investigate and assess the scope and impact of any incident.</li>
+            <li>Contain and remediate vulnerabilities where identified.</li>
+            <li>
+              Notify affected users and, where required by law, regulators, if a
+              data breach occurs that creates a high risk to your rights and freedoms.
+            </li>
+          </ul>
+          <p>
+            If you believe your account or data may have been compromised, please
+            contact us immediately so we can investigate.
+          </p>
+        </section>
+
+        <!-- 9. Compliance & transfers -->
+        <section id="compliance" class="dp-section">
+          <h2>9. Compliance, International Transfers & Local Laws</h2>
+          <p>
+            Our data protection practices are designed to align with modern security and
+            privacy expectations. Depending on where you are located, additional rules
+            may apply (for example, GDPR in the European Union, or local data protection
+            laws in your country).
+          </p>
+          <p>
+            If data is transferred or stored in a country different from your own, we
+            take steps to ensure an appropriate level of protection, for example by
+            using reputable hosting providers and standard contractual safeguards where
+            applicable.
+          </p>
+          <p>
+            This page is provided for transparency and does not by itself guarantee
+            compliance with any particular regulation. You should refer to our Privacy
+            Policy and Terms of Service for more details on legal aspects.
+          </p>
+        </section>
+
+        <!-- 10. Contact -->
+        <section id="contact" class="dp-section">
+          <h2>10. Contact & Updates to This Policy</h2>
+          <p>
+            We may update this Data Protection & Security Policy to reflect changes in
+            our systems, technology, or applicable law. When we make significant changes,
+            we will update the “Last Updated” date above and may provide additional notice
+            in the app or on our website.
+          </p>
+
+          <div class="contact-card">
+            <h3>Contact {{ appName }} About Data Protection</h3>
+            <p>
+              <strong>Email:</strong>
+              <a href="mailto:support&#64;sohumastroai.com">
+                support&#64;sohumastroai.com
+              </a>
+            </p>
+            <p><strong>Website:</strong> www.sohumastroai.com</p>
+          </div>
+
+          <p class="footnote">
+            If you have any questions about how we protect data in production or wish
+            to exercise your data rights, please contact us using the details above.
+          </p>
+        </section>
+      </article>
+    </section>
+  </main>
+</div>

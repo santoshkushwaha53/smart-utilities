@@ -1,10 +1,22 @@
 {
+  "name": "sohum-astro-app",
   "version": 2,
   "buildCommand": "ng build --configuration production",
   "outputDirectory": "www",
+
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "www.sohumastroai.com" }],
+      "destination": "https://sohumastroai.com/$1",
+      "permanent": true
+    }
+  ],
+
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ],
+
   "headers": [
     {
       "source": "/(.*)",
@@ -14,9 +26,12 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
       ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
     }
-  ],
-  "redirects": [
-    { "source": "www.sohumastroai.com", "destination": "https://sohumastroai.com", "permanent": true }
   ]
 }

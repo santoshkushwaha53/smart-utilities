@@ -38,7 +38,7 @@ export class AppContextService {
   setTool(tool: ToolMeta | null) { this.currentTool.set(tool); }
 
   headerModel = computed(() => ({
-    username: this.username() || 'Guest',
+    username: this.username(),
     sun: this.sun() || '—',
     moon: this.moon() || '—',
     rising: this.rising() || '—',
@@ -58,9 +58,12 @@ export class AppContextService {
    * Unified updater used by pages after loading/saving a profile.
    * Accepts either your ProfileRow or a light subset (non-breaking).
    */
-  updateFromProfile(profile: Partial<ProfileRow> | {
+  updateFromProfile(
+  profile: Partial<ProfileRow> | {
     firstName?: string | null;
+    first_name?: string | null;
     lastName?: string | null;
+    last_name?: string | null;
     email?: string | null;
     zodiac?: string | null;
     zodiac_sign?: string | null;
@@ -68,30 +71,60 @@ export class AppContextService {
     rising_sign?: string | null;
     moon?: string | null;
     rising?: string | null;
-  } | null | undefined): void {
-    if (!profile) {
-      this.setUserProfile({ username: 'Guest', sun: '—' });
-      return;
-    }
-
-    // Username preference: first+last → name → email prefix → Guest
-    const username =
-      [profile['firstName'], profile['lastName']].filter(Boolean).join(' ').trim()
-      || (profile as any).name
-      || ((profile as any).email ? (profile as any).email.split('@')[0] : '')
-      || 'Guest';
-    this.username.set(username);
-
-    // Sun sign from either `zodiac` or `zodiac_sign`
-    const sun = (profile as any).zodiac ?? (profile as any).zodiac_sign ?? '';
-    this.sun.set(this.titleCase(sun) || '');
-
-    // Optional moon/rising if present (don’t overwrite with blanks)
-    const moon = (profile as any).moon_sign ?? (profile as any).moon ?? '';
-    const rising = (profile as any).rising_sign ?? (profile as any).rising ?? '';
-    if (moon)   this.moon.set(this.titleCase(moon));
-    if (rising) this.rising.set(this.titleCase(rising));
+    isGuest?: boolean;
+  } | null | undefined
+): void {
+  if (!profile) {
+    this.setUserProfile({ username: 'Guest', sun: '—', moon: '—', rising: '—' });
+    return;
   }
+
+  // 👇 read first name from BOTH camelCase and snake_case
+  const firstName =
+    (profile as any).firstName ??
+    (profile as any).first_name ??
+    '';
+
+  const lastName =
+    (profile as any).lastName ??
+    (profile as any).last_name ??
+    '';
+
+  const email = ((profile as any).email || '').trim();
+  const isGuest = !email; // if no email in session → treat as guest
+
+  // Username: first + last → name → email prefix → Guest
+  const username =
+    [firstName, lastName].filter(Boolean).join(' ').trim()
+    || (profile as any).name
+    || (email ? email.split('@')[0] : '')
+    || 'Guest';
+
+  this.username.set(username);
+
+  // Sun sign from either `zodiac` or `zodiac_sign`
+  const sun =
+    (profile as any).zodiac ??
+    (profile as any).zodiac_sign ??
+    '';
+  this.sun.set(this.titleCase(sun) || '');
+
+  // Optional moon / rising
+  const moon =
+    (profile as any).moon_sign ??
+    (profile as any).moon ??
+    '';
+  const rising =
+    (profile as any).rising_sign ??
+    (profile as any).rising ??
+    '';
+
+  if (moon)   this.moon.set(this.titleCase(moon));
+  if (rising) this.rising.set(this.titleCase(rising));
+
+  // (optional) you can store isGuest in a signal if you want later
+}
+
 
   /**
    * Best-effort header hydration at app start.
@@ -119,7 +152,7 @@ export class AppContextService {
     }
   }
   clearHeader() {
-  this.username.set('Guest');
+  this.username.set('-');
   this.sun.set('—');
   this.moon.set('—');
   this.rising.set('—');

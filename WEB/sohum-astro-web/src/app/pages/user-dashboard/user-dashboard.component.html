@@ -1,0 +1,203 @@
+<!-- src/app/pages/user-dashboard/user-dashboard.component.html -->
+<sky-layer></sky-layer>
+<sky-fx-layer></sky-fx-layer>
+
+<div class="dash-page">
+  <header class="dash-topbar">
+    <button type="button" class="back-btn" (click)="goHome()">← Back</button>
+    <div class="spacer"></div>
+  </header>
+
+  <main class="dash-main">
+    <div class="dash-card">
+      <!-- header row -->
+      <div class="dash-header">
+        <div class="title-block">
+          <div class="pill pill-soft">My Space</div>
+          <h1>Your SohumAstroAI Dashboard</h1>
+          <p>
+            Review your subscription, payments and update your account details –
+            all in one cosmic console.
+          </p>
+        </div>
+
+        <div class="mini-orbit">
+          <div class="sun"></div>
+          <div class="planet"></div>
+        </div>
+      </div>
+
+      <!-- 3-column layout -->
+      <div class="dash-grid">
+        <!-- ACCOUNT SUMMARY + EDIT FORM -->
+        <section class="card account-card">
+          <h2>Account</h2>
+          <p class="card-sub">
+            Keep your contact details up to date so SohumAstroAI can sync your
+            readings across devices.
+          </p>
+
+          <form [formGroup]="accountForm" (ngSubmit)="saveAccount()">
+            <label class="field">
+              <span>Name</span>
+              <input
+                formControlName="name"
+                type="text"
+                placeholder="Your cosmic name"
+              />
+              <span class="error" *ngIf="f.name.touched && f.name.invalid"
+                >Name is required (min 2 chars)</span
+              >
+            </label>
+
+            <label class="field">
+              <span>Email</span>
+              <input
+                formControlName="email"
+                type="email"
+                placeholder="you@example.com"
+              />
+              <span class="error" *ngIf="f.email.touched && f.email.invalid"
+                >Enter a valid email address</span
+              >
+            </label>
+
+            <div class="save-row">
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="savingAccount() || accountForm.invalid"
+              >
+                <span *ngIf="!savingAccount()">Save changes</span>
+                <span *ngIf="savingAccount()">Saving…</span>
+              </button>
+              <div class="save-msg" *ngIf="saveMessage()">
+                {{ saveMessage() }}
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- SUBSCRIPTION OVERVIEW -->
+        <section class="card sub-card">
+          <div class="card-head-row">
+            <h2>Subscription</h2>
+            <span
+              class="status-pill"
+              [ngClass]="statusClass(subscription()?.status)"
+            >
+              {{ statusLabel(subscription()?.status) }}
+            </span>
+          </div>
+
+          <ng-container *ngIf="!subLoading(); else subLoadingTpl">
+            <ng-container *ngIf="subscription() as s; else noPlanTpl">
+              <div class="plan-name">{{ s.planName }}</div>
+
+              <div class="plan-meta">
+                <div>
+                  <span class="label">Billing cycle</span>
+                  <span class="value">{{ s.billingCycle || '—' }}</span>
+                </div>
+                <div>
+                  <span class="label">Next renewal</span>
+                  <span class="value">{{ s.renewsOn || '—' }}</span>
+                </div>
+                <div>
+                  <span class="label">Started</span>
+                  <span class="value">{{ s.startedOn || '—' }}</span>
+                </div>
+                <div>
+                  <span class="label">Credits left</span>
+                  <span class="value">
+                    {{ s.creditsLeft ?? '—' }} pts
+                  </span>
+                </div>
+              </div>
+
+              <div class="price-row" *ngIf="s.amount !== undefined">
+                <div class="price">
+                  {{ s.currency || 'USD' }} {{ s.amount | number : '1.2-2' }}
+                  <span>/ {{ s.billingCycle?.toLowerCase() || 'cycle' }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="btn-ghost"
+                  (click)="goManagePlan()"
+                >
+                  Manage plan →
+                </button>
+              </div>
+            </ng-container>
+          </ng-container>
+
+          <ng-template #noPlanTpl>
+            <p class="card-sub">
+              You don't have an active paid plan yet. You’re currently
+              exploring under the free constellation.
+            </p>
+            <button type="button" class="btn-primary ghost" (click)="goManagePlan()">
+              Explore plans
+            </button>
+          </ng-template>
+
+          <ng-template #subLoadingTpl>
+            <div class="loading-row">
+              <div class="ring-loader"></div>
+              <span>Loading your subscription from the stars…</span>
+            </div>
+          </ng-template>
+        </section>
+
+        <!-- PAYMENT HISTORY -->
+        <section class="card pay-card">
+          <div class="card-head-row">
+            <h2>Payments</h2>
+            <span class="small-note">Last 3 cycles</span>
+          </div>
+
+          <ng-container *ngIf="!paymentsLoading(); else payLoadingTpl">
+            <ng-container *ngIf="payments().length; else noPaymentsTpl">
+              <div class="pay-table">
+                <div class="pay-row pay-row-head">
+                  <span>Date</span>
+                  <span>Amount</span>
+                  <span>Status</span>
+                  <span>Method</span>
+                </div>
+
+                <div class="pay-row" *ngFor="let p of payments()">
+                  <span>{{ p.date }}</span>
+                  <span>{{ p.currency }} {{ p.amount | number : '1.2-2' }}</span>
+                  <span class="pay-status" [ngClass]="'pay-' + p.status">
+                    {{ p.status }}
+                  </span>
+                  <span class="pay-method">
+                    {{ p.method }}
+                    <span class="pay-desc" *ngIf="p.description">
+                      {{ p.description }}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </ng-container>
+          </ng-container>
+
+          <ng-template #noPaymentsTpl>
+            <p class="card-sub">
+              No payments found yet. Once you upgrade to a paid plan, your
+              invoices will appear here.
+            </p>
+          </ng-template>
+
+          <ng-template #payLoadingTpl>
+            <div class="loading-row">
+              <div class="ring-loader"></div>
+              <span>Fetching your payment history…</span>
+            </div>
+          </ng-template>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>

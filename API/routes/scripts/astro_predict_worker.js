@@ -121,7 +121,8 @@ async function processOne(client) {
     const r = await openai.chat.completions.create({
       model: MODEL,
       temperature: 0.7,
-      response_format: { type: 'json_object' },
+      //response_format: { type: 'json_object' },
+      
       max_tokens: 600,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },

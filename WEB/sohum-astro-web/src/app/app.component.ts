@@ -1,19 +1,18 @@
-import { Component, AfterViewInit, NgZone } from '@angular/core';
+import { Component, AfterViewInit, NgZone, HostBinding, inject } from '@angular/core';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NgIf } from '@angular/common';
 
 @Component({
   selector: 'app-root',
   standalone: true,
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css']
+  styleUrls: ['./app.component.css'],
+  imports: [RouterOutlet, RouterLink, NgIf],
 })
-export class AppComponent implements AfterViewInit {
-  constructor(private ngZone: NgZone) {}
+export class AppComponent  {
+  private router = inject(Router);
 
-  ngAfterViewInit(): void {
-    this.ngZone.runOutsideAngular(() => {
-      requestAnimationFrame(() => {
-        (window as any).runLegacyScripts?.();
-      });
-    });
-  }
-}
+
+  constructor(private ngZone: NgZone) {}
+ }
+

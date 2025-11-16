@@ -26,7 +26,7 @@ export class TarotCardComponent {
   /**
    * backSrc: tarot card back (fan / unrevealed).
    */
-  @Input() backSrc: string = 'assets/images/tarro-card/back.jpg';
+  @Input() backSrc: string = 'assets/tarro-card/back.jpg';
 
   /**
    * countChosen: how many cards user already locked today (0-3).

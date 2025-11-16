@@ -1,0 +1,133 @@
+<!-- src/app/pages/feature/feature.html -->
+ <sky-layer></sky-layer> 
+ <sky-fx-layer></sky-fx-layer> <!-- comets/asteroids over page (z-index 3, no clicks) -->
+<ng-container *ngIf="feature() as f; else notFound">
+  <div class="cine-backdrop" [style.--from]="f.heroFrom" [style.--to]="f.heroTo">
+    <div class="cine-sheet">
+      <header class="cine-hero">
+        <button class="cine-back" type="button" (click)="back()">
+          <span class="i">←</span><span>Back</span>
+        </button>
+
+        <div class="hero-head">
+          <div class="hero-icon" *ngIf="f.heroIcon" [innerHTML]="f.heroIcon"></div>
+          <div class="hero-emoji" *ngIf="!f.heroIcon">{{ f.emoji || '🔭' }}</div>
+
+          <h1 class="hero-title">{{ f.title }}</h1>
+          <p class="hero-sub">{{ f.subtitle }}</p>
+
+          <div class="hero-cta">
+            <a class="btn-primary" [routerLink]="f.primaryCta?.href || '/signin'">
+              {{ f.primaryCta?.label || 'Try now' }}
+            </a>
+            <a class="nav-link" routerLink="/">Home</a>
+          </div>
+
+          <div class="pill-row" *ngIf="f.tags?.length">
+            <span class="pill" *ngFor="let t of f.tags">{{ t }}</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="section-duo">
+        <article class="glass-card">
+          <h3 class="card-title">Why you’ll love it</h3>
+          <ul class="tick" *ngIf="f.points?.length">
+            <li *ngFor="let p of f.points">{{ p }}</li>
+          </ul>
+
+          <div class="spec-grid" *ngIf="f.specs?.length">
+            <div class="spec" *ngFor="let s of f.specs">
+              <div class="spec-big">{{ s.metric }}</div>
+              <div class="spec-label">{{ s.label }}</div>
+              <div class="spec-sub" *ngIf="s.sub">{{ s.sub }}</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="glass-card">
+          <h3 class="card-title">How it works</h3>
+          <p class="para" *ngIf="f.how">{{ f.how }}</p>
+
+          <div class="mini-grid" *ngIf="f.inputs?.length">
+            <div class="mini" *ngFor="let i of f.inputs">
+              <div class="mini-emoji">{{ i.icon }}</div>
+              <div class="mini-title">{{ i.title }}</div>
+              <div class="mini-sub">{{ i.sub }}</div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="section" *ngIf="f.demos?.length">
+        <h3 class="section-title">See it in action</h3>
+        <div class="demo-grid">
+          <div class="demo" *ngFor="let d of f.demos">
+            <div class="demo-emoji">{{ d.icon }}</div>
+            <div class="demo-title">{{ d.title }}</div>
+            <div class="demo-sub">{{ d.sub }}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" *ngIf="f.faq?.length">
+        <details class="faq-item" *ngFor="let q of f.faq">
+          <summary>{{ q.q }}</summary>
+          <p>{{ q.a }}</p>
+        </details>
+      </section>
+    </div>
+
+    <!-- existing cosmic layers -->
+    <div class="cine-stars" aria-hidden="true"></div>
+    <div class="cine-nebula" aria-hidden="true"></div>
+    <div class="cine-orb orb-a" aria-hidden="true"></div>
+    <div class="cine-orb orb-b" aria-hidden="true"></div>
+
+    <!-- NEW: cinematic celestial layers -->
+    <div class="cine-sky" aria-hidden="true">
+      <!-- Planets -->
+    <!-- NEW: cinematic planets -->
+<div class="planet sun" aria-hidden="true"></div>
+
+<div class="planet earth" aria-hidden="true">
+  <!-- cloud layer -->
+  <span class="earth-clouds"></span>
+</div>
+
+<div class="planet saturn" aria-hidden="true"></div>
+
+
+      <!-- Asteroid dust (parallax dots) -->
+      <div class="asteroid-field"></div>
+
+      <!-- Comets -->
+      <div class="comet c1"></div>
+      <div class="comet c2"></div>
+      <div class="comet c3"></div>
+
+      <!-- Meteors (short shooting stars) -->
+      <div class="meteor m1" style="top:10vh; right:4vw;"></div>
+      <div class="meteor m2" style="top:22vh; left:8vw;"></div>
+      <div class="meteor m3" style="top:58vh; right:12vw;"></div>
+      <div class="meteor m4" style="top:72vh; left:20vw;"></div>
+    </div>
+  </div>
+</ng-container>
+
+<ng-template #notFound>
+  <section class="hero notfound">
+    <div class="hero-center">
+      <h1>Feature not found</h1>
+      <p class="subtitle">Pick one below.</p>
+      <div class="chip-row">
+        <a class="chip" *ngFor="let it of all" [routerLink]="['/feature', it.slug]">
+          <span class="chip-ico">{{ it.emoji }}</span>{{ it.title }}
+        </a>
+      </div>
+      <div class="cta-row">
+        <button class="ghost" type="button" (click)="back()">← Back</button>
+      </div>
+    </div>
+  </section>
+</ng-template>

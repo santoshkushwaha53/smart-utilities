@@ -16,7 +16,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { firstValueFrom } from 'rxjs';
-
+import { ChatWidgetComponent } from '../../chat-widget/chat-widget.component';
 // Optional icon registration (safe even if you don’t use all of them)
 import { addIcons } from 'ionicons';
 import {
@@ -78,13 +78,13 @@ export interface ApiTarotCard {
 @Component({
   selector: 'app-tarot-spread',
   standalone: true,
-  imports: [CommonModule, IonicModule],
+  imports: [CommonModule, IonicModule,ChatWidgetComponent],
   templateUrl: './tarot-spread.component.html',
   styleUrls: ['./tarot-spread.component.scss'],
 })
 export class TarotSpreadComponent implements OnInit {
   // -------- Inputs / Outputs (match your HTML) --------
-  @Input() backSrc: string = 'assets/images/tarot-card/back.jpg';
+  @Input() backSrc: string = 'assets/tarot-card/back.jpg';
   @Input() syncedAt: string = '';
   @Input() apiDeckIds: string[] = []; // optional: pass explicit deck ids
   @Output() draw = new EventEmitter<void>();
@@ -206,7 +206,10 @@ filledCount = computed(() => this.picks().filter(Boolean).length);
 
     this.pickerStage.set('revealed');
   }
-
+onInsightFromChat(msg: string) {
+  console.log('AI said:', msg);
+  // optional: update UI, log, etc.
+}
   addToSpread(): void {
     const c = this.selectedCard();
     if (!c) return;

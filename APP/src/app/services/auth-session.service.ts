@@ -100,6 +100,14 @@ export class AuthSessionService {
       localStorage.removeItem('token');
       localStorage.removeItem('jwt');
       localStorage.removeItem('access_token');
+       localStorage.removeItem('allow_guest_details');
+        localStorage.removeItem('Reqform_Landing');
+        localStorage.removeItem('guest_profile');
+        localStorage.removeItem('STEP_KEY');
+        localStorage.removeItem('IsGuestUser');
+        localStorage.removeItem('zodiac.sign');
+        localStorage.removeItem('tokenKey');
+       
     } catch {}
   }
 
@@ -146,5 +154,12 @@ export class AuthSessionService {
     const cur = this._session() || {};
     const next: SessionPayload = { ...cur, user };
     await this.setSession(next);
+  }
+  private _profile: any = null;
+
+ 
+
+  clearProfile() {
+    this._profile = null;
   }
 }

@@ -1,876 +1,444 @@
-/* Force the page background (ion-content) */
-ion-content.app-bg,
-ion-content.astro-bg {
- background:
+/* details.page.scss */
+
+/* Shared cosmic background (same as other pages) */
+:host {
+  --page-bg:
     url('/assets/images/app-inner-bg.png') center / cover no-repeat,
     radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%);
-  opacity: 1; /* override iOS translucent dimming if present */
 }
 
-/* Header wrapper — you already add class="fixed-header" on ion-header */
-ion-header.fixed-header {
+ion-content.app-bg.profile-page {
+  background: var(--page-bg);
+  --background: transparent;
   position: relative;
-  z-index: 10;
-
-  /* Make toolbar/title/buttons inherit white */
-  --color: #fff;               /* affects title + buttons/icons */
-  color: #fff;                 /* fallback */
+  overflow: hidden; /* for the comet layers */
 }
 
-/* Paint the toolbar background inside Shadow DOM */
-ion-header.fixed-header ion-toolbar::part(background) {
-  background:
-    url('/assets/images/app-inner-bg.png') center / cover no-repeat,
-    radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%);
-  opacity: 1; /* override iOS translucent dimming if present */
+/* ───────── Cinematic comet / ulka rain ───────── */
+.profile-page::before,
+.profile-page::after {
+  content: '';
+  position: fixed;
+  inset: -40%;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.25;
+  z-index: 0;
 }
 
-/* Ensure the toolbar container/text is white */
-ion-header.fixed-header ion-toolbar::part(container),
-ion-header.fixed-header ion-toolbar::part(content) {
-  color: #fff;
+/* diagonal streaks */
+.profile-page::before {
+  background-image:
+    radial-gradient(circle at 10% 0%, rgba(255,255,255,0.45) 0, transparent 60%),
+    linear-gradient(120deg, transparent 0 65%, rgba(135,206,250,0.7) 70%, transparent 75%),
+    linear-gradient(130deg, transparent 0 72%, rgba(144,238,255,0.5) 78%, transparent 82%);
+  animation: ulkaDrift 16s linear infinite;
 }
 
-/* Buttons + icons inside the header */
-ion-header.fixed-header ion-button,
-ion-header.fixed-header ion-icon,
-ion-header.fixed-header .button-native,
-ion-header.fixed-header .toolbar-title {
-  --color: #fff;
-  color: #fff !important;
+/* small stars drift */
+.profile-page::after {
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.9) 0, transparent 55%),
+    radial-gradient(1px 1px at 80% 60%, rgba(255,255,255,0.7) 0, transparent 55%),
+    radial-gradient(1px 1px at 40% 80%, rgba(255,255,255,0.6) 0, transparent 55%);
+  animation: starDrift 60s linear infinite alternate;
 }
 
-/* Progress toolbar under the main toolbar */
-ion-header.fixed-header .progress-toolbar {
-  --color: #fff;
-}
-ion-header.fixed-header .progress-toolbar ion-progress-bar::part(progress) {
-  background: #fff;        /* white fill */
-}
-ion-header.fixed-header .progress-toolbar ion-progress-bar::part(track) {
-  background: rgba(255,255,255,0.25); /* lighter track */
+@keyframes ulkaDrift {
+  0%   { transform: translate3d(5%, -10%, 0) rotate(-8deg); }
+  50%  { transform: translate3d(-10%, 10%, 0) rotate(-8deg); }
+  100% { transform: translate3d(5%, 30%, 0) rotate(-8deg); }
 }
 
-/* If using iOS translucent headers, remove blur/dimming */
-ion-header.fixed-header.header-translucent-ios ion-toolbar::part(background) {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+@keyframes starDrift {
+  0%   { transform: translateY(0); }
+  100% { transform: translateY(20px); }
 }
 
-/* Wheel */
-.zodiac-img-bg {
-  width: 200px; height: 200px; margin: 0 auto 12px;
-  background:
-    url("/assets/images/zodiac-chart.png") center/contain no-repeat,
-    radial-gradient(120px 120px at 50% 50%, #ffffff22, transparent 70%);
-  filter: drop-shadow(0 18px 28px rgba(0,0,0,.45));
-  border-radius: 999px;
-}
-/* step dots/topbar */
-.topbar{display:flex;align-items:center;gap:10px;padding:10px 16px 0}
-.topbar .back{font-size:22px;color:#cbd5ff}
-.topbar .dots{display:flex;gap:6px}
-.topbar .dots span{width:6px;height:6px;border-radius:999px;background:#4a5672}
-.topbar .dots span.on{background:#3fe0c5}
-
-/* Hero */
-.hero{text-align:center;padding:6px 18px 10px}
-.hero .moon{
-  width:64px;height:64px;margin:12px auto 6px;border-radius:999px;
-  background:
-    radial-gradient(28px 28px at 50% 50%, #d6c6a9, #9e8f77 60%, transparent 61%),
-    radial-gradient(48px 48px at 70% 20%, rgba(255,255,255,.15), transparent 60%);
-  box-shadow:0 22px 60px rgba(0,0,0,.35);
-}
-.hero h1{
-  font-family: ui-serif, Georgia, 'Times New Roman', serif;
-  font-weight:800;font-size:36px;letter-spacing:.5px;margin:8px 0 6px;
-  color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7),0 0 12px rgba(113,164,255,.5);
-}
-.hero p{color:#cbd5ff;opacity:.9;margin:0;text-shadow:0 1px 3px rgba(0,0,0,.5)}
-
-/* Glass panel */
-.panel{
-  width:min(92vw, 560px);
-  margin:16px auto 30px;padding:16px;border-radius:26px;
-  background:linear-gradient(180deg, rgba(11,17,40,.55), rgba(7,13,36,.55)),
-             radial-gradient(100% 100% at 0% 0%, rgba(255,255,255,.06), rgba(255,255,255,.02));
-  border:1px solid rgba(255,255,255,.18);
-  box-shadow:0 28px 60px rgba(0,0,0,.38);
+/* Put real content above FX */
+.floating-bar,
+.hero-block,
+.view-panel,
+form {
+  position: relative;
+  z-index: 1;
 }
 
-/* VIEW MODE: tappable rows */
-.panel.card { padding: 20px; }
-.profile-grid{
-  display:grid; grid-template-columns:1fr 1fr; gap:12px;
-}
-.profile-grid .row{
-  all: unset;
-  display:block;
-  padding:12px 14px;
-  border-radius:14px;
-  background: rgba(255,255,255,.04);
-  border:1px solid rgba(255,255,255,.12);
-  cursor:pointer;
-}
-.profile-grid .row:hover{
-  border-color:#20e0c7;
-  box-shadow:0 6px 16px rgba(32,224,199,.18);
-}
-.profile-grid .row:active{ transform: translateY(1px); }
-.profile-grid label{
-  display:block; font-size:12px; color:#cbd5ff; opacity:.9; margin-bottom:2px;
-}
-.profile-grid .row > div{ font-weight:700; }
-
-/* Rows & fields (wizard) */
-.row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.line-input{--ion-item-background:transparent;--background:transparent;--inner-padding-end:0;--padding-start:0;margin:18px 8px 26px;border-bottom:1.5px solid rgba(255,255,255,.35)}
-.line-input ion-input{--color:#fff;--placeholder-color:#cbd5ff;font-size:24px}
-
-.field, ion-item.field{
-  --ion-item-background:transparent;
-  --background:rgba(255,255,255,0.06);
-  --color:#e9edff; --placeholder-color:#b8c0ff;
-  border-radius:16px;margin:8px 0;padding:0 6px;
-  border:1px solid rgba(255,255,255,0.18);
-  box-shadow:inset 0 6px 12px rgba(255,255,255,.03), inset 0 -4px 10px rgba(0,0,0,.30);
-}
-ion-input, ion-select{--color:#e9edff;--placeholder-color:#b8c0ff;--highlight-color-focused:#71a4ff}
-ion-input input{background:transparent!important;color:#e9edff!important}
-
-/* Toggle contrast */
-ion-toggle{
-  --handle-background:#fff;
-  --handle-background-checked:#fff;
-  --track-background:rgba(255,255,255,.28);
-  --track-background-checked:linear-gradient(90deg,#1ccfb3,#2a8ef7);
-}
-
-/* Popover theme */
-.astro-popover{
-  --background: rgba(10,16,33,0.95);
-  --box-shadow: 0 20px 50px rgba(0,0,0,.45);
-  --backdrop-opacity: .4;
-  border:1px solid rgba(255,255,255,0.18);
-  backdrop-filter: blur(10px) saturate(140%);
-  border-radius:16px;
-}
-
-/* Choice cards */
-.section{color:#e9d7b1;margin:18px 8px 10px;font-weight:800;font-size:22px}
-.choice{position:relative;display:flex;align-items:center;gap:12px;background:#0e1a2e;border:1.5px solid #e7c99c;color:#f9f5ea;border-radius:18px;padding:14px 16px;margin:10px 4px}
-.choice.small{background:#0d1728;color:#fff;border-color:#e7c99c}
-.choice.active{background:#2d6e74;border-color:transparent}
-.choice .icon{width:36px;height:36px;border-radius:999px;display:grid;place-items:center;background:radial-gradient(28px 28px at 50% 50%, #f6d7a9, #b5996d);color:#123;font-weight:800;font-size:18px}
-.choice .tick{position:absolute;right:14px;color:#fff}
-
-/* CTA */
-.cta{--background:linear-gradient(90deg,#1ccfb3,#2a8ef7);--border-radius:22px;height:52px;font-weight:800;letter-spacing:.4px;margin-top:18px;box-shadow:0 18px 36px rgba(34,180,190,.35)}
-
-/* City suggestions */
-.suggestions{list-style:none;padding:6px 8px;margin:6px 4px 0;background:rgba(10,18,40,.7);border:1px solid rgba(255,255,255,.15);border-radius:12px}
-.suggestions li{padding:8px 10px;border-radius:8px;cursor:pointer}
-.suggestions li:hover{background:rgba(255,255,255,.08)}
-
-/* Zodiac grid */
-.grid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:14px;
-}
-.card{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  aspect-ratio: 5/3; width:100%;
-  // background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.04));
-  // border:1px solid rgba(255,255,255,0.18);
-  // border-radius:18px;
-  background: transparent;
-  box-shadow:0 16px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.06);
-  color:#e9edff; text-align:center; gap:10px;
-}
-.card .badge{
-  width:190px;height:190px;border-radius:999px;display:grid;place-items:center;
-  // background: radial-gradient(52px 52px at 50% 50%, #5f44d8, #8d5be6);
-box-shadow: 0 8px 18px rgba(0,0,0,.35), 0 0 10px rgba(141,91,230,.5);
-}
-.card .badge img{width:200px;height:200px;object-fit:contain;}
-.card .name{font-weight:800}
-.card.active {
-  width: 190px;
-  height: 190px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  //background: linear-gradient(145deg, #0a1a2f, #10233f); /* subtle dark base */
-  color: #e6faff; /* softer text color */
-  box-shadow:
-    0 0 8px rgba(0, 224, 255, 0.4),   /* soft inner aura */
-    0 0 16px rgba(0, 224, 255, 0.25), /* mild glow */
-    0 0 32px rgba(0, 224, 255, 0.15); /* faint outer halo */
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.card.active:hover {
-  transform: scale(1.05);
-  box-shadow:
-    0 0 10px rgba(0, 224, 255, 0.6),
-    0 0 20px rgba(0, 224, 255, 0.35),
-    0 0 40px rgba(0, 224, 255, 0.25);
-}
-
-
-/* Analysis */
-.panel.analyze{ text-align:center; }
-.cards{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:6px 0 18px; }
-.pill{
-  background:#0e1a2e; border:1px solid rgba(231,201,156,.65);
-  border-radius:16px; padding:10px 12px; color:#f8f6ef;
-  .label{ opacity:.85; font-size:13px; }
-  .value{ font-size:18px; font-weight:800; }
-}
-.bar{ height:8px; background:#2c3b4f; border-radius:99px; overflow:hidden; margin:8px 20px;
-  span{ display:block; height:100%; width:0%; background:linear-gradient(90deg,#f3b97a,#2a8ef7); animation:fill 1.2s ease-out forwards; }
-}
-@keyframes fill { to { width: 92%; } }
-
-/* Autofill fix */
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus{
-  -webkit-text-fill-color:#e9edff!important;
-  transition: background-color 9999s ease-in-out 0s!important;
-  box-shadow:0 0 0px 1000px transparent inset!important;
-}
-/* Edit-style list (like your reference screenshot) */
-.panel.card.edit-style {
-  padding: 14px 12px 18px;
-}
-
-.edit-title{
-  margin: 6px 6px 10px;
-  font-weight: 700;
-  letter-spacing: .3px;
-  color: #e9d7b1;
-  opacity: .95;
-}
-
-.list-row{
-  all: unset;
+/* ───────── Floating back + title ───────── */
+.floating-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
-  padding: 14px 14px;
-  margin: 8px 4px;
-  border-radius: 16px;
-  background: rgba(255,255,255,.06);
-  border: 1px solid rgba(255,255,255,.14);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  padding: env(safe-area-inset-top, 10px) 18px 6px;
+}
+
+.back-chip {
+  border: 0;
+  outline: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 20%, #ffffff, #a2d9ff 45%, #30224f 80%);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.3),
+    0 10px 24px rgba(0,0,0,0.65);
   cursor: pointer;
 }
 
-.list-row:active{ transform: translateY(1px); }
-
-.row-text{
-  display: grid;
-  gap: 4px;
-}
-
-.label{
-  font-size: 12px;
-  color: #cbd5ff;
-  opacity: .9;
-}
-
-.value{
+.back-chip ion-icon {
   font-size: 18px;
-  font-weight: 800;
-  color: #fff;
+  color: #131824;
 }
 
-.text-cap { text-transform: capitalize; }
-
-.chev{
-  font-size: 20px;
-  color: #cbd5ff;
-  opacity: .9;
-}
-/* Sheet (view mode list) */
-.panel.sheet {
-  padding: 10px 12px 18px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, rgba(14, 20, 38, .65), rgba(10, 16, 33, .65));
-  border: 1px solid rgba(255,255,255,.12);
-}
-
-.sheet-title{
-  color:#e9e2cd;
-  font-weight:800;
-  font-size:20px;
-  letter-spacing:.3px;
-  padding: 6px 8px 10px 8px;
-  text-align:center;
-  opacity:.9;
-}
-
-.list{
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-  margin: 4px 2px 12px;
-}
-
-.list-row{
-  width:100%;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:14px 16px;
-  border-radius:18px;
-  background: #0f1c32;
-  border:1px solid rgba(255,255,255,.12);
-  color:#e9edff;
-  text-align:left;
-}
-
-.list-row .meta{
-  flex:0 0 auto;
-  min-width: 120px;
-  color:#b9c6ff;
-  opacity:.95;
-  font-size:13px;
-}
-
-.list-row .value{
-  flex:1 1 auto;
-  font-weight:800;
-  letter-spacing:.2px;
-}
-
-.list-row .chev{
-  flex:0 0 auto;
-  font-size:18px;
-  color:#ffffff; /* white chevron */
-  opacity:.9;
-}
-
-.list-row.disabled{
-  opacity:.85;
-  background:#0d172a;
-}
-
-.list-row .chev.hide{
-  visibility:hidden;
-}
-
-/* Back icon larger + white */
-.topbar .back{
-  font-size:24px;
-  color:#ffffff;
-}
-/* Always-white back icon & slightly larger */
-.topbar .back{
-  font-size:24px;
-  color:#ffffff;
-}
-
-/* Sheet (view mode list) */
-.panel.sheet {
-  padding: 10px 12px 18px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, rgba(14, 20, 38, .65), rgba(10, 16, 33, .65));
-  border: 1px solid rgba(255,255,255,.12);
-}
-
-.sheet-title{
-  color:#e9e2cd;
-  font-weight:800;
-  font-size:20px;
-  letter-spacing:.3px;
-  padding: 6px 8px 10px 8px;
-  text-align:center;
-  opacity:.9;
-}
-
-.list{
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-  margin: 4px 2px 12px;
-}
-
-.list-row{
-  position: relative;                 /* for chevron absolute */
-  width:100%;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:14px 44px 14px 16px;        /* right padding so chevron doesn’t overlap */
-  border-radius:18px;
-  background:#0f1c32;
-  border:1px solid rgba(255,255,255,.12);
-  color:#e9edff;
-  text-align:left;
-}
-
-.list-row .meta{
-  flex:0 0 auto;
-  min-width: 120px;
-  color:#b9c6ff;
-  opacity:.95;
-  font-size:13px;
-}
-
-.list-row .value{
-  flex:1 1 auto;
-  font-weight:800;
-  letter-spacing:.2px;
-  text-align:left;                    /* force left alignment */
-}
-
-.list-row .chev{
-  position:absolute;                  /* show at the far right */
-  right:14px;
-  top:50%;
-  transform: translateY(-50%);
-  font-size:18px;
-  color:#ffffff;                      /* white chevron */
-  opacity:.9;
-}
-
-.list-row.disabled{
-  opacity:.85;
-  background:#0d172a;
-}
-
-.list-row .chev.hide{ visibility:hidden; }
-/* Constrain the sheet and crop anything that tries to overflow */
-.panel.sheet{
-  width: min(92vw, 560px);
-  margin: 16px auto 30px;
-  padding: 12px 12px 18px;
-  border-radius: 26px;
-  overflow: hidden;                 /* <- prevents visual spill */
-  box-sizing: border-box;
-}
-
-/* Add a little inner gutter so the pills don’t touch the border */
-.panel.sheet .list{
-  padding: 0 4px;                   /* side gutters */
-}
-
-/* The actual pills/rows: never exceed the panel width */
-.panel.sheet .list-row{
-  box-sizing: border-box;
-  max-width: 100%;
-  width: 100%;
-  margin: 0;                        /* avoid accidental negative margins from other rules */
-  border-radius: 18px;
-  overflow: hidden;                 /* crop glow/inner shadows inside the pill */
-}
-
-/* Make sure the right chevron sits inside the pill */
-.panel.sheet .list-row .chev{
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 18px;
-  color: #fff;                      /* white chevron */
-  opacity: 1;                       /* ensure it’s visible */
-  z-index: 1;
-}
-
-/* Keep label/value left-aligned (overrides any global text-align) */
-.panel.sheet .list-row .meta { text-align: left; }
-.panel.sheet .list-row .value{ text-align: left; }
-
-/* Optional: ensure the back icon is clearly visible */
-.topbar .back{ color:#fff; font-size:24px; }
-/* Top bar */
-
-.topbar .white{ color:#fff; }
-.topbar .back{ font-size:24px; }
-.topbar .edit{ font-size:22px; }
-.topbar .title{ font-weight:700; letter-spacing:.3px; }
-
-/* Panel widths */
-.panel { width:min(92vw, 560px); margin:16px auto 30px; }
-.panel.thin { width:min(92vw, 560px); }
-
-/* Stacked list rows */
-/* Stacked list rows full-width */
-.stack-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 100%;
-}
-
-/* Make each card take full width of parent panel */
-.row-card {
-  position: relative;
-  display: block;
-  width: 100%;              /* 🔑 full width */
-  padding: 14px 42px 14px 16px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  text-align: left;
-  box-sizing: border-box;   /* ensures padding doesn’t overflow */
-}
-
-/* Labels & values stacked inside */
-.row-card .label {
-  display: block;
-  font-size: 13px;
-  color: #cfd6ff;
-  opacity: 0.9;
-  margin-bottom: 4px;
-}
-
-.row-card .value {
-  display: block;
-  font-size: 18px;
-  font-weight: 700;
-  color: #fff;
-  word-wrap: break-word;    /* prevent overflow */
-}
-
-/* Chevron aligned inside */
-.row-card .chev {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 20px;
-  color: #fff;
-}
-.panel.card {
-  width: 100%;
-  max-width: 560px; /* optional for large screens */
-  margin: 0 auto 30px;
-  padding: 16px;
-}
-/* Back button */
-.topbar{
-  position: relative;
-  height: 44px;
-  display: flex;
-  align-items: center;
-}
-.back-btn{
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  font-size: 24px;
-  color: #fff;
-  z-index: 10;           /* keep above the hero/moon layers */
-  padding: 4px 8px;
-}
-
-/* VIEW MODE — isolate styles so the wizard isn’t affected */
-.view-panel{
-  width:min(92vw, 560px);
-  margin:16px auto 30px;
-}
-
-/* Row cards like the screenshot */
-.view-panel .row-card{
-  position:relative;
-  width:100%;
-  border-radius:18px;
-  padding:14px 16px 16px;
-  margin:10px 0;
-  background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.04));
-  border:1px solid rgba(255,255,255,.18);
-  box-shadow:0 14px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.06);
-}
-.view-panel .row-card .label{
-  color:#cbd5ff; font-size:13px; opacity:.95; margin-bottom:6px;
-}
-.view-panel .row-card .value{
-  color:#fff; font-weight:800; font-size:18px;
-}
-.view-panel .row-card .value.strong{ font-weight:900; }
-.view-panel .row-card .chev{
-  position:absolute; right:12px; top:50%; transform:translateY(-50%);
-  color:#fff; opacity:.9; font-size:18px;
-}
-
-/* Keep your existing .panel, .thin, .line-input, .choice, .cta, etc. as-is */
-.wheel {
-  --wheel-size: min(56vw, 420px);
-  position: relative;
-  width: var(--wheel-size);
-  height: var(--wheel-size);
-  margin: 0 auto;
-  border-radius: 50%;
-  overflow: hidden;              /* hard clip to circle */
-  background: transparent;       /* remove gradient that looked like aura */
-  box-shadow: none;              /* remove outer glow */
-  animation: none;               /* optional: turn off pulse to avoid edge shimmer */
-  z-index: 1;
-}
-
-/* Only the spinning image, clipped by border-radius */
-.wheel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url('/assets/images/zodaiac-wheel-details.png') center/contain no-repeat;
-  /* no masks/clip-path needed; overflow + border-radius do the job */
-  -webkit-mask: none;
-  mask: none;
-  animation: spin 50s linear infinite;
-}
-
-/* kill inner glow entirely */
-.wheel::after { content: none; }
-
-@keyframes spin { to { transform: rotate(360deg); } }
-/* Spotlight zodiac wheel (minimal) */
-.zodiac-hero { text-align: center; margin-top: 8px; }
-.zw {
-  position: relative;
-  width: min(64vw, 320px);
-  aspect-ratio: 1/1;
-  margin: 8px auto;
-  filter: drop-shadow(0 12px 28px rgba(0,0,0,.35));
-  isolation: isolate;
-}
-.zw-ring {
-  width: 100%; height: 100%; display: block;
-  transform: rotate(var(--angle, 0deg));
-  transition: transform 900ms cubic-bezier(.2,.8,.2,1);
-}
-.zw-spotlight {
-  position: absolute; inset: 0; border-radius: 50%;
-  pointer-events: none;
-  background:
-    radial-gradient(55% 55% at 50% 55%, rgba(0,224,255,.10), rgba(0,224,255,0) 65%),
-    rgba(0,0,0,.15);
-  -webkit-mask-image:
-    conic-gradient(from -15deg at 50% 50%, transparent 0 30deg, black 30deg 360deg);
-          mask-image:
-    conic-gradient(from -15deg at 50% 50%, transparent 0 30deg, black 30deg 360deg);
-}
-.zw-pointer {
-  position: absolute;
-  top: -6px; left: 50%; transform: translateX(-50%);
-  width: 0; height: 0;
-  border-left: 7px solid transparent;
-  border-right: 7px solid transparent;
-  border-bottom: 12px solid #7fd6ff;
-  filter: drop-shadow(0 0 6px rgba(127,214,255,.8));
-}
-@media (prefers-reduced-motion: reduce) { .zw-ring { transition-duration: 0s; } }
-/* HERO base */
-.hero {
+.floating-title {
+  flex: 1;
   text-align: center;
-  margin-top: 8px;
-  margin-bottom: 16px;
+  margin-right: 34px; /* compensate for chip width */
 }
 
-.hero-circle {
-  width: 160px;
-  height: 160px;
-  margin: 6px auto 10px;
+.floating-title span {
+  font-weight: 800;
+  letter-spacing: 0.35px;
+  font-size: 14px;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #4ff2c7, #8b7bff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ───────── Hero block ───────── */
+.hero-block {
+  text-align: center;
+  padding: 6px 18px 16px;
+}
+
+.hero-orb {
+  width: 210px;
+  height: 210px;
+  margin: 0 auto 6px;
   border-radius: 50%;
-  background: rgba(255,255,255,.06);
-  border: 1px solid rgba(255,255,255,.16);
-  box-shadow: 0 12px 28px rgba(0,0,0,.35), inset 0 0 22px rgba(26,223,193,.08);
+  background: radial-gradient(circle at 30% 15%, #ffffff 0, #bfe3ff 40%, #191f45 75%);
+  box-shadow:
+    0 24px 60px rgba(0,0,0,0.6),
+    0 0 40px rgba(120,200,255,0.55);
   display: grid;
   place-items: center;
   overflow: hidden;
 }
-.hero-circle.icon-only { background: radial-gradient(60% 60% at 50% 50%, rgba(255,255,255,.05), rgba(0,0,0,0)); }
 
-.hero-img {
-  width: 86%;
-  height: 86%;
+.hero-orb img {
+  width: 88%;
+  height: 88%;
   object-fit: contain;
-  filter: drop-shadow(0 8px 24px rgba(0,0,0,.35));
 }
 
-.gender-symbol {
-  font-size: 74px;
-  line-height: 1;
-  color: #eaf8ff;
-  text-shadow: 0 2px 10px rgba(0,0,0,.5);
+.hero-title {
+  margin: 10px 0 4px;
+  font-family: ui-serif, Georgia, 'Times New Roman', serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  background: linear-gradient(90deg, #f9f5ff, #8fe6ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
-.sub { opacity: .9; line-height: 1.35; max-width: 520px; margin: 8px auto 0; padding: 0 8px; }
+.hero-sub {
+  margin: 0;
+  color: #dbeafe;
+  opacity: 0.92;
+  font-size: 14px;
+  line-height: 1.6;
+}
 
-/* Spotlight zodiac wheel from earlier */
-.zodiac-hero { text-align: center; margin-top: 6px; }
-.zw {
-  position: relative;
-  width: min(64vw, 320px);
-  aspect-ratio: 1/1;
-  margin: 6px auto 8px;
-  filter: drop-shadow(0 12px 28px rgba(0,0,0,.35));
-  isolation: isolate;
+/* ───────── View mode card + rows ───────── */
+.view-panel {
+  padding: 0 14px 24px;
 }
-.zw-ring {
-  width: 100%; height: 100%; display: block;
-  transform: rotate(var(--angle, 0deg));
-  transition: transform 900ms cubic-bezier(.2,.8,.2,1);
-}
-.zw-spotlight {
-  position: absolute; inset: 0; border-radius: 50%;
-  pointer-events: none;
+
+.profile-shell {
+  width: min(92vw, 560px);
+  margin: 4px auto 32px;
+  padding: 18px 14px 20px;
+  border-radius: 26px;
   background:
-    radial-gradient(55% 55% at 50% 55%, rgba(0,224,255,.10), rgba(0,224,255,0) 65%),
-    rgba(0,0,0,.15);
-  -webkit-mask-image:
-    conic-gradient(from -15deg at 50% 50%, transparent 0 30deg, black 30deg 360deg);
-          mask-image:
-    conic-gradient(from -15deg at 50% 50%, transparent 0 30deg, black 30deg 360deg);
+    radial-gradient(circle at 0% 0%, rgba(124, 228, 255, 0.16) 0, rgba(10,16,36,0.8) 55%),
+    radial-gradient(circle at 100% 100%, rgba(244, 163, 255, 0.16) 0, rgba(10,16,36,0.92) 60%);
+  border: 1px solid rgba(157, 200, 255, 0.4);
+  box-shadow:
+    0 26px 60px rgba(0,0,0,0.85),
+    inset 0 0 0 1px rgba(255,255,255,0.06);
+  backdrop-filter: blur(14px);
 }
-.zw-pointer {
-  position: absolute;
-  top: -6px; left: 50%; transform: translateX(-50%);
-  width: 0; height: 0;
-  border-left: 7px solid transparent;
-  border-right: 7px solid transparent;
-  border-bottom: 12px solid #7fd6ff;
-  filter: drop-shadow(0 0 6px rgba(127,214,255,.8));
-}
-@media (prefers-reduced-motion: reduce) { .zw-ring { transition-duration: 0s; } }
 
-/* Map preview (Step 2) */
-.map-hero {
-  margin: 12px auto 8px;
-  max-width: 560px;
-  padding: 10px;
-  border-radius: 16px;
-  background: rgba(255,255,255,.04);
-  border: 1px solid rgba(255,255,255,.16);
-  box-shadow: 0 14px 34px rgba(0,0,0,.35), inset 0 0 22px rgba(26,223,193,.06);
-  backdrop-filter: blur(8px);
+/* mini header inside card */
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 4px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: 10px;
 }
-.map-hero img {
+
+.avatar-pill {
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  background: conic-gradient(from 210deg, #ffcf9f, #ff7a7a, #8f6cff, #ffcf9f);
+  box-shadow:
+    0 0 0 2px rgba(10,16,33,0.9),
+    0 12px 28px rgba(0,0,0,0.7);
+  display: grid;
+  place-items: center;
+}
+
+.avatar-letter {
+  width: 42px;
+  height: 42px;
+  border-radius: inherit;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 15%, #fff 0, #ffe0c4 45%, #f1825e 80%);
+  color: #2c1320;
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.head-text {
+  display: grid;
+  gap: 2px;
+}
+
+.head-name {
+  font-weight: 800;
+  font-size: 18px;
+  color: #f9fafb;
+}
+
+.head-meta {
+  font-size: 13px;
+  color: #c7d2fe;
+  opacity: 0.95;
+}
+
+/* rows list */
+.profile-list {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  height: 170px;
-  object-fit: cover;
-  border-radius: 12px;
-}
-
-/* keep your existing styles below (panels, fields, progress, etc.) */
-/* ====== Map / Geocoder UI fixes ====== */
-
-/* Make the search input readable on dark backgrounds */
-.geo-search-input,
-.geo-search-input ion-input {
-  --color: #fff;                /* input text */
-  --placeholder-color: rgba(255,255,255,.7);
-  color: #fff;
-}
-
-.geo-search-input ion-input::part(native) {
-  color: #fff;
-}
-
-/* Results list on dark background */
-.geo-results,
-.geo-results li {
-  color: #fff !important;       /* <-- force white text */
-}
-
-.geo-results {
-  margin-top: 8px;
-  background: rgba(255,255,255,.06);
-  border: 1px solid rgba(255,255,255,.22);
-  border-radius: 16px;
-  padding: 8px 12px;
-  max-height: 220px;
-  overflow: auto;
-  z-index: 5;                   /* keep above the map */
-  position: relative;           /* create stacking context */
-}
-
-.geo-results li {
-  list-style: none;
-  padding: 10px 6px;
-  line-height: 1.35;
-  border-bottom: 1px solid rgba(255,255,255,.12);
-  cursor: pointer;
-}
-.geo-results li:last-child { border-bottom: 0; }
-.geo-results li:hover { background: rgba(255,255,255,.08); }
-
-/* Make sure the map stays visible and rounded */
-#leaflet-map,
-.leaflet-container {
-  height: 300px;                 /* or whatever you use */
+  padding: 13px 16px 13px 13px;
   border-radius: 18px;
+  border: 1px solid rgba(152, 199, 255, 0.45);
+  background: linear-gradient(90deg, rgba(10,16,36,0.9), rgba(16,23,60,0.96));
+  box-shadow:
+    0 16px 36px rgba(0,0,0,0.6),
+    inset 0 1px 0 rgba(255,255,255,0.1);
+  color: #e5edff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.profile-row.locked {
+  cursor: default;
+  opacity: 0.95;
+}
+
+.profile-row:not(.locked):hover {
+  transform: translateY(-1px);
+  border-color: #4ef2d0;
+  box-shadow:
+    0 20px 40px rgba(0,0,0,0.75),
+    0 0 18px rgba(79,242,208,0.35);
+}
+
+.row-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #2f3b63, #44558c);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+}
+
+.row-icon ion-icon {
+  font-size: 18px;
+  color: #e5f7ff;
+}
+
+.row-text {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #9fb4ff;
+}
+
+.row-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f9fafb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-chevron {
+  flex: 0 0 auto;
+  font-size: 18px;
+  color: #e5edff;
+  opacity: 0.9;
+}
+
+/* ───────── Wizard (edit) panels ───────── */
+.panel {
+  width: min(92vw, 560px);
+  margin: 10px auto 28px;
+  padding: 16px 14px 20px;
+  border-radius: 22px;
+  background: rgba(7, 13, 36, 0.9);
+  border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.8);
+}
+
+.panel.thin {
+  padding-top: 14px;
+}
+
+/* simple line input for name */
+.line-input {
+  --ion-item-background: transparent;
+  --background: transparent;
+  --inner-padding-end: 0;
+  --padding-start: 0;
+  margin: 18px 6px 24px;
+  border-bottom: 1.5px solid rgba(255,255,255,0.4);
+}
+
+.line-input ion-input {
+  --color: #f9fafb;
+  --placeholder-color: #cbd5ff;
+  font-size: 24px;
+}
+
+/* generic field item */
+.field,
+ion-item.field {
+  --ion-item-background: transparent;
+  --background: rgba(15,23,42,0.92);
+  --color: #e5edff;
+  --placeholder-color: #b8c0ff;
+  border-radius: 16px;
+  margin: 8px 0;
+  padding: 0 6px;
+  border: 1px solid rgba(255,255,255,0.18);
+}
+
+/* relationship choices */
+.section {
+  color: #f9e6b7;
+  font-weight: 800;
+  font-size: 20px;
+  margin: 4px 4px 12px;
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  margin: 8px 2px;
+  border-radius: 18px;
+  border: 1.5px solid #f2d29a;
+  background: #0e1a2e;
+  color: #fef9e7;
+}
+
+.choice.small {
+  background: #0f172a;
+  color: #e5edff;
+}
+
+.choice.active {
+  border-color: transparent;
+  background: linear-gradient(135deg, #1ccfb3, #2a8ef7);
+  box-shadow: 0 18px 36px rgba(28,207,179,0.45);
+}
+
+.choice .icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 15%, #ffe4b3, #f3b97a 60%, #9c6b39 90%);
+  color: #1a1020;
+  font-weight: 800;
+}
+
+.choice .tick {
+  position: absolute;
+  right: 14px;
+  color: #fff;
+}
+
+/* DOB row */
+.row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+/* CTA button */
+.cta {
+  --background: linear-gradient(90deg, #1ccfb3, #2a8ef7);
+  --border-radius: 22px;
+  height: 52px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  margin-top: 18px;
+  box-shadow: 0 18px 36px rgba(34,180,190,0.35);
+}
+
+/* Map card */
+.map-hero {
+  margin-bottom: 10px;
+  border-radius: 18px;
+  padding: 10px;
+  background: rgba(12, 19, 45, 0.96);
+  border: 1px solid rgba(157,200,255,0.5);
+}
+
+.map-container {
+  width: 100%;
+  height: 260px;
+  border-radius: 14px;
   overflow: hidden;
 }
 
-/* Leaflet default controls readable on dark backgrounds */
-.leaflet-control, .leaflet-popup-content, .leaflet-popup-tip {
-  color: #111;                   /* leaflet controls are light UIs */
-}
-
-/* If your card has dark text defaults, neutralize them inside */
-.map-hero, .map-hero * {
-  --ion-text-color: #fff;
-}
-/* Suggestions dropdown — readable, elevated, above the map */
-.panel.thin .suggestions {
-  margin-top: 8px;
-  list-style: none;
-  padding: 6px 0;
-  border-radius: 14px;
-  background: rgba(12, 16, 36, 0.92); /* dark glass */
-  backdrop-filter: blur(6px);
-  color: #fff;                          /* white text */
-  border: 1px solid rgba(255,255,255,0.08);
-  box-shadow: 0 10px 28px rgba(0,0,0,0.45);
-  max-height: 240px;                    /* scroll when long */
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  position: relative;                   /* give z-index context */
-  z-index: 50;                          /* sit above map/cards */
-  white-space: normal;
-}
-
-.panel.thin .suggestions li {
-  padding: 12px 14px;
-  font-size: 16px;
-  line-height: 1.35;
-  color: #fff;
-  cursor: pointer;
-  border-top: 1px solid rgba(255,255,255,0.06);
-}
-
-.panel.thin .suggestions li:first-child {
-  border-top: 0;
-}
-
-.panel.thin .suggestions li:hover,
-.panel.thin .suggestions li:active {
-  background: rgba(255,255,255,0.08);
-}
-
-/* Make the search input readable too */
-.panel.thin ion-item.field ion-input {
-  --color: #fff;                             /* input text */
-  --placeholder-color: rgba(255,255,255,.6); /* placeholder */
-}
-
-/* If your parent card accidentally clips children */
-.panel.thin { overflow: visible; }
-.map-container {
-  width: 100%;
-  height: 260px; /* keeps it visible always */
-  border-radius: 14px;
-  margin-bottom: 12px;
-  z-index: 1;
-}
-
+/* suggestions dropdown (address + city) */
 .suggestions {
   margin: 8px 0 14px;
   list-style: none;
@@ -880,159 +448,552 @@ input:-webkit-autofill:focus{
   backdrop-filter: blur(6px);
   max-height: 240px;
   overflow-y: auto;
-  position: relative;
-  z-index: 9;
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,0.12);
 }
+
 .suggestions li {
   padding: 12px 14px;
   color: #fff;
   cursor: pointer;
   border-bottom: 1px solid rgba(255,255,255,0.08);
 }
+
 .suggestions li:hover {
-  background: rgba(255,255,255,0.1);
-}
-/* ─────────────────────────────────────────────────────────────
-   DETAIL PAGE TYPOGRAPHY (scoped)
-   - Matches the "Love / Cosmic Guidance" look
-   - Uses CSS vars for theme-level overrides later
-   ───────────────────────────────────────────────────────────── */
-
-.details-typography{
-  /* Theme tokens (override from :root/app to re-theme) */
-  --typo-font: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto,
-               "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
-  --typo-heading-gradient: linear-gradient(90deg,#4fd1c5,#7f5cff);
-  --typo-text: #e6edf8;
-  --typo-muted: #dbeafe;
-  --typo-label: #cbd5ff;
-
-  font-family: var(--typo-font);
-  color: var(--typo-text);
+  background: rgba(255,255,255,0.08);
 }
 
-/* Big titles → gradient (like “Love”) */
-.details-typography .hero h1,
-.details-typography .sheet-title,
-.details-typography .section{
+/* Zodiac grid (step 6) */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 5 / 3;
+  background: transparent;
+  box-shadow: 0 16px 30px rgba(0,0,0,0.25);
+  color: #e9edff;
+}
+
+.card .badge {
+  width: 120px;
+  height: 120px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 8px 18px rgba(0,0,0,0.35),
+    0 0 10px rgba(141,91,230,0.5);
+}
+
+.card .badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.card .name {
+  margin-top: 4px;
   font-weight: 800;
-  letter-spacing: .3px;
-  background: var(--typo-heading-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  text-shadow: none;               /* cleaner, more modern */
-  margin-top: 8px;
 }
 
-/* Body/lead/sub copy */
-.details-typography .sub,
-.details-typography .panel p{
-  color: var(--typo-text);
-  opacity: .92;
+.card.active {
+  border-radius: 999px;
+  box-shadow:
+    0 0 8px rgba(0,224,255,0.4),
+    0 0 16px rgba(0,224,255,0.25),
+    0 0 32px rgba(0,224,255,0.15);
+  transform: translateY(-2px);
+}
+/* Full-page cosmic background is already handled by ion-content.app-bg */
+
+/* Shell so everything is nicely centered */
+.profile-shell {
+  min-height: 100%;
+  padding: 18px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Floating back button */
+.floating-back {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 20;
+  border: 0;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 20%, #ffffffaa, #111827);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.floating-back ion-icon {
+  font-size: 20px;
+  color: #0f172a;
+}
+
+/* Hero */
+.profile-hero {
+  text-align: center;
+  margin-top: 40px;
+  margin-bottom: 20px;
+}
+
+.hero-orb {
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 20%, #ffffff, #9ae6ff 30%, #3b82f6 65%, #1f2937 100%);
+  box-shadow:
+    0 0 26px rgba(61, 190, 255, 0.7),
+    0 18px 40px rgba(0, 0, 0, 0.7);
+  display: grid;
+  place-items: center;
+}
+
+.hero-orb-icon {
+  font-size: 64px;
+  color: #0b1020;
+}
+
+.hero-title {
+  margin-top: 4px;
+  margin-bottom: 4px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e5f2ff;
+}
+
+.hero-sub {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #cbd5ff;
+  opacity: 0.95;
+}
+
+/* Main glass panel */
+.profile-panel {
+  width: min(92vw, 560px);
+  margin-top: 18px;
+  padding: 18px 16px 22px;
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(148, 163, 253, 0.18), transparent 55%),
+    linear-gradient(180deg, rgba(12, 19, 48, 0.92), rgba(4, 9, 25, 0.95));
+  border: 1px solid rgba(209, 213, 255, 0.18);
+  box-shadow:
+    0 26px 60px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.9);
+}
+
+/* Header row inside panel */
+.profile-header-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 4px 14px;
+  border-bottom: 1px solid rgba(148, 163, 253, 0.25);
+  margin-bottom: 10px;
+}
+
+.avatar-pill {
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 10%, #fee2e2, #fb923c, #4b1d0a);
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 0 16px rgba(251, 146, 60, 0.7),
+    0 10px 22px rgba(0, 0, 0, 0.55);
+}
+
+.avatar-initial {
+  font-weight: 800;
+  font-size: 22px;
+  color: #111827;
+}
+
+.header-text {
+  display: grid;
+  gap: 4px;
+}
+
+.header-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #e5f2ff;
+}
+
+.header-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #a5b4fc;
+}
+
+.header-meta ion-icon {
   font-size: 15px;
-  line-height: 1.6;
 }
 
-/* Small labels */
-.details-typography .label,
-.details-typography .row-card .label,
-.details-typography .profile-grid label,
-.details-typography .list-row .meta,
-.details-typography ion-label{
-  color: var(--typo-label);
-  opacity: .95;
+/* Rows */
+.row-card {
+  position: relative;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 38px 12px 12px;
+  border-radius: 18px;
+  background: linear-gradient(
+    135deg,
+    rgba(15, 23, 42, 0.9),
+    rgba(30, 64, 175, 0.75)
+  );
+  border: 1px solid rgba(148, 163, 253, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.9);
+  text-align: left;
+}
+
+.row-card.readonly {
+  cursor: default;
+}
+
+.row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.row-icon {
+  font-size: 22px;
+  color: #a5b4fc;
+  flex: 0 0 auto;
+}
+
+.row-icon.spin {
+  animation: slow-spin 22s linear infinite;
+}
+
+.row-text {
+  display: grid;
+  gap: 2px;
+}
+
+.row-text .label {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #9ca3ff;
+  opacity: 0.98;
+}
+
+.row-text .value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f9fafb;
+}
+
+.row-text .value.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+}
+
+.row-text .value.strong {
+  font-weight: 800;
+}
+
+.text-cap {
+  text-transform: capitalize;
+}
+
+.chev {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: #e5e7eb;
+  opacity: 0.9;
+}
+
+@keyframes slow-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.profile-page {
+  --background: transparent;
+}
+
+.profile-root {
+ 
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+
+/* Top bar */
+.profile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  margin-top:10px;
+  font-weight: 700;
+  
+}
+/* LEFT back bubble */
+.back-link {
+  border: none;
+  outline: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 0%, #a5f3fc 0, #3b82f6 40%, #1e1b4b 80%);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.back-link ion-icon {
+  font-size: 24px;
+  color: #f9fbff;
+}
+
+
+.top-kicker {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(224, 235, 255, 0.7);
+}
+/* Hero */
+.hero-inline {
+  padding: 12px 0 20px;
+  text-align: center;
+}
+
+.hero-icon-big {
+  font-size: 150px;
+  margin-bottom: 8px;
+  color: #9ad5ff;
+  filter: drop-shadow(0 0 14px rgba(95, 234, 255, 0.7));
+}
+
+.hero-title {
+  font-size: 18px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f4f6ff;
+  margin: 4px 0 6px;
+}
+
+.hero-sub {
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(210, 224, 255, 0.78);
+  margin: 0;
   font-weight: 600;
 }
 
-/* Values remain bright for contrast */
-.details-typography .value,
-.details-typography .row-card .value{ color:#fff; }
 
-/* Inputs/selects text color (doesn’t change structure) */
-.details-typography .line-input ion-input,
-.details-typography .field ion-input,
-.details-typography .field ion-select{
-  --color: var(--typo-text);
-  --placeholder-color: color-mix(in srgb, var(--typo-text) 55%, transparent);
+/* View grid – cards on page */
+.view-grid {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Header row (avatar + name) */
+.profile-header-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: radial-gradient(circle at 0% 0%, #3b82f6 0, #111827 60%, #020617 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+  margin-bottom: 6px;
+}
+
+.avatar-pill {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 0%, #ffb86c 0, #ff6b6b 40%, #8b2eff 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-initial {
+  font-weight: 700;
+  color: #0b1022;
+  font-size: 18px;
+}
+
+.header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.header-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f9fbff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  margin-top: 2px;
+  color: rgba(199, 214, 255, 0.8);
+}
+
+.header-meta ion-icon {
+  font-size: 13px;
+}
+
+/* Generic row card (similar to home feature cards) */
+.row-card {
+  border: none;
+  outline: none;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(148, 163, 255, 0.23), transparent 55%),
+    linear-gradient(135deg, #0b1020, #050714 70%, #020313 100%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.row-card.readonly {
+  opacity: 0.8;
+}
+
+/* Inner layout */
+.row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row-icon {
+  font-size: 22px;
+  border-radius: 14px;
+  padding: 8px;
+  background: radial-gradient(circle at 30% 0%, #93c5fd 0, #1d4ed8 40%, #020617 100%);
+  color: #e5f2ff;
+  flex-shrink: 0;
+}
+
+/* Icon colour variants per row */
+.row-icon--name {
+  background: radial-gradient(circle at 30% 0%, #a7f3d0 0, #059669 45%, #022c22 100%);
+}
+
+.row-icon--email {
+  background: radial-gradient(circle at 30% 0%, #bfdbfe 0, #2563eb 45%, #020617 100%);
+}
+
+.row-icon--gender {
+  background: radial-gradient(circle at 30% 0%, #f9a8d4 0, #db2777 45%, #3b0764 100%);
+}
+
+.row-icon--relationship {
+  background: radial-gradient(circle at 30% 0%, #fecaca 0, #f97373 35%, #7f1d1d 100%);
+}
+
+.row-icon--dob {
+  background: radial-gradient(circle at 30% 0%, #fde68a 0, #f59e0b 40%, #451a03 100%);
+}
+
+.row-icon--place {
+  background: radial-gradient(circle at 30% 0%, #a5b4fc 0, #6366f1 45%, #020617 100%);
+}
+
+.row-icon--time {
+  background: radial-gradient(circle at 30% 0%, #bae6fd 0, #0284c7 45%, #022c22 100%);
+}
+
+.row-icon--zodiac {
+  background: radial-gradient(circle at 30% 0%, #e9d5ff 0, #8b5cf6 45%, #0b1022 100%);
+}
+
+/* Text inside row */
+.row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row-text .label {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(191, 209, 255, 0.75);
+}
+
+.row-text .value {
+  font-size: 15px;
+  font-weight: 600;
+  color: #f9fbff;
+}
+
+.row-text .value.mono {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'SF Mono',
+    ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
+  font-size: 14px;
+}
+
+.row-text .value.strong {
   font-size: 16px;
 }
 
-/* CTA emphasis same as other screen */
-.details-typography .cta{
-  font-weight: 800;
-  letter-spacing: .3px;
+.row-text .value.text-cap {
+  text-transform: capitalize;
 }
 
-/* Optional: make the header title match gradient on this page */
-ion-header.fixed-header .top-title{
-  background: var(--typo-heading-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-ion-header.fixed-header .top-title.white{
-  color: #fff;                     /* keep white variant */
-  background: none;
-  -webkit-background-clip: none;
-  -webkit-text-fill-color: initial;
-}
-/* === Unified page background (header + content) === */
-:host {
-  --page-bg:
-    url('/assets/images/app-inner-bg.png') center / cover no-repeat,
-    radial-gradient(140% 80% at 50% -10%, #2a0a5a 0%, #0a1130 35%, #070d24 100%);
+/* Chevron */
+.chev {
+  font-size: 18px;
+  color: rgba(199, 214, 255, 0.9);
 }
 
-/* Body uses same background as header */
-ion-content.app-bg {
-  background: var(--page-bg);
-  --background: transparent;
-  opacity: 1;
+/* Wizard panels re-use page padding but look like inner sheets */
+.panel.thin {
+  margin-top: 8px;
+  padding: 18px 16px 24px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #050816, #020617 70%, #000 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9);
 }
-
-/* Header: 3 rows share the same background; sticky to top */
-ion-header.fixed-header { position: sticky; top: 0; z-index: 100; }
-
-ion-header.fixed-header ion-toolbar.title-toolbar::part(background),
-ion-header.fixed-header ion-toolbar.clear-toolbar::part(background),
-ion-header.fixed-header ion-toolbar.progress-toolbar::part(background) {
-  background: var(--page-bg);
-  background-position: center;
-  background-size: cover;
-  opacity: 1;
-}
-
-/* Title styling and spacing */
-ion-header.fixed-header ion-toolbar.title-toolbar { --min-height: 34px; padding-top: env(safe-area-inset-top, 0px); }
-ion-header.fixed-header ion-toolbar.clear-toolbar { --min-height: 44px; }
-
-ion-header.fixed-header .top-title {
-  font-weight: 800;
-  font-size: 16px;
-  text-align: center;
-  line-height: 1;
-  margin: 6px 0 4px;
-}
-
-/* Progress bar look */
-.progress-wrap { padding: 4px 0 10px; }
-ion-header.fixed-header .progress-toolbar ion-progress-bar::part(progress) { background: #fff; }
-ion-header.fixed-header .progress-toolbar ion-progress-bar::part(track) { background: rgba(255,255,255,0.25); }
-
-/* iOS translucency off (so colors match body) */
-ion-header.fixed-header.header-translucent-ios ion-toolbar::part(background) {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-/* Ensure header elements are white */
-ion-header.fixed-header,
-ion-header.fixed-header * {
-  --ion-background-color: transparent;
-  --color: #fff;
-  color: #fff !important;
-}
-
-/* Avoid extra top offset on some platforms */
-ion-content.app-bg { --offset-top: 0px; }

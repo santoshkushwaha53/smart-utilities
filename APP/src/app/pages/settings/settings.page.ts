@@ -282,17 +282,14 @@ export class SettingsPage implements AfterViewInit {
   goBack() { if (history.length > 1) history.back(); else this.router.navigateByUrl('/home'); }
   goLogin() { this.router.navigateByUrl('/login'); }
   async logout() {
-    await this.auth.logout('user-request');
-    localStorage.removeItem('allow_guest_details');
-    localStorage.removeItem('Reqform_Landing');
-    localStorage.removeItem('guest_profile');
-    localStorage.removeItem('STEP_KEY');
-    localStorage.removeItem('IsGuestUser');
-    localStorage.removeItem('zodiac.sign');
-    localStorage.removeItem('tokenKey');
-    try { this.session?.clearAll?.(); } catch {}
-    try { (this.ctx as any)?.clear?.(); } catch {}
-    this.router.navigateByUrl('/landing-start', { replaceUrl: true });
+        this.session?.clearAll();
+        localStorage.clear();      // or removeItem('your_key')
+        sessionStorage.clear(); 
+        await this.auth.logout();
+      
+        try { this.session?.clearAll?.(); } catch {}
+        try { (this.ctx as any)?.clear?.(); } catch {}
+        this.router.navigateByUrl('/landing-start', { replaceUrl: true });
   }
 
   // ----------------- Legacy fields (kept) --------------------------------

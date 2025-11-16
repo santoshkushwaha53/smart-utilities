@@ -49,8 +49,18 @@ export const routes: Routes = [
   { path: 'palm-reading', loadComponent: () => import('./pages/palm-reading/palm-reading.page').then(m => m.PalmReadingPage) },
  { path: 'subscriptions', loadComponent: () => import('./pages/subscriptions/subscriptions.page').then(m => m.SubscriptionsPage) },
   { path: 'redeem', loadComponent: () => import('./pages/redeem/redeem.page').then(m => m.RedeemPage) },
+{
+  path: 'assistant',
+  loadComponent: () =>
+    import('./pages/assistant/sohum-astro-assistant.page')
+      .then(m => m.SohumAstroAssistantPage),
+},
 
-
+ {
+    path: 'astro-chat',
+    loadComponent: () =>
+      import('./pages/astro-chat/astro-chat.page').then(m => m.AstroChatPage),
+  },
   // Wildcard
   { path: '**', redirectTo: 'landing-start' },
 ];
