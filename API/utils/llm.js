@@ -1,51 +1,95 @@
 // utils/llm.js
-import OpenAI from 'openai';
-import { buildMessages } from './prompt.js';
+import { callAiService } from '../src/services/ai-engine/aiIndex.js';
 
 /**
- * Non-breaking: same signature, but richer prompt + strict JSON response.
- * rawJson = your "today" snapshot (you can also pass movements & status via options)
+ * Map old (system, period) into your new service codes
+ * using your app_ai_service_master seed data.
+ */
+function resolveServiceCode({ system, period }) {
+  const sys = String(system || 'western').toLowerCase();
+  const per = String(period || 'today').toLowerCase();
+
+  if (per === 'today') {
+    return sys === 'vedic' ? 'HORO_DAILY_VEDIC' : 'HORO_DAILY_WESTERN';
+  }
+  if (per === 'weekly') {
+    return sys === 'vedic' ? 'HORO_WEEKLY_VEDIC' : 'HORO_WEEKLY_WESTERN';
+  }
+  // fallback: daily style
+  return sys === 'vedic' ? 'HORO_DAILY_VEDIC' : 'HORO_DAILY_WESTERN';
+}
+
+/**
+ * Basic tone → persona mapping (you can tweak later)
+ */
+function resolvePersonaCode(tone) {
+  const t = String(tone || '').toLowerCase();
+  if (t.includes('devotional') || t.includes('vedic')) return 'astro_pandit';
+  if (t.includes('business')) return 'business_mentor';
+  if (t.includes('therapy') || t.includes('soft')) return 'astro_therapist';
+  if (t.includes('story')) return 'cosmic_storyteller';
+  return 'soft_guide';
+}
+
+/**
+ * Global helper: given raw JSON (Prokerala / whatever),
+ * ask the engine to generate prediction in JSON.
  */
 export async function writePredictionFromRaw({
-  period = 'today',
-  lang = 'en',
-  tone = 'concise',
+  period,
+  lang,
+  tone,
   rawJson,
-  model = process.env.HORO_MODEL || 'gpt-4o-mini',
-  sign = null,                 // optional: if generating per sign
-  system = 'western',          // or 'vedic'
-  window = { start: null, end: null },
-  planetStatus = [],           // precomputed from rawJson
-  movements = {}               // { since_yesterday:[], into_tomorrow:[] }
+  model,
+  sign,
+  system,
+  window,
+  callChannel,
+  originTag,
+  featureId,
+  chatScopeId,
+  audienceScope, // 'generic' | 'personal'
 }) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error('OPENAI_API_KEY is not set on the server');
-  const openai = new OpenAI({ apiKey });
+  const serviceCode = resolveServiceCode({ system, period });
+  const personaCode = resolvePersonaCode(tone);
+  const tier = 'free'; // later: derive from user’s plan
 
-  // Build messages (uses DB overrides if present)
-  const { system: sysMsg, user: userMsg } = await buildMessages({
-    period, lang, tone, sign, system, window, planetStatus, movements
-  });
+  try {
+    const result = await callAiService({
+      serviceCode,
+      tier,
+      lang,
+      personaCode,
+      audience: audienceScope || 'generic',
+      system,
+      period,
+      topics: ['general'],
+      extraContext: {
+        rawJson,
+        sign,
+        window,
+        callChannel,
+        originTag,
+        featureId,
+        chatScopeId,
+      },
+    });
 
-  // Prefer JSON output; keep compatible with Responses API
-  const r = await openai.responses.create({
-    model,
-    input: [
-      { role: 'system', content: sysMsg },
-      { role: 'user',   content: userMsg }
-    ],
-    // If your SDK supports it, uncomment to force JSON:
-    // response_format: { type: 'json_object' }
-  });
-
-  const output_text = r.output_text ?? r?.choices?.[0]?.message?.content ?? '{}';
-
-  return {
-    text: output_text,              // caller can JSON.parse if desired
-    usage: r.usage || {},
-    model: r.model || model,
-    provider: 'openai'
-  };
+    return {
+      text: result.responseText,
+      json: result.responseJson,
+      model: result.modelId || model || null,
+      usage: result.usage || null,
+    };
+  } catch (err) {
+    console.error('[llm.writePredictionFromRaw] engine failed', err);
+    return {
+      text: '[unavailable] ' + (err?.message || 'prediction_failed'),
+      json: null,
+      model: model ? `${model} (error)` : null,
+      usage: null,
+    };
+  }
 }
 
 export default { writePredictionFromRaw };

@@ -1,7 +1,7 @@
 import express from 'express';
 import { query } from '../src/db.js';
 import { writePredictionFromRaw } from '../utils/llm.js';
-
+import { assertPredictionProviderEnabled } from '../src/apiProviders.js';  // 👈 NEW
 const router = express.Router();
 
 /*
@@ -29,6 +29,20 @@ router.post('/run', async (req, res) => {
       model = 'gpt-4o-mini',
       force = false
     } = req.body || {};
+
+      // 🔒 NEW: API Manager check for OpenAI
+    try {
+      await assertPredictionProviderEnabled('openai-oracle', {
+        chatScopeId: chatScopeId || null,
+        featureId: featureId || 'general-tools',
+      });
+    } catch (cfgErr) {
+      console.warn('[PREDICTION] blocked by API Manager:', cfgErr.message);
+      return res.status(503).json({
+        error: 'prediction_provider_disabled',
+        message: cfgErr.message,
+      });
+    }
 
     if (!rawEventId) return res.status(400).json({ error: 'rawEventId is required' });
     if (!['generic','personal'].includes(audience_scope)) {

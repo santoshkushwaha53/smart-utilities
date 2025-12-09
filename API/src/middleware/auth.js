@@ -7,9 +7,29 @@ export function requireAuth(req, res, next) {
   if (!token) return res.status(401).json({ error: 'no_token' });
 
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+
+    // 🔹 Normalise what we store on req.user
+    // your JWT payload has: sub, email, role, iat, exp
+    req.user = {
+      id: payload.sub,
+      email: payload.email,
+      role: payload.role || 'user',
+      // keep raw if you ever need it:
+      _raw: payload,
+    };
+
     next();
-  } catch {
+  } catch (err) {
+    console.error('JWT verify failed:', err.message);
     res.status(401).json({ error: 'invalid_token' });
   }
+}
+
+// 🔹 NEW: only allow admin role
+export function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  next();
 }

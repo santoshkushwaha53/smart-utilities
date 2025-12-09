@@ -1,85 +1,115 @@
 // routes/prokerala.route.js
+
+// Express router for calling raw Prokerala APIs and caching/logging the responses.
 import express from 'express';
-import pool, { query } from '../src/db.js';   // ✅ db.js must export `query`
+import pool, { query } from '../src/db.js';
 import { callProkerala } from '../utils/prokerala.js';
 import { hashRequest } from '../utils/hash.js';
+import { assertRawProviderEnabled } from '../src/apiProviders.js';
+import { logApiCallStart, logApiCallEnd } from '../src/apiCallLog.js';
 
 const router = express.Router();
 
-/*
-POST /api/prokerala/run
-{
-  "endpoint": "v2/astrology/panchang",
-  "params": {
-    "coordinates": "3.1390,101.6869",
-    "datetime": "1990-06-02T10:30:00+08:00",
-    "ayanamsa": 1,
-    "language": "en"
-  },
-  "system": "vedic",
-  "calc_type": "panchang",
-  "context_ts": "1990-06-02T10:30:00+08:00",
-  "lang": "en",
-  "profileId": null,
-  "force": false
-}
-*/
-
-// ---- tiny helpers (local, no external deps) --------------------
+// Only allow Prokerala endpoints that start with these prefixes
+// Example: v2/astrology/panchang, v2/horoscope/daily
 const ALLOWED_PREFIX = /^v2\/(astrology|horoscope)\//i;
 
+// Safely stringify any object, fallback if something goes wrong
 const safeStringify = (obj) => {
-  try { return JSON.stringify(obj ?? {}); }
-  catch { return JSON.stringify({ error: 'stringify_failed' }); }
+  try {
+    return JSON.stringify(obj ?? {});
+  } catch {
+    return JSON.stringify({ error: 'stringify_failed' });
+  }
 };
 
+// Derive a "context timestamp" for the astro event:
+// 1) Explicit context_ts from request body
+// 2) Else params.datetime (if present)
+// 3) Else params.profile.datetime (if present)
+// 4) Else null
 function deriveContextTs(context_ts, params) {
   if (context_ts) return context_ts;
-  // many ProKerala endpoints use params.datetime (panchang, profiles, etc.)
-  if (params && typeof params.datetime === 'string') return params.datetime;
-  if (params && params.profile && typeof params.profile.datetime === 'string') return params.profile.datetime;
+  if (params?.datetime) return params.datetime;
+  if (params?.profile?.datetime) return params.profile.datetime;
   return null;
 }
 
+// Cache TTL rule: currently only adds TTL limit for panchang-type calls
+// You can extend this later for other calc types if needed.
 function cacheTTLClause(calc_type) {
-  // Only add TTL for high-churn resources to avoid stale cache forever.
-  // Panchang varies today; cache for 24h. Everything else: no TTL (your original behavior).
-  if (calc_type && calc_type.toLowerCase().startsWith('panchang')) {
+  if (calc_type?.toLowerCase().startsWith('panchang')) {
+    // Only reuse cached panchang response if it is not older than 24 hours
     return "AND created_at >= now() - interval '24 hours'";
   }
   return '';
 }
-// ----------------------------------------------------------------
 
+// Main entry point:
+// POST /api/prokerala/run
+//
+// This route:
+//  - validates the requested Prokerala endpoint
+//  - optionally returns a cached response from astro_raw_event
+//  - calls Prokerala (via utils/prokerala.js)
+//  - logs API call in astro_api_call_log
+//  - stores raw response in astro_raw_event (for caching and debugging)
 router.post('/run', async (req, res) => {
-  const t0 = Date.now();
+  const t0 = Date.now(); // used to measure total handler time
+
   try {
+    // Destructure request body with defaults
     let {
-      endpoint,
-      params = {},
-      system = null,
-      calc_type = null,
-      context_ts = null,
-      lang = 'en',
-      profileId = null,
-      force = false,
+      endpoint,        // e.g. "v2/astrology/panchang"
+      params = {},     // query params for Prokerala
+      system = null,   // 'vedic' / 'western' / custom
+      calc_type = null,// logical calculation type, e.g. 'panchang_transit'
+      context_ts = null, // timestamp representing "when" this calculation applies
+      lang = 'en',     // language code
+      profileId = null,// optional profile/user reference
+      force = false,   // if true, ignore cache and always call provider
     } = req.body || {};
 
-    // ✅ validate endpoint shape (defensive; keeps your flexibility)
+    // Check feature flag / provider status via API Manager
+    // If Prokerala raw tools are disabled, short-circuit with 503
+    try {
+      await assertRawProviderEnabled('prokerala-astro', {
+        featureId: 'general-tools',
+      });
+    } catch (cfgErr) {
+      console.warn('[PROKERALA] blocked by API Manager:', cfgErr.message);
+      return res.status(503).json({
+        error: 'prokerala_disabled',
+        message: cfgErr.message,
+      });
+    }
+
+    // Basic validation for required endpoint string
     if (!endpoint || typeof endpoint !== 'string') {
       return res.status(400).json({ error: 'endpoint (string) is required' });
     }
+
+    // Enforce that only "v2/astrology" or "v2/horoscope" paths are allowed
     if (!ALLOWED_PREFIX.test(endpoint)) {
-      return res.status(400).json({ error: 'endpoint must start with v2/astrology or v2/horoscope' });
+      return res.status(400).json({
+        error: 'endpoint must start with v2/astrology or v2/horoscope',
+      });
     }
 
-    // ✅ auto-derive context_ts if not provided
+    // Derive a consistent "context timestamp" to store with the event
     context_ts = deriveContextTs(context_ts, params);
 
-    // ✅ create hash (use your current function; you already rely on it)
+    // Debug log to see what datetime we received before any sandbox override
+    console.log('[PROKERALA] Incoming datetime BEFORE override:', {
+      context_ts,
+      datetime: params?.datetime,
+      profileDatetime: params?.profile?.datetime,
+    });
+
+    // Compute a stable hash of (endpoint + params) for caching
     const request_hash = hashRequest(endpoint, params);
 
-    // ✅ check cache (with small TTL for panchang only)
+    // Cache lookup: if "force" is false, try to reuse a previous response
     if (!force) {
       const ttlWhere = cacheTTLClause(calc_type);
       const cached = await query(
@@ -87,89 +117,125 @@ router.post('/run', async (req, res) => {
         [request_hash]
       );
       if (cached.rows.length) {
+        // Return cached event directly and skip calling Prokerala
         return res.json({ fromCache: true, rawEvent: cached.rows[0] });
       }
     }
 
-    // ✅ call API (wrap non-JSON responses)
-    let data;
-    let credits = null;
+    // Approximate request size for logging
+    const approxReqLen = safeStringify(params).length;
+
+    // Start API call log (astro_api_call_log)
+    const logId = await logApiCallStart({
+      providerId: 'prokerala-astro',
+      providerName: 'Prokerala Astrology API',
+      featureId: calc_type || 'general-tools',
+      chatScopeId: null,
+      audienceScope: null,
+      endpoint,
+      method: 'POST',
+      requestSource: 'routes/prokerala.run',
+      requestFor: `${endpoint}:${calc_type || ''}`,
+      requestLength: approxReqLen,
+      callChannel: 'backend',
+      originTag: 'prokerala-run',
+    });
+
+    let data = null;    // final response JSON to be stored
+    let credits = null; // credits usage from response headers (if provided)
 
     try {
-      const resp = await callProkerala(endpoint, params); // should throw on non-2xx
-      data = resp?.data;
+      // 🔥 Actual call to Prokerala (date override / sandbox logic is handled inside callProkerala)
+      const resp = await callProkerala(endpoint, params);
 
-      // ensure JSON object for DB: if provider returns string/HTML, wrap it
+      data = resp?.data;
+      // Normalize string responses into an object wrapper
       if (typeof data === 'string') data = { raw: data };
 
-      credits = parseInt(
-        resp?.headers?.['x-credits-used'] ||
-        resp?.headers?.['x-credits'] ||
-        resp?.headers?.['x-credit'] || '0',
-        10
-      ) || null;
+      // Extract credit usage from headers (if any header is present)
+      credits =
+        parseInt(
+          resp?.headers?.['x-credits-used'] ||
+            resp?.headers?.['x-credits'] ||
+            resp?.headers?.['x-credit'] ||
+            '0',
+          10
+        ) || null;
+
+      // Mark log as successful
+      await logApiCallEnd(logId, {
+        statusCode: resp?.status ?? 200,
+        ok: true,
+        responseLength: safeStringify(data).length,
+      });
     } catch (e) {
-      // provider error bodies can be text/HTML—normalize to JSON
+      // On error, normalize the error body into an object
       const body = e?.response?.data;
-      data = (body && typeof body === 'object') ? body : { error: String(body || e.message || 'Unknown error') };
-      // We still proceed to store the errored response into DB so you can inspect later
+      data =
+        body && typeof body === 'object'
+          ? body
+          : { error: String(body || e.message || 'Unknown error') };
+
+      // Mark log as failed
+      await logApiCallEnd(logId, {
+        statusCode: e?.response?.status || 500,
+        ok: false,
+        errorText: e?.message || String(e),
+      });
     }
 
-    // ✅ SQL insert or update
-    // Important: cast to ::jsonb and pass JSON **strings** (not raw objects)
-    const insertSql = `
-      INSERT INTO astro_raw_event
-        (profile_id, system, calc_type, context_ts, endpoint, request_params, response_json, credits_used, lang, request_hash)
-      VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9,$10)
-      ON CONFLICT (request_hash) DO UPDATE
-        SET response_json = EXCLUDED.response_json,
-            credits_used  = EXCLUDED.credits_used
-      RETURNING *;
-    `;
+    // 🔹 Upsert raw event via stored procedure (includes provider_code & is_predicted)
+     // 🔹 Insert raw event via stored procedure (includes provider_code & is_predicted)
+    const providerCode = 'prokerala-astro';
+    const isPredicted = false; // plain provider data, not ML prediction
 
-    // stringify to guarantee valid JSON input for ::jsonb
-    const paramsJson = safeStringify(params);
-    const dataJson   = safeStringify(data);
+    const saved = await query(
+      `
+      SELECT *
+      FROM usp_astro_raw_event_insert(
+        $1,        -- p_provider_code
+        $2,        -- p_profile_id
+        $3,        -- p_system
+        $4,        -- p_calc_type
+        $5,        -- p_context_ts
+        $6,        -- p_endpoint
+        $7::jsonb, -- p_request_params
+        $8::jsonb, -- p_response_json
+        $9,        -- p_credits_used
+        $10,       -- p_lang
+        $11,       -- p_request_hash
+        $12        -- p_is_predicted
+      );
+      `,
+      [
+        providerCode,
+        profileId,
+        system,
+        calc_type,
+        context_ts,
+        endpoint,
+        safeStringify(params),
+        safeStringify(data),
+        credits,
+        lang,
+        request_hash,
+        isPredicted,
+      ]
+    );
+   console.log('Prokerala data save:');
 
-    const vals = [
-      profileId,
-      system,
-      calc_type,
-      context_ts,
-      endpoint,
-      paramsJson,
-      dataJson,
-      credits,
-      lang,
-      request_hash,
-    ];
-
-    const saved = await query(insertSql, vals);
-
+    // Final response to caller: include the saved raw event and total time
     res.json({
       fromCache: false,
       rawEvent: saved.rows[0],
-      ms: Date.now() - t0
+      ms: Date.now() - t0,
     });
   } catch (err) {
-    console.error('Prokerala error:', err?.response?.data || err);
-    const status = err?.response?.status || 500;
-    res
-      .status(status)
-      .json({ error: err?.response?.data || err.message || 'Unknown error' });
-  }
-});
-
-// ✅ convenience fetch by ID
-router.get('/raw/:id', async (req, res) => {
-  try {
-    const r = await query('SELECT * FROM astro_raw_event WHERE id=$1', [
-      req.params.id,
-    ]);
-    if (!r.rows.length) return res.status(404).json({ error: 'Not found' });
-    res.json(r.rows[0]);
-  } catch (e) {
-    res.status(500).json({ error: e.message });
+    // Top-level error handler: catches unexpected failures in this route
+    console.error('Prokerala error:', err);
+    res.status(err?.response?.status || 500).json({
+      error: err?.response?.data || err.message || 'Unknown error',
+    });
   }
 });
 

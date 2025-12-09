@@ -4,7 +4,9 @@ import { query } from '../src/db.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import CryptoJS from 'crypto-js';
 
+const AUTH_SECRET = process.env.AUTH_SECRET || 'CHANGE_THIS_TO_A_LONG_RANDOM_SECRET';
 const router = Router();
 
 /* ============ Schemas ============ */
@@ -36,6 +38,11 @@ const registerLoginSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
+const loginBasicSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8),
+});
+
 /** timing-safe dummy hash for missing users */
 const SAFE_DUMMY_HASH =
   '$2a$10$R7Q8i1Tq5x8w0B7m6kqvmeG2Oci8t7kJ8b1c1JcYg7Ue3Hk5iP8Mi'; // "dummy"
@@ -50,6 +57,26 @@ function signJwt(payload) {
   return jwt.sign(payload, ensureJwtSecret(), { expiresIn: '7d' });
 }
 
+/** 🔐 Decrypts AES password when prefixed with "enc:", otherwise returns as-is */
+function decryptPasswordIfNeeded(value) {
+  if (!value || typeof value !== 'string') return value;
+
+  if (!value.startsWith('enc:')) {
+    // old clients / plain text
+    return value;
+  }
+
+  const cipherText = value.substring(4); // remove "enc:"
+  try {
+    const bytes = CryptoJS.AES.decrypt(cipherText, AUTH_SECRET);
+    const decrypted = bytes.toString(CryptoJS.enc.Utf8);
+    return decrypted || '';
+  } catch (e) {
+    console.error('Password decrypt failed:', e);
+    return '';
+  }
+}
+
 /* ============ Health ============ */
 router.get('/ping', (_req, res) => {
   res.json({ ok: true, scope: 'auth' });
@@ -61,7 +88,15 @@ router.post('/user_deatils', async (req, res) => {
   try {
     const body = registerSchema.parse(req.body);
     const email = body.email.trim().toLowerCase();
-    const password_hash = await bcrypt.hash(body.password, 10);
+
+    // 🔐 decrypt if needed (in case UI sends enc:...)
+    const plainPassword = decryptPasswordIfNeeded(body.password);
+    if (!plainPassword) {
+      await bcrypt.compare('dummy', SAFE_DUMMY_HASH);
+      return res.status(400).json({ ok: false, error: 'Invalid password' });
+    }
+
+    const password_hash = await bcrypt.hash(plainPassword, 10);
 
     const sql = `
       SELECT fn_insert_app_user(
@@ -111,12 +146,23 @@ router.post('/login', async (req, res) => {
     );
     const user = rows?.[0];
 
-    if (!user) {
-      await bcrypt.compare(body.password, SAFE_DUMMY_HASH);
+    const plainPassword = decryptPasswordIfNeeded(body.password);
+
+    // Optional debug (uncomment if needed)
+    // console.log('RAW /login pw:', body.password);
+    // console.log('DECRYPTED /login pw:', plainPassword);
+
+    if (!plainPassword) {
+      await bcrypt.compare('dummy', SAFE_DUMMY_HASH);
       return res.status(401).json({ ok: false, error: 'Invalid credentials' });
     }
 
-    const ok = await bcrypt.compare(body.password, user.password_hash || '');
+    if (!user) {
+      await bcrypt.compare(plainPassword, SAFE_DUMMY_HASH);
+      return res.status(401).json({ ok: false, error: 'Invalid credentials' });
+    }
+
+    const ok = await bcrypt.compare(plainPassword, user.password_hash || '');
     if (!ok) return res.status(401).json({ ok: false, error: 'Invalid credentials' });
 
     const token = signJwt({ sub: user.id, email: user.email });
@@ -148,101 +194,32 @@ router.post('/login', async (req, res) => {
  *  - if email not exist -> REGISTER via your SP fn_insert_app_userlogin
  * Returns JWT on success for convenience.
  */
-router.post('/register-login', async (req, res) => {
-  try {
-    const { email, password } = registerLoginSchema.parse(req.body);
-    const normalized = email.trim().toLowerCase();
-
-    // check if user exists
-    const existing = await query(
-      `SELECT id, email, password_hash, name, picture
-         FROM app_userlogin
-        WHERE lower(email)=lower($1)`,
-      [normalized]
-    );
-
-    if (existing.rows[0]) {
-      const u = existing.rows[0];
-
-      // existing with password -> LOGIN
-      if (u.password_hash) {
-        const ok = await bcrypt.compare(password, u.password_hash || '');
-        if (!ok) return res.status(401).json({ ok: false, error: 'Invalid credentials' });
-
-        const token = signJwt({
-          sub: u.id,
-          email: u.email,
-          name: u.name || null,
-          picture: u.picture || null,
-          providers: ['password'],
-          needs_email: false,
-        });
-
-        return res.status(200).json({ ok: true, id: u.id, jwt: token });
-      }
-
-      // social-only account
-      return res.status(409).json({
-        ok: false,
-        error: 'Email linked to social login',
-        hint: 'Use Facebook/Google login or set a password in account settings.',
-      });
-    }
-
-    // new user -> REGISTER
-    const password_hash = await bcrypt.hash(password, 10);
-
-    // use your SP
-    const sql = `SELECT fn_insert_app_userlogin($1, $2) AS id`;
-    const params = [normalized, password_hash];
-
-    const ins = await query(sql, params);
-    const newId = ins?.rows?.[0]?.id;
-
-    // create a "password" identity (optional, but recommended if you add identities table)
-    await query(
-      `INSERT INTO app_user_identity (user_id, provider, provider_id)
-       VALUES ($1,'password',$2)
-       ON CONFLICT (provider, provider_id) DO NOTHING`,
-      [newId, normalized]
-    );
-
-    const token = signJwt({
-      sub: newId,
-      email: normalized,
-      providers: ['password'],
-      needs_email: false,
-    });
-
-    return res.status(201).json({ ok: true, id: newId, jwt: token });
-  } catch (err) {
-    if (err?.code === '23505') {
-      return res.status(409).json({ ok: false, error: 'Email already exists' });
-    }
-    if (err?.issues) {
-      return res.status(400).json({ ok: false, error: 'Invalid payload', details: err.issues });
-    }
-    console.error('register-login error:', err);
-    return res.status(500).json({ ok: false, error: 'Internal server error' });
-  }
-});
-
-/* ============ Login against app_userlogin (basic) ============ */
-const loginBasicSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-});
-
 router.post('/login-basic', async (req, res) => {
   try {
     const parsed = loginBasicSchema.parse(req.body);
     const email = parsed.email.trim().toLowerCase();
-    const password = parsed.password;
+
+    // 🔐 decrypt if needed (enc:...) coming from UI
+    const password = decryptPasswordIfNeeded(parsed.password);
+
+    // Optional debug (uncomment if needed)
+    // console.log('RAW /login-basic pw:', parsed.password);
+    // console.log('DECRYPTED /login-basic pw:', password);
+
+    if (!password) {
+      // can't decrypt -> treat as invalid login
+      await bcrypt.compare('dummy', SAFE_DUMMY_HASH);
+      return res.status(401).json({ ok: false, error: 'Invalid email or password' });
+    }
 
     const { rows } = await query(
-      `SELECT id, email, password_hash,
+      `SELECT id,
+              email,
+              password_hash,
               COALESCE(active, TRUE) AS active,
-              COALESCE(failed_logins, 0) AS failed_logins
+              COALESCE(failed_logins, 0) AS failed_logins,
+              COALESCE(is_block, 0)      AS is_block,
+              role_id
          FROM app_userlogin
         WHERE email = $1`,
       [email]
@@ -254,13 +231,20 @@ router.post('/login-basic', async (req, res) => {
     }
 
     const u = rows[0];
+
+    // 🔹 Blocked user check
+    if (u.is_block && Number(u.is_block) !== 0) {
+      return res
+        .status(403)
+        .json({ ok: false, error: 'Account is blocked. Please contact support.' });
+    }
+
     if (!u.active) {
       return res.status(403).json({ ok: false, error: 'Account is disabled' });
     }
 
     const ok = await bcrypt.compare(password, u.password_hash || '');
     if (!ok) {
-      // wrong password -> increment failures (use the real column name)
       await query(
         `UPDATE app_userlogin
             SET failed_logins = COALESCE(failed_logins, 0) + 1
@@ -270,7 +254,7 @@ router.post('/login-basic', async (req, res) => {
       return res.status(401).json({ ok: false, error: 'Invalid email or password' });
     }
 
-    // success -> reset failures, set enum to a VALID label (lowercase)
+    // success -> reset failures, update login_status
     await query(
       `UPDATE app_userlogin
           SET failed_logins = 0,
@@ -278,12 +262,15 @@ router.post('/login-basic', async (req, res) => {
               last_login    = NOW(),
               active        = COALESCE(active, TRUE)
         WHERE id = $2`,
-      ['logged_in', u.id]   // <-- IMPORTANT: lowercase label that exists in your enum
+      ['logged_in', u.id]
     );
 
-    const token = signJwt({ sub: u.id, email: u.email });
+    const token = signJwt({
+      sub: u.id,
+      email: u.email,
+      role: u.role_id || 'user',
+    });
 
-    // hydrate profile (optional)
     const prof = await query(
       `SELECT id, email, first_name, last_name,
               date_of_birth AS birth, gender, relationship, zodiac_sign,
@@ -296,18 +283,123 @@ router.post('/login-basic', async (req, res) => {
     return res.json({
       ok: true,
       token,
-      user: { id: u.id, email: u.email },
+      user: {
+        id: u.id,
+        email: u.email,
+        role: u.role_id || 'user',
+      },
       profile: prof.rows[0] ?? null,
     });
   } catch (err) {
     if (err?.issues) {
-      return res.status(400).json({ ok: false, error: 'Invalid payload', details: err.issues });
+      return res
+        .status(400)
+        .json({ ok: false, error: 'Invalid payload', details: err.issues });
     }
     console.error('login-basic error', err);
-    return res.status(500).json({ ok: false, error: 'Internal server error', hint: err?.message ?? String(err) });
+    return res.status(500).json({
+      ok: false,
+      error: 'Internal server error',
+      hint: err?.message ?? String(err),
+    });
   }
 });
 
+router.get('/role-access/:roleId', async (req, res) => {
+  try {
+    const roleId = String(req.params.roleId).trim();
+
+    const { rows } = await query(
+      `SELECT role_id,
+              page_name,
+              control_name,
+              can_view,
+              can_add,
+              can_edit,
+              can_delete
+         FROM app_usercontrol_access
+        WHERE role_id = $1
+        ORDER BY page_name, control_name`,
+      [roleId]
+    );
+
+    return res.json({
+      ok: true,
+      role: roleId,
+      count: rows.length,
+      access: rows,
+    });
+  } catch (err) {
+    console.error('role-access error', err);
+    return res
+      .status(500)
+      .json({ ok: false, error: 'Internal server error', hint: err?.message ?? String(err) });
+  }
+});
+
+const accessCheckSchema = z.object({
+  role: z.string().min(1),
+  page: z.string().min(1),
+  control: z.string().min(1),
+});
+
+router.get('/access-check', async (req, res) => {
+  try {
+    const parsed = accessCheckSchema.parse({
+      role: req.query.role,
+      page: req.query.page,
+      control: req.query.control,
+    });
+
+    const { rows } = await query(
+      `SELECT can_view,
+              can_add,
+              can_edit,
+              can_delete
+         FROM app_usercontrol_access
+        WHERE role_id = $1
+          AND page_name = $2
+          AND control_name = $3
+        LIMIT 1`,
+      [parsed.role, parsed.page, parsed.control]
+    );
+
+    const row = rows[0];
+
+    const perms = row
+      ? {
+          can_view: row.can_view,
+          can_add: row.can_add,
+          can_edit: row.can_edit,
+          can_delete: row.can_delete,
+        }
+      : {
+          can_view: false,
+          can_add: false,
+          can_edit: false,
+          can_delete: false,
+        };
+
+    return res.json({
+      ok: true,
+      role: parsed.role,
+      page: parsed.page,
+      control: parsed.control,
+      perms,
+      source: row ? 'db' : 'default-none',
+    });
+  } catch (err) {
+    if (err?.issues) {
+      return res
+        .status(400)
+        .json({ ok: false, error: 'Invalid query params', details: err.issues });
+    }
+    console.error('access-check error', err);
+    return res
+      .status(500)
+      .json({ ok: false, error: 'Internal server error', hint: err?.message ?? String(err) });
+  }
+});
 
 /* ============ Debug helper ============ */
 router.get('/who/:email', async (req, res) => {
