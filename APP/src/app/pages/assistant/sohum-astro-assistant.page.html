@@ -7,18 +7,56 @@
   <!-- PAGE SHELL -->
   <div class="assistant-shell">
     <!-- IN-PAGE HEADER (back + title) -->
-    <header class="page-header">
-      <button class="back-btn" type="button" (click)="goBack()">
+   <header class="cosmic-header">
+
+  <!-- BACKGROUND LAYERS -->
+  <div class="header-nebula"></div>
+  <div class="header-zodiac-ring"></div>
+  <div class="header-zodiac-glyphs">
+    <span>♈</span><span>♉</span><span>♊</span><span>♋</span>
+    <span>♌</span><span>♍</span><span>♎</span><span>♏</span>
+    <span>♐</span><span>♑</span><span>♒</span><span>♓</span>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="header-main">
+    <!-- left side: back + text -->
+    <div class="header-left">
+      <button class="back-orb" (click)="goBack()">
         <ion-icon name="chevron-back-outline"></ion-icon>
+        <span class="orb-glow"></span>
       </button>
-      <div class="page-header-text">
-        <div class="page-title-main">SohumAstro Assistant</div>
-        <div class="page-title-sub">Profile &amp; birth details guide</div>
+
+      <div class="title-block">
+        <h1 class="title">
+          SohumAstro Assistant
+        </h1>
+        <p class="subtitle">
+          Profile &amp; birth details guide
+        </p>
+
+        <!-- animated nebula line under title -->
+        <div class="cosmic-underline"></div>
       </div>
-    </header>
+    </div>
+
+    <!-- right side: AI avatar -->
+    <div class="header-avatar">
+      <div class="avatar-orbit">
+        <img src="/assets/images/sohum-ai-avatar.png" alt="SohumAstro AI" />
+      </div>
+    </div>
+  </div>
+
+  <!-- tag row -->
+    <div class="header-tag">
+  ✨ PROFILE & BIRTH DETAILS GUIDE
+</div>
+</header>
+
 
     <!-- Zodiac spotlight wheel -->
-    <div class="zodiac-hero">
+    <!-- <div class="zodiac-hero" *ngIf="showZodiacHero">
       <div class="zw">
         <img
           class="zw-ring"
@@ -29,11 +67,12 @@
         <div class="zw-spotlight"></div>
         <div class="zw-pointer"></div>
       </div>
-    </div>
+    </div> -->
 
     <!-- HERO COPY -->
     <section class="assistant-hero">
-      <p class="pill">✨ PROFILE &amp; BIRTH DETAILS GUIDE</p>
+        <div class="hero-glow-line"></div>
+  
       <h1>Let’s tune your <span>cosmic profile</span></h1>
       <p class="hero-sub">
         I’ll ask a few short questions so SohumAstro AI can craft readings
@@ -54,6 +93,29 @@
         </div>
       </header>
 
+      <!-- 🔮 Chakra progress bar (shows after first input) -->
+      <div class="chakra-progress" *ngIf="step !== 'name'">
+        <div class="chakra-track">
+          <div
+            class="chakra-track-fill"
+            [style.width.%]="stepProgress"
+          ></div>
+        </div>
+        <div class="chakra-orbs">
+          <div
+            class="chakra-orb"
+            *ngFor="let label of chakraLabels; let i = index"
+            [class.active]="i <= stepIndex"
+          >
+            <div class="chakra-dot"></div>
+            <div class="chakra-orb-text">
+              <span class="chakra-orb-step">Step {{ i + 1 }}</span>
+              <span class="chakra-label">{{ label }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Scrollable chat area -->
       <div class="chat-scroll" #chatScroll>
         <ng-container *ngFor="let m of messages">
@@ -67,15 +129,17 @@
             </div>
           </div>
         </ng-container>
-<!-- typing indicator -->
-<div class="bubble-row bot" *ngIf="isTyping">
-  <div class="bubble typing">
-    <span class="typing-label">SohumAstro AI is typing</span>
-    <span class="typing-dots">
-      <span></span><span></span><span></span>
-    </span>
-  </div>
-</div>
+
+        <!-- typing indicator -->
+        <div class="bubble-row bot" *ngIf="isTyping">
+          <div class="bubble typing">
+            <span class="typing-label">SohumAstro AI is typing</span>
+            <span class="typing-dots">
+              <span></span><span></span><span></span>
+            </span>
+          </div>
+        </div>
+
         <!-- GENDER step -->
         <div *ngIf="step === 'gender'" class="chip-row">
           <button
@@ -141,18 +205,36 @@
         </div>
 
         <!-- DOB picker -->
-        <!-- DOB picker -->
-<div *ngIf="step === 'dob'" class="picker-card">
-  <ion-datetime
-    class="dob-wheel"
-    [class.has-value]="!!dobISO"
-    presentation="date"
-    [preferWheel]="true"
-    [showDefaultButtons]="false"
-    [min]="minDobISO"
-    [max]="maxDobISO"
-    (ionChange)="onDobChange($event)"
-  ></ion-datetime>
+<div *ngIf="step === 'dob'" class="picker-card dob-card">
+  <div class="picker-header">
+    <div class="picker-title">Choose your birth date</div>
+    <div class="picker-sub">
+      Spin the <strong>cosmic rings</strong> to set the exact day you arrived.
+    </div>
+    <div class="picker-chip" *ngIf="dobISO">
+      <span class="chip-label">Selected</span>
+      <span class="chip-value">
+        {{ dobISO | date: 'd MMMM y' }}
+      </span>
+    </div>
+  </div>
+
+  <!-- cosmic orbit frame around the wheel -->
+  <div class="orbit-frame time-orbit">
+      <div class="clock-bg"></div> <!-- 🔥 NEW CLOCK BACKGROUND -->
+    <div class="orbit-glow"></div>
+     <div class="wheel-wrapper">
+    <ion-datetime
+      class="dob-wheel"
+      [class.has-value]="!!dobISO"
+      presentation="date"
+      [preferWheel]="true"
+      [showDefaultButtons]="false"
+      [min]="minDobISO"
+      [max]="maxDobISO"
+      (ionChange)="onDobChange($event)"
+    ></ion-datetime></div>
+  </div>
 
   <button
     class="picker-cta"
@@ -165,18 +247,32 @@
   </button>
 </div>
 
-
-        <!-- TIME picker -->
 <!-- TIME picker -->
-<div *ngIf="step === 'time'" class="picker-card">
-  <ion-datetime
-    class="time-wheel"
-    [class.has-value]="!!timeISO"
-    presentation="time"
-    [preferWheel]="true"
-    [showDefaultButtons]="false"
-    (ionChange)="onTimeChange($event)"
-  ></ion-datetime>
+<div *ngIf="step === 'time'" class="picker-card time-card">
+  <div class="picker-header">
+    <div class="picker-title">Fine-tune your birth time</div>
+    <div class="picker-sub">
+      This sharpens your <strong>ascendant &amp; houses</strong>.
+    </div>
+    <div class="picker-chip" *ngIf="timeISO">
+      <span class="chip-label">Selected</span>
+      <span class="chip-value">
+        {{ timeISO | date: 'HH:mm' }}
+      </span>
+    </div>
+  </div>
+
+  <div class="orbit-frame">
+    <div class="orbit-glow"></div>
+    <ion-datetime
+      class="time-wheel"
+      [class.has-value]="!!timeISO"
+      presentation="time"
+      [preferWheel]="true"
+      [showDefaultButtons]="false"
+      (ionChange)="onTimeChange($event)"
+    ></ion-datetime>
+  </div>
 
   <div class="time-actions">
     <button class="ghost-btn" type="button" (click)="skipTime()">
@@ -193,7 +289,6 @@
     </button>
   </div>
 </div>
-
 
 
         <!-- PLACE + MAP -->

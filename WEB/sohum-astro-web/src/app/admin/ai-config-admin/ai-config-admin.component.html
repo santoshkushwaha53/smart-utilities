@@ -1,0 +1,1436 @@
+ <app-admin-header
+  pageTitle=" Services  Model Assignment"
+  pageSubtitle="   Configure which AI model handles each service and
+              user tier."
+></app-admin-header>
+<div
+  id="app-root"
+  class="w-full h-full flex bg-[#0f172a] overflow-hidden"
+>
+
+  <!-- Sidebar -->
+  <aside
+    class="w-64 bg-[#020617] border-r border-[#1e293b] flex flex-col"
+  >
+    <div class="p-6 border-b border-[#1e293b]">
+      <h1
+        id="main-title"
+        class="text-xl font-bold text-[#e5e7eb]"
+      >
+        AI Config Admin
+      </h1>
+      <p
+        id="subtitle"
+        class="text-xs text-[#6b7280] mt-1"
+      >
+        Model &amp; Prompt Management
+      </p>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto p-4">
+      <div class="space-y-1">
+        <button
+          class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-[#1e293b] transition-colors"
+          [ngClass]="{
+            'tab-active text-[#e5e7eb]': activeTab === 'services',
+            'text-[#9ca3af]': activeTab !== 'services'
+          }"
+          (click)="selectTab('services')"
+        >
+          📋 Services &amp; Models
+        </button>
+        <button
+          class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-[#1e293b] transition-colors"
+          [ngClass]="{
+            'tab-active text-[#e5e7eb]': activeTab === 'prompts',
+            'text-[#9ca3af]': activeTab !== 'prompts'
+          }"
+          (click)="selectTab('prompts')"
+        >
+          ✏️ Prompt Templates
+        </button>
+        <button
+          class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-[#1e293b] transition-colors"
+          [ngClass]="{
+            'tab-active text-[#e5e7eb]': activeTab === 'providers',
+            'text-[#9ca3af]': activeTab !== 'providers'
+          }"
+          (click)="selectTab('providers')"
+        >
+          ⚙️ Provider Settings
+        </button>
+        <button
+          class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-[#1e293b] transition-colors"
+          [ngClass]="{
+            'tab-active text-[#e5e7eb]': activeTab === 'data',
+            'text-[#9ca3af]': activeTab !== 'data'
+          }"
+          (click)="selectTab('data')"
+        >
+          📊 Data Configuration
+        </button>
+        <button
+          class="nav-btn w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-[#1e293b] transition-colors"
+          [ngClass]="{
+            'tab-active text-[#e5e7eb]': activeTab === 'experiments',
+            'text-[#9ca3af]': activeTab !== 'experiments'
+          }"
+          (click)="selectTab('experiments')"
+        >
+          🧪 A/B Experiments
+        </button>
+      </div>
+    </nav>
+
+    <div class="p-4 border-t border-[#1e293b]">
+      <div
+        class="flex items-center gap-2 text-xs text-[#6b7280]"
+      >
+        <span
+          class="inline-flex h-2 w-2 rounded-full bg-[#22c55e]"
+        ></span>
+        <span>Demo Mode</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 overflow-y-auto">
+    <!-- Services & Models Tab -->
+    <div
+      id="tab-services"
+      class="tab-content p-6"
+      [class.hidden]="activeTab !== 'services'"
+    >
+      <div class="max-w-6xl">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2
+              class="text-2xl font-semibold text-[#e5e7eb]"
+            >
+             
+            </h2>
+            <p class="text-sm text-[#6b7280] mt-1">
+            
+            </p>
+          </div>
+          <button
+            id="add-service-config-btn"
+            class="primary-cta"
+            (click)="openServiceModal()"
+          >
+            + Add Service
+          </button>
+        </div>
+
+        <div id="services-list" class="space-y-4">
+          <div
+            *ngFor="let service of services; index as i"
+            class="bg-[#020617] border border-[#1e293b] rounded-xl p-6"
+          >
+            <div
+              class="flex items-start justify-between mb-4"
+            >
+              <div>
+                <h3
+                  class="text-lg font-semibold text-[#e5e7eb]"
+                >
+                  {{ service.name }}
+                </h3>
+                <p class="text-xs text-[#6b7280] mt-1">
+                  ID: {{ service.id }}
+                </p>
+              </div>
+              <button
+                class="edit-service-btn"
+                (click)="openServiceModal(service, i)"
+              >
+                Edit
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 mb-4">
+              <div
+                class="bg-[#020617] border border-[#1e293b] rounded-lg p-3"
+              >
+                <div class="text-xs text-[#6b7280] mb-1">
+                  Free Tier
+                </div>
+                <div
+                  class="text-sm font-medium text-[#e5e7eb]"
+                >
+                  {{ service.tiers.free.model }}
+                </div>
+                <div class="text-xs text-[#22c55e] mt-1">
+                  {{ service.tiers.free.points }} points
+                </div>
+              </div>
+              <div
+                class="bg-[#020617] border border-[#1e293b] rounded-lg p-3"
+              >
+                <div class="text-xs text-[#6b7280] mb-1">
+                  Lite Tier
+                </div>
+                <div
+                  class="text-sm font-medium text-[#e5e7eb]"
+                >
+                  {{ service.tiers.lite.model }}
+                </div>
+                <div class="text-xs text-[#22c55e] mt-1">
+                  {{ service.tiers.lite.points }} points
+                </div>
+              </div>
+              <div
+                class="bg-[#020617] border border-[#1e293b] rounded-lg p-3"
+              >
+                <div class="text-xs text-[#6b7280] mb-1">
+                  Pro Tier
+                </div>
+                <div
+                  class="text-sm font-medium text-[#e5e7eb]"
+                >
+                  {{ service.tiers.pro.model }}
+                </div>
+                <div class="text-xs text-[#22c55e] mt-1">
+                  {{ service.tiers.pro.points }} points
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="flex items-center gap-4 text-xs text-[#6b7280]"
+            >
+              <span>
+                📊 Data Level:
+                <span class="text-[#e5e7eb]">
+                  {{ service.dataLevel }}
+                </span>
+              </span>
+              <span>
+                🎁 Free Questions:
+                <span class="text-[#e5e7eb]">
+                  {{ service.freeQuestions }}
+                </span>
+              </span>
+              <span>
+                📄 Response:
+                <span class="text-[#e5e7eb]">
+                  {{ service.responseFormat }}
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prompt Templates Tab -->
+    <div
+      id="tab-prompts"
+      class="tab-content p-6"
+      [class.hidden]="activeTab !== 'prompts'"
+    >
+      <div class="max-w-6xl">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2
+              class="text-2xl font-semibold text-[#e5e7eb]"
+            >
+              Prompt Templates
+            </h2>
+            <p class="text-sm text-[#6b7280] mt-1">
+              Edit system prompts and user templates for each
+              service, persona, and language
+            </p>
+          </div>
+          <div class="flex gap-2 flex-wrap justify-end">
+            <button
+              id="export-prompts-btn"
+              class="toolbar-btn toolbar-btn-blue"
+              (click)="exportPrompts()"
+            >
+              📥 Export JSON
+            </button>
+            <label
+              for="import-file-input"
+              class="toolbar-btn toolbar-btn-orange cursor-pointer"
+            >
+              📤 Import JSON
+            </label>
+            <button
+              id="sync-prompts-btn"
+              class="toolbar-btn toolbar-btn-violet"
+              (click)="syncPrompts()"
+            >
+              🔄 Sync Backend
+            </button>
+            <button
+              id="add-prompt-btn"
+              class="primary-cta"
+              (click)="openPromptModal()"
+            >
+              + New Template
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters (static for now) -->
+        <div class="grid grid-cols-3 gap-4 mb-6 prompt-filter-row">
+          <div>
+            <label
+              for="filter-service"
+              class="block text-sm font-medium text-[#e5e7eb] mb-2"
+              >Filter by Service</label
+            >
+            <select
+              id="filter-service"
+            >
+              <option value="">All Services</option>
+            </select>
+          </div>
+          <div>
+            <label
+              for="filter-persona"
+              class="block text-sm font-medium text-[#e5e7eb] mb-2"
+              >Filter by Persona</label
+            >
+            <select
+              id="filter-persona"
+            >
+              <option value="">All Personas</option>
+              <option value="mystical">Mystical</option>
+              <option value="scientific">Scientific</option>
+              <option value="friendly">Friendly</option>
+              <option value="professional">Professional</option>
+            </select>
+          </div>
+          <div>
+            <label
+              for="filter-language"
+              class="block text-sm font-medium text-[#e5e7eb] mb-2"
+              >Filter by Language</label
+            >
+            <select
+              id="filter-language"
+            >
+              <option value="">All Languages</option>
+              <option value="en">English</option>
+              <option value="es">Spanish</option>
+              <option value="fr">French</option>
+              <option value="de">German</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="prompts-list" class="space-y-4">
+          <div
+            *ngFor="let p of prompts; index as i"
+            class="bg-[#020617] border border-[#1e293b] rounded-xl p-6"
+          >
+            <div
+              class="flex items-start justify-between mb-4"
+            >
+              <div class="flex-1">
+                <div class="flex items-center gap-2 mb-2">
+                  <span
+                    class="px-2 py-1 bg-[#22c55e]/10 border border-[#22c55e]/30 rounded text-xs font-medium text-[#22c55e]"
+                    >{{ p.service }}</span
+                  >
+                  <span
+                    class="px-2 py-1 bg-[#6366f1]/10 border border-[#6366f1]/30 rounded text-xs font-medium text-[#6366f1]"
+                    >{{ p.persona }}</span
+                  >
+                  <span
+                    class="px-2 py-1 bg-[#f97316]/10 border border-[#f97316]/30 rounded text-xs font-medium text-[#f97316]"
+                    >{{ p.language }}</span
+                  >
+                  <span
+                    class="px-2 py-1 bg-[#020617] border border-[#1e293b] rounded text-xs text-[#9ca3af]"
+                    >v{{ p.version }}</span
+                  >
+                </div>
+                <div
+                  class="text-sm text-[#e5e7eb] font-mono bg-[#020617] border border-[#1e293b] rounded p-3 mb-2"
+                >
+                  {{ p.systemPrompt | slice : 0 : 100 }}...
+                </div>
+              </div>
+              <div class="ml-4 flex flex-col gap-2">
+                <button
+                  class="edit-prompt-btn"
+                  (click)="openPromptModal(p, i)"
+                >
+                  Edit
+                </button>
+                <button
+                  class="px-3 py-1 text-xs text-[#f97316] border border-[#f97316]/50 rounded hover:bg-[#f97316]/10"
+                  (click)="deletePrompt(p, i)"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Provider Settings Tab -->
+    <div
+      id="tab-providers"
+      class="tab-content p-6"
+      [class.hidden]="activeTab !== 'providers'"
+    >
+      <div class="max-w-6xl">
+        <h2
+          class="text-2xl font-semibold text-[#e5e7eb] mb-2"
+        >
+          AI Provider Settings
+        </h2>
+        <p class="text-sm text-[#6b7280] mb-6">
+          Configure creativity, length, tokens, cost &amp;
+          latency for each provider
+        </p>
+
+        <div id="providers-list" class="space-y-6">
+          <div
+            *ngFor="let provider of providers"
+            class="bg-[#020617] border border-[#1e293b] rounded-xl p-6"
+          >
+            <div
+              class="flex items-center justify-between mb-4"
+            >
+              <h3
+                class="text-lg font-semibold text-[#e5e7eb]"
+              >
+                {{ provider.name }}
+              </h3>
+              <div class="text-xs text-[#6b7280]">
+                {{ provider.models.length }} models
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-4 mb-4">
+              <div>
+                <label
+                  class="block text-xs text-[#6b7280] mb-2"
+                  >Creativity (Temperature)</label
+                >
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.1"
+                  [(ngModel)]="provider.creativity"
+                  class="w-full h-2 bg-[#1e293b] rounded-lg appearance-none cursor-pointer"
+                />
+                <div
+                  class="text-xs text-[#e5e7eb] text-center mt-1"
+                >
+                  {{ provider.creativity }}
+                </div>
+              </div>
+              <div>
+                <label
+                  class="block text-xs text-[#6b7280] mb-2"
+                  >Max Tokens</label
+                >
+                <input
+                  type="number"
+                  [(ngModel)]="provider.maxTokens"
+                  class="w-full"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs text-[#6b7280] mb-2"
+                  >Cost per 1K tokens</label
+                >
+                <input
+                  type="number"
+                  step="0.0001"
+                  [(ngModel)]="provider.costPer1k"
+                  class="w-full"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs text-[#6b7280] mb-2"
+                  >Avg Latency (ms)</label
+                >
+                <input
+                  type="number"
+                  [(ngModel)]="provider.avgLatency"
+                  class="w-full"
+                />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mb-3">
+              <span
+                *ngFor="let m of provider.models"
+                class="px-3 py-1 bg-[#020617] border border-[#1e293b] rounded-full text-xs text-[#9ca3af]"
+                >{{ m }}</span
+              >
+            </div>
+
+            <button
+              class="mt-1 px-3 py-1 text-xs text-[#22c55e] border border-[#22c55e]/50 rounded hover:bg-[#22c55e]/10"
+              (click)="saveProvider(provider)"
+            >
+              Save Provider
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Data Configuration Tab -->
+    <div
+      id="tab-data"
+      class="tab-content p-6"
+      [class.hidden]="activeTab !== 'data'"
+    >
+      <div class="max-w-6xl">
+        <h2
+          class="text-2xl font-semibold text-[#e5e7eb] mb-2"
+        >
+          Data Input &amp; Response Configuration
+        </h2>
+        <p class="text-sm text-[#6b7280] mb-6">
+          Control what astrological data is sent to the AI and
+          how responses are formatted
+        </p>
+
+        <div class="mb-8">
+          <h3
+            class="text-lg font-semibold text-[#e5e7eb] mb-4"
+          >
+            Input Data Level
+          </h3>
+          <div id="data-configs-list" class="space-y-4">
+            <div
+              *ngFor="let cfg of dataConfigs"
+              class="bg-[#020617] border border-[#1e293b] rounded-xl p-6"
+            >
+              <div
+                class="flex items-center justify-between"
+              >
+                <div class="flex-1">
+                  <h3
+                    class="text-base font-semibold text-[#e5e7eb] mb-1"
+                  >
+                    {{ cfg.service }}
+                  </h3>
+                  <p class="text-sm text-[#6b7280]">
+                    {{ cfg.description }}
+                  </p>
+                </div>
+                <select
+                  [(ngModel)]="cfg.level"
+                >
+                  <option value="sun-sign">
+                    Sun Sign Only
+                  </option>
+                  <option value="summary">
+                    Chart Summary
+                  </option>
+                  <option value="full">
+                    Full Birth Chart
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <button
+            class="mt-4 px-4 py-2 text-sm text-[#22c55e] border border-[#22c55e]/50 rounded-lg hover:bg-[#22c55e]/10"
+            (click)="saveDataConfigs()"
+          >
+            Save Data Configs
+          </button>
+        </div>
+
+        <div>
+          <h3
+            class="text-lg font-semibold text-[#e5e7eb] mb-4"
+          >
+            Response Format Configuration
+          </h3>
+          <div id="response-format-list" class="space-y-4">
+            <div
+              *ngFor="let service of services"
+              class="bg-[#020617] border border-[#1e293b] rounded-xl p-6"
+            >
+              <div
+                class="flex items-center justify-between"
+              >
+                <div class="flex-1">
+                  <h3
+                    class="text-base font-semibold text-[#e5e7eb] mb-1"
+                  >
+                    {{ service.name }}
+                  </h3>
+                  <p class="text-sm text-[#6b7280]">
+                    Selected format:
+                    {{ service.responseFormat }}
+                  </p>
+                </div>
+                <select
+                  [ngModel]="service.responseFormat"
+                  (ngModelChange)="
+                    onResponseFormatChange(service, $event)
+                  "
+                >
+                  <option value="text">Plain Text</option>
+                  <option value="json">JSON</option>
+                  <option value="markdown">Markdown</option>
+                  <option value="html">HTML</option>
+                  <option value="structured">
+                    Structured Data
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global JSON schema -->
+        <div
+          class="mt-8 bg-[#020617] border border-[#1e293b] rounded-xl p-6"
+        >
+          <h3
+            class="text-lg font-semibold text-[#e5e7eb] mb-2"
+          >
+            Global JSON Response Schema
+          </h3>
+          <p class="text-sm text-[#6b7280] mb-4">
+            Define the standard JSON structure that ALL APIs
+            will use when returning JSON responses. This ensures
+            consistency across all services.
+          </p>
+
+          <div class="space-y-4">
+            <div>
+              <label
+                class="block text-sm font-medium text-[#e5e7eb] mb-2"
+                >Root Object Name</label
+              >
+              <input
+                type="text"
+                id="global-json-root"
+                [(ngModel)]="jsonSchema.rootObject"
+                placeholder="e.g., horoscope_response"
+                class="w-full px-3 py-2 bg-[#020617] border border-[#1e293b] rounded-lg text-sm text-[#e5e7eb] font-mono"
+              />
+            </div>
+
+            <div>
+              <label
+                class="block text-sm font-medium text-[#e5e7eb] mb-2"
+                >Standard Response Fields</label
+              >
+              <div
+                id="global-json-fields"
+                class="bg-[#020617] border border-[#1e293b] rounded-lg p-4"
+              >
+                <div
+                  *ngFor="
+                    let field of jsonSchema.fields;
+                    index as i
+                  "
+                  class="grid grid-cols-12 gap-2 items-center mb-2"
+                >
+                  <input
+                    type="text"
+                    class="col-span-3 px-2 py-1.5 bg-[#0f172a] border border-[#1e293b] rounded text-xs text-[#e5e7eb] font-mono"
+                    [(ngModel)]="field.name"
+                    placeholder="Field name"
+                  />
+                  <select
+                    class="col-span-2 px-2 py-1.5 bg-[#0f172a] border border-[#1e293b] rounded text-xs text-[#e5e7eb]"
+                    [(ngModel)]="field.type"
+                  >
+                    <option value="string">string</option>
+                    <option value="number">number</option>
+                    <option value="boolean">boolean</option>
+                    <option value="array">array</option>
+                    <option value="object">object</option>
+                  </select>
+                  <input
+                    type="text"
+                    class="col-span-4 px-2 py-1.5 bg-[#0f172a] border border-[#1e293b] rounded text-xs text-[#e5e7eb]"
+                    [(ngModel)]="field.description"
+                    placeholder="Description"
+                  />
+                  <input
+                    type="text"
+                    class="col-span-2 px-2 py-1.5 bg-[#0f172a] border border-[#1e293b] rounded text-xs text-[#e5e7eb] font-mono"
+                    [(ngModel)]="field.example"
+                    placeholder="Example value"
+                  />
+                  <button
+                    class="json-remove-btn col-span-1"
+                    (click)="removeJsonField(i)"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+              <button
+                id="add-global-field-btn"
+                class="mt-2 px-3 py-1 text-sm text-[#22c55e] border border-[#22c55e]/50 rounded-lg hover:bg-[#22c55e]/10"
+                (click)="addJsonField()"
+              >
+                + Add Field
+              </button>
+            </div>
+
+            <div>
+              <label
+                class="block text-sm font-medium text-[#e5e7eb] mb-2"
+                >Example Response Preview</label
+              >
+              <div
+                class="bg-[#020617] border border-[#1e293b] rounded-lg p-4"
+              >
+                <pre
+                  id="global-json-preview"
+                  class="text-xs text-[#22c55e] font-mono overflow-x-auto"
+                >
+{{ jsonPreview }}</pre
+                >
+              </div>
+            </div>
+
+            <div>
+              <button
+                class="mt-2 px-4 py-2 text-sm text-[#22c55e] border border-[#22c55e]/50 rounded-lg hover:bg-[#22c55e]/10"
+                (click)="saveJsonSchema()"
+              >
+                Save JSON Schema
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Experiments Tab -->
+    <div
+      id="tab-experiments"
+      class="tab-content p-6"
+      [class.hidden]="activeTab !== 'experiments'"
+    >
+      <div class="max-w-6xl">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h2
+              class="text-2xl font-semibold text-[#e5e7eb]"
+            >
+              A/B Experiments
+            </h2>
+            <p class="text-sm text-[#6b7280] mt-1">
+              Test different prompts and models to optimize
+              performance
+            </p>
+          </div>
+          <button
+            id="add-experiment-btn"
+            class="primary-cta"
+            (click)="openExperimentModal()"
+          >
+            + New Experiment
+          </button>
+        </div>
+
+        <div id="experiments-list" class="space-y-4">
+          <div
+            *ngFor="let exp of experiments; index as i"
+            class="bg-[#020617] border border-[#1e293b] rounded-xl p-6"
+          >
+            <div
+              class="flex items-start justify-between mb-4"
+            >
+              <div>
+                <h3
+                  class="text-lg font-semibold text-[#e5e7eb]"
+                >
+                  {{ exp.name }}
+                </h3>
+                <p class="text-xs text-[#6b7280] mt-1">
+                  Service: {{ exp.service }} • Metric:
+                  {{ exp.metric }}
+                </p>
+              </div>
+              <span
+                class="px-3 py-1 bg-[#22c55e]/10 border border-[#22c55e]/30 rounded-full text-xs font-medium text-[#22c55e]"
+                >{{ exp.status }}</span
+              >
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+              <div
+                class="bg-[#020617] border border-[#1e293b] rounded-lg p-4"
+              >
+                <div class="text-xs text-[#6b7280] mb-2">
+                  Variant A (Control)
+                </div>
+                <div
+                  class="text-sm font-medium text-[#e5e7eb] mb-1"
+                >
+                  {{ exp.variantA.model }}
+                </div>
+                <div class="text-xs text-[#9ca3af]">
+                  Prompt: {{ exp.variantA.prompt }}
+                </div>
+                <div
+                  class="text-lg font-bold text-[#22c55e] mt-2"
+                >
+                  {{ exp.results.variantA }}
+                </div>
+              </div>
+              <div
+                class="bg-[#020617] border border-[#1e293b] rounded-lg p-4"
+              >
+                <div class="text-xs text-[#6b7280] mb-2">
+                  Variant B (Test)
+                </div>
+                <div
+                  class="text-sm font-medium text-[#e5e7eb] mb-1"
+                >
+                  {{ exp.variantB.model }}
+                </div>
+                <div class="text-xs text-[#9ca3af]">
+                  Prompt: {{ exp.variantB.prompt }}
+                </div>
+                <div
+                  class="text-lg font-bold text-[#22c55e] mt-2"
+                >
+                  {{ exp.results.variantB }}
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="flex items-center justify-between text-xs text-[#6b7280]"
+            >
+              <span>
+                Traffic Split:
+                {{ exp.split }}% / {{ 100 - exp.split }}%
+              </span>
+              <div class="flex gap-2">
+                <button
+                  class="px-3 py-1 text-[#22c55e] border border-[#22c55e]/50 rounded hover:bg-[#22c55e]/10"
+                  (click)="openExperimentModal(exp)"
+                >
+                  View Details
+                </button>
+                <button
+                  class="px-3 py-1 text-[#f97316] border border-[#f97316]/50 rounded hover:bg-[#f97316]/10"
+                  (click)="deleteExperiment(exp, i)"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Service Configuration Modal -->
+<div
+  id="service-modal"
+  class="fixed inset-0 items-center justify-center z-50 p-4"
+  [class.hidden]="!showServiceModal"
+  [class.flex]="showServiceModal"
+>
+  <div class="modal-panel service-modal-panel">
+    <!-- header -->
+    <div class="modal-header">
+      <h3>Configure Service Models</h3>
+      <button
+        id="close-service-modal"
+        (click)="closeServiceModal()"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- body -->
+    <div class="modal-body service-modal-inner" *ngIf="serviceDraft">
+      <!-- Service name row -->
+      <div class="service-name-row">
+        <label for="service-name-input" class="field-label">
+          Service Name
+        </label>
+        <input
+          type="text"
+          id="service-name-input"
+          [(ngModel)]="serviceDraft.name"
+          placeholder="e.g., Daily Horoscope"
+          class="service-name-input"
+        />
+      </div>
+
+      <!-- Creative heading + tier cards -->
+      <section class="service-model-block">
+        <!-- Hero heading -->
+        <header class="service-model-title">
+          <p class="service-model-eyebrow">
+            AI Routing • Tiers • Points
+          </p>
+          <h3>Model Assignment by User Tier</h3>
+          <p class="service-model-subtitle">
+            Decide which AI model each tier uses and how many
+            points every request will cost.
+          </p>
+        </header>
+
+        <!-- 3 tier cards -->
+        <div class="tier-grid">
+          <!-- Free -->
+          <article class="tier-card tier-free">
+            <div class="tier-card-header">
+              <span class="tier-pill tier-pill-free">Free Tier</span>
+              <span class="tier-hint">Great for casual users</span>
+            </div>
+
+            <div class="tier-field">
+              <label for="free-model" class="field-label">Model</label>
+              <select
+                id="free-model"
+                [(ngModel)]="serviceDraft.tiers.free.model"
+              >
+                <option value="gpt-3.5-turbo">ChatGPT 3.5 Turbo</option>
+                <option value="gemini-pro">Gemini Pro</option>
+                <option value="deepseek-chat">DeepSeek Chat</option>
+              </select>
+            </div>
+
+            <div class="tier-field">
+              <label for="free-points" class="field-label">
+                Points Cost per Call
+              </label>
+              <input
+                type="number"
+                id="free-points"
+                [(ngModel)]="serviceDraft.tiers.free.points"
+              />
+            </div>
+          </article>
+
+          <!-- Lite -->
+          <article class="tier-card tier-lite">
+            <div class="tier-card-header">
+              <span class="tier-pill tier-pill-lite">Lite Tier</span>
+              <span class="tier-hint">For regular explorers</span>
+            </div>
+
+            <div class="tier-field">
+              <label for="lite-model" class="field-label">Model</label>
+              <select
+                id="lite-model"
+                [(ngModel)]="serviceDraft.tiers.lite.model"
+              >
+                <option value="gpt-4">ChatGPT 4</option>
+                <option value="gemini-pro">Gemini Pro</option>
+                <option value="perplexity-sonar">Perplexity Sonar</option>
+              </select>
+            </div>
+
+            <div class="tier-field">
+              <label for="lite-points" class="field-label">
+                Points Cost per Call
+              </label>
+              <input
+                type="number"
+                id="lite-points"
+                [(ngModel)]="serviceDraft.tiers.lite.points"
+              />
+            </div>
+          </article>
+
+          <!-- Pro -->
+          <article class="tier-card tier-pro">
+            <div class="tier-card-header">
+              <span class="tier-pill tier-pill-pro">Pro Tier</span>
+              <span class="tier-hint">Power users &amp; heavy chat</span>
+            </div>
+
+            <div class="tier-field">
+              <label for="pro-model" class="field-label">Model</label>
+              <select
+                id="pro-model"
+                [(ngModel)]="serviceDraft.tiers.pro.model"
+              >
+                <option value="gpt-4-turbo">ChatGPT 4 Turbo</option>
+                <option value="gemini-ultra">Gemini Ultra</option>
+                <option value="perplexity-sonar-pro">Perplexity Sonar Pro</option>
+              </select>
+            </div>
+
+            <div class="tier-field">
+              <label for="pro-points" class="field-label">
+                Points Cost per Call
+              </label>
+              <input
+                type="number"
+                id="pro-points"
+                [(ngModel)]="serviceDraft.tiers.pro.points"
+              />
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Other fields under tier block -->
+      <div class="service-extra-grid">
+        <div class="service-field-row">
+          <label class="field-label" for="free-questions">
+            Free Questions Included
+          </label>
+          <input
+            type="number"
+            id="free-questions"
+            [(ngModel)]="serviceDraft.freeQuestions"
+          />
+        </div>
+
+        <div class="service-field-row">
+          <label class="field-label" for="data-level">
+            Data Input Level
+          </label>
+          <select
+            id="data-level"
+            [(ngModel)]="serviceDraft.dataLevel"
+          >
+            <option value="sun-sign">Sun Sign Only</option>
+            <option value="summary">Chart Summary</option>
+            <option value="full">Full Birth Chart</option>
+          </select>
+        </div>
+
+        <div class="service-field-row">
+          <label class="field-label" for="response-format">
+            Response Format
+          </label>
+          <select
+            id="response-format"
+            [(ngModel)]="serviceDraft.responseFormat"
+          >
+            <option value="text">Plain Text</option>
+            <option value="json">JSON</option>
+            <option value="markdown">Markdown</option>
+            <option value="html">HTML</option>
+            <option value="structured">Structured Data</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- JSON schema section -->
+      <div
+        id="json-schema-section"
+        class="json-schema-section"
+        *ngIf="serviceDraft.responseFormat === 'json'"
+      >
+        <h4 class="text-sm font-semibold text-[#e5e7eb] mb-3">
+          JSON Response Schema
+        </h4>
+        <p class="text-xs text-[#6b7280] mb-4">
+          Define the JSON object structure that all APIs will return. This ensures
+          consistent response format across all services.
+        </p>
+
+        <div class="space-y-3">
+          <div class="bg-[#020617] border border-[#1e293b] rounded-lg p-3">
+            <div class="text-xs font-medium text-[#9ca3af] mb-2">
+              Standard Fields (All APIs will return these)
+            </div>
+            <div class="text-xs text-[#22c55e] font-mono overflow-x-auto">
+              <pre>{{ jsonPreview }}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- footer -->
+    <div class="modal-footer">
+      <button
+        id="cancel-service-modal"
+        class="secondary-btn"
+        (click)="closeServiceModal()"
+      >
+        Cancel
+      </button>
+      <button
+        id="save-service-config"
+        class="primary-cta"
+        (click)="saveService()"
+      >
+        Save Configuration
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Prompt Editor Modal -->
+<div
+  id="prompt-modal"
+  class="fixed inset-0 items-center justify-center z-50 p-4"
+  [class.hidden]="!showPromptModal"
+  [class.flex]="showPromptModal"
+>
+  <div class="modal-panel">
+    <!-- header -->
+    <div class="modal-header">
+      <h3>Edit Prompt Template</h3>
+      <button
+        id="close-prompt-modal"
+        (click)="closePromptModal()"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- body -->
+    <div class="modal-body" *ngIf="promptDraft">
+      <div class="grid grid-cols-3 gap-4">
+        <div>
+          <label
+            class="field-label mb-2"
+            >Service</label
+          >
+          <select
+            id="prompt-service"
+            [(ngModel)]="promptDraft.service"
+          >
+            <option *ngFor="let s of services" [value]="s.id">
+              {{ s.name }}
+            </option>
+          </select>
+        </div>
+        <div>
+          <label
+            class="field-label mb-2"
+            >Persona</label
+          >
+          <select
+            id="prompt-persona"
+            [(ngModel)]="promptDraft.persona"
+          >
+            <option value="mystical">Mystical</option>
+            <option value="scientific">Scientific</option>
+            <option value="friendly">Friendly</option>
+            <option value="professional">Professional</option>
+          </select>
+        </div>
+        <div>
+          <label
+            class="field-label mb-2"
+            >Language</label
+          >
+          <select
+            id="prompt-language"
+            [(ngModel)]="promptDraft.language"
+          >
+            <option value="en">English</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="de">German</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <label
+          class="field-label mb-2"
+          >System Prompt</label
+        >
+        <textarea
+          id="system-prompt"
+          rows="8"
+          [(ngModel)]="promptDraft.systemPrompt"
+          placeholder="You are a mystical astrologer..."
+          class="mono-area"
+        ></textarea>
+        <p class="helper-text">
+          Define the AI's role, tone, and behavior
+        </p>
+      </div>
+
+      <div class="mt-4">
+        <label
+          class="field-label mb-2"
+          >User Template</label
+        >
+        <textarea
+          id="user-template"
+          rows="6"
+          [(ngModel)]="promptDraft.userTemplate"
+          placeholder="Generate a &#123;service_type&#125; for &#123;sign&#125;..."
+          class="mono-area"
+        ></textarea>
+        <p class="helper-text">
+          Use variables: &#123;sign&#125;, &#123;date&#125;,
+          &#123;chart_data&#125;, &#123;service_type&#125;
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 mt-4">
+        <div>
+          <label
+            class="field-label mb-2"
+            >Version</label
+          >
+          <input
+            type="text"
+            id="prompt-version"
+            [(ngModel)]="promptDraft.version"
+          />
+        </div>
+        <div>
+          <label
+            class="field-label mb-2"
+            >Status</label
+          >
+          <select
+            id="prompt-status"
+            [(ngModel)]="promptDraft.status"
+          >
+            <option value="active">Active</option>
+            <option value="testing">Testing</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- footer -->
+    <div class="modal-footer">
+      <button
+        id="cancel-prompt-modal"
+        class="secondary-btn"
+        (click)="closePromptModal()"
+      >
+        Cancel
+      </button>
+      <button
+        id="save-prompt"
+        class="primary-cta"
+        (click)="savePrompt()"
+      >
+        Save Template
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Experiment Modal -->
+<div
+  id="experiment-modal"
+  class="fixed inset-0 items-center justify-center z-50 p-4"
+  [class.hidden]="!showExperimentModal"
+  [class.flex]="showExperimentModal"
+>
+  <div class="modal-panel max-w-3xl">
+    <!-- header -->
+    <div class="modal-header">
+      <h3>Create A/B Experiment</h3>
+      <button
+        id="close-experiment-modal"
+        (click)="closeExperimentModal()"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- body -->
+    <div class="modal-body" *ngIf="experimentDraft">
+      <div>
+        <label
+          class="field-label mb-2"
+          >Experiment Name</label
+        >
+        <input
+          type="text"
+          id="experiment-name"
+          [(ngModel)]="experimentDraft.name"
+          placeholder="e.g., GPT-4 vs Gemini for Love Readings"
+        />
+      </div>
+
+      <div class="mt-4">
+        <label
+          class="field-label mb-2"
+          >Target Service</label
+        >
+        <select
+          id="experiment-service"
+          [(ngModel)]="experimentDraft.service"
+        >
+          <option *ngFor="let s of services" [value]="s.id">
+            {{ s.name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="border border-[#1e293b] rounded-xl p-4 mt-4">
+        <h4
+          class="text-sm font-semibold text-[#e5e7eb] mb-4"
+        >
+          Variant A (Control)
+        </h4>
+        <div class="space-y-3">
+          <div>
+            <label
+              class="field-label mb-2 text-xs"
+              >Model</label
+            >
+            <select
+              id="variant-a-model"
+              [(ngModel)]="experimentDraft.variantA.model"
+            >
+              <option *ngFor="let p of providers" [value]="p.models[0]">
+                {{ p.name }} - {{ p.models[0] }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label
+              class="field-label mb-2 text-xs"
+              >Prompt Version</label
+            >
+            <input
+              type="text"
+              [(ngModel)]="experimentDraft.variantA.prompt"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="border border-[#1e293b] rounded-xl p-4 mt-4">
+        <h4
+          class="text-sm font-semibold text-[#e5e7eb] mb-4"
+        >
+          Variant B (Test)
+        </h4>
+        <div class="space-y-3">
+          <div>
+            <label
+              class="field-label mb-2 text-xs"
+              >Model</label
+            >
+            <select
+              id="variant-b-model"
+              [(ngModel)]="experimentDraft.variantB.model"
+            >
+              <option *ngFor="let p of providers" [value]="p.models[0]">
+                {{ p.name }} - {{ p.models[0] }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label
+              class="field-label mb-2 text-xs"
+              >Prompt Version</label
+            >
+            <input
+              type="text"
+              [(ngModel)]="experimentDraft.variantB.prompt"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 mt-4">
+        <div>
+          <label
+            class="field-label mb-2"
+            >Traffic Split (%)</label
+          >
+          <input
+            type="number"
+            id="traffic-split"
+            [(ngModel)]="experimentDraft.split"
+            min="0"
+            max="100"
+          />
+        </div>
+        <div>
+          <label
+            class="field-label mb-2"
+            >Success Metric</label
+          >
+          <select
+            id="success-metric"
+            [(ngModel)]="experimentDraft.metric"
+          >
+            <option value="satisfaction">
+              User Satisfaction
+            </option>
+            <option value="latency">Response Latency</option>
+            <option value="cost">Cost per Request</option>
+            <option value="engagement">
+              Engagement Rate
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- footer -->
+    <div class="modal-footer">
+      <button
+        id="cancel-experiment-modal"
+        class="secondary-btn"
+        (click)="closeExperimentModal()"
+      >
+        Cancel
+      </button>
+      <button
+        id="save-experiment"
+        class="primary-cta"
+        (click)="saveExperiment()"
+      >
+        Launch Experiment
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden file input for JSON import -->
+<input
+  type="file"
+  id="import-file-input"
+  accept=".json"
+  class="hidden"
+  (change)="importPrompts($event.target.files)"
+/>
+
+<!-- Sync Status Toast -->
+<div
+  id="sync-toast"
+  class="fixed bottom-6 right-6 px-6 py-3 bg-[#020617] rounded-lg shadow-2xl items-center gap-3 z-50"
+  [class.flex]="toastVisible"
+  [class.hidden]="!toastVisible"
+  [ngStyle]="{
+    borderColor: toastIsError ? '#f97316' : '#22c55e',
+    borderWidth: '1px',
+    borderStyle: 'solid'
+  }"
+>
+  <div
+    class="inline-flex h-2 w-2 rounded-full"
+    [ngClass]="toastIsError ? 'bg-[#f97316]' : 'bg-[#22c55e]'"
+  ></div>
+  <span
+    id="sync-toast-message"
+    class="text-sm text-[#e5e7eb]"
+    >{{ toastMessage }}</span
+  >
+</div>

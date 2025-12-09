@@ -21,8 +21,12 @@ import { Subscription } from 'rxjs';
 import { CosmicLoaderService } from '../shared/cosmic-loader/cosmic-loader.service';
 import { CosmicProgressComponent } from '../shared/cosmic-loader/cosmic-progress.component';
 
-// ✅ Device service for platform detection
+// Device detection
 import { DeviceService } from './services/device.service';
+
+// ⭐ Asset caching service (your new feature)
+import { AssetCacheService } from './services/asset-cache.service';
+import { StatusBar, Style } from '@capacitor/status-bar';
 
 @Component({
   selector: 'app-root',
@@ -32,16 +36,14 @@ import { DeviceService } from './services/device.service';
     IonRouterOutlet,
     IntroSplashComponent,
     NgIf,
-    // global loader overlay
     CosmicProgressComponent,
   ],
   template: `
-    <!-- Lottie intro (auto-hides on complete) -->
+    <!-- Lottie intro animation -->
     <app-intro-splash *ngIf="showIntro" (finished)="hideIntro()"></app-intro-splash>
 
     <ion-app [class.blur-under-intro]="showIntro">
       <ion-router-outlet></ion-router-outlet>
-      <!-- global loader overlay -->
       <cosmic-progress></cosmic-progress>
     </ion-app>
   `,
@@ -53,8 +55,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private mo?: MutationObserver;
   private resizeHandler = () => this.updateAutoContrast();
   private onVisibilityChange!: () => void;
+  ready = false;
 
-  // router + loader subscription
   private navSub?: Subscription;
 
   showIntro = true;
@@ -64,9 +66,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     private prefetch: StartupPrefetchService,
     private storageInit: StorageInitService,
     private loader: CosmicLoaderService,
-    private device: DeviceService            // ✅ injected
+    private device: DeviceService,
+    private assetCache: AssetCacheService   // ⭐ injected
   ) {
-    // existing logs
+
+    // ========== Navigation logs ==========
     this.router.events.subscribe(e => {
       if (e instanceof NavigationStart)  console.log('▶️ NavStart to', e.url);
       if (e instanceof GuardsCheckStart) console.log('🛡️ GuardsCheckStart', e.url);
@@ -74,17 +78,17 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       if (e instanceof NavigationEnd)    console.log('✅ NavEnd at', e.urlAfterRedirects);
     });
 
-    // contrast updater
+    // ========== Auto contrast on route change ==========
     this.router.events.subscribe(e => {
       if (e instanceof NavigationEnd) {
         requestAnimationFrame(() => this.updateAutoContrast());
       }
     });
 
-    // loader wiring
+    // ========== Cosmic loader global show/hide ==========
     this.navSub = this.router.events.subscribe(e => {
       if (e instanceof NavigationStart) {
-        this.loader.show(200); // min 0.2s
+        this.loader.show(200);
       }
       if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) {
         this.loader.hide();
@@ -93,24 +97,33 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async ngOnInit() {
-    try { await SplashScreen.hide(); } catch {}
+    try { await SplashScreen.hide();
 
+  // 👇 NEW: make status bar NOT overlap WebView, and match your dark theme
+    await StatusBar.setOverlaysWebView({ overlay: false });
+    await StatusBar.setStyle({ style: Style.Dark });
+    await StatusBar.setBackgroundColor({ color: '#020312' });
+
+     } catch {}
+
+    // ========== Initialize storage ==========
     this.storageInit.init()
       .then(() => {
         const profile = localStorage.getItem('guest_profile');
-        const platform = this.device.getPlatformType(); // 'mobile-app' | 'mobile-browser' | 'pwa' | 'desktop-browser'
+        const platform = this.device.getPlatformType();
 
+        // FIRST-TIME USERS → always show landing-start
         if (!profile) {
-          // 🆕 NO profile → always landing-start (any platform)
           this.router.navigateByUrl('/landing-start', { replaceUrl: true });
         } else {
-          // ✅ Profile exists → route by platform
+          // RETURNING USERS
           this.routeByPlatformAfterBootstrap(platform);
         }
 
-        // prefetch in background
+        // Background horoscope prefetch
         this.prefetch.run().catch(console.warn);
 
+        // Visibility prefresh
         this.onVisibilityChange = () => {
           if (document.visibilityState === 'visible') {
             this.prefetch.run().catch(() => {});
@@ -127,35 +140,46 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         const platform = this.device.getPlatformType();
 
         if (!profile) {
-          // Even if storage init fails → no profile → landing-start
           this.router.navigateByUrl('/landing-start', { replaceUrl: true });
         } else {
-          // Profile exists → still use platform routing
           this.routeByPlatformAfterBootstrap(platform);
         }
 
         setTimeout(() => this.hideIntro(), 2000);
       });
+
+    // =======================================================
+    // ⭐ NEW: Asset caching for ALL platforms (iOS, Android, Web)
+    // =======================================================
+    console.log("⚡ [ASSET CACHE] Starting background image download...");
+
+    try {
+      // Will download all images → save to Filesystem (native apps)  
+      // OR use request caching (browser)
+      await this.assetCache.init();
+      console.log("✅ [ASSET CACHE] Completed");
+    } catch (error) {
+      console.error("❌ [ASSET CACHE] Failed:", error);
+    }
+
+    this.ready = true;
   }
 
   /**
-   * Centralised platform-based routing AFTER we know profile exists.
+   * Centralised platform-based routing
    */
   private routeByPlatformAfterBootstrap(platform: string) {
     if (platform === 'mobile-app') {
-      // 📱 Native app (Android / iOS) → home
       this.router.navigateByUrl('/home', { replaceUrl: true });
       return;
     }
 
     if (platform === 'mobile-browser') {
-      // 🌐 Website on mobile browser → show landing-start first
       this.router.navigateByUrl('/landing-start', { replaceUrl: true });
       return;
     }
 
     if (platform === 'pwa' || platform === 'desktop-browser') {
-      // 💻 Desktop / PWA → ask before going to full website
       const proceed = window.confirm(
         'SohumAstro AI works best in our mobile app or on a mobile browser.\n\n' +
         'Do you want to open the website version now?'
@@ -164,11 +188,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       if (proceed) {
         window.location.href = 'https://sohumastroai.com/';
       }
-      // If user cancels → stay on current page/route
       return;
     }
 
-    // Fallback (unknown platform) → safe default
     this.router.navigateByUrl('/assistant', { replaceUrl: true });
   }
 
@@ -191,6 +213,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     this.showIntro = false;
   }
 
+  // ========== Auto Contrast System ==========
   private updateAutoContrast(): void {
     const nodes: HTMLElement[] = Array.from(
       document.querySelectorAll<HTMLElement>('.dynamic-text, [autoContrast]')
@@ -230,3 +253,4 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     return [parts[0], parts[1], parts[2]];
   }
 }
+  

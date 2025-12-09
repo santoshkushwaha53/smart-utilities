@@ -29,36 +29,33 @@ export class SigninComponent {
   });
 
   async submit() {
-    if (this.form.invalid || this.loading) return;
+  if (this.form.invalid || this.loading) return;
 
-    const { email, password } = this.form.value;
-    if (!email || !password) return;
+  const { email, password } = this.form.value;
+  if (!email || !password) return;
 
-    this.loading = true;
-    this.errorMsg = null;
+  this.loading = true;
+  this.errorMsg = null;
 
-    try {
-      // 👇 SAME backend call as your mobile app
-      const res = await this.auth.login(email, password);
+  try {
+    const res = await this.auth.login(email, password);
 
-      const userEmail = res.user.email;
-      const isAdmin = this.auth.isAdmin(userEmail);
+    // ✅ use role from backend
+    const userRole = res.user.role || 'user';
+    const isAdmin = userRole === 'admin';
 
-      // 🔁 ONE login button, TWO flows:
-      if (isAdmin) {
-        // admin section (dashboard + upload APK etc.)
-        this.router.navigate(['/dashboard']);
-      } else {
-        // normal horoscope user – send to main site
-        this.router.navigate(['/user-dashboard']);
-      }
-    } catch (e: any) {
-      console.error(e);
-      this.errorMsg = e?.message || 'Login failed. Please try again.';
-    } finally {
-      this.loading = false;
+    if (isAdmin) {
+      this.router.navigate(['/dashboard']);         // admin dashboard
+    } else {
+      this.router.navigate(['/user-dashboard']);    // normal user area
     }
+  } catch (e: any) {
+    console.error(e);
+    this.errorMsg = e?.message || 'Login failed. Please try again.';
+  } finally {
+    this.loading = false;
   }
+}
 
   back() {
     this.router.navigateByUrl('/');

@@ -1,291 +1,805 @@
 <div class="dashboard-page">
   <div class="dash-shell">
-    <!-- Top bar -->
-    <header class="dash-header">
-      <div class="brand">
-        <div class="logo-dot"></div>
-        <div class="brand-text">
-          <div class="app-name">SohumAstroAI</div>
-          <div class="app-tagline">Admin Control Center</div>
+    <!-- ======= TOP HEADER BAR ======= -->
+    <header class="dash-header glass-header">
+      <div class="dash-header-left">
+        <!-- Logo -->
+        <div class="dash-logo">
+          <span class="dash-logo-icon">⭐</span>
+        </div>
+
+        <div class="dash-header-text">
+          <h1 class="dash-title">
+            ⭐ SohumAstroAI – Admin Control Center Dashboard
+          </h1>
+          <p class="dash-subtitle">
+            Cosmic overview of the entire AI Horoscope ecosystem
+          </p>
         </div>
       </div>
 
-      <div class="user-block">
-        <span class="user-name">Hi, Admin</span>
-        <button type="button" class="btn-outline">
+      <div class="dash-header-right">
+        <div class="dash-admin-meta">
+          <p id="admin-email" class="dash-admin-email">
+            admin&#64;sohumastroai.com
+          </p>
+          <p class="dash-admin-role">Administrator</p>
+        </div>
+
+        <button type="button" class="dash-logout-btn">
           Logout
         </button>
       </div>
     </header>
 
-    <!-- MAIN GRID -->
-    <main class="dash-main">
-      <!-- LEFT COLUMN: Metrics & Charts -->
-      <section class="dash-main-left">
-        <!-- SUMMARY METRICS -->
-        <div class="summary-row">
-          <div class="summary-card">
-            <div class="summary-label">Total Users</div>
-            <div class="summary-value">
-              {{ totalUsers() | number }}
-            </div>
-            <div class="summary-sub">Across all platforms</div>
-          </div>
-
-          <div class="summary-card">
-            <div class="summary-label">Active Today</div>
-            <div class="summary-value">
-              {{ activeToday() | number }}
-            </div>
-            <div class="summary-sub">Unique users in last 24h</div>
-          </div>
-
-          <div class="summary-card">
-            <div class="summary-label">API Requests Today</div>
-            <div class="summary-value">
-              {{ apiRequestsToday() | number }}
-            </div>
-            <div class="summary-sub">Horoscope + AI calls</div>
-          </div>
-
-          <div class="summary-card">
-            <div class="summary-label">Monthly API Cost</div>
-            <div class="summary-value">
-              ${{ monthlyApiCostUSD() | number : '1.0-2' }}
-            </div>
-            <div class="summary-sub">Prokerala + OpenAI + infra</div>
-          </div>
+    <!-- ======= COSMIC META STRIP (DATE / ENV / RANGE) ======= -->
+    <div class="meta-strip">
+      <div class="meta-left">
+        <div class="meta-row-top">
+          <span class="meta-pill">
+            ✨ Cosmic overview
+          </span>
+          <span class="meta-date">
+            {{ today | date: 'EEE, d MMM y' }} –
+            {{ today | date: 'shortTime' }}
+          </span>
         </div>
 
-        <!-- FEATURE USAGE -->
-        <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">Feature Usage</div>
-            <div class="panel-sub">
-              Which parts of the horoscope app users love most
-            </div>
-          </div>
+        <div class="meta-row-bottom">
+          <span class="env-pill">
+            <span class="env-dot"></span>
+            PROD
+          </span>
+          <span class="meta-text">
+            Range:
+            <strong>{{ activeRangeLabel() }}</strong>
+          </span>
+        </div>
+      </div>
 
-          <div class="feature-list">
-            <div
-              class="feature-row"
-              *ngFor="let f of features()"
-            >
-              <div class="feature-name">{{ f.name }}</div>
-              <div class="feature-bar">
-                <div
-                  class="feature-fill"
-                  [style.width.%]="f.percent"
-                ></div>
-              </div>
-              <div class="feature-percent">{{ f.percent }}%</div>
-            </div>
+      <div class="meta-right">
+        <div class="meta-right-label">
+          Time range
+        </div>
+        <div class="range-chips">
+          <button
+            type="button"
+            class="range-chip"
+            [class.active]="activeRange() === 'today'"
+            (click)="setRange('today')"
+          >
+            ☀ Today
+          </button>
+          <button
+            type="button"
+            class="range-chip"
+            [class.active]="activeRange() === '7d'"
+            (click)="setRange('7d')"
+          >
+            🌙 Last 7 days
+          </button>
+          <button
+            type="button"
+            class="range-chip"
+            [class.active]="activeRange() === '30d'"
+            (click)="setRange('30d')"
+          >
+            🌌 Last 30 days
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======= MAIN LAYOUT: SIDEBAR + DASHBOARD ======= -->
+    <div class="dash-body">
+      <!-- ===== LEFT SIDEBAR NAV (300px) ===== -->
+      <aside class="dash-sidebar" style="width: 300px;">
+        <!-- Sidebar header row with hide button placeholder -->
+        <div class="sidebar-top-row">
+          <div class="sidebar-title">
+            Control Center
           </div>
+          <!-- Hide button (visual for now, no Angular binding) -->
+          <button type="button" class="sidebar-hide-btn" title="Hide sidebar">
+            ☰
+          </button>
         </div>
 
-        <!-- SUBSCRIPTIONS & PROMOS -->
-        <div class="panel panel-grid">
-          <div class="panel-block">
-            <div class="panel-header tight">
-              <div class="panel-title">Subscriptions</div>
-              <div class="panel-sub">Free vs Paid users</div>
+        <!-- Search -->
+        <div class="sidebar-search">
+          <div class="sidebar-search-inner">
+            <span class="sidebar-search-icon">🔍</span>
+           <input
+  type="text"
+  placeholder="Search menu..."
+  class="sidebar-search-input"
+  [(ngModel)]="sidebarSearchTerm"
+/>
+          </div>
+        </div>
+<div
+  class="sidebar-section"
+  *ngIf="sidebarSearchTerm && searchResults().length"
+>
+  <div class="sidebar-section-label">Search results</div>
+  <div class="sidebar-link-list">
+    <a
+      *ngFor="let item of searchResults()"
+      [routerLink]="item.routerLink"
+      routerLinkActive="active"
+      class="nav-menu-item"
+    >
+      <span class="nav-icon">{{ item.icon }}</span>
+      <span class="nav-label">{{ item.label }}</span>
+      <span *ngIf="item.soon" class="nav-tag">Soon</span>
+    </a>
+  </div>
+</div>
+        <!-- Sections -->
+        <nav class="sidebar-nav" aria-label="Main navigation">
+          <!-- Overview -->
+          <div class="sidebar-section">
+            <div class="sidebar-section-label">
+              Overview
             </div>
+            <div class="sidebar-link-list">
+              <button
+                type="button"
+                class="nav-menu-item active"
+              >
+                <span class="nav-icon">🌟</span>
+                <span class="nav-label">Dashboard</span>
+              </button>
 
-            <div class="subscription-stats">
-              <div class="sub-row">
-                <span class="sub-label">Active subscriptions</span>
-                <span class="sub-value">
-                  {{ activeSubscriptions() | number }}
-                </span>
-              </div>
-
-              <div class="sub-row">
-                <span class="sub-label">
-                  Free users
-                </span>
-                <span class="sub-value">
-                  {{ subscriptionBreakdown().free | number }}
-                  ({{ subscriptionBreakdown().freePct }}%)
-                </span>
-              </div>
-
-              <div class="sub-row">
-                <span class="sub-label">
-                  Paid users (Weekly / Monthly / Yearly)
-                </span>
-                <span class="sub-value">
-                  {{ subscriptionBreakdown().paid | number }}
-                  ({{ subscriptionBreakdown().paidPct }}%)
-                </span>
-              </div>
-
-              <div class="sub-bar">
-                <div
-                  class="sub-free"
-                  [style.width.%]="subscriptionBreakdown().freePct"
-                ></div>
-                <div
-                  class="sub-paid"
-                  [style.width.%]="subscriptionBreakdown().paidPct"
-                ></div>
-              </div>
+              <a
+                [routerLink]="['/api-analytics']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Analytics &amp; Charts</span>
+              </a>
             </div>
           </div>
 
-          <div class="panel-block">
-            <div class="panel-header tight">
-              <div class="panel-title">Promotion Codes</div>
-              <div class="panel-sub">Promo cost & usage</div>
+          <!-- Horoscope engine -->
+          <div class="sidebar-section">
+            <div class="sidebar-section-label">
+              Horoscope engine
             </div>
+            <div class="sidebar-link-list">
+              <a
+                [routerLink]="['/horoscope-config']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">🌀</span>
+                <span class="nav-label">Horoscope Settings</span>
+              </a>
 
-            <div class="promo-stats">
-              <div class="promo-row">
-                <span class="promo-label">Active promo codes</span>
-                <span class="promo-value">
-                  {{ promoInfo().activeCodes }}
-                </span>
+              <a
+                [routerLink]="['/horoscope-templates']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">📅</span>
+                <span class="nav-label">Daily / Weekly / Yearly Templates</span>
+              </a>
+
+              <a
+                [routerLink]="['/zodiac-library']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">♈</span>
+                <span class="nav-label">Zodiac &amp; Nakshatra Library</span>
+              </a>
+
+              <a
+                [routerLink]="['/transit-rules']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">🪐</span>
+                <span class="nav-label">Transit &amp; Event Rules</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- AI & Content -->
+          <div class="sidebar-section">
+            <div class="sidebar-section-label">
+              AI &amp; content
+            </div>
+            <div class="sidebar-link-list">
+              <a
+                [routerLink]="['/admin/ai-masters']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">🤖</span>
+                <span class="nav-label">AI Persona &amp; Prompt Studio</span>
+              </a>
+
+              <a
+                [routerLink]="['/chat-flows']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">💬</span>
+                <span class="nav-label">Chat Flows &amp; Question Library</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+
+              <a
+                [routerLink]="['/content-moderation']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">🛡️</span>
+                <span class="nav-label">Content Moderation</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Monetization & access -->
+          <div class="sidebar-section">
+            <div class="sidebar-section-label">
+              Monetization &amp; access
+            </div>
+            <div class="sidebar-link-list">
+              <a
+                [routerLink]="['/app-plan-management']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">📜</span>
+                <span class="nav-label">Subscriptions Management</span>
+              </a>
+
+              <a
+                [routerLink]="['/app-api-admin']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">📡</span>
+                <span class="nav-label">API Master</span>
+              </a>
+
+              <a
+                [routerLink]="['/app-ai-config-admin']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">✨</span>
+                <span class="nav-label">Prompt Management</span>
+              </a>
+
+              <a
+                [routerLink]="['/app-master-admin']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">📂</span>
+                <span class="nav-label">Master Management</span>
+              </a>
+
+              <a
+                [routerLink]="['/app-horoscope-points-admin']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">🪙</span>
+                <span class="nav-label">Service Points Management</span>
+              </a>
+
+              <a
+                [routerLink]="['/promotions']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">🎟️</span>
+                <span class="nav-label">Promotions </span>
+                <span class="nav-tag">Soon</span>
+              </a>
+ <a
+                [routerLink]="['/promotions']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">🎟️</span>
+                <span class="nav-label">Subscription Plans Catalog</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+
+              <a
+                [routerLink]="['/app-topup-management']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">💳</span>
+                <span class="nav-label">Top-up Management</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+
+              <a
+                [routerLink]="['/app-chip-admin']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">🪙</span>
+                <span class="nav-label">Chip &amp; Spend Rules</span>
+              </a>
+
+              <a
+                [routerLink]="['/billing-reports']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Billing &amp; Revenue Reports</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Infra & ops -->
+          <div class="sidebar-section">
+            <div class="sidebar-section-label">
+              Infrastructure &amp; ops
+            </div>
+            <div class="sidebar-link-list">
+              <a
+                [routerLink]="['/api-manager']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-label">API Management</span>
+              </a>
+               <a
+                [routerLink]="['/admin/app-api-job-admin']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-label">API Job Management</span>
+              </a>
+
+              <a
+                [routerLink]="['/api-analytics']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">📡</span>
+                <span class="nav-label">API Usage &amp; Cost Explorer</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+
+              <a
+                [routerLink]="['/error-logs']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">🚨</span>
+                <span class="nav-label">Error Logs &amp; Alerts</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+
+              <a
+                [routerLink]="['/rate-limits']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">📉</span>
+                <span class="nav-label">Rate Limits &amp; Throttling</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+
+              <a
+                [routerLink]="['/cache-performance']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">🚀</span>
+                <span class="nav-label">Cache &amp; Performance</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+
+              <a
+                [routerLink]="['/feature-flags']"
+                routerLinkActive="active"
+                class="nav-menu-item nav-menu-item-tagged"
+              >
+                <span class="nav-icon">🧪</span>
+                <span class="nav-label">Feature Flags &amp; Experiments</span>
+                <span class="nav-tag">Soon</span>
+              </a>
+
+              <a
+                [routerLink]="['/upload-apk']"
+                routerLinkActive="active"
+                class="nav-menu-item"
+              >
+                <span class="nav-icon">📦</span>
+                <span class="nav-label">Upload Android APK</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Users & analytics -->
+          <div class="sidebar-section">
+            <div class="sidebar-section-label">
+              Users &amp; analytics
+            </div>
+            <div class="sidebar-link-list">
+              <div class="nav-menu-item nav-menu-item-disabled">
+                <span class="nav-icon">👥</span>
+                <span class="nav-label">Users &amp; Usage Analytics</span>
+                <span class="nav-tag">Soon</span>
               </div>
+            </div>
+          </div>
+        </nav>
+        <!-- 🔍 SEARCH RESULTS – auto shows at top when typing -->
+  <div
+    class="sidebar-section"
+    *ngIf="sidebarSearchTerm && searchResults().length"
+  >
+    <div class="sidebar-section-label">
+      Search results
+    </div>
+    <div class="sidebar-link-list">
+      <a
+        *ngFor="let item of searchResults()"
+        [routerLink]="item.routerLink"
+        routerLinkActive="active"
+        class="nav-menu-item"
+      >
+        <span class="nav-icon">{{ item.icon }}</span>
+        <span class="nav-label">{{ item.label }}</span>
+        <span *ngIf="item.soon" class="nav-tag">Soon</span>
+      </a>
+    </div>
+  </div>
+      </aside>
 
-              <div class="promo-row">
-                <span class="promo-label">Redemptions (this month)</span>
-                <span class="promo-value">
-                  {{ promoInfo().redemptionsThisMonth | number }}
-                </span>
-              </div>
-
-              <div class="promo-row">
-                <span class="promo-label">Promo cost impact</span>
-                <span class="promo-value">
-                  ${{ promoInfo().costImpactUSD | number : '1.0-2' }}
-                </span>
-              </div>
-
-              <p class="promo-note">
-                Use Promotion Management to create, pause,
-                and track campaign performance.
+      <!-- ===== RIGHT: DASHBOARD CONTENT ===== -->
+      <main class="dash-main">
+        <!-- LEFT COLUMN: Metrics & Charts -->
+        <section class="dash-main-left">
+          <!-- SECTION INTRO -->
+          <div class="section-intro">
+            <div>
+              <h2 class="section-title">
+                Today at a glance
+              </h2>
+              <p class="section-subtitle">
+                High-level pulse of users, engagement and cost.
               </p>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- RIGHT COLUMN: API & ADMIN MENUS -->
-      <section class="dash-main-right">
-        <!-- API STATUS -->
-        <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">API Health & Cost</div>
-            <div class="panel-sub">
-              Status of astrology, AI, and database services
+            <div class="section-kpi">
+              <span class="kpi-label">Engagement index</span>
+              <span class="kpi-value">◎ 82%</span>
             </div>
           </div>
 
-          <div class="api-list">
+          <!-- SUMMARY METRICS ROW -->
+          <div class="summary-row">
+            <div class="summary-card">
+              <div class="summary-icon">👥</div>
+              <div class="summary-label">Total Users</div>
+              <div class="summary-value">
+                {{ totalUsers() | number }}
+              </div>
+              <div class="summary-sub">Across all platforms</div>
+            </div>
+
+            <div class="summary-card">
+              <div class="summary-icon">⚡</div>
+              <div class="summary-label">Active Today</div>
+              <div class="summary-value">
+                {{ activeToday() | number }}
+              </div>
+              <div class="summary-sub">Unique users in last 24h</div>
+              <div class="summary-trend">↑ Healthy daily usage</div>
+            </div>
+
             <div
-              class="api-card"
-              *ngFor="let a of apiStatus()"
+              class="summary-card clickable"
+              [routerLink]="['/api-analytics']"
             >
-              <div class="api-header">
-                <div>
-                  <div class="api-name">{{ a.name }}</div>
-                  <div class="api-provider">
-                    Provider: {{ a.provider }}
+              <div class="summary-icon">📡</div>
+              <div class="summary-label">API Requests Today</div>
+              <div class="summary-value">
+                {{ apiRequestsToday() | number }}
+              </div>
+              <div class="summary-sub">Horoscope + AI calls</div>
+              <div class="summary-link">
+                View detailed API analytics →
+              </div>
+            </div>
+
+            <div class="summary-card">
+              <div class="summary-icon">💸</div>
+              <div class="summary-label">Monthly API Cost</div>
+              <div class="summary-value">
+                ${{ monthlyApiCostUSD() | number : '1.0-2' }}
+              </div>
+              <div class="summary-sub">
+                Prokerala · OpenAI · Infra
+              </div>
+              <div class="summary-trend cost-tip">
+                Tip: Monitor spikes &amp; promos impact
+              </div>
+            </div>
+          </div>
+
+          <!-- FEATURE USAGE PANEL -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Feature Usage</div>
+                <div class="panel-sub">
+                  Which parts of the horoscope app users love most
+                </div>
+              </div>
+              <div class="panel-badge">
+                Top feature:
+                <strong>{{ topFeature().name }}</strong>
+              </div>
+            </div>
+
+            <div class="feature-list">
+              <div
+                class="feature-row"
+                *ngFor="let f of features()"
+              >
+                <div class="feature-name">
+                  {{ f.name }}
+                </div>
+                <div class="feature-bar">
+                  <div
+                    class="feature-fill"
+                    [style.width.%]="f.percent"
+                  ></div>
+                </div>
+                <div class="feature-percent">
+                  {{ f.percent }}%
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUBSCRIPTIONS & PROMOS -->
+          <div class="panel panel-grid">
+            <!-- Subscriptions -->
+            <div class="panel-block">
+              <div class="panel-header tight">
+                <div class="panel-title">Subscriptions</div>
+                <div class="panel-sub">Free vs Paid users</div>
+              </div>
+
+              <div class="subscription-stats">
+                <div class="sub-row">
+                  <span class="sub-label">Active subscriptions</span>
+                  <span class="sub-value">
+                    {{ activeSubscriptions() | number }}
+                  </span>
+                </div>
+
+                <div class="sub-row">
+                  <span class="sub-label">Free users</span>
+                  <span class="sub-value">
+                    {{ subscriptionBreakdown().free | number }}
+                    ({{ subscriptionBreakdown().freePct }}%)
+                  </span>
+                </div>
+
+                <div class="sub-row">
+                  <span class="sub-label">
+                    Paid users (Weekly / Monthly / Yearly)
+                  </span>
+                  <span class="sub-value">
+                    {{ subscriptionBreakdown().paid | number }}
+                    ({{ subscriptionBreakdown().paidPct }}%)
+                  </span>
+                </div>
+
+                <div class="sub-bar">
+                  <div
+                    class="sub-free"
+                    [style.width.%]="subscriptionBreakdown().freePct"
+                  ></div>
+                  <div
+                    class="sub-paid"
+                    [style.width.%]="subscriptionBreakdown().paidPct"
+                  ></div>
+                </div>
+
+                <p class="sub-note">
+                  Aim to steadily increase paid share without hurting free flow.
+                </p>
+              </div>
+            </div>
+
+            <!-- Promotions -->
+            <div class="panel-block">
+              <div class="panel-header tight">
+                <div class="panel-title">Promotion Codes</div>
+                <div class="panel-sub">Promo cost &amp; usage</div>
+              </div>
+
+              <div class="promo-stats">
+                <div class="promo-row">
+                  <span class="promo-label">Active promo codes</span>
+                  <span class="promo-value">
+                    {{ promoInfo().activeCodes }}
+                  </span>
+                </div>
+
+                <div class="promo-row">
+                  <span class="promo-label">
+                    Redemptions (this month)
+                  </span>
+                  <span class="promo-value">
+                    {{ promoInfo().redemptionsThisMonth | number }}
+                  </span>
+                </div>
+
+                <div class="promo-row">
+                  <span class="promo-label">Promo cost impact</span>
+                  <span class="promo-value">
+                    ${{ promoInfo().costImpactUSD | number : '1.0-2' }}
+                  </span>
+                </div>
+
+                <p class="promo-note">
+                  Use Promotion Management to create, pause,
+                  and track campaign performance.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- API COST & ENGAGEMENT INSIGHTS -->
+          <div class="panel panel-grid analytics-grid">
+            <!-- API Cost breakdown -->
+            <div class="panel-block">
+              <div class="panel-header tight">
+                <div class="panel-title">API Cost Breakdown</div>
+                <div class="panel-sub">By provider (this month)</div>
+              </div>
+
+              <div class="cost-list">
+                <div
+                  class="cost-row"
+                  *ngFor="let c of decoratedApiCostBreakdown()"
+                >
+                  <div class="cost-main">
+                    <div class="cost-name">{{ c.provider }}</div>
+                    <div class="cost-sub">
+                      {{ c.calls | number }} calls ·
+                      ${{ c.costUSD | number : '1.0-2' }}
+                    </div>
+                  </div>
+                  <div class="cost-metrics">
+                    <span class="cost-chip">
+                      {{ c.sharePct }}% of total
+                    </span>
+                    <span class="cost-chip subtle">
+                      ${{ c.costPerThousand | number : '1.0-2' }}/1k calls
+                    </span>
                   </div>
                 </div>
-                <span
-                  class="api-pill"
-                  [class.ok]="a.status === 'healthy'"
-                  [class.warn]="a.status === 'degraded'"
-                  [class.down]="a.status === 'down'"
-                >
-                  {{ a.status | titlecase }}
-                </span>
+              </div>
+            </div>
+
+            <!-- Engagement & conversion -->
+            <div class="panel-block">
+              <div class="panel-header tight">
+                <div class="panel-title">Engagement &amp; Conversion</div>
+                <div class="panel-sub">How users are interacting</div>
               </div>
 
-              <div class="api-metrics">
-                <div class="api-metric">
-                  <span>Latency</span>
-                  <strong>{{ a.latencyMs }} ms</strong>
+              <div class="engage-grid">
+                <div class="engage-stat">
+                  <div class="engage-label">
+                    Avg calls per active user
+                  </div>
+                  <div class="engage-value">
+                    {{ avgCallsPerActiveUser() | number : '1.1-1' }}
+                  </div>
+                  <div class="engage-sub">
+                    Today’s API requests ÷ active users
+                  </div>
                 </div>
-                <div class="api-metric">
-                  <span>Error rate</span>
-                  <strong>{{ a.errorRate }}</strong>
+
+                <div class="engage-stat">
+                  <div class="engage-label">Paid conversion rate</div>
+                  <div class="engage-value">
+                    {{ paidConversionRate() | number : '1.0-1' }}%
+                  </div>
+                  <div class="engage-sub">
+                    Paid users vs total user base
+                  </div>
+                </div>
+
+                <div class="engage-note">
+                  High calls/user with low conversion =
+                  <strong>good engagement</strong> but
+                  <strong>pricing / value messaging</strong> can be tuned.
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- ADMIN MENUS / NAVIGATION -->
-        <div class="panel">
-          <div class="panel-header">
-            <div class="panel-title">Admin Actions</div>
-            <div class="panel-sub">
-              Manage users, APIs, subscriptions & promotions
+        <!-- RIGHT COLUMN: API HEALTH -->
+        <section class="dash-main-right">
+          <div class="panel">
+            <div class="panel-header api-header-top">
+              <div>
+                <div class="panel-title">API Health &amp; Cost</div>
+                <div class="panel-sub">
+                  Status of astrology, AI, and database services
+                </div>
+              </div>
+
+              <div
+                class="api-overall-pill"
+                [class.state-healthy]="overallApiHealth() === 'healthy'"
+                [class.state-warning]="overallApiHealth() === 'warning'"
+                [class.state-critical]="overallApiHealth() === 'critical'"
+              >
+                {{ overallApiHealth() | titlecase }} overall
+              </div>
             </div>
+
+            <div class="api-list">
+              <div
+                class="api-card"
+                *ngFor="let a of apiStatus()"
+              >
+                <div class="api-header">
+                  <div>
+                    <div class="api-name">{{ a.name }}</div>
+                    <div class="api-provider">
+                      Provider: {{ a.provider }}
+                    </div>
+                  </div>
+                  <span
+                    class="api-pill"
+                    [class.ok]="a.status === 'healthy'"
+                    [class.warn]="a.status === 'degraded'"
+                    [class.down]="a.status === 'down'"
+                  >
+                    {{ a.status | titlecase }}
+                  </span>
+                </div>
+
+                <div class="api-metrics">
+                  <div class="api-metric">
+                    <span>Latency</span>
+                    <strong>{{ a.latencyMs }} ms</strong>
+                  </div>
+                  <div class="api-metric">
+                    <span>Error rate</span>
+                    <strong>{{ a.errorRate }}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="api-tip">
+              If Neon DB shows <strong>Degraded</strong>, check query load,
+              indexes and connection limits first.
+            </p>
           </div>
-
-          <div class="admin-menu">
-            <a
-              class="admin-item"
-              [routerLink]="['/upload-apk']"
-            >
-              <div class="admin-icon">📦</div>
-              <div class="admin-text">
-                <div class="admin-title">Upload Android APK</div>
-                <div class="admin-sub">
-                  Upload latest build to serve users.
-                </div>
-              </div>
-              <div class="admin-chevron">›</div>
-            </a>
-
-            <div class="admin-item">
-              <div class="admin-icon">👥</div>
-              <div class="admin-text">
-                <div class="admin-title">Users & Usage Analytics</div>
-                <div class="admin-sub">
-                  View user growth, retention and cohorts.
-                </div>
-              </div>
-              <div class="admin-tag">Coming soon</div>
-            </div>
-
-            <div class="admin-item">
-              <div class="admin-icon">⚙️</div>
-              <div class="admin-text">
-                <div class="admin-title">API Management</div>
-                <div class="admin-sub">
-                  Configure API keys, limits & failover rules.
-                </div>
-              </div>
-              <div class="admin-tag">Coming soon</div>
-            </div>
-
-            <div class="admin-item">
-              <div class="admin-icon">💳</div>
-              <div class="admin-text">
-                <div class="admin-title">Subscription Plans</div>
-                <div class="admin-sub">
-                  Manage Weekly / Monthly / Yearly offerings.
-                </div>
-              </div>
-              <div class="admin-tag">Coming soon</div>
-            </div>
-
-            <div class="admin-item">
-              <div class="admin-icon">🎁</div>
-              <div class="admin-text">
-                <div class="admin-title">Promotion Codes & Campaigns</div>
-                <div class="admin-sub">
-                  Create, edit, and monitor promo campaigns.
-                </div>
-              </div>
-              <div class="admin-tag">Coming soon</div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+    </div>
   </div>
 </div>

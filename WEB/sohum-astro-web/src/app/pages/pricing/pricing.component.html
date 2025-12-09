@@ -1,0 +1,83 @@
+<div class="pricing-shell">
+  <header class="pricing-header">
+    <h1>Pricing & Cosmic Points</h1>
+    <p>Choose the path that fits your cosmic journey. Switch plans anytime.</p>
+
+    <div class="billing-toggle">
+      <button
+        type="button"
+        [class.active]="billing === 'weekly'"
+        (click)="setBilling('weekly')"
+      >
+        Weekly
+      </button>
+      <button
+        type="button"
+        [class.active]="billing === 'monthly'"
+        (click)="setBilling('monthly')"
+      >
+        Monthly
+      </button>
+      <button
+        type="button"
+        [class.active]="billing === 'yearly'"
+        (click)="setBilling('yearly')"
+      >
+        Yearly
+      </button>
+    </div>
+  </header>
+
+  <div *ngIf="loading" class="loading-row">
+    Loading plans…
+  </div>
+
+  <section class="plans-grid" *ngIf="!loading">
+    <article
+      class="plan-card"
+      *ngFor="let plan of plans"
+      [class.popular]="plan.is_most_popular"
+      [class.free]="isFree(plan)"
+    >
+      <div class="plan-head">
+        <div class="plan-title">
+          <h2>{{ plan.display_name }}</h2>
+          <p class="tagline" *ngIf="plan.tagline">{{ plan.tagline }}</p>
+        </div>
+
+        <div class="popular-badge" *ngIf="plan.is_most_popular">
+          Most Popular
+        </div>
+      </div>
+
+      <div class="plan-price">
+        <span class="amount">{{ priceLabel(plan) }}</span>
+        <span class="period">{{ periodLabel(plan) }}</span>
+      </div>
+
+      <div class="points-chip" *ngIf="pointsLabel(plan)">
+        {{ pointsLabel(plan) }}
+      </div>
+
+      <div class="scope-line">
+        <ng-container [ngSwitch]="plan.horoscope_scope">
+          <span *ngSwitchCase="'select_one'">User chooses Western or Vedic</span>
+          <span *ngSwitchCase="'western_only'">Western Astrology focus</span>
+          <span *ngSwitchCase="'vedic_only'">Vedic Astrology focus</span>
+          <span *ngSwitchCase="'dual'">Full access: Western + Vedic</span>
+        </ng-container>
+      </div>
+
+      <button class="cta-btn" type="button">
+        {{ isFree(plan) ? 'Start Free' : 'Get ' + plan.display_name }}
+      </button>
+
+   <ul class="feature-list">
+  <li *ngFor="let f of plan.feature_bullets">
+    <span class="dot">{{ f.icon || '✦' }}</span>
+    <span>{{ f.label }}</span>
+  </li>
+</ul>
+    </article>
+  </section>
+</div>

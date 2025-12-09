@@ -1,0 +1,490 @@
+<!-- src/app/admin/api-job-admin/api-job-admin.component.html -->
+
+<app-admin-header title="API Jobs"></app-admin-header>
+
+<div class="api-job-admin-page">
+  <div class="toolbar">
+    <h2>API Jobs</h2>
+    <button type="button" class="btn primary" (click)="openNew()">
+      + New Job
+    </button>
+  </div>
+
+  <div class="messages">
+    <span class="status error" *ngIf="errorMsg">{{ errorMsg }}</span>
+    <span class="status success" *ngIf="successMsg">{{ successMsg }}</span>
+  </div>
+
+  <!-- Centered circular progress -->
+  <div class="progress-wrapper" *ngIf="runningJobId !== null">
+    <div class="progress-circle">
+      <svg viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="grad-stroke" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#4b7dff" />
+            <stop offset="50%" stop-color="#56e2ff" />
+            <stop offset="100%" stop-color="#55ffa8" />
+          </linearGradient>
+        </defs>
+        <circle class="bg" cx="60" cy="60" r="54" />
+        <circle
+          class="fg"
+          cx="60" cy="60"
+          r="54"
+          [attr.stroke-dasharray]="339.292"
+          [attr.stroke-dashoffset]="339.292 * (1 - runProgress / 100)"
+        />
+        <text x="60" y="60" text-anchor="middle" dominant-baseline="middle">
+          {{ runProgress | number: '1.0-0' }}%
+        </text>
+      </svg>
+    </div>
+    <div class="progress-text">
+      <div class="label">Job is running…</div>
+      <div class="sub">
+        Progress bar assumes ~25s max runtime, but will finish as soon as the
+        backend responds.
+      </div>
+      <div class="run-bar">
+        <div class="run-bar-inner" [style.width.%]="runProgress"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gradient card-style wrapper -->
+  <div class="jobs-card">
+    <!-- filters row -->
+    <div class="filters-row">
+      <div class="filter search-filter">
+        <label>Search</label>
+        <div class="search-input-wrapper">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            [(ngModel)]="filterText"
+            placeholder="Filter by code, name or path…"
+          />
+        </div>
+      </div>
+
+      <div class="filter select-filter">
+        <label>Method</label>
+        <select [(ngModel)]="filterMethod">
+          <option value="ALL">All</option>
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+      </div>
+
+      <div class="filter select-filter">
+        <label>Status</label>
+        <select [(ngModel)]="filterEnabled">
+          <option value="ALL">All</option>
+          <option value="ON">Enabled</option>
+          <option value="OFF">Disabled</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- cards grid -->
+    <div class="cards-grid" *ngIf="filteredJobs.length; else noJobs">
+      <div
+        class="job-card"
+        *ngFor="let job of filteredJobs; trackBy: trackByJobId"
+      >
+        <div class="job-card-header">
+          <div class="job-code">
+            <span class="label">Code</span>
+            <span class="value">{{ job.job_code }}</span>
+          </div>
+          <span
+            class="pill"
+            [class.on]="job.is_enabled"
+            [class.off]="!job.is_enabled"
+          >
+            {{ job.is_enabled ? 'On' : 'Off' }}
+          </span>
+        </div>
+
+        <div class="job-card-body">
+          <div class="job-name">
+            <div class="small-label">Name</div>
+            <div class="title">{{ job.display_name }}</div>
+          </div>
+
+          <div class="job-meta-row">
+            <span class="method-pill">
+              {{ job.http_method }}
+            </span>
+            <span class="path-text" [title]="job.relative_path">
+              {{ job.relative_path }}
+            </span>
+          </div>
+
+          <!-- last run chips -->
+          <div class="job-run-chips">
+            <div
+              class="chip status-chip"
+              [ngClass]="{
+                success: job.lastRunStatus === 'success',
+                failed: job.lastRunStatus === 'failed',
+                never: !job.lastRunStatus
+              }"
+            >
+              <span class="chip-label">Last run</span>
+              <span class="chip-value">
+                {{
+                  job.lastRunStatus === 'success'
+                    ? 'Pass'
+                    : job.lastRunStatus === 'failed'
+                      ? 'Failed'
+                      : 'Never run'
+                }}
+              </span>
+            </div>
+
+            <div class="chip duration-chip">
+              <span class="chip-label">Duration</span>
+              <span class="chip-value" *ngIf="job.lastRunDurationMs != null; else noDuration">
+                {{ job.lastRunDurationMs / 1000 | number : '1.1-1' }}s
+              </span>
+              <ng-template #noDuration>
+                <span class="chip-value">--</span>
+              </ng-template>
+            </div>
+          </div>
+
+          <div class="job-base-url" *ngIf="job.base_url">
+            <span class="small-label">Base URL</span>
+            <span class="mono-url">{{ job.base_url }}</span>
+          </div>
+
+          <div class="job-notes" *ngIf="job.notes">
+            <span class="small-label">Notes</span>
+            <p>{{ job.notes }}</p>
+          </div>
+        </div>
+
+        <div class="job-card-footer">
+          <button
+            class="btn ghost"
+            type="button"
+            (click)="openView(job)"
+          >
+            View
+          </button>
+
+          <button
+            class="btn ghost logs-btn"
+            type="button"
+            (click)="openLog(job)"
+          >
+            Logs
+          </button>
+
+          <button
+            class="btn ghost"
+            type="button"
+            (click)="editJob(job)"
+          >
+            Edit
+          </button>
+
+          <button
+            class="btn danger"
+            type="button"
+            (click)="deleteJob(job)"
+          >
+            Delete
+          </button>
+
+          <button
+            class="btn run"
+            type="button"
+            [disabled]="runningJobId === job.job_id || !job.is_enabled"
+            (click)="runJob(job)"
+          >
+            <span *ngIf="runningJobId !== job.job_id">Run</span>
+            <span *ngIf="runningJobId === job.job_id">Running…</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #noJobs>
+      <div class="empty">
+        No jobs configured.
+        <button class="btn primary" type="button" (click)="openNew()">
+          Create your first job
+        </button>
+      </div>
+    </ng-template>
+  </div>
+
+  <!-- Edit / New Modal -->
+  <div class="modal-backdrop" *ngIf="modalOpen">
+    <div class="modal">
+      <!-- header -->
+      <div class="modal-header">
+        <h3>{{ editModel.job_id ? 'Edit Job' : 'New Job' }}</h3>
+        <button type="button" class="icon-btn" (click)="closeModal()">✕</button>
+      </div>
+
+      <!-- scrollable body -->
+      <div class="modal-body">
+        <label>
+          Job Code
+          <input
+            type="text"
+            [(ngModel)]="editModel.job_code"
+            name="job_code"
+            required
+          />
+        </label>
+
+        <label>
+          Display Name
+          <input
+            type="text"
+            [(ngModel)]="editModel.display_name"
+            name="display_name"
+            required
+          />
+        </label>
+
+        <label>
+          HTTP Method
+          <select [(ngModel)]="editModel.http_method" name="http_method">
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="PATCH">PATCH</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+        </label>
+
+        <label>
+          Base URL (optional)
+          <input
+            type="text"
+            [(ngModel)]="editModel.base_url"
+            name="base_url"
+            placeholder="Default: SELF_API_BASE"
+          />
+        </label>
+
+        <label>
+          Relative Path
+          <input
+            type="text"
+            [(ngModel)]="editModel.relative_path"
+            name="relative_path"
+            required
+          />
+        </label>
+
+        <label class="checkbox-row">
+          <input
+            type="checkbox"
+            [(ngModel)]="editModel.is_enabled"
+            name="is_enabled"
+          />
+          Enabled
+        </label>
+
+        <label>
+          Payload (JSON)
+          <textarea
+            rows="7"
+            [(ngModel)]="editModel.payload_raw"
+            name="payload_raw"
+            placeholder='{"baseIso":"2025-12-01T00:00:00+00:00","coords":"51.4769,-0.0005","lang":"en","periods":["next30"]}'
+          ></textarea>
+        </label>
+
+        <label>
+          Headers (JSON)
+          <textarea
+            rows="4"
+            [(ngModel)]="editModel.headers_raw"
+            name="headers_raw"
+            placeholder='{"x-api-key":"..."}'
+          ></textarea>
+        </label>
+
+        <label>
+          Notes
+          <textarea rows="2" [(ngModel)]="editModel.notes" name="notes">
+          </textarea>
+        </label>
+      </div>
+
+      <!-- footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" (click)="closeModal()">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn primary"
+          (click)="saveJob()"
+          [disabled]="saving"
+        >
+          {{ saving ? 'Saving…' : 'Save' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- View-only modal -->
+  <div class="modal-backdrop" *ngIf="viewModalOpen">
+    <div class="modal view-modal">
+      <div class="modal-header">
+        <h3>Job Details – {{ viewJob?.job_code }}</h3>
+        <button type="button" class="icon-btn" (click)="closeViewModal()">
+          ✕
+        </button>
+      </div>
+
+      <div class="modal-body view-body" *ngIf="viewJob">
+        <div class="view-grid">
+          <div class="view-item">
+            <div class="view-label">Display Name</div>
+            <div class="view-value">{{ viewJob.display_name }}</div>
+          </div>
+          <div class="view-item">
+            <div class="view-label">HTTP Method</div>
+            <div class="view-value method-pill">
+              {{ viewJob.http_method }}
+            </div>
+          </div>
+          <div class="view-item">
+            <div class="view-label">Enabled</div>
+            <div
+              class="view-value pill"
+              [class.on]="viewJob.is_enabled"
+              [class.off]="!viewJob.is_enabled"
+            >
+              {{ viewJob.is_enabled ? 'On' : 'Off' }}
+            </div>
+          </div>
+          <div class="view-item">
+            <div class="view-label">Relative Path</div>
+            <div class="view-value mono-url">
+              {{ viewJob.relative_path }}
+            </div>
+          </div>
+          <div class="view-item" *ngIf="viewJob.base_url">
+            <div class="view-label">Base URL</div>
+            <div class="view-value mono-url">
+              {{ viewJob.base_url }}
+            </div>
+          </div>
+          <div class="view-item" *ngIf="viewJob.notes">
+            <div class="view-label">Notes</div>
+            <div class="view-value">{{ viewJob.notes }}</div>
+          </div>
+        </div>
+
+        <div class="view-json-blocks">
+          <div class="json-block">
+            <div class="view-label">Payload Template</div>
+            <pre>{{ viewPayload }}</pre>
+          </div>
+          <div class="json-block">
+            <div class="view-label">Headers Template</div>
+            <pre>{{ viewHeaders }}</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn ghost"
+          (click)="closeViewModal()"
+        >
+          Close
+        </button>
+        <button
+          type="button"
+          class="btn primary"
+          *ngIf="viewJob"
+          (click)="editJob(viewJob)"
+        >
+          Edit Job
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log view modal -->
+  <div class="modal-backdrop" *ngIf="logModalOpen">
+    <div class="modal log-modal">
+      <div class="modal-header">
+        <h3>Run Log – {{ logJob?.job_code }}</h3>
+        <button type="button" class="icon-btn" (click)="closeLogModal()">
+          ✕
+        </button>
+      </div>
+
+      <div class="modal-body log-body">
+        <div class="log-meta" *ngIf="logJob">
+          <div class="log-meta-item">
+            <span class="meta-label">Status</span>
+            <span
+              class="pill"
+              [class.on]="logJob.lastRunStatus === 'success'"
+              [class.off]="logJob.lastRunStatus === 'failed'"
+            >
+              {{
+                logJob.lastRunStatus === 'success'
+                  ? 'Pass'
+                  : logJob.lastRunStatus === 'failed'
+                    ? 'Failed'
+                    : 'Unknown'
+              }}
+            </span>
+          </div>
+
+          <div class="log-meta-item">
+            <span class="meta-label">Duration</span>
+            <span class="meta-value">
+              {{
+                logJob.lastRunDurationMs != null
+                  ? (logJob.lastRunDurationMs / 1000 | number : '1.1-1') + 's'
+                  : '--'
+              }}
+            </span>
+          </div>
+
+          <div class="log-meta-item" *ngIf="logJob.lastRunStatusCode != null">
+            <span class="meta-label">HTTP</span>
+            <span class="meta-value">
+              {{ logJob.lastRunStatusCode }}
+            </span>
+          </div>
+        </div>
+
+        <div class="log-content">
+          <div class="log-label">Log details</div>
+          <pre *ngIf="logText; else noLog">{{ logText }}</pre>
+          <ng-template #noLog>
+            <div class="empty-log">
+              No log data available. Run the job at least once.
+            </div>
+          </ng-template>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" (click)="closeLogModal()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

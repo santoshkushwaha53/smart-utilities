@@ -1,0 +1,765 @@
+<div class="master-admin-page">
+  <!-- Optional cosmic background layers -->
+  <div class="bg-layer bg-stars"></div>
+  <div class="bg-layer bg-gradient"></div>
+
+  <!-- Header -->
+  <app-admin-header
+    pageTitle="API Registry & Models"
+    pageSubtitle="Register external APIs and map them to AI provider models."
+  ></app-admin-header>
+
+  <div class="shell">
+    <div class="page-layout">
+      <!-- LEFT MENU -->
+      <nav class="section-nav">
+        <button
+          type="button"
+          class="nav-item"
+          [class.active]="activeTab === 'apis'"
+          (click)="selectTab('apis')"
+        >
+          <span class="nav-icon">🔗</span>
+          <span class="nav-label">API Registry</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-item"
+          [class.active]="activeTab === 'models'"
+          (click)="selectTab('models')"
+        >
+          <span class="nav-icon">🧠</span>
+          <span class="nav-label">API Models</span>
+        </button>
+      </nav>
+
+      <!-- RIGHT CONTENT -->
+      <div class="section-content">
+        <!-- ========== API REGISTRY TAB ========== -->
+        <section class="tab-panel" *ngIf="activeTab === 'apis'">
+          <div class="section-toolbar">
+            <div>
+              <h2>API Registry</h2>
+              <p class="section-subtitle">
+                Central list of all external / internal APIs used by
+                SohumAstroAI.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="primary-cta"
+              (click)="openNewApiModal()"
+            >
+              + Add API
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Registered APIs</h3>
+              <span *ngIf="apiLoading" class="badge">Loading...</span>
+            </div>
+
+            <!-- DESKTOP / TABLET: TABLE VIEW -->
+            <div class="api-table-shell">
+              <div class="table-wrapper">
+                <table class="api-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Code</th>
+                      <th>Display Name</th>
+                      <th>Category</th>
+                      <th>Provider</th>
+                      <th>Method</th>
+                      <th>Base URL</th>
+                      <th>Max RPS</th>
+                      <th>Timeout (ms)</th>
+                      <th>Internal</th>
+                      <th>Enabled</th>
+                      <th class="actions-col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let row of apis">
+                      <td>{{ row.id }}</td>
+                      <td><code>{{ row.api_code }}</code></td>
+                      <td>{{ row.display_name }}</td>
+                      <td>{{ row.category || '-' }}</td>
+                      <td>{{ row.provider_name }}</td>
+                      <td>{{ row.http_method }}</td>
+                      <td class="base-url-cell">
+                        <code>{{ row.base_url || '-' }}</code>
+                      </td>
+                      <td>{{ row.max_rps || '-' }}</td>
+                      <td>{{ row.timeout_ms || '-' }}</td>
+                      <td>
+                        <span class="status-pill" [class.on]="row.is_internal">
+                          {{ row.is_internal ? 'Yes' : 'No' }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="status-pill" [class.on]="row.is_enabled">
+                          {{ row.is_enabled ? 'On' : 'Off' }}
+                        </span>
+                      </td>
+                      <td class="actions-col">
+                        <button
+                          type="button"
+                          class="small-btn"
+                          (click)="openEditApiModal(row)"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          class="small-btn warn"
+                          (click)="toggleApiEnabled(row)"
+                        >
+                          {{ row.is_enabled ? 'Disable' : 'Enable' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="small-btn danger"
+                          (click)="deleteApi(row)"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+
+                    <tr *ngIf="!apis.length && !apiLoading">
+                      <td colspan="12" class="empty-row">
+                        No APIs registered yet. Click
+                        <strong>+ Add API</strong> to register OpenAI, Bard,
+                        Prookerla and more.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- MOBILE: CARD VIEW -->
+            <div class="api-row-cards" *ngIf="apis.length && !apiLoading">
+              <div class="api-row-card" *ngFor="let row of apis">
+                <div class="api-row-header">
+                  <span class="api-row-id">#{{ row.id }}</span>
+                  <span class="api-row-code">{{ row.api_code }}</span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">Display</span>
+                  <span class="value">{{ row.display_name }}</span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">Category</span>
+                  <span class="value">{{ row.category || '—' }}</span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">Provider</span>
+                  <span class="value">{{ row.provider_name }}</span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">Method</span>
+                  <span class="value">{{ row.http_method }}</span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">Base URL</span>
+                  <span class="value url">{{ row.base_url || '—' }}</span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">Max RPS</span>
+                  <span class="value">{{ row.max_rps || '—' }}</span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">Timeout</span>
+                  <span class="value">{{ row.timeout_ms || '—' }} ms</span>
+                </div>
+
+                <div class="api-row-line two-pills">
+                  <span class="label">Flags</span>
+                  <span class="value">
+                    <span class="status-pill" [class.on]="row.is_internal">
+                      {{ row.is_internal ? 'Internal' : 'External' }}
+                    </span>
+                    <span class="status-pill" [class.on]="row.is_enabled">
+                      {{ row.is_enabled ? 'Enabled' : 'Disabled' }}
+                    </span>
+                  </span>
+                </div>
+
+                <div class="api-row-actions">
+                  <button
+                    type="button"
+                    class="small-btn"
+                    (click)="openEditApiModal(row)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="small-btn warn"
+                    (click)="toggleApiEnabled(row)"
+                  >
+                    {{ row.is_enabled ? 'Disable' : 'Enable' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="small-btn danger"
+                    (click)="deleteApi(row)"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== API MODELS TAB ========== -->
+        <section class="tab-panel" *ngIf="activeTab === 'models'">
+          <div class="section-toolbar">
+            <div>
+              <h2>API → Model Mapping</h2>
+              <p class="section-subtitle">
+                Map each API to AI provider models and tuning parameters.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="primary-cta"
+              (click)="openNewApiModelModal()"
+            >
+              + Add Model Mapping
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>API Model Configurations</h3>
+              <span *ngIf="apiModelLoading" class="badge">Loading...</span>
+            </div>
+
+            <!-- DESKTOP / TABLET TABLE -->
+            <div class="api-table-shell">
+              <div class="table-wrapper">
+                <table class="api-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>API</th>
+                      <th>Provider</th>
+                      <th>Model</th>
+                      <th>Max Tokens</th>
+                      <th>Temp</th>
+                      <th>Enabled</th>
+                      <th>Sort</th>
+                      <th class="actions-col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+  <tr *ngFor="let row of apiModels">
+    <!-- ID: show PK or fallback -->
+    <td>{{ row.id || row.api_model_id }}</td>
+
+    <!-- API column: now always gets a label -->
+    <td>
+      {{ getApiLabel(row.api_id, row.api_code, row.api_name) }}
+    </td>
+    <td>{{ row.provider_code }}</td>
+    <td>{{ row.model_id }}</td>
+    <td>{{ row.max_tokens || '-' }}</td>
+    <td>{{ row.temperature || '-' }}</td>
+    <td>
+      <span class="status-pill" [class.on]="row.is_enabled">
+        {{ row.is_enabled ? 'On' : 'Off' }}
+      </span>
+    </td>
+    <td>{{ row.sort_order }}</td>
+    <td class="actions-col">
+      <button
+        type="button"
+        class="small-btn"
+        (click)="openEditApiModelModal(row)"
+      >
+        Edit
+      </button>
+      <button
+        type="button"
+        class="small-btn warn"
+        (click)="toggleApiModelEnabled(row)"
+      >
+        {{ row.is_enabled ? 'Disable' : 'Enable' }}
+      </button>
+      <button
+        type="button"
+        class="small-btn danger"
+        (click)="deleteApiModel(row)"
+      >
+        Delete
+      </button>
+    </td>
+  </tr>
+</tbody>
+
+                </table>
+              </div>
+            </div>
+
+            <!-- MOBILE CARDS -->
+            <div
+              class="api-row-cards"
+              *ngIf="apiModels.length && !apiModelLoading"
+            >
+              <div class="api-row-card" *ngFor="let row of apiModels">
+                <div class="api-row-header">
+                  <span class="api-row-id">#{{ row.id }}</span>
+                  <span class="api-row-code">{{ row.provider_code }}</span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">API</span>
+                  <span class="value">
+                    {{ getApiLabel(row.api_id, row.api_code, row.api_name) }}
+                  </span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">Model</span>
+                  <span class="value">{{ row.model_id }}</span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">Max Tokens</span>
+                  <span class="value">{{ row.max_tokens || '—' }}</span>
+                </div>
+
+                <div class="api-row-line">
+                  <span class="label">Temp</span>
+                  <span class="value">{{ row.temperature || '—' }}</span>
+                </div>
+
+                <div class="api-row-line two-pills">
+                  <span class="label">Status</span>
+                  <span class="value">
+                    <span class="status-pill" [class.on]="row.is_enabled">
+                      {{ row.is_enabled ? 'Enabled' : 'Disabled' }}
+                    </span>
+                  </span>
+                </div>
+
+                <div class="api-row-actions">
+                  <button
+                    type="button"
+                    class="small-btn"
+                    (click)="openEditApiModelModal(row)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="small-btn warn"
+                    (click)="toggleApiModelEnabled(row)"
+                  >
+                    {{ row.is_enabled ? 'Disable' : 'Enable' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="small-btn danger"
+                    (click)="deleteApiModel(row)"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" *ngIf="toastVisible" [class.error]="toastIsError">
+    {{ toastMessage }}
+  </div>
+
+  <!-- ========== API MODAL ========== -->
+  <div class="modal-backdrop" *ngIf="showApiModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3>{{ apiEditingId ? 'Edit API' : 'Add New API' }}</h3>
+        <button type="button" class="close-btn" (click)="closeApiModal()">
+          ✕
+        </button>
+      </div>
+
+      <form #apiForm="ngForm" (ngSubmit)="saveApi(apiForm)" autocomplete="off">
+        <div class="modal-body">
+          <div class="grid-2">
+            <div>
+              <label>API Code <span>*</span></label>
+              <input
+                type="text"
+                name="modal_api_code"
+                [(ngModel)]="apiDraft.api_code"
+                #apiCodeCtrl="ngModel"
+                placeholder="OPENAI_CHAT"
+                required
+              />
+              <p class="field-hint">
+                Internal code like <code>OPENAI_CHAT</code>,
+                <code>BARD_CHAT</code>, <code>PROOKERLA_CHAT</code>.
+              </p>
+              <div
+                class="field-error"
+                *ngIf="
+                  (apiForm.submitted || apiCodeCtrl.touched) &&
+                  apiCodeCtrl.invalid
+                "
+              >
+                API Code is required.
+              </div>
+            </div>
+
+            <div>
+              <label>Display Name <span>*</span></label>
+              <input
+                type="text"
+                name="modal_api_display_name"
+                [(ngModel)]="apiDraft.display_name"
+                #apiNameCtrl="ngModel"
+                placeholder="OpenAI Chat Completions"
+                required
+              />
+              <div
+                class="field-error"
+                *ngIf="apiForm.submitted && apiNameCtrl.invalid"
+              >
+                Display Name is required.
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Category</label>
+              <input
+                type="text"
+                name="modal_api_category"
+                [(ngModel)]="apiDraft.category"
+                placeholder="llm / horoscope / embeddings"
+              />
+            </div>
+
+            <div>
+              <label>Provider <span>*</span></label>
+              <input
+                type="text"
+                name="modal_api_provider_name"
+                [(ngModel)]="apiDraft.provider_name"
+                #providerCtrl="ngModel"
+                placeholder="openai / bard / prookerla / perplexity"
+                required
+              />
+              <div
+                class="field-error"
+                *ngIf="
+                  (apiForm.submitted || providerCtrl.touched) &&
+                  providerCtrl.invalid
+                "
+              >
+                Provider is required.
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>HTTP Method <span>*</span></label>
+              <select
+                name="modal_api_http_method"
+                [(ngModel)]="apiDraft.http_method"
+                #methodCtrl="ngModel"
+                required
+              >
+                <option value="">-- Select method --</option>
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="DELETE">DELETE</option>
+                <option value="PATCH">PATCH</option>
+              </select>
+              <div
+                class="field-error"
+                *ngIf="apiForm.submitted && methodCtrl.invalid"
+              >
+                HTTP method is required.
+              </div>
+            </div>
+
+            <div>
+              <label>System Owner</label>
+              <input
+                type="text"
+                name="modal_api_system_owner"
+                [(ngModel)]="apiDraft.system_owner"
+                placeholder="sohum-core / horoscope-service"
+              />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Base URL <span>*</span></label>
+              <input
+                type="text"
+                name="modal_api_base_url"
+                [(ngModel)]="apiDraft.base_url"
+                #baseUrlCtrl="ngModel"
+                placeholder="https://api.openai.com/v1/chat/completions"
+                required
+              />
+              <div
+                class="field-error"
+                *ngIf="apiForm.submitted && baseUrlCtrl.invalid"
+              >
+                Base URL is required.
+              </div>
+            </div>
+
+            <div>
+              <label>Max Requests per Second</label>
+              <input
+                type="number"
+                name="modal_api_max_rps"
+                [(ngModel)]="apiDraft.max_rps"
+                min="1"
+                placeholder="60"
+              />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Timeout (ms)</label>
+              <input
+                type="number"
+                name="modal_api_timeout_ms"
+                [(ngModel)]="apiDraft.timeout_ms"
+                min="1"
+                placeholder="30000"
+              />
+            </div>
+
+            <div class="modal-toggle-row">
+              <label class="toggle-label">
+                <input
+                  type="checkbox"
+                  name="modal_api_is_internal"
+                  [(ngModel)]="apiDraft.is_internal"
+                />
+                <span>Internal API (backend only)</span>
+              </label>
+
+              <label class="toggle-label">
+                <input
+                  type="checkbox"
+                  name="modal_api_is_enabled"
+                  [(ngModel)]="apiDraft.is_enabled"
+                />
+                <span>Enabled</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label>Notes</label>
+            <textarea
+              rows="2"
+              name="modal_api_notes"
+              [(ngModel)]="apiDraft.notes"
+              placeholder="Usage notes, auth requirements, quota details..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="ghost-btn" (click)="closeApiModal()">
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="primary-cta"
+            [disabled]="apiForm.invalid || apiSaving"
+          >
+            {{ apiEditingId ? 'Update API' : 'Create API' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== API MODEL MODAL ========== -->
+  <div class="modal-backdrop" *ngIf="showApiModelModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3>
+          {{ apiModelEditingId ? 'Edit API Model' : 'Add API Model Mapping' }}
+        </h3>
+        <button type="button" class="close-btn" (click)="closeApiModelModal()">
+          ✕
+        </button>
+      </div>
+
+      <form
+        #apiModelForm="ngForm"
+        (ngSubmit)="saveApiModel(apiModelForm)"
+        autocomplete="off"
+      >
+        <div class="modal-body">
+          <div class="grid-2">
+            <div>
+              <label>API <span>*</span></label>
+<select
+  name="modal_api_model_api_id"
+  [(ngModel)]="apiModelDraft.api_id"
+  #apiIdCtrl="ngModel"
+  required
+>
+  <!-- placeholder uses null, not "" -->
+  <option [ngValue]="null">-- Select API --</option>
+
+  <option *ngFor="let a of apiOptions" [ngValue]="a.id">
+    {{ a.api_code }} – {{ a.display_name }}
+  </option>
+</select>
+<div class="field-error" *ngIf="apiModelForm.submitted && apiIdCtrl.invalid">
+  API is required.
+</div>
+
+            </div>
+
+            <div>
+              <label>Provider Code <span>*</span></label>
+              <input
+                type="text"
+                name="modal_api_model_provider_code"
+                [(ngModel)]="apiModelDraft.provider_code"
+                #provCodeCtrl="ngModel"
+                placeholder="openai / deepseek / perplexity"
+                required
+              />
+              <div
+                class="field-error"
+                *ngIf="apiModelForm.submitted && provCodeCtrl.invalid"
+              >
+                Provider code is required.
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Model ID <span>*</span></label>
+              <input
+                type="text"
+                name="modal_api_model_model_id"
+                [(ngModel)]="apiModelDraft.model_id"
+                #modelIdCtrl="ngModel"
+                placeholder="gpt-4.1-mini"
+                required
+              />
+              <div
+                class="field-error"
+                *ngIf="apiModelForm.submitted && modelIdCtrl.invalid"
+              >
+                Model ID is required.
+              </div>
+            </div>
+
+            <div>
+              <label>Sort Order <span>*</span></label>
+              <input
+                type="number"
+                name="modal_api_model_sort_order"
+                [(ngModel)]="apiModelDraft.sort_order"
+                #sortCtrl="ngModel"
+                min="1"
+                required
+              />
+              <div
+                class="field-error"
+                *ngIf="apiModelForm.submitted && sortCtrl.invalid"
+              >
+                Sort order is required.
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label>Max Tokens</label>
+              <input
+                type="number"
+                name="modal_api_model_max_tokens"
+                [(ngModel)]="apiModelDraft.max_tokens"
+                min="1"
+              />
+            </div>
+
+            <div>
+              <label>Temperature</label>
+              <input
+                type="number"
+                step="0.1"
+                name="modal_api_model_temperature"
+                [(ngModel)]="apiModelDraft.temperature"
+                min="0"
+                max="2"
+              />
+            </div>
+          </div>
+
+          <div class="modal-toggle-row">
+            <label class="toggle-label">
+              <input
+                type="checkbox"
+                name="modal_api_model_is_enabled"
+                [(ngModel)]="apiModelDraft.is_enabled"
+              />
+              <span>Enabled</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="ghost-btn"
+            (click)="closeApiModelModal()"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="primary-cta"
+            [disabled]="apiModelForm.invalid || apiModelSaving"
+          >
+            {{ apiModelEditingId ? 'Update Mapping' : 'Create Mapping' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

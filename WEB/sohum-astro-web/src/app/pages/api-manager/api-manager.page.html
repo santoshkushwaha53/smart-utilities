@@ -1,0 +1,198 @@
+<div class="api-page">
+  <!-- Top bar -->
+  <header class="api-header">
+    <div class="api-header-left">
+      <button class="back-btn" (click)="goBack()">← Back</button>
+
+      <span class="api-header-icon">⚙️</span>
+      <div class="api-header-text">
+        <div class="api-header-title">API Manager</div>
+        <div class="api-header-sub">
+          Control which services power SohumAstroAI
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-save" type="button" (click)="saveAll()">
+      💾 Save All
+    </button>
+  </header>
+
+  <!-- Main content -->
+  <main class="api-main">
+    <section class="api-intro">
+      <div class="intro-left">
+        <h1>Manage Cosmic APIs</h1>
+        <p>
+          Enable or disable APIs, assign them to raw data vs predictions, and
+          choose which chats &amp; features they are allowed to serve.
+        </p>
+      </div>
+
+      <button class="btn-add" type="button" (click)="addApi()">
+        ➕ Add API
+      </button>
+    </section>
+
+    <!-- Grid of API cards -->
+    <section class="api-grid">
+      <article
+        *ngFor="let api of apis"
+        class="api-card"
+        [class.api-card--disabled]="!api.enabled"
+      >
+        <header class="api-card-header">
+          <div class="api-card-title-block">
+            <input
+              class="api-input title"
+              type="text"
+              placeholder="Display name (e.g. Prokerala Astrology API)"
+              [(ngModel)]="api.name"
+              (ngModelChange)="markDirty(api)"
+            />
+
+            <div class="api-id-row">
+              <input
+                class="api-input small"
+                type="text"
+                placeholder="Provider (e.g. Prokerala)"
+                [(ngModel)]="api.provider"
+                (ngModelChange)="markDirty(api)"
+              />
+              <input
+                class="api-input small id-input"
+                type="text"
+                placeholder="Internal ID (e.g. prokerala-astro)"
+                [(ngModel)]="api.id"
+                (ngModelChange)="markDirty(api)"
+                [readOnly]="!api.isNew"
+              />
+            </div>
+          </div>
+
+          <div class="api-card-actions">
+            <label class="api-toggle">
+              <input
+                type="checkbox"
+                [checked]="api.enabled"
+                (change)="toggleEnabled(api)"
+              />
+              <span>Enabled</span>
+            </label>
+
+            <button
+              type="button"
+              class="btn-card-save"
+              (click)="saveCard(api)"
+              [disabled]="saving && savingId === api.id || !api.dirty"
+            >
+              💾 Save
+            </button>
+          </div>
+        </header>
+
+        <p class="api-card-description">
+          <textarea
+            class="api-textarea"
+            rows="2"
+            placeholder="Short description of what this API does"
+            [(ngModel)]="api.description"
+            (ngModelChange)="markDirty(api)"
+          ></textarea>
+        </p>
+
+        <!-- Role section -->
+        <section class="api-section">
+          <div class="api-section-title">Role</div>
+          <div class="api-role-options">
+            <label>
+              <input
+                type="radio"
+                name="role-{{ api.id }}"
+                [checked]="api.role === 'raw-data'"
+                (change)="changeRole(api, 'raw-data')"
+              />
+              Raw data only
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name="role-{{ api.id }}"
+                [checked]="api.role === 'prediction'"
+                (change)="changeRole(api, 'prediction')"
+              />
+              Predictions only
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name="role-{{ api.id }}"
+                [checked]="api.role === 'both'"
+                (change)="changeRole(api, 'both')"
+              />
+              Both
+            </label>
+          </div>
+        </section>
+
+        <!-- Defaults section -->
+        <section class="api-section">
+          <div class="api-section-title">Defaults</div>
+          <div class="api-default-options">
+            <label>
+              <input
+                type="checkbox"
+                [checked]="api.defaultForRawData"
+                (change)="setDefaultRaw(api)"
+              />
+              Default for raw data
+            </label>
+
+            <label>
+              <input
+                type="checkbox"
+                [checked]="api.defaultForPredictions"
+                (change)="setDefaultPrediction(api)"
+              />
+              Default for predictions
+            </label>
+          </div>
+        </section>
+
+        <!-- Chats section -->
+        <section class="api-section">
+          <div class="api-section-title">Allowed chats</div>
+          <div class="api-chips">
+            <button
+              type="button"
+              class="api-chip"
+              *ngFor="let chat of chatScopes"
+              [class.api-chip--active]="isChatAllowed(api, chat.id)"
+              (click)="toggleChatScope(api, chat.id)"
+            >
+              {{ chat.label }}
+            </button>
+          </div>
+        </section>
+
+        <!-- Features section -->
+        <section class="api-section">
+          <div class="api-section-title">Allowed features</div>
+          <div class="api-chips">
+            <button
+              type="button"
+              class="api-chip"
+              *ngFor="let feat of featureScopes"
+              [class.api-chip--active]="isFeatureAllowed(api, feat.id)"
+              (click)="toggleFeatureScope(api, feat.id)"
+            >
+              {{ feat.label }}
+            </button>
+          </div>
+        </section>
+      </article>
+    </section>
+  </main>
+</div>

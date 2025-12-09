@@ -1,0 +1,1819 @@
+<!-- src/app/admin/ai-master-admin/ai-master-admin.component.html -->
+
+<app-admin-header title="AI Master Config"></app-admin-header>
+
+<div class="page-wrapper">
+  <!-- LEFT SIDE NAV -->
+  <aside class="side-nav">
+    <h3 class="side-nav-title">AI Config</h3>
+    <div class="side-nav-menu">
+      <button
+        class="side-nav-item"
+        [class.active]="activeTab() === 'providers'"
+        (click)="setTab('providers')"
+      >
+        <span class="icon">🔌</span>
+        <span>Providers</span>
+      </button>
+      <button
+        class="side-nav-item"
+        [class.active]="activeTab() === 'services'"
+        (click)="setTab('services')"
+      >
+        <span class="icon">🪐</span>
+        <span>Services</span>
+      </button>
+      <button
+        class="side-nav-item"
+        [class.active]="activeTab() === 'schemas'"
+        (click)="setTab('schemas')"
+      >
+        <span class="icon">📐</span>
+        <span>Schemas</span>
+      </button>
+      <button
+        class="side-nav-item"
+        [class.active]="activeTab() === 'personas'"
+        (click)="setTab('personas')"
+      >
+        <span class="icon">🎭</span>
+        <span>Personas</span>
+      </button>
+      <button
+        class="side-nav-item"
+        [class.active]="activeTab() === 'models'"
+        (click)="setTab('models')"
+      >
+        <span class="icon">🤖</span>
+        <span>Provider Models</span>
+      </button>
+
+      <div class="side-nav-divider">Prompt & Routing</div>
+
+      <button
+        class="side-nav-item"
+        [class.active]="activeTab() === 'persona-bindings'"
+        (click)="setTab('persona-bindings')"
+      >
+        <span class="icon">🔗</span>
+        <span>Persona Bindings</span>
+      </button>
+      <button
+        class="side-nav-item"
+        [class.active]="activeTab() === 'prompt-templates'"
+        (click)="setTab('prompt-templates')"
+      >
+        <span class="icon">📝</span>
+        <span>Prompt Templates</span>
+      </button>
+      <button
+        class="side-nav-item"
+        [class.active]="activeTab() === 'service-model-config'"
+        (click)="setTab('service-model-config')"
+      >
+        <span class="icon">🧭</span>
+        <span>Service–Model Config</span>
+      </button>
+      <button
+        class="side-nav-item"
+        [class.active]="activeTab() === 'cost-rules'"
+        (click)="setTab('cost-rules')"
+      >
+        <span class="icon">💰</span>
+        <span>Cost Rules</span>
+      </button>
+      <button
+        class="side-nav-item"
+        [class.active]="activeTab() === 'runtime-flags'"
+        (click)="setTab('runtime-flags')"
+      >
+        <span class="icon">⚙️</span>
+        <span>Runtime Flags</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- RIGHT CONTENT -->
+  <main class="content-panel">
+    <div *ngIf="errorMsg()" class="alert error">
+      {{ errorMsg() }}
+    </div>
+<div *ngIf="syncInfo()" class="alert success">
+    {{ syncInfo() }}
+  </div>
+    <div class="top-toolbar">
+    <button class="btn-ghost" type="button" (click)="refreshAll()" [disabled]="loading()">
+      ↻ Refresh Lists
+    </button>
+ <button
+      class="btn-ghost"
+      type="button"
+      (click)="downloadPromptCache()"
+      [disabled]="loading()"
+    >
+      ⬇ Download Cache JSON
+    </button>
+    <button
+      class="btn-sync"
+      type="button"
+      (click)="syncPromptCache()"
+      [disabled]="loading()"
+    >
+      🔄 Sync AI Cache JSON
+    </button>
+  </div>
+    <!-- PROVIDERS TAB -->
+    <section *ngIf="activeTab() === 'providers'">
+      <div class="section-header">
+        <div>
+          <h2>AI Providers</h2>
+          <p>Base URLs and auth config for external AI providers.</p>
+        </div>
+        <button class="btn-primary" (click)="openAddProvider()">+ Add Provider</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div *ngIf="loading()" class="loading-row">Loading...</div>
+
+          <table class="data-grid" *ngIf="!loading() && providers().length > 0">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Base URL</th>
+                <th>Family</th>
+                <th>Auth</th>
+                <th>Timeout</th>
+                <th>Status</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of providers()">
+                <td>{{ p.provider_code }}</td>
+                <td>{{ p.display_name }}</td>
+                <td class="truncate">{{ p.base_url }}</td>
+                <td>{{ p.api_family }}</td>
+                <td>{{ p.auth_type }}</td>
+                <td>{{ p.default_timeout_ms }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge-active]="p.status === 'active'"
+                    [class.badge-inactive]="p.status !== 'active'"
+                  >
+                    {{ p.status }}
+                  </span>
+                </td>
+                <td class="col-actions">
+                  <button class="btn-ghost" (click)="openEditProvider(p)">Edit</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loading() && providers().length === 0" class="empty-state">
+            No providers yet. Click <strong>+ Add Provider</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVICES TAB -->
+    <section *ngIf="activeTab() === 'services'">
+      <div class="section-header">
+        <div>
+          <h2>AI Services</h2>
+          <p>Logical AI services (daily horoscope, love reading, etc.).</p>
+        </div>
+        <button class="btn-primary" (click)="openAddService()">+ Add Service</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div *ngIf="loading()" class="loading-row">Loading...</div>
+
+          <table class="data-grid" *ngIf="!loading() && services().length > 0">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Tradition</th>
+                <th>Scope</th>
+                <th>Granularity</th>
+                <th>Output</th>
+                <th>Chat</th>
+                <th>Active</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let s of services()">
+                <td>{{ s.service_code }}</td>
+                <td>{{ s.display_name }}</td>
+                <td>{{ s.tradition }}</td>
+                <td>{{ s.scope }}</td>
+                <td>{{ s.granularity }}</td>
+                <td>{{ s.output_shape }}</td>
+                <td>{{ s.is_chat_service ? 'Yes' : 'No' }}</td>
+                <td>{{ s.is_active ? 'Yes' : 'No' }}</td>
+                <td class="col-actions">
+                  <button class="btn-ghost" (click)="openEditService(s)">Edit</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loading() && services().length === 0" class="empty-state">
+            No services configured.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCHEMAS TAB -->
+    <section *ngIf="activeTab() === 'schemas'">
+      <div class="section-header">
+        <div>
+          <h2>AI Schemas</h2>
+          <p>JSON schemas bound to services, used to validate payload/response.</p>
+        </div>
+        <button class="btn-primary" (click)="openAddSchema()">+ Add Schema</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div *ngIf="loading()" class="loading-row">Loading...</div>
+
+          <table class="data-grid" *ngIf="!loading() && schemas().length > 0">
+            <thead>
+              <tr>
+                <th>Schema Code</th>
+                <th>Service</th>
+                <th>Strict</th>
+                <th>Version</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let sc of schemas()">
+                <td>{{ sc.schema_code }}</td>
+                <td>{{ sc.service_code }}</td>
+                <td>{{ sc.strict ? 'Yes' : 'No' }}</td>
+                <td>{{ sc.version }}</td>
+                <td class="col-actions">
+                  <button class="btn-ghost" (click)="openEditSchema(sc)">Edit</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loading() && schemas().length === 0" class="empty-state">
+            No schemas defined.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSONAS TAB -->
+    <section *ngIf="activeTab() === 'personas'">
+      <div class="section-header">
+        <div>
+          <h2>Prompt Personas</h2>
+          <p>Voice, tone and writing style presets for readings.</p>
+        </div>
+        <button class="btn-primary" (click)="openAddPersona()">+ Add Persona</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div *ngIf="loading()" class="loading-row">Loading...</div>
+
+          <table class="data-grid" *ngIf="!loading() && personas().length > 0">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Formality</th>
+                <th>Max Len x</th>
+                <th>Description</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of personas()">
+                <td>{{ p.persona_code }}</td>
+                <td>{{ p.display_name }}</td>
+                <td>{{ p.formality_level }}</td>
+                <td>{{ p.max_output_length_multiplier }}</td>
+                <td class="truncate">{{ p.description }}</td>
+                <td class="col-actions">
+                  <button class="btn-ghost" (click)="openEditPersona(p)">Edit</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loading() && personas().length === 0" class="empty-state">
+            No personas yet.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROVIDER MODELS TAB -->
+    <section *ngIf="activeTab() === 'models'">
+      <div class="section-header">
+        <div>
+          <h2>Provider Models</h2>
+          <p>Concrete models (e.g. gpt-4.1, llama-3) with cost/limits.</p>
+        </div>
+        <button class="btn-primary" (click)="openAddModel()">+ Add Model</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div *ngIf="loading()" class="loading-row">Loading...</div>
+
+          <table class="data-grid" *ngIf="!loading() && providerModels().length > 0">
+            <thead>
+              <tr>
+                <th>Model Id</th>
+                <th>API Id</th>
+                <th>Name</th>
+                <th>Capability</th>
+                <th>Default</th>
+                <th>Active</th>
+                <th>Max In</th>
+                <th>Max Out</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of providerModels()">
+                <td>{{ m.model_id }}</td>
+                <td>{{ m.api_id }}</td>
+                <td>{{ m.display_name }}</td>
+                <td>{{ m.capability }}</td>
+                <td>{{ m.is_default ? 'Yes' : 'No' }}</td>
+                <td>{{ m.is_active ? 'Yes' : 'No' }}</td>
+                <td>{{ m.max_input_tokens }}</td>
+                <td>{{ m.max_output_tokens }}</td>
+                <td class="col-actions">
+                  <button class="btn-ghost" (click)="openEditModel(m)">Edit</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loading() && providerModels().length === 0" class="empty-state">
+            No provider models yet.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSONA BINDINGS TAB -->
+    <section *ngIf="activeTab() === 'persona-bindings'">
+      <div class="section-header">
+        <div>
+          <h2>Persona Bindings</h2>
+          <p>Map services + tiers + languages to personas.</p>
+        </div>
+        <button class="btn-primary" (click)="openAddPersonaBinding()">+ Add Binding</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div *ngIf="loading()" class="loading-row">Loading...</div>
+
+          <table class="data-grid" *ngIf="!loading() && personaBindings().length > 0">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Tier</th>
+                <th>Lang</th>
+                <th>Persona</th>
+                <th>Default</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let b of personaBindings()">
+                <td>{{ b.service_code }}</td>
+                <td>{{ b.tier }}</td>
+                <td>{{ b.language_code }}</td>
+                <td>{{ b.persona_code }}</td>
+                <td>{{ b.is_default ? 'Yes' : 'No' }}</td>
+                <td class="col-actions">
+                  <button class="btn-ghost" (click)="openEditPersonaBinding(b)">Edit</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loading() && personaBindings().length === 0" class="empty-state">
+            No persona bindings yet.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROMPT TEMPLATES TAB -->
+    <section *ngIf="activeTab() === 'prompt-templates'">
+      <div class="section-header">
+        <div>
+          <h2>Prompt Templates</h2>
+          <p>System / user templates for different services.</p>
+        </div>
+        <button class="btn-primary" (click)="openAddPromptTemplate()">+ Add Template</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div *ngIf="loading()" class="loading-row">Loading...</div>
+
+          <table class="data-grid" *ngIf="!loading() && promptTemplates().length > 0">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Service</th>
+                <th>Role</th>
+                <th>Lang</th>
+                <th>Persona</th>
+                <th>Version</th>
+                <th>Active</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of promptTemplates()">
+                <td>{{ t.prompt_code }}</td>
+                <td>{{ t.service_code }}</td>
+                <td>{{ t.role }}</td>
+                <td>{{ t.language_code }}</td>
+                <td>{{ t.persona_code || '—' }}</td>
+                <td>{{ t.version }}</td>
+                <td>{{ t.is_active ? 'Yes' : 'No' }}</td>
+                <td class="col-actions">
+                  <button class="btn-ghost" (click)="openEditPromptTemplate(t)">Edit</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loading() && promptTemplates().length === 0" class="empty-state">
+            No prompt templates yet.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVICE-MODEL CONFIG TAB -->
+    <section *ngIf="activeTab() === 'service-model-config'">
+      <div class="section-header">
+        <div>
+          <h2>Service–Model Config</h2>
+          <p>Routing from services to provider models and schemas.</p>
+        </div>
+        <button class="btn-primary" (click)="openAddServiceModelConfig()">+ Add Rule</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div *ngIf="loading()" class="loading-row">Loading...</div>
+
+          <table class="data-grid" *ngIf="!loading() && serviceModelConfigs().length > 0">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Tier</th>
+                <th>Model</th>
+                <th>Priority</th>
+                <th>Temp</th>
+                <th>Schema</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of serviceModelConfigs()">
+                <td>{{ c.service_code }}</td>
+                <td>{{ c.tier }}</td>
+                <td>{{ c.model_id }}</td>
+                <td>{{ c.priority_order }}</td>
+                <td>{{ c.temperature }}</td>
+                <td>{{ c.schema_code || '—' }}</td>
+                <td class="col-actions">
+                  <button class="btn-ghost" (click)="openEditServiceModelConfig(c)">
+                    Edit
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loading() && serviceModelConfigs().length === 0" class="empty-state">
+            No service-model rules yet.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COST RULES TAB -->
+    <section *ngIf="activeTab() === 'cost-rules'">
+      <div class="section-header">
+        <div>
+          <h2>Cost Rules</h2>
+          <p>Points & call limits per service + tier.</p>
+        </div>
+        <button class="btn-primary" (click)="openAddServiceCostRule()">+ Add Cost Rule</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div *ngIf="loading()" class="loading-row">Loading...</div>
+
+          <table class="data-grid" *ngIf="!loading() && serviceCostRules().length > 0">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Tier</th>
+                <th>Points / Call</th>
+                <th>Max / Day</th>
+                <th>Mode</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of serviceCostRules()">
+                <td>{{ r.service_code }}</td>
+                <td>{{ r.tier }}</td>
+                <td>{{ r.points_cost_per_call }}</td>
+                <td>{{ r.max_calls_per_day || '∞' }}</td>
+                <td>{{ r.mode }}</td>
+                <td class="col-actions">
+                  <button class="btn-ghost" (click)="openEditServiceCostRule(r)">Edit</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loading() && serviceCostRules().length === 0" class="empty-state">
+            No cost rules yet.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RUNTIME FLAGS TAB -->
+    <section *ngIf="activeTab() === 'runtime-flags'">
+      <div class="section-header">
+        <div>
+          <h2>Runtime Flags</h2>
+          <p>Feature toggles used at prompt runtime.</p>
+        </div>
+        <button class="btn-primary" (click)="openAddRuntimeFlags()">+ Add Runtime Flags</button>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div *ngIf="loading()" class="loading-row">Loading...</div>
+
+          <table class="data-grid" *ngIf="!loading() && runtimeFlags().length > 0">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Tier</th>
+                <th>Followup?</th>
+                <th>Disclaimer?</th>
+                <th>User Context?</th>
+                <th>Max Turns</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let f of runtimeFlags()">
+                <td>{{ f.service_code }}</td>
+                <td>{{ f.tier }}</td>
+                <td>{{ f.allow_followup_questions ? 'Yes' : 'No' }}</td>
+                <td>{{ f.include_disclaimer ? 'Yes' : 'No' }}</td>
+                <td>{{ f.allow_user_context ? 'Yes' : 'No' }}</td>
+                <td>{{ f.max_context_turns || '—' }}</td>
+                <td class="col-actions">
+                  <button class="btn-ghost" (click)="openEditRuntimeFlags(f)">Edit</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="!loading() && runtimeFlags().length === 0" class="empty-state">
+            No runtime flags yet.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ========== MODALS ========== -->
+
+<!-- PROVIDER MODAL -->
+<div class="modal-backdrop" *ngIf="showProviderModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ isProviderEdit() ? 'Edit Provider' : 'Add Provider' }}</h3>
+      <button class="btn-icon" (click)="closeAllModals()">✕</button>
+    </div>
+    <form #pf="ngForm" (ngSubmit)="saveProvider(pf)" novalidate>
+      <div class="modal-body">
+        <div class="form-row">
+          <label>Provider Code *</label>
+          <input
+            name="provider_code"
+            [(ngModel)]="providerModel.provider_code"
+            [readonly]="isProviderEdit()"
+            required
+            #providerCode="ngModel"
+          />
+          <div class="field-error" *ngIf="pf.submitted && providerCode.invalid">
+            Provider code is required.
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Display Name *</label>
+          <input
+            name="display_name"
+            [(ngModel)]="providerModel.display_name"
+            required
+            #providerName="ngModel"
+          />
+          <div class="field-error" *ngIf="pf.submitted && providerName.invalid">
+            Display name is required.
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Base URL</label>
+          <input
+            name="base_url"
+            [(ngModel)]="providerModel.base_url"
+            placeholder="https://api.provider.com"
+          />
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>API Family</label>
+            <select name="api_family" [(ngModel)]="providerModel.api_family">
+              <option value="chat">chat</option>
+              <option value="json">json</option>
+              <option value="image">image</option>
+              <option value="embeddings">embeddings</option>
+            </select>
+          </div>
+          <div>
+            <label>Auth Type</label>
+            <select name="auth_type" [(ngModel)]="providerModel.auth_type">
+              <option value="bearer">bearer</option>
+              <option value="query-key">query-key</option>
+              <option value="none">none</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>API Key Env Var *</label>
+          <input
+            name="api_key_env_var"
+            [(ngModel)]="providerModel.api_key_env_var"
+            placeholder="OPENAI_API_KEY"
+            required
+            #providerEnv="ngModel"
+          />
+          <div class="field-error" *ngIf="pf.submitted && providerEnv.invalid">
+            Environment variable name is required.
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Timeout (ms)</label>
+            <input
+              type="number"
+              name="default_timeout_ms"
+              [(ngModel)]="providerModel.default_timeout_ms"
+              min="0"
+            />
+          </div>
+          <div>
+            <label>Status</label>
+            <select name="status" [(ngModel)]="providerModel.status">
+              <option value="active">active</option>
+              <option value="inactive">inactive</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" (click)="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="pf.invalid || loading()">
+          {{ isProviderEdit() ? 'Save Changes' : 'Create Provider' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- SERVICE MODAL -->
+<div class="modal-backdrop" *ngIf="showServiceModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ isServiceEdit() ? 'Edit Service' : 'Add Service' }}</h3>
+      <button class="btn-icon" (click)="closeAllModals()">✕</button>
+    </div>
+    <form #sf="ngForm" (ngSubmit)="saveService(sf)" novalidate>
+      <div class="modal-body">
+        <div class="form-row">
+          <label>Service Code *</label>
+          <input
+            name="service_code"
+            [(ngModel)]="serviceModel.service_code"
+            [readonly]="isServiceEdit()"
+            required
+            #serviceCode="ngModel"
+          />
+          <div class="field-error" *ngIf="sf.submitted && serviceCode.invalid">
+            Service code is required.
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Display Name *</label>
+          <input
+            name="display_name"
+            [(ngModel)]="serviceModel.display_name"
+            required
+            #serviceName="ngModel"
+          />
+          <div class="field-error" *ngIf="sf.submitted && serviceName.invalid">
+            Display name is required.
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Description</label>
+          <textarea
+            name="description"
+            [(ngModel)]="serviceModel.description"
+            rows="2"
+          ></textarea>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Tradition</label>
+            <input name="tradition" [(ngModel)]="serviceModel.tradition" />
+          </div>
+          <div>
+            <label>Scope</label>
+            <input name="scope" [(ngModel)]="serviceModel.scope" />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Granularity</label>
+            <input name="granularity" [(ngModel)]="serviceModel.granularity" />
+          </div>
+          <div>
+            <label>Output Shape</label>
+            <input name="output_shape" [(ngModel)]="serviceModel.output_shape" />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Expected Length</label>
+            <input
+              name="expected_length"
+              [(ngModel)]="serviceModel.expected_length"
+            />
+          </div>
+          <div>
+            <label>Complexity Level</label>
+            <input
+              type="number"
+              name="complexity_level"
+              [(ngModel)]="serviceModel.complexity_level"
+              min="1"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Use Case</label>
+          <input name="use_case" [(ngModel)]="serviceModel.use_case" />
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Chat Service?</label>
+            <select name="is_chat_service" [(ngModel)]="serviceModel.is_chat_service">
+              <option [ngValue]="true">Yes</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+          <div>
+            <label>Active?</label>
+            <select name="is_active" [(ngModel)]="serviceModel.is_active">
+              <option [ngValue]="true">Yes</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" (click)="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="sf.invalid || loading()">
+          {{ isServiceEdit() ? 'Save Changes' : 'Create Service' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- SCHEMA MODAL -->
+<div class="modal-backdrop" *ngIf="showSchemaModal()">
+  <div class="modal wide">
+    <div class="modal-header">
+      <h3>{{ isSchemaEdit() ? 'Edit Schema' : 'Add Schema' }}</h3>
+      <button class="btn-icon" (click)="closeAllModals()">✕</button>
+    </div>
+    <form #scf="ngForm" (ngSubmit)="saveSchema(scf)" novalidate>
+      <div class="modal-body">
+        <div class="form-row two-col">
+          <div>
+            <label>Schema Code *</label>
+            <input
+              name="schema_code"
+              [(ngModel)]="schemaModel.schema_code"
+              [readonly]="isSchemaEdit()"
+              required
+              #schemaCode="ngModel"
+            />
+            <div class="field-error" *ngIf="scf.submitted && schemaCode.invalid">
+              Schema code is required.
+            </div>
+          </div>
+          <div>
+            <label>Service *</label>
+            <select
+              name="service_code"
+              [(ngModel)]="schemaModel.service_code"
+              required
+              #schemaService="ngModel"
+            >
+              <option [ngValue]="''" disabled>Select service</option>
+              <option *ngFor="let s of services()" [ngValue]="s.service_code">
+                {{ s.service_code }} - {{ s.display_name }}
+              </option>
+            </select>
+            <div class="field-error" *ngIf="scf.submitted && schemaService.invalid">
+              Service is required.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Strict?</label>
+            <select name="strict" [(ngModel)]="schemaModel.strict">
+              <option [ngValue]="true">Yes</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+          <div>
+            <label>Version</label>
+            <input
+              type="number"
+              name="version"
+              [(ngModel)]="schemaModel.version"
+              min="1"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Schema JSON</label>
+          <textarea
+            name="schema_json"
+            [ngModel]="schemaJsonText()"
+            (ngModelChange)="schemaJsonText.set($event)"
+            rows="10"
+          ></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" (click)="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="scf.invalid || loading()">
+          {{ isSchemaEdit() ? 'Save Changes' : 'Create Schema' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- PERSONA MODAL -->
+<div class="modal-backdrop" *ngIf="showPersonaModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ isPersonaEdit() ? 'Edit Persona' : 'Add Persona' }}</h3>
+      <button class="btn-icon" (click)="closeAllModals()">✕</button>
+    </div>
+    <form #ppf="ngForm" (ngSubmit)="savePersona(ppf)" novalidate>
+      <div class="modal-body">
+        <div class="form-row">
+          <label>Persona Code *</label>
+          <input
+            name="persona_code"
+            [(ngModel)]="personaModel.persona_code"
+            [readonly]="isPersonaEdit()"
+            required
+            #personaCode="ngModel"
+          />
+          <div class="field-error" *ngIf="ppf.submitted && personaCode.invalid">
+            Persona code is required.
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Display Name *</label>
+          <input
+            name="display_name"
+            [(ngModel)]="personaModel.display_name"
+            required
+            #personaName="ngModel"
+          />
+          <div class="field-error" *ngIf="ppf.submitted && personaName.invalid">
+            Display name is required.
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Description</label>
+          <textarea
+            name="description"
+            [(ngModel)]="personaModel.description"
+            rows="2"
+          ></textarea>
+        </div>
+
+        <div class="form-row">
+          <label>Tone Keywords</label>
+          <input
+            name="tone_keywords"
+            [(ngModel)]="personaModel.tone_keywords"
+            placeholder="warm, encouraging, practical"
+          />
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Reading Style</label>
+            <input
+              name="reading_style"
+              [(ngModel)]="personaModel.reading_style"
+              placeholder="storytelling, bullet points..."
+            />
+          </div>
+          <div>
+            <label>Formality Level</label>
+            <input
+              name="formality_level"
+              [(ngModel)]="personaModel.formality_level"
+              placeholder="casual, neutral, formal"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Max Output Length Multiplier</label>
+          <input
+            type="number"
+            step="0.1"
+            name="max_output_length_multiplier"
+            [(ngModel)]="personaModel.max_output_length_multiplier"
+          />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" (click)="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="ppf.invalid || loading()">
+          {{ isPersonaEdit() ? 'Save Changes' : 'Create Persona' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- PROVIDER MODEL MODAL -->
+<div class="modal-backdrop" *ngIf="showModelModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ isModelEdit() ? 'Edit Provider Model' : 'Add Provider Model' }}</h3>
+      <button class="btn-icon" (click)="closeAllModals()">✕</button>
+    </div>
+    <form #mf="ngForm" (ngSubmit)="saveModel(mf)" novalidate>
+      <div class="modal-body">
+        <div class="form-row">
+          <label>Model Id *</label>
+          <input
+            name="model_id"
+            [(ngModel)]="providerModelModel.model_id"
+            [readonly]="isModelEdit()"
+            required
+            #modelId="ngModel"
+          />
+          <div class="field-error" *ngIf="mf.submitted && modelId.invalid">
+            Model id is required.
+          </div>
+        </div>
+        <div class="form-row two-col">
+          <div>
+            <label>API Id *</label>
+            <input
+              name="api_id"
+              [(ngModel)]="providerModelModel.api_id"
+              required
+              #apiId="ngModel"
+            />
+            <div class="field-error" *ngIf="mf.submitted && apiId.invalid">
+              API id is required.
+            </div>
+          </div>
+          <div>
+            <label>Display Name *</label>
+            <input
+              name="display_name"
+              [(ngModel)]="providerModelModel.display_name"
+              required
+              #modelName="ngModel"
+            />
+            <div class="field-error" *ngIf="mf.submitted && modelName.invalid">
+              Display name is required.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Capability</label>
+            <input
+              name="capability"
+              [(ngModel)]="providerModelModel.capability"
+              placeholder="chat, json, image..."
+            />
+          </div>
+          <div>
+            <label>Model Code</label>
+            <input
+              name="model_code"
+              [(ngModel)]="providerModelModel.model_code"
+              placeholder="gpt-4.1, llama-3-70b..."
+            />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Max Input Tokens</label>
+            <input
+              type="number"
+              name="max_input_tokens"
+              [(ngModel)]="providerModelModel.max_input_tokens"
+            />
+          </div>
+          <div>
+            <label>Max Output Tokens</label>
+            <input
+              type="number"
+              name="max_output_tokens"
+              [(ngModel)]="providerModelModel.max_output_tokens"
+            />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Default?</label>
+            <select name="is_default" [(ngModel)]="providerModelModel.is_default">
+              <option [ngValue]="true">Yes</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+          <div>
+            <label>Active?</label>
+            <select name="is_active" [(ngModel)]="providerModelModel.is_active">
+              <option [ngValue]="true">Yes</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Cost Input per 1K</label>
+            <input
+              type="number"
+              step="0.0001"
+              name="cost_input_per_1k"
+              [(ngModel)]="providerModelModel.cost_input_per_1k"
+            />
+          </div>
+          <div>
+            <label>Cost Output per 1K</label>
+            <input
+              type="number"
+              step="0.0001"
+              name="cost_output_per_1k"
+              [(ngModel)]="providerModelModel.cost_output_per_1k"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Provider API Id</label>
+          <input
+            name="provider_api_id"
+            [(ngModel)]="providerModelModel.provider_api_id"
+          />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" (click)="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="mf.invalid || loading()">
+          {{ isModelEdit() ? 'Save Changes' : 'Create Model' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- PERSONA BINDING MODAL -->
+<div class="modal-backdrop" *ngIf="showPersonaBindingModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ isPersonaBindingEdit() ? 'Edit Persona Binding' : 'Add Persona Binding' }}</h3>
+      <button class="btn-icon" (click)="closeAllModals()">✕</button>
+    </div>
+    <form #pbf="ngForm" (ngSubmit)="savePersonaBinding(pbf)" novalidate>
+      <div class="modal-body">
+        <div class="form-row two-col">
+          <div>
+            <label>Service *</label>
+            <select
+              name="service_code"
+              [(ngModel)]="personaBindingModel.service_code"
+              required
+              #pbService="ngModel"
+            >
+              <option [ngValue]="''" disabled>Select service</option>
+              <option *ngFor="let s of services()" [ngValue]="s.service_code">
+                {{ s.service_code }} - {{ s.display_name }}
+              </option>
+            </select>
+            <div class="field-error" *ngIf="pbf.submitted && pbService.invalid">
+              Service is required.
+            </div>
+          </div>
+          <div>
+            <label>Tier *</label>
+            <input
+              name="tier"
+              [(ngModel)]="personaBindingModel.tier"
+              required
+              #pbTier="ngModel"
+            />
+            <div class="field-error" *ngIf="pbf.submitted && pbTier.invalid">
+              Tier is required.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Language Code</label>
+            <input
+              name="language_code"
+              [(ngModel)]="personaBindingModel.language_code"
+            />
+          </div>
+          <div>
+            <label>Persona *</label>
+            <select
+              name="persona_code"
+              [(ngModel)]="personaBindingModel.persona_code"
+              required
+              #pbPersona="ngModel"
+            >
+              <option [ngValue]="''" disabled>Select persona</option>
+              <option *ngFor="let p of personas()" [ngValue]="p.persona_code">
+                {{ p.persona_code }} - {{ p.display_name }}
+              </option>
+            </select>
+            <div class="field-error" *ngIf="pbf.submitted && pbPersona.invalid">
+              Persona is required.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Default?</label>
+          <select name="is_default" [(ngModel)]="personaBindingModel.is_default">
+            <option [ngValue]="true">Yes</option>
+            <option [ngValue]="false">No</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" (click)="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="pbf.invalid || loading()">
+          {{ isPersonaBindingEdit() ? 'Save Changes' : 'Create Binding' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- PROMPT TEMPLATE MODAL -->
+<div class="modal-backdrop" *ngIf="showPromptTemplateModal()">
+  <div class="modal wide">
+    <div class="modal-header">
+      <h3>{{ isPromptTemplateEdit() ? 'Edit Prompt Template' : 'Add Prompt Template' }}</h3>
+      <button class="btn-icon" (click)="closeAllModals()">✕</button>
+    </div>
+    <form #ptf="ngForm" (ngSubmit)="savePromptTemplate(ptf)" novalidate>
+      <div class="modal-body">
+        <div class="form-row two-col">
+          <div>
+            <label>Prompt Code *</label>
+            <input
+              name="prompt_code"
+              [(ngModel)]="promptTemplateModel.prompt_code"
+              required
+              #ptCode="ngModel"
+            />
+            <div class="field-error" *ngIf="ptf.submitted && ptCode.invalid">
+              Prompt code is required.
+            </div>
+          </div>
+          <div>
+            <label>Service *</label>
+            <select
+              name="service_code"
+              [(ngModel)]="promptTemplateModel.service_code"
+              required
+              #ptService="ngModel"
+            >
+              <option [ngValue]="''" disabled>Select service</option>
+              <option *ngFor="let s of services()" [ngValue]="s.service_code">
+                {{ s.service_code }} - {{ s.display_name }}
+              </option>
+            </select>
+            <div class="field-error" *ngIf="ptf.submitted && ptService.invalid">
+              Service is required.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row three-col">
+          <div>
+            <label>Role</label>
+            <select name="role" [(ngModel)]="promptTemplateModel.role">
+              <option value="system">system</option>
+              <option value="user">user</option>
+              <option value="assistant">assistant</option>
+            </select>
+          </div>
+          <div>
+            <label>Language</label>
+            <input
+              name="language_code"
+              [(ngModel)]="promptTemplateModel.language_code"
+            />
+          </div>
+          <div>
+            <label>Tradition</label>
+            <input
+              name="tradition"
+              [(ngModel)]="promptTemplateModel.tradition"
+              placeholder="vedic, western..."
+            />
+          </div>
+        </div>
+
+        <div class="form-row three-col">
+          <div>
+            <label>Persona</label>
+            <select
+              name="persona_code"
+              [(ngModel)]="promptTemplateModel.persona_code"
+            >
+              <option [ngValue]="null">None</option>
+              <option *ngFor="let p of personas()" [ngValue]="p.persona_code">
+                {{ p.persona_code }} - {{ p.display_name }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label>Provider Code</label>
+            <select
+              name="provider_code"
+              [(ngModel)]="promptTemplateModel.provider_code"
+            >
+              <option [ngValue]="null">Any</option>
+              <option *ngFor="let p of providers()" [ngValue]="p.provider_code">
+                {{ p.provider_code }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label>Model Id</label>
+            <select name="model_id" [(ngModel)]="promptTemplateModel.model_id">
+              <option [ngValue]="null">Any</option>
+              <option *ngFor="let m of providerModels()" [ngValue]="m.model_id">
+                {{ m.model_id }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Version</label>
+            <input
+              type="number"
+              name="version"
+              [(ngModel)]="promptTemplateModel.version"
+              min="1"
+            />
+          </div>
+          <div>
+            <label>Active?</label>
+            <select name="is_active" [(ngModel)]="promptTemplateModel.is_active">
+              <option [ngValue]="true">Yes</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Template Text *</label>
+          <textarea
+            name="template_text"
+            [(ngModel)]="promptTemplateModel.template_text"
+            rows="8"
+            required
+            #ptText="ngModel"
+          ></textarea>
+          <div class="field-error" *ngIf="ptf.submitted && ptText.invalid">
+            Template text is required.
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" (click)="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="ptf.invalid || loading()">
+          {{ isPromptTemplateEdit() ? 'Save Changes' : 'Create Template' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- SERVICE-MODEL CONFIG MODAL -->
+<div class="modal-backdrop" *ngIf="showServiceModelConfigModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>
+        {{ isServiceModelConfigEdit() ? 'Edit Service–Model Rule' : 'Add Service–Model Rule' }}
+      </h3>
+      <button class="btn-icon" (click)="closeAllModals()">✕</button>
+    </div>
+    <form #cmf="ngForm" (ngSubmit)="saveServiceModelConfig(cmf)" novalidate>
+      <div class="modal-body">
+        <div class="form-row two-col">
+          <div>
+            <label>Service *</label>
+            <select
+              name="service_code"
+              [(ngModel)]="serviceModelConfigModel.service_code"
+              required
+              #cmService="ngModel"
+            >
+              <option [ngValue]="''" disabled>Select service</option>
+              <option *ngFor="let s of services()" [ngValue]="s.service_code">
+                {{ s.service_code }} - {{ s.display_name }}
+              </option>
+            </select>
+            <div class="field-error" *ngIf="cmf.submitted && cmService.invalid">
+              Service is required.
+            </div>
+          </div>
+          <div>
+            <label>Tier *</label>
+            <input
+              name="tier"
+              [(ngModel)]="serviceModelConfigModel.tier"
+              required
+              #cmTier="ngModel"
+            />
+            <div class="field-error" *ngIf="cmf.submitted && cmTier.invalid">
+              Tier is required.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Model Id *</label>
+            <select
+              name="model_id"
+              [(ngModel)]="serviceModelConfigModel.model_id"
+              required
+              #cmModel="ngModel"
+            >
+              <option [ngValue]="''" disabled>Select model</option>
+              <option *ngFor="let m of providerModels()" [ngValue]="m.model_id">
+                {{ m.model_id }} - {{ m.display_name }}
+              </option>
+            </select>
+            <div class="field-error" *ngIf="cmf.submitted && cmModel.invalid">
+              Model is required.
+            </div>
+          </div>
+          <div>
+            <label>Priority</label>
+            <input
+              type="number"
+              name="priority_order"
+              [(ngModel)]="serviceModelConfigModel.priority_order"
+              min="1"
+            />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Max Tokens In</label>
+            <input
+              type="number"
+              name="max_tokens_input"
+              [(ngModel)]="serviceModelConfigModel.max_tokens_input"
+            />
+          </div>
+          <div>
+            <label>Max Tokens Out</label>
+            <input
+              type="number"
+              name="max_tokens_output"
+              [(ngModel)]="serviceModelConfigModel.max_tokens_output"
+            />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Temperature</label>
+            <input
+              type="number"
+              step="0.01"
+              name="temperature"
+              [(ngModel)]="serviceModelConfigModel.temperature"
+            />
+          </div>
+          <div>
+            <label>Top P</label>
+            <input
+              type="number"
+              step="0.01"
+              name="top_p"
+              [(ngModel)]="serviceModelConfigModel.top_p"
+            />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Frequency Penalty</label>
+            <input
+              type="number"
+              step="0.01"
+              name="frequency_penalty"
+              [(ngModel)]="serviceModelConfigModel.frequency_penalty"
+            />
+          </div>
+          <div>
+            <label>Presence Penalty</label>
+            <input
+              type="number"
+              step="0.01"
+              name="presence_penalty"
+              [(ngModel)]="serviceModelConfigModel.presence_penalty"
+            />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Schema Code</label>
+            <select
+              name="schema_code"
+              [(ngModel)]="serviceModelConfigModel.schema_code"
+            >
+              <option [ngValue]="null">None</option>
+              <option *ngFor="let s of schemas()" [ngValue]="s.schema_code">
+                {{ s.schema_code }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label>Response Format</label>
+            <input
+              name="response_format"
+              [(ngModel)]="serviceModelConfigModel.response_format"
+              placeholder="json_object, text..."
+            />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Cache Key Pattern</label>
+            <input
+              name="cache_key_pattern"
+              [(ngModel)]="serviceModelConfigModel.cache_key_pattern"
+            />
+          </div>
+          <div>
+            <label>Cache TTL (sec)</label>
+            <input
+              type="number"
+              name="cache_ttl_sec"
+              [(ngModel)]="serviceModelConfigModel.cache_ttl_sec"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" (click)="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="cmf.invalid || loading()">
+          {{ isServiceModelConfigEdit() ? 'Save Changes' : 'Create Rule' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- COST RULE MODAL -->
+<div class="modal-backdrop" *ngIf="showServiceCostRuleModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ isServiceCostRuleEdit() ? 'Edit Cost Rule' : 'Add Cost Rule' }}</h3>
+      <button class="btn-icon" (click)="closeAllModals()">✕</button>
+    </div>
+    <form #crf="ngForm" (ngSubmit)="saveServiceCostRule(crf)" novalidate>
+      <div class="modal-body">
+        <div class="form-row two-col">
+          <div>
+            <label>Service *</label>
+            <select
+              name="service_code"
+              [(ngModel)]="serviceCostRuleModel.service_code"
+              required
+              #crService="ngModel"
+            >
+              <option [ngValue]="''" disabled>Select service</option>
+              <option *ngFor="let s of services()" [ngValue]="s.service_code">
+                {{ s.service_code }} - {{ s.display_name }}
+              </option>
+            </select>
+            <div class="field-error" *ngIf="crf.submitted && crService.invalid">
+              Service is required.
+            </div>
+          </div>
+          <div>
+            <label>Tier *</label>
+            <input
+              name="tier"
+              [(ngModel)]="serviceCostRuleModel.tier"
+              required
+              #crTier="ngModel"
+            />
+            <div class="field-error" *ngIf="crf.submitted && crTier.invalid">
+              Tier is required.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Points per Call</label>
+            <input
+              type="number"
+              name="points_cost_per_call"
+              [(ngModel)]="serviceCostRuleModel.points_cost_per_call"
+            />
+          </div>
+          <div>
+            <label>Max Calls per Day</label>
+            <input
+              type="number"
+              name="max_calls_per_day"
+              [(ngModel)]="serviceCostRuleModel.max_calls_per_day"
+            />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Mode</label>
+            <input name="mode" [(ngModel)]="serviceCostRuleModel.mode" />
+          </div>
+          <div>
+            <label>Allow Streaming?</label>
+            <select name="allow_streaming" [(ngModel)]="serviceCostRuleModel.allow_streaming">
+              <option [ngValue]="true">Yes</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Max Tokens In</label>
+            <input
+              type="number"
+              name="max_tokens_input"
+              [(ngModel)]="serviceCostRuleModel.max_tokens_input"
+            />
+          </div>
+          <div>
+            <label>Max Tokens Out</label>
+            <input
+              type="number"
+              name="max_tokens_output"
+              [(ngModel)]="serviceCostRuleModel.max_tokens_output"
+            />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div>
+            <label>Cache Key Pattern</label>
+            <input
+              name="cache_key_pattern"
+              [(ngModel)]="serviceCostRuleModel.cache_key_pattern"
+            />
+          </div>
+          <div>
+            <label>Cache TTL (sec)</label>
+            <input
+              type="number"
+              name="cache_ttl_sec"
+              [(ngModel)]="serviceCostRuleModel.cache_ttl_sec"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" (click)="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="crf.invalid || loading()">
+          {{ isServiceCostRuleEdit() ? 'Save Changes' : 'Create Cost Rule' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- RUNTIME FLAGS MODAL -->
+<div class="modal-backdrop" *ngIf="showRuntimeFlagsModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ isRuntimeFlagsEdit() ? 'Edit Runtime Flags' : 'Add Runtime Flags' }}</h3>
+      <button class="btn-icon" (click)="closeAllModals()">✕</button>
+    </div>
+    <form #rf="ngForm" (ngSubmit)="saveRuntimeFlags(rf)" novalidate>
+      <div class="modal-body">
+        <div class="form-row two-col">
+          <div>
+            <label>Service *</label>
+            <select
+              name="service_code"
+              [(ngModel)]="runtimeFlagsModel.service_code"
+              required
+              #rfService="ngModel"
+            >
+              <option [ngValue]="''" disabled>Select service</option>
+              <option *ngFor="let s of services()" [ngValue]="s.service_code">
+                {{ s.service_code }} - {{ s.display_name }}
+              </option>
+            </select>
+            <div class="field-error" *ngIf="rf.submitted && rfService.invalid">
+              Service is required.
+            </div>
+          </div>
+          <div>
+            <label>Tier *</label>
+            <input
+              name="tier"
+              [(ngModel)]="runtimeFlagsModel.tier"
+              required
+              #rfTier="ngModel"
+            />
+            <div class="field-error" *ngIf="rf.submitted && rfTier.invalid">
+              Tier is required.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row three-col">
+          <div>
+            <label>Allow Follow-up?</label>
+            <select
+              name="allow_followup_questions"
+              [(ngModel)]="runtimeFlagsModel.allow_followup_questions"
+            >
+              <option [ngValue]="true">Yes</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+          <div>
+            <label>Include Disclaimer?</label>
+            <select
+              name="include_disclaimer"
+              [(ngModel)]="runtimeFlagsModel.include_disclaimer"
+            >
+              <option [ngValue]="true">Yes</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+          <div>
+            <label>Allow User Context?</label>
+            <select
+              name="allow_user_context"
+              [(ngModel)]="runtimeFlagsModel.allow_user_context"
+            >
+              <option [ngValue]="true">Yes</option>
+              <option [ngValue]="false">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Max Context Turns</label>
+          <input
+            type="number"
+            name="max_context_turns"
+            [(ngModel)]="runtimeFlagsModel.max_context_turns"
+          />
+        </div>
+
+        <div class="form-row three-col">
+          <div>
+            <label>Truncate Strategy</label>
+            <input
+              name="truncate_strategy"
+              [(ngModel)]="runtimeFlagsModel.truncate_strategy"
+              placeholder="oldest_first, newest_first..."
+            />
+          </div>
+          <div>
+            <label>Birth Chart Context</label>
+            <input
+              name="include_birth_chart_context"
+              [(ngModel)]="runtimeFlagsModel.include_birth_chart_context"
+            />
+          </div>
+          <div>
+            <label>Daily Context</label>
+            <input
+              name="include_daily_context"
+              [(ngModel)]="runtimeFlagsModel.include_daily_context"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>Auspicious Context</label>
+          <input
+            name="include_auspicious_context"
+            [(ngModel)]="runtimeFlagsModel.include_auspicious_context"
+          />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" (click)="closeAllModals()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="rf.invalid || loading()">
+          {{ isRuntimeFlagsEdit() ? 'Save Changes' : 'Create Runtime Flags' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

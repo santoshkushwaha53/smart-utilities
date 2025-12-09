@@ -2,8 +2,10 @@
   <div class="upload-card">
     <header class="upload-header">
       <div class="title-block">
-        <h2>Upload Android APK</h2>
-        <p>Upload the latest build so users can download the application.</p>
+        <h2>{{ getTitleForSelectedType() }}</h2>
+        <p>
+          {{ getSubtitleForSelectedType() }}
+        </p>
       </div>
       <div class="header-right">
         <div class="tag">ADMIN</div>
@@ -12,6 +14,26 @@
         </button>
       </div>
     </header>
+
+    <!-- TYPE SELECTOR -->
+    <div class="type-row">
+      <div class="type-left">
+        <label for="fileType">File type</label>
+        <select
+          id="fileType"
+          class="type-select"
+          [(ngModel)]="selectedType"
+          (change)="onTypeChanged()"
+        >
+          <option *ngFor="let opt of fileTypeOptions" [value]="opt.value">
+            {{ opt.label }}
+          </option>
+        </select>
+      </div>
+      <div class="type-hint">
+        {{ getTypeHint() }}
+      </div>
+    </div>
 
     <!-- Drag & Drop area -->
     <div
@@ -22,13 +44,16 @@
       <div class="drop-inner">
         <div class="icon">📦</div>
         <div class="text">
-          <strong>Drag &amp; drop</strong> your <code>.apk</code> file here
+          <strong>Drag &amp; drop</strong>
+          your
+          <code>{{ getAllowedExtensionsText() }}</code>
+          file here
           <br />
           or click to browse
         </div>
         <input
           type="file"
-          accept=".apk"
+          [attr.accept]="getAcceptForSelectedType()"
           (change)="onFileSelected($event)"
           class="file-input"
         />
@@ -67,12 +92,14 @@
       {{ error() }}
     </div>
 
-    <!-- CURRENT APK INFO -->
+    <!-- CURRENT FILE INFO -->
     <section class="current-apk">
-      <h3>Current APK on Server</h3>
+      <h3>
+        Current file on server ({{ getLabelForSelectedType() }})
+      </h3>
 
       <div *ngIf="isLoadingInfo(); else apkInfoBlock" class="current-note">
-        Loading current build…
+        Loading current file…
       </div>
 
       <ng-template #apkInfoBlock>
@@ -105,15 +132,16 @@
               (click)="deleteCurrent()"
               [disabled]="isDeleting()"
             >
-              {{ isDeleting() ? 'Deleting…' : 'Delete APK' }}
+              {{ isDeleting() ? 'Deleting…' : getDeleteButtonText() }}
             </button>
           </div>
         </div>
 
         <ng-template #noApk>
           <div class="current-note">
-            No APK uploaded yet. Once you upload, the file name, size and
-            download link will appear here.
+            No file uploaded yet for
+            <strong>{{ getLabelForSelectedType() }}</strong>. Once you upload,
+            the file name, size and download link will appear here.
           </div>
         </ng-template>
       </ng-template>
@@ -134,7 +162,7 @@
         [disabled]="!selectedFile() || isUploading()"
         (click)="upload()"
       >
-        {{ isUploading() ? 'Uploading...' : 'Upload APK' }}
+        {{ isUploading() ? 'Uploading...' : getUploadButtonText() }}
       </button>
     </footer>
   </div>

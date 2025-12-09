@@ -1,0 +1,378 @@
+<div class="topup-admin-shell">
+  <!-- Top nav -->
+  <div class="top-nav">
+    <div class="nav-left">
+      <button type="button" class="nav-btn" (click)="goBack()">← Back</button>
+      <button type="button" class="nav-btn" (click)="goHome()">🏠 Home</button>
+    </div>
+    <div class="nav-right">
+      <button type="button" class="nav-btn" (click)="newTopup()">+ New Top-up</button>
+      <button type="button" class="nav-btn danger" (click)="logout()">⏻ Logout</button>
+    </div>
+  </div>
+
+  <div class="header-row">
+    <div>
+      <h1>Top-up Packs Management</h1>
+      <p class="hint">
+        Configure Cosmic Point top-up packs. These appear beside plans and inside chat when users run out of points.
+      </p>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <div *ngIf="loading" class="loading-row">Loading top-ups…</div>
+
+    <table *ngIf="!loading && topups.length" class="topup-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Name</th>
+          <th>Region</th>
+          <th>Country</th>
+          <th>Currency</th>
+          <th>Local price</th>
+          <th>Points</th>
+          <th>Active</th>
+          <th class="actions-col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of topups" [class.inactive]="!t.is_active">
+          <td>{{ t.pack_code }}</td>
+          <td>{{ t.display_name }}</td>
+          <td>{{ t.region_band }}</td>
+          <td>{{ t.country_code || '—' }}</td>
+          <td>{{ t.currency_code }}</td>
+          <td>{{ t.local_price | number: '1.2-2' }}</td>
+          <td>{{ t.points_amount }}</td>
+          <td>{{ t.is_active ? 'Yes' : 'No' }}</td>
+          <td class="actions-col">
+            <button type="button" class="icon-btn ghost" (click)="viewTopup(t)">👁</button>
+            <button type="button" class="icon-btn" (click)="editTopup(t)">✏️</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div *ngIf="!loading && !topups.length" class="empty-state">
+      No top-up packs defined yet.
+    </div>
+
+    <!-- Simple analytics based on configured packs -->
+    <div class="analytics-panel" *ngIf="!loading && topups.length">
+      <h3>Top-up analytics (configuration level)</h3>
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <div class="label">Packs by region band</div>
+          <ul>
+            <li *ngFor="let row of analyticsByRegion">
+              <strong>{{ row.region }}</strong> — {{ row.packs }} pack(s),
+              avg {{ row.avgPoints }} pts / pack
+            </li>
+          </ul>
+        </div>
+
+        <div class="analytics-card" *ngIf="topTopupPack">
+          <div class="label">Highest-value pack (by points)</div>
+          <p>
+            {{ topTopupPack.display_name }} ({{ topTopupPack.pack_code }}) —
+            {{ topTopupPack.points_amount }} pts for
+            {{ topTopupPack.currency_code }} {{ topTopupPack.local_price | number:'1.2-2' }}.
+          </p>
+          <p class="small">
+            Good candidate to highlight when users are very low on points.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORM MODAL -->
+  <div class="modal-backdrop" *ngIf="showFormModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>{{ editingTopup ? 'Edit Top-up Pack' : 'Create Top-up Pack' }}</h2>
+          <p class="subtitle">
+            Define region, price and Cosmic Points amount. These packs appear beside plans in the app.
+          </p>
+        </div>
+
+        <button type="button" class="icon-btn" (click)="closeModal()">
+          ✕
+        </button>
+      </div>
+
+      <!-- INFO STRIP -->
+      <div class="info-strip">
+        <span class="info-icon">💡</span>
+        <div class="info-text">
+          <div class="info-title">What this pack does</div>
+          <div class="info-body">
+            Users buy this once to instantly add extra Cosmic Points. Packs stay available
+            as long as <strong>Active</strong> is ON. Points follow your global point-expiry rules.
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM -->
+      <form [formGroup]="topupForm" (ngSubmit)="saveTopup()">
+        <div class="scroll-region">
+  <!-- MAIN FIELDS -->
+  <div class="form-grid">
+    <label>
+      Pack Code
+      <input
+        formControlName="pack_code"
+        placeholder="TOPUP_SMALL"
+        [readonly]="!!topupForm.get('id')?.value"
+      />
+    </label>
+
+    <label>
+      Display Name
+      <input
+        formControlName="display_name"
+        placeholder="Small Surge"
+      />
+    </label>
+
+    <label>
+      Tagline
+      <input
+        formControlName="tagline"
+        placeholder="100 extra Cosmic Points"
+      />
+    </label>
+
+    <label>
+      Region Band
+      <select formControlName="region_band">
+        <option value="global">Global</option>
+        <option value="A">Band A (High income)</option>
+        <option value="B">Band B (Mid income)</option>
+        <option value="C">Band C (Price sensitive)</option>
+      </select>
+    </label>
+
+    <label>
+      Country Code (optional)
+      <input
+        formControlName="country_code"
+        placeholder="IN / MY / SG"
+      />
+    </label>
+
+    <label>
+      Currency Code
+      <input
+        formControlName="currency_code"
+        placeholder="USD / MYR / INR"
+      />
+    </label>
+
+    <label>
+      Local Price
+      <input
+        type="number"
+        step="0.01"
+        formControlName="local_price"
+      />
+    </label>
+
+    <label>
+      Base Price (USD)
+      <input
+        type="number"
+        step="0.01"
+        formControlName="base_price_usd"
+      />
+    </label>
+
+    <label>
+      Points Amount
+      <input
+        type="number"
+        formControlName="points_amount"
+      />
+    </label>
+
+    <label>
+      Sort Order
+      <input
+        type="number"
+        formControlName="sort_order"
+      />
+    </label>
+
+    <label class="checkbox-inline">
+      <input type="checkbox" formControlName="is_active" />
+      <span>Active</span>
+    </label>
+  </div>
+
+  <!-- USAGE & AVAILABILITY -->
+  <div class="form-grid">
+    <label>
+      Usage hint
+      <input
+        formControlName="usage_label"
+        placeholder="Best when you expect a heavy Q&A week"
+      />
+    </label>
+
+    <label>
+      Available from
+      <input
+        type="datetime-local"
+        formControlName="available_from"
+      />
+    </label>
+
+    <label>
+      Available until
+      <input
+        type="datetime-local"
+        formControlName="available_until"
+      />
+    </label>
+  </div>
+
+  <!-- BENEFITS / DESCRIPTION -->
+  <label class="full-width textarea-block">
+    Benefits / description
+    <textarea
+      formControlName="benefits_text"
+      rows="3"
+      placeholder="Explain when this pack is ideal, who should buy it, and what kind of users benefit the most."
+    ></textarea>
+  </label>
+
+  <!-- PACK INSIGHTS & VALIDITY -->
+  <div class="insights-panel">
+    <div class="insights-column">
+      <div class="insights-title">
+        🪐 Pack benefits (estimates)
+      </div>
+      <ul>
+        <li>
+          💬 ~ <strong>{{ insightShortChats }}</strong> short chat Qs
+          <span class="muted">(2 pts / question)</span>
+        </li>
+        <li>
+          📝 ~ <strong>{{ insightMediumChats }}</strong> medium chats
+          <span class="muted">(5 pts / chat)</span>
+        </li>
+        <li>
+          🔍 ~ <strong>{{ insightDeepReports }}</strong> deep analysis actions
+          <span class="muted">(10 pts / report)</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="insights-column">
+      <div class="insights-title">
+        ⏳ Visibility & validity
+      </div>
+      <ul>
+        <li>
+          🌟 <strong>Visible</strong> in app as long as this pack is
+          <span
+            [class.badge-on]="topupForm.get('is_active')?.value"
+            [class.badge-off]="!topupForm.get('is_active')?.value"
+          >
+            {{ topupForm.get('is_active')?.value ? 'Active' : 'Inactive' }}
+          </span>.
+        </li>
+        <li>
+          ⚡ <strong>Instant credit:</strong>
+          Points are added to the user wallet immediately after purchase.
+        </li>
+        <li>
+          📅 <strong>Points expiry:</strong>
+          Follows your global Cosmic Points expiry rules
+          (e.g. {{ defaultPointsValidityDays }} days) – no extra end date per pack.
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+       
+
+        <!-- FOOTER BUTTONS -->
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" (click)="closeModal()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="saving || topupForm.invalid">
+            {{ saving ? 'Saving…' : (editingTopup ? 'Save Changes' : 'Save Pack') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- VIEW MODAL -->
+  <div class="modal-backdrop" *ngIf="showViewModal && selectedTopup">
+    <div class="modal view-modal">
+      <header class="modal-header">
+        <div>
+          <h2>Top-up details</h2>
+          <p class="sub">{{ selectedTopup.pack_code }}</p>
+        </div>
+        <button type="button" class="icon-btn close" (click)="closeViewModal()">✕</button>
+      </header>
+
+      <div class="modal-body view-body">
+        <p><strong>Name:</strong> {{ selectedTopup.display_name }}</p>
+        <p><strong>Tagline:</strong> {{ selectedTopup.tagline || '—' }}</p>
+
+        <p><strong>Region band:</strong> {{ selectedTopup.region_band }}</p>
+        <p><strong>Country:</strong> {{ selectedTopup.country_code || '—' }}</p>
+
+        <p><strong>Currency:</strong> {{ selectedTopup.currency_code }}</p>
+        <p><strong>Local price:</strong> {{ selectedTopup.local_price | number: '1.2-2' }}</p>
+        <p><strong>Base price USD:</strong> {{ selectedTopup.base_price_usd | number: '1.2-2' }}</p>
+
+        <p><strong>Points:</strong> {{ selectedTopup.points_amount }}</p>
+        <p><strong>Sort order:</strong> {{ selectedTopup.sort_order }}</p>
+        <p><strong>Active:</strong> {{ selectedTopup.is_active ? 'Yes' : 'No' }}</p>
+
+        <p *ngIf="selectedTopup.usage_label">
+          <strong>Usage hint:</strong> {{ selectedTopup.usage_label }}
+        </p>
+
+        <p>
+          <strong>Availability:</strong>
+          <ng-container *ngIf="selectedTopup.available_from; else alwaysVisible">
+            from {{ selectedTopup.available_from | date:'medium' }}
+          </ng-container>
+          <ng-template #alwaysVisible>
+            Always visible while pack is Active
+          </ng-template>
+          <span *ngIf="selectedTopup.available_until">
+            &nbsp;until {{ selectedTopup.available_until | date:'medium' }}
+          </span>
+        </p>
+
+        <div *ngIf="selectedTopup.benefits_text" class="benefits-box">
+          <strong>Benefits / description</strong>
+          <p class="benefits-text">
+            {{ selectedTopup.benefits_text }}
+          </p>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button type="button" class="secondary-btn ghost" (click)="closeViewModal()">
+          Close
+        </button>
+        <button type="button" class="primary-btn" (click)="editTopup(selectedTopup)">
+          ✏️ Edit this pack
+        </button>
+      </footer>
+    </div>
+  </div>
+</div>

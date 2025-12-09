@@ -1,0 +1,180 @@
+<!-- src/app/pages/plan-selected/plan-selected.html -->
+<section class="cosmic-hero">
+  <div class="bg-aura"></div><div class="bg-stars"></div>
+  <div class="hero-content">
+    <div class="kicker">SohumAstro AI</div>
+    <h1 class="title">Cosmic Plan <span class="accent">Selected</span></h1>
+    <p class="subtitle">Review your plan and complete payment securely.</p>
+  </div>
+</section>
+
+<section class="cosmic-content" *ngIf="!loading() && !error(); else stateTpl">
+  <div class="layout" *ngIf="vm() as plan">
+    <!-- LEFT: Selected Plan -->
+    <article class="plan-panel">
+      <header class="plan-head">
+        <div class="plan-badge" [class.popular]="plan.is_most_popular">
+          {{ plan.is_most_popular ? 'Most Popular' : (plan.tier || 'Plan') | titlecase }}
+        </div>
+        <h2 class="plan-name">{{ plan.display_name }}</h2>
+        <p class="plan-tagline">{{ plan.tagline }}</p>
+      </header>
+
+      <div class="price-line">
+        <span class="currency">{{ plan.currencySymbol }}</span>
+        <span class="amount">{{ plan.numericPrice === 0 ? '0' : (plan.numericPrice | number:'1.2-2') }}</span>
+        <span class="period">{{ plan.billingSuffix }}</span>
+      </div>
+
+      <div class="yearly-hint" *ngIf="plan.approxMonthlyFromYearly as pm">
+        ≈ {{ plan.currencySymbol }}{{ pm }}/month when billed yearly
+      </div>
+
+      <div class="quick-stats">
+        <span *ngIf="plan.monthly_points">✨ {{ plan.monthly_points }} Cosmic Points / mo</span>
+        <span *ngIf="plan.is_ad_free">🚫 Ad-free</span>
+        <span *ngIf="plan.max_profiles">👥 Up to {{ plan.max_profiles }} profiles</span>
+      </div>
+
+      <div class="feature-block" *ngIf="plan.feature_bullets?.length">
+        <h3 class="section-label">What’s included</h3>
+        <ul class="features">
+          <li class="feature" *ngFor="let f of plan.feature_bullets">
+            <span class="fi">{{ f.icon }}</span><span class="ft">{{ f.label }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="guarantee">
+        <span class="g-emoji">🛡️</span>
+        <div>
+          <div class="g-title">7-day satisfaction guarantee</div>
+          <div class="g-sub">Cancel anytime during trial for full refund.</div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button class="btn ghost" (click)="backToPricing()">← Back to Plans</button>
+        <button class="btn primary" (click)="continueToPayment()">{{ plan.ctaLabel }} →</button>
+      </div>
+    </article>
+
+    <!-- RIGHT: Futuristic Payment -->
+    <aside class="pay-panel">
+      <div class="pay-card">
+        <!-- Top summary -->
+        <div class="pay-head">
+          <div class="mini-name">{{ plan.display_name }}</div>
+          <div class="mini-price">
+            <span class="curr">{{ plan.currencySymbol }}</span>
+            <span class="amt">{{ plan.numericPrice === 0 ? '0' : (plan.numericPrice | number:'1.2-2') }}</span>
+            <span class="per">{{ plan.billingSuffix }}</span>
+          </div>
+        </div>
+        <div class="divider"></div>
+
+        <!-- Method tabs -->
+        <div class="method-tabs">
+          <button class="tab" [class.active]="paymentMethod()==='card'" (click)="paymentMethod.set('card')">💳 Card</button>
+          <button class="tab" [class.active]="paymentMethod()==='upi'" (click)="paymentMethod.set('upi')">📱 UPI</button>
+          <button class="tab" [class.active]="paymentMethod()==='paypal'" (click)="paymentMethod.set('paypal')">🅿️ PayPal</button>
+          <div class="tab-glow"></div>
+        </div>
+
+        <!-- Card preview -->
+        <div class="card-preview" *ngIf="paymentMethod()==='card'">
+          <div class="scanline"></div>
+          <div class="chip"></div>
+          <div class="holo"></div>
+          <div class="cc-number">{{ maskedNumber() }}</div>
+          <div class="cc-row">
+            <div class="cc-name">{{ prettyName() }}</div>
+            <div class="cc-exp">{{ prettyExpiry() }}</div>
+          </div>
+        </div>
+
+        <!-- Forms -->
+        <div class="forms">
+          <!-- CARD -->
+          <div class="form-grid" *ngIf="paymentMethod()==='card'">
+            <label class="field">
+              <span>Name on card</span>
+              <input type="text" placeholder="Aarav Sharma" [value]="cardName()" (input)="cardName.set($any($event.target).value)" />
+            </label>
+            <label class="field">
+              <span>Card number</span>
+              <input type="text" inputmode="numeric" maxlength="19" placeholder="1234 5678 9012 3456"
+                     [value]="cardNumber()" (input)="onCardNumberInput($any($event.target).value)" />
+            </label>
+            <div class="row-2">
+              <label class="field">
+                <span>Expiry</span>
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="MM/YY"
+                       [value]="cardExpiry()" (input)="onExpiryInput($any($event.target).value)" />
+              </label>
+              <label class="field">
+                <span>CVV</span>
+                <input type="password" inputmode="numeric" maxlength="4" placeholder="***"
+                       [value]="cardCvv()" (input)="onCvvInput($any($event.target).value)" />
+              </label>
+            </div>
+          </div>
+
+          <!-- UPI -->
+          <div class="form-grid" *ngIf="paymentMethod()==='upi'">
+            <label class="field">
+              <span>UPI ID</span>
+              <input type="text" placeholder="name@bank" [value]="upiId()" (input)="upiId.set($any($event.target).value)" />
+            </label>
+            <div class="hint">We’ll request payment to your UPI app.</div>
+          </div>
+
+          <!-- PayPal -->
+          <div class="form-grid" *ngIf="paymentMethod()==='paypal'">
+            <label class="field">
+              <span>PayPal Email</span>
+              <input type="email" placeholder="you@example.com" [value]="paypalEmail()" (input)="paypalEmail.set($any($event.target).value)" />
+            </label>
+            <div class="hint">You will be redirected to PayPal to complete payment.</div>
+          </div>
+        </div>
+
+        <!-- Coupon -->
+        <div class="coupon">
+          <label for="coupon" class="label">Promo code</label>
+          <div class="coupon-row">
+            <input id="coupon" type="text" placeholder="COSMIC10 / STAR20"
+                   [value]="coupon()" (input)="coupon.set($any($event.target).value)" />
+            <button class="btn tiny" (click)="applyCoupon()">Apply</button>
+          </div>
+          <div class="coupon-hint" *ngIf="discountPct() > 0">✅ {{ discountPct() }}% discount applied</div>
+        </div>
+
+        <!-- Summary -->
+        <div class="summary">
+          <div class="sum-row"><span>Subtotal</span><span>{{ plan.currencySymbol }}{{ subtotal() | number:'1.2-2' }}</span></div>
+          <div class="sum-row" *ngIf="discount() > 0"><span>Discount</span><span>− {{ plan.currencySymbol }}{{ discount() | number:'1.2-2' }}</span></div>
+          <div class="sum-row total"><span>Total</span><span>{{ plan.currencySymbol }}{{ total() | number:'1.2-2' }}</span></div>
+        </div>
+
+        <button class="btn pay" [disabled]="!canPay()" (click)="payNow()">
+          Continue to Secure Payment →
+        </button>
+        <div class="secure-note">🔒 Encrypted &amp; PCI-DSS compliant</div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<ng-template #stateTpl>
+  <div class="state" *ngIf="loading()">Loading your plan…</div>
+  <div class="state error" *ngIf="!loading() && error()">{{ error() }}</div>
+</ng-template>
+
+<!-- Processing overlay -->
+<div class="processing" *ngIf="processing()">
+  <div class="loader">
+    <div class="ring"></div>
+    <div class="glow">Processing…</div>
+  </div>
+</div>

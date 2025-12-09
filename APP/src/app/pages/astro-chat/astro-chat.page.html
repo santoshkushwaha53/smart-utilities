@@ -8,19 +8,20 @@
   class="astro-content"
   [class.cosmic-pulse]="cosmicPulse"
 >
-  <!-- Cosmic background layers -->
-  <div class="cosmic-background"></div>
-  <div class="starfield"></div>
-  <div class="meteor" *ngFor="let m of [1,2,3,4,5]"></div>
-  <div class="nebula-glow"></div>
-  <div class="glowing-stars-layer"></div>
-  <div class="meteor-shower"></div>
-  <div class="parallax-planet planet-1"></div>
-  <div class="parallax-planet planet-2"></div>
-  <div class="parallax-planet planet-3"></div>
-  <div class="particle-dust"></div>
-
+<div class="cosmic-layers">
+    <div class="cosmic-background"></div>
+    <div class="starfield"></div>
+    <div class="meteor" *ngFor="let m of [1,2,3,4,5]"></div>
+    <div class="nebula-glow"></div>
+    <div class="glowing-stars-layer"></div>
+    <div class="meteor-shower"></div>
+    <div class="parallax-planet planet-1"></div>
+    <div class="parallax-planet planet-2"></div>
+    <div class="parallax-planet planet-3"></div>
+    <div class="particle-dust"></div>
+  </div>
   <div class="content-inner">
+    
     <div *ngIf="isOffline" class="banner banner-offline">
       <ion-icon name="cloud-offline-outline"></ion-icon>
       <span>Offline — showing your saved answers from earlier.</span>
@@ -82,21 +83,30 @@
         </header>
 
         <div class="planet-rows">
-          <div *ngFor="let p of planetSnapshot" class="planet-row">
-            <div class="planet-row-left">
-              <div class="planet-icon-wrap">
-                <ion-icon [name]="p.icon"></ion-icon>
-              </div>
-              <div class="planet-row-text">
-                <div class="planet-row-name">
-                  {{ p.name }} <span class="in">in</span>
-                  <span class="sign">{{ p.sign }}</span>
-                </div>
-                <div class="planet-row-house">{{ p.house }}</div>
-              </div>
-            </div>
-          </div>
+  <div *ngFor="let p of planetSnapshot" class="planet-row">
+    <div class="planet-row-left">
+      <!-- 🔥 Realistic planet circle driven by p.name -->
+      <div class="planet-icon-wrap" [ngClass]="planetCssClass(p.name)">
+        <div class="planet-disc"></div>
+        <span class="planet-zodiac">
+          {{ getZodiacGlyph(p.sign) }}
+        </span>
+      </div>
+
+      <div class="planet-row-text">
+        <div class="planet-row-name">
+          {{ p.name }} <span class="in">in</span>
+          <span class="sign">
+            {{ p.sign }}
+            <span class="sign-glyph">{{ getZodiacGlyph(p.sign) }}</span>
+          </span>
         </div>
+        <div class="planet-row-house">{{ p.house }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
 
         <footer class="planet-footer-chat">
           <ion-icon name="cloud-download-outline"></ion-icon>

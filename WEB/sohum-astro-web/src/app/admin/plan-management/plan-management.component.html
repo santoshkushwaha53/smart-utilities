@@ -1,0 +1,417 @@
+<!-- src/app/admin/plan-management/plan-management.component.html -->
+<div class="plan-admin-shell">
+  <!-- Sticky managed header -->
+  <div class="sticky-header">
+    <app-admin-header
+      pageTitle="Dashboard"
+      pageSubtitle="Cosmic overview for SohumAstroAI"
+    ></app-admin-header>
+
+    <!-- Top navigation row -->
+    <div class="top-nav" role="navigation" aria-label="Admin actions">
+      <div class="nav-left">
+      
+      </div>
+      <div class="nav-right">
+        <button type="button" class="nav-btn ghost" (click)="openAnalysis()" title="Open analysis">📊 Analysis</button>
+        <button type="button" class="nav-btn" (click)="newPlan()" title="Create new plan">+ New Plan</button>
+       
+      </div>
+    </div>
+  </div>
+
+  <!-- Main header + filters -->
+  <div class="header-row">
+    <div>
+      <h1>Plan & Points Management</h1>
+      <p class="hint">
+        Configure SohumAstro AI plans, points and benefits. Changes affect pricing page & app.
+      </p>
+    </div>
+
+    <!-- Filters -->
+    <form [formGroup]="filterForm" class="filters" role="search">
+      <div class="filter-item">
+        <label>
+          Search
+          <input
+            type="text"
+            formControlName="search"
+            placeholder="Code / name..."
+          />
+        </label>
+      </div>
+
+      <div class="filter-item">
+        <label>
+          Region
+          <select formControlName="region">
+            <option value="all">All</option>
+            <option value="global">Global</option>
+            <option value="A">Band A</option>
+            <option value="B">Band B</option>
+            <option value="C">Band C</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="filter-item">
+        <label>
+          Tier
+          <select formControlName="tier">
+            <option value="all">All</option>
+            <option value="free">Free</option>
+            <option value="lite">Lite</option>
+            <option value="pro">Pro</option>
+            <option value="universal">Universal</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="filter-item">
+        <label>
+          Billing
+          <select formControlName="billing">
+            <option value="all">All</option>
+            <option value="none">None</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </label>
+      </div>
+    </form>
+  </div>
+
+  <!-- Full-width table (scrolls on small screens) -->
+  <div class="table-wrapper">
+    <div *ngIf="loading" class="loading-row">Loading plans…</div>
+
+    <div class="table-scroll" *ngIf="!loading && filteredPlans.length">
+      <table class="plan-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Tier</th>
+            <th>Billing</th>
+            <th>Region</th>
+            <th>Country</th>
+            <th>Currency</th>
+            <th>Local Price</th>
+            <th>Points / month</th>
+            <th>Ad-free</th>
+            <th>Active</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let p of filteredPlans"
+            [class.selected]="selectedPlan?.id === p.id"
+          >
+            <td>{{ p.plan_code }}</td>
+            <td>{{ p.display_name }}</td>
+            <td>{{ p.tier }}</td>
+            <td>{{ p.billing_period }}</td>
+            <td>{{ p.region_band }}</td>
+            <td>{{ p.country_code || '—' }}</td>
+            <td>{{ p.currency_code }}</td>
+            <td>{{ p.local_price | number: '1.2-2' }}</td>
+            <td>{{ p.monthly_points }}</td>
+            <td>{{ p.is_ad_free ? 'Yes' : 'No' }}</td>
+            <td>{{ p.is_active ? 'Yes' : 'No' }}</td>
+            <td class="actions-col">
+              <button
+                type="button"
+                class="icon-btn ghost"
+                (click)="viewPlan(p); $event.stopPropagation()"
+                title="View details"
+              >👁</button>
+              <button
+                type="button"
+                class="icon-btn"
+                (click)="editPlan(p); $event.stopPropagation()"
+                title="Edit plan"
+              >✏️</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div *ngIf="!loading && !filteredPlans.length" class="empty-state">
+      No plans match current filters.
+    </div>
+  </div>
+
+  <!-- ===== FORM MODAL (New / Edit) ===== -->
+  <div class="modal-backdrop" *ngIf="showFormModal">
+    <div class="modal">
+      <header class="modal-header">
+        <div>
+          <h2>{{ form.get('id')?.value ? 'Edit Plan' : 'Create Plan' }}</h2>
+          <p class="sub">Define region, pricing, points and benefits. Changes apply to web & app.</p>
+        </div>
+        <button type="button" class="icon-btn close" (click)="closeFormModal()" aria-label="Close">✕</button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="save()" class="modal-body">
+        <div class="grid">
+          <label>
+            Plan Code
+            <input formControlName="plan_code" placeholder="STAR_LITE_WESTERN" />
+          </label>
+
+          <label>
+            Display Name
+            <input formControlName="display_name" placeholder="Star Path Lite – Western" />
+          </label>
+
+          <label>
+            Tagline
+            <input formControlName="tagline" placeholder="Explorer / Most Popular" />
+          </label>
+
+          <label>
+            Tier
+            <select formControlName="tier">
+              <option value="free">Free</option>
+              <option value="lite">Lite</option>
+              <option value="pro">Pro</option>
+              <option value="universal">Universal</option>
+            </select>
+          </label>
+
+          <label>
+            Region Band
+            <select formControlName="region_band">
+              <option value="global">Global</option>
+              <option value="A">Band A (High income)</option>
+              <option value="B">Band B (Mid income)</option>
+              <option value="C">Band C (Price sensitive)</option>
+            </select>
+          </label>
+
+          <label>
+            Country Code (optional)
+            <input formControlName="country_code" placeholder="MY / IN / US" />
+          </label>
+
+          <label>
+            Currency Code
+            <input formControlName="currency_code" placeholder="USD / MYR / INR" />
+          </label>
+
+          <label>
+            Local Price
+            <input type="number" step="0.01" formControlName="local_price" />
+          </label>
+
+          <label>
+            Horoscope Scope
+            <select formControlName="horoscope_scope">
+              <option value="select_one">User chooses one</option>
+              <option value="western_only">Western only</option>
+              <option value="vedic_only">Vedic only</option>
+              <option value="dual">Dual (both)</option>
+            </select>
+          </label>
+
+          <label>
+            Billing Period
+            <select formControlName="billing_period">
+              <option value="none">None (Free)</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </label>
+
+          <label>
+            Base Price (USD)
+            <input type="number" step="0.01" formControlName="base_price_usd" />
+          </label>
+
+          <label>
+            Monthly Points
+            <input type="number" formControlName="monthly_points" />
+          </label>
+
+          <label>
+            Daily Points
+            <input type="number" formControlName="daily_points" />
+          </label>
+
+          <label>
+            Rollover Cap
+            <input type="number" formControlName="rollover_cap" />
+          </label>
+
+          <label>
+            Max Profiles
+            <input type="number" formControlName="max_profiles" />
+          </label>
+
+          <label>
+            Sort Order
+            <input type="number" formControlName="sort_order" />
+          </label>
+
+          <label class="checkbox">
+            <input type="checkbox" formControlName="is_ad_free" />
+            Ad-free
+          </label>
+
+          <label class="checkbox">
+            <input type="checkbox" formControlName="is_most_popular" />
+            Most popular badge
+          </label>
+
+          <label class="checkbox">
+            <input type="checkbox" formControlName="is_active" />
+            Active
+          </label>
+        </div>
+
+        <h3>Feature bullets (shown on pricing cards)</h3>
+        <div formArrayName="feature_bullets" class="bullets">
+          <div *ngFor="let group of featureBullets.controls; let i = index" [formGroupName]="i">
+            <!-- Icon dropdown replaces text input -->
+            <select formControlName="icon" class="icon-select" aria-label="Bullet icon">
+              <option value="✦">✦</option>
+              <option value="✨">✨</option>
+              <option value="💫">💫</option>
+              <option value="🧿">🧿</option>
+              <option value="⭐">⭐</option>
+              <option value="🌟">🌟</option>
+              <option value="🌙">🌙</option>
+              <option value="🔮">🔮</option>
+              <option value="🚀">🚀</option>
+              <option value="🛡️">🛡️</option>
+            </select>
+
+            <input formControlName="label" placeholder="e.g. AI Chat — 3 Q/day" />
+            <button
+              type="button"
+              class="icon-btn tiny"
+              (click)="removeBullet(i)"
+              *ngIf="featureBullets.length > 1"
+              aria-label="Remove bullet"
+            >✕</button>
+          </div>
+
+          <button type="button" class="secondary-btn" (click)="addBullet()">+ Add bullet</button>
+        </div>
+
+        <footer class="modal-footer">
+          <button type="button" class="secondary-btn ghost" (click)="closeFormModal()">Cancel</button>
+          <button type="submit" class="primary-btn" [disabled]="saving">
+            {{ saving ? 'Saving…' : 'Save Plan' }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== VIEW MODAL (read-only) ===== -->
+  <div class="modal-backdrop" *ngIf="showViewModal && selectedPlan">
+    <div class="modal view-modal">
+      <header class="modal-header">
+        <div>
+          <h2>Plan details</h2>
+          <p class="sub">{{ selectedPlan.plan_code }}</p>
+        </div>
+        <button type="button" class="icon-btn close" (click)="closeViewModal()" aria-label="Close">✕</button>
+      </header>
+
+      <div class="modal-body view-body">
+        <div class="view-grid">
+          <div>
+            <h4>Basic</h4>
+            <p><strong>Name:</strong> {{ selectedPlan.display_name }}</p>
+            <p><strong>Tagline:</strong> {{ selectedPlan.tagline || '—' }}</p>
+            <p><strong>Tier:</strong> {{ selectedPlan.tier }}</p>
+            <p><strong>Scope:</strong> {{ selectedPlan.horoscope_scope }}</p>
+          </div>
+
+          <div>
+            <h4>Region & Pricing</h4>
+            <p><strong>Region band:</strong> {{ selectedPlan.region_band }}</p>
+            <p><strong>Country:</strong> {{ selectedPlan.country_code || '—' }}</p>
+            <p><strong>Currency:</strong> {{ selectedPlan.currency_code }}</p>
+            <p><strong>Local price:</strong> {{ selectedPlan.local_price | number: '1.2-2' }}</p>
+            <p><strong>Base price USD:</strong> {{ selectedPlan.base_price_usd | number: '1.2-2' }}</p>
+          </div>
+
+          <div>
+            <h4>Points & Limits</h4>
+            <p><strong>Monthly points:</strong> {{ selectedPlan.monthly_points }}</p>
+            <p><strong>Daily points:</strong> {{ selectedPlan.daily_points }}</p>
+            <p><strong>Rollover cap:</strong> {{ selectedPlan.rollover_cap }}</p>
+            <p><strong>Max profiles:</strong> {{ selectedPlan.max_profiles }}</p>
+          </div>
+
+          <div>
+            <h4>Flags</h4>
+            <p><strong>Ad-free:</strong> {{ selectedPlan.is_ad_free ? 'Yes' : 'No' }}</p>
+            <p><strong>Most popular:</strong> {{ selectedPlan.is_most_popular ? 'Yes' : 'No' }}</p>
+            <p><strong>Active:</strong> {{ selectedPlan.is_active ? 'Yes' : 'No' }}</p>
+            <p><strong>Sort order:</strong> {{ selectedPlan.sort_order }}</p>
+          </div>
+        </div>
+
+        <div class="view-bullets" *ngIf="selectedPlan.feature_bullets?.length">
+          <h4>Feature bullets</h4>
+          <ul>
+            <li *ngFor="let b of selectedPlan.feature_bullets">
+              <span class="dot">{{ b.icon || '✦' }}</span>
+              <span>{{ b.label }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button type="button" class="secondary-btn ghost" (click)="closeViewModal()">Close</button>
+        <button type="button" class="primary-btn" (click)="editPlan(selectedPlan)">✏️ Edit this plan</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===== ANALYSIS MODAL ===== -->
+  <div class="modal-backdrop" *ngIf="showAnalysisModal">
+    <div class="modal analysis-modal">
+      <header class="modal-header">
+        <div>
+          <h2>Plan Analysis</h2>
+          <p class="sub">Compare by points, region and tier pricing.</p>
+        </div>
+        <button type="button" class="icon-btn close" (click)="closeAnalysis()" aria-label="Close">✕</button>
+      </header>
+
+      <div class="modal-body analysis-body">
+        <div class="chart-grid">
+          <div class="chart-card">
+            <h4>Points per plan</h4>
+            <canvas #pointsChart></canvas>
+          </div>
+
+          <div class="chart-card">
+            <h4>Plans by region band</h4>
+            <canvas #regionChart></canvas>
+          </div>
+
+          <div class="chart-card">
+            <h4>Avg local price by tier</h4>
+            <canvas #tierChart></canvas>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button type="button" class="secondary-btn ghost" (click)="closeAnalysis()">Close</button>
+      </footer>
+    </div>
+  </div>
+</div>

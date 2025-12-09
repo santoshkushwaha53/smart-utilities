@@ -9,7 +9,7 @@ import { Router } from '@angular/router';
 import { AuthSessionService } from './auth-session.service';
 // guest_profile localStorage service
 import { LocalDbService as GuestProfileDbService } from '../db/guest-db.service';
-
+import * as CryptoJS from 'crypto-js';
 // keep your existing keys
 const CURRENT_USER_KEY = 'current_user_v1';
 
@@ -76,7 +76,9 @@ export interface ProfileRow {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  // ✅ normalize base so it always targets /api/auth
+    // 🔐 MUST match AUTH_SECRET on the backend
+  private readonly authSecret =
+    (environment as any).authSecret || 'CHANGE_THIS_TO_A_LONG_RANDOM_SECRET';// ✅ normalize base so it always targets /api/auth
   private readonly apiRoot = (() => {
     const root = (environment.apiBase || '').replace(/\/+$/, '');
     return root.endsWith('/api') ? root : `${root}/api`;
@@ -170,13 +172,18 @@ private router = inject(Router);
     this.startIdleWatch();
     return cu;
   }
-
+  /** 🔐 AES encrypt + "enc:" prefix */
+  private encryptPassword(plain: string): string {
+    const cipher = CryptoJS.AES.encrypt(plain, this.authSecret).toString(); // base64
+    return `enc:${cipher}`;
+  }
   // -------------------- LOGIN VIA API --------------------
   async login(email: string, password: string): Promise<LoginResponse> {
   email = email.toLowerCase().trim();
+    const encryptedPassword = this.encryptPassword(password);
   try {
     const res = await this.http
-      .post<LoginResponse>(`${this.base}/login-basic`, { email, password })
+      .post<LoginResponse>(`${this.base}/login-basic`, { email, password: encryptedPassword, })
       .toPromise();
 
     if (!res?.ok || !res.token) throw new Error('Login failed');

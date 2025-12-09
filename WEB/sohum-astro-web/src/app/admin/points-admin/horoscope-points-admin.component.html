@@ -1,0 +1,522 @@
+<div class="points-admin-root">
+  <div class="points-admin-shell">
+    <!-- Page header -->
+      <app-admin-header
+      pageTitle="Horoscope Points Admin"
+      pageSubtitle=""
+    ></app-admin-header>
+    <header class="page-header">
+      
+      <p class="page-subtitle">
+        Control how many points users must spend for each horoscope service.
+      </p>
+    </header>
+
+    <main>
+      <section
+        class="points-card"
+        aria-labelledby="points-table-title"
+      >
+        <!-- Card header -->
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-icon">
+              <div class="icon-circle"></div>
+            </div>
+            <div>
+              <h2
+                id="points-table-title"
+                class="card-title"
+              >
+                Service Points Configuration
+              </h2>
+              <p class="card-subtitle">
+                Adjust point costs to match your horoscope app's economy.
+              </p>
+            </div>
+          </div>
+
+          <div class="card-header-right">
+            <span class="pill pill--info-dot"></span>
+            <span class="pill-text">Admin view only · Demo</span>
+          </div>
+        </div>
+
+        <!-- Tier selector & add button -->
+        <div class="controls-row">
+          <div class="tier-selector">
+            <label
+              for="user-tier-select"
+              class="tier-label"
+            >
+              Viewing prices for:
+            </label>
+            <select
+              id="user-tier-select"
+              name="tierSelect"
+              class="tier-select"
+              [(ngModel)]="currentTier"
+              (ngModelChange)="onTierChange($event)"
+            >
+              <option value="free">
+                Free User (Cosmic Visitor) - Higher Points
+              </option>
+              <option value="lite">
+                Lite User - Moderate Points
+              </option>
+              <option value="pro">
+                Pro User - Lower Points
+              </option>
+            </select>
+            <button
+              type="button"
+              class="btn btn-outline"
+              (click)="openTierModal()"
+            >
+              Edit Tier Multipliers
+            </button>
+          </div>
+
+          <div class="add-service">
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="openAddService()"
+            >
+              <span class="btn-plus">+</span>
+              <span>Add New Service</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="points-table">
+          <div class="table-header-row">
+            <div class="col col-service">Service</div>
+            <div class="col col-category">Category</div>
+            <div class="col col-points">Points</div>
+            <div class="col col-chats">Free Chats</div>
+            <div class="col col-edit">Edit</div>
+          </div>
+
+          <div class="table-body">
+            <div
+              class="table-row"
+              *ngFor="let service of services"
+              [attr.data-service-id]="service.id"
+            >
+              <!-- Service -->
+              <div class="col col-service">
+                <div class="service-name">
+                  {{ service.name }}
+                </div>
+                <div class="service-id">
+                  ID: {{ service.id }}
+                </div>
+              </div>
+
+              <!-- Category -->
+              <div class="col col-category">
+                <span class="badge">
+                  {{ service.category }}
+                </span>
+              </div>
+
+              <!-- Points -->
+              <div class="col col-points">
+                <div class="points-pill">
+                  <span class="points-value">
+                    {{ calculatePoints(service) }}
+                  </span>
+                  <span class="points-label">pts</span>
+                </div>
+              </div>
+
+              <!-- Free chats -->
+              <div class="col col-chats">
+                <div class="chats-control">
+                  <button
+                    type="button"
+                    class="chats-btn"
+                    (click)="changeFreeChats(service, -1)"
+                    aria-label="Decrease free chats"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min="0"
+                    [value]="service.freeChats || 0"
+                    (input)="onFreeChatsChange(service, $any($event.target).value)"
+                    class="chats-input"
+                    [attr.aria-label]="service.name + ' free chats'"
+                  />
+                  <button
+                    type="button"
+                    class="chats-btn"
+                    (click)="changeFreeChats(service, 1)"
+                    aria-label="Increase free chats"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <!-- Edit / reset -->
+              <div class="col col-edit">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  [attr.aria-label]="'Edit ' + service.name"
+                  (click)="openEditService(service)"
+                >
+                  ✎
+                </button>
+
+                <button
+                  type="button"
+                  class="icon-btn"
+                  [attr.aria-label]="'Reset chats for ' + service.name"
+                  (click)="resetService(service)"
+                >
+                  ⟳
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer controls -->
+        <div class="card-footer">
+          <div class="hint">
+            <div class="hint-icon">i</div>
+            <p class="hint-text">
+              Tip: Use smaller costs for daily horoscopes, and higher costs for
+              in-depth readings.
+            </p>
+          </div>
+
+          <div class="footer-actions">
+            <button
+              type="button"
+              class="btn btn-outline-warning"
+              (click)="resetToDefaults()"
+            >
+              Reset to defaults
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="saveSession()"
+            >
+              Save changes
+            </button>
+          </div>
+        </div>
+
+        <!-- Status bar -->
+        <div
+          id="status-bar"
+          class="status-bar"
+          [ngClass]="'status--' + statusType"
+        >
+          <span class="status-dot"></span>
+          <span
+            id="status-text"
+            class="status-text"
+          >
+            {{ statusMessage }}
+          </span>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Service modal -->
+<div
+  class="modal-backdrop"
+  *ngIf="showServiceModal"
+  (click)="closeServiceModal()"
+>
+  <div
+    class="modal-dialog"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title">
+          {{ editingServiceId ? 'Edit Service' : 'Add New Service' }}
+        </h3>
+        <p class="modal-subtitle">
+          Configure service details and base point cost
+        </p>
+      </div>
+      <button
+        type="button"
+        class="icon-btn icon-btn--ghost"
+        (click)="closeServiceModal()
+        "
+        aria-label="Close modal"
+      >
+        ✕
+      </button>
+    </div>
+
+    <form
+      class="modal-body"
+      (ngSubmit)="saveService()"
+    >
+      <div class="form-group">
+        <label for="service-name">Service Name *</label>
+        <input
+          id="service-name"
+          type="text"
+          required
+          [(ngModel)]="serviceForm.name"
+          name="serviceName"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="service-id">Service ID *</label>
+        <input
+          id="service-id"
+          type="text"
+          required
+          [(ngModel)]="serviceForm.id"
+          name="serviceId"
+          [disabled]="!!editingServiceId"
+        />
+        <p class="form-help">
+          Use lowercase letters, numbers, and underscores only
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="service-category">Category *</label>
+        <input
+          id="service-category"
+          type="text"
+          required
+          [(ngModel)]="serviceForm.category"
+          name="serviceCategory"
+        />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="service-base-points">Base Points *</label>
+          <input
+            id="service-base-points"
+            type="number"
+            min="0"
+            step="1"
+            required
+            [(ngModel)]="serviceForm.basePoints"
+            name="serviceBasePoints"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="service-free-chats">Free Chats</label>
+          <input
+            id="service-free-chats"
+            type="number"
+            min="0"
+            step="1"
+            [(ngModel)]="serviceForm.freeChats"
+            name="serviceFreeChats"
+          />
+        </div>
+      </div>
+    </form>
+
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-outline-warning btn-delete"
+        *ngIf="editingServiceId"
+        (click)="onDeleteServiceClick()"
+        [ngClass]="{ 'btn-delete--confirm': deleteConfirmPending }"
+      >
+        {{ deleteConfirmPending ? 'Click again to confirm' : 'Delete Service' }}
+      </button>
+
+      <div class="modal-footer-right">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="closeServiceModal()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="saveService()"
+        >
+          {{ editingServiceId ? 'Update Service' : 'Save Service' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tier multipliers modal -->
+<div
+  class="modal-backdrop"
+  *ngIf="showTierModal"
+  (click)="closeTierModal()"
+>
+  <div
+    class="modal-dialog modal-dialog--wide"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title">Edit Tier Multipliers</h3>
+        <p class="modal-subtitle">
+          Adjust how point costs change for each user tier
+        </p>
+      </div>
+      <button
+        type="button"
+        class="icon-btn icon-btn--ghost"
+        (click)="closeTierModal()"
+        aria-label="Close modal"
+      >
+        ✕
+      </button>
+    </div>
+
+    <div class="modal-body modal-body--tiers">
+      <!-- Free -->
+      <div class="tier-card">
+        <div class="tier-card-header">
+          <div>
+            <h4>Free User (Cosmic Visitor)</h4>
+            <p>Higher point costs for free users</p>
+          </div>
+          <span class="tier-badge tier-badge--free">Free</span>
+        </div>
+
+        <div class="tier-slider-row">
+          <label for="free-multiplier">Multiplier:</label>
+          <div class="tier-slider-wrapper">
+            <input
+              id="free-multiplier"
+              type="range"
+              min="1"
+              max="3"
+              step="0.1"
+              [(ngModel)]="freeMultiplier"
+              name="freeMultiplier"
+            />
+            <span class="tier-slider-value"
+              >{{ freeMultiplier | number: '1.1-1' }}x</span
+            >
+          </div>
+        </div>
+        <p class="tier-example">
+          Example: 100 base points ×
+          {{ freeMultiplier | number: '1.1-1' }} =
+          <span class="tier-example-value">
+            {{ (100 * freeMultiplier) | number: '1.0-0' }} points
+          </span>
+        </p>
+      </div>
+
+      <!-- Lite -->
+      <div class="tier-card">
+        <div class="tier-card-header">
+          <div>
+            <h4>Lite User</h4>
+            <p>Moderate point costs for lite users</p>
+          </div>
+          <span class="tier-badge tier-badge--lite">Lite</span>
+        </div>
+
+        <div class="tier-slider-row">
+          <label for="lite-multiplier">Multiplier:</label>
+          <div class="tier-slider-wrapper">
+            <input
+              id="lite-multiplier"
+              type="range"
+              min="0.5"
+              max="2"
+              step="0.1"
+              [(ngModel)]="liteMultiplier"
+              name="liteMultiplier"
+            />
+            <span class="tier-slider-value"
+              >{{ liteMultiplier | number: '1.1-1' }}x</span
+            >
+          </div>
+        </div>
+        <p class="tier-example">
+          Example: 100 base points ×
+          {{ liteMultiplier | number: '1.1-1' }} =
+          <span class="tier-example-value">
+            {{ (100 * liteMultiplier) | number: '1.0-0' }} points
+          </span>
+        </p>
+      </div>
+
+      <!-- Pro -->
+      <div class="tier-card">
+        <div class="tier-card-header">
+          <div>
+            <h4>Pro User</h4>
+            <p>Lower point costs for pro users</p>
+          </div>
+          <span class="tier-badge tier-badge--pro">Pro</span>
+        </div>
+
+        <div class="tier-slider-row">
+          <label for="pro-multiplier">Multiplier:</label>
+          <div class="tier-slider-wrapper">
+            <input
+              id="pro-multiplier"
+              type="range"
+              min="0.3"
+              max="1.5"
+              step="0.05"
+              [(ngModel)]="proMultiplier"
+              name="proMultiplier"
+            />
+            <span class="tier-slider-value"
+              >{{ proMultiplier | number: '1.2-2' }}x</span
+            >
+          </div>
+        </div>
+        <p class="tier-example">
+          Example: 100 base points ×
+          {{ proMultiplier | number: '1.2-2' }} =
+          <span class="tier-example-value">
+            {{ (100 * proMultiplier) | number: '1.0-0' }} points
+          </span>
+        </p>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div class="modal-footer-right">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="closeTierModal()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="applyTierMultipliers()"
+        >
+          Apply Multipliers
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

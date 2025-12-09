@@ -1,6 +1,6 @@
 /************************************************************
  * SohumAstroAI – Astro Chat Screen
- * Theme aligned with Today screen (deep navy, glow cards)
+ * Deep navy cosmic background + glowing chat bubbles
  ************************************************************/
 
 :host {
@@ -40,34 +40,36 @@ ion-header.astro-header {
   backdrop-filter: blur(24px);
 }
 
-/* CONTENT BACKGROUND – match main horoscope screen */
+/* ==========================================================
+ * CONTENT BACKGROUND – cosmic layers behind everything
+ * ========================================================*/
 
 ion-content.astro-content {
+  --background: #020617;
+  position: relative;
 
-  .cosmic-background,
-  .starfield,
+  /* wrapper from template: <div class="cosmic-layers" slot="fixed"> */
+   .cosmic-layers .cosmic-background {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.35), transparent 55%),
+    radial-gradient(circle at 100% 100%, rgba(180, 83, 255, 0.28), transparent 55%),
+    linear-gradient(to bottom, #0a162e 0%, #060b1a 70%);
+  opacity: 1;
+}
+
+ .starfield,
   .nebula-glow,
   .glowing-stars-layer,
   .meteor-shower,
-  .particle-dust {
-    position: absolute;     // ⬅️ instead of fixed
-    inset: 0;
-    pointer-events: none;
-  }
-
-   .cosmic-background {
+  .parallax-planet,
+  .particle-dust,
+  .meteor {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background:
-      radial-gradient(circle at 50% 10%, #253b83 0, transparent 55%),
-      radial-gradient(circle at 10% 80%, #1a2148 0, transparent 55%),
-      radial-gradient(circle at 90% 70%, #31164a 0, transparent 60%),
-      linear-gradient(180deg, #020617 0, #020012 55%, #020010 100%);
-    z-index: 1;
   }
-
-
   .starfield {
     position: absolute;
     inset: 0;
@@ -77,11 +79,14 @@ ion-content.astro-content {
       radial-gradient(1px 1px at 80% 30%, rgba(188, 210, 255, 0.9) 0, transparent 55%),
       radial-gradient(1px 1px at 40% 80%, rgba(255, 255, 255, 0.8) 0, transparent 55%);
     opacity: 0.8;
-    animation: starDrift 38s linear infinite alternate;  // ⚡️ faster + more obvious
+    animation: starDrift 38s linear infinite alternate;
     z-index: 2;
   }
 
   .nebula-glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
     background:
       radial-gradient(circle at 20% 30%, rgba(0, 198, 255, 0.32), transparent 60%),
       radial-gradient(circle at 80% 60%, rgba(156, 81, 255, 0.28), transparent 60%);
@@ -91,48 +96,49 @@ ion-content.astro-content {
   }
 
   .glowing-stars-layer {
-    background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.2) 0, transparent 50%);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.2) 0,
+      transparent 50%
+    );
     opacity: 0.28;
     mix-blend-mode: screen;
     z-index: 4;
   }
 
-//   .meteor-shower {
-//   /* Show as a bright band across the top of the chat */
-//   position: fixed;           /* stick to viewport so it’s always at top */
-//   top: 88px;                 /* ≈ just below your header – tweak if needed */
-//   left: 0;
-//   right: 0;
-//   height: 180px;             /* thickness of the “hit” zone */
+  .meteor-shower {
+    position: absolute;
+    top: 80px;
+    left: 0;
+    right: 0;
+    height: 180px;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background-image: linear-gradient(
+      120deg,
+      rgba(148, 163, 184, 0) 0%,
+      rgba(255, 255, 255, 0.95) 40%,
+      rgba(148, 163, 184, 0) 80%
+    );
+    background-repeat: repeat-x;
+    background-size: 260px 3px;
+    background-position: 120% 0;
+    opacity: 0.75;
+    animation: meteorMove 9s linear infinite;
+    z-index: 5;
+  }
 
-//   pointer-events: none;
-//   z-index: 80;               /* 🔥 ABOVE cards & background */
-//   mix-blend-mode: screen;
-
-//   /* Many streaks repeated along X */
-//   background-image: linear-gradient(
-//     120deg,
-//     rgba(148, 163, 184, 0) 0%,
-//     rgba(255, 255, 255, 0.95) 40%,
-//     rgba(148, 163, 184, 0) 80%
-//   );
-//   background-repeat: repeat-x;
-//   background-size: 260px 3px;
-//   background-position: 120% 0;
-
-//   opacity: 0.75;
-//   animation: meteorMove 9s linear infinite;
-// }
-
-
- .parallax-planet {
+  .parallax-planet {
     position: absolute;
     border-radius: 999px;
     pointer-events: none;
     mix-blend-mode: screen;
     filter: drop-shadow(0 0 22px rgba(0, 0, 0, 0.85));
     animation: planetFloat 16s ease-in-out infinite alternate;
-    z-index: 6;
+    z-index: 6; /* still under .content-inner (10) */
     will-change: transform;
   }
 
@@ -163,42 +169,108 @@ ion-content.astro-content {
   }
 
   .particle-dust {
-    background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06) 0, transparent 55%);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.06) 0,
+      transparent 55%
+    );
     opacity: 0.35;
     z-index: 7;
   }
 
+  .meteor {
+    position: absolute;
+    top: -40px;
+    width: 2px;
+    height: 60px;
+    background: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.9),
+      rgba(255, 255, 255, 0.2),
+      transparent
+    );
+    border-radius: 20px;
+    filter: blur(1px);
+    opacity: 0.9;
+    transform: rotate(25deg);
+    animation: cometFall 1.6s linear infinite;
+    z-index: 6;
+  }
+
+  .meteor:nth-child(1) {
+    left: 15%;
+    animation-delay: 0s;
+  }
+  .meteor:nth-child(2) {
+    left: 35%;
+    animation-delay: 0.4s;
+  }
+  .meteor:nth-child(3) {
+    left: 55%;
+    animation-delay: 0.8s;
+  }
+  .meteor:nth-child(4) {
+    left: 70%;
+    animation-delay: 1.2s;
+  }
+  .meteor:nth-child(5) {
+    left: 90%;
+    animation-delay: 1.6s;
+  }
+
   .content-inner {
-    position: relative;   // ⬅️ sit above backgrounds
-    z-index: 10;
+    position: relative;
+    z-index: 10;        /* ABOVE background */
     display: flex;
     flex-direction: column;
     gap: 12px;
+    padding: 8px 12px 12px;
+    padding-bottom: 96px; /* so chat isn't hidden behind footer */
+  }
+
+  @media (min-width: 600px) {
+    .content-inner {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+  }
+
+  /* When user is asking: make background more alive */
+  &.cosmic-pulse {
+    .meteor-shower {
+      opacity: 1;
+      animation-duration: 1s;
+    }
+
+    .nebula-glow {
+      filter: saturate(1.4) brightness(1.05);
+    }
+
+    .parallax-planet {
+      animation-duration: 9s;
+    }
+
+    .starfield {
+      animation-duration: 22s;
+    }
+  }
+
+  @media (min-width: 600px) {
+    .content-inner {
+      max-width: 480px;
+      margin: 0 auto;
+    }
   }
 }
-
-/* When user is asking: make background more alive */
-ion-content.astro-content.cosmic-pulse {
-  .meteor-shower {
-    opacity: 1;
-    animation-duration: 1s;   // double speed
-  }
-
-  .nebula-glow {
-    filter: saturate(1.4) brightness(1.05);
-  }
-
-  .parallax-planet {
-    animation-duration: 9s;   // faster float
-  }
-
-  .starfield {
-    animation-duration: 22s;  // stars drift faster
-  }
+ion-content.astro-content::part(scroll) {
+  background: #020617;
 }
-
-
-/* Banners */
+/* ==========================================================
+ * BANNER / RECENT QUESTIONS
+ * ========================================================*/
 
 .banner {
   border-radius: 999px;
@@ -217,20 +289,6 @@ ion-content.astro-content.cosmic-pulse {
     color: var(--accent-gold);
   }
 }
-.meteor-shower {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-
-  pointer-events: none;
-  overflow: hidden;
-
-  z-index: 120; /* 🔥 ABOVE chat + cards */
-}
-
-/* Recent questions */
 
 .recent-row {
   display: flex;
@@ -250,47 +308,6 @@ ion-content.astro-content.cosmic-pulse {
     color: var(--accent-blue);
   }
 }
-.meteor {
-  position: absolute;
-  top: -40px;                    /* starts above the screen */
-  width: 2px;
-  height: 60px;
-
-  background: linear-gradient(
-    to bottom,
-    rgba(255,255,255,0.9),
-    rgba(255,255,255,0.2),
-    transparent
-  );
-
-  border-radius: 20px;
-  filter: blur(1px);
-
-  opacity: 0.9;
-  transform: rotate(25deg);      /* diagonal */
-  animation: cometFall 1.6s linear infinite;
-}
-
-/* randomize each comet start */
-.meteor:nth-child(1) { left: 15%; animation-delay: 0s; }
-.meteor:nth-child(2) { left: 35%; animation-delay: 0.4s; }
-.meteor:nth-child(3) { left: 55%; animation-delay: 0.8s; }
-.meteor:nth-child(4) { left: 70%; animation-delay: 1.2s; }
-.meteor:nth-child(5) { left: 90%; animation-delay: 1.6s; }
-
-@keyframes cometFall {
-  0% {
-    transform: translateY(-80px) rotate(25deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(130vh) rotate(25deg);
-    opacity: 0;
-  }
-}
 
 .recent-scroll {
   display: flex;
@@ -305,7 +322,8 @@ ion-content.astro-content.cosmic-pulse {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: radial-gradient(circle at 0 0, rgba(148, 163, 184, 0.35), transparent 55%),
+    background:
+      radial-gradient(circle at 0 0, rgba(148, 163, 184, 0.35), transparent 55%),
       rgba(10, 16, 45, 0.92);
     color: var(--text-soft);
     font-size: 13px;
@@ -329,129 +347,138 @@ ion-content.astro-content.cosmic-pulse {
   }
 }
 
-/* Planetary Snapshot – card style like Focus & Mood */
+/* ==========================================================
+ * PLANETARY SNAPSHOT – as chat card
+ * ========================================================*/
 
-.planet-card {
-  position: relative;
+.planet-card-row {
+  margin-bottom: 10px;
+}
+
+.planet-card-chat {
   border-radius: 22px;
   padding: 12px 14px 10px;
   background:
     radial-gradient(circle at 0 0, rgba(77, 172, 255, 0.18), transparent 60%),
     radial-gradient(circle at 100% 100%, rgba(180, 83, 255, 0.16), transparent 55%),
     rgba(8, 12, 40, 0.96);
-  backdrop-filter: blur(22px);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
-  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.6);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+  animation: fadeInPlanet 0.8s ease-out forwards;
 }
 
 .planet-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
-
-  .planet-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-
-    ion-icon {
-      font-size: 20px;
-      color: var(--accent-gold);
-    }
-
-    span {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text-strong);
-    }
-  }
-
-  .mini-wheel {
-    width: 40px;
-    height: 40px;
-    border-radius: 999px;
-    border: 2px solid rgba(243, 210, 119, 0.75);
-    box-shadow: 0 0 10px rgba(243, 210, 119, 0.9);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-
-  .mini-wheel-inner {
-    width: 88%;
-    height: 88%;
-    border-radius: inherit;
-    background: conic-gradient(
-      from 0deg,
-      #4da8ff,
-      #22c55e,
-      #f97316,
-      #ef4444,
-      #a855f7,
-      #4da8ff
-    );
-    animation: orbit-spin 14s linear infinite;
-  }
+  margin-bottom: 8px;
 }
 
-.planet-chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
+.planet-card-chat .planet-title span {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-strong);
 }
 
-.planet-chip {
+.live-dot {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 9px;
-  border-radius: 999px;
-  background: rgba(11, 17, 58, 0.96);
-  border: 1px solid rgba(173, 216, 255, 0.45);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
-
-  .planet-icon-wrap {
-    width: 24px;
-    height: 24px;
-    border-radius: 999px;
-    background: radial-gradient(circle, #f3d277 0, transparent 65%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    ion-icon {
-      font-size: 18px;
-      color: #fff;
-    }
-  }
-
-  .planet-text {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .planet-name {
-    font-size: 13px;
-    color: var(--text-strong);
-  }
-
-  .planet-detail {
-    font-size: 12px;
-    color: var(--text-dim);
-  }
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 0 10px rgba(148, 163, 184, 0.65);
-  }
+  gap: 4px;
+  font-size: 12px;
+  color: var(--accent-blue);
 }
 
-.planet-footer {
-  margin-top: 8px;
+.live-dot .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.9);
+  animation: pulse 1.4s infinite;
+}
+
+.planet-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.planet-row {
+  border-radius: 18px;
+  padding: 8px 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(15, 23, 42, 0.98),
+    rgba(15, 23, 42, 0.8),
+    rgba(15, 23, 42, 0.98)
+  );
+  border: 1px solid rgba(84, 109, 171, 0.9);
+}
+
+.planet-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.planet-icon-wrap {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.planet-disc {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: radial-gradient(circle at 30% 20%, #f9fafb, #64748b);
+  box-shadow: 0 0 10px rgba(15, 23, 42, 0.9);
+}
+
+.planet-zodiac {
+  position: absolute;
+  font-size: 14px;
+  color: #0b1120;
+  text-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+}
+
+.sign-glyph {
+  margin-left: 4px;
+  font-size: 12px;
+}
+
+.planet-row-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.planet-row-name {
+  font-size: 14px;
+  color: var(--text-strong);
+}
+
+.planet-row-name .sign {
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.planet-row-name .in {
+  color: var(--text-dim);
+}
+
+.planet-row-house {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.planet-footer-chat {
+  margin-top: 10px;
   font-size: 12px;
   color: var(--text-dim);
   display: inline-flex;
@@ -464,55 +491,71 @@ ion-content.astro-content.cosmic-pulse {
   }
 }
 
-/* Cosmic loader – universe progress bar */
+/* Planet palette overrides */
 
-.cosmic-loader {
-  margin-top: 6px;
-  border-radius: 20px;
-  padding: 10px 12px;
-  background:
-    radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.2), transparent 55%),
-    rgba(10, 16, 50, 0.96);
-  border: 1px solid rgba(148, 163, 184, 0.6);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.85);
+.planet-sun .planet-disc {
+  background: radial-gradient(circle at 30% 20%, #fff7c2, #facc15, #f97316);
 }
 
-.loader-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--text-soft);
-
-  ion-icon {
-    font-size: 18px;
-    color: var(--accent-violet);
-  }
+.planet-moon .planet-disc {
+  background: radial-gradient(circle at 30% 20%, #f9fafb, #cbd5f5, #64748b);
 }
 
-.loader-bar {
-  margin-top: 8px;
-  height: 6px;
+.planet-mars .planet-disc {
+  background: radial-gradient(circle at 30% 20%, #fee2e2, #f97373, #b91c1c);
+}
+
+.planet-mercury .planet-disc {
+  background: radial-gradient(circle at 30% 20%, #f4f4f5, #a1a1aa, #3f3f46);
+}
+
+.planet-jupiter .planet-disc {
+  background: radial-gradient(circle at 30% 20%, #fef3c7, #fdba74, #c2410c);
+}
+
+.planet-venus .planet-disc {
+  background: radial-gradient(circle at 30% 20%, #fff4e5, #fed7aa, #fb7185);
+}
+
+.planet-saturn {
+  transform: scale(1.05);
+}
+
+.planet-saturn .planet-disc {
+  background: radial-gradient(circle at 30% 20%, #fef9c3, #eab308, #854d0e);
+}
+
+.planet-saturn::before {
+  content: '';
+  position: absolute;
+  width: 44px;
+  height: 18px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.9);
-  overflow: hidden;
+  border: 2px solid rgba(248, 250, 252, 0.9);
+  border-left-color: transparent;
+  border-right-color: transparent;
+  transform: rotate(-18deg);
+  opacity: 0.9;
+  box-shadow: 0 0 8px rgba(250, 250, 250, 0.7);
 }
 
-.loader-fill {
-  height: 100%;
-  width: 55%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #22c55e, #4da8ff, #a855f7);
-  animation: loaderSweep 1.4s ease-in-out infinite;
+.planet-rahu .planet-disc {
+  background: radial-gradient(circle at 25% 20%, #fdf2ff, #a855f7, #1e1b4b);
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.9);
 }
 
-.loader-sub {
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--text-dim);
+.planet-ketu .planet-disc {
+  background: radial-gradient(circle at 25% 20%, #ecfeff, #22d3ee, #0f172a);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.9);
 }
 
-/* Chat bubbles – make text bigger & more readable */
+.planet-generic .planet-disc {
+  background: radial-gradient(circle at 30% 20%, #e5e7eb, #9ca3af, #4b5563);
+}
+
+/* ==========================================================
+ * BUBBLES / CHAT
+ * ========================================================*/
 
 .chat-scroll {
   margin-top: 8px;
@@ -525,7 +568,6 @@ ion-content.astro-content.cosmic-pulse {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: flex-end;
-  //column-gap: 8px;
 
   &.from-user .bubble-block {
     text-align: right;
@@ -651,6 +693,20 @@ ion-content.astro-content.cosmic-pulse {
   font-family: inherit;
   color: var(--text-strong);
   font-size: 15px;
+  line-height: 1.5;
+}
+
+.bubble-text p {
+  margin: 4px 0;
+}
+
+.bubble-text .sign {
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.bubble-text .house {
+  color: var(--text-soft);
 }
 
 .bubble-meta {
@@ -758,6 +814,11 @@ ion-content.astro-content.cosmic-pulse {
       }
     }
   }
+
+  .who {
+    font-size: 12px;
+    color: var(--text-soft);
+  }
 }
 
 .tts-btn {
@@ -816,7 +877,9 @@ ion-content.astro-content.cosmic-pulse {
   color: var(--text-soft);
 }
 
-/* FOOTER – status + suggestion + input */
+/* ==========================================================
+ * FOOTER / STATUS / SUGGESTIONS / INPUT
+ * ========================================================*/
 
 .astro-footer {
   background:
@@ -825,6 +888,14 @@ ion-content.astro-content.cosmic-pulse {
     #040516;
   border-top: 1px solid rgba(148, 163, 184, 0.4);
   padding: 8px 8px 12px;
+}
+
+@media (min-width: 600px) {
+  .astro-footer {
+    max-width: 480px;
+    margin: 0 auto;
+    border-radius: 18px 18px 0 0;
+  }
 }
 
 .status-strip {
@@ -855,8 +926,7 @@ ion-content.astro-content.cosmic-pulse {
   }
 }
 
-/* Suggestions */
-/* ───────── Cosmic suggestions (stacked cards) ───────── */
+/* Cosmic suggestions panel */
 
 .suggestions-panel {
   margin-bottom: 8px;
@@ -889,9 +959,11 @@ ion-content.astro-content.cosmic-pulse {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
-/* each suggestion card row */
 .suggest-card {
   width: 100%;
   border-radius: 18px;
@@ -921,7 +993,6 @@ ion-content.astro-content.cosmic-pulse {
   transform: translateY(1px) scale(0.98);
 }
 
-/* left side: bullet + question text */
 .card-left {
   display: flex;
   align-items: center;
@@ -943,7 +1014,6 @@ ion-content.astro-content.cosmic-pulse {
   overflow: hidden;
 }
 
-/* right side: Free / pts pill */
 .card-right {
   flex: 0 0 auto;
   display: flex;
@@ -976,6 +1046,7 @@ ion-content.astro-content.cosmic-pulse {
   border: 1px solid rgba(243, 210, 119, 0.8);
 }
 
+/* topic chips row under footer */
 
 .suggestions-scroll {
   display: flex;
@@ -988,7 +1059,8 @@ ion-content.astro-content.cosmic-pulse {
   border-radius: 999px;
   padding: 7px 11px;
   border: 1px solid rgba(148, 163, 184, 0.7);
-  background: radial-gradient(circle at 0 0, rgba(72, 196, 255, 0.24), transparent 55%),
+  background:
+    radial-gradient(circle at 0 0, rgba(72, 196, 255, 0.24), transparent 55%),
     rgba(8, 12, 40, 0.98);
   display: inline-flex;
   align-items: center;
@@ -1024,27 +1096,66 @@ ion-content.astro-content.cosmic-pulse {
     &.premium {
       background: radial-gradient(circle, #f97316 0, transparent 65%);
     }
+  }
+}
 
-    ion-icon {
-      font-size: 16px;
-      color: #fff;
-    }
+.suggest-chip.active {
+  border-color: rgba(72, 196, 255, 0.98);
+  box-shadow: 0 0 16px rgba(72, 196, 255, 0.9);
+  transform: translateY(-1px);
+}
+
+/* topic chips (Love / Career / etc) – if used separately */
+
+.topic-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.topic-chip {
+  border: none;
+  outline: none;
+  cursor: pointer;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 6px 11px;
+  border-radius: 999px;
+
+  font-size: 13px;
+  font-weight: 500;
+  color: #f9fafb;
+
+  background: linear-gradient(135deg, #4f46e5, #ec4899);
+  box-shadow: 0 0 10px rgba(129, 140, 248, 0.7);
+
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  opacity: 0.85;
+
+  .icon {
+    font-size: 15px;
   }
 
-  .badge {
-    font-size: 11px;
-    padding: 2px 7px;
-    border-radius: 999px;
+  .label {
+    letter-spacing: 0.01em;
+  }
 
-    &.free {
-      background: rgba(22, 163, 74, 0.22);
-      color: var(--success);
-    }
+  &:hover,
+  &.active {
+    opacity: 1;
+    transform: translateY(-1px);
+    box-shadow: 0 0 14px rgba(251, 113, 133, 0.9);
+  }
+}
 
-    &.premium {
-      background: rgba(243, 210, 119, 0.24);
-      color: var(--accent-gold);
-    }
+@media (min-width: 600px) {
+  .topic-chips-row {
+    max-width: 480px;
+    margin: 0 auto 6px;
   }
 }
 
@@ -1096,7 +1207,8 @@ ion-content.astro-content.cosmic-pulse {
   border-radius: 999px;
   padding: 4px 12px;
   background: rgba(10, 16, 50, 0.96);
-  border: 1px solid rgba(148, 163, 184, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 10px rgba(15, 23, 42, 0.9);
 }
 
 .chat-input {
@@ -1107,6 +1219,19 @@ ion-content.astro-content.cosmic-pulse {
   --background: transparent;
   --color: #e5f2ff;
   font-size: 15px;
+  --border-radius: 999px;
+  --border-width: 0;
+  --highlight-color-focused: #4da8ff;
+}
+
+/* force pill look on shadow DOM */
+ion-textarea.chat-input::part(native) {
+  border-radius: 999px;
+  outline: none;
+}
+
+ion-textarea.chat-input.has-focus::part(native) {
+  outline: 1px solid rgba(77, 168, 255, 0.9);
 }
 
 /* Mic listening row */
@@ -1128,7 +1253,7 @@ ion-content.astro-content.cosmic-pulse {
   animation: pulse 1.2s infinite;
 }
 
-/* Skeleton lines */
+/* Skeleton loading lines */
 
 .skeleton-line {
   height: 8px;
@@ -1157,32 +1282,46 @@ ion-content.astro-content.cosmic-pulse {
   }
 }
 
-/* Animations */
+/* ==========================================================
+ * ANIMATIONS
+ * ========================================================*/
 
 @keyframes starDrift {
   from {
     transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translate3d(-120px, -80px, 0);  // noticeable drift
+    transform: translate3d(-120px, -80px, 0);
   }
 }
 
 @keyframes meteorMove {
   0% {
-    background-position: 120% 0;   /* far right, top edge of band */
+    background-position: 120% 0;
     opacity: 0;
   }
   15% {
-    opacity: 0.95;                 /* brightest while passing over cards */
+    opacity: 0.95;
   }
   100% {
-    background-position: -40% 140px; /* moves left & slightly down */
+    background-position: -40% 140px;
     opacity: 0;
   }
 }
 
-
+@keyframes cometFall {
+  0% {
+    transform: translateY(-80px) rotate(25deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(130vh) rotate(25deg);
+    opacity: 0;
+  }
+}
 
 @keyframes planetFloat {
   0% {
@@ -1195,7 +1334,6 @@ ion-content.astro-content.cosmic-pulse {
     transform: translate3d(0, 6px, 0);
   }
 }
-
 
 @keyframes typingDots {
   0%,
@@ -1261,296 +1399,13 @@ ion-content.astro-content.cosmic-pulse {
   }
 }
 
-/* Center content on bigger screens like the Today page */
-
-@media (min-width: 600px) {
-  ion-content.astro-content .content-inner {
-    max-width: 480px;
-    margin: 0 auto;
-  }
-
-  .astro-footer {
-    max-width: 480px;
-    margin: 0 auto;
-    border-radius: 18px 18px 0 0;
-  }
-}
-.planet-card {
-  animation: fadeInPlanet 0.8s ease-out forwards;
-}
-
 @keyframes fadeInPlanet {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.bubble-text {
-  font-size: 15px;
-  color: var(--text-strong);
-  line-height: 1.5;
-}
-
-.bubble-text p {
-  margin: 4px 0;
-}
-
-.bubble-text .planet-lines {
-  margin-top: 4px;
-}
-
-.bubble-text .planet-line {
-  margin: 6px 0;
-}
-
-.bubble-text .sign {
-  color: var(--accent-blue);
-  font-weight: 600;
-}
-
-.bubble-text .house {
-  color: var(--text-soft);
-}
-
-.bubble-text .line-label {
-  color: var(--text-dim);
-  font-weight: 500;
-}
-
-.bubble-text .tone-line,
-.bubble-text .time-line,
-.bubble-text .ask-line {
-  margin-top: 6px;
-}
-
-.bubble-text .tone-label,
-.bubble-text .time-label {
-  font-weight: 600;
-  color: var(--accent-violet);
-}
-/* Planet card as chat message */
-
-.planet-card-row {
-  margin-bottom: 10px;
-}
-
-.planet-card-chat {
-  border-radius: 22px;
-  padding: 12px 14px 10px;
-  background:
-    radial-gradient(circle at 0 0, rgba(77, 172, 255, 0.18), transparent 60%),
-    radial-gradient(circle at 100% 100%, rgba(180, 83, 255, 0.16), transparent 55%),
-    rgba(8, 12, 40, 0.96);
-  border: 1px solid rgba(148, 163, 184, 0.6);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
-}
-
-.planet-card-chat .planet-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.planet-card-chat .planet-title span {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-strong);
-}
-
-.live-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--accent-blue);
-}
-
-.live-dot .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: #22c55e;
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.9);
-  animation: pulse 1.4s infinite;
-}
-
-.planet-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.planet-row {
-  border-radius: 18px;
-  padding: 8px 10px;
-  background: linear-gradient(
-    90deg,
-    rgba(15, 23, 42, 0.98),
-    rgba(15, 23, 42, 0.8),
-    rgba(15, 23, 42, 0.98)
-  );
-  border: 1px solid rgba(84, 109, 171, 0.9);
-}
-
-.planet-row-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.planet-icon-wrap {
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  background: radial-gradient(circle at 30% 20%, #facc15, #f97316, #4b0082);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.planet-icon-wrap ion-icon {
-  font-size: 18px;
-  color: #fff;
-}
-
-.planet-row-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.planet-row-name {
-  font-size: 14px;
-  color: var(--text-strong);
-}
-
-.planet-row-name .sign {
-  color: var(--accent-blue);
-  font-weight: 600;
-}
-
-.planet-row-name .in {
-  color: var(--text-dim);
-}
-
-.planet-row-house {
-  font-size: 12px;
-  color: var(--text-dim);
-}
-
-.planet-footer-chat {
-  margin-top: 10px;
-  font-size: 12px;
-  color: var(--text-dim);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-
-  ion-icon {
-    font-size: 16px;
-    color: var(--accent-blue);
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
-}
-
-/* Bubble footer labels */
-
-.bubble-footer .who {
-  font-size: 12px;
-  color: var(--text-soft);
-}
-.topic-chips-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.topic-chip {
-  border: none;
-  outline: none;
-  cursor: pointer;
-
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-
-  padding: 6px 11px;
-  border-radius: 999px;
-
-  font-size: 13px;
-  font-weight: 500;
-  color: #f9fafb;
-
-  background: linear-gradient(135deg, #4f46e5, #ec4899);
-  box-shadow: 0 0 10px rgba(129, 140, 248, 0.7);
-
-  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
-  opacity: 0.85;
-}
-
-.topic-chip .icon {
-  font-size: 15px;
-}
-
-.topic-chip .label {
-  letter-spacing: 0.01em;
-}
-
-/* active / hovered */
-.topic-chip:hover,
-.topic-chip.active {
-  opacity: 1;
-  transform: translateY(-1px);
-  box-shadow: 0 0 14px rgba(251, 113, 133, 0.9);
-}
-
-/* small tweak on bigger screens to match centered layout */
-@media (min-width: 600px) {
-  .topic-chips-row {
-    max-width: 480px;
-    margin: 0 auto 6px;
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
-}
-.suggest-chip.active {
-  border-color: rgba(72, 196, 255, 0.98);
-  box-shadow: 0 0 16px rgba(72, 196, 255, 0.9);
-  transform: translateY(-1px);
-}
-.chips-row {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.topic-chip {
-  border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.6);
-  background: radial-gradient(circle at 0 0, rgba(72, 196, 255, 0.18), transparent 55%),
-              rgba(8, 12, 40, 0.96);
-  padding: 6px 10px;
-  font-size: 13px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-soft);
-  cursor: pointer;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-}
-
-.topic-chip .emoji {
-  font-size: 16px;
-}
-
-.topic-chip.active {
-  border-color: rgba(72, 196, 255, 0.95);
-  box-shadow: 0 0 12px rgba(72, 196, 255, 0.7);
-  color: var(--text-strong);
-}
-
-.suggestions-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 190px;     /* 🔥 scroll area height */
-  overflow-y: auto;
-  padding-right: 4px;    /* avoid scrollbar overlapping text */
 }

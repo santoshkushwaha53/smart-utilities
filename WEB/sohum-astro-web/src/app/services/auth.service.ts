@@ -1,13 +1,16 @@
+// src/app/services/auth.service.ts
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
+import * as CryptoJS from 'crypto-js';
 
 type LoginResponse = {
   ok: boolean;
   token: string;
-  user: { id: string; email: string };
+  user: { id: string; email: string; role?: string };
   profile: any | null;
 };
+
 type RegisterLoginResponse = {
   ok: boolean;
   id?: string;
@@ -17,7 +20,6 @@ type RegisterLoginResponse = {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  // 👇 same normalization logic as your APP AuthService
   private readonly apiRoot = (() => {
     const root = (environment.apiBase || '').replace(/\/+$/, '');
     return root.endsWith('/api') ? root : `${root}/api`;
@@ -25,67 +27,77 @@ export class AuthService {
 
   private base = `${this.apiRoot}/auth`;
 
+  // 🔐 MUST match AUTH_SECRET on the backend
+  private readonly authSecret =
+    (environment as any).authSecret || 'CHANGE_THIS_TO_A_LONG_RANDOM_SECRET';
+
   constructor(private http: HttpClient) {}
 
-  /** SAME endpoint as the app: POST /api/auth/login-basic */
+  /** 🔐 AES encrypt + "enc:" prefix */
+  private encryptPassword(plain: string): string {
+    const cipher = CryptoJS.AES.encrypt(plain, this.authSecret).toString(); // base64
+    return `enc:${cipher}`;
+  }
+
   async login(email: string, password: string): Promise<LoginResponse> {
     email = email.toLowerCase().trim();
 
+    const encryptedPassword = this.encryptPassword(password);
+
     const res = await this.http
-      .post<LoginResponse>(`${this.base}/login-basic`, { email, password })
+      .post<LoginResponse>(`${this.base}/login-basic`, {
+        email,
+        password: encryptedPassword,
+      })
       .toPromise();
 
     if (!res?.ok || !res.token) {
       throw new Error('Invalid email or password');
     }
 
-    // minimal persistence for web
     try {
       localStorage.setItem('auth_token', res.token);
       localStorage.setItem('user_email', res.user.email);
+      if (res.user.role) {
+        localStorage.setItem('user_role', res.user.role);
+      }
     } catch {}
 
     return res;
-  }
-
-  /** Simple way to decide admin vs user on WEB.
-   *  Adjust the email list or later hook into a real role API.
-   */
-  isAdmin(email: string): boolean {
-    const adminEmails = [
-      'admin@sohumastroai.com',
-      'you@yourcompany.com',
-      // add more admin emails here
-    ];
-    return adminEmails.includes(email.toLowerCase());
   }
 
   getToken(): string | null {
     return localStorage.getItem('auth_token');
   }
 
+  isAdmin(): boolean {
+    const role = localStorage.getItem('user_role');
+    return role === 'admin';
+  }
+
   logout() {
     localStorage.removeItem('auth_token');
     localStorage.removeItem('user_email');
+    localStorage.removeItem('user_role');
   }
+
   async register(name: string, email: string, password: string): Promise<void> {
-  // normalise
-  email = email.toLowerCase().trim();
+    email = email.toLowerCase().trim();
 
-  const payload = { email, password };
+    const encryptedPassword = this.encryptPassword(password);
 
-  // hit the same endpoint as your app: /api/auth/register-login
-  const res = await this.http
-    .post<RegisterLoginResponse>(`${this.base}/register-login`, payload)
-    .toPromise();
+    const payload = {
+      email,
+      password: encryptedPassword,
+      // add name here later when your /user_deatils schema supports it
+    };
 
-  if (!res?.ok) {
-    // backend sends { error: '...' } when it fails
-    throw new Error(res?.error || 'Registration failed');
+    const res = await this.http
+      .post<RegisterLoginResponse>(`${this.base}/register-login`, payload)
+      .toPromise();
+
+    if (!res?.ok) {
+      throw new Error(res?.error || 'Registration failed');
+    }
   }
-
-  // For the web flow we don't need to auto-login.
-  // User will go to /signin and use email+password to login.
-  // If you want auto-login later, we can extend this to store token etc.
-}
 }

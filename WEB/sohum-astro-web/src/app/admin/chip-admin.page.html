@@ -1,0 +1,593 @@
+<!-- COSMIC PROGRESS WIDGET (only active on this page) -->
+<app-global-progress-overlay></app-global-progress-overlay>
+<div class="chip-admin-shell">
+  <!-- TOP COSMIC HEADER -->
+  <header class="admin-header">
+    <div class="header-left">
+      <button type="button" class="btn-ghost" (click)="goBack()">
+        ← Back
+      </button>
+<button type="button" class="btn-primary" (click)="testProgress()">
+  Test Progress
+</button>
+
+      <div class="title-block">
+        <div class="app-title">Sohum AstroAI Admin</div>
+        <div class="page-title">Chip &amp; Auto-Question Manager</div>
+        <div class="page-subtitle">
+          Configure horoscope chips and predefined AI questions that appear in
+          the app experience.
+        </div>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button type="button" class="btn-outline" (click)="logout()">
+        Logout
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="chip-admin-layout">
+    <!-- LEFT: CHIP LIST + CREATE FORM -->
+    <section class="panel chips-panel">
+      <div class="panel-header">
+        <h2>Horoscope Chips</h2>
+        <span class="pill pill-soft">Config Surface</span>
+      </div>
+      <p class="panel-description">
+        Define reusable chips that appear across pages in SohumAstroAI.
+      </p>
+
+      <!-- CHIP LIST -->
+      <div class="chips-list cosmic-scroll">
+        <div
+          class="chip-row"
+          *ngFor="let chip of chips"
+          [class.selected]="chip === selectedChip"
+          (click)="selectChip(chip)"
+        >
+          <!-- LEFT: main text -->
+          <div class="chip-row-main">
+            <div class="chip-row-title">
+              <span class="chip-label">{{ chip.title }}</span>
+              <span class="chip-code">#{{ chip.chip_code }}</span>
+            </div>
+            <div class="chip-row-subtitle" *ngIf="chip.subtitle">
+              {{ chip.subtitle }}
+            </div>
+          </div>
+
+          <!-- MIDDLE: meta pills -->
+          <div class="chip-row-meta">
+            <span class="meta-pill">
+              {{ chip.base_points_cost }} pts
+            </span>
+            <span class="meta-pill alt">
+              {{ chip.is_premium_only ? 'Premium' : 'All users' }}
+            </span>
+          </div>
+
+          <!-- RIGHT: icon actions -->
+          <div class="chip-row-actions">
+  <button
+    type="button"
+    class="icon-btn"
+    title="Edit chip"
+    (click)="selectChip(chip); startEditChip(chip); $event.stopPropagation()"
+  >
+    ✏️
+  </button>
+
+  <button
+    type="button"
+    class="icon-btn danger"
+    title="Delete chip"
+    (click)="selectChip(chip); deleteSelectedChip(); $event.stopPropagation()"
+  >
+    🗑️
+  </button>
+
+  <!-- NEW: modules editor trigger -->
+  <button
+    type="button"
+    class="btn-xs"
+    (click)="openModuleEditor(chip, $event)"
+  >
+    {{ chip.modules?.length || 0 }} mods
+  </button>
+</div>
+
+        </div>
+
+        <div *ngIf="chips.length === 0" class="empty">
+          No chips yet. Use the form below to create your first one.
+        </div>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <!-- CHIP FORM (CREATE / EDIT) -->
+      <h3 class="section-title">
+        {{ editingChipId ? 'Edit Chip' : 'Create New Chip' }}
+      </h3>
+
+      <form (ngSubmit)="saveChip()" class="chip-form">
+        <div class="form-grid">
+          <label>
+            Chip Code *
+            <input [(ngModel)]="newChip.chip_code" name="chip_code" />
+            <small>Short, unique identifier (e.g. LOVE_QUICK).</small>
+          </label>
+
+          <label>
+            Title *
+            <input [(ngModel)]="newChip.title" name="title" />
+            <small>Shown on the chip in the app.</small>
+          </label>
+
+          <label>
+            Subtitle
+            <input [(ngModel)]="newChip.subtitle" name="subtitle" />
+            <small>Optional helper text under the title.</small>
+          </label>
+
+          <label>
+            Icon (name or path)
+            <input [(ngModel)]="newChip.icon" name="icon" />
+            <small>e.g. heart, star, planet-love, etc.</small>
+          </label>
+
+          <label>
+            Base Points
+            <input
+              type="number"
+              [(ngModel)]="newChip.base_points_cost"
+              name="base_points_cost"
+            />
+            <small>Default points to spend when using this chip.</small>
+          </label>
+        </div>
+
+        <div class="form-inline">
+          <label class="checkbox-inline">
+            <input
+              type="checkbox"
+              [(ngModel)]="newChip.is_premium_only"
+              name="is_premium_only"
+            />
+            Premium only
+          </label>
+
+          <label class="checkbox-inline">
+            <input
+              type="checkbox"
+              [(ngModel)]="newChip.is_active"
+              name="is_active"
+            />
+            Active
+          </label>
+
+          <label class="priority-inline">
+            Priority
+            <input
+              type="number"
+              [(ngModel)]="newChip.priority"
+              name="priority"
+            />
+          </label>
+        </div>
+
+        <!-- NEW: CHIP MODULE SELECTION -->
+        <label>
+          Chip Usage Module(s)
+          <select multiple [(ngModel)]="newChip.modules" name="modules">
+            <option *ngFor="let m of availableModules" [value]="m">
+              {{ m }}
+            </option>
+          </select>
+          <small>Select where this chip will appear inside the app.</small>
+        </label>
+
+        <div class="chip-form-actions">
+          <button type="submit" class="btn-primary">
+            {{ editingChipId ? 'Update Chip' : 'Create Chip' }}
+          </button>
+
+          <button
+            type="button"
+            class="btn-ghost small"
+            *ngIf="editingChipId"
+            (click)="cancelEditChip()"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            class="btn-outline small"
+            [disabled]="!selectedChip || questions.length > 0"
+            (click)="deleteSelectedChip()"
+          >
+            Delete Selected Chip
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- RIGHT: QUESTIONS -->
+    <section class="panel questions-panel" *ngIf="selectedChip; else noChip">
+      <div class="panel-header">
+        <h2>Auto-Questions</h2>
+        <span class="pill pill-soft">
+          {{ selectedChip?.title }}
+        </span>
+      </div>
+      <p class="panel-description">
+        These questions auto-populate when a user taps the chip. Each question
+        can have its own points cost and AI prompt key.
+      </p>
+
+      <!-- QUESTIONS LIST -->
+      <div class="questions-list cosmic-scroll">
+        <div class="question-row" *ngFor="let q of questions">
+          <!-- VIEW MODE -->
+          <ng-container *ngIf="editingQuestionId !== q.question_id; else editRow">
+            <div class="question-main">
+              <div class="q-text">{{ q.question_text }}</div>
+              <div class="q-meta">
+                <span *ngIf="q.points_cost != null" class="meta-pill">
+                  {{ q.points_cost }} pts
+                </span>
+                <span *ngIf="q.ai_prompt_key" class="meta-pill alt">
+                  Prompt: {{ q.ai_prompt_key }}
+                </span>
+                <span *ngIf="q.is_default" class="meta-pill primary">
+                  Default
+                </span>
+              </div>
+            </div>
+
+            <!-- RIGHT-SIDE ICONS (VIEW) -->
+            <div class="q-actions-right">
+              <button
+                type="button"
+                class="icon-btn"
+                title="Edit question"
+                (click)="startEditQuestion(q)"
+              >
+                ✏️
+              </button>
+              <button
+                type="button"
+                class="icon-btn danger"
+                title="Delete question"
+                (click)="deleteQuestion(q)"
+              >
+                🗑️
+              </button>
+            </div>
+          </ng-container>
+
+          <!-- EDIT MODE -->
+          <ng-template #editRow>
+            <div class="question-main question-main-edit">
+              <label>
+                <span class="edit-label">Question</span>
+                <textarea
+                  rows="3"
+                  [(ngModel)]="editingQuestion!.question_text"
+                  name="edit_question_text_{{ q.question_id }}"
+                ></textarea>
+              </label>
+
+              <div class="form-inline">
+                <label class="field-inline">
+                  Points
+                  <input
+                    type="number"
+                    [(ngModel)]="editingQuestion!.points_cost"
+                    name="edit_points_{{ q.question_id }}"
+                  />
+                </label>
+                <label class="field-inline">
+                  Prompt Key
+                  <input
+                    [(ngModel)]="editingQuestion!.ai_prompt_key"
+                    name="edit_prompt_{{ q.question_id }}"
+                  />
+                </label>
+                <label class="field-inline">
+                  Sort
+                  <input
+                    type="number"
+                    [(ngModel)]="editingQuestion!.sort_order"
+                    name="edit_sort_{{ q.question_id }}"
+                  />
+                </label>
+                <label class="checkbox-inline">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="editingQuestion!.is_default"
+                    name="edit_default_{{ q.question_id }}"
+                  />
+                  Default
+                </label>
+              </div>
+            </div>
+
+            <!-- RIGHT-SIDE ICONS (EDIT) -->
+            <div class="q-actions-right">
+              <button
+                type="button"
+                class="icon-btn success"
+                title="Save changes"
+                (click)="saveQuestionEdit()"
+              >
+                ✅
+              </button>
+              <button
+                type="button"
+                class="icon-btn"
+                title="Cancel edit"
+                (click)="cancelEditQuestion()"
+              >
+                ✖️
+              </button>
+            </div>
+          </ng-template>
+        </div>
+
+        <div *ngIf="questions.length === 0" class="empty">
+          No questions yet. Add one below or bulk upload from CSV / JSON.
+        </div>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <!-- ADD SINGLE QUESTION -->
+      <h3 class="section-title">Add Single Question</h3>
+      <form (ngSubmit)="addSingleQuestion()" class="question-form">
+        <label>
+          Question Text *
+          <textarea
+            rows="3"
+            [(ngModel)]="newQuestion.question_text"
+            name="question_text"
+          ></textarea>
+          <small>
+            Example: “What is blocking my love life this month?”
+          </small>
+        </label>
+
+        <div class="form-inline">
+          <label class="field-inline">
+            Points
+            <input
+              type="number"
+              [(ngModel)]="newQuestion.points_cost"
+              name="points_cost"
+            />
+          </label>
+
+          <label class="field-inline">
+            Prompt Key
+            <input
+              [(ngModel)]="newQuestion.ai_prompt_key"
+              name="ai_prompt_key"
+            />
+          </label>
+
+          <label class="field-inline">
+            Sort Order
+            <input
+              type="number"
+              [(ngModel)]="newQuestion.sort_order"
+              name="sort_order"
+            />
+          </label>
+
+          <!-- NEW: QUESTION MODULE SELECT -->
+          <label class="field-inline">
+            Module
+            <select [(ngModel)]="newQuestion.module" name="question_module">
+              <option *ngFor="let m of availableModules" [value]="m">
+                {{ m }}
+              </option>
+            </select>
+          </label>
+
+          <label class="checkbox-inline">
+            <input
+              type="checkbox"
+              [(ngModel)]="newQuestion.is_default"
+              name="is_default"
+            />
+            Default
+          </label>
+        </div>
+
+        <button type="submit" class="btn-primary">
+          Add Question
+        </button>
+      </form>
+
+      <div class="panel-divider"></div>
+
+      <!-- BULK UPLOAD -->
+      <h3 class="section-title">Bulk Upload (CSV / JSON)</h3>
+      <p class="panel-description">
+        Required question fields:
+        <code>question_text, points_cost, ai_prompt_key, sort_order, is_default</code>
+        <br />
+        Optional chip fields:
+        <code>chip_code, title, subtitle, icon, base_points_cost, is_premium_only, is_active, priority, modules</code>
+      </p>
+
+      <!-- NEW: UPLOAD MODE OPTIONS -->
+      <h3 class="section-title">Upload Mode</h3>
+      <div class="upload-options">
+        <label>
+          <input
+            type="radio"
+            name="uploadMode"
+            [(ngModel)]="uploadMode"
+            value="questions"
+          />
+          Questions Only
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="uploadMode"
+            [(ngModel)]="uploadMode"
+            value="chips_questions"
+          />
+          Chips + Questions
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="uploadMode"
+            [(ngModel)]="uploadMode"
+            value="modules_chips_questions"
+          />
+          Modules + Chips + Questions
+        </label>
+      </div>
+
+      <!-- DROPZONE -->
+      <div
+        class="dropzone"
+        [class.drag-over]="isDragOver"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <input
+          #fileInput
+          type="file"
+          accept=".csv,.json"
+          (change)="onFileSelected($event)"
+          hidden
+        />
+
+        <div class="dropzone-inner">
+          <div class="dropzone-icon">📂</div>
+          <div class="dropzone-text-main">
+            Drag &amp; drop CSV / JSON here
+          </div>
+          <div class="dropzone-text-sub">
+            or
+            <button
+              type="button"
+              class="btn-link"
+              (click)="fileInput.click()"
+            >
+              browse a file
+            </button>
+            from your computer.
+          </div>
+          <div class="dropzone-hint">
+            If chip fields are provided, chips will be auto-created or matched
+            and questions appended. If modules are provided, module mapping will
+            also be updated.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <ng-template #noChip>
+      <section class="panel questions-panel">
+        <div class="panel-header">
+          <h2>Select a chip to manage questions</h2>
+        </div>
+        <p class="panel-description">
+          Choose a chip on the left or create a new one to start attaching
+          auto-questions.
+        </p>
+      </section>
+    </ng-template>
+  </main>
+
+  <div *ngIf="statusMessage" class="status-banner">
+    {{ statusMessage }}
+  </div>
+  <!-- MODULE EDITOR POPUP -->
+<div class="module-editor-backdrop" *ngIf="moduleEditorOpen">
+  <div class="module-editor-modal">
+    <div class="module-editor-header">
+      <div class="module-editor-title">
+        Assign Modules
+        <span *ngIf="moduleEditorChip">
+          – {{ moduleEditorChip.title }}
+        </span>
+      </div>
+      <button type="button" class="icon-btn" (click)="closeModuleEditor()">✖️</button>
+    </div>
+
+    <p class="module-editor-subtitle">
+      Drag to change order. Click a module to add/remove. These map to
+      <code>app_screen.screen_code</code>.
+    </p>
+
+    <!-- Assigned modules (drag-sort) -->
+    <div
+      cdkDropList
+      [cdkDropListData]="moduleEditorModules"
+      (cdkDropListDropped)="dropModule($event)"
+      class="assigned-modules-list"
+    >
+      <div
+        class="assigned-module-row"
+        *ngFor="let m of moduleEditorModules"
+        cdkDrag
+      >
+        <span class="drag-handle">⠿</span>
+        <span class="module-name">{{ m }}</span>
+        <button
+          type="button"
+          class="btn-xs danger"
+          (click)="removeModuleFromEditor(m)"
+        >
+          Remove
+        </button>
+      </div>
+
+      <div *ngIf="moduleEditorModules.length === 0" class="empty">
+        No modules assigned yet.
+      </div>
+    </div>
+
+    <!-- Available modules to add -->
+    <div class="available-modules-title">Available modules</div>
+    <div class="available-modules-list">
+      <button
+        type="button"
+        class="module-pill add"
+        *ngFor="let m of unassignedModules"
+        (click)="addModuleToEditor(m)"
+      >
+        {{ m }}
+      </button>
+    </div>
+
+    <div class="module-editor-actions">
+      <button type="button" class="btn-ghost" (click)="closeModuleEditor()">
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="btn-primary"
+        (click)="saveModuleAssignments()"
+      >
+        Save Modules
+      </button>
+    </div>
+  </div>
+</div>
+
+</div>

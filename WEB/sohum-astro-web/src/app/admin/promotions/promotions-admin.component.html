@@ -1,0 +1,879 @@
+<div class="promo-admin-page">
+  <!-- cosmic background layers -->
+  <div class="bg-layer bg-stars"></div>
+  <div class="bg-layer bg-gradient"></div>
+  <div class="bg-layer bg-orbit"></div>
+
+  <div class="promo-admin-shell">
+    <!-- HEADER -->
+  <app-admin-header
+      pageTitle="Promotions Hub"
+      pageSubtitle="Design, assign and monitor Sohum promo campaigns"
+    ></app-admin-header>
+
+    <!-- PAGE HEADER / TOOLBAR -->
+    <header class="promo-header">
+      <div class="promo-header-left">
+        <div class="promo-orb"></div>
+
+        <div class="promo-title-block">
+          <div class="promo-title-row">
+            <h1>Promotions Control Center</h1>
+            <span class="promo-pill">🎟️ Promo Engine</span>
+          </div>
+
+          <p class="subtitle">
+            Create, assign and monitor
+            <span>cosmic promotions</span> across Web, Android &amp; iOS.
+          </p>
+
+          <div class="promo-meta-row">
+            <span class="promo-meta-item">
+              ⭐ Active: <strong>{{ totalActive() }}</strong>
+            </span>
+            <span class="promo-meta-dot">•</span>
+            <span class="promo-meta-item">
+              ✏ Drafts: <strong>{{ totalDraft() }}</strong>
+            </span>
+            <span class="promo-meta-dot">•</span>
+            <span class="promo-meta-item">
+              ⏸ Paused: <strong>{{ totalPaused() }}</strong>
+            </span>
+            <span class="promo-meta-dot">•</span>
+            <span class="promo-meta-item">
+              ⌛ Expired: <strong>{{ totalExpired() }}</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="promo-header-right">
+        <button
+          type="button"
+          class="btn-ghost nav-btn"
+          (click)="goBack()"
+        >
+          ← Back to dashboard
+        </button>
+
+        <button
+          type="button"
+          class="btn-ghost nav-btn"
+          (click)="logout()"
+        >
+          🔒 Logout
+        </button>
+
+        <button
+          class="btn-primary new-promo-btn"
+          type="button"
+          (click)="createNew()"
+        >
+          ✨ New Promotion
+        </button>
+      </div>
+    </header>
+
+
+    <!-- TOP METRICS -->
+    <section class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-label">Active Promotions</div>
+        <div class="metric-value">{{ totalActive() }}</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">Drafts</div>
+        <div class="metric-value">{{ totalDraft() }}</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">Paused</div>
+        <div class="metric-value">{{ totalPaused() }}</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">Expired</div>
+        <div class="metric-value">{{ totalExpired() }}</div>
+      </div>
+
+      <div class="metric-card metric-highlight">
+        <div class="metric-label">Total Budget (Potential)</div>
+        <div class="metric-value">
+          {{ totalPotentialPoints() | number }}
+          <span class="metric-unit">pts</span>
+        </div>
+        <div class="metric-subnote">
+          Sum of <code>max_global_redemptions * points</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTERS + TABLE -->
+    <section class="main-row" [class.drawer-open]="isDrawerOpen()">
+      <div class="left-pane">
+        <!-- Filters -->
+        <div class="filters-row">
+          <div class="filter-group">
+            <label>Status</label>
+            <select
+              [value]="filterStatus()"
+              (change)="onStatusFilterChange($any($event.target).value)"
+            >
+              <option value="">All</option>
+              <option value="active">Active</option>
+              <option value="draft">Draft</option>
+              <option value="paused">Paused</option>
+              <option value="expired">Expired</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label>Kind</label>
+            <select
+              [value]="filterKind()"
+              (change)="onKindFilterChange($any($event.target).value)"
+            >
+              <option value="">All</option>
+              <option value="global_code">Global code</option>
+              <option value="targeted">Targeted</option>
+              <option value="referral">Referral</option>
+              <option value="feature_unlock">Feature Unlock</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label>&nbsp;</label>
+            <button class="btn-ghost" (click)="loadPromotions()">Refresh</button>
+          </div>
+        </div>
+
+        <!-- Promotions table -->
+        <div class="table-card">
+          <div class="table-header">
+            <h3>All Promotions</h3>
+            <span *ngIf="isLoading()">Loading…</span>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Code</th>
+                  <th>Kind</th>
+                  <th>Status</th>
+                  <th>Points</th>
+                  <th>Days</th>
+                  <th>Global Limit</th>
+                  <th>Budget</th>
+                  <th>Start – End</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  *ngFor="let p of promotions()"
+                  (click)="openEdit(p)"
+                  [class.selected]="selectedPromotion()?.id === p.id"
+                >
+                  <td>
+                    <div class="promo-name">
+                      {{ p.name }}
+                    </div>
+                    <div class="promo-desc">
+                      {{ p.description || '—' }}
+                    </div>
+                  </td>
+                  <td>
+                    <code *ngIf="p.code; else noCode">{{ p.code }}</code>
+                    <ng-template #noCode>—</ng-template>
+                  </td>
+                  <td>
+                    <span class="kind-pill">{{ p.kind }}</span>
+                  </td>
+                  <td>
+                    <span [class]="statusBadgeClass(p.status)">
+                      {{ p.status }}
+                    </span>
+                  </td>
+                  <td>{{ p.points }}</td>
+                  <td>{{ p.days_valid }}</td>
+                  <td>{{ p.max_global_redemptions || '∞' }}</td>
+                  <td>{{ budgetEstimate(p) }}</td>
+                  <td>
+                    <div class="date-range">
+                      <span>{{ p.start_at | date: 'shortDate' }}</span>
+                      <span>→</span>
+                      <span>{{ p.end_at | date: 'shortDate' }}</span>
+                    </div>
+                  </td>
+                  <td class="actions-cell">
+                    <button
+                      class="btn-inline icon-btn"
+                      title="View promotion"
+                      (click)="openView(p); $event.stopPropagation()"
+                    >
+                      👁
+                    </button>
+
+                    <button
+                      class="btn-inline icon-btn"
+                      title="Edit promotion"
+                      (click)="openEdit(p); $event.stopPropagation()"
+                    >
+                      ✏️
+                    </button>
+
+                    <!-- NEW: Assignment button (separate submodule) -->
+                    <button
+                      class="btn-inline icon-btn assign-btn"
+                      title="Assignment rules"
+                      (click)="openAssignment(p); $event.stopPropagation()"
+                    >
+                      🎯
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="!isLoading() && promotions().length === 0">
+                  <td colspan="10" class="empty-row">
+                    No promotions found. Try changing filters or create a new
+                    one.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL POPUP (view / edit / create) -->
+      <div
+        class="drawer-backdrop"
+        *ngIf="isDrawerOpen()"
+        (click)="closeDrawer()"
+      >
+        <div
+          class="drawer-modal"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="drawer">
+            <div class="error-banner" *ngIf="errorMessage()">
+              {{ errorMessage() }}
+            </div>
+
+            <!-- HEADER -->
+            <div class="modal-header">
+              <div class="title-wrap">
+                <h2>
+                  {{
+                    isCreateMode()
+                      ? 'New Promotion'
+                      : (selectedPromotion()?.name || 'Promotion')
+                  }}
+                  <span class="mode-pill" *ngIf="isViewMode()">VIEW</span>
+                 
+                  <span class="mode-pill" *ngIf="isCreateMode()">NEW</span>
+                  <span
+                    class="mode-pill mode-pill-alt"
+                    *ngIf="showAssignmentPanel() && !isCreateMode()"
+                  >
+                    ASSIGNMENT
+                  </span>
+                </h2>
+              </div>
+
+              <div class="header-actions">
+                <!-- Toggle assignment view when editing existing promo -->
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  *ngIf="selectedPromotion() && !isCreateMode()"
+                  (click)="toggleAssignmentPanel()"
+                >
+                  {{ showAssignmentPanel() ? 'Back to Details' : 'Assignment Rules' }}
+                </button>
+
+                <!-- Archive only in EDIT (existing) mode -->
+                <button
+                  type="button"
+                  class="btn-danger"
+                  *ngIf="!isViewMode() && !isCreateMode() && selectedPromotion() && !showAssignmentPanel()"
+                  (click)="deletePromotion(selectedPromotion()!)"
+                >
+                  Archive
+                </button>
+
+                <!-- Save / Update in create + edit modes (not for assignment) -->
+                <button
+                  type="button"
+                  class="btn-primary"
+                  *ngIf="!isViewMode() && !showAssignmentPanel()"
+                  [disabled]="isSaving()"
+                  (click)="savePromotion()"
+                >
+                  {{ primaryButtonLabel() }}
+                </button>
+
+                <!-- Close icon -->
+                <button
+                  type="button"
+                  class="btn-ghost icon-only"
+                  (click)="closeDrawer()"
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <!-- MAIN SCROLLABLE AREA -->
+            <div class="drawer-main">
+              <!-- When assignment panel is ON, show only assignment module -->
+              <section
+                class="assignment-section"
+                *ngIf="showAssignmentPanel() && selectedPromotion() as promo"
+              >
+                <h3>Assignment Rules for {{ promo.name }}</h3>
+                <p class="assignment-subtitle">
+                  Define which user groups/segments are eligible. This does
+                  <strong>not</strong> assign individual users; it only sets
+                  group-level rules.
+                </p>
+
+                <form
+                  class="assignment-form"
+                  [formGroup]="assignmentForm"
+                  (ngSubmit)="saveAssignment()"
+                >
+                  <div class="assignment-grid">
+                    <div class="assignment-card">
+                      <h4>Global</h4>
+                      <label class="checkbox-row">
+                        <input
+                          type="checkbox"
+                          formControlName="enable_for_all"
+                        />
+                        <span>Enable for all eligible users globally</span>
+                      </label>
+
+                      <p class="hint">
+                        Global means: any user that meets product-level checks
+                        (e.g. plan, device, geo) can see this promotion.
+                      </p>
+                    </div>
+
+                    <div class="assignment-card">
+                      <h4>User Segment</h4>
+
+                      <label class="checkbox-row">
+                        <input
+                          type="checkbox"
+                          formControlName="target_new_users"
+                        />
+                        <span>New users (joined in last 7 days)</span>
+                      </label>
+
+                      <label class="checkbox-row">
+                        <input
+                          type="checkbox"
+                          formControlName="target_premium_users"
+                        />
+                        <span>Premium / paid users</span>
+                      </label>
+
+                      <label class="checkbox-row">
+                        <input
+                          type="checkbox"
+                          formControlName="target_free_users"
+                        />
+                        <span>Free tier users only</span>
+                      </label>
+
+                      <label class="checkbox-row">
+                        <input
+                          type="checkbox"
+                          formControlName="target_birthday_week"
+                        />
+                        <span>Birthday week users</span>
+                      </label>
+
+                      <label class="checkbox-row">
+                        <input
+                          type="checkbox"
+                          formControlName="target_inactive_30d"
+                        />
+                        <span>Inactive users (no activity 30+ days)</span>
+                      </label>
+                    </div>
+
+                    <div class="assignment-card">
+                      <h4>Zodiac Targeting</h4>
+                      <label>
+                        <span>Zodiac signs (optional)</span>
+                        <select
+                          multiple
+                          formControlName="zodiac_signs"
+                          size="6"
+                        >
+                          <option value="aries">Aries</option>
+                          <option value="taurus">Taurus</option>
+                          <option value="gemini">Gemini</option>
+                          <option value="cancer">Cancer</option>
+                          <option value="leo">Leo</option>
+                          <option value="virgo">Virgo</option>
+                          <option value="libra">Libra</option>
+                          <option value="scorpio">Scorpio</option>
+                          <option value="sagittarius">Sagittarius</option>
+                          <option value="capricorn">Capricorn</option>
+                          <option value="aquarius">Aquarius</option>
+                          <option value="pisces">Pisces</option>
+                        </select>
+                      </label>
+                      <p class="hint">
+                        Leave empty to allow all signs. Select one or more to
+                        limit this promo to specific signs.
+                      </p>
+                    </div>
+
+                    <div class="assignment-card">
+                      <h4>Limits</h4>
+                      <label>
+                        <span>Max assignments per day (optional)</span>
+                        <input
+                          type="number"
+                          formControlName="max_assignments_per_day"
+                          min="0"
+                          placeholder="e.g. 1000, empty = no daily limit"
+                        />
+                      </label>
+                      <p class="hint">
+                        This is a soft cap on how many users can receive this
+                        promotion per day globally.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="assignment-actions">
+                    <button
+                      type="submit"
+                      class="btn-primary"
+                      [disabled]="assignmentForm.invalid"
+                    >
+                      Save Assignment Rules
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-ghost"
+                      (click)="toggleAssignmentPanel()"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <!-- VIEW / EDIT / CREATE MODES (existing) -->
+              <ng-container *ngIf="!showAssignmentPanel()">
+                <!-- VIEW MODE (no textboxes) -->
+                <ng-container *ngIf="isViewMode(); else editFormBlock">
+                  <section class="form-section">
+                    <h3>Basic Info</h3>
+                    <div class="view-grid" *ngIf="selectedPromotion() as promo">
+                      <div class="view-field">
+                        <div class="view-label">Kind</div>
+                        <div class="view-value">{{ promo.kind }}</div>
+                      </div>
+
+                      <div class="view-field">
+                        <div class="view-label">Code</div>
+                        <div class="view-value">
+                          {{ promo.code || '—' }}
+                        </div>
+                      </div>
+
+                      <div class="view-field full">
+                        <div class="view-label">Name</div>
+                        <div class="view-value">{{ promo.name }}</div>
+                      </div>
+
+                      <div class="view-field full">
+                        <div class="view-label">Description</div>
+                        <div class="view-value">
+                          {{ promo.description || '—' }}
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="form-section">
+                    <h3>Reward & Validity</h3>
+                    <div class="view-grid" *ngIf="selectedPromotion() as promo">
+                      <div class="view-field">
+                        <div class="view-label">Points</div>
+                        <div class="view-value">{{ promo.points }}</div>
+                      </div>
+
+                      <div class="view-field">
+                        <div class="view-label">Days Valid</div>
+                        <div class="view-value">{{ promo.days_valid }}</div>
+                      </div>
+
+                      <div class="view-field">
+                        <div class="view-label">Max Redemptions (Global)</div>
+                        <div class="view-value">
+                          {{ promo.max_global_redemptions || 'Unlimited' }}
+                        </div>
+                      </div>
+
+                      <div class="view-field">
+                        <div class="view-label">Max per User</div>
+                        <div class="view-value">
+                          {{ promo.max_per_user || '—' }}
+                        </div>
+                      </div>
+
+                      <div class="view-field">
+                        <div class="view-label">Start</div>
+                        <div class="view-value">
+                          {{ promo.start_at | date: 'short' }}
+                        </div>
+                      </div>
+
+                      <div class="view-field">
+                        <div class="view-label">End</div>
+                        <div class="view-value">
+                          {{ promo.end_at | date: 'short' }}
+                        </div>
+                      </div>
+
+                      <div class="view-field">
+                        <div class="view-label">Status</div>
+                        <div class="view-value">
+                          <span [class]="statusBadgeClass(promo.status)">
+                            {{ promo.status }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="form-section">
+                    <h3>Metadata</h3>
+                    <pre class="metadata-view">
+{{ metadataText() || '{}' }}
+                    </pre>
+                  </section>
+                </ng-container>
+
+                <!-- EDIT / CREATE MODE FORM -->
+                <ng-template #editFormBlock>
+                  <form
+                    class="drawer-body"
+                    [formGroup]="promoForm"
+                    (ngSubmit)="savePromotion()"
+                  >
+                    <section class="form-section">
+                      <h3>Basic Info</h3>
+                      <div class="form-grid">
+                        <label>
+                          <span>Kind</span>
+                          <select formControlName="kind">
+                            <option value="global_code">Global code</option>
+                            <option value="targeted">Targeted</option>
+                            <option value="referral">Referral</option>
+                            <option value="feature_unlock">Feature unlock</option>
+                          </select>
+                        </label>
+
+                        <label>
+                          <span>Code (optional)</span>
+                          <div class="code-input-row">
+                            <input
+                              type="text"
+                              formControlName="code"
+                              placeholder="e.g. DIWALI100"
+                              [readonly]="!isCreateMode()"
+                            />
+                            <button
+                              type="button"
+                              class="btn-inline"
+                              *ngIf="isCreateMode()"
+                              (click)="suggestCode()"
+                            >
+                              Suggest
+                            </button>
+                          </div>
+                        </label>
+
+                        <label class="full">
+                          <span>Name</span>
+                          <input
+                            type="text"
+                            formControlName="name"
+                            placeholder="e.g. Diwali Tarot Blast"
+                          />
+                        </label>
+
+                        <label class="full">
+                          <span>Description</span>
+                          <textarea
+                            rows="2"
+                            formControlName="description"
+                            placeholder="Short description for admins & UI"
+                          ></textarea>
+                        </label>
+                      </div>
+                    </section>
+
+                    <section class="form-section">
+                      <h3>Reward & Validity</h3>
+                      <div class="form-grid">
+                        <label>
+                          <span>Points</span>
+                          <input type="number" formControlName="points" />
+                        </label>
+
+                        <label>
+                          <span>Days Valid (from assign/redeem)</span>
+                          <input type="number" formControlName="days_valid" />
+                        </label>
+
+                        <label>
+                          <span>Global Redemptions Limit</span>
+                          <input
+                            type="number"
+                            formControlName="max_global_redemptions"
+                            placeholder="empty = unlimited"
+                          />
+                        </label>
+
+                        <label>
+                          <span>Max per User</span>
+                          <input type="number" formControlName="max_per_user" />
+                        </label>
+
+                        <label>
+                          <span>Start At</span>
+                          <input
+                            type="datetime-local"
+                            formControlName="start_at"
+                          />
+                        </label>
+
+                        <label>
+                          <span>End At</span>
+                          <input
+                            type="datetime-local"
+                            formControlName="end_at"
+                          />
+                        </label>
+                      </div>
+                    </section>
+
+                    <section class="form-section">
+                      <h3>Advanced / Metadata</h3>
+                      <p class="meta-hint">
+                        Use metadata for targeting modules &amp; conditions e.g.
+                        <code>
+                          {{ '{' }}"modules":["tarot","ai_chat"],"minPlan":"premium"{{ '}' }}
+                        </code>
+                      </p>
+                      <textarea
+                        rows="4"
+                        [value]="metadataText()"
+                        (input)="onMetadataInput($any($event.target).value)"
+                      ></textarea>
+                    </section>
+
+                    <section class="form-section actions-row">
+                      <div class="status-select">
+                        <label>
+                          <span>Status</span>
+                          <select formControlName="status">
+                            <option value="draft">Draft</option>
+                            <option value="active">Active</option>
+                            <option value="paused">Paused</option>
+                            <option value="expired">Expired</option>
+                          </select>
+                        </label>
+                      </div>
+
+                    
+                    </section>
+                  </form>
+                </ng-template>
+
+                <!-- STATS & MONITORING (always visible when a promo is selected) -->
+                <section class="monitor-section" *ngIf="selectedPromotion()">
+                  <h3>Performance & Usage</h3>
+
+                  <!-- Redemption rate bar -->
+                  <div class="analytics-row" *ngIf="promoStats()?.usage">
+                    <div class="analytics-card">
+                      <div class="analytics-label">Redemption Rate</div>
+                      <div class="analytics-value">
+                        {{ redemptionRate() }}%
+                      </div>
+                      <div class="rate-bar">
+                        <div
+                          class="rate-bar-fill"
+                          [style.width.%]="redemptionRate()"
+                        ></div>
+                      </div>
+                      <div class="analytics-subnote">
+                        Redeemed / (Redeemed + Pending + Expired)
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="monitor-grid">
+                    <div class="monitor-card">
+                      <div class="monitor-label">Total Redemptions</div>
+                      <div class="monitor-value">
+                        {{ promoStats()?.usage?.redeemed_count || 0 }}
+                      </div>
+                    </div>
+
+                    <div class="monitor-card">
+                      <div class="monitor-label">Pending Assignments</div>
+                      <div class="monitor-value">
+                        {{ promoStats()?.usage?.pending_count || 0 }}
+                      </div>
+                    </div>
+
+                    <div class="monitor-card">
+                      <div class="monitor-label">Expired Assignments</div>
+                      <div class="monitor-value">
+                        {{ promoStats()?.usage?.expired_count || 0 }}
+                      </div>
+                    </div>
+
+                    <div class="monitor-card">
+                      <div class="monitor-label">Total Points Awarded</div>
+                      <div class="monitor-value">
+                        {{ promoStats()?.usage?.total_points_awarded || 0 }}
+                        <span class="metric-unit">pts</span>
+                      </div>
+                    </div>
+
+                    <div class="monitor-card">
+                      <div class="monitor-label">
+                        Codes (Total / Claimed / Blocked)
+                      </div>
+                      <div class="monitor-value small">
+                        {{ promoStats()?.codes?.total_codes || 0 }}
+                        /
+                        {{ promoStats()?.codes?.claimed_codes || 0 }}
+                        /
+                        {{ promoStats()?.codes?.blocked_codes || 0 }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="codes-section">
+                    <div class="codes-header">
+                      <h4>Promo Codes</h4>
+                      <span *ngIf="isCodesLoading()">Loading…</span>
+                    </div>
+
+                    <form
+                      class="code-gen-form"
+                      [formGroup]="codeGenForm"
+                      (ngSubmit)="generateCodes()"
+                    >
+                      <label>
+                        <span>Prefix</span>
+                        <input type="text" formControlName="prefix" [readonly]="true"  />
+                      </label>
+                      <label>
+                        <span>Count</span>
+                        <input type="number" formControlName="count" />
+                      </label>
+                      <button class="btn-secondary" type="submit">
+                        Generate Codes
+                      </button>
+                    </form>
+
+                    <div class="codes-list">
+                      <div
+                        class="code-chip"
+                        *ngFor="let c of promoCodes() | slice:0:50"
+                      >
+                        <code>{{ c.code }}</code>
+                        <span
+                          [class.blocked]="c.is_blocked"
+                          class="code-status-pill"
+                        >
+                          {{ c.is_blocked ? 'Blocked' : 'OK' }}
+                        </span>
+                      </div>
+                      <div
+                        class="codes-more"
+                        *ngIf="promoCodes().length > 50"
+                      >
+                        + {{ promoCodes().length - 50 }} more…
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="usage-section">
+                    <h4>Latest Usage</h4>
+
+                    <div class="usage-filters">
+                      <label>
+                        <span>Status Filter</span>
+                        <select
+                          [value]="usageFilter()"
+                          (change)="onUsageFilterChange($any($event.target).value)"
+                        >
+                          <option value="all">All</option>
+                          <option value="redeemed">Redeemed</option>
+                          <option value="pending">Pending</option>
+                          <option value="expired">Expired</option>
+                        </select>
+                      </label>
+                    </div>
+
+                    <div class="usage-table-wrapper">
+                      <table class="usage-table">
+                        <thead>
+                          <tr>
+                            <th>User</th>
+                            <th>Code</th>
+                            <th>Status</th>
+                            <th>Assigned</th>
+                            <th>Redeemed</th>
+                            <th>Points</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr *ngFor="let u of filteredUsage() | slice:0:20">
+                            <td>
+                              {{ u.email || (u.user_id | slice:0:8) + '…' }}
+                            </td>
+                            <td><code>{{ u.code_used }}</code></td>
+                            <td>{{ u.status }}</td>
+                            <td>{{ u.assigned_at | date: 'short' }}</td>
+                            <td>{{ u.redeemed_at || '—' | date: 'short' }}</td>
+                            <td>{{ u.points_awarded }}</td>
+                          </tr>
+                          <tr
+                            *ngIf="!isUsageLoading() && promoUsage().length === 0"
+                          >
+                            <td colspan="6" class="empty-row">
+                              No usage yet for this promotion.
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </section>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

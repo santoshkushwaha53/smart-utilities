@@ -1,0 +1,615 @@
+<app-admin-header
+  pageTitle="Master Data Management"
+  pageSubtitle="Configure core master tables used across the SohumAstroAI ecosystem."
+></app-admin-header>
+
+<div class="shell">
+  <!-- PAGE LAYOUT: LEFT VERTICAL MENU + RIGHT CONTENT -->
+  <div class="page-layout">
+    <!-- LEFT VERTICAL MENU -->
+    <nav class="section-nav">
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeTab === 'modules'"
+        (click)="selectTab('modules')"
+      >
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Main Modules</span>
+      </button>
+
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeTab === 'subModules'"
+        (click)="selectTab('subModules')"
+      >
+        <span class="nav-icon">🧩</span>
+        <span class="nav-label">Sub-Modules</span>
+      </button>
+
+      <button
+        type="button"
+        class="nav-item"
+        [class.active]="activeTab === 'topics'"
+        (click)="selectTab('topics')"
+      >
+        <span class="nav-icon">📝</span>
+        <span class="nav-label">Topics / Themes</span>
+      </button>
+    </nav>
+
+    <!-- RIGHT CONTENT: ONLY ONE SECTION AT A TIME -->
+    <div class="section-content">
+      <!-- ============ MODULES TAB ============ -->
+      <section class="tab-panel" *ngIf="activeTab === 'modules'">
+        <!-- Toolbar -->
+        <div class="section-toolbar">
+          <div>
+            <h2>Modules</h2>
+            <p class="section-subtitle">
+              Manage core modules used by API Master &amp; services.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="primary-cta"
+            (click)="openNewModuleModal()"
+          >
+            + Add Module
+          </button>
+        </div>
+
+        <!-- Grid listing -->
+        <div class="card table-card">
+          <div class="card-header">
+            <h3>Existing Modules</h3>
+            <span *ngIf="moduleLoading" class="badge">
+              Loading...
+            </span>
+          </div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Code</th>
+                  <th>Name</th>
+                  <th>Enabled</th>
+                  <th>Sort</th>
+                  <th>Description</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let m of modules">
+                  <td>{{ m.id }}</td>
+                  <td>{{ m.module_code }}</td>
+                  <td>{{ m.module_name }}</td>
+                  <td>
+                    <span
+                      class="status-pill"
+                      [class.on]="m.is_enabled"
+                    >
+                      {{ m.is_enabled ? 'On' : 'Off' }}
+                    </span>
+                  </td>
+                  <td>{{ m.sort_order }}</td>
+                  <td>{{ m.description }}</td>
+                  <td class="actions-col">
+                    <button
+                      type="button"
+                      class="small-btn"
+                      (click)="openEditModuleModal(m)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="small-btn warn"
+                      (click)="toggleModuleEnabled(m)"
+                    >
+                      {{ m.is_enabled ? 'Disable' : 'Enable' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="small-btn danger"
+                      (click)="deleteModule(m)"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="!modules.length && !moduleLoading">
+                  <td colspan="7" class="empty-row">
+                    No modules defined yet.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SUB-MODULES TAB ============ -->
+      <section class="tab-panel" *ngIf="activeTab === 'subModules'">
+        <!-- Toolbar -->
+        <div class="section-toolbar">
+          <div>
+            <h2>Sub-Modules</h2>
+            <p class="section-subtitle">
+              Group APIs &amp; topics under each main module.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="primary-cta"
+            (click)="openNewSubModuleModal()"
+          >
+            + Add Sub-Module
+          </button>
+        </div>
+
+        <!-- Grid listing -->
+        <div class="card table-card">
+          <div class="card-header">
+            <h3>Existing Sub-Modules</h3>
+            <span *ngIf="subModuleLoading" class="badge">
+              Loading...
+            </span>
+          </div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Module</th>
+                  <th>Code</th>
+                  <th>Name</th>
+                  <th>Enabled</th>
+                  <th>Sort</th>
+                  <th>Description</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of subModules">
+                  <td>{{ row.id }}</td>
+                  <td>{{ getModuleName(row.module_id) }}</td>
+                  <td>{{ row.sub_module_code }}</td>
+                  <td>{{ row.sub_module_name }}</td>
+                  <td>
+                    <span
+                      class="status-pill"
+                      [class.on]="row.is_enabled"
+                    >
+                      {{ row.is_enabled ? 'On' : 'Off' }}
+                    </span>
+                  </td>
+                  <td>{{ row.sort_order }}</td>
+                  <td>{{ row.description }}</td>
+                  <td class="actions-col">
+                    <button
+                      type="button"
+                      class="small-btn"
+                      (click)="openEditSubModuleModal(row)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="small-btn warn"
+                      (click)="toggleSubModuleEnabled(row)"
+                    >
+                      {{ row.is_enabled ? 'Disable' : 'Enable' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="small-btn danger"
+                      (click)="deleteSubModule(row)"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="!subModules.length && !subModuleLoading">
+                  <td colspan="8" class="empty-row">
+                    No sub-modules defined yet.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TOPICS TAB ============ -->
+      <section class="tab-panel" *ngIf="activeTab === 'topics'">
+        <!-- Toolbar -->
+        <div class="section-toolbar">
+          <div>
+            <h2>Topics / Themes</h2>
+            <p class="section-subtitle">
+              Define logical topics used for prompts &amp; UI grouping.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="primary-cta"
+            (click)="openNewTopicModal()"
+          >
+            + Add Topic
+          </button>
+        </div>
+
+        <!-- Grid listing -->
+        <div class="card table-card">
+          <div class="card-header">
+            <h3>Existing Topics</h3>
+            <span *ngIf="topicLoading" class="badge">
+              Loading...
+            </span>
+          </div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Code</th>
+                  <th>Name</th>
+                  <th>Enabled</th>
+                  <th>Sort</th>
+                  <th>Description</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of topics">
+                  <td>{{ row.id }}</td>
+                  <td>{{ row.topic_code }}</td>
+                  <td>{{ row.topic_name }}</td>
+                  <td>
+                    <span
+                      class="status-pill"
+                      [class.on]="row.is_enabled"
+                    >
+                      {{ row.is_enabled ? 'On' : 'Off' }}
+                    </span>
+                  </td>
+                  <td>{{ row.sort_order }}</td>
+                  <td>{{ row.description }}</td>
+                  <td class="actions-col">
+                    <button
+                      type="button"
+                      class="small-btn"
+                      (click)="openEditTopicModal(row)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="small-btn warn"
+                      (click)="toggleTopicEnabled(row)"
+                    >
+                      {{ row.is_enabled ? 'Disable' : 'Enable' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="small-btn danger"
+                      (click)="deleteTopic(row)"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="!topics.length && !topicLoading">
+                  <td colspan="7" class="empty-row">
+                    No topics defined yet.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div
+  class="toast"
+  *ngIf="toastVisible"
+  [class.error]="toastIsError"
+>
+  {{ toastMessage }}
+</div>
+
+<!-- ========== MODULE MODAL ========== -->
+<div class="modal-backdrop" *ngIf="showModuleModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>{{ moduleEditingId ? 'Edit Module' : 'Add New Module' }}</h3>
+      <button type="button" class="close-btn" (click)="closeModuleModal()">
+        ✕
+      </button>
+    </div>
+
+    <form (ngSubmit)="saveModule()" autocomplete="off">
+      <div class="modal-body">
+        <div class="grid-2">
+          <div>
+            <label>Module Code</label>
+            <input
+              type="text"
+              [(ngModel)]="moduleDraft.module_code"
+              name="modal_module_code"
+              required
+            />
+          </div>
+          <div>
+            <label>Module Name</label>
+            <input
+              type="text"
+              [(ngModel)]="moduleDraft.module_name"
+              name="modal_module_name"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Description</label>
+            <input
+              type="text"
+              [(ngModel)]="moduleDraft.description"
+              name="modal_module_description"
+              placeholder="e.g. All horoscope related services"
+            />
+          </div>
+          <div>
+            <label>Sort Order</label>
+            <input
+              type="number"
+              [(ngModel)]="moduleDraft.sort_order"
+              name="modal_module_sort_order"
+            />
+          </div>
+        </div>
+
+        <div class="modal-toggle-row">
+          <label class="toggle-label">
+            <input
+              type="checkbox"
+              [(ngModel)]="moduleDraft.is_enabled"
+              name="modal_module_is_enabled"
+            />
+            <span>Enabled</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="ghost-btn"
+          (click)="resetModuleForm()"
+        >
+          Reset
+        </button>
+        <button
+          type="button"
+          class="ghost-btn"
+          (click)="closeModuleModal()"
+        >
+          Cancel
+        </button>
+        <button type="submit" class="primary-cta">
+          {{ moduleEditingId ? 'Update Module' : 'Create Module' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========== SUB-MODULE MODAL ========== -->
+<div class="modal-backdrop" *ngIf="showSubModuleModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>
+        {{ subModuleEditingId ? 'Edit Sub-Module' : 'Add New Sub-Module' }}
+      </h3>
+      <button type="button" class="close-btn" (click)="closeSubModuleModal()">
+        ✕
+      </button>
+    </div>
+
+    <form (ngSubmit)="saveSubModule()" autocomplete="off">
+      <div class="modal-body">
+        <div class="grid-3">
+          <div>
+            <label>Parent Module</label>
+            <select
+              [(ngModel)]="subModuleDraft.module_id"
+              name="modal_sub_module_module_id"
+            >
+              <option [ngValue]="0">-- Select Module --</option>
+              <option
+                *ngFor="let m of moduleOptions"
+                [ngValue]="m.id"
+              >
+                {{ m.module_name }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label>Sub-Module Code</label>
+            <input
+              type="text"
+              [(ngModel)]="subModuleDraft.sub_module_code"
+              name="modal_sub_module_code"
+              required
+            />
+          </div>
+          <div>
+            <label>Sub-Module Name</label>
+            <input
+              type="text"
+              [(ngModel)]="subModuleDraft.sub_module_name"
+              name="modal_sub_module_name"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Description</label>
+            <input
+              type="text"
+              [(ngModel)]="subModuleDraft.description"
+              name="modal_sub_module_description"
+            />
+          </div>
+          <div>
+            <label>Sort Order</label>
+            <input
+              type="number"
+              [(ngModel)]="subModuleDraft.sort_order"
+              name="modal_sub_module_sort_order"
+            />
+          </div>
+        </div>
+
+        <div class="modal-toggle-row">
+          <label class="toggle-label">
+            <input
+              type="checkbox"
+              [(ngModel)]="subModuleDraft.is_enabled"
+              name="modal_sub_module_is_enabled"
+            />
+            <span>Enabled</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="ghost-btn"
+          (click)="resetSubModuleForm()"
+        >
+          Reset
+        </button>
+        <button
+          type="button"
+          class="ghost-btn"
+          (click)="closeSubModuleModal()"
+        >
+          Cancel
+        </button>
+        <button type="submit" class="primary-cta">
+          {{
+            subModuleEditingId
+              ? 'Update Sub-Module'
+              : 'Create Sub-Module'
+          }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========== TOPIC MODAL ========== -->
+<div class="modal-backdrop" *ngIf="showTopicModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>{{ topicEditingId ? 'Edit Topic' : 'Add New Topic' }}</h3>
+      <button type="button" class="close-btn" (click)="closeTopicModal()">
+        ✕
+      </button>
+    </div>
+
+    <form (ngSubmit)="saveTopic()" autocomplete="off">
+      <div class="modal-body">
+        <div class="grid-2">
+          <div>
+            <label>Topic Code</label>
+            <input
+              type="text"
+              [(ngModel)]="topicDraft.topic_code"
+              name="modal_topic_code"
+              required
+            />
+          </div>
+          <div>
+            <label>Topic Name</label>
+            <input
+              type="text"
+              [(ngModel)]="topicDraft.topic_name"
+              name="modal_topic_name"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Description</label>
+            <input
+              type="text"
+              [(ngModel)]="topicDraft.description"
+              name="modal_topic_description"
+            />
+          </div>
+          <div>
+            <label>Sort Order</label>
+            <input
+              type="number"
+              [(ngModel)]="topicDraft.sort_order"
+              name="modal_topic_sort_order"
+            />
+          </div>
+        </div>
+
+        <div class="modal-toggle-row">
+          <label class="toggle-label">
+            <input
+              type="checkbox"
+              [(ngModel)]="topicDraft.is_enabled"
+              name="modal_topic_is_enabled"
+            />
+            <span>Enabled</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="ghost-btn"
+          (click)="resetTopicForm()"
+        >
+          Reset
+        </button>
+        <button
+          type="button"
+          class="ghost-btn"
+          (click)="closeTopicModal()"
+        >
+          Cancel
+        </button>
+        <button type="submit" class="primary-cta">
+          {{ topicEditingId ? 'Update Topic' : 'Create Topic' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

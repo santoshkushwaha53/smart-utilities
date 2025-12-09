@@ -1,0 +1,233 @@
+<!-- src/app/pages/api-analytics/api-analytics.page.html -->
+<div class="api-analytics-page">
+  <!-- HEADER -->
+  <header class="page-header">
+    <div class="header-left">
+      <button
+        type="button"
+        class="back-btn"
+        (click)="goBack()"
+      >
+        ← Back to Dashboard
+      </button>
+
+      <div class="title-block">
+        <h2>SohumAstroAI – API Call Analysis</h2>
+        <p class="subtitle">
+          Live view of calls from <code>astro_api_call_log</code> —
+          track provider usage, latency and errors.
+        </p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="logout-btn"
+      (click)="logout()"
+    >
+      Logout
+    </button>
+  </header>
+
+  <!-- FILTERS CARD -->
+  <section class="filters-card">
+    <div class="filters-row">
+      <div class="filter-group">
+        <label>Provider</label>
+        <select (change)="onProviderChange($event)">
+          <option value="all">All providers</option>
+          <option *ngFor="let p of providerOptions()" [value]="p">
+            {{ p }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Channel</label>
+        <select (change)="onChannelChange($event)">
+          <option value="all">All channels</option>
+          <option value="user">User-facing</option>
+          <option value="backend">Backend jobs</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>From</label>
+        <input type="date" (change)="onDateFromChange($event)" />
+      </div>
+
+      <div class="filter-group">
+        <label>To</label>
+        <input type="date" (change)="onDateToChange($event)" />
+      </div>
+    </div>
+
+    <div class="filters-actions">
+      <button type="button" class="btn ghost" (click)="clearFilters()">
+        Clear filters
+      </button>
+      <button type="button" class="btn primary" (click)="refresh()">
+        ⟳ Refresh
+      </button>
+    </div>
+
+    <div
+      class="status-row"
+      [class.error]="!!errorMsg()"
+    >
+      <div class="status-pill">
+        <ng-container *ngIf="loading()">Loading logs…</ng-container>
+        <ng-container *ngIf="!loading() && errorMsg()">
+          {{ errorMsg() }}
+        </ng-container>
+        <ng-container *ngIf="!loading() && !errorMsg()">
+          Showing {{ filteredLogs().length }} calls
+          (from {{ logs().length }} total)
+        </ng-container>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUMMARY METRICS -->
+  <section class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total calls</div>
+      <div class="value">
+        {{ stats().total | number }}
+      </div>
+      <div class="hint">In current filters</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="label">Success rate</div>
+      <div class="value">
+        {{ stats().successRate }}%
+      </div>
+      <div class="hint">
+        {{ stats().okCount | number }} OK /
+        {{ stats().errorCount | number }} errors
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="label">Avg duration</div>
+      <div class="value">
+        {{ stats().avgDurationMs }} ms
+      </div>
+      <div class="hint">
+        Fastest provider: {{ stats().fastestProvider || '—' }}
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="label">User vs Backend</div>
+      <div class="value">
+        {{ stats().userCalls }} / {{ stats().backendCalls }}
+      </div>
+      <div class="hint">
+        User / Backend calls
+      </div>
+    </div>
+  </section>
+
+  <!-- CHART + INSIGHTS -->
+  <section class="charts-grid">
+    <!-- BAR: calls per provider -->
+    <div class="chart-card">
+      <h3>Calls per Provider</h3>
+
+      <div *ngIf="loading()">Loading…</div>
+      <div *ngIf="!loading() && !filteredLogs().length" class="no-data">
+        No calls for this filter yet.
+      </div>
+
+      <canvas
+        *ngIf="!loading() && filteredLogs().length"
+        #providerChartCanvas
+      ></canvas>
+    </div>
+
+    <!-- DOUGHNUT + insights -->
+    <div class="chart-card">
+      <h3>Success vs Errors</h3>
+
+      <div *ngIf="!filteredLogs().length" class="no-data">
+        Adjust filters to see insights.
+      </div>
+
+      <canvas
+        *ngIf="filteredLogs().length"
+        #statusChartCanvas
+      ></canvas>
+
+      <h4>Quick Insights</h4>
+      <ul *ngIf="filteredLogs().length">
+        <li>
+          <strong>Busiest provider:</strong>
+          {{ stats().busiestProvider || '—' }}
+          ({{ stats().busiestProviderCalls | number }} calls)
+        </li>
+        <li>
+          <strong>Slowest provider (avg):</strong>
+          {{ stats().slowestProvider || '—' }}
+          ({{ stats().slowestProviderDuration }} ms)
+        </li>
+        <li>
+          <strong>Last call at:</strong>
+          {{ stats().lastCallTime || '-' }}
+        </li>
+        <li>
+          <strong>Error rate:</strong>
+          {{ stats().errorRate }}%
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- RAW LOG TABLE -->
+  <section class="table-card">
+    <h3>Raw Call Log</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Provider</th>
+            <th>Feature</th>
+            <th>Channel</th>
+            <th>Status</th>
+            <th>OK</th>
+            <th>Duration (ms)</th>
+            <th>Started</th>
+            <th>Source</th>
+            <th>Request For</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of filteredLogs()">
+            <td>{{ row.id }}</td>
+            <td>
+              {{ row.provider_id || '—' }}<br />
+              <small>{{ row.provider_name || '' }}</small>
+            </td>
+            <td>{{ row.feature_id || '—' }}</td>
+            <td>{{ row.call_channel || '—' }}</td>
+            <td>{{ row.status_code || '—' }}</td>
+            <td>
+              <span
+                class="badge"
+                [ngClass]="row.ok ? 'badge-ok' : 'badge-fail'"
+              >
+                {{ row.ok ? 'OK' : 'Fail' }}
+              </span>
+            </td>
+            <td>{{ row.duration_ms || '—' }}</td>
+            <td>{{ formatDateTime(row.started_at) }}</td>
+            <td>{{ row.request_source || '—' }}</td>
+            <td>{{ row.request_for || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

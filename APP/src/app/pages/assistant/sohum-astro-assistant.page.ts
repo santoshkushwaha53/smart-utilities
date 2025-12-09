@@ -24,7 +24,8 @@ import { AppContextService } from '../../services/app-context.service';
 import * as L from 'leaflet';
 import { UserApiService } from '../../services/user-store.service';
 import { AuthSessionService } from '../../services/auth-session.service';
-import { DeviceService } from '../../services/device.service'; 
+import { DeviceService } from '../../services/device.service';
+
 type Msg = { from: 'bot' | 'user'; text: string; cta?: boolean };
 type Gender = 'male' | 'female' | 'non-binary';
 type Relationship =
@@ -33,6 +34,16 @@ type Relationship =
   | 'engaged'
   | 'soulmate'
   | 'difficult';
+
+/** Step type for the guided flow */
+type SohumStep =
+  | 'name'
+  | 'gender'
+  | 'relationship'
+  | 'dob'
+  | 'time'
+  | 'place'
+  | 'summary';
 
 @Component({
   standalone: true,
@@ -54,8 +65,12 @@ type Relationship =
 })
 export class SohumAstroAssistantPage implements AfterViewInit {
   @ViewChild('chatScroll') chatScroll!: ElementRef<HTMLDivElement>;
+
   wheelAngle = 0;  // degrees
+  showZodiacHero = false;
+
   platform = this.device.getPlatformType(); // 'mobile-app' | 'mobile-browser' | 'pwa' | 'desktop-browser'
+
   private readonly SIGN_ORDER = [
     'Aries',
     'Taurus',
@@ -71,6 +86,28 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     'Pisces'
   ];
 
+  /** Order of steps used for chakra progress bar */
+  private readonly STEP_SEQUENCE: SohumStep[] = [
+    'name',
+    'gender',
+    'relationship',
+    'dob',
+    'time',
+    'place',
+    'summary'
+  ];
+
+  /** Labels shown under each chakra orb */
+  chakraLabels: string[] = [
+    'Name',
+    'Energy',
+    'Heart & Bonds',
+    'Date of Birth',
+    'Birth Time',
+    'Birth Place',
+    'Summary'
+  ];
+
   private updateWheelAngle() {
     const idx = this.SIGN_ORDER.indexOf(this.zodiacSign);
     if (idx === -1) {
@@ -83,19 +120,24 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     this.wheelAngle = baseOffset - idx * slice;
   }
 
+  /** Chakra bar index of current step (0-based, -1 if not found) */
+  get stepIndex(): number {
+    return this.STEP_SEQUENCE.indexOf(this.step);
+  }
+
+  /** Chakra bar percentage (0–100) of completed flow */
+  get stepProgress(): number {
+    const idx = this.stepIndex;
+    if (idx === -1) return 0;
+    return ((idx + 1) / this.STEP_SEQUENCE.length) * 100;
+  }
+
   minDobISO = '';
   maxDobISO = '';
 
   // conversation state
   messages: Msg[] = [];
-  step:
-    | 'name'
-    | 'gender'
-    | 'relationship'
-    | 'dob'
-    | 'time'
-    | 'place'
-    | 'summary' = 'name';
+  step: SohumStep = 'name';
   isTyping = false;
 
   // values
@@ -123,19 +165,15 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     private toast: ToastController,
     private userApi: UserApiService,
     private session: AuthSessionService,
-    private device: DeviceService ,
-      private ctx: AppContextService,
+    private device: DeviceService,
+    private ctx: AppContextService,
   ) {
     addIcons({ 'chevron-back-outline': chevronBackOutline, send, 'close-outline': closeOutline });
 
     this.computeDobBounds();
     this.seedIntro();
 
-    // ─────────────────────────────────────────────
     // GUEST / EXISTING PROFILE HYDRATION
-    // If profile exists (guest or logged-in),
-    // load it into controls so user sees their data.
-    // ─────────────────────────────────────────────
     this.hydrateFromLocalOrSessionProfile();
   }
 
@@ -207,7 +245,7 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     const text = this.chatInput.trim();
     if (!text) return;
 
-    // NAME STEP  ──────────────────────────────────────────
+    // NAME STEP
     if (this.step === 'name') {
       this.messages.push({ from: 'user', text });
       this.chatInput = '';
@@ -229,7 +267,7 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       return;
     }
 
-    // PLACE STEP  ─────────────────────────────────────────
+    // PLACE STEP
     if (this.step === 'place') {
       this.messages.push({ from: 'user', text });
       this.chatInput = '';
@@ -240,7 +278,7 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       return;
     }
 
-    // Generic chat fallback  ─────────────────────────────
+    // Generic chat fallback
     this.messages.push({ from: 'user', text });
     this.chatInput = '';
     this.scrollToBottom();
@@ -511,6 +549,8 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     // spin wheel to the detected sign
     this.updateWheelAngle();
 
+    // show the zodiac wheel as we reveal final sign
+    this.showZodiacHero = true;
     this.messages.push({
       from: 'bot',
       text:
@@ -554,17 +594,13 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     const profile = this.session.profile();
     const email = profile?.email ?? '';
 
-    // ─────────────────────────────────────────────
-    // 1. GUEST USER FLOW (no email → treat as guest)
-    //    - Save only in localStorage / session
-    //    - Do NOT call API
-    // ─────────────────────────────────────────────
+    // 1. GUEST USER FLOW
     if (!email) {
       localStorage.setItem('IsGuestUser', 'Y');
 
       const guestProfile = {
         ...(profile || {}),
-        id: this.name,//'guest',
+        id: this.name,
         isGuest: true,
         first_name: this.name,
         gender: this.gender,
@@ -575,7 +611,6 @@ export class SohumAstroAssistantPage implements AfterViewInit {
         birth_time: this.timeISO ? this.timeISO.slice(11, 16) : null
       } as any;
 
-      // keep a full copy in localStorage as simple "local DB"
       try {
         localStorage.setItem('GuestProfile', JSON.stringify(guestProfile));
       } catch (e) {
@@ -583,17 +618,14 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       }
 
       this.session.setProfile(guestProfile);
-// ✅ VERY IMPORTANT: update header signals from this guest object
-    this.ctx.updateFromProfile(guestProfile);
+      this.ctx.updateFromProfile(guestProfile);
+
       await this.note('Guest profile saved locally. You can use limited features ✨');
       this.router.navigateByUrl('/astro-chat', { replaceUrl: true });
       return;
     }
 
-    // ─────────────────────────────────────────────
-    // 2. NORMAL REGISTERED USER FLOW (email present)
-    //    - Call API to upsert in backend DB
-    // ─────────────────────────────────────────────
+    // 2. NORMAL REGISTERED USER FLOW
     const payload = {
       email,
       first_name: this.name,
@@ -627,17 +659,11 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     this.router.navigateByUrl('/home', { replaceUrl: true });
   }
 
-  // ─────────────────────────────────────────────
   // GUEST / LOCAL PROFILE HYDRATION
-  // If there is no email and we previously saved guest profile,
-  // load it into all fields so UI (grid/controls) shows latest values.
-  // Also works for logged-in profile via session.
-  // ─────────────────────────────────────────────
   private hydrateFromLocalOrSessionProfile() {
     let profile: any = this.session.profile?.() ?? null;
     const isGuestFlag = localStorage.getItem('IsGuestUser') === 'Y';
 
-    // if no profile in session but guest flag present, try GuestProfile from localStorage
     if (!profile && isGuestFlag) {
       const stored = localStorage.getItem('GuestProfile');
       if (stored) {
@@ -650,28 +676,24 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     }
 
     if (!profile) {
-      return; // nothing to hydrate
+      return;
     }
 
-    // fill values
     this.name = profile.first_name || this.name;
     this.gender = (profile.gender as Gender) || this.gender;
     this.relationship = (profile.relationship as Relationship) || this.relationship;
     this.dobISO = profile.birth || profile.date_of_birth || this.dobISO;
     this.placeDisplay = profile.city || this.placeDisplay;
-    this.zodiacSign = profile.zodiac_sign || (this.dobISO ? this.computeSignFromDob(this.dobISO) : this.zodiacSign);
-
-    if (profile.birth_time && !this.timeISO) {
-      // rebuild ISO-like time if you want; for now we just keep raw time
-      // you can adapt this if you later bind timeISO into datetime as full ISO string
-    }
+    this.zodiacSign =
+      profile.zodiac_sign ||
+      (this.dobISO ? this.computeSignFromDob(this.dobISO) : this.zodiacSign);
 
     if (this.dobISO) {
       this.zodiacSign = this.computeSignFromDob(this.dobISO);
       this.updateWheelAngle();
+      this.showZodiacHero = true;
     }
 
-    // If we have at least a name + DOB, we can jump user directly to summary
     if (this.name && this.dobISO) {
       this.step = 'summary';
       this.showComposer = false;
@@ -695,24 +717,19 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       el.scrollTop = el.scrollHeight + 200;
     }, 50);
   }
-    private async navigatePlatformBased(complete: boolean = true) {
-    // complete = true means "profile/flow done", false means "back or partial"
-    // you can ignore 'complete' if you don't need it
 
+  private async navigatePlatformBased(complete: boolean = true) {
     if (this.platform === 'mobile-app') {
-      // 📱 Native app → HOME
       await this.router.navigateByUrl('/home', { replaceUrl: true });
       return;
     }
 
     if (this.platform === 'mobile-browser') {
-      // 🌐 Mobile browser → ASTRO CHAT (or assistant, up to you)
       await this.router.navigateByUrl('/astro-chat', { replaceUrl: true });
       return;
     }
 
     if (this.platform === 'pwa' || this.platform === 'desktop-browser') {
-      // 💻 Desktop or PWA → prompt, then maybe go to website
       const proceed = window.confirm(
         'SohumAstro AI works best in our mobile app or mobile browser. ' +
         'Do you want to open the website version now?'
@@ -721,11 +738,9 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       if (proceed) {
         window.location.href = 'https://sohumastroai.com/';
       }
-      // Cancel → stay on current page
       return;
     }
 
-    // Fallback if some unknown platform
     await this.router.navigateByUrl('/assistant', { replaceUrl: true });
   }
 }

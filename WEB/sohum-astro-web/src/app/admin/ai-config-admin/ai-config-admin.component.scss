@@ -1,0 +1,1613 @@
+/* ========= Global layout ========= */
+
+:host {
+  display: block;
+  height: 100vh;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    BlinkMacSystemFont, sans-serif;
+  background: #0f172a;
+  color: #e5e7eb;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+}
+
+/* Root app container */
+#app-root {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  background: #0f172a;
+  color: #e5e7eb;
+  overflow: hidden;
+}
+
+/* Remove default headings spacing */
+h1,
+h2,
+h3,
+h4,
+h5,
+p {
+  margin: 0;
+}
+
+/* ========= Sidebar ========= */
+
+#app-root aside {
+  width: 260px;
+  background: #020617;
+  border-right: 1px solid #1e293b;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header block in sidebar */
+#app-root aside > div:first-child {
+  padding: 1.5rem;
+  border-bottom: 1px solid #1e293b;
+}
+
+#main-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #e5e7eb;
+}
+
+#subtitle {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+/* Sidebar nav area */
+#app-root aside nav {
+  flex: 1;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+/* Demo footer */
+#app-root aside > div:last-child {
+  padding: 1rem;
+  border-top: 1px solid #1e293b;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+#app-root aside > div:last-child span.inline-flex {
+  display: inline-flex;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: #22c55e;
+}
+
+/* ========= Sidebar nav buttons ========= */
+
+.nav-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.nav-btn:hover {
+  background: #1e293b;
+  color: #e5e7eb;
+}
+
+/* Active tab state */
+.tab-active {
+  border-bottom: 2px solid #22c55e;
+  color: #22c55e !important;
+}
+
+/* ========= Main content layout ========= */
+
+main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+/* Generic section wrapper (each tab) */
+.tab-content {
+  max-width: 1152px;
+}
+
+.tab-content.hidden {
+  display: none;
+}
+
+/* Page headers */
+.tab-content > div > .flex.items-center,
+.tab-content > .flex.items-center {
+  margin-bottom: 1.5rem;
+}
+
+.tab-content h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #e5e7eb;
+}
+
+.tab-content p {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-top: 0.25rem;
+}
+
+/* ========= Buttons ========= */
+
+button {
+  font-family: inherit;
+}
+
+#add-service-config-btn,
+#add-prompt-btn,
+#add-experiment-btn,
+#save-service-config,
+#save-prompt,
+#save-experiment {
+  padding: 0.6rem 1.3rem;
+  border-radius: 999px;
+  border: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  background: radial-gradient(circle at 0% 0%, #4ade80 0, #16a34a 40%, #15803d 100%);
+  color: #020617;
+
+  box-shadow:
+    0 10px 35px rgba(22, 163, 74, 0.35),
+    0 0 0 1px rgba(15, 23, 42, 0.9);
+
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.08s ease;
+}
+
+#add-service-config-btn:hover,
+#add-prompt-btn:hover,
+#add-experiment-btn:hover,
+#save-service-config:hover,
+#save-prompt:hover,
+#save-experiment:hover {
+  background: radial-gradient(circle at 0% 0%, #86efac 0, #22c55e 40%, #16a34a 100%);
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 40px rgba(34, 197, 94, 0.45),
+    0 0 0 1px rgba(15, 23, 42, 0.9);
+}
+
+#add-service-config-btn:active,
+#add-prompt-btn:active,
+#add-experiment-btn:active,
+#save-service-config:active,
+#save-prompt:active,
+#save-experiment:active {
+  transform: translateY(0);
+  box-shadow:
+    0 6px 20px rgba(22, 163, 74, 0.35),
+    0 0 0 1px rgba(15, 23, 42, 0.9);
+}
+
+/* Secondary / ghost buttons (Cancel / toolbar) */
+#cancel-service-modal,
+#cancel-prompt-modal,
+#cancel-experiment-modal {
+  border-radius: 999px;
+  border: 1px solid #1f2937;
+  background: transparent;
+  color: #9ca3af;
+  padding: 0.55rem 1.2rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.08s ease;
+}
+
+#cancel-service-modal:hover,
+#cancel-prompt-modal:hover,
+#cancel-experiment-modal:hover {
+  background: rgba(15, 23, 42, 0.95);
+  border-color: #334155;
+  color: #e5e7eb;
+  transform: translateY(-1px);
+}
+
+/* Prompt header buttons extra glow */
+#export-prompts-btn,
+#import-prompts-btn,
+#sync-prompts-btn {
+  border-radius: 999px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.7);
+}
+
+#export-prompts-btn {
+  background: #6366f1;
+  color: #ffffff;
+}
+#export-prompts-btn:hover {
+  background: #4f46e5;
+}
+
+#import-prompts-btn {
+  background: #f97316;
+  color: #ffffff;
+}
+#import-prompts-btn:hover {
+  background: #ea580c;
+}
+
+#sync-prompts-btn {
+  background: #8b5cf6;
+  color: #ffffff;
+}
+#sync-prompts-btn:hover {
+  background: #7c3aed;
+}
+
+/* ========= Card shells for lists ========= */
+
+#services-list > div,
+#prompts-list > div,
+#providers-list > div,
+#data-configs-list > div,
+#response-format-list > div,
+#experiments-list > div {
+  background: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+}
+
+/* spacing between cards */
+#services-list,
+#prompts-list,
+#providers-list,
+#data-configs-list,
+#response-format-list,
+#experiments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Service header line */
+#services-list h3,
+#response-format-list h3,
+#data-configs-list h3,
+#providers-list h3,
+#experiments-list h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #e5e7eb;
+}
+
+/* Service meta text */
+#services-list p,
+#prompts-list p,
+#experiments-list p {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+/* Service tier grid */
+#services-list .tier-row,
+#services-list .grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+/* Tier card look */
+#services-list .tier-row > div,
+#services-list .grid > div {
+  background: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+#services-list .tier-row .text-xs,
+#services-list .grid .text-xs {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+#services-list .tier-row .text-sm,
+#services-list .grid .text-sm {
+  font-size: 0.875rem;
+  color: #e5e7eb;
+}
+
+#services-list .tier-row .points,
+#services-list .grid .points {
+  font-size: 0.75rem;
+  color: #22c55e;
+}
+
+/* footer info row under service cards */
+#services-list .flex.items-center {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+#services-list .flex.items-center span span {
+  color: #e5e7eb;
+}
+
+/* ========= Prompt cards ========= */
+
+#prompts-list .badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* generic pill badges */
+#prompts-list span[class*="px-2"] {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* prompt snippet box */
+#prompts-list .text-sm.font-mono {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+}
+
+/* ========= Provider cards ========= */
+
+#providers-list .grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+#providers-list label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+#providers-list input[type="number"],
+#providers-list input[type="text"] {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #1e293b;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 0.875rem;
+}
+
+/* slider look */
+#providers-list input[type="range"] {
+  width: 100%;
+}
+
+/* model chips */
+#providers-list span {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  margin-right: 0.25rem;
+  margin-bottom: 0.25rem;
+  border-radius: 999px;
+  background: #020617;
+  border: 1px solid #1e293b;
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+/* ========= Data config cards ========= */
+
+#data-configs-list select,
+#response-format-list select,
+#service-modal select,
+#prompt-modal select,
+#experiment-modal select {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #1e293b;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 0.875rem;
+}
+
+/* ========= Inputs / textareas ========= */
+
+input[type="text"],
+input[type="number"],
+textarea {
+  background: #020617;
+  border-radius: 0.5rem;
+  border: 1px solid #1e293b;
+  padding: 0.5rem 0.75rem;
+  color: #e5e7eb;
+  font-size: 0.875rem;
+  outline: none;
+}
+
+textarea {
+  resize: vertical;
+}
+
+/* ===== Fancy dropdowns (all selects in this admin) ===== */
+
+:host select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  position: relative;
+
+  background-color: #020617;
+  border: 1px solid #1e293b;
+  color: #e5e7eb;
+  border-radius: 999px;
+  padding: 0.6rem 2.5rem 0.6rem 0.9rem;
+  font-size: 0.875rem;
+  min-height: 2.5rem;
+
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.8);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.08s ease;
+  cursor: pointer;
+
+  background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 20 20' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M5 7L10 12L15 7' stroke='%23e5e7eb' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 16px 16px;
+}
+
+:host select:hover {
+  border-color: #22c55e;
+  box-shadow:
+    0 0 0 1px rgba(34, 197, 94, 0.5),
+    0 10px 25px rgba(0, 0, 0, 0.6);
+  background-color: #020617;
+}
+
+:host select:focus {
+  outline: none;
+  border-color: #22c55e;
+  box-shadow:
+    0 0 0 1px rgba(34, 197, 94, 0.9),
+    0 0 0 4px rgba(34, 197, 94, 0.15);
+  transform: translateY(-1px);
+}
+
+/* Small tweak for compact selects in JSON / data grids */
+#data-configs-list select,
+#response-format-list select,
+#global-json-fields select {
+  border-radius: 0.75rem;
+  padding: 0.45rem 2.25rem 0.45rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+/* ========= Sync toast ========= */
+
+#sync-toast {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.75rem;
+  background: #020617;
+  border: 1px solid #22c55e;
+  box-shadow: 0 20px 30px rgba(0, 0, 0, 0.5);
+  display: none;
+  align-items: center;
+  gap: 0.75rem;
+  z-index: 60;
+}
+
+#sync-toast.flex {
+  display: flex;
+}
+
+#sync-toast .inline-flex {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: #22c55e;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+#sync-toast span {
+  font-size: 0.875rem;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+/* ========= JSON editor controls ========= */
+
+#global-json-fields {
+  background: #020617;
+  border-radius: 0.75rem;
+  border: 1px solid #1e293b;
+  padding: 1rem;
+}
+
+#global-json-preview {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+  font-size: 0.75rem;
+  color: #22c55e;
+  white-space: pre;
+}
+
+#add-global-field-btn {
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  border: 1px dashed rgba(34, 197, 94, 0.6);
+  background: rgba(15, 23, 42, 0.96);
+  color: #22c55e;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.9);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.08s ease;
+}
+
+#add-global-field-btn:hover {
+  background: rgba(15, 23, 42, 1);
+  border-color: rgba(34, 197, 94, 0.9);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 1);
+  transform: translateY(-1px);
+}
+
+.json-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  width: 2rem;
+  border-radius: 999px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(15, 23, 42, 0.95);
+  color: #f97316;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.08s ease;
+}
+
+.json-remove-btn:hover {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #fed7aa;
+  transform: translateY(-1px);
+}
+
+/* ========= Modals (service / prompt / experiment) ========= */
+
+/* Base overlay: hidden by default */
+#service-modal,
+#prompt-modal,
+#experiment-modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(
+    circle at top,
+    rgba(15, 23, 42, 0.35),
+    rgba(0, 0, 0, 0.9)
+  );
+  backdrop-filter: blur(10px);
+  z-index: 50;
+}
+
+/* When Angular adds .flex => show & fade backdrop */
+#service-modal.flex,
+#prompt-modal.flex,
+#experiment-modal.flex {
+  display: flex;
+  animation: modal-backdrop-fade 0.18s ease-out;
+}
+
+/* Modal panel (common) */
+#service-modal > div,
+#prompt-modal > div,
+#experiment-modal > div {
+  background: radial-gradient(circle at top left, #020617 0, #020617 45%, #020617 100%);
+  border-radius: 1.25rem;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(15, 23, 42, 0.95);
+  width: 100%;
+  max-width: 980px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modal-panel-pop 0.2s ease-out;
+}
+
+/* service modal slightly wider */
+#service-modal > div {
+  max-width: 1100px;
+}
+
+/* header / body / footer layout */
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.75rem;
+  background: linear-gradient(
+    to bottom,
+    rgba(15, 23, 42, 0.98),
+    rgba(15, 23, 42, 0.94)
+  );
+  border-bottom: 1px solid rgba(30, 64, 175, 0.35);
+}
+
+.modal-header h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #e5e7eb;
+  white-space: nowrap;
+}
+
+.modal-body {
+  flex: 1;
+  padding: 1.75rem 2rem 1.5rem 2rem;
+  overflow-y: auto;
+}
+
+.modal-footer {
+  padding: 0.9rem 1.75rem 1.1rem 1.75rem;
+  background: linear-gradient(
+    to top,
+    rgba(15, 23, 42, 0.98),
+    rgba(15, 23, 42, 0.94)
+  );
+  border-top: 1px solid rgba(30, 64, 175, 0.35);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+/* Close (X) buttons */
+#close-service-modal,
+#close-prompt-modal,
+#close-experiment-modal {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.08s ease;
+}
+
+#close-service-modal:hover,
+#close-prompt-modal:hover,
+#close-experiment-modal:hover {
+  background: rgba(30, 64, 175, 0.22);
+  color: #e5e7eb;
+  transform: rotate(4deg);
+}
+
+/* Animations */
+
+@keyframes modal-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-panel-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Responsive tweaks */
+
+@media (max-width: 900px) {
+  #app-root aside {
+    display: none;
+  }
+
+  main {
+    padding: 1rem;
+  }
+
+  #service-modal > div,
+  #prompt-modal > div,
+  #experiment-modal > div {
+    max-width: 100%;
+    border-radius: 1rem;
+  }
+
+  .modal-body {
+    padding: 1.25rem 1.25rem 1.4rem 1.25rem;
+  }
+
+  .modal-footer {
+    padding: 0.75rem 1.25rem 0.95rem 1.25rem;
+  }
+}
+/* --- Service modal layout / heading --- */
+
+.service-modal-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.service-name-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.service-name-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #1e293b;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 0.9rem;
+}
+
+/* field label reused everywhere */
+.field-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #9ca3af;
+}
+
+/* --- Big creative heading block --- */
+
+.service-model-block {
+  border-radius: 1.25rem;
+  border: 1px solid rgba(37, 99, 235, 0.45);
+  background: radial-gradient(circle at top left, #020617 0, #020617 45%, #020617 100%);
+  padding: 1.5rem 1.75rem 1.75rem;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.9);
+}
+
+.service-model-title {
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.service-model-eyebrow {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #64748b;
+  margin-bottom: 0.35rem;
+}
+
+.service-model-title h3 {
+  font-size: clamp(1.6rem, 2.4vw, 2.3rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0;
+  background: linear-gradient(to right, #5eead4, #a5b4fc, #22c55e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.service-model-subtitle {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: #9ca3af;
+}
+
+/* --- Tier cards grid --- */
+
+.tier-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.tier-card {
+  border-radius: 1rem;
+  border: 1px solid #1e293b;
+  padding: 1rem 1rem 1.1rem;
+  background: radial-gradient(circle at top, #020617 0, #020617 100%);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tier-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.tier-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.tier-pill-free {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.5);
+}
+
+.tier-pill-lite {
+  background: rgba(96, 165, 250, 0.12);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.5);
+}
+
+.tier-pill-pro {
+  background: rgba(244, 114, 182, 0.16);
+  color: #f472b6;
+  border: 1px solid rgba(236, 72, 153, 0.6);
+}
+
+.tier-hint {
+  font-size: 0.72rem;
+  color: #6b7280;
+}
+
+.tier-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.tier-field select,
+.tier-field input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid #1e293b;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 0.85rem;
+}
+
+/* --- Extra fields under tier cards --- */
+
+.service-extra-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.service-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.service-field-row select,
+.service-field-row input {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #1e293b;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 0.85rem;
+}
+
+/* Stack nicely on small screens */
+@media (max-width: 900px) {
+  .tier-grid {
+    grid-template-columns: 1fr;
+  }
+  .service-extra-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* ================================
+   Root layout (very light touch)
+   ================================ */
+#app-root {
+  width: 100%;
+  height: 100%;
+}
+
+/* ================================
+   Generic modal header / footer
+   (shared by service / prompt / experiment modals)
+   ================================ */
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #1e293b;
+  background: radial-gradient(circle at top left, #0f172a, #020617 55%, #000000 100%);
+}
+
+.modal-header h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e5e7eb;
+}
+
+.modal-header button {
+  height: 2rem;
+  width: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modal-header button:hover {
+  background-color: #020617;
+  color: #e5e7eb;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.9rem 1.5rem;
+  border-top: 1px solid #1e293b;
+  background-color: #020617;
+}
+
+/* IMPORTANT:
+   Do NOT define `.hidden` here.
+   Tailwind's .hidden will keep the file input hidden.
+*/
+
+/* ================================
+   Service Configuration Modal ONLY
+   ================================ */
+
+#service-modal .service-modal-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  max-height: calc(100vh - 9rem);  /* keeps footer visible */
+  overflow-y: auto;
+  background: radial-gradient(circle at top, #020617 0%, #020617 40%, #020617 100%);
+}
+
+/* Service name row */
+#service-modal .service-name-row {
+  display: grid;
+  grid-template-columns: 0.3fr 1.7fr;
+  gap: 1rem;
+  align-items: center;
+}
+
+#service-modal .field-label {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+/* Text / select / numeric inputs in service modal */
+#service-modal .service-name-input,
+#service-modal .tier-field select,
+#service-modal .tier-field input,
+#service-modal .service-field-row select,
+#service-modal .service-field-row input {
+  width: 100%;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid #1f2937;
+  background-color: #020617;
+  font-size: 0.875rem;
+  color: #e5e7eb;
+  outline: none;
+}
+
+#service-modal .tier-field input[type='number'],
+#service-modal .service-field-row input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+#service-modal .tier-field input[type='number']::-webkit-outer-spin-button,
+#service-modal .tier-field input[type='number']::-webkit-inner-spin-button,
+#service-modal .service-field-row input[type='number']::-webkit-outer-spin-button,
+#service-modal .service-field-row input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Block that wraps tier cards + heading */
+#service-modal .service-model-block {
+  border-radius: 1rem;
+  padding: 1.25rem 1rem;
+  border: 1px solid rgba(30, 64, 175, 0.5);
+  background:
+    radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 55%),
+    radial-gradient(circle at bottom right, rgba(52, 211, 153, 0.16), transparent 60%),
+    linear-gradient(to bottom right, #020617, #020617);
+}
+
+/* Hero heading */
+#service-modal .service-model-title {
+  margin-bottom: 1.1rem;
+}
+
+#service-modal .service-model-eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin-bottom: 0.25rem;
+}
+
+#service-modal .service-model-title h3 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #a5f3fc;
+  text-shadow: 0 0 16px rgba(34, 211, 238, 0.7);
+  margin: 0;
+}
+
+#service-modal .service-model-subtitle {
+  font-size: 0.78rem;
+  color: #9ca3af;
+}
+
+/* Tier cards grid */
+#service-modal .tier-grid {
+  margin-top: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+/* Individual tier card */
+#service-modal .tier-card {
+  position: relative;
+  border-radius: 0.9rem;
+  padding: 1rem;
+  border: 1px solid rgba(31, 41, 55, 0.9);
+  background:
+    radial-gradient(circle at top, rgba(56, 189, 248, 0.12), transparent 60%),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.98), #020617);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.9);
+  overflow: hidden;
+}
+
+#service-modal .tier-card::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(circle at top, rgba(56, 189, 248, 0.15), transparent 60%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+#service-modal .tier-card:hover::before {
+  opacity: 1;
+}
+
+/* Tier header */
+#service-modal .tier-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+#service-modal .tier-pill {
+  font-size: 0.7rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border-width: 1px;
+  border-style: solid;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+
+#service-modal .tier-pill-free {
+  color: #22c55e;
+  background-color: rgba(22, 163, 74, 0.1);
+  border-color: rgba(22, 163, 74, 0.5);
+}
+
+#service-modal .tier-pill-lite {
+  color: #38bdf8;
+  background-color: rgba(56, 189, 248, 0.09);
+  border-color: rgba(56, 189, 248, 0.5);
+}
+
+#service-modal .tier-pill-pro {
+  color: #f97316;
+  background-color: rgba(249, 115, 22, 0.08);
+  border-color: rgba(249, 115, 22, 0.5);
+}
+
+#service-modal .tier-hint {
+  font-size: 0.7rem;
+  color: #9ca3af;
+}
+
+/* Fields inside tier card */
+#service-modal .tier-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Extra fields block (free questions, data level, response format) */
+#service-modal .service-extra-grid {
+  margin-top: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+#service-modal .service-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* JSON schema preview inside service modal (when responseFormat === 'json') */
+#service-modal #json-schema-section {
+  margin-top: 0.75rem;
+  background-color: #020617;
+}
+
+#service-modal #json-schema-section pre {
+  font-size: 0.75rem;
+  line-height: 1.25;
+  white-space: pre;
+}
+
+/* ================================
+   Responsive tweaks
+   ================================ */
+@media (max-width: 1024px) {
+  #service-modal .tier-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #service-modal .service-name-row {
+    grid-template-columns: 1fr;
+  }
+
+  #service-modal .service-extra-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  #service-modal .service-modal-inner {
+    padding: 1rem;
+  }
+
+  #service-modal .service-model-title h3 {
+    font-size: 1.1rem;
+  }
+}
+
+/* small pill-style buttons (Edit etc.) */
+.edit-service-btn,
+.edit-prompt-btn {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  background: rgba(34, 197, 94, 0.05);
+  color: #22c55e;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.edit-service-btn:hover,
+.edit-prompt-btn:hover {
+  background: rgba(34, 197, 94, 0.12);
+}
+
+/* toolbar buttons in Prompt tab */
+.toolbar-btn {
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.7);
+  transition:
+    background-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.toolbar-btn-blue {
+  background: #6366f1;
+  color: #ffffff;
+}
+
+.toolbar-btn-blue:hover {
+  background: #4f46e5;
+  transform: translateY(-1px);
+}
+
+.toolbar-btn-orange {
+  background: #f97316;
+  color: #ffffff;
+}
+
+.toolbar-btn-orange:hover {
+  background: #ea580c;
+  transform: translateY(-1px);
+}
+
+.toolbar-btn-violet {
+  background: #8b5cf6;
+  color: #ffffff;
+}
+
+.toolbar-btn-violet:hover {
+  background: #7c3aed;
+  transform: translateY(-1px);
+}
+/* =========================================
+   RESPONSIVE LAYOUT ENHANCEMENTS (ADD AT END)
+   ========================================= */
+
+/* Make sure root can scroll on small screens */
+#app-root {
+  width: 100%;
+  min-height: 100vh;
+  height: auto;
+}
+
+/* ---------- Medium screens (≤ 1200px) ---------- */
+@media (max-width: 1200px) {
+  .tab-content {
+    max-width: 100%;
+  }
+
+  /* Service tier grids: from 3 → 2 columns */
+  #services-list .tier-row,
+  #services-list .grid,
+  .tier-grid,
+  .service-extra-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Provider settings grid: 4 → 3 cols */
+  #providers-list .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Tablet / small laptop (≤ 900px) ---------- */
+@media (max-width: 900px) {
+  /* Stack layout: sidebar on top, content below */
+  #app-root {
+    flex-direction: column;
+    height: auto;
+  }
+
+  /* Sidebar becomes a top nav bar */
+  #app-root aside {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    border-right: none;
+    border-bottom: 1px solid #1e293b;
+    background: #020617;
+  }
+
+  #app-root aside > div:first-child {
+    padding: 0.75rem 1rem;
+  }
+
+  #app-root aside nav {
+    display: flex;
+    flex-direction: row;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem 0.75rem;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .nav-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  main {
+    padding: 1rem;
+  }
+
+  /* Service cards & grids: 2 columns on tablet */
+  #services-list .tier-row,
+  #services-list .grid,
+  .tier-grid,
+  .service-extra-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Providers: 2 columns */
+  #providers-list .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Modals: full width with smaller radius */
+  #service-modal > div,
+  #prompt-modal > div,
+  #experiment-modal > div {
+    max-width: 100%;
+    border-radius: 1rem;
+    margin: 0;
+  }
+
+  .modal-body {
+    padding: 1.25rem 1.25rem 1.4rem 1.25rem;
+  }
+
+  .modal-footer {
+    padding: 0.75rem 1.25rem 0.95rem 1.25rem;
+  }
+
+  /* Service modal layout: stack labels/inputs */
+  #service-modal .service-name-row {
+    grid-template-columns: 1fr;
+  }
+
+  #service-modal .service-extra-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Mobile (≤ 640px) ---------- */
+@media (max-width: 640px) {
+  main {
+    padding: 0.75rem;
+  }
+
+  .tab-content h2 {
+    font-size: 1.25rem;
+  }
+
+  .tab-content p {
+    font-size: 0.8rem;
+  }
+
+  /* Single column everywhere on mobile */
+  #services-list .tier-row,
+  #services-list .grid,
+  .tier-grid,
+  .service-extra-grid,
+  #providers-list .grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Buttons slightly more compact */
+  #add-service-config-btn,
+  #add-prompt-btn,
+  #add-experiment-btn,
+  #save-service-config,
+  #save-prompt,
+  #save-experiment {
+    padding: 0.5rem 1.1rem;
+    font-size: 0.8rem;
+  }
+
+  .toolbar-btn {
+    padding: 0.4rem 0.85rem;
+    font-size: 0.8rem;
+  }
+
+  /* Modals: tighter padding & title sizing */
+  .modal-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .modal-header h3 {
+    font-size: 0.8rem;
+  }
+
+  .modal-footer {
+    padding: 0.7rem 1rem 0.8rem 1rem;
+  }
+
+  #service-modal .service-modal-inner {
+    padding: 1rem;
+  }
+
+  #service-modal .service-model-title h3 {
+    font-size: 1.1rem;
+  }
+
+  /* Toast: keep away from edges */
+  #sync-toast {
+    right: 0.75rem;
+    bottom: 0.75rem;
+    max-width: calc(100% - 1.5rem);
+  }
+}
+
+/* ---------- Extra small (≤ 480px) ---------- */
+@media (max-width: 480px) {
+  #main-title {
+    font-size: 1rem;
+  }
+
+  #subtitle {
+    font-size: 0.7rem;
+  }
+
+  .nav-btn {
+    font-size: 0.8rem;
+    padding: 0.4rem 0.6rem;
+  }
+
+  .service-model-subtitle {
+    font-size: 0.75rem;
+  }
+
+  #global-json-fields {
+    padding: 0.75rem;
+  }
+
+  #add-global-field-btn {
+    padding: 0.35rem 0.8rem;
+    font-size: 0.75rem;
+  }
+}
+/* Make sure modals always sit above everything */
+#service-modal,
+#prompt-modal,
+#experiment-modal {
+  z-index: 9999; /* higher than any content */
+}
+
+/* On small screens, let the root scroll and don't clip the modal */
+@media (max-width: 640px) {
+  #app-root {
+    overflow: visible;
+  }
+
+  /* Fullscreen modal overlay on mobile */
+  #service-modal,
+  #prompt-modal,
+  #experiment-modal {
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  /* If Angular adds "flex", override any other display rules */
+  #service-modal.flex,
+  #prompt-modal.flex,
+  #experiment-modal.flex {
+    display: flex !important;
+  }
+
+  /* Panel itself fills the viewport */
+  #service-modal > div,
+  #prompt-modal > div,
+  #experiment-modal > div {
+    max-width: 100%;
+    width: 100%;
+    max-height: 100vh;
+    height: 100vh;
+    border-radius: 0;
+  }
+
+  /* Inner scroll area so header/footer stay visible */
+  #service-modal .service-modal-inner,
+  #prompt-modal .modal-body,
+  #experiment-modal .modal-body {
+    max-height: calc(100vh - 7rem); /* header + footer space */
+    overflow-y: auto;
+  }
+
+  .modal-header,
+  .modal-footer {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}

@@ -99,6 +99,74 @@ export class AstroChatPage {
   // ────────────────────────────────────────────────────────────
   // PLANET SNAPSHOT (mock data – to be wired to Astro API)
   // ────────────────────────────────────────────────────────────
+// 🔤 Planet → CSS class for realistic colour/rings
+planetCssClass(planetName: string | undefined | null): string {
+  if (!planetName) return '';
+
+  const name = planetName.trim().toLowerCase();
+
+  switch (name) {
+    case 'sun':
+    case 'surya':
+      return 'planet-sun';
+
+    case 'moon':
+    case 'chandra':
+      return 'planet-moon';
+
+    case 'mars':
+    case 'mangal':
+      return 'planet-mars';
+
+    case 'mercury':
+    case 'budh':
+      return 'planet-mercury';
+
+    case 'jupiter':
+    case 'guru':
+    case 'brihaspati':
+      return 'planet-jupiter';
+
+    case 'venus':
+    case 'shukra':
+      return 'planet-venus';
+
+    case 'saturn':
+    case 'shani':
+      return 'planet-saturn';
+
+    case 'rahu':
+      return 'planet-rahu';
+
+    case 'ketu':
+      return 'planet-ketu';
+
+    default:
+      return 'planet-generic';
+  }
+}
+
+
+// ♈ Zodiac sign glyph based on API sign text
+getZodiacGlyph(sign: string | undefined | null): string {
+  if (!sign) return '';
+  const key = sign.trim().toLowerCase();
+  switch (key) {
+    case 'aries':       return '♈';
+    case 'taurus':      return '♉';
+    case 'gemini':      return '♊';
+    case 'cancer':      return '♋';
+    case 'leo':         return '♌';
+    case 'virgo':       return '♍';
+    case 'libra':       return '♎';
+    case 'scorpio':     return '♏';
+    case 'sagittarius': return '♐';
+    case 'capricorn':   return '♑';
+    case 'aquarius':    return '♒';
+    case 'pisces':      return '♓';
+    default:            return '☆';
+  }
+}
 
   planetSnapshot: PlanetChip[] = [
     {

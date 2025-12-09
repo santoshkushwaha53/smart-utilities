@@ -1,6 +1,7 @@
 import { Component, AfterViewInit, NgZone, HostBinding, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NgIf } from '@angular/common';
+import { GlobalProgressOverlayComponent } from '../app/global-progress/global-progress-overlay.component';
 
 @Component({
   selector: 'app-root',
