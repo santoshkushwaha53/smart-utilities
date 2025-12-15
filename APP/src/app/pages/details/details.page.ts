@@ -102,6 +102,7 @@ type EditField =
   templateUrl: './details.page.html',
   styleUrls: ['./details.page.scss']
 })
+
 export class DetailsPage {
   private fb = inject(FormBuilder);
   private toast = inject(ToastController);
@@ -112,6 +113,9 @@ export class DetailsPage {
   private userApi = inject(UserApiService);
   private session = inject(AuthSessionService);
   private ctx = inject(AppContextService);
+  birthLat: number | null = null;
+birthLng: number | null = null;
+birthTimezone: number | null = null;
   platform = this.device.getPlatformType(); // 'mobile-app' | 'mobile-browser' | 'pwa' | 'desktop-browser'
   /** Leaflet map state */
   map!: L.Map;
@@ -123,6 +127,7 @@ heroIcon(): string {
   if (this.viewMode()) {
     return 'person-circle-outline';
   }
+
 
   // When editing, derive the “current field” either from editFromView or step()
   const field = this.editFromView();
@@ -731,22 +736,39 @@ cancelEdit(): void {
   private async saveProfile(): Promise<ProfileRow> {
     const v = this.form.getRawValue();
     const email = (v.email || '').toLowerCase().trim();
+  // device timezone offset (temporary)
+  const tzOffsetHours = -new Date().getTimezoneOffset() / 60;
+  this.birthTimezone = tzOffsetHours;
 
+  const city = (v.city || '').trim() || null;
+  const countryCode = (v.countryCode || '').trim().toUpperCase() || null;
     const payload = {
-      email,
-      first_name: v.firstName!,
-      last_name: v.lastName || null,
-      date_of_birth:
-        v.year && v.month && v.day
-          ? `${v.year}-${String(v.month).padStart(2, '0')}-${String(v.day).padStart(2, '0')}`
-          : null,
-      gender: v.gender || null,
-      relationship: isRelationship(v.relationship) ? v.relationship : null,
-      zodiac_sign: this.selectedSign() ?? null,
-      country_code: (v.countryCode || '').trim() || null,
-      city: (v.city || '').trim() || null,
-      birth_time: v.birthTimeKnown ? (v.birthTime || '').trim() || null : null
-    };
+    email,
+    first_name: v.firstName!,
+    last_name: v.lastName || null,
+    date_of_birth:
+      v.year && v.month && v.day
+        ? `${v.year}-${String(v.month).padStart(2, '0')}-${String(v.day).padStart(2, '0')}`
+        : null,
+
+    gender: v.gender || null,
+    relationship: isRelationship(v.relationship) ? v.relationship : null,
+    zodiac_sign: this.selectedSign() ?? null,
+
+    // ✅ keep old keys (so nothing breaks)
+    country_code: countryCode,
+    city,
+
+    // ✅ send new backend keys too (preferred)
+    country: countryCode,
+    birth_place: city && countryCode ? `${city}, ${countryCode}` : city,
+
+    birth_time: v.birthTimeKnown ? (v.birthTime || '').trim() || null : null,
+    latitude: this.birthLat ?? null,
+    longitude: this.birthLng ?? null,
+    timezone: this.birthTimezone ?? null,
+    system: 'western' as const
+  };
 
     const apiRes = await this.userApi.saveOrUpdate(payload);
     if (!apiRes.ok) throw new Error(apiRes.error || 'Could not save to server');
@@ -807,6 +829,8 @@ cancelEdit(): void {
 
     this.map.on('click', (e: any) => {
       const { lat, lng } = e.latlng;
+       this.birthLat = lat;
+  this.birthLng = lng;
       this.placeMarker(lat, lng);
       this.reverseGeocode(lat, lng);
     });
@@ -834,7 +858,7 @@ cancelEdit(): void {
     const country = (data.address?.country_code || '').toUpperCase();
 
     if (city) this.form.controls.city.setValue(city);
-    if (country) this.form.controls.countryCode.setValue(country);
+     if (country) this.form.controls.countryCode.setValue(country);
   }
 
   private searchTimeout: any;
@@ -868,23 +892,25 @@ cancelEdit(): void {
     }, 500);
   }
 
-  chooseSearchResult(result: any) {
-    this.mapSearchResults = [];
-    this.mapQuery = result.display_name || '';
+chooseSearchResult(result: any) {
+  this.mapSearchResults = [];
+  this.mapQuery = result.display_name || '';
 
-    const lat = parseFloat(result.lat);
-    const lon = parseFloat(result.lon);
-    this.map.setView([lat, lon], 10);
-    this.placeMarker(lat, lon);
+  const lat = parseFloat(result.lat);
+  const lon = parseFloat(result.lon);
 
-    const city = result.address?.city || result.address?.town || result.address?.village || '';
-    const country = (result.address?.country_code || '').toUpperCase();
+  this.birthLat = isNaN(lat) ? null : lat;
+  this.birthLng = isNaN(lon) ? null : lon;
 
-    if (city) this.form.controls.city.setValue(city);
-    if (country) this.form.controls.countryCode.setValue(country);
+  this.map.setView([lat, lon], 10);
+  this.placeMarker(lat, lon);
 
-    setTimeout(() => this.invalidateMapSize(), 0);
-  }
+  // ✅ Always force-fill city + countryCode from reverse lookup
+  this.reverseGeocode(lat, lon);
+
+  setTimeout(() => this.invalidateMapSize(), 0);
+}
+
     private async navigatePlatformBased(complete: boolean = true) {
     // complete = true means "profile/flow done", false means "back or partial"
     // you can ignore 'complete' if you don't need it

@@ -1,112 +1,130 @@
 import express from 'express';
-import { z } from 'zod';
 import jwt from 'jsonwebtoken';
-import { OAuth2Client } from 'google-auth-library';
-import { query } from '../src/db.js';
+import { z } from 'zod';
 
 const router = express.Router();
-const googleSchema = z.object({ credential: z.string().min(20, 'Missing Google ID token') });
 
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID?.trim();
-if (!GOOGLE_CLIENT_ID) console.warn('WARNING: GOOGLE_CLIENT_ID is missing');
-const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
+const codeSchema = z.object({
+  code: z.string().min(10, 'Missing Google auth code'),
+});
 
 function ensureJwtSecret() {
   const s = process.env.JWT_SECRET;
   if (!s) throw new Error('JWT_SECRET not set');
-  return s;
+  return s.trim();
 }
 
-router.post('/google', async (req, res) => {
-  const err = new Error();
+// Exchange google code -> tokens
+async function exchangeCodeForTokens({ code, clientId, clientSecret }) {
+  const url = 'https://oauth2.googleapis.com/token';
+
+  // GIS popup code flow uses redirect_uri=postmessage
+  const body = new URLSearchParams({
+    code,
+    client_id: clientId,
+    client_secret: clientSecret,
+    redirect_uri: 'postmessage',
+    grant_type: 'authorization_code',
+  });
+
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  });
+
+  if (!resp.ok) {
+    const txt = await resp.text().catch(() => '');
+    throw new Error(`token http ${resp.status} ${txt}`);
+  }
+  return resp.json(); // { access_token, id_token, ... }
+}
+
+// Fetch profile
+async function fetchGoogleUserInfo(accessToken) {
+  const resp = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!resp.ok) {
+    const txt = await resp.text().catch(() => '');
+    throw new Error(`userinfo http ${resp.status} ${txt}`);
+  }
+  return resp.json(); // { sub, email, email_verified, name, picture, ... }
+}
+
+/**
+ * ✅ POST /api/auth/google/code
+ * Returns social JWT only (no DB).
+ * Frontend must call /api/auth/oauth/adopt with this jwt.
+ */
+router.post('/google/code', async (req, res) => {
   try {
-    err.step = 'parse';
-    const { credential } = googleSchema.parse(req.body);
- console.log('[GOOGLE] body keys:', Object.keys(req.body));
-    console.log('[GOOGLE] decoded header claims (UNVERIFIED):', decoded);
-    err.step = 'verifyIdToken';
-    const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
-      audience: GOOGLE_CLIENT_ID,
-    });
+    const { code } = codeSchema.parse(req.body);
 
-    err.step = 'getPayload';
-    const payload = ticket.getPayload();
-   
-    if (!payload) throw new Error('ticket payload empty');
+    const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
 
-    const { email, email_verified, name, picture, sub, aud, iss } = payload;
-    if (aud !== GOOGLE_CLIENT_ID) throw new Error(`audience mismatch: ${aud}`);
-    if (iss !== 'https://accounts.google.com' && iss !== 'accounts.google.com') {
-      throw new Error(`invalid issuer: ${iss}`);
-    }
-    if (!email) throw new Error('no email in Google account');
-
-    const normalizedEmail = email.trim().toLowerCase();
-
-    err.step = 'db:select';
-    const sel = await query(
-      `SELECT id, email, name, picture FROM app_userlogin WHERE lower(email)=lower($1)`,
-      [normalizedEmail]
-    );
-
-    let userId = sel.rows?.[0]?.id;
-
-    if (!userId) {
-      err.step = 'db:insert-user';
-      const ins = await query(
-        `INSERT INTO app_userlogin (email, name, picture)
-         VALUES ($1,$2,$3)
-         ON CONFLICT (email) DO UPDATE SET name=EXCLUDED.name, picture=EXCLUDED.picture
-         RETURNING id`,
-        [normalizedEmail, name || null, picture || null]
-      );
-      userId = ins.rows[0].id;
-
-      err.step = 'db:insert-identity';
-      await query(
-        `INSERT INTO app_user_identity (user_id, provider, provider_id)
-         VALUES ($1,'google',$2)
-         ON CONFLICT (provider, provider_id) DO NOTHING`,
-        [userId, sub]
-      );
-    } else {
-      err.step = 'db:update-user';
-      await query(
-        `UPDATE app_userlogin SET name=$2, picture=$3 WHERE id=$1`,
-        [userId, name || null, picture || null]
-      );
+    if (!clientId || !clientSecret) {
+      return res.status(500).json({
+        ok: false,
+        error: 'Google OAuth server misconfigured',
+        missing: {
+          GOOGLE_CLIENT_ID: !clientId,
+          GOOGLE_CLIENT_SECRET: !clientSecret,
+        },
+      });
     }
 
-    err.step = 'jwt:sign';
-    const appJwt = jwt.sign(
+    const tokens = await exchangeCodeForTokens({ code, clientId, clientSecret });
+
+    if (!tokens?.access_token) {
+      return res.status(400).json({ ok: false, error: 'Google token exchange failed' });
+    }
+
+    const profile = await fetchGoogleUserInfo(tokens.access_token);
+
+    const email = String(profile?.email || '').trim().toLowerCase();
+    if (!email) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Google login did not return an email address',
+      });
+    }
+
+    // ✅ Make a short-lived "social JWT" exactly like Facebook callback does
+    const socialJwt = jwt.sign(
       {
-        sub: userId,
-        email: normalizedEmail,
-        name: name || null,
-        picture: picture || null,
-        providers: ['google'],
-        email_verified: !!email_verified,
+        sub: `google:${profile.sub}`,
+        name: profile.name || null,
+        email,
+        picture: profile.picture || null,
+        provider: 'google',
+        email_verified: !!profile.email_verified,
       },
       ensureJwtSecret(),
-      { expiresIn: '7d' }
+      { expiresIn: '15m' }
     );
 
     return res.json({
       ok: true,
-      token: appJwt,
-      user: { id: userId, email: normalizedEmail, name: name || null, picture: picture || null },
+      jwt: socialJwt,
+      provider: 'google',
     });
   } catch (err) {
-  const msg = err?.message || String(err);
-  console.error('google auth error:', msg, err?.stack);
-
-  // Show details in dev only
-  if (process.env.NODE_ENV !== 'production') {
-    return res.status(500).json({ ok: false, error: 'Internal server error', dev: msg });
+    if (err?.issues) {
+      return res.status(400).json({ ok: false, error: 'Invalid payload', details: err.issues });
+    }
+    console.error('[google/code] error:', err?.message || err, err?.stack);
+    return res.status(500).json({ ok: false, error: 'Google login failed' });
   }
-  return res.status(500).json({ ok: false, error: 'Internal server error' });
-}
+});
+router.get('/google/debug', (req, res) => {
+  res.json({
+    ok: true,
+    GOOGLE_CLIENT_ID_present: !!process.env.GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET_present: !!process.env.GOOGLE_CLIENT_SECRET,
+    JWT_SECRET_present: !!process.env.JWT_SECRET,
+  });
 });
 
 export default router;

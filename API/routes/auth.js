@@ -42,6 +42,9 @@ const loginBasicSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
 });
+const adoptOAuthSchema = z.object({
+  jwt: z.string().min(20),
+});
 
 /** timing-safe dummy hash for missing users */
 const SAFE_DUMMY_HASH =
@@ -219,7 +222,8 @@ router.post('/login-basic', async (req, res) => {
               COALESCE(active, TRUE) AS active,
               COALESCE(failed_logins, 0) AS failed_logins,
               COALESCE(is_block, 0)      AS is_block,
-              role_id
+              role_id,
+              email_verified
          FROM app_userlogin
         WHERE email = $1`,
       [email]
@@ -268,7 +272,7 @@ router.post('/login-basic', async (req, res) => {
     const token = signJwt({
       sub: u.id,
       email: u.email,
-      role: u.role_id || 'user',
+      role: u.role_id || 'user'
     });
 
     const prof = await query(
@@ -287,6 +291,7 @@ router.post('/login-basic', async (req, res) => {
         id: u.id,
         email: u.email,
         role: u.role_id || 'user',
+      email_verified: u.email_verified,
       },
       profile: prof.rows[0] ?? null,
     });
@@ -410,6 +415,154 @@ router.get('/who/:email', async (req, res) => {
     [req.params.email.toLowerCase()]
   );
   res.json(rows[0] ?? null);
+});
+/* ============ Social OAuth Adopt (Facebook / Google) ============ */
+/**
+ * Behavior:
+ *  - Social email is already verified
+ *  - If email not exist -> INSERT
+ *  - If exist -> VALIDATE & LOGIN
+ *  - Track login source via login_provider
+ */
+router.post('/oauth/adopt', async (req, res) => {
+  try {
+    const { jwt: socialJwt } = adoptOAuthSchema.parse(req.body);
+
+    // 🔐 Verify server-issued JWT (from facebook/google callback)
+    const claims = jwt.verify(socialJwt, ensureJwtSecret());
+
+    const email = String(claims?.email || '').trim().toLowerCase();
+    const provider = String(claims?.provider || 'social').toLowerCase(); // facebook | google
+
+    if (!email) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Social login did not return an email address',
+      });
+    }
+
+    // split name (safe)
+    const fullName = String(claims?.name || '').trim();
+    const firstName = fullName ? fullName.split(' ')[0] : null;
+    const lastName =
+      fullName && fullName.includes(' ')
+        ? fullName.split(' ').slice(1).join(' ')
+        : null;
+
+    /* -----------------------------------------------------------
+     * 1️⃣ UPSERT INTO app_userlogin
+     * --------------------------------------------------------- */
+    const loginRes = await query(
+      `
+      INSERT INTO app_userlogin (
+        email,
+        password_hash,
+        active,
+        failed_logins,
+        is_block,
+        role_id,
+        email_verified,
+        login_provider,
+        login_status,
+        last_login
+      )
+      VALUES (
+        $1,
+        NULL,
+        TRUE,
+        0,
+        0,
+        'user',
+        TRUE,
+        $2,
+        'logged_in',
+        NOW()
+      )
+      ON CONFLICT (email)
+      DO UPDATE SET
+        last_login     = NOW(),
+        login_status   = 'logged_in',
+        failed_logins  = 0,
+        login_provider = EXCLUDED.login_provider
+      RETURNING
+        id,
+        email,
+        role_id,
+        active,
+        is_block,
+        email_verified,
+        login_provider
+      `,
+      [email, provider]
+    );
+
+    const u = loginRes.rows[0];
+
+    // 🔒 Validate account
+    if (!u.active) {
+      return res.status(403).json({ ok: false, error: 'Account is disabled' });
+    }
+    if (u.is_block && Number(u.is_block) !== 0) {
+      return res.status(403).json({ ok: false, error: 'Account is blocked' });
+    }
+
+    /* -----------------------------------------------------------
+     * 2️⃣ Ensure app_user profile exists
+     * --------------------------------------------------------- */
+    await query(
+      `
+      INSERT INTO app_user (email, first_name, last_name)
+      VALUES ($1, $2, $3)
+      ON CONFLICT (email) DO NOTHING
+      `,
+      [email, firstName, lastName]
+    );
+
+    const prof = await query(
+      `
+      SELECT id, email, first_name, last_name,
+             date_of_birth AS birth,
+             gender, relationship, zodiac_sign,
+             country, birth_place AS city
+        FROM app_user
+       WHERE email = $1
+       LIMIT 1
+      `,
+      [email]
+    );
+
+    /* -----------------------------------------------------------
+     * 3️⃣ Issue normal app JWT
+     * --------------------------------------------------------- */
+    const token = signJwt({
+      sub: u.id,
+      email: u.email,
+      role: u.role_id || 'user',
+      provider: u.login_provider,
+    });
+
+    return res.json({
+      ok: true,
+      token,
+      user: {
+        id: u.id,
+        email: u.email,
+        role: u.role_id || 'user',
+        email_verified: true,
+        login_provider: u.login_provider,
+      },
+      profile: prof.rows[0] ?? null,
+    });
+  } catch (err) {
+    if (err?.name === 'JsonWebTokenError' || err?.name === 'TokenExpiredError') {
+      return res.status(401).json({ ok: false, error: 'Invalid social token' });
+    }
+    if (err?.issues) {
+      return res.status(400).json({ ok: false, error: 'Invalid payload', details: err.issues });
+    }
+    console.error('oauth/adopt error:', err);
+    return res.status(500).json({ ok: false, error: 'Internal server error' });
+  }
 });
 
 export default router;

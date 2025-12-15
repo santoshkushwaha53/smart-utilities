@@ -7,11 +7,23 @@ type UpsertUserRequest = {
   email: string;
   first_name: string;
   last_name?: string | null;
-  date_of_birth?: string | null; // 'YYYY-MM-DD'
+  date_of_birth?: string | null;
+
   gender?: 'male'|'female'|'non-binary'|'other' | null;
   relationship?: 'single'|'married'|'engaged'|'soulmate'|'difficult' | null;
   zodiac_sign?: string | null;
+
+  // ✅ NEW (match backend)
+  country?: string | null;
+  birth_place?: string | null;
+
+  birth_time?: string | null;    // "HH:mm" or "HH:mm:ss"
+  latitude?: number | null;
+  longitude?: number | null;
+  timezone?: number | null;      // ex: 5.5
+  system?: 'western' | 'vedic' | null;
 };
+
 
 type UpsertUserResponse = {
   ok: boolean;
@@ -27,6 +39,7 @@ export class UserApiService {
 
   async saveOrUpdate(body: UpsertUserRequest): Promise<UpsertUserResponse> {
     try {
+      
       const url = `${this.base}/details`; // POST /api/user/details
       const res = await firstValueFrom(
         this.http.post<UpsertUserResponse>(url, body, { withCredentials: true })

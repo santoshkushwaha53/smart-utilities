@@ -1,4 +1,4 @@
-// src/services/ai-engine/ai-engine.js
+// src/services/ai-engine/aiEngine.js
 import OpenAI from 'openai';
 import { getAiPromptCache } from '../../config/aiPromptCache.js';
 
@@ -214,15 +214,65 @@ export async function callAiService(opts) {
   const modelId = modelCfg?.model_id || DEFAULT_MODEL;
 
   const schemaRow = pickSchema(cache, serviceCode, modelCfg?.schema_code);
-  const schemaJson = schemaRow?.schema_json || null;
-  const strictSchema =
-    schemaRow && (schemaRow.strict === true || schemaRow.strict === 't');
+
+  // 🔹 NEW: safely parse & patch schema_json
+  let schemaJson = null;
+  let strictSchema = false;
+  let useSchema = false;
+
+  if (schemaRow && schemaRow.schema_json) {
+    try {
+      // Parse string → object if needed
+      schemaJson =
+        typeof schemaRow.schema_json === 'string'
+          ? JSON.parse(schemaRow.schema_json)
+          : schemaRow.schema_json;
+
+      strictSchema =
+        schemaRow.strict === true ||
+        schemaRow.strict === 't' ||
+        schemaRow.strict === 'true';
+
+      if (
+        schemaJson &&
+        typeof schemaJson === 'object' &&
+        !Array.isArray(schemaJson)
+      ) {
+        // 🔧 For strict schemas, OpenAI requires additionalProperties=false at root
+        if (strictSchema) {
+          const hasAdditional = Object.prototype.hasOwnProperty.call(
+            schemaJson,
+            'additionalProperties'
+          );
+          if (!hasAdditional || schemaJson.additionalProperties !== false) {
+            schemaJson.additionalProperties = false;
+            console.log(
+              '[ai-engine] patched schemaJson.additionalProperties=false for',
+              schemaRow.schema_code
+            );
+          }
+        }
+
+        useSchema = true;
+      }
+    } catch (e) {
+      console.warn(
+        '[ai-engine] failed to parse schema_json, disabling schema for',
+        schemaRow?.schema_code,
+        e
+      );
+      schemaJson = null;
+      strictSchema = false;
+      useSchema = false;
+    }
+  }
 
   console.log('[ai-engine] resolved config', {
     serviceCode,
     modelId,
     hasSchema: !!schemaJson,
     strictSchema,
+    useSchema,
   });
 
   /* ----- 5) Build interpolation variables for prompt templates ----- */
@@ -310,7 +360,7 @@ export async function callAiService(opts) {
     const temp =
       modelCfg?.temperature !== undefined && modelCfg?.temperature !== null
         ? Number(modelCfg.temperature)
-        : schemaJson
+        : useSchema
         ? 0.2
         : 0.3;
 
@@ -321,35 +371,54 @@ export async function callAiService(opts) {
       max_output_tokens: modelCfg?.max_tokens_output ?? undefined,
     };
 
-    let resp;
-
-    if (schemaJson) {
-      // 🎯 CASE 1: Strict JSON schema mode (Responses API)
-      resp = await openai.responses.create({
-        ...baseRequest,
-        response_format: {
-          type: 'json_schema',
-          json_schema: {
-            name: schemaRow?.schema_code || serviceCode || 'HoroscopeSchema',
-            schema: schemaJson,
-            strict: strictSchema ?? true,
-          },
-        },
-      });
+    // 🔧 Build text.format in the new API shape
+    let textFormat;
+    if (useSchema && schemaJson) {
+      // strict JSON schema mode
+      textFormat = {
+        type: 'json_schema',
+        name: schemaRow?.schema_code || serviceCode || 'HoroscopeSchema',
+        schema: schemaJson,
+        strict: strictSchema === true,
+      };
     } else {
-      // 🎯 CASE 2: Fallback – generic JSON object
-      resp = await openai.responses.create({
-        ...baseRequest,
-        response_format: {
-          type: 'json_object',
-        },
-      });
+      // free-form JSON object
+      textFormat = {
+        type: 'json_object',
+      };
     }
+
+    const openAiRequest = {
+      ...baseRequest,
+      text: {
+        format: textFormat,
+      },
+    };
+
+    // 🔍 LOG: exact payload we send to OpenAI
+    console.log(
+      '[ai-engine] OpenAI payload:',
+      JSON.stringify(openAiRequest, null, 2)
+    );
+
+    const resp = await openai.responses.create(openAiRequest);
 
     // 🔹 Extract the first text content block
     const firstOutput = resp.output?.[0];
     const firstContent = firstOutput?.content?.[0];
-    const textOut = firstContent?.text ?? '';
+
+    let textOut = '';
+    if (firstContent) {
+      // Support both older shape (text:string) and new (text:{value})
+      if (typeof firstContent.text === 'string') {
+        textOut = firstContent.text;
+      } else if (
+        firstContent.text &&
+        typeof firstContent.text.value === 'string'
+      ) {
+        textOut = firstContent.text.value;
+      }
+    }
 
     let jsonOut = null;
     try {
@@ -375,12 +444,15 @@ export async function callAiService(opts) {
         user: userPromptRow?.prompt_code || null,
       },
       providerCode: 'openai',
-      schemaCode: schemaRow?.schema_code || null,
+      schemaCode: useSchema && schemaRow ? schemaRow.schema_code || null : null,
     };
   } catch (err) {
-    console.error('[ai-engine] OpenAI call failed', err?.response?.data || err);
+    console.error(
+      '[ai-engine] OpenAI call failed',
+      err?.response?.data || err
+    );
     throw err;
-  }
+  }ç
 }
 
 export default { callAiService };

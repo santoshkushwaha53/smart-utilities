@@ -62,7 +62,7 @@ import prokeralaRouter from './routes/prokerala.route.js';
 import authRoutes from './routes/auth.js';
 import { requireAuth, requireAdmin } from './src/middleware/auth.js';
 import fbAuthRoutes from './routes/auth.facebook.js';
-import googleAuthRoutes from './routes/auth.google.js';
+import googleRouter from './routes/auth.google.js';
 import userRoutes from './routes/users.js';
 
 import todayHoroscopeRoute from './routes/horoscope.today.route.js';
@@ -91,9 +91,12 @@ import adminTopupsRouter from './routes/admin.topups.route.js';
 import aiConfigAdminRouter from './routes/ai-config.admin.route.js';
 import masterAdminRouter from './routes/adminMaster.js';
 import adminApiJobsRouter from './routes/adminApiJobs.route.js';
-
-
-
+import { razorpayWebhookHandler, paymentsRouter } 
+  from "./routes/payments.routes.js";
+import { adminPaymentsRouter } from './routes/admin.payments.routes.js';
+import emailRouter from "./routes/email.route.js";
+import otpRouter from "./routes/otp.route.js";
+import passwordRouter from "./routes/password.route.js";
 // ─────────────────────────────────────────────────────────────
 // Env bootstrap & basic boot log
 // ─────────────────────────────────────────────────────────────
@@ -123,6 +126,7 @@ const PROD_ALLOW = new Set([
   'https://m.sohumastroai.com',
   'https://sohumastroai.com',
   'https://www.sohumastroai.com',
+  'https://sohum-astro-web.vercel.app',
 ]);
 
 // Helper: localhost detection
@@ -164,6 +168,26 @@ app.use(
     crossOriginResourcePolicy: { policy: 'cross-origin' }, // don't force same-origin for resources
     crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   })
+);
+// ─────────────────────────────────────────────────────────────
+
+
+// 🔔 Razorpay webhook MUST be before express.json
+app.post(
+  "/api/payments/webhook/razorpay",
+  express.raw({ type: "*/*" }),
+  razorpayWebhookHandler
+);
+
+// User payments
+app.use("/api/payments", paymentsRouter);
+
+// Admin payments
+app.use(
+  "/api/admin/payments",
+  requireAuth,
+  requireAdmin,
+  adminPaymentsRouter
 );
 
 // ─────────────────────────────────────────────────────────────
@@ -226,7 +250,7 @@ app.use('/api/prokerala', prokeralaRouter);
 // Auth & user
 app.use('/api/auth', authRoutes);
 app.use('/api/auth/facebook', fbAuthRoutes);
-app.use('/api/auth', googleAuthRoutes);
+app.use('/api/auth', googleRouter);
 app.use('/api/user', userRoutes);
 
 // Predictions (LLM)
@@ -257,8 +281,8 @@ app.use('/api/admin/master', masterAdminRouter);
 app.use('/api/admin/ai', adminAiMasterRouter);
 //  Natal Chart
 app.use('/api/freeastro', freeastroWesternRouter);
-
-
+app.use("/api", otpRouter);
+app.use("/api", passwordRouter);
 // Simple route inspector (flat)
 app.get('/__routes_simple', (_req, res) => {
   const out = [];
@@ -510,6 +534,10 @@ app.use('/api/freeastro', freeAstroRouter);
 app.use('/api/admin/freeastro', freeastroSchedulerRouter);
 // ─────────────────────────────────────────────────────────────
 app.use('/api/admin', adminApiJobsRouter);
+// ─────────────────────────────────────────────────────────────
+// Contact route
+// ─────────────────────────────────────────────────────────────
+app.use("/api", emailRouter);
 // ─────────────────────────────────────────────────────────────
 // Prewarmers (optional)
 // ─────────────────────────────────────────────────────────────

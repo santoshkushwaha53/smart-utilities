@@ -1,165 +1,279 @@
-<!-- src/app/pages/user-dashboard/user-dashboard.component.html -->
 <sky-layer></sky-layer>
 <sky-fx-layer></sky-fx-layer>
 
 <div class="dash-page">
-  <header class="dash-topbar">
-    <button type="button" class="back-btn" (click)="goHome()">← Back</button>
-    <div class="spacer"></div>
-  </header>
+  <div class="app-wrapper">
+    <!-- ============ HEADER / HERO ============ -->
+    <header class="cosmic-header">
+  <!-- soft glow background inside header -->
+  <div class="cosmic-bg-orbs"></div>
 
-  <main class="dash-main">
-    <div class="dash-card">
-      <!-- header row -->
-      <div class="dash-header">
-        <div class="title-block">
-          <div class="pill pill-soft">My Space</div>
-          <h1>Your SohumAstroAI Dashboard</h1>
-          <p>
-            Review your subscription, payments and update your account details –
-            all in one cosmic console.
-          </p>
-        </div>
+  <!-- TOP ROW: title + actions -->
+  <div class="header-inner">
+    <!-- LEFT: title + subtitle -->
+    <div class="header-left">
+      <div class="dash-title">Horoscope Dashboard</div>
+      <p>Welcome back to your stars, manage your cosmic plan below.</p>
+    </div>
 
-        <div class="mini-orbit">
-          <div class="sun"></div>
-          <div class="planet"></div>
+    <!-- RIGHT: verified + settings + logout -->
+    <div class="header-actions">
+      <button class="verified-btn">✔ Verified</button>
+
+      <!-- SETTINGS pill -->
+      <button
+        type="button"
+        class="icon-btn settings-btn"
+        (click)="toggleSettingsMenu()"
+        aria-label="Account settings"
+      >
+        ⚙️ Settings
+      </button>
+
+      <!-- DROPDOWN MENU (anchored under Settings) -->
+      <div
+        class="settings-menu"
+        *ngIf="isSettingsMenuOpen"
+      >
+        <button class="settings-item" (click)="openModal('overview')">
+          Overview
+        </button>
+        <button class="settings-item" (click)="openModal('history')">
+          Subscription history
+        </button>
+        <button class="settings-item" (click)="openModal('billing')">
+          Billing &amp; payments
+        </button>
+        <button class="settings-item" (click)="openModal('upgrade')">
+          Upgrade plan
+        </button>
+        <button class="settings-item danger" (click)="openModal('delete')">
+          Delete account
+        </button>
+      </div>
+
+      <!-- LOGOUT -->
+      <button type="button" class="logout-btn" (click)="onLogout()">
+        Logout
+      </button>
+    </div>
+  </div>
+
+  <!-- HERO CARD: profile + stats -->
+  <section class="hero-card">
+    <!-- LEFT SIDE: user greeting + cosmic message -->
+    <div class="hero-left">
+      <div class="hero-user-row">
+        <div class="hero-avatar">♏︎</div>
+        <div>
+          <p class="hero-greeting">Good evening,</p>
+          <h2 class="hero-name">
+            {{ accountForm?.value?.name || 'Cosmic Explorer' }}
+          </h2>
+          <div class="hero-meta">
+            <span>Scorpio</span>
+            <span class="dot">•</span>
+            <span>Premium Member</span>
+          </div>
         </div>
       </div>
 
-      <!-- 3-column layout -->
-      <div class="dash-grid">
-        <!-- ACCOUNT SUMMARY + EDIT FORM -->
-        <section class="card account-card">
-          <h2>Account</h2>
-          <p class="card-sub">
-            Keep your contact details up to date so SohumAstroAI can sync your
-            readings across devices.
+      <div class="hero-message-card">
+        <div class="hero-message-icon">✨</div>
+        <div>
+          <h3>Your Cosmic Message for Today</h3>
+          <p>
+            The stars align in your favor today. Trust your intuition in
+            communication and creative ideas. A surprise connection may bring
+            unexpected joy this evening.
           </p>
+        </div>
+      </div>
+    </div>
 
-          <form [formGroup]="accountForm" (ngSubmit)="saveAccount()">
-            <label class="field">
-              <span>Name</span>
-              <input
-                formControlName="name"
-                type="text"
-                placeholder="Your cosmic name"
-              />
-              <span class="error" *ngIf="f.name.touched && f.name.invalid"
-                >Name is required (min 2 chars)</span
-              >
-            </label>
+    <!-- RIGHT SIDE: energy / lucky number / compatibility -->
+    <div class="hero-right">
+      <!-- Energy -->
+      <div class="stat-card">
+        <div class="stat-header">
+          <span>Today's Energy</span>
+          <span>⚡</span>
+        </div>
+        <div class="stat-main">
+          <span class="stat-value">87</span>
+          <span class="stat-change">+12%</span>
+        </div>
+        <div class="stat-bar">
+          <div class="stat-bar-fill" style="width: 87%"></div>
+        </div>
+      </div>
 
-            <label class="field">
-              <span>Email</span>
-              <input
-                formControlName="email"
-                type="email"
-                placeholder="you@example.com"
-              />
-              <span class="error" *ngIf="f.email.touched && f.email.invalid"
-                >Enter a valid email address</span
-              >
-            </label>
+      <!-- Lucky number -->
+      <div class="stat-card">
+        <div class="stat-header">
+          <span>Lucky Number</span>
+          <span>🎲</span>
+        </div>
+        <div class="lucky-number">7</div>
+      </div>
 
-            <div class="save-row">
-              <button
-                type="submit"
-                class="btn-primary"
-                [disabled]="savingAccount() || accountForm.invalid"
-              >
-                <span *ngIf="!savingAccount()">Save changes</span>
-                <span *ngIf="savingAccount()">Saving…</span>
-              </button>
-              <div class="save-msg" *ngIf="saveMessage()">
-                {{ saveMessage() }}
-              </div>
+      <!-- Compatibility -->
+      <div class="stat-card">
+        <div class="stat-header">
+          <span>Compatibility</span>
+          <span>💫</span>
+        </div>
+        <div class="compat-main">
+          <span class="compat-sign">♓︎</span>
+          <span class="compat-text">Pisces</span>
+        </div>
+        <div class="compat-rating">★★★★★</div>
+      </div>
+    </div>
+  </section>
+</header>
+
+
+    <!-- ============ MAIN LAYOUT ============ -->
+    <main class="main-layout">
+      <!-- LEFT COLUMN -->
+      <section class="left-column">
+        <!-- Subscription overview -->
+        <section
+          class="card sub-overview"
+          *ngIf="subscription() as s"
+        >
+          <div class="sub-head-row">
+            <div>
+              <h2>Your Subscription</h2>
+              <p>See your current plan, renewal date, and available actions.</p>
             </div>
-          </form>
-        </section>
-
-        <!-- SUBSCRIPTION OVERVIEW -->
-        <section class="card sub-card">
-          <div class="card-head-row">
-            <h2>Subscription</h2>
             <span
               class="status-pill"
-              [ngClass]="statusClass(subscription()?.status)"
+              [ngClass]="statusClass(s.status)"
             >
-              {{ statusLabel(subscription()?.status) }}
+              {{ statusLabel(s.status) }}
             </span>
           </div>
 
-          <ng-container *ngIf="!subLoading(); else subLoadingTpl">
-            <ng-container *ngIf="subscription() as s; else noPlanTpl">
-              <div class="plan-name">{{ s.planName }}</div>
-
-              <div class="plan-meta">
-                <div>
-                  <span class="label">Billing cycle</span>
-                  <span class="value">{{ s.billingCycle || '—' }}</span>
-                </div>
-                <div>
-                  <span class="label">Next renewal</span>
-                  <span class="value">{{ s.renewsOn || '—' }}</span>
-                </div>
-                <div>
-                  <span class="label">Started</span>
-                  <span class="value">{{ s.startedOn || '—' }}</span>
-                </div>
-                <div>
-                  <span class="label">Credits left</span>
-                  <span class="value">
-                    {{ s.creditsLeft ?? '—' }} pts
-                  </span>
-                </div>
-              </div>
-
-              <div class="price-row" *ngIf="s.amount !== undefined">
-                <div class="price">
-                  {{ s.currency || 'USD' }} {{ s.amount | number : '1.2-2' }}
-                  <span>/ {{ s.billingCycle?.toLowerCase() || 'cycle' }}</span>
-                </div>
-                <button
-                  type="button"
-                  class="btn-ghost"
-                  (click)="goManagePlan()"
-                >
-                  Manage plan →
-                </button>
-              </div>
-            </ng-container>
-          </ng-container>
-
-          <ng-template #noPlanTpl>
-            <p class="card-sub">
-              You don't have an active paid plan yet. You’re currently
-              exploring under the free constellation.
-            </p>
-            <button type="button" class="btn-primary ghost" (click)="goManagePlan()">
-              Explore plans
-            </button>
-          </ng-template>
-
-          <ng-template #subLoadingTpl>
-            <div class="loading-row">
-              <div class="ring-loader"></div>
-              <span>Loading your subscription from the stars…</span>
+          <div class="sub-grid">
+            <div class="sub-box">
+              <p class="label">Next billing</p>
+              <p class="value">Next billing on {{ s.renewsOn || '—' }}</p>
             </div>
-          </ng-template>
+            <div class="sub-box">
+              <p class="label">Monthly price</p>
+              <p class="value">
+                {{ s.currency || 'USD' }} {{ s.amount || '0.00' }}
+              </p>
+            </div>
+            <div class="sub-box">
+              <p class="label">Horoscope streak</p>
+              <p class="value">23 days</p>
+            </div>
+          </div>
+
+          <div class="sub-actions">
+            <button
+              type="button"
+              id="upgrade-button"
+              class="btn-upgrade"
+              (click)="openModal('upgrade')"
+            >
+              <span>⬆️</span>
+              <span>Upgrade Plan</span>
+            </button>
+
+            <button type="button" id="cancel-button" class="btn-cancel">
+              <span>✖️</span>
+              <span>Cancel Subscription</span>
+            </button>
+          </div>
         </section>
 
-        <!-- PAYMENT HISTORY -->
-        <section class="card pay-card">
+        <!-- Plan selection (static small cards) -->
+        <section class="card plans-card">
+          <h2>Choose your cosmic experience</h2>
+          <div class="plans-grid">
+            <!-- Basic -->
+            <article class="plan-card">
+              <div class="plan-header">
+                <div class="plan-icon basic">☀️</div>
+                <div class="plan-title">
+                  <h3>Basic</h3>
+                  <span class="plan-price">$0 / mo</span>
+                </div>
+              </div>
+              <p class="plan-desc">
+                Daily horoscope + weekly overview.
+              </p>
+              <ul class="plan-points">
+                <li>• 1 sign</li>
+                <li>• Daily push message</li>
+              </ul>
+              <button type="button" class="plan-btn-outline">
+                Switch to Basic
+              </button>
+            </article>
+
+            <!-- Premium (current) -->
+            <article class="plan-card premium">
+              <div class="plan-badge">Most popular</div>
+              <div class="plan-header">
+                <div class="plan-icon premium">🌟</div>
+                <div class="plan-title">
+                  <h3>Premium</h3>
+                  <span class="plan-price highlight">$9.99 / mo</span>
+                </div>
+              </div>
+              <p class="plan-desc">
+                In-depth daily + monthly trends.
+              </p>
+              <ul class="plan-points">
+                <li>• All 12 signs</li>
+                <li>• Love, career &amp; health</li>
+                <li>• Retrograde alerts</li>
+              </ul>
+              <button type="button" class="plan-btn-solid">
+                Current Plan
+              </button>
+            </article>
+
+            <!-- Cosmic Pro -->
+            <article class="plan-card pro">
+              <div class="plan-header">
+                <div class="plan-icon pro">🌌</div>
+                <div class="plan-title">
+                  <h3>Cosmic Pro</h3>
+                  <span class="plan-price">$19.99 / mo</span>
+                </div>
+              </div>
+              <p class="plan-desc">
+                For serious star-seekers and readers.
+              </p>
+              <ul class="plan-points">
+                <li>• Personal birth chart</li>
+                <li>• Unlimited compatibility reports</li>
+                <li>• Live Q&amp;A priority</li>
+              </ul>
+              <button type="button" class="plan-btn-outline green">
+                Upgrade to Pro
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <!-- Payments history -->
+        <section class="card payments-card">
           <div class="card-head-row">
-            <h2>Payments</h2>
+            <h2>Payment History</h2>
             <span class="small-note">Last 3 cycles</span>
           </div>
 
           <ng-container *ngIf="!paymentsLoading(); else payLoadingTpl">
             <ng-container *ngIf="payments().length; else noPaymentsTpl">
               <div class="pay-table">
-                <div class="pay-row pay-row-head">
+                <div class="pay-row head">
                   <span>Date</span>
                   <span>Amount</span>
                   <span>Status</span>
@@ -168,25 +282,21 @@
 
                 <div class="pay-row" *ngFor="let p of payments()">
                   <span>{{ p.date }}</span>
-                  <span>{{ p.currency }} {{ p.amount | number : '1.2-2' }}</span>
+                  <span>
+                    {{ p.currency }} {{ p.amount | number : '1.2-2' }}
+                  </span>
                   <span class="pay-status" [ngClass]="'pay-' + p.status">
                     {{ p.status }}
                   </span>
-                  <span class="pay-method">
-                    {{ p.method }}
-                    <span class="pay-desc" *ngIf="p.description">
-                      {{ p.description }}
-                    </span>
-                  </span>
+                  <span>{{ p.method }}</span>
                 </div>
               </div>
             </ng-container>
           </ng-container>
 
           <ng-template #noPaymentsTpl>
-            <p class="card-sub">
-              No payments found yet. Once you upgrade to a paid plan, your
-              invoices will appear here.
+            <p class="empty-text">
+              No payments yet. Once you upgrade, your invoices appear here.
             </p>
           </ng-template>
 
@@ -197,7 +307,391 @@
             </div>
           </ng-template>
         </section>
-      </div>
+      </section>
+
+      <!-- RIGHT COLUMN -->
+      <aside class="right-column">
+        <!-- Account Details -->
+        <section class="card account-card">
+          <div class="account-head">
+            <div>
+              <h2>Account Details</h2>
+              <p>Keep your contact details up to date.</p>
+            </div>
+            <div class="member-since">
+              <span>Member since</span>
+              <strong>Oct 2025</strong>
+            </div>
+          </div>
+
+          <form
+            class="details-form"
+            [formGroup]="accountForm"
+            (ngSubmit)="saveAccount()"
+          >
+            <div class="field-row">
+              <label class="field">
+                <span>Full name</span>
+                <input
+                  type="text"
+                  formControlName="name"
+                  placeholder="Your name"
+                />
+                <span class="error" *ngIf="f.name.touched && f.name.invalid">
+                  Name is required (min 2 chars)
+                </span>
+              </label>
+
+              <label class="field">
+                <span>Email</span>
+                <div class="email-row">
+                  <input
+                    type="email"
+                    formControlName="email"
+                    placeholder="you@example.com"
+                  />
+                  <span class="email-verified">
+                    <span>✓</span>
+                    <span>Verified</span>
+                  </span>
+                </div>
+                <span class="error" *ngIf="f.email.touched && f.email.invalid">
+                  Enter a valid email address
+                </span>
+              </label>
+            </div>
+
+            <div class="cta-row">
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="savingAccount() || accountForm.invalid"
+              >
+                <span *ngIf="!savingAccount()">Save details</span>
+                <span *ngIf="savingAccount()">Saving…</span>
+              </button>
+
+              <p class="save-msg" *ngIf="saveMessage()">
+                {{ saveMessage() }}
+              </p>
+            </div>
+          </form>
+        </section>
+
+        <!-- Today snapshot -->
+        <section class="card snapshot-card">
+          <div class="snapshot-head">
+            <div>
+              <p class="label">Today's cosmic weather</p>
+              <p class="title">Love &amp; Creativity</p>
+            </div>
+            <div class="snapshot-icon">💫</div>
+          </div>
+
+          <div class="snapshot-meter">
+            <div class="meter-bar">
+              <div class="meter-fill"></div>
+            </div>
+            <span class="meter-text">67% aligned</span>
+          </div>
+
+          <p class="snapshot-text">
+            Great day to review your subscription and align it with your
+            current season of life.
+          </p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ============ SETTINGS DROPDOWN (GLOBAL) ============ -->
+  <div class="settings-menu" *ngIf="isSettingsMenuOpen">
+    <button class="settings-item" (click)="openModal('overview')">
+      Overview
+    </button>
+    <button class="settings-item" (click)="openModal('history')">
+      Subscription history
+    </button>
+    <button class="settings-item" (click)="openModal('billing')">
+      Billing &amp; payments
+    </button>
+    <button class="settings-item" (click)="openModal('upgrade')">
+      Upgrade plan
+    </button>
+    <button class="settings-item danger" (click)="openModal('delete')">
+      Delete account
+    </button>
+  </div>
+
+  <!-- ============ GLOBAL MODAL ============ -->
+  <div
+    class="dashboard-modal-backdrop"
+    *ngIf="activeModalView !== 'none'"
+    (click)="closeModal()"
+  ></div>
+
+  <div class="dashboard-modal" *ngIf="activeModalView !== 'none'">
+    <button class="modal-close" (click)="closeModal()">✕</button>
+
+    <!-- OVERVIEW -->
+    <div *ngIf="activeModalView === 'overview'">
+      <h2>Account Overview</h2>
+      <p>
+        Welcome
+        <strong>{{ accountForm?.value?.name || 'Cosmic Explorer' }}</strong
+        >! Here is your account summary.
+      </p>
+      <p *ngIf="subscription() as s">
+        You are on <strong>{{ s.planName }}</strong> and your next billing date
+        is <strong>{{ s.renewsOn || '—' }}</strong>.
+      </p>
     </div>
-  </main>
+
+    <!-- HISTORY -->
+    <div *ngIf="activeModalView === 'history'">
+      <h2>Subscription History</h2>
+      <ng-container *ngIf="payments()?.length; else noHistory">
+        <div class="history-row" *ngFor="let p of payments()">
+          <span>{{ p.date }}</span>
+          <span>{{ p.currency }} {{ p.amount | number : '1.2-2' }}</span>
+          <span class="pay-status" [ngClass]="'pay-' + p.status">
+            {{ p.status }}
+          </span>
+          <span>{{ p.method }}</span>
+        </div>
+      </ng-container>
+      <ng-template #noHistory>
+        <p>No past payments found.</p>
+      </ng-template>
+    </div>
+
+    <!-- BILLING -->
+    <div *ngIf="activeModalView === 'billing'">
+      <h2>Billing &amp; Payments</h2>
+      <p>Current card on file: <strong>Visa •••• 4242</strong></p>
+      <button class="btn-primary">Update payment method</button>
+    </div>
+
+    <!-- UPGRADE: PRICING SECTION -->
+    <!-- UPGRADE CONTENT (inside .dashboard-modal) -->
+<div *ngIf="activeModalView === 'upgrade'" class="upgrade-wrapper">
+
+  <h2 class="upgrade-title">Upgrade Your Cosmic Journey</h2>
+  <p class="upgrade-subtitle">
+    Choose the plan that matches your current season of life.
+  </p>
+
+  <p class="upgrade-tagline">Choose your path to cosmic enlightenment</p>
+
+  <!-- Billing period toggle -->
+  <div class="billing-toggle">
+    <button
+      class="billing-pill"
+      [class.active]="activePeriod === 'weekly'"
+      (click)="onPeriodSelect('weekly')"
+    >
+      Weekly
+    </button>
+    <button
+      class="billing-pill"
+      [class.active]="activePeriod === 'monthly'"
+      (click)="onPeriodSelect('monthly')"
+    >
+      Monthly
+    </button>
+    <button
+      class="billing-pill"
+      [class.active]="activePeriod === 'yearly'"
+      (click)="onPeriodSelect('yearly')"
+    >
+      Yearly
+    </button>
+  </div>
+
+  <!-- PLAN GRID (no free plan, only paid) -->
+  <div class="upgrade-plan-grid">
+
+    <ng-container [ngSwitch]="activePeriod">
+
+      <!-- WEEKLY -->
+      <ng-container *ngSwitchCase="'weekly'">
+        <article
+          class="upgrade-card"
+          *ngFor="let plan of weeklyPlans; trackBy: trackByPlanId"
+        >
+          <!-- ribbon -->
+          <div
+            class="popular-ribbon"
+            *ngIf="plan.is_most_popular"
+          >
+            Most Popular
+          </div>
+
+          <div class="card-inner">
+            <h3 class="plan-name">{{ plan.display_name }}</h3>
+            <p class="plan-subtitle">{{ plan.tagline }}</p>
+
+            <div class="plan-price-row">
+              <span class="plan-currency">{{ plan.currencySymbol }}</span>
+              <span class="plan-price">
+                {{ plan.numericPrice | number : '1.2-2' }}
+              </span>
+              <span class="plan-suffix">
+                {{ plan.billingSuffix }}
+              </span>
+            </div>
+
+            <!-- Cosmic points pill (bound from monthly_points) -->
+            <div class="points-pill" *ngIf="plan.monthly_points">
+              ✨ {{ plan.monthly_points }} Cosmic Points
+            </div>
+
+            <div class="plan-divider"></div>
+
+            <!-- Feature bullets from plan.feature_bullets -->
+            <div class="plan-features" *ngIf="plan.feature_bullets?.length">
+              <div
+                class="feature-row"
+                *ngFor="let f of plan.feature_bullets"
+              >
+                <span class="feature-icon">{{ f.icon }}</span>
+                <span class="feature-text">{{ f.label }}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="plan-cta-btn"
+              (click)="onPlanSelect(plan, 'weekly')"
+            >
+              {{ plan.ctaLabel }}
+            </button>
+          </div>
+        </article>
+      </ng-container>
+
+      <!-- MONTHLY -->
+      <ng-container *ngSwitchCase="'monthly'">
+        <article
+          class="upgrade-card"
+          *ngFor="let plan of monthlyPlans; trackBy: trackByPlanId"
+        >
+          <div
+            class="popular-ribbon"
+            *ngIf="plan.is_most_popular"
+          >
+            Most Popular
+          </div>
+
+          <div class="card-inner">
+            <h3 class="plan-name">{{ plan.display_name }}</h3>
+            <p class="plan-subtitle">{{ plan.tagline }}</p>
+
+            <div class="plan-price-row">
+              <span class="plan-currency">{{ plan.currencySymbol }}</span>
+              <span class="plan-price">
+                {{ plan.numericPrice | number : '1.2-2' }}
+              </span>
+              <span class="plan-suffix">
+                {{ plan.billingSuffix }}
+              </span>
+            </div>
+
+            <div class="points-pill" *ngIf="plan.monthly_points">
+              ✨ {{ plan.monthly_points }} Cosmic Points
+            </div>
+
+            <div class="plan-divider"></div>
+
+            <div class="plan-features" *ngIf="plan.feature_bullets?.length">
+              <div
+                class="feature-row"
+                *ngFor="let f of plan.feature_bullets"
+              >
+                <span class="feature-icon">{{ f.icon }}</span>
+                <span class="feature-text">{{ f.label }}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="plan-cta-btn"
+              (click)="onPlanSelect(plan, 'monthly')"
+            >
+              {{ plan.ctaLabel }}
+            </button>
+          </div>
+        </article>
+      </ng-container>
+
+      <!-- YEARLY -->
+      <ng-container *ngSwitchCase="'yearly'">
+        <article
+          class="upgrade-card"
+          *ngFor="let plan of yearlyPlans; trackBy: trackByPlanId"
+        >
+          <div
+            class="popular-ribbon"
+            *ngIf="plan.is_most_popular"
+          >
+            Most Popular
+          </div>
+
+          <div class="card-inner">
+            <h3 class="plan-name">{{ plan.display_name }}</h3>
+            <p class="plan-subtitle">{{ plan.tagline }}</p>
+
+            <div class="plan-price-row">
+              <span class="plan-currency">{{ plan.currencySymbol }}</span>
+              <span class="plan-price">
+                {{ plan.numericPrice | number : '1.2-2' }}
+              </span>
+              <span class="plan-suffix">
+                {{ plan.billingSuffix }}
+              </span>
+            </div>
+
+            <div class="points-pill" *ngIf="plan.monthly_points">
+              ✨ {{ plan.monthly_points }} Cosmic Points
+            </div>
+
+            <div class="plan-divider"></div>
+
+            <div class="plan-features" *ngIf="plan.feature_bullets?.length">
+              <div
+                class="feature-row"
+                *ngFor="let f of plan.feature_bullets"
+              >
+                <span class="feature-icon">{{ f.icon }}</span>
+                <span class="feature-text">{{ f.label }}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="plan-cta-btn"
+              (click)="onPlanSelect(plan, 'yearly')"
+            >
+              {{ plan.ctaLabel }}
+            </button>
+          </div>
+        </article>
+      </ng-container>
+
+    </ng-container>
+
+  </div>
+</div>
+
+
+    <!-- DELETE -->
+    <div *ngIf="activeModalView === 'delete'">
+      <h2>Delete Account</h2>
+      <p>
+        This will permanently remove your account and history. This action
+        cannot be undone.
+      </p>
+      <button class="btn-primary">Yes, delete my account</button>
+    </div>
+  </div>
 </div>

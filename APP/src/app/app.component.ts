@@ -97,18 +97,35 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async ngOnInit() {
-    try { await SplashScreen.hide();
+    try {
+      await SplashScreen.hide();
 
-  // 👇 NEW: make status bar NOT overlap WebView, and match your dark theme
-    await StatusBar.setOverlaysWebView({ overlay: false });
-    await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: '#020312' });
+      // 👇 NEW: make status bar NOT overlap WebView, and match your dark theme
+      await StatusBar.setOverlaysWebView({ overlay: false });
+      await StatusBar.setStyle({ style: Style.Dark });
+      await StatusBar.setBackgroundColor({ color: '#020312' });
 
-     } catch {}
+    } catch {}
 
     // ========== Initialize storage ==========
     this.storageInit.init()
       .then(() => {
+
+        // ✅✅✅ IMPORTANT FIX:
+        // If this window is an OAuth popup callback (/oauth/*),
+        // DO NOT force redirect to /landing-start or /home.
+        const path = window.location.pathname || '';
+        if (path.startsWith('/oauth/')) {
+          console.log('✅ OAuth callback detected. Skipping bootstrap redirect:', path);
+
+          // still safe to run background tasks
+          this.prefetch.run().catch(console.warn);
+
+          // end intro faster (popup should close quickly)
+          setTimeout(() => this.hideIntro(), 500);
+          return;
+        }
+
         const profile = localStorage.getItem('guest_profile');
         const platform = this.device.getPlatformType();
 
@@ -136,6 +153,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       .catch(err => {
         console.error('Storage init failed:', err);
 
+        // ✅✅✅ IMPORTANT FIX (same bypass for catch):
+        const path = window.location.pathname || '';
+        if (path.startsWith('/oauth/')) {
+          console.log('✅ OAuth callback detected. Skipping bootstrap redirect (catch):', path);
+          setTimeout(() => this.hideIntro(), 500);
+          return;
+        }
+
         const profile = localStorage.getItem('guest_profile');
         const platform = this.device.getPlatformType();
 
@@ -154,8 +179,6 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     console.log("⚡ [ASSET CACHE] Starting background image download...");
 
     try {
-      // Will download all images → save to Filesystem (native apps)  
-      // OR use request caching (browser)
       await this.assetCache.init();
       console.log("✅ [ASSET CACHE] Completed");
     } catch (error) {
@@ -253,4 +276,3 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     return [parts[0], parts[1], parts[2]];
   }
 }
-  

@@ -27,6 +27,8 @@ type LoginResponse = {
   token: string;
   user: { id: string; email: string };
   profile: any | null;
+   error?: string;
+  message?: string;
 };
 
 /* -------------------- NEW: API response helpers (non-breaking) -------------------- */
@@ -73,7 +75,24 @@ export interface ProfileRow {
   createdAt: number;
   updatedAt: number;
 }
+// ✅ OTP response types
+type OtpRequestResponse = {
+  ok: boolean;
+  message?: string;
+  error?: string;
+};
 
+type OtpVerifyResponse = {
+  ok: boolean;
+  token?: string;
+  user?: { id: string; email: string; role?: string };
+  profile?: any | null;
+  message?: string;
+  error?: string;
+};
+
+type ForgotPasswordResponse = { ok: boolean; message?: string; error?: string };
+type ResetPasswordResponse = { ok: boolean; message?: string; error?: string };
 @Injectable({ providedIn: 'root' })
 export class AuthService {
     // 🔐 MUST match AUTH_SECRET on the backend
@@ -526,6 +545,162 @@ private router = inject(Router);
     city: profile?.city ?? undefined,
     zodiac: profile?.zodiac_sign ?? undefined,
   };
+}
+/**
+   * 🔐 Request OTP for login (email will receive OTP)
+   * POST /api/auth/otp/request
+   */
+  async requestLoginOtp(email: string, name = 'User'): Promise<OtpRequestResponse> {
+    email = email.toLowerCase().trim();
+
+    const res = await this.http
+      .post<OtpRequestResponse>(`${this.base}/otp/request`, {
+        email,
+        purpose: 'LOGIN_OTP',
+        name,
+      })
+      .toPromise();
+
+    if (!res?.ok) {
+      throw new Error(res?.error || res?.message || 'Failed to send OTP');
+    }
+
+    return res;
+  }
+
+  /**
+   * ✅ Verify OTP for login
+   * POST /api/auth/otp/verify
+   *
+   * IMPORTANT:
+   * - You are sending OTP as PLAIN now (backend expects plain & compares with bcrypt hash).
+   */
+  async verifyLoginOtp(email: string, otp: string): Promise<OtpVerifyResponse> {
+    email = email.toLowerCase().trim();
+
+    // NOTE: keep this line if you want (not used), but not harmful
+    // const encryptedOtp = this.encryptOtp(otp);
+
+    const res = await this.http
+      .post<OtpVerifyResponse>(`${this.base}/otp/verify`, {
+        email,
+        purpose: 'LOGIN_OTP',
+        otp, // ✅ plain
+      })
+      .toPromise();
+
+    if (!res?.ok) {
+      throw new Error(res?.error || res?.message || 'OTP verification failed');
+    }
+
+    // ✅ store session info (same as password login)
+    if (res?.token) {
+      try {
+        localStorage.setItem('auth_token', res.token);
+        if (res.user?.email) localStorage.setItem('user_email', res.user.email);
+        if (res.user?.role) localStorage.setItem('user_role', res.user.role);
+      } catch {}
+    }
+
+    return res;
+  }
+
+  // 🔐 Forgot password – send OTP
+  async forgotPassword(email: string): Promise<ForgotPasswordResponse> {
+    email = email.toLowerCase().trim();
+
+    const res = await this.http
+      .post<ForgotPasswordResponse>(`${this.base}/password/forgot`, { email })
+      .toPromise();
+
+    if (!res?.ok) throw new Error(res?.error || res?.message || 'Failed to send OTP');
+    return res;
+  }
+
+  /**
+   * 🔐 Reset password – verify OTP + update password
+   *
+   * IMPORTANT:
+   * - OTP must be PLAIN (your backend compares plain OTP vs bcrypt hash).
+   * - newPassword stays encrypted (backend decrypts using AUTH_SECRET).
+   */
+  async resetPasswordWithOtp(
+    email: string,
+    otp: string,
+    newPassword: string
+  ): Promise<ResetPasswordResponse> {
+    email = email.toLowerCase().trim();
+
+    // ✅ DO NOT encrypt OTP (backend expects plain digits)
+    const plainOtp = String(otp || '').replace(/\D/g, '').trim();
+
+    // ✅ Keep password encrypted (backend decrypts it)
+    const encryptedPassword = this.encryptPassword(newPassword);
+
+    const res = await this.http
+      .post<ResetPasswordResponse>(`${this.base}/password/reset`, {
+        email,
+        otp: plainOtp,                 // ✅ plain OTP
+        newPassword: encryptedPassword // ✅ encrypted password
+      })
+      .toPromise();
+
+    if (!res?.ok) throw new Error(res?.error || res?.message || 'Password reset failed');
+    return res;
+  }
+  async requestOtp(
+  email: string,
+  purpose: 'LOGIN_OTP' | 'VERIFY_EMAIL',
+  name = 'User'
+): Promise<OtpRequestResponse> {
+  email = email.toLowerCase().trim();
+
+  const res = await this.http
+    .post<OtpRequestResponse>(`${this.base}/otp/request`, {
+      email,
+      purpose,
+      name,
+    })
+    .toPromise();
+
+  if (!res?.ok) throw new Error(res?.error || res?.message || 'Failed to send OTP');
+  return res;
+}
+
+async verifyOtp(
+  email: string,
+  otp: string,
+  purpose: 'LOGIN_OTP' | 'VERIFY_EMAIL'
+): Promise<OtpVerifyResponse> {
+  email = email.toLowerCase().trim();
+
+  const res = await this.http
+    .post<OtpVerifyResponse>(`${this.base}/otp/verify`, {
+      email,
+      purpose,
+      otp, // plain
+    })
+    .toPromise();
+
+  if (!res?.ok) throw new Error(res?.error || res?.message || 'OTP verification failed');
+
+  // optional localStorage mirrors (same as your existing)
+  if (res?.token) {
+    try {
+      localStorage.setItem('auth_token', res.token);
+      if (res.user?.email) localStorage.setItem('user_email', res.user.email);
+      if (res.user?.role) localStorage.setItem('user_role', res.user.role);
+    } catch {}
+  }
+
+  return res;
+}
+// auth.service.ts
+async adoptOAuth(jwt: string) {
+  return this.http.post(
+    `${environment.apiBase}/auth/oauth/adopt`,
+    { jwt }
+  ).toPromise();
 }
 
 }

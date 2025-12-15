@@ -27,9 +27,15 @@ export class AdminHeaderComponent {
     this.router.navigate(['/dashboard']);
   }
 
-  logout() {
+  /* ─────────── Logout (FIXED) ─────────── */
+
+  onLogout() {
+    // ✅ Safe logout: clears stored token + user values (your AuthService already does this)
     this.auth.logout();
-    this.router.navigate(['/signin']);
+
+ 
+    // ✅ Send user back to sign-in screen
+    this.router.navigateByUrl('/signin');
   }
 
 

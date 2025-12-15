@@ -1,31 +1,37 @@
+// src/app/services/facebook-auth.service.ts
 import { Injectable, NgZone } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { APP_CONFIG } from '../config/app.config';
 
-type Decoded = { sub?: string; name?: string; email?: string; picture?: string; [k: string]: any };
+type Decoded = {
+  sub?: string;
+  name?: string;
+  email?: string;
+  picture?: string;
+  [k: string]: any;
+};
+
 export interface FbAuthResult {
   ok: boolean;
   jwt?: string;
   profile?: { email?: string | null; name?: string | null; picture?: string | null } | null;
-  claims?: { sub?: string; name?: string; email?: string; picture?: string; [k: string]: any } | null;
+  claims?: Decoded | null;
 }
+
 function decodeJwt(token: string): Decoded | null {
   try {
     const [, payload] = token.split('.');
     const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
-    // decodeURIComponent(escape()) keeps compatibility for non-UTF8 payloads
     return JSON.parse(decodeURIComponent(escape(json)));
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
-/** ⬅️ NEW: typed result your pages can use */
-export interface FbAuthResult {
-  ok: boolean;
-  jwt?: string;
-  /** optional profile coming from server or derived from claims */
-  profile?: { email?: string | null; name?: string | null; picture?: string | null } | null;
-  /** decoded claims from the JWT (handy if you need sub/email/etc) */
-  claims?: Decoded | null;
+function buildStartUrl(apiBase: string, startPath: string) {
+  const base = apiBase.replace(/\/+$/, '');
+  const path = startPath.startsWith('/') ? startPath : `/${startPath}`;
+  return `${base}${path}`;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -34,7 +40,6 @@ export class FacebookAuthService {
   private user$ = new BehaviorSubject<Decoded | null>(null);
 
   constructor(private zone: NgZone) {
-    // hydrate from storage
     const t = this.getToken();
     if (t) this.user$.next(decodeJwt(t));
   }
@@ -43,65 +48,88 @@ export class FacebookAuthService {
     try { return localStorage.getItem(this.tokenKey); } catch { return null; }
   }
 
-  get user() { return this.user$.asObservable(); }
   get snapshot() { return this.user$.value; }
 
-  logout() {
-    try { localStorage.removeItem(this.tokenKey); } catch {}
-    this.user$.next(null);
-  }
-
-  /** ⬅️ CHANGED: returns FbAuthResult instead of void (old callers can still ignore the value) */
   async loginWithFacebook(): Promise<FbAuthResult> {
-  const API = APP_CONFIG.apiBase;                       // e.g. http://localhost:4000
-  const API_ORIGIN = new URL(API).origin;               // sender origin
-  const START = `${API}${APP_CONFIG.oauth.facebook.startPath}`;
-  const { width: w, height: h } = APP_CONFIG.oauth.facebook.popup;
+    const START = buildStartUrl(APP_CONFIG.apiBase, APP_CONFIG.oauth.facebook.startPath);
+    const { width: w, height: h } = APP_CONFIG.oauth.facebook.popup;
 
-  const topWin = window.top ?? window;
-  const y = (topWin.outerHeight ?? window.innerHeight) / 2 + (topWin.screenY ?? 0) - (h / 2);
-  const x = (topWin.outerWidth ?? window.innerWidth) / 2 + (topWin.screenX ?? 0) - (w / 2);
-  const popup = window.open(START, 'fbLogin', `width=${w},height=${h},left=${x},top=${y}`);
-  if (!popup) throw new Error('Popup blocked. Please allow popups and try again.');
+    // center popup
+    const topWin = window.top ?? window;
+    const y = (topWin.outerHeight ?? innerHeight) / 2 + (topWin.screenY ?? 0) - (h / 2);
+    const x = (topWin.outerWidth ?? innerWidth) / 2 + (topWin.screenX ?? 0) - (w / 2);
 
-  return new Promise<FbAuthResult>((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      window.removeEventListener('message', onMsg);
-      try { popup.close(); } catch {}
-      reject(new Error('Login timed out'));
-    }, 120000);
+    console.log('[FB OAuth] opening popup:', START);
 
-    const onMsg = (ev: MessageEvent) => {
-      // DEBUG: you should see this once the popup posts the token
-      console.log('FB msg from', ev.origin, 'expected', API_ORIGIN, ev.data);
+    const popup = window.open(
+      START,
+      'fbLogin',
+      `width=${w},height=${h},left=${x},top=${y}`
+    );
 
-      if (ev.origin !== API_ORIGIN) return;
-      const data = ev.data as { ok?: boolean; jwt?: string; profile?: any; error?: string };
-      if (data?.error && !data?.ok) {
-        clearTimeout(timeout);
+    if (!popup) throw new Error('Popup blocked');
+
+    const ALLOWED_SENDER = new Set(APP_CONFIG.oauth.allowedMessageSenderOrigins);
+
+    return new Promise<FbAuthResult>((resolve, reject) => {
+      let done = false;
+
+      const cleanup = () => {
         window.removeEventListener('message', onMsg);
+        clearTimeout(timeout);
+      };
+
+      const finish = (data: any) => {
+        if (done) return;
+
+        // ✅ you will see this log in MAIN window console once fixed
+        console.log('[FB OAuth] received payload:', data);
+
+        if (!data?.ok || !data?.jwt) return;
+
+        done = true;
+        cleanup();
+
         try { popup.close(); } catch {}
-        return reject(new Error(data.error));
-      }
-      if (!data?.ok || !data?.jwt) return;
 
-      clearTimeout(timeout);
-      window.removeEventListener('message', onMsg);
-      try { popup.close(); } catch {}
+        try { localStorage.setItem(this.tokenKey, data.jwt); } catch {}
+        const decoded = decodeJwt(data.jwt);
 
-      // store raw token for later
-      try { localStorage.setItem(this.tokenKey, data.jwt); } catch {}
-      const decoded = decodeJwt(data.jwt);
-      this.zone.run(() => this.user$.next(decoded));
+        this.zone.run(() => this.user$.next(decoded));
 
-      const profile =
-        data.profile ??
-        (decoded ? { email: decoded.email ?? null, name: decoded.name ?? null, picture: decoded.picture ?? null } : null);
+        const profile =
+          data.profile ??
+          (decoded
+            ? {
+                email: decoded.email ?? null,
+                name: decoded.name ?? null,
+                picture: decoded.picture ?? null,
+              }
+            : null);
 
-      resolve({ ok: true, jwt: data.jwt, profile, claims: decoded });
-    };
+        resolve({ ok: true, jwt: data.jwt, profile, claims: decoded });
+      };
 
-    window.addEventListener('message', onMsg);
-  });
-}
+      const onMsg = (ev: MessageEvent) => {
+        // ✅ MUST match backend origin, ex: http://localhost:4000
+        if (!ALLOWED_SENDER.has(ev.origin)) {
+          // helpful during debugging
+          console.log('[FB OAuth] ignored message from:', ev.origin);
+          return;
+        }
+
+        finish(ev.data);
+      };
+
+      window.addEventListener('message', onMsg);
+
+      const timeout = setTimeout(() => {
+        if (done) return;
+        done = true;
+        cleanup();
+        try { popup.close(); } catch {}
+        reject(new Error('Login timed out'));
+      }, 120000);
+    });
+  }
 }

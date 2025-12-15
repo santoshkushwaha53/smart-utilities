@@ -17,6 +17,10 @@ export interface ProfileRow {
   zodiac?: string;
   createdAt: number;
   updatedAt: number;
+  longitude?: number | null;
+  latitude?: number | null;
+  timezone?: number | null; // ex: 5.5
+  system?: 'western' | 'vedic' | null;
 }
 export interface PointsHistoryRow {
   id: string;               // uuid (request or server id); client-side if missing

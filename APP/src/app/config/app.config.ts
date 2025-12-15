@@ -1,27 +1,30 @@
-// ⬇️ keep your existing keys, just extend with a tiny auth block
+// src/app/config/app.config.ts
 import { environment } from '../../environments/environment';
 
-const API = environment.apiBase; 
+const API_BASE = environment.apiBase.replace(/\/+$/, '');
 
 export const APP_CONFIG = {
   appName: 'Horoscope AI',
   notifyHourLocal: 8,
 
-  /** API + OAuth (edit if your ports/domains differ) */
-  apiBase: API,
+  apiBase: API_BASE,
 
-  /** Must match what your server uses for postMessage target (CLIENT_URL) */
-  postMessageOrigin: environment.production
-    ? 'https://m.sohumastroai.com'   // ✅ live mobile site
-    : 'http://localhost:8100',       // dev fallback
+oauth: {
+  allowedMessageSenderOrigins: [ new URL(API_BASE).origin ],
+  facebook: {
+    scopes: 'public_profile,email',
+    startPath: '/auth/facebook/start',
+    popup: { width: 520, height: 620 },
+    channel: 'sohum_fb_oauth', // ✅ add this
+  },
+},
 
-  oauth: {
-    facebook: {
-      scopes: 'public_profile,email',
-      startPath: '/api/auth/facebook/start',
-      popup: { width: 520, height: 620 }
-    }
-  }
+
+  uiOrigins: {
+    local: 'http://localhost:8100',
+    prodWeb: 'https://sohumastroai.com',
+    prodMobile: 'https://m.sohumastroai.com',
+  },
 } as const;
 
 export type AppConfig = typeof APP_CONFIG;

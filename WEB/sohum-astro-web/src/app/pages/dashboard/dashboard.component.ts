@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdminHeaderComponent } from '../../shared/admin-header/admin-header.component';
+import { AuthService } from '../../services/auth.service';
 
 type FeatureUsage = {
   name: string;
@@ -59,7 +60,7 @@ interface SearchMenuItem {
   styleUrls: ['./dashboard.component.scss'],
 })
 export class DashboardComponent {
-  constructor(private router: Router) {}
+  constructor(private router: Router, private auth: AuthService) {}
 
   // For header date/time
   today = new Date();
@@ -672,5 +673,15 @@ export class DashboardComponent {
         return a.item.label.localeCompare(b.item.label);
       })
       .map((x) => x.item);
+  }
+  /* ─────────── Logout (FIXED) ─────────── */
+
+  onLogout() {
+    // ✅ Safe logout: clears stored token + user values (your AuthService already does this)
+    this.auth.logout();
+
+ 
+    // ✅ Send user back to sign-in screen
+    this.router.navigateByUrl('/signin');
   }
 }

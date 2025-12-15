@@ -1,4 +1,4 @@
-// app.routes.ts
+// src/app/app.routes.ts
 import { Routes } from '@angular/router';
 import { canMatchGuestDetails } from './route-guards';
 
@@ -37,7 +37,6 @@ export const routes: Routes = [
 
   // Compatibility
   { path: 'compatibility', loadComponent: () => import('./pages/compatibility/compatibility.page').then(m => m.CompatibilityPage) },
-  // 🔧 Alias so any '/compat' links route correctly
   { path: 'compat', redirectTo: 'compatibility', pathMatch: 'full' },
 
   // Detail pages opened from the compatibility cards
@@ -45,22 +44,38 @@ export const routes: Routes = [
   { path: 'birth-chart-detail',  loadComponent: () => import('./pages/compatibility/birth-chart-detail/birth-chart-detail.page').then(m => m.BirthChartDetailPage) },
   { path: 'moon-venus-detail',   loadComponent: () => import('./pages/compatibility/moon-venus-detail/moon-venus-detail.page').then(m => m.MoonVenusDetailPage) },
 
-  // ✅ Palm Reading (unique page & chunk)
+  // Palm Reading
   { path: 'palm-reading', loadComponent: () => import('./pages/palm-reading/palm-reading.page').then(m => m.PalmReadingPage) },
- { path: 'subscriptions', loadComponent: () => import('./pages/subscriptions/subscriptions.page').then(m => m.SubscriptionsPage) },
-  { path: 'redeem', loadComponent: () => import('./pages/redeem/redeem.page').then(m => m.RedeemPage) },
-{
-  path: 'assistant',
-  loadComponent: () =>
-    import('./pages/assistant/sohum-astro-assistant.page')
-      .then(m => m.SohumAstroAssistantPage),
-},
 
- {
+  { path: 'subscriptions', loadComponent: () => import('./pages/subscriptions/subscriptions.page').then(m => m.SubscriptionsPage) },
+  { path: 'redeem', loadComponent: () => import('./pages/redeem/redeem.page').then(m => m.RedeemPage) },
+
+  {
+    path: 'assistant',
+    loadComponent: () =>
+      import('./pages/assistant/sohum-astro-assistant.page')
+        .then(m => m.SohumAstroAssistantPage),
+  },
+
+  {
     path: 'astro-chat',
     loadComponent: () =>
       import('./pages/astro-chat/astro-chat.page').then(m => m.AstroChatPage),
   },
+
+  // ✅ OAuth routes (SAFE nested)
+  {
+    path: 'oauth',
+    children: [
+      {
+        path: 'facebook',
+        loadComponent: () =>
+          import('./pages/oauth-facebook/oauth-facebook.page')
+            .then(m => m.OauthFacebookPage)
+      }
+    ]
+  },
+
   // Wildcard
   { path: '**', redirectTo: 'landing-start' },
 ];

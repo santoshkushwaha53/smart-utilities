@@ -1,4 +1,4 @@
-// ✅ keep env early (harmless if already loaded in index.js)
+// routes/auth.facebook.js
 import 'dotenv/config';
 
 import express from 'express';
@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken';
 const router = express.Router();
 
 /* ----------------------------------------
-   Helpers (unchanged)
+   Helpers
 ---------------------------------------- */
 function fbAuthURL({ appId, redirectUri, state, scope = 'public_profile,email', v = 'v23.0' }) {
   const base = `https://www.facebook.com/${v}/dialog/oauth`;
@@ -29,9 +29,12 @@ async function exchangeCodeForToken({ appId, appSecret, redirectUri, code, v = '
   url.searchParams.set('redirect_uri', redirectUri);
   url.searchParams.set('code', code);
 
-  const resp = await fetch(url, { method: 'GET' });
-  if (!resp.ok) throw new Error(`token http ${resp.status}`);
-  return resp.json(); // { access_token, token_type, expires_in }
+  const resp = await fetch(url);
+  if (!resp.ok) {
+    const txt = await resp.text().catch(() => '');
+    throw new Error(`token http ${resp.status} ${txt}`);
+  }
+  return resp.json();
 }
 
 async function fetchFBProfile({ access_token, v = 'v23.0' }) {
@@ -40,7 +43,10 @@ async function fetchFBProfile({ access_token, v = 'v23.0' }) {
   url.searchParams.set('access_token', access_token);
 
   const resp = await fetch(url);
-  if (!resp.ok) throw new Error(`profile http ${resp.status}`);
+  if (!resp.ok) {
+    const txt = await resp.text().catch(() => '');
+    throw new Error(`profile http ${resp.status} ${txt}`);
+  }
   return resp.json();
 }
 
@@ -48,26 +54,25 @@ async function fetchFBProfile({ access_token, v = 'v23.0' }) {
    Routes
 ---------------------------------------- */
 
-// Debug: see what env the server actually sees (no secrets)
+// Debug env (safe)
 router.get('/start/debug', (req, res) => {
-  const appId = (process.env.FACEBOOK_APP_ID || '').trim();
-  const redirectUri = (process.env.FACEBOOK_REDIRECT_URI || '').trim();
-  return res.json({
+  res.json({
     ok: true,
-    appId_present: Boolean(appId),
-    redirectUri,
+    appId_present: !!process.env.FACEBOOK_APP_ID,
+    redirectUri: process.env.FACEBOOK_REDIRECT_URI,
+    clientUrl: process.env.CLIENT_URL,
   });
 });
 
-// Start: redirect user to Facebook consent
+// Step 1: Start OAuth
 router.get('/start', (req, res) => {
   const appId = (process.env.FACEBOOK_APP_ID || '').trim();
   const redirectUri = (process.env.FACEBOOK_REDIRECT_URI || '').trim();
 
   if (!appId || !redirectUri) {
     return res.status(500).json({
+      ok: false,
       error: 'Server misconfigured',
-      seen: { appId_present: Boolean(appId), redirectUri },
       missing: {
         FACEBOOK_APP_ID: !appId,
         FACEBOOK_REDIRECT_URI: !redirectUri,
@@ -75,66 +80,45 @@ router.get('/start', (req, res) => {
     });
   }
 
-  const state = crypto.randomBytes(16).toString('hex'); // CSRF
-  res.cookie('fb_oauth_state', state, { httpOnly: true, sameSite: 'lax' });
+  const state = crypto.randomBytes(16).toString('hex');
+
+  res.cookie('fb_oauth_state', state, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: false, // true on HTTPS
+    path: '/',
+    maxAge: 10 * 60 * 1000,
+  });
 
   const url = fbAuthURL({ appId, redirectUri, state });
   return res.redirect(url);
 });
 
-/**
- * Serve a tiny external script. Because it's loaded from the same origin,
- * CSP "script-src 'self'" allows it (no inline <script> needed).
- */
-router.get('/bridge.js', (req, res) => {
-  res.type('application/javascript').send(`
-(function(){
-  try {
-    var b = document.body;
-    var origin = (b && b.getAttribute('data-origin')) || window.location.origin;
-    var raw = (b && b.getAttribute('data-payload')) || '%7B%7D';
-    var payload = {};
-    try { payload = JSON.parse(decodeURIComponent(raw)); } catch(e) {}
-
-    if (window.opener && !window.opener.closed) {
-      window.opener.postMessage(payload, origin);
-    }
-  } catch (e) {
-    // ignore
-  }
-  setTimeout(function(){ try { window.close(); } catch(e){} }, 50);
-})();
-  `.trim());
-});
-
-// Callback: exchange code → token → profile → postMessage via external script
+// Step 2: Facebook redirects HERE
 router.get('/callback', async (req, res) => {
   try {
-    const { code, state } = req.query;
+    const code = String(req.query.code || '');
+    const state = String(req.query.state || '');
     const expected = req.cookies?.fb_oauth_state;
-    if (!state || !expected || state !== expected) {
-      return res.status(400).send('Invalid state');
-    }
 
-    const appId = (process.env.FACEBOOK_APP_ID || '').trim();
-    const appSecret = (process.env.FACEBOOK_APP_SECRET || '').trim();
-    const redirectUri = (process.env.FACEBOOK_REDIRECT_URI || '').trim();
+    if (!code) return res.status(400).send('Missing code');
+    if (!state || state !== expected) return res.status(400).send('Invalid state');
 
-    if (!appId || !appSecret || !redirectUri) {
-      return res.status(500).json({
-        error: 'Server misconfigured (env)',
-        missing: {
-          FACEBOOK_APP_ID: !appId,
-          FACEBOOK_APP_SECRET: !appSecret,
-          FACEBOOK_REDIRECT_URI: !redirectUri,
-        },
-      });
-    }
+    res.clearCookie('fb_oauth_state', { path: '/' });
 
-    const token = await exchangeCodeForToken({ appId, appSecret, redirectUri, code });
+    const appId = process.env.FACEBOOK_APP_ID;
+    const appSecret = process.env.FACEBOOK_APP_SECRET;
+    const redirectUri = process.env.FACEBOOK_REDIRECT_URI;
+
+    const token = await exchangeCodeForToken({
+      appId,
+      appSecret,
+      redirectUri,
+      code,
+    });
+
     const profile = await fetchFBProfile({ access_token: token.access_token });
 
-    // 🔐 Sign your app JWT
     const jwtToken = jwt.sign(
       {
         sub: `fb:${profile.id}`,
@@ -143,26 +127,33 @@ router.get('/callback', async (req, res) => {
         picture: profile?.picture?.data?.url || null,
         provider: 'facebook',
       },
-      (process.env.JWT_SECRET || 'dev-secret').trim(),
+      process.env.JWT_SECRET || 'dev-secret',
       { expiresIn: '7d' }
     );
 
-    // Only postMessage to your UI origin
-    const client = process.env.CLIENT_URL || 'http://localhost:8100';
-    const targetOrigin = (() => { try { return new URL(client).origin; } catch { return client; } })();
+    // ✅ THIS IS THE CRITICAL FIX
+    // Must be FULL UI BASE (not origin only)
+    const clientBase = (process.env.CLIENT_URL || 'http://localhost:8100')
+      .trim()
+      .replace(/\/+$/, '');
 
-    // Pass payload via data-* attributes; load external bridge to avoid inline script CSP error
-    const payload = encodeURIComponent(JSON.stringify({ ok: true, jwt: jwtToken }));
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return res.end(`<!doctype html>
-<meta charset="utf-8"/>
-<title>OK</title>
-<body data-origin="${targetOrigin}" data-payload="${payload}">
-  <p>OK</p>
-  <script src="/api/auth/facebook/bridge.js"></script>
-</body>`);
-  } catch (e) {
-    console.error(e);
+    const channel = process.env.FB_OAUTH_CHANNEL || 'sohum_fb_oauth';
+
+    const payload = encodeURIComponent(JSON.stringify({
+      ok: true,
+      jwt: jwtToken,
+      channel,
+    }));
+
+    const redirectTo = `${clientBase}/oauth/facebook#payload=${payload}`;
+
+    console.log('[facebook callback] →', redirectTo);
+
+    res.set('Cache-Control', 'no-store');
+    return res.redirect(302, redirectTo);
+
+  } catch (err) {
+    console.error('[facebook callback error]', err);
     return res.status(500).send('Facebook login failed');
   }
 });

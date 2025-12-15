@@ -1312,7 +1312,10 @@ router.post('/bulk/generate', async (req, res) => {
           );
         }
       }
-
+debugger;
+      // Decide which rawJson to send to AI:
+      // - If transit engine is ON and payload exists, use it.
+      // - Otherwise, use original Prokerala bundle.
       const rawJsonPayload =
         HORO_TRANSIT_ENGINE_ON && transitEnginePayload
           ? {
@@ -1331,7 +1334,7 @@ router.post('/bulk/generate', async (req, res) => {
               source: 'prokerala_raw',
               topics: enabledTopics,
             };
-
+debugger;
       // 3) AI prediction once per sign with all aspects
       const pred = await maybePredict({
         aiOn: AI_PREDICTION_ON,

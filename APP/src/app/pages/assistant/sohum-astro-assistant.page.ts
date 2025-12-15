@@ -25,6 +25,7 @@ import * as L from 'leaflet';
 import { UserApiService } from '../../services/user-store.service';
 import { AuthSessionService } from '../../services/auth-session.service';
 import { DeviceService } from '../../services/device.service';
+import { ActivatedRoute } from '@angular/router';
 
 type Msg = { from: 'bot' | 'user'; text: string; cta?: boolean };
 type Gender = 'male' | 'female' | 'non-binary';
@@ -119,6 +120,11 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     const baseOffset = -90; // assuming Aries is at 3 o'clock on your image
     this.wheelAngle = baseOffset - idx * slice;
   }
+        // ✅ geo values to send to API
+        birthLat: number | null = null;
+        birthLng: number | null = null;
+        birthTimezone: number | null = null;   // numeric offset hours (ex: 5.5)
+        birthCountry: string | null = null;
 
   /** Chakra bar index of current step (0-based, -1 if not found) */
   get stepIndex(): number {
@@ -167,6 +173,7 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     private session: AuthSessionService,
     private device: DeviceService,
     private ctx: AppContextService,
+     private route: ActivatedRoute,
   ) {
     addIcons({ 'chevron-back-outline': chevronBackOutline, send, 'close-outline': closeOutline });
 
@@ -175,7 +182,66 @@ export class SohumAstroAssistantPage implements AfterViewInit {
 
     // GUEST / EXISTING PROFILE HYDRATION
     this.hydrateFromLocalOrSessionProfile();
+    //Read query param missing and jump to the first missing step
+     this.applyMissingFieldsFromQuery();
   }
+private applyMissingFieldsFromQuery() {
+  const missingStr = this.route.snapshot.queryParamMap.get('missing') || '';
+  const missing = missingStr.split(',').map(s => s.trim()).filter(Boolean);
+  if (!missing.length) return;
+
+  // pick first missing and map to your steps
+  const first = missing[0];
+
+  const mapToStep: Record<string, SohumStep> = {
+    name: 'name',
+    birth: 'dob',
+    zodiac_sign: 'dob',   // zodiac derived from dob; keep dob first
+    country: 'place',
+    city: 'place',
+  };
+
+  const step = mapToStep[first] || 'name';
+  this.jumpToStep(step, missing);
+}
+
+/** Force UI to a particular step and ask the correct question */
+private jumpToStep(step: SohumStep, missing: string[]) {
+  this.step = step;
+
+  // reset composer visibility + placeholder to match step
+  if (step === 'name') {
+    this.showComposer = true;
+    this.composerPlaceholder = 'Type the name you want to use…';
+    this.messages.push({
+      from: 'bot',
+      text: `Let’s complete your profile ✨ First, what should I call you?`,
+      cta: true
+    });
+  }
+
+  if (step === 'dob') {
+    this.showComposer = false;
+    this.messages.push({
+      from: 'bot',
+      text: `I need your <strong>date of birth</strong> to unlock zodiac & predictions 🌙`,
+      cta: true
+    });
+  }
+
+  if (step === 'place') {
+    this.showComposer = true;
+    this.composerPlaceholder = 'e.g. Mumbai, India';
+    this.messages.push({
+      from: 'bot',
+      text: `Tell me your <strong>birth place</strong> (City, Country) 🌍✨`,
+      cta: true
+    });
+    setTimeout(() => this.ensureMap(), 0);
+  }
+
+  this.scrollToBottom();
+}
 
   private computeDobBounds() {
     const today = new Date();
@@ -463,6 +529,9 @@ export class SohumAstroAssistantPage implements AfterViewInit {
 
     this.map.on('click', (e: any) => {
       const { lat, lng } = e.latlng;
+        // ✅ store coords
+      this.birthLat = lat;
+      this.birthLng = lng;
       this.placeMarker(lat, lng);
       this.reverseGeocode(lat, lng);
     });
@@ -474,25 +543,32 @@ export class SohumAstroAssistantPage implements AfterViewInit {
   }
 
   private async reverseGeocode(lat: number, lng: number) {
-    try {
-      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`;
-      const res = await fetch(url, { headers: { Accept: 'application/json' } });
-      const data = await res.json();
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const data = await res.json();
 
-      const city =
-        data.address?.city ||
-        data.address?.town ||
-        data.address?.village ||
-        '';
-      const country = (data.address?.country || '').toString();
-      const display = [city, country].filter(Boolean).join(', ');
+    const city =
+      data.address?.city ||
+      data.address?.town ||
+      data.address?.village ||
+      '';
 
-      this.placeDisplay = display;
-      this.chatInput = display; // auto-fill composer
-    } catch (err) {
-      console.error(err);
-    }
+    const countryName = (data.address?.country || '').toString();
+    const countryCode = (data.address?.country_code || '').toString().toUpperCase(); // ✅ ISO2
+
+    const display = [city, countryName].filter(Boolean).join(', ');
+
+    // ✅ store ISO2 in birthCountry (what backend should save)
+    this.birthCountry = countryCode || null;
+
+    this.placeDisplay = display;
+    this.chatInput = display;
+  } catch (err) {
+    console.error(err);
   }
+}
+
 
   private searchPlaceDebounced(q: string) {
     if (!q || q.trim().length < 3) {
@@ -516,25 +592,35 @@ export class SohumAstroAssistantPage implements AfterViewInit {
   }
 
   pickSuggestion(result: any) {
-    this.placeSuggestions = [];
-    const lat = parseFloat(result.lat);
-    const lon = parseFloat(result.lon);
-    if (!isNaN(lat) && !isNaN(lon)) {
-      this.map.setView([lat, lon], 10);
-      this.placeMarker(lat, lon);
-    }
+  this.placeSuggestions = [];
 
-    const city =
-      result.address?.city ||
-      result.address?.town ||
-      result.address?.village ||
-      '';
-    const country = (result.address?.country || '').toString();
-    const display = [city, country].filter(Boolean).join(', ');
+  const lat = parseFloat(result.lat);
+  const lon = parseFloat(result.lon);
 
-    this.placeDisplay = display;
-    this.chatInput = display; // show in chat input
+  this.birthLat = isNaN(lat) ? null : lat;
+  this.birthLng = isNaN(lon) ? null : lon;
+
+  if (this.birthLat != null && this.birthLng != null) {
+    this.map.setView([this.birthLat, this.birthLng], 10);
+    this.placeMarker(this.birthLat, this.birthLng);
   }
+
+  const city =
+    result.address?.city ||
+    result.address?.town ||
+    result.address?.village ||
+    '';
+
+  const countryName = (result.address?.country || '').toString();
+  const countryCode = (result.address?.country_code || '').toString().toUpperCase(); // ✅ ISO2
+
+  this.birthCountry = countryCode || null; // ✅ important
+
+  const display = [city, countryName].filter(Boolean).join(', ');
+  this.placeDisplay = display;
+  this.chatInput = display;
+}
+
 
   private handlePlaceText(text: string) {
     this.placeDisplay = text;
@@ -593,6 +679,21 @@ export class SohumAstroAssistantPage implements AfterViewInit {
   async saveProfile() {
     const profile = this.session.profile();
     const email = profile?.email ?? '';
+ 
+    const tzOffsetHours = -new Date().getTimezoneOffset() / 60; // ex: +5.5, +8, -4
+   // Only compute once, after lat/lng confirmed
+  this.birthTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  ? -new Date().getTimezoneOffset() / 60
+  : null;
+
+    const hasGeo = await this.ensureLatLngFromPlace();
+      if (!hasGeo) {
+        await this.note('Please select your birth place on the map.');
+        return;
+      }
+if (this.birthLat != null && this.birthLng != null) {
+  await this.reverseGeocode(this.birthLat, this.birthLng); // ✅ fills birthCountry from lat/lng
+}
 
     // 1. GUEST USER FLOW
     if (!email) {
@@ -608,8 +709,12 @@ export class SohumAstroAssistantPage implements AfterViewInit {
         birth: this.dobISO,
         zodiac_sign: this.zodiacSign,
         city: this.placeDisplay,
-        birth_time: this.timeISO ? this.timeISO.slice(11, 16) : null
-      } as any;
+        birth_time: this.timeISO ? this.timeISO.slice(11, 16) : null,
+        latitude: this.birthLat ?? null,
+          longitude: this.birthLng ?? null,
+          timezone: this.birthTimezone ?? null,
+          system: 'western' as const    
+  } as any;
 
       try {
         localStorage.setItem('GuestProfile', JSON.stringify(guestProfile));
@@ -626,18 +731,31 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     }
 
     // 2. NORMAL REGISTERED USER FLOW
-    const payload = {
-      email,
-      first_name: this.name,
-      last_name: null,
-      date_of_birth: this.dobISO || null,
-      gender: this.gender,
-      relationship: this.relationship,
-      zodiac_sign: this.zodiacSign,
-      city: this.placeDisplay || null,
-      country_code: null,
-      birth_time: this.timeISO ? this.timeISO.slice(11, 16) : null
-    };
+  await this.ensureLatLngFromPlace();
+
+const payload = {
+  email,
+  first_name: this.name,
+  last_name: null,
+  date_of_birth: this.dobISO ? this.dobISO.slice(0, 10) : null,
+
+  gender: this.gender,
+  relationship: this.relationship,
+  zodiac_sign: this.zodiacSign,
+
+country: this.birthCountry ?? null,
+  birth_place: this.placeDisplay ?? null,
+
+  birth_time: this.timeISO ? this.timeISO.slice(11, 16) : null,
+  latitude: this.birthLat ?? null,
+  longitude: this.birthLng ?? null,
+  timezone: this.birthTimezone ?? null,
+  system: 'western' as const
+};
+
+console.log('[SAVE PROFILE PAYLOAD]', JSON.stringify(payload, null, 2));
+
+
 
     const res = await this.userApi.saveOrUpdate(payload);
     if (!res.ok) {
@@ -652,12 +770,38 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       relationship: this.relationship,
       birth: this.dobISO,
       zodiac_sign: this.zodiacSign,
-      city: this.placeDisplay
+      city: this.placeDisplay,
+      birth_time: this.timeISO ? this.timeISO.slice(11, 16) : null,
+      latitude: this.birthLat ?? null,
+      longitude: this.birthLng ?? null,
+      timezone: this.birthTimezone ?? null,
+      system: 'western' as const
     } as any);
 
     await this.note('Details saved. Welcome to SohumAstro AI ✨');
     this.router.navigateByUrl('/home', { replaceUrl: true });
   }
+private async ensureLatLngFromPlace(): Promise<boolean> {
+  if (this.birthLat != null && this.birthLng != null) return true;
+  if (!this.placeDisplay) return false;
+
+  try {
+    const url =
+      'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' +
+      encodeURIComponent(this.placeDisplay);
+
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const results = await res.json();
+
+    if (results?.length) {
+      this.birthLat = parseFloat(results[0].lat);
+      this.birthLng = parseFloat(results[0].lon);
+      return true;
+    }
+  } catch {}
+
+  return false;
+}
 
   // GUEST / LOCAL PROFILE HYDRATION
   private hydrateFromLocalOrSessionProfile() {
@@ -693,7 +837,9 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       this.updateWheelAngle();
       this.showZodiacHero = true;
     }
-
+     this.birthLat = profile.latitude ?? null;
+     this.birthLng = profile.longitude ?? null;
+     this.birthTimezone = profile.timezone ?? null; 
     if (this.name && this.dobISO) {
       this.step = 'summary';
       this.showComposer = false;
