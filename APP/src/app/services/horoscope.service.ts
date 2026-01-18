@@ -32,7 +32,7 @@ function isWindowedLike(p: unknown): p is WindowedParam {
 export interface TableResponseDaily {
   sign: string;
   system: System;
-  period: Extract<Period, 'today' | 'tomorrow' | 'daily'>; // narrows to 'daily' if Period lacks today/tomorrow
+  period: Extract<Period, 'today' | 'tomorrow' | 'daily'>;
   requested_date?: string;
   resolved_date?: string;
   today_horoscope?: string;
@@ -81,7 +81,7 @@ interface PublicRawResponse {
     period: string; lang: string; system: string;
     source_id: string; updated_at: string; content_type: string;
   };
-  payload_text: string; // JSON string
+  payload_text: string; // JSON string (sometimes JSON string of JSON)
 }
 
 interface RawCategory {
@@ -94,6 +94,11 @@ interface RawCategory {
   lucky_number?: number;
 }
 
+/**
+ * RawBundle is what your UI expects (bundle schema).
+ * NOTE: Our fallback also stores `{ __flat: <flat json> }` into localStorage
+ * and we convert it back to this bundle schema at read time.
+ */
 interface RawBundle {
   system: string;
   lang: string;
@@ -116,7 +121,6 @@ interface RawBundle {
             health?: RawCategory;
             wellness?: RawCategory;
             luck?: RawCategory;
-            /** possible alternates from models */
             money?: RawCategory;
             relationships?: RawCategory;
           };
@@ -133,7 +137,6 @@ export class HoroscopeService {
   private unsupported = new Set<Period>();
 
   constructor(private http: HttpClient) {
-    // assume available until proven otherwise
     environment.availablePeriods.forEach((p: string) => this.supported.add(p as Period));
   }
 
@@ -201,7 +204,7 @@ export class HoroscopeService {
     if (prefer) params = params.set('prefer', prefer);
 
     return this.http.get<BaseHoroscope>(url, { params }).pipe(
-      map(h => ({ ...h, period })), // ensure period set
+      map(h => ({ ...h, period })),
       catchError(err => {
         const status = err?.status;
         if (status === 404 || status === 501) {
@@ -226,7 +229,7 @@ export class HoroscopeService {
   getTable(params: {
     sign: string;
     system: System;
-    period: Period | DailyParam | WindowedParam; // widened to accept UI periods
+    period: Period | DailyParam | WindowedParam;
     lang?: string;
     date?: string;
   }): Observable<TableResponseDaily | TableResponseWindowed> {
@@ -323,16 +326,14 @@ export class HoroscopeService {
   }
 
   // ==========================================================================================
-  // NEW: PUBLIC RAW ENDPOINT INTEGRATION  (/api/public/horoscope/raw)
-  //      - parses payload_text (JSON string)
-  //      - caches in localStorage (TTL)
-  //      - converts to same UI card shape as above
+  // NEW: PUBLIC RAW ENDPOINT INTEGRATION (/api/public/horoscope/raw)
   // ==========================================================================================
 
   /** Map UI period to normalized period key (e.g., 'today' → 'daily') */
-  private normPublicPeriod(p: PublicPeriod): NormalizedPeriod {
-    return (p === 'today' ? 'daily' : p) as NormalizedPeriod;
-  }
+ private normPublicPeriod(p: PublicPeriod): NormalizedPeriod {
+  return p as NormalizedPeriod; // keep today/tomorrow/yesterday as-is
+}
+
 
   /** Build cache key for public-raw bundle */
   private cacheKeyRaw(period: PublicPeriod, system: System, lang: string) {
@@ -340,9 +341,113 @@ export class HoroscopeService {
     return `pubraw:${np}:${system.toLowerCase()}:${(lang || 'en').toLowerCase()}`;
   }
 
+  // =========================
+  // ✅ ADDED: Safe parsing + flat->bundle normalization
+  // =========================
+
+  /** Safely parse payload_text (handles JSON string of JSON string) */
+  private safeParsePayloadText(payloadText: any): any {
+    if (!payloadText) return null;
+
+    if (typeof payloadText === 'object') return payloadText;
+
+    if (typeof payloadText === 'string') {
+      try {
+        const a = JSON.parse(payloadText);
+        if (typeof a === 'string') {
+          try { return JSON.parse(a); } catch { return a; }
+        }
+        return a;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /** Detect if object matches bundle schema (has signs map) */
+  private looksLikeBundle(obj: any): boolean {
+    return !!(obj && typeof obj === 'object' && obj.signs && typeof obj.signs === 'object');
+  }
+
+  /** Convert FLAT payload -> bundle schema expected by UI readers */
+  private flatToBundle(
+    flat: any,
+    signKey: string,
+    periodKey: NormalizedPeriod
+  ): RawBundle {
+    const catsFromFlat = flat?.categories || {};
+    const luckyColor  = flat?.color ?? catsFromFlat?.lucky?.color ?? null;
+    const luckyNumber = flat?.number ?? catsFromFlat?.lucky?.number ?? null;
+
+    const categories: any = {
+      general: {
+        summary: flat?.summary || '',
+        lucky_color: luckyColor,
+        lucky_number: luckyNumber,
+      },
+      love: {
+        summary: flat?.loveText || flat?.relationships || '',
+        score_percent: flat?.lovePercent ?? null,
+        title: catsFromFlat?.love?.title,
+        bullets: catsFromFlat?.love?.bullets ?? [],
+      },
+      career: {
+        summary: flat?.career || '',
+        score_percent: flat?.careerPercent ?? null,
+        title: catsFromFlat?.career?.title,
+        bullets: catsFromFlat?.career?.bullets ?? [],
+      },
+      money: {
+        summary: flat?.money || '',
+        title: catsFromFlat?.money?.title,
+        bullets: catsFromFlat?.money?.bullets ?? [],
+      },
+      health: {
+        summary: flat?.health || '',
+        score_percent: flat?.healthPercent ?? null,
+        title: catsFromFlat?.health?.title,
+        bullets: catsFromFlat?.health?.bullets ?? [],
+      },
+      wellness: {
+        summary: flat?.wellness || '',
+        title: catsFromFlat?.wellness?.title,
+        bullets: catsFromFlat?.wellness?.bullets ?? [],
+      },
+      numerology: {
+        summary: flat?.numerology || '',
+        title: catsFromFlat?.numerology?.title,
+        bullets: catsFromFlat?.numerology?.bullets ?? [],
+      },
+      relationships: {
+        summary: flat?.relationships || flat?.loveText || '',
+      },
+      luck: {
+        summary: flat?.luck || '',
+        lucky_color: luckyColor,
+        lucky_number: luckyNumber,
+        timeWindow: catsFromFlat?.lucky?.timeWindow ?? null,
+      },
+    };
+
+    return {
+      system: flat?.system || 'western',
+      lang: flat?.lang || 'en',
+      signs: {
+        [signKey]: {
+          periods: {
+            [periodKey]: { categories }
+          }
+        }
+      }
+    } as RawBundle;
+  }
+
   /**
    * Fetch /api/public/horoscope/raw, parse payload_text, and cache in localStorage.
    * Default TTL = 6h. Pass { force:true } to bypass cache.
+   *
+   * ✅ patched: supports both bundle payload_text AND flat payload_text
    */
   getPublicRawBundle(params: {
     period: PublicPeriod;
@@ -350,7 +455,7 @@ export class HoroscopeService {
     lang?: string;
     force?: boolean;
     ttlMs?: number;
-  }): Observable<RawBundle> {
+  }): Observable<any> {
     const period = params.period;
     const lang   = params.lang ?? 'en';
     const ttl    = params.ttlMs ?? 6 * 60 * 60 * 1000; // 6h
@@ -361,8 +466,8 @@ export class HoroscopeService {
         const cached = localStorage.getItem(cacheKey);
         if (cached) {
           const { ts, value } = JSON.parse(cached);
-          if (Date.now() - ts < ttl && value?.signs) {
-            return of(value as RawBundle);
+          if (Date.now() - ts < ttl && (value?.signs || value?.__flat)) {
+            return of(value);
           }
         }
       } catch {}
@@ -370,16 +475,26 @@ export class HoroscopeService {
 
     const url = `${this.base}/public/horoscope/raw`;
     let hp = new HttpParams()
-      .set('period', period)              // server normalizes 'today' too
-      .set('system', params.system)       // 'western' | 'vedic'
+      .set('period', period)
+      .set('system', params.system)
       .set('lang', lang);
 
     return this.http.get<PublicRawResponse>(url, { params: hp }).pipe(
       map(r => {
         if (!r?.ok) throw new Error('public-raw: not ok');
-        const bundle = JSON.parse(r.payload_text) as RawBundle;
-        try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), value: bundle })); } catch {}
-        return bundle;
+
+        const parsed = this.safeParsePayloadText(r.payload_text);
+
+        // If it is already a bundle, keep it
+        let value: any = parsed;
+
+        // If it is flat JSON, store it as __flat so we can convert later (needs sign key)
+        if (!this.looksLikeBundle(parsed)) {
+          value = { __flat: parsed, system: params.system, lang };
+        }
+
+        try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), value })); } catch {}
+        return value;
       })
     );
   }
@@ -394,11 +509,16 @@ export class HoroscopeService {
   ) {
     const norm = this.normPublicPeriod(period);
     return this.getPublicRawBundle({ period, system, lang, force: opts?.force, ttlMs: opts?.ttlMs }).pipe(
-      map((b) => {
+      map((b: any) => {
         const sKey = sign.toLowerCase();
-        const cats = b?.signs?.[sKey]?.periods?.[norm]?.categories || {} as any;
 
-        // handle common alias keys
+        // ✅ If flat, convert to bundle schema now
+        const bundle: RawBundle = b?.__flat
+          ? this.flatToBundle(b.__flat, sKey, norm)
+          : (b as RawBundle);
+
+        const cats = bundle?.signs?.[sKey]?.periods?.[norm]?.categories || {} as any;
+
         const general  = (cats.general ?? {}) as RawCategory;
         const love     = (cats.love ?? cats.relationships ?? {}) as RawCategory;
         const wealth   = (cats.wealth ?? cats.money ?? {}) as RawCategory;
@@ -411,15 +531,15 @@ export class HoroscopeService {
         return {
           summary: general.summary || '',
           loveText: love.summary || '',
-          lovePercent: love.score_percent ?? null,
-          color: general.lucky_color || love.lucky_color || wealth.lucky_color || null,
-          number: general.lucky_number || love.lucky_number || wealth.lucky_number || null,
+          lovePercent: (love as any).score_percent ?? null,
+          color: (general as any).lucky_color || (love as any).lucky_color || (wealth as any).lucky_color || null,
+          number: (general as any).lucky_number || (love as any).lucky_number || (wealth as any).lucky_number || null,
           career: career.summary || '',
-          job: '',          // not present in raw
-          business: '',     // not present in raw
+          job: '',
+          business: '',
           money: wealth.summary || '',
           relationships: family.summary || '',
-          numerology: '',   // not present in raw
+          numerology: '',
           health: health.summary || '',
           wellness: wellness.summary || '',
           luck: luck.summary || ''
@@ -438,9 +558,15 @@ export class HoroscopeService {
   ) {
     const norm = this.normPublicPeriod(period);
     return this.getPublicRawBundle({ period, system, lang, force: opts?.force, ttlMs: opts?.ttlMs }).pipe(
-      map((b) => {
+      map((b: any) => {
         const sKey = sign.toLowerCase();
-        const cats = b?.signs?.[sKey]?.periods?.[norm]?.categories || {} as any;
+
+        // ✅ If flat, convert to bundle schema now
+        const bundle: RawBundle = b?.__flat
+          ? this.flatToBundle(b.__flat, sKey, norm)
+          : (b as RawBundle);
+
+        const cats = bundle?.signs?.[sKey]?.periods?.[norm]?.categories || {} as any;
 
         const general  = (cats.general ?? {}) as RawCategory;
         const love     = (cats.love ?? cats.relationships ?? {}) as RawCategory;
@@ -454,9 +580,9 @@ export class HoroscopeService {
         return {
           summary: general.summary || '',
           loveText: love.summary || '',
-          lovePercent: love.score_percent ?? null,
-          color: general.lucky_color || love.lucky_color || wealth.lucky_color || null,
-          number: general.lucky_number || love.lucky_number || wealth.lucky_number || null,
+          lovePercent: (love as any).score_percent ?? null,
+          color: (general as any).lucky_color || (love as any).lucky_color || (wealth as any).lucky_color || null,
+          number: (general as any).lucky_number || (love as any).lucky_number || (wealth as any).lucky_number || null,
           career: career.summary || '',
           job: '',
           business: '',
@@ -472,8 +598,7 @@ export class HoroscopeService {
   }
 
   /**
-   * Try your /read/table endpoints first (fast, pivoted). If empty/error, fall back to public-raw.
-   * Keeps your existing UI code simple: call this method for any period.
+   * Try /read/table first. If empty/error, fall back to public-raw.
    */
   getUiTableAuto(
     sign: string,
@@ -502,6 +627,3 @@ export class HoroscopeService {
     );
   }
 }
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { IonicModule } from '@ionic/angular';
-import { CommonModule } from '@angular/common';

@@ -45,6 +45,8 @@ import { AuthSessionService } from '../../services/auth-session.service';
 import { AppContextService } from '../../services/app-context.service';
 import * as L from 'leaflet';
 import { DeviceService } from '../../services/device.service'; 
+import { SettingsCacheService } from '../../services/settings-cache.service';
+import { ToastxService } from '../../services/toastx.service';
 type Country = { code: string; name: string; cities?: string[] };
 type ZodiacSign = { id: string; file: string };
 
@@ -113,16 +115,98 @@ export class DetailsPage {
   private userApi = inject(UserApiService);
   private session = inject(AuthSessionService);
   private ctx = inject(AppContextService);
+  private toastx = inject(ToastxService);
   birthLat: number | null = null;
 birthLng: number | null = null;
 birthTimezone: number | null = null;
+// profile edits left this month
+  private freeEdits = 1;
+
+// ✅ birth-change warning tracking
+private baseBirthSig: string | null = null;
+private confirmBirthChangeOnce = false;
+private readonly BIRTH_EDIT_COST_POINTS = 200;
+
+private makeBirthSigFromProfile(p: ProfileRow | null): string | null {
+  if (!p) return null;
+
+  const dob =
+    p.birth?.year && p.birth?.month && p.birth?.day
+      ? `${p.birth.year}-${String(p.birth.month).padStart(2, '0')}-${String(p.birth.day).padStart(2, '0')}`
+      : '';
+
+  const city = (p.city || '').trim().toLowerCase();
+  const cc = (p.countryCode || '').trim().toUpperCase();
+
+  // prefer lat/lng if available
+  const lat = this.birthLat ?? '';
+  const lng = this.birthLng ?? '';
+
+  return `${dob}|${cc}|${city}|${lat}|${lng}`;
+}
+
+private makeBirthSigFromForm(): string {
+  const v = this.form.getRawValue();
+
+  const dob =
+    v.year && v.month && v.day
+      ? `${v.year}-${String(v.month).padStart(2, '0')}-${String(v.day).padStart(2, '0')}`
+      : '';
+
+  const city = (String(v.city || '')).trim().toLowerCase();
+  const cc = (String(v.countryCode || '')).trim().toUpperCase();
+
+  const lat = this.birthLat ?? '';
+  const lng = this.birthLng ?? '';
+
+  return `${dob}|${cc}|${city}|${lat}|${lng}`;
+}
+
+private async confirmIfBirthSensitiveChange(): Promise<boolean> {
+  if (!this.baseBirthSig) return true;
+
+  const nowSig = this.makeBirthSigFromForm();
+  const changed = nowSig !== this.baseBirthSig;
+  if (!changed) return true;
+
+  if (this.confirmBirthChangeOnce) return true;
+  this.confirmBirthChangeOnce = true;
+
+  if (this.freeEdits > 0) {
+    const msg =
+      `You have ${this.freeEdits} free edit(s) remaining. ` +
+      `Changing birth date or birth location will regenerate your birth chart. ` +
+      `Please enter accurate birth details to avoid regenerations.`;
+
+    const ok = await this.toastx.confirm(msg, { type: 'warning', title: 'Birth details' });
+
+    if (!ok) {
+      this.confirmBirthChangeOnce = false;
+      return false;
+    }
+    return true;
+  }
+
+  const msg =
+    `Free edits are exhausted. ` +
+    `Updating birth date or birth location will regenerate your birth chart and cost ${this.BIRTH_EDIT_COST_POINTS} points.`;
+
+  const ok = await this.toastx.confirm(msg);
+  if (!ok) {
+    this.confirmBirthChangeOnce = false;
+    return false;
+  }
+  return true;
+}
+
+
   platform = this.device.getPlatformType(); // 'mobile-app' | 'mobile-browser' | 'pwa' | 'desktop-browser'
   /** Leaflet map state */
   map!: L.Map;
   marker!: L.Marker;
   mapQuery = '';
   mapSearchResults: any[] = [];
-heroIcon(): string {
+  heroIcon(): string {
   // In view mode, always show a generic profile icon
   if (this.viewMode()) {
     return 'person-circle-outline';
@@ -171,7 +255,7 @@ heroIcon(): string {
   }
 }
 
-  constructor(  private device: DeviceService ) {
+  constructor(  private device: DeviceService ,private settingsCache: SettingsCacheService) {
      addIcons({
     // navigation
     'chevron-back-outline': chevronBackOutline,
@@ -200,13 +284,15 @@ heroIcon(): string {
 
     // server profile → view mode
     const sp = this.session.profile();
+   const uSess = this.session.user() as any;
+  const version = Number(uSess?.version ?? 1);
     if (sp) {
       const mapped = this.mapSessionProfileToLocal(sp);
       this.profile.set(mapped);
       this.viewMode.set(true);
       this.patchFormFromProfile(mapped);
     }
-
+   
     // DOB watchers → days + wheel angle
     const y$ = this.form.controls.year.valueChanges.pipe(startWith(this.form.controls.year.value));
     const m$ = this.form.controls.month.valueChanges.pipe(startWith(this.form.controls.month.value));
@@ -230,7 +316,7 @@ heroIcon(): string {
       });
   }
 
-  ngOnInit() {
+  async ngOnInit() {
     // Leaflet icon paths (relative to /assets)
     const defaultIcon = L.icon({
       iconUrl: 'assets/leaflet/marker-icon.png',
@@ -256,6 +342,13 @@ heroIcon(): string {
         this.form.controls.firstName.setValue(normalized, { emitEvent: false });
       }
     });
+    //free  Edit
+  // free Edit
+const fe = await this.settingsCache.getNumber('profile_free_edits_per_month', 1);
+this.freeEdits = Number.isFinite(fe as any) ? Math.max(0, Number(fe)) : 1;
+await this.toastx.info(`Free edits this month: ${this.freeEdits}`);
+
+
   }
 // Always go home from the top back button
 goHome(): void {
@@ -507,6 +600,9 @@ cancelEdit(): void {
       if (p.zodiac) this.selectedSign.set(p.zodiac);
       this.updateDays(this.form.controls.year.value, this.form.controls.month.value);
       this.updateWheelAngleFromState();
+      // ✅ baseline signature for DOB/location change warning
+      this.baseBirthSig = this.makeBirthSigFromProfile(p);
+      this.confirmBirthChangeOnce = false;
     } else {
       console.warn(
         `patchFormFromProfile skipped: profile email (${profileEmail}) ≠ form email (${formEmail})`
@@ -736,6 +832,12 @@ cancelEdit(): void {
   private async saveProfile(): Promise<ProfileRow> {
     const v = this.form.getRawValue();
     const email = (v.email || '').toLowerCase().trim();
+     // ✅ warn only if DOB/location changed
+  const okToContinue = await this.confirmIfBirthSensitiveChange();
+  if (!okToContinue) {
+    await this.note('No changes applied.');
+    throw new Error('Birth update cancelled');
+  }
   // device timezone offset (temporary)
   const tzOffsetHours = -new Date().getTimezoneOffset() / 60;
   this.birthTimezone = tzOffsetHours;
@@ -800,9 +902,12 @@ cancelEdit(): void {
     return row;
   }
 
-  private async note(message: string) {
-    (await this.toast.create({ message, duration: 1600 })).present();
-  }
+ private async note(message?: string | null) {
+  const msg = (message ?? '').toString().trim();
+  await this.toastx.info(msg || 'Done.');
+}
+
+
 
   goBack(): void {
     if (window.history.length > 1) history.back();
@@ -944,5 +1049,53 @@ chooseSearchResult(result: any) {
     // Fallback if some unknown platform
     await this.router.navigateByUrl('/assistant', { replaceUrl: true });
   }
+private async showToast(message: string, duration = 2200) {
+  const t = await this.toast.create({
+    message,
+    duration,
+    position: 'bottom',
+  });
+  await t.present();
+}
+
+/**
+ * Toast-based confirm (Continue / Cancel)
+ * returns true if user continues, false if cancel/dismiss
+ */
+private async confirmToast(message: string): Promise<boolean> {
+  return new Promise<boolean>(async (resolve) => {
+    let resolved = false;
+
+    const t = await this.toast.create({
+      message,
+      position: 'bottom',
+      duration: 8000, // auto dismiss safety
+      buttons: [
+        {
+          text: 'Cancel',
+          role: 'cancel',
+          handler: () => {
+            resolved = true;
+            resolve(false);
+          },
+        },
+        {
+          text: 'Continue',
+          handler: () => {
+            resolved = true;
+            resolve(true);
+          },
+        },
+      ],
+    });
+
+    // If toast dismisses (timeout/backdrop), treat as cancel
+    t.onDidDismiss().then(() => {
+      if (!resolved) resolve(false);
+    });
+
+    await t.present();
+  });
+}
 
 }

@@ -8,6 +8,9 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { take } from 'rxjs/operators';
 
+// ⭐ NEW: use cached/remote image URLs
+import { AssetCacheService } from '../services/asset-cache.service';
+
 type PlanetKey =
   | 'Sun' | 'Moon' | 'Mercury' | 'Venus' | 'Mars'
   | 'Jupiter' | 'Saturn' | 'Uranus' | 'Neptune' | 'Pluto';
@@ -45,6 +48,10 @@ interface PlanetVM {
   orbitAngle: number;
   leftPx: number;
   topPx: number;
+
+  // ⭐ NEW: resolved image URLs (used by ring + modal)
+  img?: string;
+  modalImg?: string;
 }
 
 const DEFAULT_JSON_URL = '/assets/data/planet-data.json';
@@ -105,7 +112,11 @@ export class PlanetWidgetsComponent implements OnInit, OnChanges, AfterViewInit,
     pluto:{ description:"Pluto represents transformation, power, and regeneration. A strong Pluto brings the ability to transform and heal.", effects:["Powerful transformation abilities","Deep psychological insights","Healing and regenerative powers","Ability to overcome major challenges","Influence and personal magnetism"] }
   };
 
-  constructor(private renderer: Renderer2) {}
+  // ⭐ inject AssetCacheService alongside Renderer2
+  constructor(
+    private renderer: Renderer2,
+    private assets: AssetCacheService,
+  ) {}
 
   /* ---------------- Lifecycle ---------------- */
 
@@ -197,8 +208,12 @@ export class PlanetWidgetsComponent implements OnInit, OnChanges, AfterViewInit,
   private applyEnvelope(env: Envelope | any) {
     try {
       const payload = this.parsePayload(env);
-      this.planets = this.fromPayload(payload);
+      const list = this.fromPayload(payload);
+      this.planets = list;
       this.error = undefined;
+
+      // ⭐ Fire-and-forget: resolve PNG URLs via AssetCacheService
+      this.hydratePlanetImages(list);
     } catch (err: any) {
       this.error = 'Invalid JSON in planet data: ' + (err?.message || err);
       this.planets = [];
@@ -261,6 +276,33 @@ export class PlanetWidgetsComponent implements OnInit, OnChanges, AfterViewInit,
         } as PlanetVM;
       })
       .sort((a,b)=>b.score-a.score);
+  }
+
+  // ⭐ NEW: resolve each planet’s PNG + hero PNG via AssetCacheService
+  private async hydratePlanetImages(list: PlanetVM[]): Promise<void> {
+    try {
+      await Promise.all(
+        list.map(async (p) => {
+          const key = p.key.toLowerCase();
+          const barRel  = `images/planets/${key}.png`;
+          const heroRel = `images/planets-hero/${key}.png`;
+
+          try {
+            p.img = await this.assets.resolveUrl(barRel);
+          } catch {
+            p.img = undefined;
+          }
+
+          try {
+            p.modalImg = await this.assets.resolveUrl(heroRel);
+          } catch {
+            p.modalImg = p.img;
+          }
+        })
+      );
+    } catch {
+      // swallow – if cache fails, component still works with emojis
+    }
   }
 
   /* ---------------- Astro helpers (unchanged) ---------------- */

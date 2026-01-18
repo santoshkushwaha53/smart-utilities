@@ -1,0 +1,236 @@
+<ion-header class="astro-header" translucent="true">
+  <app-header [showBack]="false" [showSettings]="false" [showDashbord]="true" [showChat]="true" class="dynamic-text" autoContrast></app-header>
+</ion-header>
+
+<ion-content fullscreen="true" class="paper-content">
+  <div class="page">
+    <!-- ===================== KUNDLI CARD ===================== -->
+    <div class="paper-card">
+      <div class="paper-frame">
+        <div class="paper-title">
+          <div class="hindi">जन्म कुंडली</div>
+          <div class="eng">Janam Kundli</div>
+        </div>
+
+        <!-- chart -->
+        <!-- chart (Canva style: SVG background + absolute house labels overlay) -->
+<div class="chart-wrap chart-container">
+  <!-- SVG background -->
+  <svg
+    class="chart-svg"
+    viewBox="0 0 500 500"
+    preserveAspectRatio="xMidYMid meet"
+    aria-label="Janam Kundli Chart"
+  >
+    <!-- Outer Diamond -->
+    <path
+      d="M 250 20 L 480 250 L 250 480 L 20 250 Z"
+      fill="#fefbf3"
+      stroke="#8B4513"
+      stroke-width="3"
+    ></path>
+
+    <!-- Main Cross Lines -->
+    <line x1="250" y1="20" x2="250" y2="480" stroke="#8B4513" stroke-width="2"></line>
+    <line x1="20" y1="250" x2="480" y2="250" stroke="#8B4513" stroke-width="2"></line>
+
+    <!-- Diagonal Lines -->
+    <line x1="135" y1="135" x2="365" y2="365" stroke="#8B4513" stroke-width="2"></line>
+    <line x1="365" y1="135" x2="135" y2="365" stroke="#8B4513" stroke-width="2"></line>
+
+    <!-- Additional divisions -->
+    <line x1="135" y1="135" x2="250" y2="20" stroke="#DAA520" stroke-width="1.5"></line>
+    <line x1="365" y1="135" x2="250" y2="20" stroke="#DAA520" stroke-width="1.5"></line>
+    <line x1="365" y1="135" x2="480" y2="250" stroke="#DAA520" stroke-width="1.5"></line>
+    <line x1="365" y1="365" x2="480" y2="250" stroke="#DAA520" stroke-width="1.5"></line>
+    <line x1="365" y1="365" x2="250" y2="480" stroke="#DAA520" stroke-width="1.5"></line>
+    <line x1="135" y1="365" x2="250" y2="480" stroke="#DAA520" stroke-width="1.5"></line>
+    <line x1="135" y1="365" x2="20" y2="250" stroke="#DAA520" stroke-width="1.5"></line>
+    <line x1="135" y1="135" x2="20" y2="250" stroke="#DAA520" stroke-width="1.5"></line>
+
+    <!-- Center OM -->
+    <circle cx="250" cy="250" r="30" fill="rgba(218, 165, 32, 0.1)" stroke="#DAA520" stroke-width="1.5"></circle>
+    <text
+      x="250"
+      y="260"
+      text-anchor="middle"
+      font-size="24"
+      font-weight="700"
+      fill="#8B4513"
+      font-family="'Tiro Devanagari Sanskrit', serif"
+    >
+      ॐ
+    </text>
+  </svg>
+
+  <!-- House overlays (positions copied from your Canva HTML) -->
+  <ng-container *ngFor="let h of kundliHouseBoxes; trackBy: trackByHouseBox">
+    <div class="chart-house" [ngStyle]="houseBoxStyle(h)">
+      <div class="house-num">{{ h.house }}</div>
+
+      <div class="planet-text">
+        <div class="sign">{{ houseSign(h.house) }}</div>
+
+        <div class="pl" *ngIf="housePlanetsText()[h.house]">
+          {{ housePlanetsText()[h.house] }}
+          <span *ngIf="houseOverflow()[h.house] > 0"> • +{{ houseOverflow()[h.house] }}</span>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>
+
+
+        <!-- birth details -->
+        <div class="section-head">
+          <div class="hindi">जन्म विवरण</div>
+          <div class="sep">|</div>
+          <div class="eng">Birth Details</div>
+        </div>
+
+        <div class="details-box" *ngIf="birthDetails() as bd">
+          <div class="d-row">
+            <div class="k">नाम | Name:</div>
+            <div class="v">{{ bd.name || '—' }}</div>
+          </div>
+          <div class="d-row">
+            <div class="k">जन्म तिथि | Date of Birth:</div>
+            <div class="v">{{ bd.dob || '—' }}</div>
+          </div>
+          <div class="d-row">
+            <div class="k">समय | Time:</div>
+            <div class="v">{{ bd.time || '—' }}</div>
+          </div>
+          <div class="d-row">
+            <div class="k">स्थान | Place:</div>
+            <div class="v">{{ bd.place || '—' }}</div>
+          </div>
+        </div>
+
+        <div class="legend">
+          <b>ग्रह | Planets:</b>
+          As=Ascendant, Su=Sun, Mo=Moon, Ma=Mars, Me=Mercury,
+          Ju=Jupiter, Ve=Venus, Sa=Saturn, Ra=Rahu, Ke=Ketu
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== PREDICTIONS CARD ===================== -->
+    <div class="paper-card" style="margin-top: 14px;">
+      <div class="paper-frame">
+        <div class="paper-title paper-title-sm">
+          <div class="hindi">भविष्यवाणी</div>
+          <div class="sep">|</div>
+          <div class="eng">Predictions</div>
+        </div>
+
+        <div class="subtitle">
+          Astrological Insights Based on Your Birth Chart
+        </div>
+
+        <div class="pred-list">
+          <div
+            class="pred-card"
+            *ngFor="let p of predictionCards(); trackBy: trackByPred"
+            [attr.data-tone]="p.tone"
+          >
+            <div class="pred-head">
+              <div class="pred-ico">
+                <ion-icon [name]="p.icon"></ion-icon>
+              </div>
+              <div class="pred-txt">
+                <div class="pred-title">{{ p.title }}</div>
+                <div class="pred-meta">
+                  <span class="badge">{{ p.house }}th House</span>
+                  <span class="dot">•</span>
+                  <span class="muted">{{ p.area }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pred-body">
+              {{ p.text }}
+            </div>
+          </div>
+        </div>
+
+      
+<!-- ===================== AI COSMIC ANALYSIS (single card) ===================== -->
+<!-- ===================== AI COSMIC ANALYSIS (matches Overall card style) ===================== -->
+<div class="overall overall-ai" *ngIf="(guidance() || overallText()) as _">
+  <div class="overall-head">
+    ✨ <b>AI Cosmic Analysis</b>
+  </div>
+
+  <!-- Main paragraph -->
+  <div class="overall-body" *ngIf="overallText() as t">
+    {{ t }}
+  </div>
+
+  <!-- Optional: Daily practices inside same card -->
+  <div class="overall-body" *ngIf="dailyPractices()?.length" style="margin-top:10px;">
+    <b>Daily Alignment:</b>
+    <ul class="overall-ul">
+      <li *ngFor="let x of dailyPractices()">{{ x }}</li>
+    </ul>
+  </div>
+</div>
+
+
+        <div class="disclaimer" *ngIf="interp()?.disclaimer">
+          ⚠️ {{ interp()?.disclaimer }}
+        </div>
+
+        <ion-button class="viewBtn" expand="block" (click)="openSheet('overview')">
+          View Full Kundli Details
+        </ion-button>
+      </div>
+    </div>
+
+    <!-- loading / error -->
+    <div *ngIf="loading" class="paper-card" style="margin-top: 14px;">
+      <div class="paper-frame centerBox">
+        <ion-spinner name="crescent"></ion-spinner>
+        <div class="muted" style="margin-top:10px">{{ loadingMessage }}</div>
+      </div>
+    </div>
+
+    <div *ngIf="!loading && errorMsg" class="paper-card" style="margin-top: 14px;">
+      <div class="paper-frame">
+        <div class="errTitle">{{ errorMsg }}</div>
+        <ion-button expand="block" (click)="load(true)">Retry</ion-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL (keep yours, just reuse) ===================== -->
+  <ion-modal [isOpen]="modalOpen()" (didDismiss)="closeModal()" class="paperModal">
+    <ng-template>
+      <ion-header translucent="true" class="modalHeader">
+        <ion-toolbar>
+          <ion-title>
+            <div class="mTitle">{{ modalTitle() }}</div>
+            <div class="mSub">{{ modalSubtitle() }}</div>
+          </ion-title>
+          <ion-buttons slot="end">
+            <ion-button fill="clear" class="xBtn" (click)="closeModal()">
+              <ion-icon name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="modalBody">
+        <!-- Use your existing modal content exactly as-is -->
+        <div class="modalWrap">
+          <ng-container [ngSwitch]="activeSheet()">
+            <!-- KEEP YOUR EXISTING SWITCH CASES (overview, planets, life areas, vargas, guidance) -->
+            <ng-content></ng-content>
+          </ng-container>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>
+<!-- ⚓ FIXED BOTTOM DOCK (always tappable) -->
+<!-- <app-dock class="app-dock" active="today"></app-dock> -->

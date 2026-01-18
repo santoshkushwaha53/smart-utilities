@@ -2,6 +2,7 @@
 import { Component, AfterViewInit, OnDestroy, OnInit } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
+import { SettingsCacheService } from './services/settings-cache.service';
 import {
   Router,
   NavigationStart,
@@ -67,7 +68,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     private storageInit: StorageInitService,
     private loader: CosmicLoaderService,
     private device: DeviceService,
-    private assetCache: AssetCacheService   // ⭐ injected
+    private assetCache: AssetCacheService ,  // ⭐ injected,
+    private settingsCache: SettingsCacheService
   ) {
 
     // ========== Navigation logs ==========
@@ -95,98 +97,103 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     });
   }
+async ngOnInit() {
+  // Show global loader for at least ~1.5s on first launch
+  this.loader.show(1500);
 
-  async ngOnInit() {
-    try {
-      await SplashScreen.hide();
+  try {
+    await SplashScreen.hide();
 
-      // 👇 NEW: make status bar NOT overlap WebView, and match your dark theme
-      await StatusBar.setOverlaysWebView({ overlay: false });
-      await StatusBar.setStyle({ style: Style.Dark });
-      await StatusBar.setBackgroundColor({ color: '#020312' });
+    await StatusBar.setOverlaysWebView({ overlay: false });
+    await StatusBar.setStyle({ style: Style.Dark });
+    await StatusBar.setBackgroundColor({ color: '#020312' });
+  } catch {}
 
-    } catch {}
+  this.settingsCache.sync('IN');
 
-    // ========== Initialize storage ==========
-    this.storageInit.init()
-      .then(() => {
+  this.storageInit.init()
+    .then(() => {
+      const path = window.location.pathname || '';
 
-        // ✅✅✅ IMPORTANT FIX:
-        // If this window is an OAuth popup callback (/oauth/*),
-        // DO NOT force redirect to /landing-start or /home.
-        const path = window.location.pathname || '';
-        if (path.startsWith('/oauth/')) {
-          console.log('✅ OAuth callback detected. Skipping bootstrap redirect:', path);
+      // ✅ OAuth popup: short intro + short loader
+      if (path.startsWith('/oauth/')) {
+        console.log('✅ OAuth callback detected. Skipping bootstrap redirect:', path);
 
-          // still safe to run background tasks
-          this.prefetch.run().catch(console.warn);
-
-          // end intro faster (popup should close quickly)
-          setTimeout(() => this.hideIntro(), 500);
-          return;
-        }
-
-        const profile = localStorage.getItem('guest_profile');
-        const platform = this.device.getPlatformType();
-
-        // FIRST-TIME USERS → always show landing-start
-        if (!profile) {
-          this.router.navigateByUrl('/landing-start', { replaceUrl: true });
-        } else {
-          // RETURNING USERS
-          this.routeByPlatformAfterBootstrap(platform);
-        }
-
-        // Background horoscope prefetch
         this.prefetch.run().catch(console.warn);
 
-        // Visibility prefresh
-        this.onVisibilityChange = () => {
-          if (document.visibilityState === 'visible') {
-            this.prefetch.run().catch(() => {});
-          }
-        };
-        document.addEventListener('visibilitychange', this.onVisibilityChange);
+        setTimeout(() => {
+          this.hideIntro();
+          this.loader.hide();   // 👈 release startup loader
+        }, 500);
 
-        setTimeout(() => this.hideIntro(), 2000);
-      })
-      .catch(err => {
-        console.error('Storage init failed:', err);
+        return;
+      }
 
-        // ✅✅✅ IMPORTANT FIX (same bypass for catch):
-        const path = window.location.pathname || '';
-        if (path.startsWith('/oauth/')) {
-          console.log('✅ OAuth callback detected. Skipping bootstrap redirect (catch):', path);
-          setTimeout(() => this.hideIntro(), 500);
-          return;
+      const profile = localStorage.getItem('guest_profile');
+      const platform = this.device.getPlatformType();
+
+      if (!profile) {
+        this.router.navigateByUrl('/landing-start', { replaceUrl: true });
+      } else {
+        this.routeByPlatformAfterBootstrap(platform);
+      }
+
+      this.prefetch.run().catch(console.warn);
+
+      this.onVisibilityChange = () => {
+        if (document.visibilityState === 'visible') {
+          this.prefetch.run().catch(() => {});
         }
+      };
+      document.addEventListener('visibilitychange', this.onVisibilityChange);
 
-        const profile = localStorage.getItem('guest_profile');
-        const platform = this.device.getPlatformType();
+      // 👇 intro + loader end together after ~1.5–2s
+      setTimeout(() => {
+        this.hideIntro();
+        this.loader.hide();   // 👈 IMPORTANT: balance the show(1500)
+      }, 1500);
+    })
+    .catch(err => {
+      console.error('Storage init failed:', err);
 
-        if (!profile) {
-          this.router.navigateByUrl('/landing-start', { replaceUrl: true });
-        } else {
-          this.routeByPlatformAfterBootstrap(platform);
-        }
+      const path = window.location.pathname || '';
+      if (path.startsWith('/oauth/')) {
+        console.log('✅ OAuth callback detected. Skipping bootstrap redirect (catch):', path);
 
-        setTimeout(() => this.hideIntro(), 2000);
-      });
+        setTimeout(() => {
+          this.hideIntro();
+          this.loader.hide();   // 👈 also hide on error path
+        }, 500);
 
-    // =======================================================
-    // ⭐ NEW: Asset caching for ALL platforms (iOS, Android, Web)
-    // =======================================================
-    console.log("⚡ [ASSET CACHE] Starting background image download...");
+        return;
+      }
 
-    try {
-      await this.assetCache.init();
-      console.log("✅ [ASSET CACHE] Completed");
-    } catch (error) {
-      console.error("❌ [ASSET CACHE] Failed:", error);
-    }
+      const profile = localStorage.getItem('guest_profile');
+      const platform = this.device.getPlatformType();
 
-    this.ready = true;
+      if (!profile) {
+        this.router.navigateByUrl('/landing-start', { replaceUrl: true });
+      } else {
+        this.routeByPlatformAfterBootstrap(platform);
+      }
+
+      setTimeout(() => {
+        this.hideIntro();
+        this.loader.hide();     // 👈 hide after intro even if init failed
+      }, 1500);
+    });
+
+  // asset cache…
+  console.log("⚡ [ASSET CACHE] Starting background image download...");
+  try {
+    await this.assetCache.init();
+    console.log("✅ [ASSET CACHE] Completed");
+  } catch (error) {
+    console.error("❌ [ASSET CACHE] Failed:", error);
   }
+
+  this.ready = true;
+}
 
   /**
    * Centralised platform-based routing

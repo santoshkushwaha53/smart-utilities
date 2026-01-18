@@ -1,181 +1,225 @@
 <ion-content class="app-bg profile-page">
   <div class="profile-root">
-    <!-- ───── Top bar: back → home ───── -->
-    <header class="profile-top">
-      <button class="back-link" type="button" (click)="goHome()">
+
+    <!-- ───────── Star field (purely decorative) ───────── -->
+    <div class="star-field" aria-hidden="true">
+      <span class="star s1"></span>
+      <span class="star s2"></span>
+      <span class="star s3"></span>
+      <span class="star s4"></span>
+      <span class="star s5"></span>
+      <span class="star s6"></span>
+      <span class="star s7"></span>
+      <span class="star s8"></span>
+      <span class="star s9"></span>
+      <span class="star s10"></span>
+      <span class="star s11"></span>
+      <span class="star s12"></span>
+    </div>
+
+    <!-- ───────── Header (back + title) ───────── -->
+    <header class="profile-header">
+      <button class="back-btn" type="button" (click)="goHome()">
         <ion-icon name="chevron-back-outline"></ion-icon>
       </button>
 
-      <span class="top-kicker">Profile</span>
-      <span class="top-spacer"></span>
+      <div class="title-wrap">
+        <h1 class="title-text">PROFILE</h1>
+        <div class="title-divider"></div>
+      </div>
     </header>
 
-    <!-- ───── HERO (big colourful icon) ───── -->
-    <section class="hero-inline">
-      <ion-icon [name]="heroIcon()" class="hero-icon-big"></ion-icon>
+    <!-- ───────── VIEW MODE (hero + cards) ───────── -->
+    <ng-container *ngIf="viewMode() && profile() as p">
 
-      <h1 class="hero-title">PROFILE</h1>
-      <p class="hero-sub">
-        Tap any row below to update your details.
-        Changes apply across the app instantly.
-      </p>
-    </section>
-
-    <!-- ───── VIEW MODE (glass grid) ───── -->
-    <section class="view-grid" *ngIf="viewMode() && profile() as p">
-      <!-- header row: avatar + name + zodiac -->
-      <div class="profile-header-row">
-        <div class="avatar-pill">
-          <span class="avatar-initial">
-            {{ (p.firstName || p.email || 'U').charAt(0) | uppercase }}
-          </span>
+      <!-- Hero / avatar orb -->
+      <section class="hero-section">
+        <div class="hero-avatar-wrapper">
+          <div class="hero-avatar glow-avatar">
+            <ion-icon [name]="heroIcon()" class="hero-avatar-icon"></ion-icon>
+          </div>
+          <button type="button" class="hero-avatar-edit">
+            <ion-icon name="camera-outline"></ion-icon>
+          </button>
         </div>
 
-        <div class="header-text">
-          <div class="header-name">
+        <div class="hero-label">
+          <div class="hero-name">
             {{ p.firstName || 'Your name' }}
             <span *ngIf="p.lastName">&nbsp;{{ p.lastName }}</span>
           </div>
-          <div class="header-meta">
-            <ion-icon name="star-outline"></ion-icon>
-            <span>{{ p.zodiac || 'Set your zodiac' }}</span>
+          <div class="hero-meta">
+            <span class="meta-pill">
+              <ion-icon name="star-outline"></ion-icon>
+              <span>{{ p.zodiac || 'Set your zodiac' }}</span>
+            </span>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- NAME (tap → edit name step) -->
-      <button class="row-card" type="button" (click)="openField('name')">
-        <div class="row-main">
-          <ion-icon name="person-outline" class="row-icon row-icon--name"></ion-icon>
-          <div class="row-text">
-            <div class="label">Name</div>
-            <div class="value">
-              {{ p.firstName || '—' }}
-              <span *ngIf="p.lastName">&nbsp;{{ p.lastName }}</span>
+      <!-- Glass cards list -->
+      <section class="card-stack">
+
+        <!-- FULL NAME -->
+        <button
+          class="glass-card"
+          type="button"
+          (click)="openField('name')"
+        >
+          <div class="card-main">
+            <div class="card-icon card-icon--name">
+              <ion-icon name="person-outline"></ion-icon>
+            </div>
+            <div class="card-text">
+              <div class="card-label">Full Name</div>
+              <div class="card-value">
+                {{ p.firstName || '—' }}
+                <span *ngIf="p.lastName">&nbsp;{{ p.lastName }}</span>
+              </div>
+            </div>
+          </div>
+          <ion-icon name="chevron-forward-outline" class="card-chevron"></ion-icon>
+        </button>
+
+        <!-- EMAIL (read-only) -->
+        <div class="glass-card readonly">
+          <div class="card-main">
+            <div class="card-icon card-icon--email">
+              <ion-icon name="mail-outline"></ion-icon>
+            </div>
+            <div class="card-text">
+              <div class="card-label">Email Address</div>
+              <div class="card-value mono">
+                {{ p.email || '—' }}
+              </div>
             </div>
           </div>
         </div>
-        <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
-      </button>
 
-      <!-- EMAIL – view only, NOT clickable -->
-      <div class="row-card readonly">
-        <div class="row-main">
-          <ion-icon name="mail-outline" class="row-icon row-icon--email"></ion-icon>
-          <div class="row-text">
-            <div class="label">Email</div>
-            <div class="value mono">{{ p.email || '—' }}</div>
+        <!-- GENDER -->
+        <button
+          class="glass-card"
+          type="button"
+          (click)="openField('gender')"
+        >
+          <div class="card-main">
+            <div class="card-icon card-icon--gender">
+              <ion-icon name="male-female-outline"></ion-icon>
+            </div>
+            <div class="card-text">
+              <div class="card-label">Gender</div>
+              <div class="card-value">
+                {{ displayGender(p.gender) }}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+          <ion-icon name="chevron-forward-outline" class="card-chevron"></ion-icon>
+        </button>
 
-      <!-- GENDER -->
-      <button class="row-card" type="button" (click)="openField('gender')">
-        <div class="row-main">
-          <ion-icon
-            name="male-female-outline"
-            class="row-icon row-icon--gender"
-          ></ion-icon>
-          <div class="row-text">
-            <div class="label">Gender</div>
-            <div class="value">{{ displayGender(p.gender) }}</div>
+        <!-- RELATIONSHIP -->
+        <button
+          class="glass-card"
+          type="button"
+          *ngIf="p.relationship"
+          (click)="openField('relationship')"
+        >
+          <div class="card-main">
+            <div class="card-icon card-icon--status">
+              <ion-icon name="heart-outline"></ion-icon>
+            </div>
+            <div class="card-text">
+              <div class="card-label">Relationship Status</div>
+              <div class="card-value text-cap">
+                {{ titleCase(p.relationship) }}
+              </div>
+            </div>
           </div>
-        </div>
-        <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
-      </button>
+          <ion-icon name="chevron-forward-outline" class="card-chevron"></ion-icon>
+        </button>
 
-      <!-- RELATIONSHIP -->
-      <button
-        class="row-card"
-        type="button"
-        *ngIf="p.relationship"
-        (click)="openField('relationship')"
-      >
-        <div class="row-main">
-          <ion-icon
-            name="heart-outline"
-            class="row-icon row-icon--relationship"
-          ></ion-icon>
-          <div class="row-text">
-            <div class="label">Relationship</div>
-            <div class="value text-cap">
-              {{ titleCase(p.relationship) }}
+        <!-- DATE OF BIRTH -->
+        <button
+          class="glass-card"
+          type="button"
+          (click)="openField('birth')"
+        >
+          <div class="card-main">
+            <div class="card-icon card-icon--dob">
+              <ion-icon name="calendar-outline"></ion-icon>
+            </div>
+            <div class="card-text">
+              <div class="card-label">Date of Birth</div>
+              <div class="card-value">
+                {{
+                  (p.birth?.year ?? '—')
+                }}{{ p.birth?.month ? '-' + p.birth?.month : '' }}{{ p.birth?.day ? '-' + p.birth?.day : '' }}
+              </div>
+            </div>
+          </div>
+          <ion-icon name="chevron-forward-outline" class="card-chevron"></ion-icon>
+        </button>
+
+        <!-- TIME OF BIRTH -->
+        <button
+          class="glass-card"
+          type="button"
+          (click)="openField('birthtime')"
+        >
+          <div class="card-main">
+            <div class="card-icon card-icon--time">
+              <ion-icon name="time-outline"></ion-icon>
+            </div>
+            <div class="card-text">
+              <div class="card-label">Birth Time</div>
+              <div class="card-value">
+                {{ formatTime12(p.birthTime) }}
+              </div>
+            </div>
+          </div>
+          <ion-icon name="chevron-forward-outline" class="card-chevron"></ion-icon>
+        </button>
+
+        <!-- BIRTH LOCATION -->
+        <button
+          class="glass-card"
+          type="button"
+          (click)="openField('address')"
+        >
+          <div class="card-main">
+            <div class="card-icon card-icon--location">
+              <ion-icon name="location-outline"></ion-icon>
+            </div>
+            <div class="card-text">
+              <div class="card-label">Birth Location</div>
+              <div class="card-value">
+                {{ formatPlace(p) }}
+              </div>
+            </div>
+          </div>
+          <ion-icon name="chevron-forward-outline" class="card-chevron"></ion-icon>
+        </button>
+
+        <!-- ZODIAC (read-only pretty pill) -->
+        <div class="glass-card readonly" *ngIf="p.zodiac">
+          <div class="card-main">
+            <div class="card-icon card-icon--zodiac">
+              <ion-icon name="star-outline"></ion-icon>
+            </div>
+            <div class="card-text">
+              <div class="card-label">Zodiac</div>
+              <div class="card-value strong">
+                {{ p.zodiac }}
+              </div>
             </div>
           </div>
         </div>
-        <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
-      </button>
 
-      <!-- DATE OF BIRTH -->
-      <button class="row-card" type="button" (click)="openField('birth')">
-        <div class="row-main">
-          <ion-icon
-            name="calendar-outline"
-            class="row-icon row-icon--dob"
-          ></ion-icon>
-          <div class="row-text">
-            <div class="label">Date of birth</div>
-            <div class="value">
-              {{
-                (p.birth?.year ?? '—')
-              }}{{ p.birth?.month ? '-' + p.birth?.month : '' }}{{ p.birth?.day ? '-' + p.birth?.day : '' }}
-            </div>
-          </div>
-        </div>
-        <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
-      </button>
+      </section>
+    </ng-container>
 
-      <!-- PLACE OF BIRTH -->
-      <button class="row-card" type="button" (click)="openField('address')">
-        <div class="row-main">
-          <ion-icon
-            name="location-outline"
-            class="row-icon row-icon--place"
-          ></ion-icon>
-          <div class="row-text">
-            <div class="label">Place of birth</div>
-            <div class="value">
-              {{ formatPlace(p) }}
-            </div>
-          </div>
-        </div>
-        <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
-      </button>
-
-      <!-- TIME OF BIRTH -->
-      <button class="row-card" type="button" (click)="openField('birthtime')">
-        <div class="row-main">
-          <ion-icon
-            name="time-outline"
-            class="row-icon row-icon--time"
-          ></ion-icon>
-          <div class="row-text">
-            <div class="label">Time of birth</div>
-            <div class="value">
-              {{ formatTime12(p.birthTime) }}
-            </div>
-          </div>
-        </div>
-        <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
-      </button>
-
-      <!-- ZODIAC (read-only row) -->
-      <div class="row-card readonly" *ngIf="p.zodiac">
-        <div class="row-main">
-          <ion-icon
-            name="star-outline"
-            class="row-icon row-icon--zodiac spin"
-          ></ion-icon>
-          <div class="row-text">
-            <div class="label">Zodiac</div>
-            <div class="value strong">{{ p.zodiac }}</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ───────── EDIT / NEW (wizard) ───────── -->
+    <!-- ───────── EDIT / WIZARD MODE (unchanged) ───────── -->
     <form [formGroup]="form" *ngIf="!viewMode()">
+
       <!-- STEP 0: ONLY NAME (email not editable) -->
       <div class="panel thin" *ngIf="step() === 0">
         <ion-item class="line-input">
@@ -190,7 +234,6 @@
           ></ion-input>
         </ion-item>
 
-        <!-- small caption just to remind which email is logged in -->
         <p class="static-email" *ngIf="form.controls.email.value">
           Signed in as
           <span>{{ form.controls.email.value }}</span>
@@ -224,8 +267,6 @@
 
       <!-- STEP 1: Gender -->
       <div class="panel thin" *ngIf="step() === 1">
-        <!-- (unchanged blocks below) -->
-
         <div
           class="choice"
           [class.active]="isGender('female')"
@@ -434,7 +475,7 @@
             <span>{{ editFromView() ? 'Save' : 'Next' }}</span>
           </ion-button>
 
-          <ion-button
+        <ion-button
             type="button"
             fill="clear"
             class="secondary-cta"
@@ -492,7 +533,7 @@
         </div>
       </div>
 
-      <!-- STEP 5: Address -->
+      <!-- STEP 5: Address (map etc. — kept exactly so TS works) -->
       <div class="panel thin" *ngIf="step() === 5">
         <div class="map-hero">
           <div id="map" class="map-container"></div>
@@ -567,7 +608,7 @@
         </div>
       </div>
 
-      <!-- STEP 6: Zodiac -->
+      <!-- STEP 6: Zodiac grid -->
       <div class="panel thin" *ngIf="step() === 6">
         <div class="grid">
           <button
@@ -578,7 +619,6 @@
             (click)="chooseSign(s.id)"
           >
             <div class="badge">
-              <!-- still using PNGs; you can map to ion-icons later -->
               <img [src]="iconUrl(s)" [alt]="s.id" loading="lazy" />
             </div>
             <div class="name">{{ s.id }}</div>

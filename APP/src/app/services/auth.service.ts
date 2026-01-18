@@ -702,6 +702,70 @@ async adoptOAuth(jwt: string) {
     { jwt }
   ).toPromise();
 }
+// ---------- SETTINGS/PROFILE SNAPSHOT (non-breaking) ----------
+private readonly SNAPSHOT_KEY = 'session_snapshot_v1';
+
+saveSessionSnapshot(res: any) {
+  try {
+    const snap = {
+      user: res?.user ?? null,
+      profile: res?.profile ?? null,
+      savedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(this.SNAPSHOT_KEY, JSON.stringify(snap));
+  } catch {}
+}
+
+
+/** Read snapshot from localStorage. */
+private readSnapshot(): any | null {
+  try {
+    return JSON.parse(localStorage.getItem(this.SNAPSHOT_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Get value by "property name" from profile first, then user.
+ * Supports nested paths like: "notification_prefs.notifyHour"
+ *
+ * Examples:
+ *  getSetting('theme') -> profile.theme OR user.theme
+ *  getSetting('birth_chart') -> profile.birth_chart OR user.birth_chart
+ *  getSetting('notification_prefs.notifyHour') -> profile.notification_prefs.notifyHour
+ */
+getSetting<T = any>(path: string, fallback?: T): T {
+  const snap = this.readSnapshot();
+  const profile = snap?.profile ?? null;
+  const user = snap?.user ?? null;
+
+  const pick = (obj: any, p: string) => {
+    if (!obj || !p) return undefined;
+    const parts = p.split('.').filter(Boolean);
+    let cur = obj;
+    for (const k of parts) {
+      if (cur == null) return undefined;
+      cur = cur[k];
+    }
+    return cur;
+  };
+
+  // profile wins
+  const v1 = pick(profile, path);
+  if (v1 !== undefined && v1 !== null) return v1 as T;
+
+  // then user
+  const v2 = pick(user, path);
+  if (v2 !== undefined && v2 !== null) return v2 as T;
+
+  return fallback as T;
+}
+
+/** Optional: clear snapshot on logout */
+private clearSnapshot() {
+  try { localStorage.removeItem(this.SNAPSHOT_KEY); } catch {}
+}
 
 }
 

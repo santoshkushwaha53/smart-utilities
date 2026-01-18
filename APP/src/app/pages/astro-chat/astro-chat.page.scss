@@ -402,8 +402,11 @@ ion-content.astro-content::part(scroll) {
   flex-direction: column;
   gap: 8px;
   margin-top: 4px;
+   color: var(--text-soft);
 }
-
+.planet-row * {
+  color: inherit;
+}
 .planet-row {
   border-radius: 18px;
   padding: 8px 10px;
@@ -418,19 +421,24 @@ ion-content.astro-content::part(scroll) {
 
 .planet-row-left {
   display: flex;
-  align-items: center;
+ align-items: flex-start;
   gap: 10px;
+  flex: 1;
+  min-width: 0;
 }
 
 .planet-icon-wrap {
-  width: 32px;
-  height: 32px;
+
   border-radius: 999px;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: visible;
+  width: 44px;               /* was 32px */
+  height: 44px;
+  flex: 0 0 44px;
+  filter: drop-shadow(0 10px 18px rgba(0,0,0,0.45));
 }
 
 .planet-disc {
@@ -438,14 +446,18 @@ ion-content.astro-content::part(scroll) {
   height: 100%;
   border-radius: inherit;
   background: radial-gradient(circle at 30% 20%, #f9fafb, #64748b);
-  box-shadow: 0 0 10px rgba(15, 23, 42, 0.9);
+  box-shadow:
+    0 0 0 2px rgba(255,255,255,0.10),
+    0 10px 24px rgba(0,0,0,0.55),
+    0 0 18px rgba(72,196,255,0.18);
 }
 
 .planet-zodiac {
   position: absolute;
-  font-size: 14px;
-  color: #0b1120;
-  text-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+
+  font-size: 16px;
+  color: rgba(10,16,30,0.95);
+  text-shadow: 0 0 8px rgba(255,255,255,0.65);
 }
 
 .sign-glyph {
@@ -461,6 +473,7 @@ ion-content.astro-content::part(scroll) {
 .planet-row-name {
   font-size: 14px;
   color: var(--text-strong);
+  
 }
 
 .planet-row-name .sign {
@@ -1408,4 +1421,929 @@ ion-textarea.chat-input.has-focus::part(native) {
     opacity: 1;
     transform: translateY(0);
   }
+}
+.planet-askbar {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.askbar-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  opacity: 0.9;
+  margin-bottom: 10px;
+
+  ion-icon {
+    font-size: 16px;
+  }
+}
+
+.askbar-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.ask-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+
+  padding: 10px 12px;
+  border-radius: 999px;
+
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(10, 14, 30, 0.55);
+  backdrop-filter: blur(10px);
+
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+
+  box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:hover {
+    border-color: rgba(255,255,255,0.28);
+    background: rgba(12, 18, 40, 0.65);
+  }
+}
+
+.ask-emoji {
+  font-size: 16px;
+}
+
+.ask-text {
+  opacity: 0.95;
+}
+.planet-impact{
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: 0.9;
+  line-height: 1.35;
+  color: rgba(255,255,255,0.85);
+}
+
+.planet-ask{
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.planet-ask-chip{
+  position: relative;
+  overflow: hidden;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 10px 14px;
+  border-radius: 999px;
+
+  /* ✨ cosmic gradient */
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255,255,255,0.22), transparent 40%),
+    linear-gradient(135deg, rgba(72,196,255,0.35), rgba(180,83,255,0.35), rgba(255,123,213,0.28));
+
+  border: 1px solid rgba(255,255,255,0.22);
+  color: rgba(255,255,255,0.96);
+
+  box-shadow:
+    0 12px 26px rgba(0,0,0,0.35),
+    0 0 18px rgba(72,196,255,0.22),
+    0 0 22px rgba(180,83,255,0.16);
+
+  backdrop-filter: blur(10px);
+
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+
+/* floating shimmer */
+.planet-ask-chip::before{
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(120deg,
+    rgba(255,255,255,0) 35%,
+    rgba(255,255,255,0.25) 50%,
+    rgba(255,255,255,0) 65%);
+  transform: translateX(-60%) rotate(12deg);
+  animation: chipShimmer 2.8s ease-in-out infinite;
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+@keyframes chipShimmer {
+  0%   { transform: translateX(-60%) rotate(12deg); opacity: 0.0; }
+  20%  { opacity: 0.65; }
+  60%  { opacity: 0.45; }
+  100% { transform: translateX(60%) rotate(12deg); opacity: 0.0; }
+}
+
+.planet-ask-chip:hover{
+  border-color: rgba(72,196,255,0.55);
+  box-shadow:
+    0 14px 30px rgba(0,0,0,0.38),
+    0 0 22px rgba(72,196,255,0.35),
+    0 0 24px rgba(180,83,255,0.25);
+  transform: translateY(-1px);
+}
+
+.planet-ask-chip:active{
+  transform: translateY(1px) scale(0.99);
+}
+
+/* emoji / icon inside chip */
+.planet-ask-chip .emoji{
+  font-size: 16px;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.35));
+}
+
+/* chip text */
+.planet-ask-chip span{
+  color: rgba(255,255,255,0.96);
+  letter-spacing: 0.01em;
+}
+
+/* 🌌 Floating AI orb – middle right of the screen */
+.ai-face-btn {
+  position: fixed;
+  right: 16px;         /* stick to right edge */
+  top: 50%;            /* middle of the screen */
+  transform: translateY(-50%);
+  z-index: 2000;       /* above content + footer */
+
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  .ai-face-orb {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: radial-gradient(circle at 30% 0%, #ff7bd5aa, #9c7bff99 50%, #020618ff 95%);
+    box-shadow:
+      0 0 18px rgba(156, 123, 255, 0.9),
+      0 0 28px rgba(255, 123, 213, 0.8);
+  }
+
+  ion-icon {
+    font-size: 24px;
+    color: #ffffff;
+  }
+
+  &.active .ai-face-orb {
+    border-color: #ffffff;
+    box-shadow:
+      0 0 22px rgba(255, 255, 255, 1),
+      0 0 34px rgba(255, 123, 213, 0.95);
+  }
+}
+
+/* (Optional) slight tweak for very small phones */
+@media (max-width: 380px) {
+  .ai-face-btn {
+    right: 10px;
+    top: 55%;
+  }
+}
+
+
+/* Center avatar overlay when AI face mode is ON */
+.ai-avatar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: radial-gradient(circle at top, rgba(156, 123, 255, 0.28), rgba(2, 6, 24, 0.95));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+.ai-avatar-text h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ai-avatar-text p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+/* ✅ Overlay: sits over page but does NOT block footer / input */
+.ai-avatar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+
+  /* light cosmic glow but NOT fully dark */
+  background: radial-gradient(
+    circle at top,
+    rgba(15, 23, 42, 0.3),
+    rgba(2, 6, 24, 0.0)
+  );
+
+  display: flex;
+  align-items: flex-end;      /* push card near bottom */
+  justify-content: center;
+  padding-bottom: 110px;      /* just above mic + input bar */
+
+  /* key: let rest of app still receive clicks */
+  pointer-events: none;
+}
+
+/* ✅ Card itself can be clicked */
+.ai-avatar-card {
+  pointer-events: auto;        /* enable taps on the card */
+
+  position: relative;
+  max-width: 320px;
+  width: 88%;
+  padding: 24px 20px 20px;
+  border-radius: 24px;
+  background: rgba(8, 10, 40, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.8);
+  text-align: center;
+  color: #fff;
+}
+
+
+/* X button */
+.ai-avatar-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: none;
+  background: transparent;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-avatar-close ion-icon {
+  font-size: 20px;
+}
+
+/* Avatar block */
+.ai-avatar-glow {
+  margin-top: 8px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-avatar-face {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  padding: 4px;
+  background: radial-gradient(circle at 30% 0%, #ff7bd5, #9c7bff 50%, #4da8ff 90%);
+  box-shadow: 0 0 36px rgba(156, 123, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-avatar-photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.ai-avatar-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Simple “talking mouth” overlay */
+.ai-avatar-mouth {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  width: 26px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+}
+
+/* When AI is reading → animate mouth */
+.ai-avatar-mouth.is-speaking {
+  opacity: 1;
+  animation: ai-mouth-talk 0.26s infinite alternate;
+}
+
+.ai-avatar-face.is-speaking {
+  animation: ai-face-glow 1.2s infinite ease-in-out;
+}
+
+@keyframes ai-mouth-talk {
+  from {
+    transform: translateX(-50%) scaleY(0.5);
+  }
+  to {
+    transform: translateX(-50%) scaleY(1.6);
+  }
+}
+
+@keyframes ai-face-glow {
+  0% {
+    box-shadow: 0 0 26px rgba(156, 123, 255, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 40px rgba(255, 123, 213, 1);
+  }
+}
+
+.ai-avatar-text h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ai-avatar-text p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+.tts-controls {
+  margin-top: 14px;
+  text-align: left;
+}
+
+.tts-row {
+  margin-bottom: 10px;
+}
+
+.tts-row label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 4px;
+  opacity: 0.9;
+}
+/* Avatar face already had glow; we sync with speech */
+.ai-avatar-face.is-speaking {
+  animation: ai-face-glow 1.2s infinite ease-in-out;
+}
+
+/* Mouth is already there; we animate when speaking */
+.ai-avatar-mouth.is-speaking {
+  opacity: 1;
+  animation: ai-mouth-talk 0.26s infinite alternate;
+}
+
+/* 🌈 Equalizer bars under volume */
+.ai-eq {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.ai-eq.is-speaking {
+  opacity: 1;
+}
+
+.ai-eq .bar {
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff7bd5, #9c7bff, #4da8ff);
+  animation: ai-eq-pulse 0.9s infinite ease-in-out;
+}
+
+/* staggered delays */
+.ai-eq .bar:nth-child(1) { animation-delay: 0s; }
+.ai-eq .bar:nth-child(2) { animation-delay: 0.1s; }
+.ai-eq .bar:nth-child(3) { animation-delay: 0.2s; }
+.ai-eq .bar:nth-child(4) { animation-delay: 0.3s; }
+.ai-eq .bar:nth-child(5) { animation-delay: 0.4s; }
+
+@keyframes ai-eq-pulse {
+  0%   { height: 6px;  opacity: 0.5; }
+  50%  { height: 18px; opacity: 1; }
+  100% { height: 8px;  opacity: 0.7; }
+}
+
+/* Buttons: test voice + replay + music */
+
+.tts-row {
+  margin-top: 14px;
+}
+
+.test-voice-row,
+.replay-row,
+.music-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.test-voice-btn,
+.replay-btn,
+.music-toggle-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  background: radial-gradient(circle at 20% 0%, #ff7bd5, #9c7bff 50%, #4da8ff 100%);
+  color: #fff;
+  box-shadow: 0 0 18px rgba(156, 123, 255, 0.6);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s;
+}
+
+.test-voice-btn:hover,
+.replay-btn:hover,
+.music-toggle-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 24px rgba(255, 123, 213, 0.9);
+}
+
+.test-voice-btn ion-icon,
+.replay-btn ion-icon,
+.music-toggle-btn ion-icon {
+  font-size: 18px;
+}
+
+.music-row small {
+  font-size: 11px;
+  opacity: 0.7;
+  text-align: center;
+}
+/* ───────── Icon toolbar ───────── */
+.tts-icon-toolbar {
+  margin-top: 16px;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tts-icon-btn {
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.tts-icon-btn .icon-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 0%, #ff7bd5, #9c7bff 60%, #4da8ff 95%);
+  box-shadow: 0 0 14px rgba(156, 123, 255, 0.8);
+}
+
+.tts-icon-btn ion-icon {
+  font-size: 16px;
+  color: #fff;
+}
+
+/* ───────── Advanced panel ───────── */
+.tts-panel {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.35);
+  animation: tts-panel-in 180ms ease-out;
+}
+
+@keyframes tts-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tts-row {
+  margin-top: 10px;
+  text-align: left;
+}
+
+.tts-row label {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: rgba(226, 232, 240, 0.9);
+}
+
+/* volume + bars row */
+.volume-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vol-btn {
+  border: none;
+  background: rgba(15, 23, 42, 0.9);
+  border-radius: 999px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vol-btn ion-icon {
+  font-size: 18px;
+  color: #e5e7eb;
+}
+
+.volume-slider {
+  --bar-background: rgba(148, 163, 184, 0.3);
+  --bar-background-active: linear-gradient(90deg, #ff7bd5, #9c7bff, #4da8ff);
+  --knob-size: 18px;
+}
+
+/* Equalizer */
+.ai-eq {
+  margin-top: 6px;
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  align-items: flex-end;
+}
+
+.ai-eq .bar {
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4da8ff, #9c7bff);
+  opacity: 0.4;
+  transform: scaleY(0.4);
+}
+
+/* animate only while speaking */
+.ai-eq.is-speaking .bar:nth-child(1) {
+  animation: eqPulse 0.32s infinite ease-in-out;
+}
+.ai-eq.is-speaking .bar:nth-child(2) {
+  animation: eqPulse 0.28s infinite ease-in-out;
+}
+.ai-eq.is-speaking .bar:nth-child(3) {
+  animation: eqPulse 0.36s infinite ease-in-out;
+}
+.ai-eq.is-speaking .bar:nth-child(4) {
+  animation: eqPulse 0.30s infinite ease-in-out;
+}
+.ai-eq.is-speaking .bar:nth-child(5) {
+  animation: eqPulse 0.40s infinite ease-in-out;
+}
+
+@keyframes eqPulse {
+  0%   { transform: scaleY(0.3); opacity: 0.4; }
+  50%  { transform: scaleY(1);   opacity: 1;   }
+  100% { transform: scaleY(0.3); opacity: 0.4; }
+}
+
+.music-hint small {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+.ai-avatar-card {
+  position: relative;      /* needed for absolute toolbar */
+  padding-top: 56px;       /* a bit more room for corner icons */
+}
+
+/* Toolbar pinned to top-right corner */
+.tts-icon-toolbar {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Each icon button */
+.tts-icon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.tts-icon-btn .icon-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+
+  background: radial-gradient(circle at 30% 0%, #ff7bd5, #9c7bff 50%, #4da8ff 95%);
+  box-shadow: 0 0 18px rgba(156, 123, 255, 0.85);
+}
+
+.tts-icon-btn ion-icon {
+  font-size: 16px;
+}
+
+/* Optional hover / active feedback */
+.tts-icon-btn:active .icon-circle,
+.tts-icon-btn:focus-visible .icon-circle {
+  transform: scale(0.95);
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.9);
+}
+/* Icon toolbar just under avatar */
+.tts-icon-toolbar {
+  margin-top: 12px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.tts-icon-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tts-icon-btn .icon-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 0%, #ff7bd5, #9c7bff 50%, #4da8ff 90%);
+  box-shadow: 0 0 16px rgba(156, 123, 255, 0.8);
+}
+
+.tts-icon-btn ion-icon {
+  font-size: 16px;
+  color: #fff;
+}
+
+/* Volume row buttons */
+.volume-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.vol-step-btn,
+.vol-main-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vol-step-btn ion-icon {
+  font-size: 22px;
+  color: #c4b5fd; /* soft violet */
+}
+
+.vol-main-btn ion-icon {
+  font-size: 26px;
+  color: #ffffff;
+}
+
+.volume-slider-wrapper {
+  margin-top: 2px;
+}
+
+/* Equalizer already exists – keep as is or tweak */
+.ai-eq {
+  margin-top: 6px;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+.ai-avatar-card {
+  position: relative;
+  max-width: 320px;
+  width: 88%;
+  padding: 24px 20px 80px; // 👈 extra bottom padding so toolbar doesn’t overlap content
+  border-radius: 24px;
+  background: rgba(8, 10, 40, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.8);
+  text-align: center;
+  color: #fff;
+}
+
+/* panel with sliders/buttons */
+.ai-settings-panel {
+  margin-top: 12px;
+}
+
+/* bottom toolbar */
+.ai-settings-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.ai-settings-toolbar .settings-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 0%, #ff7bd580, #9c7bffb3);
+  box-shadow: 0 0 12px rgba(156, 123, 255, 0.9);
+}
+
+.ai-settings-toolbar .settings-dot ion-icon {
+  font-size: 18px;
+  color: #fff;
+}
+
+.ai-settings-toolbar .settings-dot.active {
+  box-shadow: 0 0 20px rgba(255, 255, 255, 1);
+}
+.ai-avatar-face.large {
+  width: 120px;
+  height: 120px;
+}
+.ai-avatar-mouth {
+  bottom: 15%;
+  width: 32px;
+  height: 12px;
+}
+.ai-avatar-mouth.is-speaking {
+  animation: ai-mouth-talk 0.22s infinite alternate;
+}
+.ai-avatar-face.is-speaking {
+  animation: ai-face-glow 1s infinite ease-in-out;
+}
+/* ----- Big presenter avatar card ----- */
+
+.ai-avatar-card {
+  max-width: 380px;              /* a bit wider */
+  width: 90vw;
+}
+
+/* Make the face much larger */
+.ai-avatar-face.large {
+  width: 180px;
+  height: 180px;
+  border-radius: 24px;           /* card-ish instead of perfect circle */
+  padding: 4px;
+  background: radial-gradient(circle at 30% 0%, #ff7bd5, #9c7bff 50%, #4da8ff 90%);
+  box-shadow: 0 0 40px rgba(156, 123, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Image fills almost the whole card area */
+.ai-avatar-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  position: relative;
+}
+
+.ai-avatar-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;        /* keep proportions, crop nicely */
+}
+
+/* Mouth stays near the chin even with large size */
+.ai-avatar-mouth {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 34px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+}
+
+.ai-avatar-mouth.is-speaking {
+  opacity: 1;
+  animation: ai-mouth-talk 0.26s infinite alternate;
+}
+.ai-avatar-face.is-speaking {
+  animation: ai-face-glow 1.2s infinite ease-in-out;
+}
+/* Card itself a bit wider/taller to hold bigger avatar */
+.ai-avatar-card {
+  max-width: 420px;     /* was 380 */
+  width: 92vw;
+  padding: 28px 22px 22px;
+}
+
+/* BIG presenter avatar */
+.ai-avatar-face.large {
+  width: 240px;         /* was 180 */
+  height: 240px;        /* was 180 */
+  border-radius: 28px;
+  padding: 5px;
+  background: radial-gradient(circle at 30% 0%, #ff7bd5, #9c7bff 50%, #4da8ff 90%);
+  box-shadow: 0 0 50px rgba(156, 123, 255, 0.95);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* keep image nicely framed */
+.ai-avatar-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+  overflow: hidden;
+  position: relative;
+}
+
+.ai-avatar-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* adjust mouth a bit higher for taller image */
+.ai-avatar-mouth {
+  position: absolute;
+  left: 50%;
+  bottom: 15%;
+  width: 36px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
 }

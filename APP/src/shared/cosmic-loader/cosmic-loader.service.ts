@@ -12,7 +12,8 @@ export class CosmicLoaderService {
   private sessionMin = this.minDuration;  // ⬅️ per-session min
   private showTimer: any | null = null;
   private maxTimer: any | null = null;
-  private readonly showDebounce = 60;
+   // 👇 was 60 before
+  private readonly showDebounce = 0;      // show immediately
 
   private readonly _visible$ = new BehaviorSubject<boolean>(false);
   readonly visible$ = this._visible$.asObservable();

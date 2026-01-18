@@ -5,7 +5,8 @@ const KEY = 'session_v1';
 
 export type SessionPayload = {
   token?: string;
-  user?: { id: string; email: string; name?: string };
+  // user?: { id: string; email: string; name?: string };
+  user?:any;
   profile?: any; // whatever you return from /login
 };
 

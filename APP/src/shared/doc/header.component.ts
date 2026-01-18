@@ -3,7 +3,9 @@ import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { IonIcon, IonItem, IonModal, IonButton } from '@ionic/angular/standalone';
 import { AppContextService } from '../../app/services/app-context.service';
-
+import { SubscriptionService } from 'src/app/services/subscription';
+import { AsyncPipe, DecimalPipe, NgIf } from '@angular/common';
+import { map } from 'rxjs/operators';
 import { addIcons } from 'ionicons';
 import {
   settingsOutline,
@@ -11,13 +13,15 @@ import {
   sunnyOutline,
   moonOutline,
   trendingUpOutline,
-  closeOutline
+  closeOutline,
+  gridOutline,chatbubblesOutline,cashOutline, chevronForwardOutline,sparklesOutline
 } from 'ionicons/icons';
-
+addIcons({ gridOutline });
 @Component({
   standalone: true,
   selector: 'app-header',
-  imports: [CommonModule, RouterLink, IonIcon, IonItem, IonModal, IonButton],
+ imports: [CommonModule, RouterLink, IonIcon, IonItem, IonModal, IonButton, NgIf, AsyncPipe, DecimalPipe],
+
   styles: [`
 /* ===== HEADER BAR (unchanged layout logic) ===== */
 .header{
@@ -378,6 +382,10 @@ import {
     0 0 20px rgba(56,189,248,.55),
     0 0 60px rgba(16,185,129,.4);
 }
+.dash-icon{
+  color: #ffffff !important;   /* white */
+  font-size: 22px;
+}
 
 /* outline secondary CTA */
 .pm-later-btn{
@@ -421,11 +429,251 @@ import {
   }
   .pm-title{ font-size:19px; }
 }
+.astro-header{
+ position: relative;
+  overflow: hidden;
+  padding: 2px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;   /* ✅ left + right */
+  gap: 0px;
+
+  /* cosmic gradient */
+  background: radial-gradient(120% 140% at 15% 0%, #3b2a68 0%, #22163f 45%, #160e2c 100%);
+  color: #fff;
+}
+
+/* stars layer */
+.astro-stars{
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  pointer-events: none;
+  background:
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,.9) 99%, transparent 100%),
+    radial-gradient(1px 1px at 22% 65%, rgba(255,255,255,.8) 99%, transparent 100%),
+    radial-gradient(1px 1px at 35% 35%, rgba(255,255,255,.75) 99%, transparent 100%),
+    radial-gradient(1px 1px at 48% 18%, rgba(255,255,255,.8) 99%, transparent 100%),
+    radial-gradient(1px 1px at 62% 42%, rgba(255,255,255,.7) 99%, transparent 100%),
+    radial-gradient(1px 1px at 74% 22%, rgba(255,255,255,.85) 99%, transparent 100%),
+    radial-gradient(1px 1px at 86% 58%, rgba(255,255,255,.7) 99%, transparent 100%),
+    radial-gradient(1px 1px at 92% 30%, rgba(255,255,255,.9) 99%, transparent 100%);
+
+  /* subtle vignette */
+  mask-image: radial-gradient(120% 120% at 50% 40%, #000 55%, transparent 100%);
+}
+
+/* content over stars */
+.astro-left{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;                     /* ✅ allows truncation */
+  flex: 1 1 auto;                   /* ✅ left takes remaining space */
+}
+
+.astro-right{
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;                   /* ✅ never stretch */
+  min-width: max-content;           /* ✅ keep right compact */
+}
+
+.astro-badge{
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+
+  background: radial-gradient(120% 120% at 30% 20%, #ff7bd6 0%, #b85cff 55%, #6a3aff 100%);
+  box-shadow: 0 10px 22px rgba(0,0,0,.28);
+}
+
+.sparkle{
+  width: 22px;
+  height: 22px;
+  fill: #fff;
+  opacity: .95;
+}
+
+.astro-text{ min-width: 0; }
+.astro-title{
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .2px;
+}
+.astro-subtitle{
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255,255,255,.75);
+}
+
+/* Points pill */
+.points-pill{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 999px;
+
+  background: rgba(0,0,0,.18);
+  border: 1px solid rgba(255, 210, 90, .55);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+  backdrop-filter: blur(6px);
+
+  flex: 0 0 auto;         /* ✅ do not stretch */
+  max-width: 210px;       /* ✅ important */
+}
+
+.pill-text{
+  min-width: 0;
+}
+
+.pill-points{
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;    /* ✅ keep number in one line */
+}
+
+.pill-label{
+  white-space: nowrap;    /* ✅ keep hint in one line */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;       /* ✅ prevents header break */
+}
+
+
+/* responsive safety */
+@media (max-width: 360px){
+  .astro-title{ font-size: 18px; }
+  .points-pill{ padding: 9px 12px; }
+}
+.chat-icon{
+  font-size: 26px;        /* try 24–30 */
+  color: #ffffff;
+}
+.points-pill.clickable{
+  cursor: pointer;
+  transition: transform .15s ease, background .2s ease, box-shadow .2s ease;
+}
+.points-pill.clickable:hover{
+  transform: translateY(-1px);
+  background: rgba(0,0,0,.22);
+}
+
+/* coin icon */
+.pill-coin{
+  font-size: 18px;
+  color: #ffd35a;
+  filter: drop-shadow(0 10px 18px rgba(255,211,90,.25));
+}
+
+/* number + unit */
+.pill-unit{
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  color: rgba(255, 210, 90, .95);
+}
+
+/* right arrow */
+.pill-arrow{
+  font-size: 16px;
+  color: rgba(255,255,255,.75);
+  margin-left: 6px;
+}
+
+/* zero state emphasis (optional) */
+.points-pill:has(.pill-points){
+  /* keep as is */
+}
+.pill-status{
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Upgrade chip */
+.upgrade-chip{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .02em;
+
+  background: linear-gradient(90deg, rgba(255,211,90,.22), rgba(168,85,247,.18));
+  border: 1px solid rgba(255,211,90,.55);
+  color: rgba(255, 230, 165, .98);
+  white-space: nowrap;
+}
+
+.up-ic{
+  font-size: 14px;
+  color: #ffd35a;
+}
+
+/* Ready chip */
+.ok-chip{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+
+  background: rgba(34,197,94,.14);
+  border: 1px solid rgba(34,197,94,.35);
+  color: rgba(200,255,220,.92);
+  white-space: nowrap;
+}
+
+.ok-dot{
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #22c55e;
+  box-shadow: 0 0 12px rgba(34,197,94,.55);
+}
+
   `],
   template: `
-<div class="header">
+<div class="astro-header">
+  <!-- tiny stars layer -->
+   <ion-icon name="chatbubbles-outline" class="chat-icon" routerLink="/astro-chat" *ngIf="showChat"></ion-icon>
+
+  <div class="astro-stars"></div>
+
+  <div class="astro-left">
+    <div class="astro-badge">
+      <!-- sparkle icon (svg) -->
+      <svg viewBox="0 0 24 24" class="sparkle" aria-hidden="true">
+        <path d="M12 2l1.2 4.2L17.4 8 13.2 9.2 12 13.4 10.8 9.2 6.6 8l4.2-1.8L12 2z"/>
+        <path d="M19 12l.7 2.4 2.3.6-2.3.6L19 18l-.7-2.4-2.3-.6 2.3-.6L19 12z"/>
+        <path d="M5 13l.6 2.1 2 .5-2 .5L5 18l-.6-2-2-.6 2-.6L5 13z"/>
+      </svg>
+    </div>
+
+    <div class="astro-text">
+      <div class="astro-title">SohumAstroAI</div>
+      <div class="astro-subtitle">Your cosmic guide</div>
+    </div>
+  </div>
+
+
   <!-- LEFT: profile + mini zodiac -->
-  <div class="user">
+  <div class="user" *ngIf="showProfile">
     <div class="user-row">
       <h2 class="title clicky" autoContrast (click)="goProfile()">
         {{ m().username | titlecase }}
@@ -448,22 +696,66 @@ import {
 
   <!-- RIGHT: system toggle + icons -->
   <div class="right-cluster">
-    <div class="toggle-container" *ngIf="showSystemToggle">
+    <!-- <div class="toggle-container" *ngIf="showSystemToggle">
       <button class="toggle-btn"
               [class.active]="systemAstro==='western'"
               (click)="onToggle('western')">Western</button>
       <button class="toggle-btn"
               [class.active]="systemAstro==='vedic'"
               (click)="onToggle('vedic')">Vedic</button>
+    </div> -->
+    <!-- <div class="toggle-container" *ngIf="showSystemToggle">
+      <button class="toggle-btn"
+              
+              (click)="openBirthChart($event)">+ BirthChart</button>
+      
+    </div> -->
+     <div class="astro-right">
+  <div class="points-pill clickable" (click)="goPremium()">
+    <ion-icon name="cash-outline" class="pill-coin"></ion-icon>
+
+    <div class="pill-text">
+      <div class="pill-points">
+        {{ (((pointsBalance$ | async) ?? 0) | number) }}
+        <span class="pill-unit">Coins</span>
+      </div>
+
+        <!-- <div class="pill-status">
+      <ng-container *ngIf="isLow$ | async; else okState">
+        <span class="upgrade-chip">
+          <ion-icon name="sparkles-outline" class="up-ic"></ion-icon>
+          Upgrade
+        </span>
+      </ng-container>
+
+      <ng-template #okState>
+        <span class="ok-chip">
+          <span class="ok-dot"></span>
+          Ready
+        </span>
+      </ng-template>
+    </div> -->
     </div>
 
-    <div class="header-right">
+    <ion-icon name="chevron-forward-outline" class="pill-arrow"></ion-icon>
+  </div>
+
+  <ion-icon name="grid-outline" class="dash-icon" routerLink="/home" *ngIf="showDashbord"></ion-icon>
+
+  <div class="header-right" *ngIf="showSettings">
       <div class="header-icon" (click)="onOpenSettings()">
         <ion-icon name="settings-outline"></ion-icon>
       </div>
+<!-- <ion-item routerLink="/home">
+  <ion-icon slot="start" name="grid-outline"></ion-icon>
+
+</ion-item> -->
+
+
+
 
       <!-- Diamond => open premium modal -->
-      <ion-item button class="menu-item" (click)="openPremium($event)">
+      <ion-item button class="menu-item" (click)="openPremium($event)" *ngIf="showPremimum">
         <div class="header-icon diamond-icon" title="Premium">
           💎
         </div>
@@ -515,11 +807,27 @@ import {
 export class HeaderComponent {
   private ctx = inject(AppContextService);
   private router = inject(Router);
+private subs = inject(SubscriptionService);
 
+  pointsBalance$ = this.subs.pointsBalance$;
+// define your premium cost threshold (example: 20)
+premiumCost = 20;
+
+isLow$ = this.pointsBalance$.pipe(
+  map(b => (b ?? 0) < this.premiumCost)
+);
+  async ngOnInit() {
+    await this.subs.ensureFresh(60_000);
+  }
   @Input() showBack = false;
   @Input() systemAstro: 'western' | 'vedic' = 'western';
   // 👇 NEW: control visibility of Western/Vedic toggle
-  @Input() showSystemToggle = true;
+  @Input() showSystemToggle = false;
+  @Input() showChat= true;
+  @Input() showDashbord = false;
+    @Input() showPremimum = false;
+    @Input() showSettings = true;
+      @Input() showProfile= false;
   @Output() toggleSystem = new EventEmitter<'western'|'vedic'>();
   @Output() premiumClick = new EventEmitter<void>();
   @Output() back = new EventEmitter<Event>();
@@ -536,7 +844,13 @@ export class HeaderComponent {
       'sunny-outline': sunnyOutline,
       'moon-outline': moonOutline,
       'trending-up-outline': trendingUpOutline,
-      'close-outline': closeOutline
+      'close-outline': closeOutline,
+       'chatbubbles-outline': chatbubblesOutline ,
+       'cash-outline': cashOutline,
+'chevron-forward-outline': chevronForwardOutline,
+'sparkles-outline': sparklesOutline,
+
+
     });
   }
 
@@ -577,5 +891,9 @@ export class HeaderComponent {
     //   this.router.navigateByUrl('/details');
     // }
     this.router.navigateByUrl('/details');
+  }
+  openBirthChart(ev?: Event) {
+    ev?.stopPropagation();
+    this.router.navigateByUrl('/birth-chart-viewer');
   }
 }

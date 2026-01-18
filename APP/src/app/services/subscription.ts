@@ -41,32 +41,79 @@ export class SubscriptionService {
 
   private resolveToken(jwt?: string): string { return (jwt || localStorage.getItem('auth_token') || '').trim(); }
 
-  async fetchSummary(jwt?: string): Promise<SubscriptionSummary> {
-    const token = this.resolveToken(jwt);
-    if (!token) throw new Error('Missing auth token');
+  // inside SubscriptionService
 
-    const r = await fetch(`${environment.apiBase}/subscription/summary`, {
+private buildFreeSummary(): SubscriptionSummary {
+  return {
+    hasActiveSubscription: false,
+    planType: 'COSMIC_VISITOR',   // set your free plan code
+    isFree: true,
+    startAt: null,
+    endAt: null,
+    daysRemaining: null,
+    points: 0,
+    pointsBalance: 0,
+    remainingPointsToExpire: null,
+    grantedBy: null,
+    fetchedAt: new Date().toISOString()
+  };
+}
+
+async fetchSummary(jwt?: string): Promise<SubscriptionSummary> {
+  const token = this.resolveToken(jwt);
+
+  // ✅ If no token, DO NOT throw → return Free summary
+  if (!token) {
+    const free = this.buildFreeSummary();
+    this.setSummary(free);
+    return free;
+  }
+
+  let r: Response;
+  try {
+    r = await fetch(`${environment.apiBase}/subscription/summary`, {
       method: 'GET',
       headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
       credentials: 'include'
     });
-
-    if (!r.ok) throw new Error((await r.text().catch(() => '')) || `HTTP ${r.status}`);
-    const json = await r.json();
-
-    const summary: SubscriptionSummary = { ...json, fetchedAt: new Date().toISOString() };
-    this.setSummary(summary);
-
-    // persist if available
-    try {
-      const userId = localStorage.getItem('user_id') || '';
-      if (userId && (this.localDb as any)?.saveSubscription) {
-        await (this.localDb as any).saveSubscription(userId, summary);
-      }
-    } catch {}
-
-    return summary;
+  } catch {
+    // network error → keep app stable
+    const free = this.buildFreeSummary();
+    this.setSummary(free);
+    return free;
   }
+
+  // ✅ If unauthorized, DO NOT throw → return Free summary (prevents redirect)
+  if (r.status === 401 || r.status === 403) {
+    const free = this.buildFreeSummary();
+    this.setSummary(free);
+    return free;
+  }
+
+  if (!r.ok) {
+    // other server errors: you can either throw or fallback
+    // fallback is usually better for UI stability
+    const free = this.buildFreeSummary();
+    this.setSummary(free);
+    return free;
+  }
+
+  const json = await r.json();
+
+  const summary: SubscriptionSummary = { ...json, fetchedAt: new Date().toISOString() };
+  this.setSummary(summary);
+
+  // persist if available
+  try {
+    const userId = localStorage.getItem('user_id') || '';
+    if (userId && (this.localDb as any)?.saveSubscription) {
+      await (this.localDb as any).saveSubscription(userId, summary);
+    }
+  } catch {}
+
+  return summary;
+}
+
 
   async ensureFresh(maxAgeMs = 60_000, jwt?: string): Promise<SubscriptionSummary> {
     const curr = this._summary$.value;
@@ -205,6 +252,28 @@ async getHistory(limit = 50, jwt?: string): Promise<any[]> {
 
   return items;
 }
+/** Update only pointsBalance in the store (no fetch, no subscription changes). */
+updatePointsBalanceOnly(nextBalance: number): void {
+  if (!Number.isFinite(nextBalance)) return;
+
+  const curr = this._summary$.value;
+
+  // If summary not loaded yet, create a minimal free summary so UI has a store.
+  if (!curr) {
+    const base = this.buildFreeSummary();
+    this.setSummary({ ...base, pointsBalance: Math.max(0, Math.floor(nextBalance)) });
+    return;
+  }
+
+  // If unchanged, skip emitting
+  if ((curr.pointsBalance ?? 0) === nextBalance) return;
+
+  this.setSummary({
+    ...curr,
+    pointsBalance: Math.max(0, Math.floor(nextBalance)),
+    fetchedAt: new Date().toISOString(), // optional: keeps "fresh" semantics
+  });
+}
 
 // Map snake_case / variant keys coming from API
 private normalizeHistory(raw: any) {
@@ -241,6 +310,7 @@ private normalizeHistory(raw: any) {
       clientTs,
       serverTs
     };
+    
   });
 }
 

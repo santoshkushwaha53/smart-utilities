@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 
-type UpsertUserRequest = {
+export type UpsertUserRequest = {
   email: string;
   first_name: string;
   last_name?: string | null;
@@ -13,16 +13,16 @@ type UpsertUserRequest = {
   relationship?: 'single'|'married'|'engaged'|'soulmate'|'difficult' | null;
   zodiac_sign?: string | null;
 
-  // ✅ NEW (match backend)
   country?: string | null;
   birth_place?: string | null;
 
-  birth_time?: string | null;    // "HH:mm" or "HH:mm:ss"
+  birth_time?: string | null;
   latitude?: number | null;
   longitude?: number | null;
-  timezone?: number | null;      // ex: 5.5
+  timezone?: number | null;
   system?: 'western' | 'vedic' | null;
 };
+
 
 
 type UpsertUserResponse = {

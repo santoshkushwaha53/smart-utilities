@@ -93,13 +93,18 @@ export class CosmicCardsWidgetComponent {
   prev() { if (this.activeIndex() > 0) this.activeIndex.set(this.activeIndex() - 1); }
 
   /** Keyboard navigation while modal is open */
+   /** Keyboard navigation while modal is open */
   @HostListener('document:keydown', ['$event'])
-  onKey(e: KeyboardEvent) {
+  onKey(e: KeyboardEvent | Event) {
     if (!this.isOpen()) return;
-    if (e.key === 'ArrowRight') this.next();
-    else if (e.key === 'ArrowLeft') this.prev();
-    else if (e.key === 'Escape') this.close();
+
+    const key = (e as KeyboardEvent).key;  // narrow here
+
+    if (key === 'ArrowRight') this.next();
+    else if (key === 'ArrowLeft') this.prev();
+    else if (key === 'Escape') this.close();
   }
+
 
   /** Touch swipe for mobile */
   private startX = 0;

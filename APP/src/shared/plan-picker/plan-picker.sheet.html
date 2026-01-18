@@ -1,0 +1,122 @@
+<ion-header class="glass-header" translucent="true">
+  <ion-toolbar class="glass-header">
+    <ion-title class="title">
+      <ion-icon name="sparkles-outline" class="title-ico"></ion-icon>
+      {{ title }}
+    </ion-title>
+
+    <ion-buttons slot="end">
+      <ion-button fill="clear" class="icon-btn" (click)="dismiss()">
+        <ion-icon name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content fullscreen="true" class="content">
+  <div class="bg">
+    <div class="nebula n1"></div>
+    <div class="nebula n2"></div>
+    <div class="nebula n3"></div>
+    <div class="stars"></div>
+    <div class="vignette"></div>
+  </div>
+
+  <div class="wrap">
+
+    <!-- loading -->
+    <div class="glass hero" *ngIf="loading">
+      <div>
+        <div class="hero-title">Loading cosmic plans…</div>
+        <div class="hero-sub">Fetching plans for {{ countryCode }}.</div>
+      </div>
+      <ion-spinner name="crescent"></ion-spinner>
+    </div>
+
+    <!-- error -->
+    <div class="glass hero error" *ngIf="!loading && errorMsg">
+      <div>
+        <div class="hero-title">Couldn’t load plans</div>
+        <div class="hero-sub">{{ errorMsg }}</div>
+      </div>
+      <ion-button class="retry" (click)="loadAll()">
+        <ion-icon name="refresh-outline"></ion-icon>
+        Retry
+      </ion-button>
+    </div>
+
+    <!-- content -->
+    <ng-container *ngIf="!loading && !errorMsg">
+      <div class="hero glass">
+        <div>
+          <div class="hero-title">Choose your cosmic path ✨</div>
+          <div class="hero-sub">Tap a plan to select.</div>
+        </div>
+
+        <ion-chip class="chip-current" *ngIf="currentPlanCode">
+          <ion-icon name="checkmark-circle-outline"></ion-icon>
+          <span>Current: {{ currentPlanCode }}</span>
+        </ion-chip>
+      </div>
+
+      <div class="grid">
+        <button
+          class="plan-card glass"
+          *ngFor="let p of plans"
+          type="button"
+          (click)="pick(p)"
+          [class.current]="isCurrent(p)"
+          [class.popular]="p.is_most_popular"
+          [class.free]="isFree(p)"
+        >
+          <div class="badge-row">
+            <ion-badge *ngIf="p.is_most_popular" class="badge hot">
+              <ion-icon name="sparkles-outline"></ion-icon> Most Popular
+            </ion-badge>
+
+            <ion-badge *ngIf="isFree(p)" class="badge free">
+              <ion-icon name="gift-outline"></ion-icon> Free
+            </ion-badge>
+
+            <ion-badge *ngIf="isCurrent(p)" class="badge cur">
+              <ion-icon name="checkmark-circle-outline"></ion-icon> Current
+            </ion-badge>
+          </div>
+
+          <div class="name-row">
+            <div class="plan-ico" [class]="accentClass(p)">
+              <ion-icon [name]="iconName(p)"></ion-icon>
+            </div>
+
+            <div class="name">
+              <div class="plan-name">{{ p.display_name }}</div>
+              <div class="plan-tag">{{ p.tagline || 'Cinematic guidance for your journey' }}</div>
+            </div>
+          </div>
+
+          <div class="price-row">
+            <div class="price">{{ priceText(p) }}</div>
+
+            <div class="points" *ngIf="p.monthly_points">
+              <ion-icon name="rocket-outline"></ion-icon>
+              <span>{{ pointsText(p) }}</span>
+            </div>
+          </div>
+
+          <div class="features" *ngIf="(p.feature_bullets?.length || 0) > 0">
+            <div class="feat" *ngFor="let f of p.feature_bullets">
+              <span class="dot"></span>
+              <span class="txt">{{ f.label }}</span>
+            </div>
+          </div>
+
+          <div class="cta-row">
+            <div class="cta-pill" [class.disabled]="isCurrent(p)">
+              {{ isCurrent(p) ? 'Current Plan' : (isFree(p) ? 'Use Free' : 'Choose Plan') }}
+            </div>
+          </div>
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</ion-content>

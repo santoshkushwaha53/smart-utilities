@@ -9,6 +9,7 @@ import {
 
 import { addIcons } from 'ionicons';
 import { logoGoogle, logoFacebook, mailOutline, callOutline, logoWhatsapp, moon, planet, sparkles } from 'ionicons/icons';
+import { AssetCacheService } from '../../services/asset-cache.service';
 
 import { ProfileService } from '../../services/profile.service';
 import { AuthService } from '../../services/auth.service';
@@ -122,7 +123,7 @@ export class LoginPage implements AfterViewInit, OnDestroy {
   private fbMsgHandler?: (ev: MessageEvent) => void;
   private fbBC?: BroadcastChannel;
   private fbLoginInProgress = false;
-
+wheelBg = ''; // will hold "url('...')" string
   constructor(
     private fb: FormBuilder,
     private auth: AuthService,
@@ -134,7 +135,8 @@ export class LoginPage implements AfterViewInit, OnDestroy {
     private route: ActivatedRoute,
     private subscriptionApi: SubscriptionService,
     private localDb: LocalDbService,
-    private device: DeviceService
+    private device: DeviceService,
+    private assetCache: AssetCacheService
   ) {
     addIcons({ logoGoogle, logoFacebook, mailOutline, callOutline, logoWhatsapp, moon, planet, sparkles });
 
@@ -142,7 +144,7 @@ export class LoginPage implements AfterViewInit, OnDestroy {
     this.setPasswordModeValidators();
   }
 
-  ngOnInit() {
+  async ngOnInit() {
     // ✅ remember where to go back and promo code (if any)
     this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     this.pendingCode = this.route.snapshot.queryParamMap.get('code');
@@ -151,6 +153,8 @@ export class LoginPage implements AfterViewInit, OnDestroy {
     setTimeout(() => this.loading = false, 2000);
       // ✅ NEW: listen for Facebook OAuth popup result
   this.registerFacebookOAuthListener();
+    const url = await this.assetCache.resolveUrl('images/zodiac-wheel4.png');
+    this.wheelBg = `url('${url}')`;
   }
 
   /** Facebook snapshot signals (kept) */
@@ -407,7 +411,8 @@ export class LoginPage implements AfterViewInit, OnDestroy {
         this.successMsg = '✅ Email verified successfully!';
         this.otpInfoMsg = null;
       }
-  if (this.redirectToAssistantIfProfileIncomplete(res.profile)) return;
+ if (this.redirectToAssistantIfProfileIncomplete(res)) return;
+
 
       // ReturnUrl first
       if (this.returnUrl) {
@@ -813,6 +818,7 @@ ngAfterViewInit(): void {
     // Mobile browser: go to astro-chat
     if (platform === 'mobile-browser') {
       this.router.navigateByUrl('/astro-chat');
+      //this.router.navigateByUrl('/birth-chart-viewer');
       return;
     }
 
@@ -959,7 +965,8 @@ private async handleGoogleCodeCallback(resp: any): Promise<void> {
       user: data.user,
       profile: data.profile ?? null,
     });
-
+  //save the settings
+  this.auth.saveSessionSnapshot(r2);
     if (data?.user?.email) localStorage.setItem('user_email', data.user.email);
     if (data?.token) localStorage.setItem('auth_token', data.token);
 
@@ -1173,7 +1180,8 @@ private async finishFacebookLogin(fbJwt: string) {
 
     // ✅ SAME post-login as email login, but SKIP email verification gate
     await this.postLoginSuccess(res, { skipEmailVerifyGate: true });
-
+ //save the settings
+  this.auth.saveSessionSnapshot(res);
   } catch (e: any) {
     console.error('[fb oauth] failed:', e);
     this.showTopError(e?.message || 'Facebook login failed.', 5000);

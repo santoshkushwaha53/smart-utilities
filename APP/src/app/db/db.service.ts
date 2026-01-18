@@ -35,6 +35,26 @@ export interface PointsHistoryRow {
 }
 const POINTS_TABLE_PREFIX = 'db_points_history_v1:'; // per user ring buffer
 const POINTS_MAX = 100;
+// ✅ NEW: Vedic Chart Cache (Preferences)
+// --------------------------------------
+
+export interface VedicChartCacheRow {
+  id: string; // primary key: e.g. "vedic:email:IN:en"
+  email: string;
+  country: string;
+  lang: string;
+  system: 'vedic';
+  raw: any;                 // VedicRawDb (kept as any to avoid circular deps)
+  interpretation: any | null; // VedicInterpretationJson
+  fetchedAt: number;        // Date.now()
+  expiresAt: number;        // fetchedAt + TTL
+}
+
+type VedicChartTable = Record<string, VedicChartCacheRow>;
+
+const VEDIC_CHART_TABLE_KEY = 'db_vedic_chart_cache_v1';
+const VEDIC_CHART_DEFAULT_TTL_MS = 1000 * 60 * 60 * 24 * 7; // ✅ 7 days (change as you like)
+
 /** Why: app needs a quick JSON snapshot for subscription UI/offline. */
 export interface SubscriptionSummary {
   hasActiveSubscription: boolean;
@@ -202,5 +222,77 @@ async replacePointsHistory(userId: string, rows: PointsHistoryRow[]) {
     for (const key of toDelete) {
       await Preferences.remove({ key });
     }
+  }
+  /* =========================
+     VEDIC CHART CACHE (NEW)
+     ========================= */
+
+  private vedicKey(email: string, country: string, lang: string) {
+    const e = String(email || '').trim().toLowerCase();
+    const c = String(country || 'IN').trim().toUpperCase();
+    const l = String(lang || 'en').trim().toLowerCase();
+    return `vedic:${e}:${c}:${l}`;
+  }
+
+  private async vedicRead(): Promise<VedicChartTable> {
+    const { value } = await Preferences.get({ key: VEDIC_CHART_TABLE_KEY });
+    return value ? (JSON.parse(value) as VedicChartTable) : {};
+  }
+
+  private async vedicWrite(table: VedicChartTable) {
+    await Preferences.set({ key: VEDIC_CHART_TABLE_KEY, value: JSON.stringify(table) });
+  }
+
+  async getVedicChartCache(email: string, country = 'IN', lang = 'en'): Promise<VedicChartCacheRow | null> {
+    const table = await this.vedicRead();
+    const key = this.vedicKey(email, country, lang);
+    const row = table[key] ?? null;
+
+    if (!row) return null;
+
+    // ✅ expire check
+    const now = Date.now();
+    if (row.expiresAt && now > row.expiresAt) return null;
+
+    return row;
+  }
+
+  async saveVedicChartCache(
+    email: string,
+    country: string,
+    lang: string,
+    payload: { raw: any; interpretation: any | null },
+    ttlMs = VEDIC_CHART_DEFAULT_TTL_MS
+  ): Promise<void> {
+    const table = await this.vedicRead();
+    const key = this.vedicKey(email, country, lang);
+    const now = Date.now();
+
+    table[key] = {
+      id: key,
+      email: String(email || '').trim().toLowerCase(),
+      country: String(country || 'IN').trim().toUpperCase(),
+      lang: String(lang || 'en').trim().toLowerCase(),
+      system: 'vedic',
+      raw: payload.raw,
+      interpretation: payload.interpretation ?? null,
+      fetchedAt: now,
+      expiresAt: now + Math.max(60_000, ttlMs), // ✅ minimum 1 min
+    };
+
+    await this.vedicWrite(table);
+  }
+
+  async clearVedicChartCache(email: string, country = 'IN', lang = 'en'): Promise<void> {
+    const table = await this.vedicRead();
+    const key = this.vedicKey(email, country, lang);
+    if (table[key]) {
+      delete table[key];
+      await this.vedicWrite(table);
+    }
+  }
+
+  async clearAllVedicChartCache(): Promise<void> {
+    await Preferences.remove({ key: VEDIC_CHART_TABLE_KEY });
   }
 }

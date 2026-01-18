@@ -1,5 +1,7 @@
 // src/app/pages/home/home.page.ts
-import { Component, signal, computed, inject ,ViewChild} from '@angular/core';
+import { Component, signal, computed, inject ,ViewChild,
+  SimpleChanges,
+  ChangeDetectionStrategy} from '@angular/core';
 import { IonicModule ,IonModal,ModalController} from '@ionic/angular';
 import { CommonModule } from '@angular/common';
 import { HttpClientModule, HttpClient } from '@angular/common/http';
@@ -7,8 +9,9 @@ import { addIcons } from 'ionicons';
 import {
   sunnyOutline, moonOutline, trendingUpOutline, settingsOutline, diamondOutline,
   leafOutline, alertCircleOutline, starOutline, planetOutline, sparklesOutline,
-  peopleOutline, bookOutline, heartOutline, briefcaseOutline,closeOutline,chevronBackOutline,
-  optionsOutline, navigateOutline, scanCircleOutline, refreshOutline 
+  peopleOutline, bookOutline, heartOutline, briefcaseOutline, closeOutline, chevronBackOutline,
+  optionsOutline, navigateOutline, scanCircleOutline, refreshOutline,
+  logoFacebook, logoInstagram, logoWhatsapp, shareSocialOutline
 } from 'ionicons/icons';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { trigger, transition, style, animate } from '@angular/animations';
@@ -31,7 +34,7 @@ import { take } from 'rxjs/operators';
 // your other service stays (not used for fetching here)
 import { HoroscopeService } from '../../services/horoscope.service';
 import { CosmicCardsWidgetComponent } from '../cosmic-cards-widget/cosmic-cards-widget'; // <- path to the widget
-
+import { AssetCacheService } from '../../services/asset-cache.service';
 //import { Envelope } from '../../planet-widget/types';  // or define a local type
 // REMOVE: import { take } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
@@ -41,6 +44,7 @@ import { ZodiacWheelComponent, ZodiacSign } from '../../horoscope-hero-wheel/zod
 import { environment } from '../../../environments/environment';
 import { TarotApiService } from '../../../app/services/tarot-api.service';
 import { AuspiciousTimeCardComponent } from '../../auspicious/auspicious-time-card.component';
+import { SocialShareComponent } from '../../../shared/social-share/social-share.component';
 
 type Period   = 'yesterday' |'today' | 'tomorrow' | 'week' | 'month' | 'year';
 type Day      = 'yesterday' | 'today' | 'tomorrow';
@@ -162,9 +166,10 @@ interface PlanetLoadMeta {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [IonicModule,AuspiciousTimeCardComponent, CommonModule,SunMoonWidgetComponent,ZodiacWheelComponent, CosmicCardsWidgetComponent,BackgroundEffectsComponent,PlanetWidgetsComponent, EclipseWidgetComponent,HttpClientModule, RouterModule, DockComponent, HeaderComponent,TarotCardComponent,TarotSpreadComponent],
+  imports: [IonicModule,AuspiciousTimeCardComponent, SocialShareComponent,CommonModule,SunMoonWidgetComponent,ZodiacWheelComponent, CosmicCardsWidgetComponent,BackgroundEffectsComponent,PlanetWidgetsComponent, EclipseWidgetComponent,HttpClientModule, RouterModule, DockComponent, HeaderComponent,TarotCardComponent,TarotSpreadComponent],
   templateUrl: './home.page.html',
   styleUrls: ['./home.page.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('slideInFromLeft', [
       transition('* => *', [
@@ -174,7 +179,7 @@ interface PlanetLoadMeta {
     ])
   ]
 })
-export class HomePage {
+export class HomePage  {
   // ---------------- UI state (kept) ----------------
   username = '';
   currentSign = '';  // Title Case for images (e.g. "Leo")
@@ -251,15 +256,21 @@ cosmicPayloadPeriod = computed<'daily' | 'weekly' | 'monthly'>(() => {
     private deckSvc: DeckService,
     private router: Router,
     private cache: HoroscopePublicCacheService   // ⬅️ local-first cache
-  ) {
+  )
+   {
     // icons (kept)
-    addIcons({
+      addIcons({
       sunnyOutline, moonOutline, trendingUpOutline, settingsOutline, diamondOutline,
       leafOutline, alertCircleOutline, starOutline, planetOutline, sparklesOutline,
-      peopleOutline, bookOutline, heartOutline, briefcaseOutline,'close-outline': closeOutline, 'chevron-back-outline': chevronBackOutline,
+      peopleOutline, bookOutline, heartOutline, briefcaseOutline,
+      'close-outline': closeOutline, 'chevron-back-outline': chevronBackOutline,
       'options-outline': optionsOutline, 'navigate-outline': navigateOutline,
-      'scan-circle-outline': scanCircleOutline, 'refresh-outline': refreshOutline
-    });
+      'scan-circle-outline': scanCircleOutline, 'refresh-outline': refreshOutline,
+      'logo-facebook': logoFacebook,
+      'logo-instagram': logoInstagram,
+      'logo-whatsapp': logoWhatsapp,
+      'share-social-outline': shareSocialOutline,
+      });
 
 
     // 1) hydrate user bits from session/local (kept)
@@ -294,7 +305,7 @@ cosmicPayloadPeriod = computed<'daily' | 'weekly' | 'monthly'>(() => {
     this.withLoader(() => this.loadPivotTable());               // ⬅️ LOCAL-FIRST
     this.withLoader(() => this.loadFocusFor(this.period()));    // ⬅️ LOCAL-FIRST
     // constructor ...
-this.route.queryParamMap.subscribe(pm => {
+  this.route.queryParamMap.subscribe(pm => {
   const s = pm.get('sign');
   if (s) {
     this.currentSign = this.titleCaseSign(s);
@@ -313,8 +324,11 @@ this.withLoader(() => this.loadFocusFor(this.period()));
 this.withLoader(() => this.loadPlanetsFor(this.period()));       // 👈 add this
 
   }
+  
 // Put near other fields at top of class (PlanetWidgetsComponent uses it)
 planetEnvelope?: { ok: boolean; payload_text: string } | any;
+  // 🔭 NEW: resolved URL for eclipse impact JSON
+  eclipseImpactUrl: string | null = null;
 /** Map UI period to a specific date for planets API (positions are date-based). */
 private dateForPeriod(p: Period): string {
   const d = new Date();
@@ -640,12 +654,11 @@ private async loadPivotTable() {
     this.loadingPivot = true;
     this.pivotError = null;
 
-    const apiPeriod = this.mapPeriodToBackend(this.period());         // 'today'|'tomorrow'|'weekly'|'monthly'|'yearly'
-    const payloadPeriod = this.mapUiPeriodToPayloadPeriod(apiPeriod); // 'daily'|'weekly'|'monthly'|'yearly'
-    const sys = this.systemAstro;
+    const apiPeriod = this.mapPeriodToBackend(this.period()); // today|yesterday|weekly|...
+    const sys  = this.systemAstro;
     const lang = 'en';
 
-    // 1) LOCAL FIRST: read newest cached row for this period
+    // 1) LOCAL FIRST
     let list = await this.cache.listPeriod(sys, lang, apiPeriod as PublicPeriod);
     if (!list?.length) {
       console.log(`[pivot] local MISS for period=${apiPeriod}. Fetching via cache service...`);
@@ -664,100 +677,142 @@ private async loadPivotTable() {
       return;
     }
 
-    // 2) Parse payload and navigate to the current sign + period
-    const bundle = env.payload_json ?? JSON.parse(env.raw.payload_text);
-    const sKey = this.apiSignLower();  // e.g. 'leo'
-    const signBlock = bundle?.signs?.[sKey] ?? {};
-    // NOTE: your payload uses 'daily' for today/tomorrow family
-    const periodBlock = signBlock?.periods?.[payloadPeriod] ?? {};
-    const categories  = periodBlock?.categories ?? {};
+    // 2) FLAT payload from your API
+    const payload = env.payload_json ?? JSON.parse(env.raw.payload_text);
 
-    // 3) Map your schema -> UI card fields
-    //    In your payload, the main text comes from categories.general.summary
-    const general       = categories?.general ?? {};
-    const love          = categories?.love ?? categories?.relationships ?? {};
-    const family        = categories?.family ?? {};
-    const career        = categories?.career ?? {};
-    const job           = categories?.job ?? {};
-    const business      = categories?.business ?? {};
-    const money         = categories?.money ?? {};
-    const numerology    = categories?.numerology ?? {};
-    const health        = categories?.health ?? {};
-    const wellness      = categories?.wellness ?? {};
-    const luckCat       = categories?.luck ?? categories?.lucky ?? {};
+    // -------------------------------------------------
+    // ⭐ BUILD CATEGORIES for <app-cosmic-cards-widget>
+    // -------------------------------------------------
+    const rawCats = payload.categories ?? {};
+    const categories: any = {};
 
-    const summary       = general?.summary || '';                 // <-- MAIN CARD TEXT
-    const loveText      = love?.summary || '';
-    const lovePercent   = this.asNum(love?.score_percent);
-    // lucky color/number can appear in multiple places; prefer general, then luck
-    const color         = general?.lucky_color
-                       ?? luckCat?.lucky_color
-                       ?? null;
-    const number        = this.asNum(
-                           general?.lucky_number
-                        ?? luckCat?.lucky_number
-                        ?? null
-                         );
+    // GENERAL
+    categories.general = {
+      summary: payload.summary ?? '',
+    };
 
-    const card = {
-      // what your template binds to
-      summary,
-      loveText,
-      lovePercent,
-      color,
-      number,
+    // LOVE + RELATIONSHIPS
+    categories.love = {
+      summary:
+        payload.loveText ??
+        rawCats.love?.bullets?.join(' ') ??
+        '',
+      score_percent: this.asNum(payload.lovePercent),
+    };
 
-      // extra texts (bind anywhere you like)
-      career:        career?.summary || '',
-      job:           job?.summary || '',
-      business:      business?.summary || '',
-      money:         money?.summary || '',
-      relationships: (categories?.relationships?.summary || loveText || ''),
-      numerology:    numerology?.summary || '',
-      health:        health?.summary || '',
-      wellness:      wellness?.summary || '',
-      luck:          luckCat?.summary || '',
+    categories.relationships = {
+      summary:
+        payload.relationships ??
+        payload.loveText ??
+        '',
+    };
 
-      // optional % you might show later
-      careerPercent:   this.asNum(career?.score_percent),
-      familyPercent:   this.asNum(family?.score_percent),
-      healthPercent:   this.asNum(health?.score_percent),
+    // CAREER / JOB / BUSINESS / MONEY
+    categories.career = {
+      summary:
+        payload.career ??
+        rawCats.career?.bullets?.join(' ') ??
+        '',
+      score_percent: this.asNum(payload.careerPercent),
+    };
 
-      // keep metadata
-      sign: sKey,
-      system: sys,
-      period: apiPeriod,
-      payloadPeriod,
-      categories, // full block if you need deeper fields later
-      resolved_date:    env.raw?.meta?.period_date ?? null,
-      requested_date:   env.scope ?? null,
-      server_updated_at: env.raw?.meta?.updated_at,
-      last_synced_at:   env.last_synced_at,
-      sync_version:     env.sync_version,
-    } as any;
+    categories.business = {
+      summary:
+        payload.business ??
+        rawCats.business?.bullets?.join(' ') ??
+        '',
+    };
 
-    // 4) Push to signal + debug log
+    categories.money = {
+      summary:
+        payload.money ??
+        rawCats.money?.bullets?.join(' ') ??
+        '',
+    };
+
+    // HEALTH / WELLNESS / FAMILY
+    categories.health = {
+      summary:
+        payload.health ??
+        rawCats.health?.bullets?.join(' ') ??
+        '',
+      score_percent: this.asNum(payload.healthPercent),
+    };
+
+    categories.wellness = {
+      summary: payload.wellness ?? '',
+    };
+
+    categories.family = {
+      summary: payload.relationships ?? '',
+      score_percent: this.asNum(payload.familyPercent),
+    };
+
+    // LUCK
+    categories.luck = {
+      summary:
+        payload.luck ??
+        (rawCats.lucky?.timeWindow
+          ? `Luck peaks in ${rawCats.lucky.timeWindow}.`
+          : ''),
+      lucky_color: rawCats.lucky?.color ?? payload.color ?? null,
+      lucky_number: rawCats.lucky?.number ?? payload.number ?? null,
+    };
+
+    // -------------------------------------------------
+    // ⭐ BUILD UiCard (unchanged UI bindings)
+    // -------------------------------------------------
+    const card: UiCard = {
+      summary:       payload.summary        ?? '',
+      loveText:      payload.loveText       ?? '',
+      lovePercent:   this.asNum(payload.lovePercent),
+      color:         payload.color          ?? null,
+      number:        this.asNum(payload.number),
+
+      career:        payload.career         ?? '',
+      job:           payload.job            ?? '',
+      business:      payload.business       ?? '',
+      money:         payload.money          ?? '',
+      relationships: payload.relationships  ?? '',
+      numerology:    payload.numerology     ?? '',
+      health:        payload.health         ?? '',
+      wellness:      payload.wellness       ?? '',
+      luck:          payload.luck           ?? '',
+
+      careerPercent: this.asNum(payload.careerPercent),
+      familyPercent: this.asNum(payload.familyPercent),
+      healthPercent: this.asNum(payload.healthPercent),
+
+      requested_date: payload.requested_date ?? env.scope ?? undefined,
+      resolved_date:  payload.resolved_date  ?? env.raw?.meta?.period_date ?? undefined,
+
+      // 👇 updated to widget-ready categories
+      categories,
+    };
+
     this.uiCard.set(card);
     this.resolvedDate = card.resolved_date ?? card.requested_date ?? null;
 
-    console.log('[pivot] uiCard built:', {
-      sign: sKey,
+    console.log('[pivot] uiCard (flat + categories mapped):', {
       period: apiPeriod,
-      summaryPreview: (summary || '').slice(0, 80),
+      summaryPreview: (card.summary || '').slice(0, 80),
       lovePercent: card.lovePercent,
       color: card.color,
-      number: card.number
+      number: card.number,
+      businessPreview: (card.business || '').slice(0, 80),
     });
 
   } catch (e: any) {
+    console.warn('[pivot] error', e);
     this.pivotError = e?.message || e?.error?.error || 'Failed to load insights';
     this.uiCard.set(null);
     this.resolvedDate = null;
-    console.warn('[pivot] error', e);
   } finally {
     this.loadingPivot = false;
   }
 }
+
+
 
 
   /* ======================= FOCUS METERS (LOCAL-FIRST) ======================= */
@@ -778,62 +833,67 @@ private async loadPivotTable() {
    *  3) Build meter values from categories and log the source used
    */
   private async loadFocusFor(period: Period) {
-    const rawPeriod = this.mapPeriodToBackendRaw(period);
-    const sys = this.systemAstro;
-    const lang = 'en';
+  const reqPeriod = this.mapPeriodToBackendRaw(period); // PublicPeriod: today|tomorrow|yesterday|weekly|monthly|yearly
+  const sys = this.systemAstro;
+  const lang = 'en';
 
-    try {
-      // —(1) try local—
-      let list = await this.cache.listPeriod(sys, lang, rawPeriod);
-      if (!list?.length) {
-        console.log(`[focus] local MISS for period=${rawPeriod}. Fetching via cache service...`);
-        // —(2) fetch+save inside service—
-        await this.cache.syncOne(this.apiRoot, { system: sys, lang, period: rawPeriod });
-        list = await this.cache.listPeriod(sys, lang, rawPeriod);
-        console.log(`[focus] after sync, local count for ${rawPeriod}:`, list.length);
-      } else {
-        console.log(`[focus] local HIT for period=${rawPeriod}. Using newest cached row.`);
-      }
+  try {
+    // (1) LOCAL FIRST
+    let list = await this.cache.listPeriod(sys, lang, reqPeriod);
+    if (!list?.length) {
+      console.log(`[focus] local MISS for period=${reqPeriod}. Fetching via cache service...`);
+      await this.cache.syncOne(this.apiRoot, { system: sys, lang, period: reqPeriod });
+      list = await this.cache.listPeriod(sys, lang, reqPeriod);
+      console.log(`[focus] after sync, local count for ${reqPeriod}:`, list.length);
+    } else {
+      console.log(`[focus] local HIT for period=${reqPeriod}. Using newest cached row.`);
+    }
 
-      const env = list[0];
-      if (!env) {
-        const zero = 0 as number;
-        this.meters = { career:zero, love:zero, health:zero, family:zero, wealth:zero, wellness:zero, luck:zero };
-        this.lastSyncedAt = null;
-        return;
-      }
-
-      // —(3) read from local payload—
-      const bundle = env.payload_json ?? JSON.parse(env.raw.payload_text);
-      const sKey = this.apiSignLower();
-      const cats = bundle?.signs?.[sKey]?.periods?.[rawPeriod]?.categories ?? {};
-
-      const pct = (key: string, alt?: string) => {
-        const v = cats?.[key]?.score_percent ?? (alt ? cats?.[alt]?.score_percent : 0);
-        return Number(v || 0);
-      };
-
-      const meters: Meters = {
-        career:   pct('career'),
-        love:     pct('love', 'relationships'),
-        health:   pct('health'),
-        family:   pct('family'),
-        wealth:   pct('wealth', 'money'),
-        wellness: pct('wellness'),
-        luck:     pct('luck'),
-      };
-
-      this.meters = meters;
-      this.lastSyncedAt = env.last_synced_at;
-      this.serverUpdatedAt = env.raw.meta.updated_at;
-      this.syncVersion = env.sync_version;
-    } catch (e) {
-      console.warn('[focus] error', e);
+    const env = list[0];
+    if (!env) {
       const zero = 0 as number;
       this.meters = { career:zero, love:zero, health:zero, family:zero, wealth:zero, wellness:zero, luck:zero };
       this.lastSyncedAt = null;
+      return;
     }
+
+    // (2) Parse local payload
+    const bundle = env.payload_json ?? JSON.parse(env.raw.payload_text);
+    const sKey = this.apiSignLower();
+
+    // ✅ IMPORTANT: payload uses 'daily' bucket for yesterday/today/tomorrow
+    const payloadPeriod = this.mapUiPeriodToPayloadPeriod(reqPeriod); // daily|weekly|monthly|yearly
+
+    const cats = bundle?.signs?.[sKey]?.periods?.[payloadPeriod]?.categories ?? {};
+
+    const pct = (key: string, alt?: string) => {
+      const v = cats?.[key]?.score_percent ?? (alt ? cats?.[alt]?.score_percent : 0);
+      return Number(v || 0);
+    };
+
+    const meters: Meters = {
+      career:   pct('career'),
+      love:     pct('love', 'relationships'),
+      health:   pct('health'),
+      family:   pct('family'),
+      wealth:   pct('wealth', 'money'),
+      wellness: pct('wellness'),
+      luck:     pct('luck'),
+    };
+
+    this.meters = meters;
+    this.lastSyncedAt = env.last_synced_at;
+    this.serverUpdatedAt = env.raw?.meta?.updated_at ?? null;
+    this.syncVersion = env.sync_version;
+
+  } catch (e) {
+    console.warn('[focus] error', e);
+    const zero = 0 as number;
+    this.meters = { career:zero, love:zero, health:zero, family:zero, wealth:zero, wellness:zero, luck:zero };
+    this.lastSyncedAt = null;
   }
+}
+
 
   // Choose a color band from the % value (kept)
   getBand(v?: number | null): 'low' | 'mid' | 'high' | 'none' {
@@ -843,6 +903,7 @@ private async loadPivotTable() {
     return 'high';
   }
   private api = inject(TarotApiService);
+    private assets = inject(AssetCacheService);
   /* ======================= misc UI bits (kept) ======================= */
 
   async ngOnInit() {
@@ -852,6 +913,11 @@ private async loadPivotTable() {
       next: (cards) => (this.deckFromApi = cards ?? []),
       error: () => (this.deckFromApi = []),
     });
+    // 🔮 NEW: resolve eclipse impact JSON through AssetCacheService
+  // This will:
+  //  • on web: use backend /static/assets/data/eclipse_impact.json
+  //  • on native: use cached file in Directory.Data if available
+  this.eclipseImpactUrl = await this.assets.resolveUrl('data/eclipse_impact.json');
   }
 
   isOpen = false;
@@ -884,7 +950,10 @@ private async loadPivotTable() {
     today:     { career: 50, love: 70, health: 65, family: 60, wealth: 50, wellness: 50, luck: 50 },
     tomorrow:  { career: 57, love: 68, health: 72, family: 63, wealth: 50, wellness: 50, luck: 50 },
   };
-
+get heroCenterImage(): string {
+  const slug = this.apiSignLower(); // leo, virgo, etc.
+  return `assets/zodiac/sign/${slug}.png`;
+}
   async openFocusCompare(bucket: FocusBucket) {
     const modal = await this.modalCtrl.create({
       component: FocusCompareModalComponent,
@@ -905,6 +974,7 @@ private async loadPivotTable() {
   pickedSign?: ZodiacSign;
 
  onSignSelected(sign: ZodiacSign) {
+  this.pickedSign = sign;  
   // 1) normalize & short-circuit if unchanged
   const next = this.titleCaseSign(sign.key);
   if (next === this.currentSign) return;
@@ -945,6 +1015,128 @@ private async withLoader<T>(task: () => Promise<T>, minMs = 1000): Promise<T> {
     return result;
   } finally {
     this.loadingCounter.update(n => Math.max(0, n - 1));
+  }
+}
+private pickPeriodBlock(signBlock: any, apiPeriod: string) {
+  const periods = signBlock?.periods ?? {};
+
+  // Try exact key first (today/tomorrow/yesterday/weekly/monthly/yearly)
+  if (periods?.[apiPeriod]) return periods[apiPeriod];
+
+  // Then try your old mapping fallback (daily for today-family)
+  const mapped = this.mapUiPeriodToPayloadPeriod(apiPeriod);
+  if (periods?.[mapped]) return periods[mapped];
+
+  // Extra safety: some payloads store "daily" always
+  if (periods?.['daily']) return periods['daily'];
+
+  return null;
+}
+// ====== END CLASS ======
+// social share modal (kept)
+// ======== SHARING HELPERS ========
+
+/** Build the share text from current horoscope card */
+ buildShareText(): string {
+  const card = this.uiCard();
+  const sign = this.currentSign || 'Your Sign';
+  const periodTitle = this.titleFor(this.period());
+  const range = this.rangeLabel();
+
+  const lines: string[] = [];
+
+  lines.push(`${periodTitle} – ${sign}`);
+  lines.push(String(range ?? '').trim());
+  lines.push(''); // blank line
+
+  if (card?.summary) {
+    lines.push(card.summary);
+    lines.push('');
+  }
+
+  if (card?.loveText) {
+    lines.push(`❤️ Love: ${card.loveText}`);
+  }
+  if (card?.career) {
+    lines.push(`💼 Career: ${card.career}`);
+  }
+  if (card?.money) {
+    lines.push(`💰 Money: ${card.money}`);
+  }
+
+  // small footer / call-to-action
+  lines.push('');
+  lines.push('✨ Shared via SohumAstroAI ✨');
+
+  return lines.join('\n');
+}
+
+/** Generic Web Share (mobile/share sheet) */
+async shareGeneric() {
+  try {
+    const text = this.buildShareText();
+    const title = 'My Horoscope';
+
+    if (typeof navigator !== 'undefined' && (navigator as any).share) {
+      await (navigator as any).share({
+        title,
+        text,
+        url: window.location.href,
+      });
+    } else {
+      // fallback: just copy text
+      if ((navigator as any)?.clipboard?.writeText) {
+        await (navigator as any).clipboard.writeText(text);
+        alert('Horoscope text copied! Paste it into your favorite app to share.');
+      } else {
+        alert('Sharing not supported on this device. You can copy & paste the text manually.');
+      }
+    }
+  } catch (err) {
+    console.warn('[shareGeneric] share cancelled or failed', err);
+  }
+}
+
+/** Share via WhatsApp (opens WhatsApp with pre-filled message) */
+shareToWhatsApp() {
+  const text = encodeURIComponent(this.buildShareText());
+  const url = `https://wa.me/?text=${text}`;
+  window.open(url, '_blank');
+}
+
+/** Share via Facebook (share current page + quote) */
+shareToFacebook() {
+  const quote = encodeURIComponent(this.buildShareText());
+  const pageUrl = encodeURIComponent(window.location.href || 'https://sohumastro.ai');
+  const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${pageUrl}&quote=${quote}`;
+  window.open(shareUrl, '_blank');
+}
+
+/**
+ * "Share to Instagram"
+ * Web can’t deep-link text directly into Instagram posts,
+ * so we try Web Share. If not available, we copy text and guide the user.
+ */
+async shareToInstagram() {
+  const text = this.buildShareText();
+
+  try {
+    if (typeof navigator !== 'undefined' && (navigator as any).share) {
+      await (navigator as any).share({
+        title: 'My Horoscope',
+        text,
+      });
+      return;
+    }
+
+    if ((navigator as any)?.clipboard?.writeText) {
+      await (navigator as any).clipboard.writeText(text);
+      alert('Horoscope copied! Open Instagram and paste it into your story or post.');
+    } else {
+      alert('Sharing not supported here. You can copy this text manually into Instagram.');
+    }
+  } catch (err) {
+    console.warn('[shareToInstagram] share cancelled or failed', err);
   }
 }
 

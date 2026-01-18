@@ -34,7 +34,12 @@ export const routes: Routes = [
   // Landing / settings
   { path: 'landing-start', loadComponent: () => import('./pages/landing/landing-start/landing-start.page').then(m => m.LandingStartPage) },
   { path: 'settings',      loadComponent: () => import('./pages/settings/settings.page').then(m => m.SettingsPage) },
-
+{
+    path: 'support',
+    loadComponent: () =>
+      import('./pages/support-help/support-help.page')
+        .then(m => m.SupportHelpPage),
+  },
   // Compatibility
   { path: 'compatibility', loadComponent: () => import('./pages/compatibility/compatibility.page').then(m => m.CompatibilityPage) },
   { path: 'compat', redirectTo: 'compatibility', pathMatch: 'full' },
@@ -43,6 +48,20 @@ export const routes: Routes = [
   { path: 'horoscope-detail',    loadComponent: () => import('./pages/compatibility/horoscope-detail/horoscope-detail.page').then(m => m.HoroscopeDetailPage) },
   { path: 'birth-chart-detail',  loadComponent: () => import('./pages/compatibility/birth-chart-detail/birth-chart-detail.page').then(m => m.BirthChartDetailPage) },
   { path: 'moon-venus-detail',   loadComponent: () => import('./pages/compatibility/moon-venus-detail/moon-venus-detail.page').then(m => m.MoonVenusDetailPage) },
+// ✅ NEW: Birth Chart Viewer (wheel + prediction)
+ {
+  path: 'birth-chart-viewer',
+  loadComponent: () =>
+    import('./pages/birth-chart-viewer/birth-chart-viewer.page')
+      .then(m => m.BirthChartViewerPage),
+},
+{
+  path: 'vedic',
+  loadComponent: () =>
+    import('./pages/birth-chart-viewer/vedic/vedic-chart')
+      .then(m => m.VedicPage), // ✅ change if export name differs
+},
+
 
   // Palm Reading
   { path: 'palm-reading', loadComponent: () => import('./pages/palm-reading/palm-reading.page').then(m => m.PalmReadingPage) },
@@ -75,6 +94,13 @@ export const routes: Routes = [
       }
     ]
   },
+// Top-up (Points purchase)
+{
+  path: 'topup',
+  loadComponent: () =>
+    import('./pages/topup/topup.page')
+      .then(m => m.TopupPage),
+},
 
   // Wildcard
   { path: '**', redirectTo: 'landing-start' },

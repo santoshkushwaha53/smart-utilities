@@ -1,21 +1,73 @@
 <div class="horoscope-page">
-<!-- header -->
-<ion-header translucent="true" class="glass-header">
-  <ion-toolbar class="clear-toolbar">
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/home" class="header-back"></ion-back-button>
-    </ion-buttons>
-    <ion-card-title class="header-title">Choose Your Plan </ion-card-title>
-  </ion-toolbar>
-</ion-header>
-
+  <!-- header -->
+  <ion-header translucent="true" class="glass-header">
+    <ion-toolbar class="clear-toolbar">
+      <ion-buttons slot="start">
+        <ion-back-button defaultHref="/home" class="header-back"></ion-back-button>
+      </ion-buttons>
+      <ion-card-title class="header-title">Choose Your Plan</ion-card-title>
+    </ion-toolbar>
+  </ion-header>
 </div>
-
-
 
 <ion-content class="subs-content" fullscreen>
   <!-- Cosmic background -->
   <div class="cosmic-bg"></div>
+
+  <!-- ✅ Current subscription + coins (top card) -->
+  <div class="status-card" (click)="goWallet()">
+    <div class="status-left">
+      <div class="status-badge">
+        <ion-icon name="sparkles-outline"></ion-icon>
+      </div>
+
+      <div class="status-text">
+        <div class="status-title">
+          {{ (planLabel$ | async) || 'Cosmic Visitor (Free)' }}
+        </div>
+
+        <div class="status-sub">
+          <ng-container *ngIf="(isActive$ | async); else freeState">
+            Active • Ends {{ (endsText$ | async) }} • {{ (daysLeft$ | async) ?? 0 }} days left
+          </ng-container>
+
+          <ng-template #freeState>
+            Free plan • Upgrade to unlock Premium questions
+          </ng-template>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-right">
+      <div class="coin-pill" [class.low]="(lowCoins$ | async)">
+        <ion-icon name="cash-outline"></ion-icon>
+        <span class="coin-num">{{ ((balance$ | async) ?? 0) | number }}</span>
+        <span class="coin-unit">Coins</span>
+
+        <!-- quick topup icon -->
+   <!-- <button type="button" (click)="openTopup($event)">
+  <ion-icon name="arrow-up-circle-outline"></ion-icon>
+</button> -->
+
+      </div>
+
+      <div
+  class="cta-chip"
+  *ngIf="(lowCoins$ | async); else okChip"
+  (click)="openTopup($event)"
+>
+  <ion-icon name="sparkles-outline"></ion-icon>
+  <span>Top Up</span>
+</div>
+
+      <ng-template #okChip>
+        <div class="cta-chip ok">
+          <span class="ok-dot"></span>
+          <span>Ready</span>
+        </div>
+      </ng-template>
+    </div>
+  </div>
 
   <!-- Top dots -->
   <div class="dots">
@@ -41,56 +93,164 @@
       class="plans-swiper"
     >
       <swiper-slide *ngFor="let plan of plans; let i = index">
-  <div class="plan-card brand">
-    <!-- colorful emoji icon bubble like your web tiles -->
-    <div class="emoji-bubble">
-      <span *ngIf="plan.id==='free'">🎁</span>
-      <span *ngIf="plan.id==='weekly'">⚡️</span>
-      <span *ngIf="plan.id==='monthly'">🪐</span>
-      <span *ngIf="plan.id==='yearly'">♾️</span>
-    </div>
+        <div class="plan-card brand">
+          <!-- emoji bubble -->
+          <div class="emoji-bubble">
+            <span *ngIf="plan.id==='free'">🎁</span>
+            <span *ngIf="plan.id==='weekly'">⚡️</span>
+            <span *ngIf="plan.id==='monthly'">🪐</span>
+            <span *ngIf="plan.id==='yearly'">♾️</span>
+          </div>
 
-    <div class="plan-head">
-      <div class="plan-title">
-        <h2 class="grad-title">{{ plan.title }}</h2>
-        <p class="sub">{{ plan.subtitle }}</p>
-      </div>
-      <div class="price-badge">{{ plan.priceLabel }}</div>
-    </div>
+          <div class="plan-head">
+            <div class="plan-title">
+              <h2 class="grad-title">{{ plan.title }}</h2>
+              <p class="sub">{{ plan.subtitle }}</p>
+            </div>
+            <div class="price-badge">{{ plan.priceLabel }}</div>
+          </div>
 
-    <!-- Gold coin points -->
-    <div class="points-badge">
-      <span class="coin-stack" aria-hidden="true">
-        <i class="coin"></i><i class="coin"></i><i class="coin"></i>
-      </span>
-      <div class="points-text">
-        <div class="points-strong">{{ plan.points }} Cosmic Points</div>
-        <div class="points-sub">valid until {{ validUntilText(plan.pointsValidityDays) }}</div>
-      </div>
-    </div>
+          <!-- points -->
+          <div class="points-badge">
+            <span class="coin-stack" aria-hidden="true">
+              <i class="coin"></i><i class="coin"></i><i class="coin"></i>
+            </span>
+            <div class="points-text">
+              <div class="points-strong">{{ plan.points }} Cosmic Points</div>
+              <div class="points-sub">
+                valid until {{ validUntilText(plan.pointsValidityDays) }}
+              </div>
+            </div>
+          </div>
 
-    <ul class="feat-list colorful">
-      <li *ngFor="let f of plan.features">
-        <ion-icon [name]="f.icon"></ion-icon>
-        <span>{{ f.text }}</span>
-      </li>
-    </ul>
+          <ul class="feat-list colorful">
+            <li *ngFor="let f of plan.features">
+              <ion-icon [name]="f.icon"></ion-icon>
+              <span>{{ f.text }}</span>
+            </li>
+          </ul>
 
-    <ion-button class="cta" expand="block" size="large" (click)="act(plan)">
-      <span class="cta-label">{{ plan.cta }}</span>
-    </ion-button>
+          <ion-button class="cta" expand="block" size="large" (click)="act(plan)">
+            <span class="cta-label">{{ plan.cta }}</span>
+          </ion-button>
 
-    <p class="fineprint">
-      Payments handled by App Store / Google Play (for paid plans).<br />
-      Cancel anytime in subscriptions.
-    </p>
-  </div>
-</swiper-slide>
-
+          <p class="fineprint">
+            Payments handled by App Store / Google Play (for paid plans).<br />
+            Cancel anytime in subscriptions.
+          </p>
+        </div>
+      </swiper-slide>
     </swiper-container>
   </div>
+ <!-- =========================
+     TOPUP MODAL (COSMIC)
+     ========================= -->
+<ion-modal
+  class="topup-modal"
+  [isOpen]="isTopupOpen"
+  [backdropDismiss]="true"
+  (didDismiss)="closeTopup()"
+>
+  <ng-template>
+    <ion-content fullscreen class="topup-content cosmic">
+
+      <!-- Cosmic background -->
+      <div class="cosmic-sky">
+        <div class="stars s1"></div>
+        <div class="stars s2"></div>
+        <div class="stars s3"></div>
+        <div class="nebula"></div>
+        <div class="aurora"></div>
+      </div>
+
+      <!-- Popup shell -->
+      <div class="popup-shell">
+
+        <!-- Header -->
+        <div class="cosmic-hero">
+          <button class="cosmic-close" type="button" (click)="closeTopup()">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+
+          <div class="topup-title">Top Up Your Points</div>
+          <div class="topup-sub">Choose the perfect plan for you</div>
+
+          <!-- small inline balance (NO inner card) -->
+          <div class="balance-inline">
+            <ion-icon class="balance-ic" name="cash-outline"></ion-icon>
+            <span class="balance-label">Balance</span>
+            <span class="balance-val">{{ ((balance$ | async) ?? 0) | number }}</span>
+            <span class="balance-unit">Points</span>
+          </div>
+        </div>
+
+        <!-- Packs area -->
+        <div class="packs-area">
+          <div class="section-title">Select Your Top-up Amount</div>
+
+          <div class="pack-list">
+
+  <div class="loading-row" *ngIf="topupLoading">
+    <ion-spinner name="crescent"></ion-spinner>
+    <span>Loading packs...</span>
+  </div>
+
+  <div class="error-row" *ngIf="!topupLoading && topupError">
+    {{ topupError }}
+    <ion-button size="small" (click)="openTopup($event)">Retry</ion-button>
+  </div>
+
+  <div
+    class="pack"
+    *ngFor="let p of topupPacks"
+    [class.active]="p.id === selectedPackId"
+    (click)="selectPack(p.id)"
+  >
+    <div class="pack-left">
+      <div class="pack-icon" [class.popular]="p.popular">
+        <ion-icon [name]="p.icon"></ion-icon>
+      </div>
+
+      <div class="pack-text">
+        <div class="pack-name">
+          {{ p.points | number }} Points
+          <span class="tag starter" *ngIf="p.tag">{{ p.tag }}</span>
+          <span class="tag popular" *ngIf="p.popular">POPULAR</span>
+          <span class="tag save" *ngIf="p.saveLabel">{{ p.saveLabel }}</span>
+        </div>
+
+        <div class="pack-desc">{{ p.desc }}</div>
+      </div>
+    </div>
+
+    <div class="pack-right">
+      <div class="pack-price">{{ p.priceLabel }}</div>
+
+      <ion-button
+        size="small"
+        class="select-btn"
+        (click)="goToPayment(p, $event)"
+      >
+        Select
+      </ion-button>
+    </div>
+  </div>
+
+</div>
+
+
+          <div class="tiny-note">
+            Payments handled by App Store / Google Play. Points are added after successful purchase.
+          </div>
+        </div>
+
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
+
+
 </ion-content>
-<app-chat-widget
-  contextId="subscription"
-  (insight)="onInsightFromChat($event)">
-</app-chat-widget>
+
+<app-chat-widget contextId="subscription" (insight)="onInsightFromChat($event)"></app-chat-widget>

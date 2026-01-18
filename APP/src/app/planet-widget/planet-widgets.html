@@ -36,153 +36,166 @@
 
       <!-- AI Planet Bar Chart -->
       <!-- Forecast-style compact list (single card/box) -->
-<div class="section">
-  <!-- Weather-style compact list -->
-   <ion-card class="horoscope-card wx-card">
-  <ion-card-header>
-    <ion-card-title>Planetary Strength</ion-card-title>
-    <ion-card-subtitle>Relative influence today</ion-card-subtitle>
-  </ion-card-header> 
+      <div class="section">
+        <!-- Weather-style compact list -->
+        <ion-card class="horoscope-card wx-card">
+          <ion-card-header>
+            <ion-card-title>Planetary Strength</ion-card-title>
+            <ion-card-subtitle>Relative influence today</ion-card-subtitle>
+          </ion-card-header> 
 
-  <div
-    class="wx-row"
-    *ngFor="let p of planets"
-    (click)="openPlanetModal(p.key)"
-    [style.--planet-color]="colorFor(p)">
+          <div
+            class="wx-row"
+            *ngFor="let p of planets"
+            (click)="openPlanetModal(p.key)"
+            [style.--planet-color]="colorFor(p)">
 
-    <!-- left icon + left % -->
-    <div class="wx-left">
-      <div class="wx-icon" [style.background]="colorFor(p) + '20'">{{ iconFor(p) }}</div>
-      <div class="wx-left-pct">{{ p.score }}%</div>
-    </div>
+            <!-- left icon + left % -->
+            <div class="wx-left">
+              <div class="wx-icon" [style.background]="colorFor(p) + '20'">
+                <!-- ⭐ NEW: use cached image if available, fallback to emoji -->
+                <img
+                  *ngIf="p.img"
+                  [src]="p.img"
+                  [alt]="p.name"
+                />
+                <span *ngIf="!p.img">{{ iconFor(p) }}</span>
+              </div>
+              <div class="wx-left-pct">{{ p.score }}%</div>
+            </div>
 
-    <!-- name + position -->
-    <div class="wx-mid">
-      <div class="wx-name">{{ p.name }}</div>
-      <div class="wx-pos">{{ p.sign }} {{ p.degree | number:'1.0-1' }}°</div>
-    </div>
+            <!-- name + position -->
+            <div class="wx-mid">
+              <div class="wx-name">{{ p.name }}</div>
+              <div class="wx-pos">{{ p.sign }} {{ p.degree | number:'1.0-1' }}°</div>
+            </div>
 
-    <!-- thin progress bar -->
-    <div class="wx-bar">
-      <div class="wx-track">
-        <div class="wx-fill" [style.width.%]="p.score"></div>
+            <!-- thin progress bar -->
+            <div class="wx-bar">
+              <div class="wx-track">
+                <div class="wx-fill" [style.width.%]="p.score"></div>
+              </div>
+            </div>
+
+            <!-- right % -->
+            <div class="wx-right">{{ p.score }}%</div>
+          </div>
+        </ion-card>
+
       </div>
-    </div>
-
-    <!-- right % -->
-    <div class="wx-right">{{ p.score }}%</div>
-  </div>
-</ion-card>
-
-</div>
 
 
     </ng-container>
   </div>
 
   <!-- Modal -->
-<!-- Modal (uses Ionic overlay so it sits above the whole app) -->
-<!-- Modal (Ion overlay so it sits above the whole app) -->
-<ion-modal
-  #planetModal
-  [isOpen]="showModal"
-  (willDismiss)="onModalWillDismiss()"
-  backdropDismiss="true"
-  cssClass="planet-modal"
->
-  <ng-template>
-    <!-- IonContent provides the scroll host -->
-    <ion-content class="planet-modal-content" [fullscreen]="true">
-      <!-- visual sheet (rounded, gradient) -->
-      <div class="planet-sheet">
-        <div class="modal-header">
-          <h3>Planet Details</h3>
-          <button class="modal-close" (click)="closeModal()" type="button" aria-label="Close">&times;</button>
+  <!-- Modal (uses Ionic overlay so it sits above the whole app) -->
+  <!-- Modal (Ion overlay so it sits above the whole app) -->
+  <ion-modal
+    #planetModal
+    [isOpen]="showModal"
+    (willDismiss)="onModalWillDismiss()"
+    backdropDismiss="true"
+    cssClass="planet-modal"
+  >
+    <ng-template>
+      <!-- IonContent provides the scroll host -->
+      <ion-content class="planet-modal-content" [fullscreen]="true">
+        <!-- visual sheet (rounded, gradient) -->
+        <div class="planet-sheet">
+          <div class="modal-header">
+            <h3>Planet Details</h3>
+            <button class="modal-close" (click)="closeModal()" type="button" aria-label="Close">&times;</button>
+          </div>
+
+          <!-- decorative meteors (don’t block clicks/scroll) -->
+          <div class="meteor"></div>
+          <div class="meteor"></div>
+          <div class="meteor"></div>
+          <div class="meteor"></div>
+          <div class="meteor"></div>
+
+          <!-- your original modal body START -->
+          <div *ngIf="active as a">
+            <div class="planet-display">
+              <!-- ⭐ NEW: hero image from cache if present -->
+              <div class="planet-hero-img" *ngIf="a.modalImg || a.img">
+                <img [src]="a.modalImg || a.img" [alt]="a.name" />
+              </div>
+
+              <div class="space-scene">
+                <div class="stars">
+                  <div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div>
+                </div>
+
+                <div class="earth-container"><div class="earth"></div></div>
+                <div class="connection-line" [ngStyle]="{'--planet-color': colorFor(a)}"></div>
+                <div class="planet-large-icon"
+                     [style.background]="colorFor(a) + '20'"
+                     [style.color]="colorFor(a)"
+                     [ngStyle]="{'--planet-color': colorFor(a)}">
+                  {{ iconFor(a) }}
+                </div>
+              </div>
+
+              <div class="planet-title" [ngStyle]="{'--planet-color': colorFor(a)}">{{ a.name }}</div>
+              <div class="planet-subtitle">Currently in {{ a.sign }} at {{ a.degree | number:'1.0-2' }}°</div>
+            </div>
+
+            <div class="strength-meter">
+              <div class="strength-label">
+                <span>Planet Strength</span>
+                <span>{{ a.score }}%</span>
+              </div>
+              <div class="strength-bar">
+                <div class="strength-fill" [style.width.%]="a.score" [ngStyle]="{'--planet-color': colorFor(a)}"></div>
+              </div>
+            </div>
+
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">Dignity</div>
+                <div class="info-value">{{ a.dignity }}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Motion</div>
+                <div class="info-value">{{ a.retrograde ? 'Retrograde' : 'Direct' }}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Δ Since Yesterday</div>
+                <div class="info-value">{{ a.delta > 0 ? '+' : ''}}{{ a.delta | number:'1.0-2' }}°</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Speed bonus</div>
+                <div class="info-value">
+                  {{ a.name === 'Moon' && a.delta > 10 ? '+5'
+                     : (['Mercury','Venus'].includes(a.name) && a.delta > 1.2 ? '+3'
+                     : (a.name === 'Mars' && a.delta > 0.6 ? '+2' : '+0')) }}
+                </div>
+              </div>
+            </div>
+
+            <div class="impact-section">
+              <div class="impact-title">🌟 Current Impact & Influence</div>
+              <div class="impact-text">{{ impactFor(a).description }}</div>
+
+              <div style="margin-top: 20px;">
+                <strong>Key Effects in Your Life:</strong>
+                <ul style="margin: 10px 0; padding-left: 20px;">
+                  <li *ngFor="let e of impactFor(a).effects" style="margin:5px 0">{{ e }}</li>
+                </ul>
+              </div>
+
+              <div *ngIf="a.retrograde"
+                   style="margin-top: 15px; padding: 15px; background: rgba(147, 51, 234, 0.1); border-radius: 10px; border-left: 3px solid #9333ea;">
+                <strong>⚡ Retrograde Effect:</strong> Energy turns inward for reflection and review.
+              </div>
+            </div>
+          </div>
+          <!-- your original modal body END -->
         </div>
-
-        <!-- decorative meteors (don’t block clicks/scroll) -->
-        <div class="meteor"></div>
-        <div class="meteor"></div>
-        <div class="meteor"></div>
-        <div class="meteor"></div>
-        <div class="meteor"></div>
-
-        <!-- your original modal body START -->
-        <div *ngIf="active as a">
-          <div class="planet-display">
-            <div class="space-scene">
-              <div class="stars">
-                <div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div>
-              </div>
-
-              <div class="earth-container"><div class="earth"></div></div>
-              <div class="connection-line" [ngStyle]="{'--planet-color': colorFor(a)}"></div>
-              <div class="planet-large-icon"
-                   [style.background]="colorFor(a) + '20'"
-                   [style.color]="colorFor(a)"
-                   [ngStyle]="{'--planet-color': colorFor(a)}">
-                {{ iconFor(a) }}
-              </div>
-            </div>
-
-            <div class="planet-title" [ngStyle]="{'--planet-color': colorFor(a)}">{{ a.name }}</div>
-            <div class="planet-subtitle">Currently in {{ a.sign }} at {{ a.degree | number:'1.0-2' }}°</div>
-          </div>
-
-          <div class="strength-meter">
-            <div class="strength-label">
-              <span>Planet Strength</span>
-              <span>{{ a.score }}%</span>
-            </div>
-            <div class="strength-bar">
-              <div class="strength-fill" [style.width.%]="a.score" [ngStyle]="{'--planet-color': colorFor(a)}"></div>
-            </div>
-          </div>
-
-          <div class="info-grid">
-            <div class="info-item">
-              <div class="info-label">Dignity</div>
-              <div class="info-value">{{ a.dignity }}</div>
-            </div>
-            <div class="info-item">
-              <div class="info-label">Motion</div>
-              <div class="info-value">{{ a.retrograde ? 'Retrograde' : 'Direct' }}</div>
-            </div>
-            <div class="info-item">
-              <div class="info-label">Δ Since Yesterday</div>
-              <div class="info-value">{{ a.delta > 0 ? '+' : ''}}{{ a.delta | number:'1.0-2' }}°</div>
-            </div>
-            <div class="info-item">
-              <div class="info-label">Speed bonus</div>
-              <div class="info-value">
-                {{ a.name === 'Moon' && a.delta > 10 ? '+5'
-                   : (['Mercury','Venus'].includes(a.name) && a.delta > 1.2 ? '+3'
-                   : (a.name === 'Mars' && a.delta > 0.6 ? '+2' : '+0')) }}
-              </div>
-            </div>
-          </div>
-
-          <div class="impact-section">
-            <div class="impact-title">🌟 Current Impact & Influence</div>
-            <div class="impact-text">{{ impactFor(a).description }}</div>
-
-            <div style="margin-top: 20px;">
-              <strong>Key Effects in Your Life:</strong>
-              <ul style="margin: 10px 0; padding-left: 20px;">
-                <li *ngFor="let e of impactFor(a).effects" style="margin:5px 0">{{ e }}</li>
-              </ul>
-            </div>
-
-            <div *ngIf="a.retrograde"
-                 style="margin-top: 15px; padding: 15px; background: rgba(147, 51, 234, 0.1); border-radius: 10px; border-left: 3px solid #9333ea;">
-              <strong>⚡ Retrograde Effect:</strong> Energy turns inward for reflection and review.
-            </div>
-          </div>
-        </div>
-        <!-- your original modal body END -->
-      </div>
-    </ion-content>
-  </ng-template>
-</ion-modal>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 
 </ng-template>

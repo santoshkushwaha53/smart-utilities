@@ -1,0 +1,202 @@
+<ion-content [fullscreen]="true" class="cosmic">
+  <!-- animated cosmic layers -->
+  <div class="stars"></div>
+  <div class="nebula nebula-1"></div>
+  <div class="nebula nebula-2"></div>
+  <div class="nebula nebula-3"></div>
+
+  <!-- comets -->
+  <div class="comet" style="top: 6%; left: -60px; animation-delay: 1s;"></div>
+  <div class="comet" style="top: 38%; left: -60px; animation-delay: 6s;"></div>
+  <div class="comet" style="top: 72%; left: -60px; animation-delay: 12s;"></div>
+
+  <!-- asteroids -->
+  <div class="asteroid" style="top: 16%; left: -30px; animation-delay: 2s;"></div>
+  <div class="asteroid" style="top: 52%; left: -30px; animation-delay: 8s;"></div>
+  <div class="asteroid" style="top: 78%; left: -30px; animation-delay: 14s;"></div>
+
+  <div class="screen">
+    <!-- Header -->
+    <header class="topbar">
+      <button class="icon-btn" (click)="goBack()" aria-label="Back">
+        <ion-icon name="chevron-back-outline"></ion-icon>
+      </button>
+
+      <div class="badge">Tropical • Natal</div>
+    </header>
+
+    <!-- Loading / Error -->
+    <div *ngIf="loading" class="glass card center">
+      <ion-spinner name="crescent"></ion-spinner>
+      <div class="muted">Loading western natal chart…</div>
+    </div>
+
+    <div *ngIf="!loading && errorMsg" class="glass card">
+      <div class="card-title">Error</div>
+      <div class="error">{{ errorMsg }}</div>
+    </div>
+
+    <ng-container *ngIf="!loading && !errorMsg">
+      <!-- Wheel Section -->
+      <section class="glass hero">
+        <!-- top row: title + name + save button -->
+        <div class="hero-head">
+          <div class="hero-head-left">
+            <div class="hero-title">Natal Chart</div>
+            <div class="hero-name">{{ userName }}</div>
+          </div>
+
+          <button
+            type="button"
+            class="icon-btn save-btn"
+            (click)="saveChartAsImage()"
+            aria-label="Save chart as image"
+          >
+            <ion-icon name="download-outline"></ion-icon>
+          </button>
+        </div>
+
+        <div class="wheel-wrap">
+          <div class="wheel-aura"></div>
+          <canvas #wheelCanvas class="wheel"></canvas>
+        </div>
+
+        <!-- user meta under chart -->
+        <div class="chart-foot">
+          <div class="user-meta-card">
+            <div class="user-meta-row">
+              <div class="user-chip">
+                <ion-icon name="person-outline"></ion-icon>
+                <span>{{ userName }}</span>
+              </div>
+
+              <div class="user-chip">
+                <ion-icon name="calendar-outline"></ion-icon>
+                <span>{{ birthDateText }}</span>
+              </div>
+            </div>
+
+            <div class="user-meta-row">
+              <div class="user-chip">
+                <ion-icon name="time-outline"></ion-icon>
+                <span>{{ birthTimeText }}</span>
+              </div>
+
+              <div class="user-chip">
+                <ion-icon name="location-outline"></ion-icon>
+                <span>{{ locationShortText }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Core Placements -->
+      <section class="glass block">
+        <div class="section-title">Core Placements</div>
+
+        <div class="placement-list">
+          <article class="placement" *ngFor="let c of coreCards">
+            <div class="stripe" [attr.data-tone]="c.tone"></div>
+
+            <div class="p-body">
+              <div class="p-top">
+                <div class="p-left">
+                  <div class="p-icon">{{ c.glyph }}</div>
+                  <div class="p-name">
+                    <div class="p-title">{{ c.title }}</div>
+                    <div class="p-sub">{{ c.sub }}</div>
+                  </div>
+                </div>
+
+                <div class="p-right">
+                  <div class="p-sign">{{ c.signGlyph }}</div>
+                  <div class="p-deg">{{ c.degText }}</div>
+                </div>
+              </div>
+
+              <div class="p-desc">{{ c.desc }}</div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Major Aspects -->
+      <section class="glass block" *ngIf="aspectCards.length">
+        <div class="section-title">Major Aspects & Planetary Relationships</div>
+
+        <div class="aspect-grid">
+          <article class="aspect" *ngFor="let a of aspectCards">
+            <div class="aspect-stripe" [attr.data-kind]="a.kind"></div>
+
+            <div class="a-body">
+              <div class="a-top">
+                <div class="a-title">{{ a.left }} {{ a.symbol }} {{ a.right }}</div>
+                <div class="a-right">
+                  <div class="a-type">{{ a.type }}</div>
+                  <div class="a-orb">{{ a.orb }}</div>
+                </div>
+              </div>
+              <div class="a-desc">{{ a.desc }}</div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Outer Planets & Karmic Points -->
+      <section class="glass block" *ngIf="outerCards.length">
+        <div class="section-title">Outer Planets & Karmic Points</div>
+
+        <div class="placement-list">
+          <article class="placement" *ngFor="let c of outerCards">
+            <div class="stripe" [attr.data-tone]="c.tone"></div>
+
+            <div class="p-body">
+              <div class="p-top">
+                <div class="p-left">
+                  <div class="p-icon">{{ c.glyph }}</div>
+                  <div class="p-name">
+                    <div class="p-title">{{ c.title }}</div>
+                    <div class="p-sub">{{ c.sub }}</div>
+                  </div>
+                </div>
+
+                <div class="p-right">
+                  <div class="p-sign">{{ c.signGlyph }}</div>
+                  <div class="p-deg">{{ c.degText }}</div>
+                </div>
+              </div>
+
+              <div class="p-desc">{{ c.desc }}</div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- AI Synthesis -->
+      <section class="glass block">
+        <div class="section-title">AI-Powered Synthesis</div>
+
+        <div class="synth-grid">
+          <article class="synth">
+            <div class="synth-h">Core Chart Pattern</div>
+            <div class="synth-p">{{ synthesisPattern }}</div>
+          </article>
+
+          <article class="synth">
+            <div class="synth-h">Dominant Elements & Modalities</div>
+            <div class="synth-p">{{ synthesisElements }}</div>
+          </article>
+
+          <article class="synth">
+            <div class="synth-h">Personality Integration</div>
+            <div class="synth-p">{{ synthesisIntegration }}</div>
+          </article>
+        </div>
+
+        <!-- if you want server html back, re-enable this -->
+        <!-- <div class="synth-html" *ngIf="predictionHtml" [innerHTML]="predictionHtml"></div> -->
+      </section>
+    </ng-container>
+  </div>
+</ion-content>

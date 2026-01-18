@@ -19,6 +19,7 @@ import { firstValueFrom } from 'rxjs';
 import { ChatWidgetComponent } from '../../chat-widget/chat-widget.component';
 // Optional icon registration (safe even if you don’t use all of them)
 import { addIcons } from 'ionicons';
+import { AssetCacheService } from '../../services/asset-cache.service';
 import {
   refreshOutline,
   handRightOutline,
@@ -54,9 +55,12 @@ export type TarotCardData = {
   // keyed by lowercased zodiac, e.g. "leo"
   signFocus?: Record<string, string>;
 };
+
+
 // Exported so other files (home.page.ts, tarot-api.service.ts) can import it.
 // Keeps their existing import path working without touching HTML/templates.
 export interface ApiTarotCard {
+  
   id: string;
   name: string;
   imgFront: string;
@@ -88,7 +92,7 @@ export class TarotSpreadComponent implements OnInit {
   @Input() syncedAt: string = '';
   @Input() apiDeckIds: string[] = []; // optional: pass explicit deck ids
   @Output() draw = new EventEmitter<void>();
-
+  private tarotSvc = inject(TarotService);
   // -------- Public state used in template --------
   slotLabels: string[] = ['Past', 'Present', 'Future'];
   picks = signal<(TarotCardData | null)[]>([null, null, null]);
@@ -123,9 +127,9 @@ filledCount = computed(() => this.picks().filter(Boolean).length);
   private cache = new Map<string, TarotCardData>();
 
   // -------- Services --------
-  private tarotSvc = inject(TarotService);
+ 
 
-  constructor() {
+  constructor(private assets: AssetCacheService) {
     // Safe to call even if some icons aren’t referenced in template
     addIcons({
       refreshOutline,
@@ -140,14 +144,42 @@ filledCount = computed(() => this.picks().filter(Boolean).length);
   }
 
   // ============================= Lifecycle =============================
-  ngOnInit(): void {
+async ngOnInit(): Promise<void> {
     this.hydrateUser();
     this.syncedAt ||= this.nowStamp();
-
+ this.backSrc = await this.resolveAssetPath(this.backSrc);
     // bootstrap deck
     const seed = this.apiDeckIds.length ? [...this.apiDeckIds] : this.defaultMajorArcana();
     this.deckRemainingIds = this.shuffle(seed);
   }
+// turn API path -> cached URL (or original if something fails)
+private async resolveAssetPath(raw: string | undefined | null): Promise<string> {
+  if (!raw) return this.backSrc;
+
+  // absolute URL or already cached → return as-is
+  if (/^https?:\/\//i.test(raw) || raw.includes('cached-assets')) {
+    return raw;
+  }
+
+  // Remove /assets prefix
+  let key = raw
+    .replace(/^\/assets\//, '')
+    .replace(/^assets\//, '')
+    .replace(/^\/+/, '');
+
+  // 🩹 special case: API sends "tarot/back.jpg" but manifest has "tarot-card/back.jpg"
+  if (key.startsWith('tarot/')) {
+    key = key.replace(/^tarot\//, 'tarot-card/');
+  }
+
+  try {
+    const url = await this.assets.resolveUrl(key);
+    return url || raw;
+  } catch {
+    // if cache lookup fails, just use the original path
+    return raw;
+  }
+}
 
   // ============================ UI Handlers ============================
   openSlot(i: number): void {
@@ -286,38 +318,43 @@ onInsightFromChat(msg: string) {
   }
 
   private async getCardFromService(id: string, sign: string): Promise<TarotCardData> {
-    if (this.cache.has(id)) return this.cache.get(id)!;
+  if (this.cache.has(id)) return this.cache.get(id)!;
 
-    // Use firstValueFrom to satisfy strict TS + RxJS
-    const res: TarotCardApiResponse = await firstValueFrom(this.tarotSvc.getCardById(id, sign));
+  const res: TarotCardApiResponse =
+    await firstValueFrom(this.tarotSvc.getCardById(id, sign));
 
-    const normalized = this.normalizeApi(res);
-    this.cache.set(id, normalized);
-    return normalized;
-  }
+  const normalized = this.normalizeApi(res);
 
-  private normalizeApi(res: TarotCardApiResponse): TarotCardData {
-    // Guard against unexpected strings from API
-    const arcana: 'major' | 'minor' = (res as any).arcana === 'minor' ? 'minor' : 'major';
+  // 🔵 resolve images via cache & folder mapping
+  normalized.imgFront = await this.resolveAssetPath(normalized.imgFront);
+  normalized.imgBack  = await this.resolveAssetPath(normalized.imgBack);
 
-    return {
-      id: (res as any).id ?? '',
-      name: (res as any).name ?? 'Unknown',
-      arcana,
-      imgFront: (res as any).imgFront || this.backSrc,
-      imgBack: (res as any).imgBack || this.backSrc,
-      upright: {
-        short: res.upright?.short || 'Message inbound.',
-        summary: res.upright?.summary || 'This card is reaching for you now.',
-        guidance: res.upright?.guidance || 'Lean toward alignment even if scary.',
-        warning: res.upright?.warning || 'Protect your time and attention.',
-        love: res.upright?.love || 'Soft loyalty beats loud drama.',
-        career: res.upright?.career || 'One small aligned move is enough.',
-        wellbeing: res.upright?.wellbeing || 'Rest, light, and water.',
-      },
-      signFocus: (res as any).signFocus || {},
-    };
-  }
+  this.cache.set(id, normalized);
+  return normalized;
+}
+
+private normalizeApi(res: TarotCardApiResponse): TarotCardData {
+  const arcana: 'major' | 'minor' =
+    (res as any).arcana === 'minor' ? 'minor' : 'major';
+
+  return {
+    id: (res as any).id ?? '',
+    name: (res as any).name ?? 'Unknown',
+    arcana,
+    imgFront: (res as any).imgFront || this.backSrc,
+    imgBack: (res as any).imgBack || this.backSrc,
+    upright: {
+      short: res.upright?.short || 'Message inbound.',
+      summary: res.upright?.summary || 'This card is reaching for you now.',
+      guidance: res.upright?.guidance || 'Lean toward alignment even if scary.',
+      warning: res.upright?.warning || 'Protect your time and attention.',
+      love: res.upright?.love || 'Soft loyalty beats loud drama.',
+      career: res.upright?.career || 'One small aligned move is enough.',
+      wellbeing: res.upright?.wellbeing || 'Rest, light, and water.',
+    },
+    signFocus: (res as any).signFocus || {},
+  };
+}
 
   private mockCard(id: string): TarotCardData {
     return {

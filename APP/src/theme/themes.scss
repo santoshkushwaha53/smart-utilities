@@ -1,0 +1,42 @@
+// src/theme/themes.scss
+
+// 1) Define SCSS maps for each theme
+
+$theme-cosmic: (
+  bg-main: #020617,
+  bg-card: rgba(15, 23, 42, 0.96),
+  card-border: rgba(148, 163, 184, 0.45),
+  text-main: #F9FAFB,
+  text-muted: #94A3B8,
+  accent-primary: #A855F7,
+  accent-secondary: #38BDF8,
+  accent-danger: #EF4444,
+  accent-gold: #FACC15
+);
+
+$theme-light: (
+  bg-main: #F9FAFB,
+  bg-card: #FFFFFF,
+  card-border: rgba(148, 163, 184, 0.25),
+  text-main: #020617,
+  text-muted: #64748B,
+  accent-primary: #6366F1,
+  accent-secondary: #0EA5E9,
+  accent-danger: #DC2626,
+  accent-gold: #F59E0B
+);
+
+// 2) Helper mixin: generate CSS vars for a theme
+
+@mixin export-theme($name, $map) {
+  [data-theme="#{$name}"] {
+    @each $key, $value in $map {
+      --#{$key}: #{$value};
+    }
+  }
+}
+
+// 3) Export all themes
+
+@include export-theme('cosmic', $theme-cosmic);
+@include export-theme('light', $theme-light);

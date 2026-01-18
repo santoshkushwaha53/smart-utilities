@@ -109,7 +109,7 @@ export class QuickMenuPage {
 
     { label: 'Compatibility 360', icon: 'people-outline',         route: '/compat',      desc: 'Match by zodiac, birth & AI chemistry.', theme: 'rose' },
     { label: 'AI Cosmic Chat',    icon: 'chatbubbles-outline',    route: '/ask',         desc: 'Ask the cosmos anything.', theme: 'violet', badge: 'AI' },
-    { label: 'Birth Chart',       icon: 'planet-outline',         route: '/chart',       desc: 'Natal blueprint with planet strengths.', theme: 'indigo' },
+    { label: 'Birth Chart',       icon: 'planet-outline',         route: '/birth-chart-viewer',       desc: 'Natal blueprint with planet strengths.', theme: 'indigo' },
     { label: 'Transits Radar',    icon: 'compass-outline',        route: '/transits',    desc: 'Live planetary effects & alerts.', theme: 'azure' },
     { label: 'Tarot (AI)',        icon: 'layers-outline',         route: '/tarot',       desc: 'Cards + AI interpretations.', theme: 'plum', badge: 'AI' },
     { label: 'Numerology Pro',    icon: 'calculator-outline',     route: '/numbers',     desc: 'Name & date vibrations decoded.', theme: 'gold' },

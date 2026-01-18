@@ -1,6 +1,6 @@
-<!-- ===================================== -->
-<!-- 🌌 BACKGROUND EFFECTS (never blocks taps) -->
-<!-- ===================================== -->
+<!-- src/app/pages/settings/settings.page.html -->
+
+<!-- 🌌 BACKGROUND EFFECTS -->
 <div class="cosmic-bg" aria-hidden="true" data-decorative="true">
   <app-background-effects
     class="bgfx"
@@ -17,25 +17,21 @@
     [stars]="140">
   </app-background-effects>
 </div>
+
 <ion-header translucent="true">
-<ion-toolbar class="glass-header">
-  <ion-buttons slot="start">
-    <ion-button fill="clear" class="header-back" (click)="goBack()">
-      <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
-    </ion-button>
-  </ion-buttons>
-  <ion-title>Settings</ion-title>
-</ion-toolbar>
+  <ion-toolbar class="glass-header">
+    <ion-buttons slot="start">
+      <ion-button fill="clear" class="header-back" (click)="goBack()">
+        <ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Settings</ion-title>
+  </ion-toolbar>
 </ion-header>
 
 <ion-content fullscreen class="cosmic-content">
-
-
   <div class="page-padding">
-    <!-- Premium banner -->
- 
-
-    <!-- General -->
+    <!-- ========== General ========== -->
     <div class="settings-section">
       <div class="section-card">
         <div class="section-header-card">
@@ -76,40 +72,69 @@
             </ion-label>
             <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
           </ion-item>
+
+          <ion-item button class="menu-item" (click)="openModal('birthchart')">
+            <div class="menu-icon-wrapper" slot="start">
+              <ion-icon name="notifications-outline" class="menu-icon"></ion-icon>
+            </div>
+            <ion-label>
+              <div class="menu-label">Birth Chart</div>
+              <div class="menu-caption">Western &amp; Vedic</div>
+            </ion-label>
+            <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
+          </ion-item>
         </ion-list>
       </div>
     </div>
 
-    <!-- Account & Subscription -->
+    <!-- ========== Account & Subscription ========== -->
     <div class="settings-section">
       <div class="section-card account-card">
         <div class="section-header-card">
-          <h3 class="section-title">Account & Subscription</h3>
+          <h3 class="section-title">Account &amp; Subscription</h3>
           <p class="section-subtitle">Manage your account and billing</p>
         </div>
 
         <ion-list class="menu-list" lines="none">
-          <ion-item button class="menu-item" (click)="toggleLogin()">
+          <ion-item button class="menu-item" (click)="goToAccountProfile()">
             <div class="menu-icon-wrapper" slot="start">
-              <ion-icon [name]="isLoggedIn ? 'log-out-outline' : 'log-in-outline'" class="menu-icon"></ion-icon>
+              <ion-icon name="person-circle-outline" class="menu-icon"></ion-icon>
             </div>
+
+            <ion-label>
+              <div class="menu-label">Manage Profile</div>
+              <div class="menu-caption">Update your details &amp; preferences</div>
+            </ion-label>
+
+            <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
+          </ion-item>
+
+          <!-- <ion-item button class="menu-item" (click)="toggleLogin()">
+            <div class="menu-icon-wrapper" slot="start">
+              <ion-icon
+                [name]="isLoggedIn ? 'log-out-outline' : 'log-in-outline'"
+                class="menu-icon">
+              </ion-icon>
+            </div>
+
             <ion-label>
               <div class="menu-label">{{ isLoggedIn ? 'Logout' : 'Log In' }}</div>
               <div class="menu-caption">{{ isLoggedIn ? 'Sign out securely' : 'Access your account' }}</div>
             </ion-label>
+
+            <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
+          </ion-item> -->
+
+          <ion-item button class="menu-item" (click)="openModal('subscription')">
+            <div class="menu-icon-wrapper" slot="start">
+              <ion-icon name="card-outline" class="menu-icon"></ion-icon>
+            </div>
+            <ion-label>
+              <div class="menu-label">Manage Subscription</div>
+              <div class="menu-caption">Plan &amp; billing</div>
+            </ion-label>
             <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
           </ion-item>
-
-       <ion-item button class="menu-item" (click)="openModal('subscription')">
-  <div class="menu-icon-wrapper" slot="start">
-    <ion-icon name="card-outline" class="menu-icon"></ion-icon>
-  </div>
-  <ion-label>
-    <div class="menu-label">Manage Subscription</div>
-    <div class="menu-caption">Plan & billing</div>
-  </ion-label>
-  <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
-</ion-item>
 
           <ion-item button class="menu-item" (click)="restorePurchases()">
             <div class="menu-icon-wrapper" slot="start">
@@ -125,11 +150,11 @@
       </div>
     </div>
 
-    <!-- Support & Legal -->
+    <!-- ========== Support & Legal ========== -->
     <div class="settings-section">
       <div class="section-card">
         <div class="section-header-card">
-          <h3 class="section-title">Support & Legal</h3>
+          <h3 class="section-title">Support &amp; Legal</h3>
           <p class="section-subtitle">Help, policies, and information</p>
         </div>
 
@@ -155,40 +180,45 @@
             </ion-label>
             <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
           </ion-item>
-          <!-- View Points History -->
-                <ion-item button class="menu-item" (click)="openPointsHistoryModal()">
-        <div class="menu-icon-wrapper" slot="start">
-          <ion-icon name="time-outline" class="menu-icon"></ion-icon>
-        </div>
-        <ion-label>
-          <div class="menu-label">View Points History</div>
-          <div class="menu-caption">Last 1–3 months</div>
-        </ion-label>
-        <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
-      </ion-item>
+
+          <ion-item button class="menu-item" (click)="openPointsHistoryModal()">
+            <div class="menu-icon-wrapper" slot="start">
+              <ion-icon name="time-outline" class="menu-icon"></ion-icon>
+            </div>
+            <ion-label>
+              <div class="menu-label">View Points History</div>
+              <div class="menu-caption">Last 1–3 months</div>
+            </ion-label>
+            <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
+          </ion-item>
+
           <ion-item button class="menu-item" (click)="openModal('about')">
             <div class="menu-icon-wrapper" slot="start">
               <ion-icon name="information-circle-outline" class="menu-icon"></ion-icon>
             </div>
             <ion-label>
               <div class="menu-label">About</div>
-              <div class="menu-caption">App version & credits</div>
+              <div class="menu-caption">App version &amp; credits</div>
             </ion-label>
             <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
           </ion-item>
 
-          <ion-item button class="menu-item" (click)="openModal('privacy')">
+        <ion-item
+            button
+            class="menu-item"
+            (click)="openExternalUrl('https://sohumastroai.com/privacy-policy')">
             <div class="menu-icon-wrapper" slot="start">
               <ion-icon name="shield-checkmark-outline" class="menu-icon"></ion-icon>
             </div>
             <ion-label>
               <div class="menu-label">Privacy Policy</div>
-              <div class="menu-caption">Your data & rights</div>
+              <div class="menu-caption">Your data &amp; rights</div>
             </ion-label>
             <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
           </ion-item>
 
-          <ion-item button class="menu-item" (click)="openModal('terms')">
+
+          <ion-item button class="menu-item" (click)="openExternalUrl('https://sohumastroai.com/terms-of-service')">
             <div class="menu-icon-wrapper" slot="start">
               <ion-icon name="document-text-outline" class="menu-icon"></ion-icon>
             </div>
@@ -202,7 +232,7 @@
       </div>
     </div>
 
-    <!-- Danger Zone -->
+    <!-- ========== Danger Zone ========== -->
     <div class="settings-section">
       <div class="section-card danger-card">
         <div class="section-header-card">
@@ -238,41 +268,40 @@
   </div>
 </ion-content>
 
-<!-- ===== Full-page modals (Ion Modal) ===== -->
+<!-- ========================= MODALS ========================= -->
 
+<!-- Premium -->
 <ion-modal [isOpen]="modal.premium" cssClass="cosmic-modal" (didDismiss)="closeModal('premium')">
   <ng-template>
     <div class="modal">
-      <div class="modal-comet modal-comet1"></div>
-      <div class="modal-comet modal-comet2"></div>
       <div class="modal-header">
         <h2 class="modal-title">Go Premium</h2>
         <ion-button fill="clear" class="close-button" (click)="closeModal('premium')">
           <ion-icon name="close-outline"></ion-icon>
         </ion-button>
       </div>
+
       <div class="modal-body">
         <p class="muted">Unlock premium features:</p>
         <ul class="ul-clean">
           <li><span class="ok">•</span> Ad-free experience</li>
-          <li><span class="ok">•</span> Deeper insights & analysis</li>
+          <li><span class="ok">•</span> Deeper insights &amp; analysis</li>
           <li><span class="ok">•</span> Compatibility charts</li>
           <li><span class="ok">•</span> Weekly transit reports</li>
         </ul>
-        <div class="price-box">
-          <p class="price">$9.99/month</p>
-          <p class="note">Cancel anytime</p>
-        </div>
+
         <div class="row gap">
           <ion-button expand="block" class="cta-button primary-button" (click)="upgradeToPremium()">GET PREMIUM</ion-button>
           <ion-button expand="block" fill="outline" class="cta-button outline-button" (click)="closeModal('premium')">Maybe later</ion-button>
         </div>
+
         <p class="center"><a (click)="restorePurchases()">Restore Purchases</a></p>
       </div>
     </div>
   </ng-template>
 </ion-modal>
 
+<!-- About -->
 <ion-modal [isOpen]="modal.about" cssClass="cosmic-modal" (didDismiss)="closeModal('about')">
   <ng-template>
     <div class="modal">
@@ -282,36 +311,88 @@
           <ion-icon name="close-outline"></ion-icon>
         </ion-button>
       </div>
+
       <div class="modal-body scroll">
-        <!-- same text as your HTML (shortened to keep file readable) -->
-        <h3 class="brand">Cosmic Horoscope</h3>
-        <p>Your personal gateway to the cosmos…</p>
-        <h4 class="gold">Our Mission</h4>
-        <p class="muted">To make astrology accessible…</p>
-        <h4 class="gold">Features</h4>
+        <h3 class="brand">SohumAstro AI</h3>
+        <p class="muted tagline">
+          Blending timeless astrological systems with real-time data and artificial intelligence to guide your daily journey.
+        </p>
+
+        <!-- 🌌 Vision -->
+        <h4 class="gold">
+          <ion-icon name="sparkles-outline" class="inline-icon"></ion-icon>
+          Where Stars Speak Through AI
+        </h4>
+        <p>
+          SohumAstro AI helps you understand your emotional rhythm, planetary strengths, and soul purpose through a
+          fusion of ancient cosmic wisdom and cutting-edge AI. Our engine reads celestial patterns and transforms them
+          into practical, compassionate guidance you can use every day.
+        </p>
+
+        <!-- 🎯 Mission -->
+        <h4 class="gold">
+          <ion-icon name="planet-outline" class="inline-icon"></ion-icon>
+          Our Mission
+        </h4>
+        <p class="muted">
+          To make deep, high-quality astrology feel simple, personal, and safe — not scary or superstitious. We want you
+          to feel seen, supported, and empowered to make clearer decisions in love, career, health, and spiritual growth.
+        </p>
+
+        <!-- ✨ What you can do -->
+        <h4 class="gold">
+          <ion-icon name="apps-outline" class="inline-icon"></ion-icon>
+          Inside the App You Can
+        </h4>
         <ul class="ul-disk">
-          <li>Daily personalized horoscopes</li>
-          <li>Detailed birth chart analysis</li>
-          <li>Compatibility reports</li>
-          <li>Transit tracking & alerts</li>
-          <li>Moon phase calendar</li>
-          <li>Mercury retrograde notifications</li>
+          <li>
+            <ion-icon name="chatbubbles-outline" class="bullet-icon"></ion-icon>
+            Chat with an AI Astro-Guide for instant answers, reflections, and cosmic coaching.
+          </li>
+          <li>
+            <ion-icon name="moon-outline" class="bullet-icon"></ion-icon>
+            Generate detailed Western &amp; Vedic birth charts tailored to your exact date, time &amp; place of birth.
+          </li>
+          <li>
+            <ion-icon name="analytics-outline" class="bullet-icon"></ion-icon>
+            Explore planetary strengths, houses, aspects, and life themes in clean, visual dashboards.
+          </li>
+          <li>
+            <ion-icon name="time-outline" class="bullet-icon"></ion-icon>
+            Receive daily, weekly, and monthly horoscope insights aligned with your personal chart — not generic sun-sign text.
+          </li>
+          <li>
+            <ion-icon name="heart-outline" class="bullet-icon"></ion-icon>
+            Check relationship, career, and life-path guidance that stays grounded, kind, and practical.
+          </li>
+          <li>
+            <ion-icon name="sparkles-outline" class="bullet-icon"></ion-icon>
+            Unlock special experiences like tarot-inspired pulls, rituals, and reflection prompts (coming soon).
+          </li>
         </ul>
-        <h4 class="gold">App Information</h4>
-        <div class="info-box">
-          <p><strong>Version:</strong> 2.1.0</p>
-          <p><strong>Build:</strong> 2024.03.15</p>
-          <p><strong>Developer:</strong> Cosmic Studios</p>
-          <p><strong>Astrology Engine:</strong> Swiss Ephemeris</p>
-        </div>
-        <h4 class="gold">Credits</h4>
-        <p class="muted">• Swiss Ephemeris • Cosmic Studios • Ionicons</p>
-        <div class="love-box"><p>Made with 💜 for stargazers everywhere</p></div>
+
+        <!-- 🔐 Trust & ethics -->
+        <h4 class="gold">
+          <ion-icon name="shield-checkmark-outline" class="inline-icon"></ion-icon>
+          Trust, Privacy &amp; Ethics
+        </h4>
+        <p class="muted">
+          Your birth data is sacred. We securely store and process your information only to personalize your experience.
+          We never sell your data. Our AI is designed to be supportive — offering guidance, not fear, and always encouraging
+          your free will and inner wisdom.
+        </p>
+
+        <!-- 💜 Closing line -->
+        <p class="closing">
+          Thank you for letting SohumAstro AI walk beside you on your cosmic journey. 🌙✨
+        </p>
       </div>
     </div>
   </ng-template>
 </ion-modal>
 
+
+<!-- Privacy -->
 <ion-modal [isOpen]="modal.privacy" cssClass="cosmic-modal" (didDismiss)="closeModal('privacy')">
   <ng-template>
     <div class="modal">
@@ -321,109 +402,201 @@
           <ion-icon name="close-outline"></ion-icon>
         </ion-button>
       </div>
+
       <div class="modal-body scroll">
         <p class="small muted">Last updated: March 15, 2024</p>
         <p>Your privacy is important to us…</p>
-        <h4 class="green">Information We Collect</h4>
-        <p class="muted"><strong>Birth Information</strong> …</p>
-        <p class="muted"><strong>Account Data</strong> …</p>
-        <p class="muted"><strong>Usage Data</strong> …</p>
-        <h4 class="green">How We Use Your Information</h4>
-        <ul class="ul-disk">
-          <li>Personalized horoscopes</li><li>Notifications</li><li>Improve app</li><li>Support</li><li>Billing</li>
-        </ul>
-        <h4 class="green">Data Protection</h4>
-        <p class="muted">AES-256 encryption, secure servers, never sold.</p>
-        <h4 class="green">Your Rights</h4>
-        <p class="muted">Contact privacy@cosmic-horoscope.com</p>
       </div>
     </div>
   </ng-template>
 </ion-modal>
 
+<!-- Language -->
 <ion-modal [isOpen]="modal.language" cssClass="cosmic-modal" (didDismiss)="closeModal('language')">
   <ng-template>
     <div class="modal">
-      <div class="modal-comet modal-comet1"></div>
-      <div class="modal-comet modal-comet2"></div>
       <div class="modal-header">
         <h2 class="modal-title">Select Language</h2>
         <ion-button fill="clear" class="close-button" (click)="closeModal('language')">
           <ion-icon name="close-outline"></ion-icon>
         </ion-button>
       </div>
+
       <div class="modal-body">
         <div class="language-option" (click)="selectLanguage('en')">
-          <div class="lang-left"><span class="flag">🇺🇸</span><div><div class="bold">English</div><div class="tiny muted">Default</div></div></div>
+          <div class="lang-left">
+            <span class="flag">🇺🇸</span>
+            <div>
+              <div class="bold">English</div>
+              <div class="tiny muted">Default</div>
+            </div>
+          </div>
           <div class="radio-button" [class.selected]="selectedLanguage==='en'"><div class="radio-inner"></div></div>
         </div>
+
         <div class="language-option" (click)="selectLanguage('hi')">
-          <div class="lang-left"><span class="flag">🇮🇳</span><div><div class="bold">हिंदी</div><div class="tiny muted">Hindi</div></div></div>
+          <div class="lang-left">
+            <span class="flag">🇮🇳</span>
+            <div>
+              <div class="bold">हिंदी</div>
+              <div class="tiny muted">Hindi</div>
+            </div>
+          </div>
           <div class="radio-button" [class.selected]="selectedLanguage==='hi'"><div class="radio-inner"></div></div>
         </div>
+
         <div class="language-option" (click)="selectLanguage('es')">
-          <div class="lang-left"><span class="flag">🇪🇸</span><div><div class="bold">Español</div><div class="tiny muted">Spanish</div></div></div>
+          <div class="lang-left">
+            <span class="flag">🇪🇸</span>
+            <div>
+              <div class="bold">Español</div>
+              <div class="tiny muted">Spanish</div>
+            </div>
+          </div>
           <div class="radio-button" [class.selected]="selectedLanguage==='es'"><div class="radio-inner"></div></div>
         </div>
+
         <div class="language-option" (click)="selectLanguage('fr')">
-          <div class="lang-left"><span class="flag">🇫🇷</span><div><div class="bold">Français</div><div class="tiny muted">French</div></div></div>
+          <div class="lang-left">
+            <span class="flag">🇫🇷</span>
+            <div>
+              <div class="bold">Français</div>
+              <div class="tiny muted">French</div>
+            </div>
+          </div>
           <div class="radio-button" [class.selected]="selectedLanguage==='fr'"><div class="radio-inner"></div></div>
         </div>
+
         <div class="language-option" (click)="selectLanguage('de')">
-          <div class="lang-left"><span class="flag">🇩🇪</span><div><div class="bold">Deutsch</div><div class="tiny muted">German</div></div></div>
+          <div class="lang-left">
+            <span class="flag">🇩🇪</span>
+            <div>
+              <div class="bold">Deutsch</div>
+              <div class="tiny muted">German</div>
+            </div>
+          </div>
           <div class="radio-button" [class.selected]="selectedLanguage==='de'"><div class="radio-inner"></div></div>
         </div>
+
         <ion-button expand="block" class="cta-button primary-button" (click)="saveLanguage()">Save Language</ion-button>
       </div>
     </div>
   </ng-template>
 </ion-modal>
 
+<!-- Birth Chart -->
+<ion-modal [isOpen]="modal.birthchart" cssClass="cosmic-modal" (didDismiss)="closeModal('birthchart')">
+  <ng-template>
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Select Preferred</h2>
+        <ion-button fill="clear" class="close-button" (click)="closeModal('birthchart')">
+          <ion-icon name="close-outline"></ion-icon>
+        </ion-button>
+      </div>
+
+      <div class="modal-body">
+        <div class="language-option" (click)="selectBirthChart('westren')">
+          <div class="lang-left">
+            <span class="flag">🇺🇸</span>
+            <div>
+              <div class="bold">Western</div>
+              <div class="tiny muted">Default</div>
+            </div>
+          </div>
+          <div class="radio-button" [class.selected]="selectedBirthChart==='westren'"><div class="radio-inner"></div></div>
+        </div>
+
+        <div class="language-option" (click)="selectBirthChart('vedic')">
+          <div class="lang-left">
+            <span class="flag">🇮🇳</span>
+            <div>
+              <div class="bold">Vedic</div>
+              <div class="tiny muted">Indian</div>
+            </div>
+          </div>
+          <div class="radio-button" [class.selected]="selectedBirthChart==='vedic'"><div class="radio-inner"></div></div>
+        </div>
+
+        <ion-button expand="block" class="cta-button primary-button" (click)="saveBirthChart()">Save Birth Chart</ion-button>
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<!-- Theme -->
 <ion-modal [isOpen]="modal.theme" cssClass="cosmic-modal" (didDismiss)="closeModal('theme')">
   <ng-template>
     <div class="modal">
-      <div class="modal-comet modal-comet1"></div>
-      <div class="modal-comet modal-comet2"></div>
       <div class="modal-header">
         <h2 class="modal-title">Choose Theme</h2>
         <ion-button fill="clear" class="close-button" (click)="closeModal('theme')">
           <ion-icon name="close-outline"></ion-icon>
         </ion-button>
       </div>
+
       <div class="modal-body">
         <div class="theme-option" (click)="selectTheme('cosmic')">
-          <div class="theme-left"><div class="theme-preview cosmic-preview"></div><div><div class="bold">Cosmic</div><div class="tiny muted">Deep space vibes</div></div></div>
+          <div class="theme-left">
+            <div class="theme-preview cosmic-preview"></div>
+            <div>
+              <div class="bold">Cosmic</div>
+              <div class="tiny muted">Deep space vibes</div>
+            </div>
+          </div>
           <div class="radio-button" [class.selected]="selectedTheme==='cosmic'"><div class="radio-inner"></div></div>
         </div>
+
         <div class="theme-option" (click)="selectTheme('dark')">
-          <div class="theme-left"><div class="theme-preview dark-preview"></div><div><div class="bold">Dark</div><div class="tiny muted">Pure dark mode</div></div></div>
+          <div class="theme-left">
+            <div class="theme-preview dark-preview"></div>
+            <div>
+              <div class="bold">Dark</div>
+              <div class="tiny muted">Pure dark mode</div>
+            </div>
+          </div>
           <div class="radio-button" [class.selected]="selectedTheme==='dark'"><div class="radio-inner"></div></div>
         </div>
+
         <div class="theme-option" (click)="selectTheme('light')">
-          <div class="theme-left"><div class="theme-preview light-preview"></div><div><div class="bold">Light</div><div class="tiny muted">Bright &amp; clean</div></div></div>
+          <div class="theme-left">
+            <div class="theme-preview light-preview"></div>
+            <div>
+              <div class="bold">Light</div>
+              <div class="tiny muted">Bright &amp; clean</div>
+            </div>
+          </div>
           <div class="radio-button" [class.selected]="selectedTheme==='light'"><div class="radio-inner"></div></div>
         </div>
+
         <div class="theme-option" (click)="selectTheme('auto')">
-          <div class="theme-left"><div class="theme-preview auto-preview"></div><div><div class="bold">Auto</div><div class="tiny muted">Follow system</div></div></div>
+          <div class="theme-left">
+            <div class="theme-preview auto-preview"></div>
+            <div>
+              <div class="bold">Auto</div>
+              <div class="tiny muted">Follow system</div>
+            </div>
+          </div>
           <div class="radio-button" [class.selected]="selectedTheme==='auto'"><div class="radio-inner"></div></div>
         </div>
+
         <ion-button expand="block" class="cta-button primary-button" (click)="saveTheme()">Apply Theme</ion-button>
       </div>
     </div>
   </ng-template>
 </ion-modal>
 
+<!-- Notifications -->
 <ion-modal [isOpen]="modal.notifications" cssClass="cosmic-modal" (didDismiss)="closeModal('notifications')">
   <ng-template>
     <div class="modal">
-      <div class="modal-comet modal-comet1"></div>
-      <div class="modal-comet modal-comet2"></div>
       <div class="modal-header">
         <h2 class="modal-title">Notification Settings</h2>
         <ion-button fill="clear" class="close-button" (click)="closeModal('notifications')">
           <ion-icon name="close-outline"></ion-icon>
         </ion-button>
       </div>
+
       <div class="modal-body">
         <div class="notification-item">
           <div>
@@ -503,13 +676,7 @@
   </ng-template>
 </ion-modal>
 
-<!-- =========================
-     your-page.page.html (replace the modal content)
-     ========================= -->
-<!-- ================================================================
-file: src/app/pages/settings/settings.page.html
-REPLACE ONLY the subscription <ion-modal> block with this version.
-================================================================ -->
+<!-- Subscription (your improved modal) -->
 <ion-modal
   [isOpen]="modal.subscription"
   cssClass="cosmic-modal subscription-modal"
@@ -518,10 +685,8 @@ REPLACE ONLY the subscription <ion-modal> block with this version.
 >
   <ng-template>
     <div class="mshell">
-      <!-- grabber -->
       <div class="grabber"></div>
 
-      <!-- header -->
       <div class="mheader">
         <div class="left">
           <ion-icon name="diamond-outline" aria-hidden="true"></ion-icon>
@@ -532,16 +697,15 @@ REPLACE ONLY the subscription <ion-modal> block with this version.
         </ion-button>
       </div>
 
-      <!-- async states -->
       <div *ngIf="loadingSummary" class="state loading">
         <ion-spinner name="crescent"></ion-spinner>
         <span class="t-muted">Fetching subscription…</span>
       </div>
+
       <div *ngIf="!loadingSummary && summaryError" class="state error">
         <span class="t-error">{{ summaryError }}</span>
       </div>
 
-      <!-- status chip -->
       <div *ngIf="!loadingSummary" class="status-chip"
            [class.ok]="summary?.hasActiveSubscription"
            [class.bad]="!summary?.hasActiveSubscription">
@@ -549,7 +713,6 @@ REPLACE ONLY the subscription <ion-modal> block with this version.
         <span class="chip-text">{{ summary?.hasActiveSubscription ? 'ACTIVE' : 'CANCELED' }}</span>
       </div>
 
-      <!-- current entitlement -->
       <div *ngIf="!loadingSummary" class="card">
         <div class="card-head">
           <div class="planline">
@@ -562,9 +725,10 @@ REPLACE ONLY the subscription <ion-modal> block with this version.
             <div class="pill">
               <ion-icon name="gift-outline"></ion-icon>
               <span class="t-strong">Points: {{ summary?.points ?? 0 }}</span>
-              
             </div>
-            <div class="pill">  <span class="t-strong">Balance: {{ summary?.pointsBalance??0 }}</span></div>
+            <div class="pill">
+              <span class="t-strong">Balance: {{ summary?.pointsBalance ?? 0 }}</span>
+            </div>
             <div class="pill">
               <ion-icon name="calendar-outline"></ion-icon>
               <span class="t-strong">Valid till: {{ summary?.endAt | date:'dd MMM yyyy' }}</span>
@@ -589,27 +753,25 @@ REPLACE ONLY the subscription <ion-modal> block with this version.
         </div>
       </div>
 
-      <!-- actions (match your button theme) -->
       <div class="row gap mt">
         <ion-button expand="block" class="cta-button primary-button btn-pill" (click)="openSystemBilling()">
           <ion-icon name="settings-outline" slot="start"></ion-icon>
           System Settings
         </ion-button>
+
         <ion-button expand="block" fill="outline" class="cta-button outline-button btn-pill danger" (click)="cancelSubscription()">
           <ion-icon name="close-circle-outline" slot="start"></ion-icon>
           Cancel Plan
         </ion-button>
       </div>
 
-      <!-- upgrade header -->
       <div class="upgrade-title">
         <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
         <span class="t-strong">Upgrade for more benefits</span>
       </div>
 
-      <!-- horizontal plans row (snap) -->
-     <div class="plans-row" #plansRow role="list" (scroll)="onPlansScroll()">
-  <div class="plan-card soft" #planCard role="listitem" tabindex="0">
+      <div class="plans-row" #plansRow role="list" (scroll)="onPlansScroll()">
+        <div class="plan-card soft" #planCard role="listitem" tabindex="0">
           <div class="pc-head">
             <div class="name">Free</div>
             <div class="price">$0</div>
@@ -622,7 +784,7 @@ REPLACE ONLY the subscription <ion-modal> block with this version.
           <ion-button expand="block" class="cta-button outline-button btn-pill" (click)="switchPlan()">Upgrade</ion-button>
         </div>
 
-       <div class="plan-card recommended" #planCard role="listitem" tabindex="0">
+        <div class="plan-card recommended" #planCard role="listitem" tabindex="0">
           <div class="badge">RECOMMENDED</div>
           <div class="pc-head">
             <div class="name">Plus</div>
@@ -636,7 +798,7 @@ REPLACE ONLY the subscription <ion-modal> block with this version.
           <ion-button expand="block" class="cta-button primary-button btn-pill" (click)="switchPlan()">Upgrade</ion-button>
         </div>
 
-          <div class="plan-card" #planCard role="listitem" tabindex="0">
+        <div class="plan-card" #planCard role="listitem" tabindex="0">
           <div class="pc-head">
             <div class="name">Pro</div>
             <div class="price">$7.99</div>
@@ -650,15 +812,15 @@ REPLACE ONLY the subscription <ion-modal> block with this version.
         </div>
       </div>
 
-      <!-- pager dots (visual) -->
-     <div class="pager" *ngIf="planDots.length">
-  <i class="dot"
-     *ngFor="let i of planDots"
-     [class.active]="i === activePlanIndex"
-     (click)="scrollToPlan(i)">
-  </i>
-</div>
-      <!-- promo -->
+      <div class="pager" *ngIf="planDots.length">
+        <i
+          class="dot"
+          *ngFor="let i of planDots"
+          [class.active]="i === activePlanIndex"
+          (click)="scrollToPlan(i)">
+        </i>
+      </div>
+
       <div class="promo-row">
         <ion-input [(ngModel)]="promoCode" placeholder="Enter promo code"></ion-input>
         <ion-button class="cta-button outline-button btn-pill" (click)="applyPromo()">Apply</ion-button>
@@ -671,65 +833,12 @@ REPLACE ONLY the subscription <ion-modal> block with this version.
 
 
 
-<!-- Support drawer (bottom sheet) -->
-<ion-modal
-  [isOpen]="supportOpen"
-  (didDismiss)="supportOpen=false"
-  cssClass="support-sheet"
-  [breakpoints]="[0, 0.9, 1]"
-  [initialBreakpoint]="0.9"
->
-  <ng-template>
-    <div class="drawer">
-      <div class="drawer-header">
-        <div class="drawer-title">
-          Chat with Support
-          <div class="online-indicator"></div>
-        </div>
-        <ion-button fill="clear" class="close-button" (click)="supportOpen=false">
-          <ion-icon name="close-outline"></ion-icon>
-        </ion-button>
-      </div>
 
-      <div class="chat-area">
-        <div class="message-bubble bot-message">
-          Hi! I'm here to help you with any questions about Cosmic Horoscope. How can I assist you today?
-        </div>
-
-        <div class="quick-chips">
-          <ion-chip class="quick-chip" (click)="quick('billing')">Billing</ion-chip>
-          <ion-chip class="quick-chip" (click)="quick('technical')">Technical Issue</ion-chip>
-          <ion-chip class="quick-chip" (click)="quick('account')">Account</ion-chip>
-          <ion-chip class="quick-chip" (click)="quick('privacy')">Privacy</ion-chip>
-        </div>
-
-        <div *ngFor="let m of messages" [ngClass]="m.role==='user' ? 'message-bubble user-message' : 'message-bubble bot-message'">
-          {{ m.text }}
-        </div>
-      </div>
-
-      <div class="chat-input">
-        <ion-input
-          class="input-field"
-          [(ngModel)]="chatText"
-          placeholder="Type your message..."
-          (keyup.enter)="send()"
-        ></ion-input>
-        <ion-button class="send-button" (click)="send()">
-          <ion-icon name="send-outline"></ion-icon>
-        </ion-button>
-      </div>
-    </div>
-  </ng-template>
-</ion-modal>
 <!-- Points History Modal -->
 <ion-modal [isOpen]="pointsModalOpen" cssClass="points-modal" (didDismiss)="closePointsHistoryModal()">
-
-
   <ng-template>
-    <ion-content class="ph-content">        <!-- <-- put ion-content INSIDE the template -->
-      <div class="ph-shell">                <!-- visual card lives here -->
-        <!-- header -->
+    <ion-content class="ph-content">
+      <div class="ph-shell">
         <div class="ph-header">
           <div>
             <h2 class="ph-title">Points History</h2>
@@ -749,146 +858,164 @@ REPLACE ONLY the subscription <ion-modal> block with this version.
 
         <div class="ph-sep"></div>
 
-      <!-- stat cards -->
-      <div class="ph-stats">
-        <div class="stat-card">
-          <div class="stat-label"><ion-icon name="speedometer-outline"></ion-icon> Total Questions</div>
-          <div class="stat-value">{{ stats.totalQ }}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label"><ion-icon name="trending-up-outline"></ion-icon> Points Spent</div>
-          <div class="stat-value">{{ stats.totalPts | number }} <span class="unit">pts</span></div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label"><ion-icon name="radio-button-on-outline"></ion-icon> Avg / Question</div>
-          <div class="stat-value">{{ stats.avgPerQ }} <span class="unit">pts</span></div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label"><ion-icon name="time-outline"></ion-icon> Top Category</div>
-          <div class="stat-value">{{ stats.topCategory }}</div>
-        </div>
-      </div>
-
-      <!-- filters -->
-      <div class="ph-filters">
-        <div class="f-head">
-          <ion-icon name="filter-outline"></ion-icon>
-          <span>Filters</span>
-          <span class="f-sync" *ngIf="historyLastSync">Last sync: {{ asDate(historyLastSync) }}</span>
-        </div>
-
-        <div class="f-grid">
-          <div class="f-col">
-            <label>Date From</label>
-            <ion-input type="date" fill="outline" [(ngModel)]="filter.from"></ion-input>
-          </div>
-          <div class="f-col">
-            <label>Date To</label>
-           <ion-input type="date" fill="outline" [(ngModel)]="filter.to"></ion-input>
-          </div>
-          <div class="f-quick">
-            <ion-chip (click)="setQuick(7)">7D</ion-chip>
-            <ion-chip (click)="setQuick(30)">30D</ion-chip>
-            <ion-chip class="active" (click)="setQuick(90)">90D</ion-chip>
-            <ion-chip (click)="setQuick(365)">All</ion-chip>
+        <div class="ph-stats">
+          <div class="stat-card">
+            <div class="stat-label"><ion-icon name="speedometer-outline"></ion-icon> Total Questions</div>
+            <div class="stat-value">{{ stats.totalQ }}</div>
           </div>
 
-          <div class="f-col">
-            <label>Category</label>
-            <ion-select interface="popover" [(ngModel)]="filter.category">
-              <ion-select-option *ngFor="let c of categories" [value]="c">{{ c }}</ion-select-option>
-            </ion-select>
+          <div class="stat-card">
+            <div class="stat-label"><ion-icon name="trending-up-outline"></ion-icon> Points Spent</div>
+            <div class="stat-value">{{ stats.totalPts | number }} <span class="unit">pts</span></div>
           </div>
 
-          <div class="f-col f-search">
-            <label>Search</label>
-           <ion-input
-            class="search-input"
-            fill="outline"
-            placeholder="Search question text…"
-            [(ngModel)]="filter.query">
-          </ion-input>
+          <div class="stat-card">
+            <div class="stat-label"><ion-icon name="radio-button-on-outline"></ion-icon> Avg / Question</div>
+            <div class="stat-value">{{ stats.avgPerQ }} <span class="unit">pts</span></div>
           </div>
 
-          <div class="f-actions">
-            <ion-button class="cta-button outline-button" (click)="resetFilters()">Reset</ion-button>
-            <ion-button class="cta-button primary-button" (click)="applyFilters()">Apply</ion-button>
+          <div class="stat-card">
+            <div class="stat-label"><ion-icon name="time-outline"></ion-icon> Top Category</div>
+            <div class="stat-value">{{ stats.topCategory }}</div>
           </div>
         </div>
-      </div>
 
-      <!-- charts -->
-      <div class="ph-tabs">
-        <button class="tbtn" [class.active]="tab==='time'" (click)="tab='time'">
-          <ion-icon name="trending-up-outline"></ion-icon> Points Over Time
-        </button>
-        <button class="tbtn" [class.active]="tab==='cat'" (click)="tab='cat'">
-          <ion-icon name="bar-chart-outline"></ion-icon> By Category
-        </button>
-      </div>
+        <div class="ph-filters">
+          <div class="f-head">
+            <ion-icon name="filter-outline"></ion-icon>
+            <span>Filters</span>
+            <span class="f-sync" *ngIf="historyLastSync">Last sync: {{ asDate(historyLastSync) }}</span>
+          </div>
 
-      <div class="chart-card" *ngIf="tab==='time'">
-        <div class="legend"><i class="dot"></i> Points</div>
-        <div class="svg-wrap" *ngIf="pointsRows.length; else emptyTime">
-          <svg [attr.viewBox]="'0 0 ' + (Math.max(2, timeChart.labels.length-1)*24 + 24) + ' 120'" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="g1" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stop-opacity="0.8"></stop>
-                <stop offset="100%" stop-opacity="0.0"></stop>
-              </linearGradient>
-            </defs>
-            <path [attr.d]="timeChart.path" class="line"/>
-          </svg>
-        </div>
-        <ng-template #emptyTime>
-          <div class="empty">No data in this range.</div>
-        </ng-template>
-      </div>
+          <div class="f-grid">
+            <div class="f-col">
+              <label>Date From</label>
+              <ion-input type="date" fill="outline" [(ngModel)]="filter.from"></ion-input>
+            </div>
 
-      <div class="chart-card" *ngIf="tab==='cat'">
-        <div class="legend"><i class="dot"></i> Points &nbsp; <i class="dot q"></i> Questions</div>
-        <div *ngIf="catChart.rows.length; else emptyCat" class="bars">
-          <div class="bar-row" *ngFor="let r of catChart.rows">
-            <div class="bar-label">{{ r.label }}</div>
-            <div class="bar-track">
-              <div class="bar-fill" [style.width.%]="(r.value / catChart.max) * 100"></div>
-              <div class="bar-val">{{ r.value }}</div>
+            <div class="f-col">
+              <label>Date To</label>
+              <ion-input type="date" fill="outline" [(ngModel)]="filter.to"></ion-input>
+            </div>
+
+            <div class="f-col">
+              <label>Category</label>
+              <ion-select interface="popover" [(ngModel)]="filter.category" (ionChange)="applyFilters()">
+                <ion-select-option *ngFor="let c of categories" [value]="c">{{ c }}</ion-select-option>
+              </ion-select>
+            </div>
+
+            <div class="f-col f-search">
+              <label>Search Question</label>
+              <ion-input [(ngModel)]="filter.query" placeholder="Type to filter…" (ionInput)="applyFilters()"></ion-input>
+            </div>
+
+            <div class="f-quick">
+              <ion-chip (click)="setQuick(7)">7D</ion-chip>
+              <ion-chip (click)="setQuick(30)">30D</ion-chip>
+              <ion-chip (click)="setQuick(90)">90D</ion-chip>
+            </div>
+
+            <div class="f-actions">
+              <ion-button size="small" class="cta-button outline-button" (click)="resetFilters()">Reset</ion-button>
+              <ion-button size="small" class="cta-button primary-button" (click)="exportCsv()">
+                <ion-icon name="cloud-download-outline" slot="start"></ion-icon>
+                Export CSV
+              </ion-button>
             </div>
           </div>
         </div>
-        <ng-template #emptyCat>
-          <div class="empty">No category data.</div>
-        </ng-template>
-      </div>
 
-      <!-- table -->
-      <div class="ph-table">
-        <div class="ph-table-title">Transaction History</div>
-        <div class="th">
-          <div>Date/Time</div><div>Category</div><div>Question</div><div class="num">Points</div><div class="num">Bal</div>
+        <!-- Simple time chart -->
+        <div class="chart-card" *ngIf="pointsRows.length">
+          <div class="legend">
+            <span class="dot"></span> Points/day
+          </div>
+
+          <div class="svg-wrap">
+            <svg viewBox="0 0 400 140" preserveAspectRatio="none" aria-label="Time chart">
+              <path class="line" [attr.d]="timeChart.path"></path>
+            </svg>
+          </div>
         </div>
 
-        <div *ngIf="!pointsRows.length" class="empty">No spending history in this range.</div>
-
-        <div class="tr" *ngFor="let r of pointsRows">
-          <div>{{ asDate(r.serverTs || r.clientTs) }}</div>
-          <div class="ellipsis">{{ categoryOf(r) }}</div>
-          <div class="ellipsis">{{ r.question || '—' }}</div>
-          <div class="num neg">-{{ r.spend }}</div>
-          <div class="num">{{ r.closing }}</div>
+        <div class="empty" *ngIf="!pointsRows.length">
+          No points history for selected filters.
         </div>
+
+        <!-- List -->
+        <!-- List -->
+<ion-list class="history-list" lines="none" *ngIf="pagedRows.length">
+  <ion-item
+    class="history-item"
+    *ngFor="let r of pagedRows; let i = index"
+    [class.alt]="i % 2 === 1"
+  >
+    <div class="hist-inner">
+      <div class="hist-row-1">
+        <div class="reason">
+          <ion-icon name="time-outline"></ion-icon>
+          <span class="cat">{{ categoryOf(r) }}</span>
+        </div>
+        <ion-chip class="amount-badge">
+          -{{ r.spend }}
+          <span class="unit">pts</span>
+        </ion-chip>
       </div>
 
-      <div class="ph-footer">
-        <ion-button class="cta-button outline-button" (click)="exportCsv()">
-          <ion-icon name="download-outline" slot="start"></ion-icon> Export CSV
-        </ion-button>
-        <div class="foot-right">Showing {{ pointsRows.length }} entries</div>
+      <div class="hist-row-2">
+        <span class="date-label">
+          <ion-icon name="calendar-outline"></ion-icon>
+          {{ asDate(r.serverTs || r.clientTs) }}
+        </span>
       </div>
-   </div>
+
+      <div class="hist-q" *ngIf="r.question">
+        {{ r.question }}
+      </div>
+
+      <div class="hist-row-3">
+        <span>Opening: <strong>{{ r.opening }}</strong></span>
+        <span class="sep">•</span>
+        <span>Closing: <strong>{{ r.closing }}</strong></span>
+      </div>
+    </div>
+  </ion-item>
+</ion-list>
+
+<div class="empty" *ngIf="!pointsRows.length">
+  No points history for selected filters.
+</div>
+
+<!-- 🔢 Paging (10 rows per page) -->
+<div class="ph-paging" *ngIf="pointsRows.length > 0">
+  <button
+    type="button"
+    class="page-btn"
+    (click)="prevPage()"
+    [disabled]="currentPage === 1"
+  >
+    ‹ Prev
+  </button>
+
+  <div class="page-label">
+    Page {{ currentPage }} / {{ totalPages }}
+    <span class="page-count">
+      ({{ pointsRows.length }} records)
+    </span>
+  </div>
+
+  <button
+    type="button"
+    class="page-btn"
+    (click)="nextPage()"
+    [disabled]="currentPage === totalPages"
+  >
+    Next ›
+  </button>
+</div>
+
+      </div>
     </ion-content>
   </ng-template>
 </ion-modal>
-
-
-

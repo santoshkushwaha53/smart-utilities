@@ -123,7 +123,8 @@ export class HoroscopePublicCacheService {
     const scope = this.computeScope(wrapper.meta, opts.period);
 
     // Our LOCAL STORAGE KEY where we will save the entry
-    const key = this.key(wrapper.meta.system, wrapper.meta.lang, opts.period, scope);
+   const key = this.key(opts.system, opts.lang, opts.period, scope);
+
 
     // If something was already cached for the same key, we preserve its original created_at
     const existing: CachedEnvelope | null = await this.storage.get(key);
@@ -131,13 +132,13 @@ export class HoroscopePublicCacheService {
     const now = new Date().toISOString();
 
     // Build the envelope we will WRITE to local storage
-    const env: CachedEnvelope = {
-      system: wrapper.meta.system,
-      lang: wrapper.meta.lang,
-      period: opts.period,
-      scope,                          // e.g. "2025-09-28" or "2025-09" or "2025"
-      raw: wrapper,                    // raw server shape (includes meta & payload_text)
-      payload_json,                    // parsed, full JSON payload (entire content saved locally)
+   const env: CachedEnvelope = {
+  system: this.norm(opts.system),
+  lang: this.norm(opts.lang),
+  period: opts.period,
+  scope,
+  raw: wrapper,
+  payload_json,                  // parsed, full JSON payload (entire content saved locally)
       sync_version: this.fingerprint(wrapper.payload_text), // quick change detector
       last_synced_at: now,
       created_at: existing?.created_at ?? now, // keep old creation time if we’re updating same key
@@ -244,7 +245,8 @@ async debugStorage() {
    */
   async listPeriod(system: string, lang: string, period: PublicPeriod): Promise<CachedEnvelope[]> {
     await this.ready;
-    const prefix = `${NS}${system}:${lang}:${period}:`;
+  const prefix = `${NS}${this.norm(system)}:${this.norm(lang)}:${this.norm(period)}:`;
+
     const keys = await this.storage.keys(); // <— purely LOCAL KEY ENUMERATION
     const out: CachedEnvelope[] = [];
     for (const k of keys) {
@@ -273,9 +275,10 @@ async debugStorage() {
    * key
    * Builds the storage key for a single cached item.
    */
-  private key(system: string, lang: string, period: PublicPeriod, scope: string) {
-    return `${NS}${system}:${lang}:${period}:${scope}`;
-  }
+ private key(system: string, lang: string, period: PublicPeriod, scope: string) {
+  return `${NS}${this.norm(system)}:${this.norm(lang)}:${this.norm(period)}:${scope}`;
+}
+
 
   /**
    * fingerprint
@@ -364,4 +367,8 @@ async debugStorage() {
       await this.storage.remove(k);
     }
   }
+  private norm(s: string) {
+  return String(s || '').trim().toLowerCase();
+}
+
 }

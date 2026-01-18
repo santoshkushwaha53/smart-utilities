@@ -1,5 +1,5 @@
 <ion-header class="astro-header" translucent="true">
-  <app-header [showBack]="false" [showSystemToggle]="false" class="dynamic-text" autoContrast></app-header>
+  <app-header [showBack]="false" [showSettings]="false" [showDashbord]="true" [showChat]="false" class="dynamic-text" autoContrast></app-header>
 </ion-header>
 
 <!-- cosmicPulse class = background reacts when asking -->
@@ -82,7 +82,7 @@
           </div>
         </header>
 
-        <div class="planet-rows">
+ <div class="planet-rows">
   <div *ngFor="let p of planetSnapshot" class="planet-row">
     <div class="planet-row-left">
       <!-- 🔥 Realistic planet circle driven by p.name -->
@@ -101,7 +101,32 @@
             <span class="sign-glyph">{{ getZodiacGlyph(p.sign) }}</span>
           </span>
         </div>
-        <div class="planet-row-house">{{ p.house }}</div>
+       <div class="planet-row-house">{{ p.house }}</div>
+
+<!-- ✅ Impact line -->
+<div class="planet-impact" *ngIf="p.focus">
+  {{ p.focus }}
+</div>
+
+<!-- ✅ “Want to know more?” chip -->
+<div class="planet-ask">
+  <button
+    type="button"
+    class="planet-ask-chip"
+    (click)="selectPlanetQuestion({
+      id: p.name + '-' + p.sign + '-' + p.house,
+      label: p.name,
+      question: `How will ${p.name} in ${p.sign} impact me today (${p.house})?`,
+      planet: p.name,
+      houseFromText: p.house,
+      emoji: planetEmoji(p.name)
+    })"
+  >
+    <span class="emoji">{{ planetEmoji(p.name) }}</span>
+    <span>Want to know more?</span>
+  </button>
+</div>
+
       </div>
     </div>
   </div>
@@ -227,6 +252,246 @@
 
   </div>
 </ion-content>
+<!-- 🌌 Center avatar alert when AI face mode is ON -->
+<!-- 🌌 Center avatar alert when AI face mode is ON -->
+<div
+  class="ai-avatar-overlay"
+  *ngIf="aiFaceMode"
+  (click)="onOverlayBackgroundClick($event)"
+>
+  <div class="ai-avatar-card" (click)="$event.stopPropagation()">
+
+    <!-- 🔝 Top-right actions: pause / resume / close -->
+    <div class="ai-avatar-top-actions">
+      <ion-button
+        fill="clear"
+        size="small"
+        *ngIf="!isPaused"
+        (click)="pauseAllAudio(); $event.stopPropagation()"
+      >
+        <ion-icon name="pause"></ion-icon>
+      </ion-button>
+
+      <ion-button
+        fill="clear"
+        size="small"
+        *ngIf="isPaused"
+        (click)="resumeAllAudio(); $event.stopPropagation()"
+      >
+        <ion-icon name="play"></ion-icon>
+      </ion-button>
+
+      <ion-button
+        fill="clear"
+        size="small"
+        (click)="toggleAiFaceMode(); $event.stopPropagation()"
+        aria-label="Close AI avatar"
+      >
+        <ion-icon name="close-outline"></ion-icon>
+      </ion-button>
+    </div>
+
+    <!-- Avatar + mouth + glow (big presenter) -->
+    <div class="ai-avatar-glow">
+  <div
+    class="ai-avatar-face large"
+    [class.is-speaking]="anyAiSpeaking()"
+  >
+    <div class="ai-avatar-photo">
+      <img
+        src="assets/images/AI_Girl.jpg"
+        alt="Sohum Astro AI guide"
+      />
+      <div
+        class="ai-avatar-mouth"
+        [class.is-speaking]="anyAiSpeaking()"
+      ></div>
+    </div>
+  </div>
+</div>
+
+
+    <div class="ai-avatar-text">
+      <h3>Sohum Astro AI</h3>
+      <p>
+        I’m here with you face-to-face.<br />
+        Ask your horoscope question below and I’ll read your answers aloud.
+      </p>
+    </div>
+
+    <!-- ⚙️ SETTINGS PANEL (opens when gear is active) -->
+    <div
+      class="ai-settings-panel"
+      *ngIf="showAdvancedTts && ttsReady"
+    >
+      <!-- 🔧 TTS controls (rate + voice) -->
+      <div class="tts-controls">
+        <div class="tts-row">
+          <label>Reading speed</label>
+          <ion-range
+            min="0.6"
+            max="1.4"
+            step="0.1"
+            [value]="ttsRate"
+            (ionChange)="onRateChange($event)"
+          >
+            <ion-label slot="start">Slow</ion-label>
+            <ion-label slot="end">Fast</ion-label>
+          </ion-range>
+        </div>
+
+        <div class="tts-row">
+          <label>Voice / Accent</label>
+          <ion-select
+            [value]="selectedVoiceId"
+            (ionChange)="onVoiceChange($event.detail.value)"
+            interface="popover"
+          >
+            <ion-select-option
+              *ngFor="let v of availableVoices"
+              [value]="v.voiceURI"
+            >
+              {{ v.name }} ({{ v.lang }})
+            </ion-select-option>
+          </ion-select>
+        </div>
+      </div>
+
+      <!-- 🔊 Volume + equalizer -->
+      <div class="tts-row volume-row" *ngIf="ttsReady">
+        <label>Volume</label>
+        <div class="volume-controls">
+          <button
+            type="button"
+            class="vol-btn"
+            (click)="toggleMute(); resetSettingsIdleTimer()"
+            aria-label="Toggle mute"
+          >
+            <ion-icon [name]="isMuted ? 'volume-mute' : volumeIcon"></ion-icon>
+          </button>
+
+          <ion-range
+            min="0"
+            max="1"
+            step="0.05"
+            [value]="ttsVolume"
+            (ionChange)="onVolumeChange($event)"
+            class="volume-slider"
+          ></ion-range>
+        </div>
+
+        <!-- 🌈 Equalizer bars synced with speech -->
+        <div class="ai-eq" [class.is-speaking]="anyAiSpeaking()">
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+        </div>
+      </div>
+
+      <!-- ▶️ Test voice -->
+      <div class="tts-row test-voice-row" *ngIf="ttsReady">
+        <button
+          type="button"
+          class="test-voice-btn"
+          (click)="testVoiceSample(); resetSettingsIdleTimer()"
+        >
+          <ion-icon name="play-circle"></ion-icon>
+          <span>Test voice</span>
+        </button>
+      </div>
+
+      <!-- 🔁 Replay current / previous chats -->
+      <div class="tts-row replay-row" *ngIf="ttsReady">
+        <button
+          type="button"
+          class="replay-btn"
+          (click)="replayLastAnswer(); resetSettingsIdleTimer()"
+        >
+          <ion-icon name="refresh-circle"></ion-icon>
+        </button>
+
+        <button
+          type="button"
+          class="replay-btn"
+          (click)="replayPreviousAnswer(); resetSettingsIdleTimer()"
+        >
+          <ion-icon name="play-back-circle"></ion-icon>
+        </button>
+      </div>
+
+      <!-- 🎵 Cosmic background music -->
+      <div class="tts-row music-row">
+        <button
+          type="button"
+          class="music-toggle-btn"
+          (click)="toggleCosmicMusic(); resetSettingsIdleTimer()"
+        >
+          <ion-icon
+            [name]="cosmicMusicEnabled ? 'musical-notes' : 'musical-note-outline'"
+          ></ion-icon>
+          <span>
+            {{ cosmicMusicEnabled ? 'Cosmic ambience on' : 'Play cosmic ambience' }}
+          </span>
+        </button>
+        <small>Soft cosmic ambience while you listen to your reading.</small>
+      </div>
+    </div>
+
+    <!-- 🌟 BOTTOM TOOLBAR (always at bottom of card) -->
+    <div class="ai-settings-toolbar">
+      <button
+        type="button"
+        class="settings-dot"
+        (click)="toggleAdvancedTts(); resetSettingsIdleTimer()"
+        [class.active]="showAdvancedTts"
+        aria-label="Voice settings"
+      >
+        <ion-icon name="settings-outline"></ion-icon>
+      </button>
+
+      <button
+        type="button"
+        class="settings-dot"
+        (click)="testVoiceSample(); resetSettingsIdleTimer()"
+        aria-label="Test voice"
+      >
+        <ion-icon name="play-circle"></ion-icon>
+      </button>
+
+      <button
+        type="button"
+        class="settings-dot"
+        (click)="replayLastAnswer(); resetSettingsIdleTimer()"
+        aria-label="Replay last answer"
+      >
+        <ion-icon name="refresh-circle"></ion-icon>
+      </button>
+
+      <button
+        type="button"
+        class="settings-dot"
+        (click)="replayPreviousAnswer(); resetSettingsIdleTimer()"
+        aria-label="Previous answer"
+      >
+        <ion-icon name="play-back-circle"></ion-icon>
+      </button>
+
+      <button
+        type="button"
+        class="settings-dot"
+        (click)="toggleCosmicMusic(); resetSettingsIdleTimer()"
+        aria-label="Cosmic music"
+      >
+        <ion-icon
+          [name]="cosmicMusicEnabled ? 'musical-notes' : 'musical-note-outline'"
+        ></ion-icon>
+      </button>
+    </div>
+  </div>
+</div>
+
 
 <ion-footer class="astro-footer">
 
@@ -309,7 +574,8 @@
     </button>
 
     <div class="input-shell">
-<ion-textarea
+
+      <ion-textarea
   auto-grow="true"
   rows="1"
   maxlength="400"
@@ -320,9 +586,22 @@
   (ionFocus)="onInputFocus()"
   (ionBlur)="onInputBlur()"
   (keyup.enter)="sendMessage()"
-></ion-textarea>
+
+  ></ion-textarea>
 
     </div>
+   <!-- 👇 NEW: AI face-to-face mode toggle (does NOT affect typing) -->
+    <button
+      type="button"
+      class="ai-face-btn"
+      [class.active]="aiFaceMode"
+      (click)="toggleAiFaceMode()"
+      aria-label="Toggle AI voice mode"
+    >
+      <div class="ai-face-orb">
+        <ion-icon name="sparkles-outline"></ion-icon>
+      </div>
+    </button>
 
     <button
       type="button"
@@ -332,6 +611,7 @@
     >
       <ion-icon name="send-outline"></ion-icon>
     </button>
+  
   </div>
 
   <div class="listening-row" *ngIf="micActive">

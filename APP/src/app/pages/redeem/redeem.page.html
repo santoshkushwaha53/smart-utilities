@@ -1,11 +1,33 @@
-<ion-header translucent="true" class="redeem-header gradient" mode="ios">
-  <ion-toolbar class="redeem-toolbar gradient" mode="ios">
+<ion-header translucent="true" class="redeem-header">
+  <ion-toolbar class="redeem-toolbar">
+
+    <!-- Left: chevron + Back -->
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/subscriptions"></ion-back-button>
+      <ion-back-button
+        class="redeem-back-link"
+        defaultHref="/subscriptions"
+        text="Back"
+        icon="chevron-back-outline">
+      </ion-back-button>
     </ion-buttons>
-    <ion-title>Redeem</ion-title>
+
+    <!-- Center: cyan cosmic title + underline -->
+    <ion-title class="redeem-title">
+      <div class="redeem-title-wrap">
+        <span class="text">Redeem</span>
+        <span class="underline"></span>
+      </div>
+    </ion-title>
+
+    <!-- Right spacer so title is visually centered -->
+    <ion-buttons slot="end">
+      <div style="width:32px"></div>
+    </ion-buttons>
+
   </ion-toolbar>
 </ion-header>
+
+
 
 <ion-content [fullscreen]="true" class="redeem-content" mode="ios">
   <div class="cosmic-bg"></div>
@@ -68,7 +90,13 @@
       <ion-icon name="alert-circle-outline"></ion-icon> {{ lookupError }}
     </div>
 
-    <ion-button expand="block" class="cta" mode="ios" [disabled]="busy || !code" (click)="redeemInternal()">
+    <ion-button
+      expand="block"
+      class="cta"
+      mode="ios"
+      [disabled]="busy || !code"
+      (click)="redeemInternal()"
+    >
       {{ busy ? 'Applying…' : 'APPLY CODE' }}
     </ion-button>
 
@@ -76,11 +104,7 @@
   </div>
 </ion-content>
 
-<!-- AUTH MODAL (overlay) -->
-<!-- ... keep your header + content as-is ... -->
-
-<!-- AUTH MODAL — bottom sheet style like "Choose Theme" -->
-<!-- AUTH MODAL — centered window -->
+<!-- AUTH MODAL — centered cosmic sheet -->
 <ion-modal
   #authModal
   class="auth-modal"
@@ -119,7 +143,13 @@
             Create Account
           </ion-button>
 
-          <ion-button expand="block" class="btn-outline" mode="ios" fill="outline" (click)="goAuth('login')">
+          <ion-button
+            expand="block"
+            class="btn-outline"
+            mode="ios"
+            fill="outline"
+            (click)="goAuth('login')"
+          >
             <ion-icon slot="start" name="log-in-outline"></ion-icon>
             Sign In
           </ion-button>
@@ -132,5 +162,3 @@
     </ion-content>
   </ng-template>
 </ion-modal>
-
-

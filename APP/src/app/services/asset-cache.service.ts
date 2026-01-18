@@ -84,19 +84,28 @@ export class AssetCacheService {
 
   // ─────────────────────────────────────────────────────────────
   // Resolve image path for IMG tags
-  // • If cached locally → use FILE URL
-  // • Else → use remote /static/assets/... URL
+  // • Web:
+  //     -> always use remote /static/assets/... URL
+  // • Native (iOS/Android):
+  //     -> try local FILE URL from Capacitor
+  //     -> if missing, fallback to remote /static/assets/... URL
   // ─────────────────────────────────────────────────────────────
   async resolveUrl(relativePath: string): Promise<string> {
     const localPath = `cached-assets/${relativePath}`;
 
+    // 🔹 On WEB: do NOT use Capacitor DATA URLs; just point to backend static URL
+    if (Capacitor.getPlatform() === 'web') {
+      return `${this.staticBase}/${relativePath}`;
+    }
+
+    // 🔹 On native platforms, try the cached file first
     try {
-      // Try reading from Capacitor local filesystem
       const result = await Filesystem.getUri({
         directory: Directory.Data,
         path: localPath,
       });
 
+      // e.g. capacitor://localhost/_capacitor_file_/... -> safe for <img src>
       return Capacitor.convertFileSrc(result.uri);
     } catch {
       // File not found → use remote

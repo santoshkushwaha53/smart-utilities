@@ -1,0 +1,279 @@
+<ion-content
+  class="support-page"
+  [fullscreen]="true"
+  [scrollY]="false"
+>
+  <div class="support-phone">
+
+    <!-- HEADER -->
+    <header class="astro-header">
+      <div class="header-left">
+        <div class="header-avatar">
+          <ion-icon name="chatbubbles-outline"></ion-icon>
+        </div>
+        <div class="header-text">
+          <div class="header-title">SohumAstro Support</div>
+          <div class="header-subtitle">Cosmic AI assistant + human team</div>
+        </div>
+      </div>
+
+      <button class="header-close" type="button" (click)="closeSupportPage()">
+        <ion-icon name="close-outline"></ion-icon>
+      </button>
+    </header>
+
+    <!-- BODY -->
+    <section class="astro-support-body">
+
+      <!-- CHAT CARD -->
+      <div class="support-chat-card">
+        <div class="chat-scroll" #supportBody>
+
+          <!-- messages -->
+          <div class="messages-panel" *ngIf="messages && messages.length">
+            <div
+              *ngFor="let m of messages"
+              [ngClass]="m.role === 'user' ? 'message-row user' : 'message-row bot'"
+            >
+              <div *ngIf="m.role === 'bot'" class="bot-avatar tiny">
+                <ion-icon name="chatbubbles-outline"></ion-icon>
+              </div>
+
+              <div
+                class="bubble"
+                [ngClass]="m.role === 'user' ? 'bubble-user' : 'bubble-bot'"
+              >
+                {{ m.text }}
+              </div>
+            </div>
+          </div>
+
+          <!-- ticket prompt -->
+          <div class="ticket-prompt" *ngIf="showTicketPrompt && !showForm">
+            <div class="ticket-prompt-title">Still need more help?</div>
+            <div class="ticket-prompt-sub">
+              I couldn’t find an exact match in our support articles.
+              Do you want to raise a ticket so the human team can review this?
+            </div>
+            <div class="ticket-prompt-actions">
+              <button type="button" class="btn-secondary" (click)="dismissTicketPrompt()">
+                Not now
+              </button>
+              <button type="button" class="btn-primary" (click)="openTicketFromPrompt()">
+                Yes, raise a ticket
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- MODAL TICKET FORM OVERLAY -->
+        <div class="ticket-overlay" *ngIf="showForm">
+          <div class="ticket-backdrop" (click)="backToChat()"></div>
+          <div class="ticket-modal">
+            <div class="ticket-form">
+              <div class="ticket-title">Raise a support ticket</div>
+              <div class="ticket-sub">
+                Share your issue in detail. Our team will respond via email.
+              </div>
+
+              <!-- Issue type (custom dropdown) -->
+              <div class="field-label">
+                Issue type
+              </div>
+
+              <button
+                type="button"
+                class="issue-select"
+                (click)="issueTypeOpen = !issueTypeOpen"
+              >
+                <span
+                  [ngClass]="ticketIssueTypeLabel ? '' : 'issue-select-placeholder'"
+                >
+                  {{ ticketIssueTypeLabel || 'Choose an issue type' }}
+                </span>
+                <span class="issue-select-icon">
+                  <ion-icon
+                    [name]="issueTypeOpen ? 'chevron-up-outline' : 'chevron-down-outline'">
+                  </ion-icon>
+                </span>
+              </button>
+
+              <div class="issue-options" *ngIf="issueTypeOpen">
+                <button
+                  type="button"
+                  class="issue-option"
+                  *ngFor="let opt of issueTypeOptions"
+                  (click)="selectIssueType(opt)"
+                >
+                  {{ opt.label }}
+                </button>
+              </div>
+
+              <!-- short question -->
+              <div class="field-label">
+                Short question
+                <span class="char-count">{{ ticketSummary.length }}/240</span>
+              </div>
+              <ion-input
+                class="ticket-input"
+                [(ngModel)]="ticketSummary"
+                maxlength="240"
+                placeholder="Short question (max 240 characters)"
+              ></ion-input>
+
+              <!-- details -->
+              <div class="field-label">What issue are you facing?</div>
+              <ion-textarea
+                class="ticket-textarea"
+                [(ngModel)]="ticketDetails"
+                autoGrow="true"
+                placeholder="Describe the problem, steps to reproduce, device, etc."
+              ></ion-textarea>
+
+              <!-- attachment -->
+              <div class="field-label">Attachment (Optional)</div>
+              <label class="attach-box">
+                <input
+                  type="file"
+                  accept="image/*"
+                  (change)="onTicketFileChange($event)"
+                  hidden
+                />
+                <div class="attach-inner">
+                  <ion-icon name="attach-outline"></ion-icon>
+                  <div class="attach-text">
+                    <div class="attach-main">
+                      {{ ticketFileName || 'Click to attach screenshot' }}
+                    </div>
+                    <div class="attach-sub" *ngIf="ticketFileName">
+                      Tap again to change file
+                    </div>
+                    <div class="attach-sub" *ngIf="!ticketFileName">
+                      PNG, JPG up to 5MB
+                    </div>
+                  </div>
+                </div>
+              </label>
+
+              <!-- numeric captcha card -->
+              <div class="field-label">Captcha</div>
+              <div class="captcha-card">
+                <div class="captcha-left">
+                  <div class="captcha-label">Human check</div>
+                  <div class="captcha-question">
+                    {{ ticketCaptchaQuestion }}
+                  </div>
+                </div>
+                <div class="captcha-right">
+                  <ion-input
+                    class="captcha-input"
+                    type="number"
+                    [(ngModel)]="ticketCaptchaInput"
+                    placeholder="Answer"
+                  ></ion-input>
+                  <button
+                    type="button"
+                    class="captcha-refresh"
+                    (click)="refreshCaptcha()"
+                  >
+                    <ion-icon name="refresh-outline"></ion-icon>
+                  </button>
+                </div>
+              </div>
+
+              <div *ngIf="ticketError" class="ticket-error">
+                {{ ticketError }}
+              </div>
+              <div *ngIf="ticketSuccess" class="ticket-success">
+                {{ ticketSuccess }}
+              </div>
+
+              <div class="ticket-actions">
+                <button type="button" class="btn-secondary" (click)="backToChat()">
+                  Back to chat
+                </button>
+                <button type="button" class="btn-primary" (click)="submitTicket()">
+                  Send to support
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- BOTTOM BAR (sticks to bottom) -->
+      <div class="support-bottom" *ngIf="!showForm">
+
+        <!-- status -->
+        <div class="bottom-status-row">
+          <div class="status-left">
+            <span class="status-pill free">AI quick answers</span>
+            <span class="status-pill human">Escalate to human</span>
+          </div>
+          <div class="status-right">
+            <ion-icon name="sparkles-outline"></ion-icon>
+          </div>
+        </div>
+
+        <!-- chips -->
+        <div class="chip-row">
+          <button
+            type="button"
+            class="chip"
+            *ngFor="let c of categories"
+            [class.active]="selectedCategory === c.id"
+            (click)="selectCategory(c.id)"
+          >
+            <div class="chip-icon">
+              <ion-icon [name]="c.icon"></ion-icon>
+            </div>
+            <span class="chip-label">{{ c.label }}</span>
+          </button>
+        </div>
+
+        <!-- faq list -->
+        <div class="faq-quick-list" *ngIf="filteredFaqs.length">
+          <div class="faq-list-title">
+            {{ hasSearchText ? 'Matching questions' : 'Popular questions in this topic' }}
+          </div>
+          <button
+            type="button"
+            class="faq-item"
+            *ngFor="let f of filteredFaqs"
+            (click)="selectFaqQuestion(f)"
+          >
+            <div class="faq-q">{{ f.question }}</div>
+          </button>
+        </div>
+
+        <!-- input row -->
+        <div class="input-row">
+          <button class="mic-btn" type="button">
+            <ion-icon name="mic-outline"></ion-icon>
+          </button>
+
+          <div class="input-wrapper">
+            <ion-input
+              class="input-field"
+              [(ngModel)]="chatText"
+              placeholder="Ask your support question…"
+              (ionInput)="onChatTextChange($event)"
+              (keyup.enter)="send()"
+            ></ion-input>
+            <button
+              type="button"
+              class="send-inline-btn"
+              (click)="send()"
+            >
+              <ion-icon name="paper-plane-outline"></ion-icon>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+  </div>
+</ion-content>

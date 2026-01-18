@@ -1,8 +1,10 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { RouterLink, Router } from '@angular/router';
 import { IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
+import { AuthService } from '../../app/services/auth.service';
+import { AuthSessionService } from '../../app/services/auth-session.service';
 
 import {
   sparklesOutline,
@@ -10,7 +12,7 @@ import {
   bookOutline,
   heartOutline,
   personOutline,
- menuOutline,   // <-- added here
+  menuOutline,
 } from 'ionicons/icons';
 
 @Component({
@@ -21,12 +23,12 @@ import {
     <nav class="dock" role="navigation" aria-label="Bottom navigation">
       <a class="dock-btn" [class.on]="active==='today'" routerLink="/home">
         <div class="icon-wrap">
-          <ion-icon name="sparkles-outline"></ion-icon>
+          <ion-icon name="grid-outline"></ion-icon>
           <span class="label">Today</span>
         </div>
       </a>
 
-      <a class="dock-btn" [class.on]="active==='ai'" routerLink="/ai-home">
+      <a class="dock-btn" [class.on]="active==='ai'" routerLink="/astro-chat">
         <div class="icon-wrap">
           <ion-icon name="chatbubble-ellipses-outline"></ion-icon>
           <span class="badge">new</span>
@@ -34,10 +36,11 @@ import {
         </div>
       </a>
 
-      <a class="dock-btn" [class.on]="active==='readings'" routerLink="/palm-reading">
+      <!-- ✅ Birth Chart: decide route by session birth_chart -->
+      <a class="dock-btn" [class.on]="active==='readings'" (click)="openBirthChart($event)">
         <div class="icon-wrap">
           <ion-icon name="book-outline"></ion-icon>
-          <span class="label">Readings</span>
+          <span class="label">Birth Chart</span>
         </div>
       </a>
 
@@ -48,16 +51,15 @@ import {
         </div>
       </a>
 
-     <a class="dock-btn" [class.on]="active==='menu'" routerLink="/quick-menu">
-    <div class="icon-wrap">
-    <ion-icon name="menu-outline"></ion-icon>
-    <span class="label">Menu</span>
-    </div>
+      <a class="dock-btn" [class.on]="active==='menu'" routerLink="/quick-menu">
+        <div class="icon-wrap">
+          <ion-icon name="menu-outline"></ion-icon>
+          <span class="label">Menu</span>
+        </div>
       </a>
     </nav>
   `,
   styles: [`
-    /* give the dock enough height for icon + label */
     :host { --dock-height: 92px; }
 
     .dock{
@@ -78,12 +80,12 @@ import {
       justify-content:center;
       text-decoration:none;
       color:#cfe6ff;
-      min-width: 0;       /* prevent overflow on long labels */
+      min-width: 0;
     }
 
     .icon-wrap{
       display:flex;
-      flex-direction:column;  /* icon on top, text below */
+      flex-direction:column;
       align-items:center;
       justify-content:center;
       gap:4px;
@@ -92,7 +94,7 @@ import {
     }
 
     .dock-btn ion-icon{
-      font-size:30px;        /* slightly bigger */
+      font-size:30px;
       opacity:.95;
       transition: transform .2s ease, filter .2s ease;
     }
@@ -129,15 +131,44 @@ import {
 export class DockComponent {
   @Input() active: 'today'|'ai'|'readings'|'compat'|'menu'|'chart' = 'today';
 
-  constructor() {
-    // register using the exact Ionic names:
+  private session = inject(AuthSessionService);
+
+  constructor(
+    private auth: AuthService,
+    private router: Router
+  ) {
     addIcons({
       'sparkles-outline': sparklesOutline,
       'chatbubble-ellipses-outline': chatbubbleEllipsesOutline,
       'book-outline': bookOutline,
       'heart-outline': heartOutline,
       'person-outline': personOutline,
-      'menu-outline': menuOutline,   // <-- added here
+      'menu-outline': menuOutline,
     });
   }
+
+  // ✅ Reads birth chart type from session payload (profile/user/settings), supports snake_case + camelCase
+private getBirthChartFromSession(): 'western' | 'vedic' {
+  const s: any =
+    (this.session as any).user?.()  ||
+    null;
+
+  const raw =
+    // ✅ TOP-LEVEL (this is your case)
+    s?.birth_chart ??
+    'western';
+
+  return String(raw).toLowerCase() === 'vedic' ? 'vedic' : 'western';
+}
+
+async openBirthChart(ev?: Event) {
+  ev?.preventDefault();
+
+  const chart = this.getBirthChartFromSession(); // ✅ now reads "vedic"
+  const isWestern = chart === 'western';
+
+  await this.router.navigateByUrl(isWestern ? '/birth-chart-viewer' : '/vedic');
+}
+
+
 }

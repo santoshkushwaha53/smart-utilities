@@ -13,6 +13,8 @@
   box-shadow: none;              /* remove outer glow */
   animation: none;               /* optional: turn off pulse to avoid edge shimmer */
   z-index: 1;
+   /* optional default fallback for web when TS not ready */
+
 }
 
 /* Only the spinning image, clipped by border-radius */
@@ -20,7 +22,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: url('/assets/images/zodiac-wheel4.png') center/contain no-repeat;
+ background: var(--wheel-bg) center/contain no-repeat;
   /* no masks/clip-path needed; overflow + border-radius do the job */
   -webkit-mask: none;
   mask: none;
@@ -327,6 +329,7 @@ ion-item.astro-input::part(native) {
 /* ===== your existing SCSS kept as-is ===== */
 
 /* ~30% smaller wheel */
+/* ~30% smaller wheel */
 .wheel {
   --wheel-size: min(56vw, 420px);
   position: relative;
@@ -334,25 +337,28 @@ ion-item.astro-input::part(native) {
   height: var(--wheel-size);
   margin: 0 auto;
   border-radius: 50%;
-  overflow: hidden;
-  background: transparent;
+  overflow: hidden;              /* hard clip to circle */
+  background: transparent;       /* no static image here */
   box-shadow: none;
   animation: none;
   z-index: 1;
 }
 
+/* spinning image uses dynamic CSS var from TS */
 .wheel::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: url('/assets/images/zodiac-wheel4.png') center/contain no-repeat;
+  background: var(--wheel-bg) center/contain no-repeat;  /* 👈 IMPORTANT */
   -webkit-mask: none;
   mask: none;
   animation: spin 50s linear infinite;
 }
 
 .wheel::after { content: none; }
+
 @keyframes spin { to { transform: rotate(360deg); } }
+
 
 ion-header,
 ion-toolbar {
