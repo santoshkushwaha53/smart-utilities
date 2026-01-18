@@ -205,10 +205,6 @@ router.post('/login-basic', async (req, res) => {
     // 🔐 decrypt if needed (enc:...) coming from UI
     const password = decryptPasswordIfNeeded(parsed.password);
 
-    // Optional debug (uncomment if needed)
-    // console.log('RAW /login-basic pw:', parsed.password);
-    // console.log('DECRYPTED /login-basic pw:', password);
-
     if (!password) {
       // can't decrypt -> treat as invalid login
       await bcrypt.compare('dummy', SAFE_DUMMY_HASH);
@@ -276,13 +272,31 @@ router.post('/login-basic', async (req, res) => {
     });
 
     const prof = await query(
-      `SELECT id, email, first_name, last_name,
-              date_of_birth AS birth, gender, relationship, zodiac_sign,
-              country, birth_place AS city
-         FROM app_user
-        WHERE email = $1`,
+      `SELECT a.id,
+              a.email,
+              a.first_name,
+              a.last_name,
+              a.date_of_birth AS birth,
+              a.gender,
+              a.relationship,
+              a.zodiac_sign,
+              b.country,
+              a.birth_place AS city,
+              c.chart_id,
+              b.version,
+              d.language,
+              d.theme,
+              d.birth_chart,
+              d.notification_prefs
+         FROM app_user a
+         INNER JOIN birth_profile b ON b.email = a.email
+         LEFT JOIN public.birth_chart c ON a.email = c.user_id
+         LEFT JOIN app_user_settings d ON a.email = d.user_id
+        WHERE a.email = $1`,
       [u.email]
     );
+
+    const p = prof.rows[0] ?? null;
 
     return res.json({
       ok: true,
@@ -291,9 +305,14 @@ router.post('/login-basic', async (req, res) => {
         id: u.id,
         email: u.email,
         role: u.role_id || 'user',
-      email_verified: u.email_verified,
+        email_verified: u.email_verified,
+        chart_id: p?.chart_id || null,          // ✅ from profile, not app_userlogin
+        version: p?.version || 1,
+        language: p?.language || 'en',
+        theme: p?.theme || 'light',
+        birth_chart: p?.birth_chart || 'western',
       },
-      profile: prof.rows[0] ?? null,
+      profile: p,
     });
   } catch (err) {
     if (err?.issues) {
@@ -309,6 +328,7 @@ router.post('/login-basic', async (req, res) => {
     });
   }
 });
+
 
 router.get('/role-access/:roleId', async (req, res) => {
   try {
@@ -450,55 +470,38 @@ router.post('/oauth/adopt', async (req, res) => {
         : null;
 
     /* -----------------------------------------------------------
-     * 1️⃣ UPSERT INTO app_userlogin
+     * ✅ NEW: Single SP call (login upsert + ensure app_user + fetch profile)
      * --------------------------------------------------------- */
-    const loginRes = await query(
-      `
-      INSERT INTO app_userlogin (
-        email,
-        password_hash,
-        active,
-        failed_logins,
-        is_block,
-        role_id,
-        email_verified,
-        login_provider,
-        login_status,
-        last_login
-      )
-      VALUES (
-        $1,
-        NULL,
-        TRUE,
-        0,
-        0,
-        'user',
-        TRUE,
-        $2,
-        'logged_in',
-        NOW()
-      )
-      ON CONFLICT (email)
-      DO UPDATE SET
-        last_login     = NOW(),
-        login_status   = 'logged_in',
-        failed_logins  = 0,
-        login_provider = EXCLUDED.login_provider
-      RETURNING
-        id,
-        email,
-        role_id,
-        active,
-        is_block,
-        email_verified,
-        login_provider
-      `,
-      [email, provider]
+    const spRes = await query(
+      `SELECT * FROM public.sp_oauth_adopt_login($1::text, $2::text, $3::text, $4::text)`,
+      [email, provider, firstName, lastName]
     );
 
-    const u = loginRes.rows[0];
+    const row = spRes.rows?.[0];
+    if (!row) {
+      return res.status(500).json({ ok: false, error: 'login_failed' });
+    }
 
-    // 🔒 Validate account
+    // Keep same "u" fields your code expects
+    const u = {
+      id: row.id,
+      email: row.email,
+      role_id: row.role_id,
+      active: row.active,
+      is_block: row.is_block,
+      email_verified: row.email_verified,
+      login_provider: row.login_provider,
+      chart_id: row.chart_id, // ✅ SP provides preferred chart_id
+      // ✅ NEW: UI-friendly settings fields
+        version: row.ui_version ?? 1,
+        system: row.ui_system ?? null,
+        language: row.ui_language ?? 'en',
+        country: row.ui_country ?? null,
+        theme: row.ui_theme ?? 'light',
+        birth_chart: row.ui_birth_chart ?? 'western',
+    };
+
+    // 🔒 Validate account (unchanged behavior)
     if (!u.active) {
       return res.status(403).json({ ok: false, error: 'Account is disabled' });
     }
@@ -507,32 +510,7 @@ router.post('/oauth/adopt', async (req, res) => {
     }
 
     /* -----------------------------------------------------------
-     * 2️⃣ Ensure app_user profile exists
-     * --------------------------------------------------------- */
-    await query(
-      `
-      INSERT INTO app_user (email, first_name, last_name)
-      VALUES ($1, $2, $3)
-      ON CONFLICT (email) DO NOTHING
-      `,
-      [email, firstName, lastName]
-    );
-
-    const prof = await query(
-      `
-      SELECT id, email, first_name, last_name,
-             date_of_birth AS birth,
-             gender, relationship, zodiac_sign,
-             country, birth_place AS city
-        FROM app_user
-       WHERE email = $1
-       LIMIT 1
-      `,
-      [email]
-    );
-
-    /* -----------------------------------------------------------
-     * 3️⃣ Issue normal app JWT
+     * 3️⃣ Issue normal app JWT (unchanged)
      * --------------------------------------------------------- */
     const token = signJwt({
       sub: u.id,
@@ -540,6 +518,9 @@ router.post('/oauth/adopt', async (req, res) => {
       role: u.role_id || 'user',
       provider: u.login_provider,
     });
+
+    // profile is already a JSON object from SP
+    const profile = row.profile ?? null;
 
     return res.json({
       ok: true,
@@ -549,9 +530,18 @@ router.post('/oauth/adopt', async (req, res) => {
         email: u.email,
         role: u.role_id || 'user',
         email_verified: true,
+        chart_id: u.chart_id,
         login_provider: u.login_provider,
+
+        // ✅ NEW: UI-friendly settings fields
+        version: row.ui_version ?? 1,
+        system: row.ui_system ?? null,
+        language: row.ui_language ?? 'en',
+        country: row.ui_country ?? null,
+        theme: row.ui_theme ?? 'light',
+        birth_chart: row.ui_birth_chart ?? 'western',
       },
-      profile: prof.rows[0] ?? null,
+      profile, // ✅ rich nested JSON
     });
   } catch (err) {
     if (err?.name === 'JsonWebTokenError' || err?.name === 'TokenExpiredError') {
@@ -564,5 +554,86 @@ router.post('/oauth/adopt', async (req, res) => {
     return res.status(500).json({ ok: false, error: 'Internal server error' });
   }
 });
+// ... all your existing routes above (ping, user_deatils, login, login-basic, oauth/adopt, etc.)
 
+// ============ Minimal register-only against app_userlogin ============
+/**
+ * POST /api/auth/register-login
+ *
+ * Behavior:
+ *  - if email already exists in app_userlogin → 409 (email already registered)
+ *  - if email does NOT exist → INSERT row + return JWT
+ */
+router.post('/register-login', async (req, res) => {
+  try {
+    // Validate basic shape using your existing schema
+    const parsed = registerLoginSchema.parse(req.body);
+    let email = parsed.email.trim().toLowerCase();
+
+    // 🔐 Decrypt "enc:..." password if needed
+    const plainPassword = decryptPasswordIfNeeded(parsed.password);
+
+    if (!plainPassword) {
+      // keep timing safe
+      await bcrypt.compare('dummy', SAFE_DUMMY_HASH);
+      return res.status(400).json({
+        ok: false,
+        error: 'Invalid password',
+      });
+    }
+
+    // 1) Check if email already exists
+    const { rows: existingRows } = await query(
+      `SELECT id
+         FROM app_userlogin
+        WHERE email = $1`,
+      [email]
+    );
+
+    if (existingRows.length > 0) {
+      // 👇 This is what your Angular UI expects
+      return res.status(409).json({
+        ok: false,
+        error: 'This email is already registered. Please log in.',
+      });
+    }
+
+    // 2) Insert new login row
+    const passwordHash = await bcrypt.hash(plainPassword, 10);
+
+    const { rows } = await query(
+      `INSERT INTO app_userlogin (email, password_hash, active)
+       VALUES ($1, $2, TRUE)
+       RETURNING id`,
+      [email, passwordHash]
+    );
+
+    const loginId = rows[0].id;
+
+    // 3) Issue JWT using your helper
+    const token = signJwt({ sub: loginId, email });
+
+    return res.status(201).json({
+      ok: true,
+      id: loginId,
+      jwt: token,
+    });
+  } catch (err) {
+    if (err?.issues) {
+      // zod validation error
+      return res.status(400).json({
+        ok: false,
+        error: 'Invalid payload',
+        details: err.issues,
+      });
+    }
+    console.error('[register-login] error:', err);
+    return res.status(500).json({
+      ok: false,
+      error: 'Internal server error while creating your account',
+    });
+  }
+});
+
+// 👇 Make sure THIS is the **last line** in routes/auth.js
 export default router;

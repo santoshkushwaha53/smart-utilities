@@ -11,6 +11,9 @@ const DEFAULT_COORDS =
   process.env.FREEASTRO_DEFAULT_COORDS || '3.1390,101.6869';
 const DEFAULT_LANG = 'en';
 
+// Optional throttle to avoid hammering your own API on yearly runs
+const YEARLY_THROTTLE_MS = Number(process.env.YEARLY_THROTTLE_MS || 50);
+
 if (!SELF_API_BASE) {
   console.warn(
     '[AspectsSched] SELF_API_BASE is not set in env. ' +
@@ -79,6 +82,37 @@ function buildMonthIsoList(baseIso) {
 
   return result;
 }
+
+/** Leap year check */
+function isLeapYear(y) {
+  return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+}
+
+/**
+ * Build ISO dates for every day in the year of baseIso (365/366)
+ * Uses UTC midnight for consistency.
+ */
+function buildYearIsoList(baseIso) {
+  const base = new Date(baseIso);
+  if (Number.isNaN(base.getTime())) {
+    throw new Error(`Invalid baseIso: ${baseIso}`);
+  }
+
+  const year = base.getUTCFullYear();
+  const totalDays = isLeapYear(year) ? 366 : 365;
+
+  const start = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0)); // Jan 1, 00:00 UTC
+
+  const result = [];
+  for (let i = 0; i < totalDays; i++) {
+    const d = new Date(start);
+    d.setUTCDate(start.getUTCDate() + i);
+    result.push(d.toISOString());
+  }
+  return result;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ───────────────────────────────────────────────
 // API CALLER (single aspects call)
@@ -211,7 +245,7 @@ cron.schedule('0 0 2 * * *', async () => {
 });
 
 /**
- * 4) YEARLY – 12 monthly snapshots starting Jan 1 next year
+ * 4) YEARLY – daily aspects for whole next year (365/366)
  *    Cron: Dec 31 at 03:00
  */
 cron.schedule('0 0 3 31 12 *', async () => {
@@ -220,15 +254,23 @@ cron.schedule('0 0 3 31 12 *', async () => {
   const jan1Next = new Date(Date.UTC(nextYear, 0, 1, 0, 0, 0));
 
   const baseIso = jan1Next.toISOString();
+  const yearIsos = buildYearIsoList(baseIso);
 
-  console.log('[AspectsSched] Yearly job (12 monthly snapshots) triggered');
+  console.log(
+    `[AspectsSched] Yearly job (daily aspects) triggered for ${yearIsos.length} days`
+  );
 
-  for (let i = 0; i < 12; i++) {
-    const iso = shiftIsoMonths(baseIso, i);
+  let idx = 0;
+  for (const iso of yearIsos) {
+    idx += 1;
     await callAspectsOnce({
-      label: `yearly:m${i}`,
+      label: `yearly:day${idx}`,
       iso,
     });
+
+    if (YEARLY_THROTTLE_MS > 0) {
+      await sleep(YEARLY_THROTTLE_MS);
+    }
   }
 });
 
@@ -286,12 +328,19 @@ async function runYearlyAspectsJobNow() {
   const jan1Next = new Date(Date.UTC(nextYear, 0, 1, 0, 0, 0));
   const baseIso = jan1Next.toISOString();
 
-  for (let i = 0; i < 12; i++) {
-    const iso = shiftIsoMonths(baseIso, i);
+  const yearIsos = buildYearIsoList(baseIso);
+
+  let idx = 0;
+  for (const iso of yearIsos) {
+    idx += 1;
     await callAspectsOnce({
-      label: `manual-yearly:m${i}`,
+      label: `manual-yearly:day${idx}`,
       iso,
     });
+
+    if (YEARLY_THROTTLE_MS > 0) {
+      await sleep(YEARLY_THROTTLE_MS);
+    }
   }
 }
 

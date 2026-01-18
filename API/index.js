@@ -16,6 +16,7 @@ import { fileURLToPath } from 'url';
 import filesRouter from './routes/files.routes.js';
 import pointsAdminRouter from './routes/points.admin.route.js';
 import freeAstroRouter from './routes/freeastro.route.js';
+import topupsRouter from './routes/topups.route.js';
 
 // 👇 just importing this file registers all cron jobs
 import './jobs/PlanetsScheduler.js';
@@ -42,7 +43,8 @@ import {
   runMonthlyAspectsJobNow,
   runYearlyAspectsJobNow,
 } from './jobs/AspectsScheduler.js';
-
+import dailyHoroscopeRawSummaryRoute from
+  "./routes/daily-horoscope-raw-summary_route.js";
 import freeastroSchedulerRouter from './routes/freeastroScheduler.route.js';
 import freeastroWesternRouter from './routes/freeastro-western.route.js';
 // ─────────────────────────────────────────────────────────────
@@ -72,7 +74,7 @@ import rawPublicHoroscope from './routes/horoscope.public.raw.route.js';
 
 import predictionRouter from './routes/prediction.route.js';
 import aiBatchRouter from './routes/ai.batch.route.js';
-
+import rawAiRouter from "./routes/raw-bundle-ai-predict.route.js";
 import subscriptionsRouter from './routes/subscriptions.route.js';
 import pointsRouter from './routes/points.route.js';
 import astroChatRoute from './routes/astrochat.route.js';
@@ -97,9 +99,16 @@ import { adminPaymentsRouter } from './routes/admin.payments.routes.js';
 import emailRouter from "./routes/email.route.js";
 import otpRouter from "./routes/otp.route.js";
 import passwordRouter from "./routes/password.route.js";
+import birthchartGetOrGenerate from './routes/Birthchart/birthchart_get_or_generate.route.js';
+import birthchartRawRouter from './routes/Birthchart/freeastro_Birthchart.route.js';
+import settingsRoutes from './routes/Settings/settings.page.routes.js';
+import vedicBirthchartRoutes from './routes/Birthchart/vedic.birthchart.routes.js';
+import miscSettingsRoutes from './routes/Settings/misc-settings.routes.js';
+import supportTicketsRouter from './routes/support-tickets.router.js';
+import transitRouter from './routes/transit.js';
 // ─────────────────────────────────────────────────────────────
 // Env bootstrap & basic boot log
-// ─────────────────────────────────────────────────────────────
+// ───────────────────────────────────────────────────────────
 dotenv.config(); // keep position (no logic change)
 
 console.log('[BOOT] index.js file =', new URL(import.meta.url).pathname);
@@ -142,18 +151,27 @@ const isLan = (origin) =>
 
 const corsOptions = {
   origin: (origin, cb) => {
-    // allow non-browser tools (no Origin), any localhost, LAN IPs, mobile app schemes, or exact prod domains
     if (!origin) return cb(null, true);
-    if (APP_SCHEMES.has(origin)) return cb(null, true); // Capacitor/Ionic
-    if (isLocalhost(origin) || isLan(origin)) return cb(null, true); // Local / LAN
-    if (PROD_ALLOW.has(origin)) return cb(null, true); // Production
+    if (APP_SCHEMES.has(origin)) return cb(null, true);
+    if (isLocalhost(origin) || isLan(origin)) return cb(null, true);
+    if (PROD_ALLOW.has(origin)) return cb(null, true);
     return cb(new Error('Not allowed by CORS'));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+
+  // ✅ ADD missing headers here
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'x-session-id',
+    'X-Session-Id',
+    'x-requested-with'
+  ],
+
   maxAge: 86400,
 };
+
 
 app.use(cors(corsOptions));
 // Express v5-safe preflight matcher (no bare "*")
@@ -283,7 +301,42 @@ app.use('/api/admin/ai', adminAiMasterRouter);
 app.use('/api/freeastro', freeastroWesternRouter);
 app.use("/api", otpRouter);
 app.use("/api", passwordRouter);
-// Simple route inspector (flat)
+
+
+// Vedic Birth Chart Interpretation Route Prompt
+// ─────────────────────────────────────────────────────────────  
+app.use('/api/birthchart', birthchartGetOrGenerate);
+
+// Misc Settings Routes
+app.use('/api/misc-settings', miscSettingsRoutes);
+
+// ─────────────────────────────────────────────────────────────
+// More routes here...
+// ─────────────────────────────────────────────────────────────
+/* ---------- routes ---------- */
+// This makes your endpoints become:
+// POST  /api/birthchart/western/birth-chart/raw
+// GET   /api/birthchart/western/chart/:chartId
+// GET   /api/birthchart/western/chart/:chartId/full
+
+app.use('/api/birthchart', birthchartRawRouter);
+app.use('/api/birthchart', vedicBirthchartRoutes); 
+app.use('/api', settingsRoutes);
+app.use("/api/astro/raw-ai", rawAiRouter);
+// support tickets routes
+app.use('/api/support-tickets', supportTicketsRouter);
+// ─────────────────────────────────────────────────────────────
+// Daily Horoscope Raw Summary Routes 
+// ─────────────────────────────────────────────────────────────
+app.use(
+  "/api/astro/raw-summary",
+  dailyHoroscopeRawSummaryRoute
+);
+// Route inspectors for debugging
+// ─────────────────────────────────────────────────────────────
+// Simple route inspector for humans
+app.use('/api/transit', transitRouter);
+
 app.get('/__routes_simple', (_req, res) => {
   const out = [];
 
@@ -493,9 +546,11 @@ app.use('/api/admin', aiConfigAdminRouter);
 //   →  GET /static/assets/images/planets/sun.png
 app.use('/static', express.static(path.join(__dirname, 'public')));
 
-// mount under /api
+// mount under /api 
+//Topup 
 app.use('/api/admin', adminPlansRouter);
 app.use('/api', adminTopupsRouter);
+app.use('/api/topups', topupsRouter);
 
 // ⭐ 2) Manifest route (you already had this, just keep it here)
 app.get('/assets/images/manifest', (_req, res) => {

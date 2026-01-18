@@ -107,16 +107,16 @@ function buildDynamicPayload(job, basePayload = {}) {
 
   const code = String(job.job_code || '').toUpperCase().trim();
   const path = String(job.relative_path || '').toLowerCase().trim();
-  const now  = new Date();
+  const now = new Date();
 
   const hasPeriods =
     Array.isArray(payload.periods) && payload.periods.length > 0;
 
-  const isPlanetsRange   = path.includes('/planets/range');
-  const isHousesRange    = path.includes('/houses/range');
-  const isHousesSingle   = path.includes('/houses') && !isHousesRange;
-  const isAspectsRange   = path.includes('/aspects/range');
-  const isAspectsSingle  = path.includes('/aspects') && !isAspectsRange;
+  const isPlanetsRange = path.includes('/planets/range');
+  const isHousesRange = path.includes('/houses/range');
+  const isHousesSingle = path.includes('/houses') && !isHousesRange;
+  const isAspectsRange = path.includes('/aspects/range');
+  const isAspectsSingle = path.includes('/aspects') && !isAspectsRange;
 
   function ensureBaseIso() {
     if (!payload.baseIso) {
@@ -147,9 +147,17 @@ function buildDynamicPayload(job, basePayload = {}) {
         ensurePeriods('yesterday');
       } else if (code.includes('TOMORROW_ONLY')) {
         ensurePeriods('tomorrow');
-      } else if (code.includes('WEEKLY') || code.includes('NEXT7') || code.includes('WEEK')) {
+      } else if (
+        code.includes('WEEKLY') ||
+        code.includes('NEXT7') ||
+        code.includes('WEEK')
+      ) {
         ensurePeriods('next7');
-      } else if (code.includes('MONTHLY') || code.includes('NEXT30') || code.includes('MONTH')) {
+      } else if (
+        code.includes('MONTHLY') ||
+        code.includes('NEXT30') ||
+        code.includes('MONTH')
+      ) {
         ensurePeriods('next30');
       } else if (code.includes('YEARLY') || code.includes('YEAR')) {
         ensurePeriods('year');
@@ -160,7 +168,10 @@ function buildDynamicPayload(job, basePayload = {}) {
         ensurePeriods('yesterday');
       } else if (code.includes('FREEASTRO_TOMORROW')) {
         ensurePeriods('tomorrow');
-      } else if (code.includes('FREEASTRO_WEEK') || code.includes('FREEASTRO_NEXT7')) {
+      } else if (
+        code.includes('FREEASTRO_WEEK') ||
+        code.includes('FREEASTRO_NEXT7')
+      ) {
         ensurePeriods('next7');
       }
     }
@@ -169,10 +180,6 @@ function buildDynamicPayload(job, basePayload = {}) {
   }
 
   // ============= HOUSES RANGE (/western/houses/range) ===========
-  // Your houses-range route should behave like aspects-range:
-  //   next7  ← aliases: 'next7', 'weekly', 'week'
-  //   next30 ← aliases: 'next30', 'monthly', 'month'
-  //   year   ← 'year'
   if (isHousesRange) {
     ensureBaseIso();
 
@@ -181,10 +188,18 @@ function buildDynamicPayload(job, basePayload = {}) {
       : [];
 
     if (!periods.length) {
-      if (code.includes('WEEKLY') || code.includes('NEXT7') || code.includes('WEEK')) {
-        periods = ['weekly'];   // your /houses/range route can treat this as next7
-      } else if (code.includes('MONTHLY') || code.includes('NEXT30') || code.includes('MONTH')) {
-        periods = ['monthly'];  // your /houses/range route can treat this as next30/month
+      if (
+        code.includes('WEEKLY') ||
+        code.includes('NEXT7') ||
+        code.includes('WEEK')
+      ) {
+        periods = ['weekly'];
+      } else if (
+        code.includes('MONTHLY') ||
+        code.includes('NEXT30') ||
+        code.includes('MONTH')
+      ) {
+        periods = ['monthly'];
       } else if (code.includes('YEARLY') || code.includes('YEAR')) {
         periods = ['year'];
       } else if (code.includes('YESTERDAY')) {
@@ -215,10 +230,18 @@ function buildDynamicPayload(job, basePayload = {}) {
       : [];
 
     if (!periods.length) {
-      if (code.includes('WEEKLY') || code.includes('NEXT7') || code.includes('WEEK')) {
-        periods = ['weekly'];   // your /aspects/range already maps weekly → next7
-      } else if (code.includes('MONTHLY') || code.includes('NEXT30') || code.includes('MONTH')) {
-        periods = ['monthly'];  // maps monthly → next30
+      if (
+        code.includes('WEEKLY') ||
+        code.includes('NEXT7') ||
+        code.includes('WEEK')
+      ) {
+        periods = ['weekly'];
+      } else if (
+        code.includes('MONTHLY') ||
+        code.includes('NEXT30') ||
+        code.includes('MONTH')
+      ) {
+        periods = ['monthly'];
       } else if (code.includes('YEARLY') || code.includes('YEAR')) {
         periods = ['year'];
       } else if (code.includes('YESTERDAY')) {
@@ -248,17 +271,9 @@ function buildDynamicPayload(job, basePayload = {}) {
   return payload;
 }
 
-
 /* ──────────────────────────────────────────────
  * RUN NOW
  * POST /api/admin/api-jobs/:id/run
- *
- * Uses stored URL + payload to call target API.
- * Logs with usp_api_job_log_run(job_id, status_code, status_text, started_at, finished_at)
- *
- * 🔹 Now also returns:
- *      - durationMs / durationSec
- *      - runLog: { is_success, duration_ms, started_at, finished_at, ... }
  * ────────────────────────────────────────────── */
 router.post('/api-jobs/:id/run', async (req, res) => {
   const jobId = Number(req.params.id || 0);
@@ -293,7 +308,7 @@ router.post('/api-jobs/:id/run', async (req, res) => {
       basePayload = job.payload_template;
     }
 
-    // 🔹 apply dynamic rules (today/yesterday/tomorrow/week, houses, aspects…)
+    // apply dynamic rules
     const payload = buildDynamicPayload(job, basePayload);
 
     const extraHeaders =
@@ -305,6 +320,7 @@ router.post('/api-jobs/:id/run', async (req, res) => {
     console.log('[api-jobs:run] payload:', JSON.stringify(payload));
 
     startedAt = new Date();
+
     const axiosConfig = {
       method,
       url,
@@ -317,9 +333,120 @@ router.post('/api-jobs/:id/run', async (req, res) => {
         : undefined,
     };
 
-    const resp = await axios(axiosConfig);
-    const finishedAt = new Date();
+    // ── Special handling: YEARLY range endpoints should generate daily data (365/366)
+    const pathLower = String(path).toLowerCase();
+    const isPlanetsRange = pathLower.includes('/planets/range');
+    const isAspectsRange = pathLower.includes('/aspects/range');
+    const isHousesRange = pathLower.includes('/houses/range');
 
+    const periods = Array.isArray(payload.periods)
+      ? payload.periods.map((p) => String(p).toLowerCase())
+      : [];
+
+    const isYearRequest = periods.includes('year');
+
+    if ((isPlanetsRange || isAspectsRange || isHousesRange) && isYearRequest) {
+      const baseDateUtc = utcMidnight(
+        new Date(payload.baseIso || new Date().toISOString())
+      );
+      const yearUtc = baseDateUtc.getUTCFullYear();
+      const total = daysInYear(yearUtc);
+
+      const THROTTLE_MS = Number(process.env.YEARLY_THROTTLE_MS || 50);
+
+      console.log(
+        `[api-jobs:run] YEAR EXPAND: ${job.job_code} -> ${total} daily calls for year ${yearUtc} (${pathLower})`
+      );
+
+      const dailyResults = [];
+      let lastStatusCode = 200;
+
+      for (let i = 0; i < total; i++) {
+        const day = addDaysUtc(baseDateUtc, i);
+        const dayIso = day.toISOString();
+
+        const dayPayload = {
+          ...payload,
+          baseIso: dayIso,
+          // IMPORTANT: force single-day snapshot
+          periods: ['today'],
+        };
+
+        const dayResp = await axios({
+          ...axiosConfig,
+          data: dayPayload,
+        });
+
+        lastStatusCode = dayResp.status;
+
+        dailyResults.push({
+          date: dayIso.slice(0, 10),
+          baseIso: dayIso,
+          data: dayResp.data,
+        });
+
+        if (THROTTLE_MS > 0) await sleep(THROTTLE_MS);
+      }
+
+      const finishedAt = new Date();
+      const statusCode = lastStatusCode;
+      const durationMs = finishedAt.getTime() - startedAt.getTime();
+      const durationSec = durationMs / 1000;
+
+      const combined = {
+        ok: true,
+        mode: 'year_daily',
+        endpoint: pathLower,
+        baseIso: baseDateUtc.toISOString(),
+        periods: ['year'],
+        daysCount: total,
+        days: dailyResults,
+      };
+
+      const statusText = JSON.stringify({
+        ok: true,
+        mode: 'year_daily',
+        endpoint: pathLower,
+        daysCount: total,
+      }).slice(0, 500);
+
+      const logSql = `SELECT * FROM usp_api_job_log_run($1,$2,$3,$4,$5)`;
+      const logVals = [jobId, statusCode, statusText, startedAt, finishedAt];
+      const logResult = await query(logSql, logVals);
+      const rawLog = logResult.rows[0] || null;
+
+      const runLog = rawLog
+        ? {
+            ...rawLog,
+            is_success: true,
+            duration_ms: durationMs,
+            started_at: rawLog.started_at || startedAt,
+            finished_at: rawLog.finished_at || finishedAt,
+          }
+        : {
+            is_success: true,
+            duration_ms: durationMs,
+            status_code: statusCode,
+            status_text: statusText,
+            started_at: startedAt,
+            finished_at: finishedAt,
+          };
+
+      return res.json({
+        ok: true,
+        statusCode,
+        statusText,
+        durationMs,
+        durationSec,
+        data: combined,
+        runLog,
+      });
+    }
+
+    // ── normal (non-year) call
+    const resp = await axios(axiosConfig);
+
+    const finishedAt = new Date();
     const statusCode = resp.status;
     const durationMs = finishedAt.getTime() - startedAt.getTime();
     const durationSec = durationMs / 1000;
@@ -331,24 +458,19 @@ router.post('/api-jobs/:id/run', async (req, res) => {
 
     const success = isStatusSuccess(statusCode);
 
-    // 🔹 Log run with timing
+    // Log run with timing
     const logSql = `SELECT * FROM usp_api_job_log_run($1,$2,$3,$4,$5)`;
     const logVals = [jobId, statusCode, statusText, startedAt, finishedAt];
     const logResult = await query(logSql, logVals);
     const rawLog = logResult.rows[0] || null;
 
-    // normalize runLog object so frontend always has consistent shape
     const runLog = rawLog
       ? {
           ...rawLog,
           is_success:
-            typeof rawLog.is_success === 'boolean'
-              ? rawLog.is_success
-              : success,
+            typeof rawLog.is_success === 'boolean' ? rawLog.is_success : success,
           duration_ms:
-            typeof rawLog.duration_ms === 'number'
-              ? rawLog.duration_ms
-              : durationMs,
+            typeof rawLog.duration_ms === 'number' ? rawLog.duration_ms : durationMs,
           started_at: rawLog.started_at || startedAt,
           finished_at: rawLog.finished_at || finishedAt,
         }
@@ -382,7 +504,7 @@ router.post('/api-jobs/:id/run', async (req, res) => {
       err?.response?.data || { error: err.message || 'unknown' }
     ).slice(0, 500);
 
-    // 🔹 ensure we log failures too
+    // ensure we log failures too
     let runLog = null;
     try {
       const { rows: logRows } = await query(
@@ -394,9 +516,7 @@ router.post('/api-jobs/:id/run', async (req, res) => {
         ? {
             ...rawLog,
             is_success:
-              typeof rawLog.is_success === 'boolean'
-                ? rawLog.is_success
-                : false,
+              typeof rawLog.is_success === 'boolean' ? rawLog.is_success : false,
             duration_ms:
               typeof rawLog.duration_ms === 'number'
                 ? rawLog.duration_ms
@@ -414,7 +534,6 @@ router.post('/api-jobs/:id/run', async (req, res) => {
           };
     } catch (e2) {
       console.error('[api-jobs:run log-fail]', e2);
-      // fallback log summary if DB log failed
       runLog = {
         is_success: false,
         duration_ms: durationMs,
@@ -437,5 +556,31 @@ router.post('/api-jobs/:id/run', async (req, res) => {
     });
   }
 });
+
+// ───────────────────────────────────────────────
+// YEAR HELPERS (kept same as your existing logic)
+// ───────────────────────────────────────────────
+
+function utcMidnight(d) {
+  return new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0)
+  );
+}
+
+function isLeapYear(y) {
+  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+}
+
+function daysInYear(y) {
+  return isLeapYear(y) ? 366 : 365;
+}
+
+function addDaysUtc(dateUtc, days) {
+  const d = new Date(dateUtc);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default router;

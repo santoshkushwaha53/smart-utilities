@@ -1,6 +1,7 @@
 // routes/otp.route.js
 import express from "express";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import { query } from "../src/db.js";
 import { isValidEmail, sendTemplateEmail } from "../src/services/emailService.js";
 
@@ -18,8 +19,21 @@ const PURPOSE = {
 };
 const ALLOWED_PURPOSES = new Set(Object.values(PURPOSE));
 
+// 🔐 JWT helpers
+function ensureJwtSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET is not set in environment variables");
+  }
+  return secret;
+}
+
+function signJwt(payload) {
+  return jwt.sign(payload, ensureJwtSecret(), { expiresIn: "7d" });
+}
+
+// 🔢 OTP helpers
 function generateOtp(len = 6) {
-  // 6-digit numeric OTP
   const min = 10 ** (len - 1);
   const max = 10 ** len - 1;
   return String(Math.floor(min + Math.random() * (max - min + 1)));
@@ -42,9 +56,6 @@ async function getActiveOtpRow(email, purpose) {
 
 /**
  * POST /api/auth/otp/request
- * Body: { email, purpose, name? }
- * - Creates a new OTP (or reuses active with resend limit, your choice)
- * - Sends OTP email using templates
  */
 router.post("/auth/otp/request", async (req, res) => {
   try {
@@ -57,7 +68,6 @@ router.post("/auth/otp/request", async (req, res) => {
       return res.status(400).json({ ok: false, error: "Invalid OTP purpose." });
     }
 
-    // If there is an active OTP, enforce resend limit
     const active = await getActiveOtpRow(email, purpose);
     if (active) {
       if (active.resend_count >= active.max_resends) {
@@ -67,8 +77,6 @@ router.post("/auth/otp/request", async (req, res) => {
         });
       }
 
-      // increment resend_count (no new OTP, reuse same valid OTP is not possible because we don't store raw)
-      // So we CREATE A NEW OTP but also mark old as consumed to prevent multiple valid OTPs.
       await query(`UPDATE auth_otp SET consumed_at = now() WHERE otp_id = $1`, [active.otp_id]);
     }
 
@@ -79,9 +87,8 @@ router.post("/auth/otp/request", async (req, res) => {
     const insertSql = `
       INSERT INTO auth_otp (email, purpose, otp_hash, expires_at, max_attempts, max_resends)
       VALUES ($1, $2, $3, $4, $5, $6)
-      RETURNING otp_id, expires_at
     `;
-    const ins = await query(insertSql, [
+    await query(insertSql, [
       email,
       purpose,
       otpHash,
@@ -90,8 +97,6 @@ router.post("/auth/otp/request", async (req, res) => {
       OTP_MAX_RESENDS,
     ]);
 
-    // Choose template based on purpose
-    // (You already have LOGIN_OTP template with {{otp}})
     const templateCode =
       purpose === PURPOSE.VERIFY_EMAIL
         ? "VERIFY_EMAIL"
@@ -99,7 +104,6 @@ router.post("/auth/otp/request", async (req, res) => {
         ? "PASSWORD_RESET"
         : "LOGIN_OTP";
 
-    // Send email using your DB template
     await sendTemplateEmail({
       templateCode,
       to: email,
@@ -123,10 +127,7 @@ router.post("/auth/otp/request", async (req, res) => {
 
 /**
  * POST /api/auth/otp/verify
- * Body: { email, purpose, otp }
- * - Validates OTP (hash compare)
- * - Increments attempts
- * - If success: consumes OTP (archives)
+ * One-shot: verify OTP + best-effort login profile
  */
 router.post("/auth/otp/verify", async (req, res) => {
   try {
@@ -161,15 +162,14 @@ router.post("/auth/otp/verify", async (req, res) => {
     // ✅ success -> consume (archive)
     await query(`UPDATE auth_otp SET consumed_at = now() WHERE otp_id = $1`, [row.otp_id]);
 
-    // ✅ NEW: if this OTP is for email verification, flip the flag in app_userlogin
+    // ✅ if this OTP is for email verification, flip the flag in app_userlogin
     let emailVerifiedUpdated = false;
 
-    if (purpose === "VERIFY_EMAIL") {
+    if (purpose === PURPOSE.VERIFY_EMAIL) {
       const upd = await query(
         `
         UPDATE app_userlogin
            SET email_verified = true
-             
          WHERE lower(email) = lower($1)
            AND (email_verified IS NULL OR email_verified = false)
          RETURNING email_verified
@@ -180,22 +180,113 @@ router.post("/auth/otp/verify", async (req, res) => {
       emailVerifiedUpdated = (upd?.rowCount || 0) > 0;
     }
 
+    // -----------------------------------------------------------
+    // BEST-EFFORT login profile (does NOT break OTP)
+    // -----------------------------------------------------------
+    let token = null;
+    let userPayload = null;
+    let profile = null;
+    let loginError = null;
+
+    try {
+      const cleanEmail = String(email || "").trim().toLowerCase();
+
+      // 🔹 derive a NON-NULL first_name from email (fix for NOT NULL constraint)
+      const localPart = cleanEmail.split("@")[0] || "friend";
+      const firstName =
+        localPart.length > 0
+          ? localPart.charAt(0).toUpperCase() + localPart.slice(1)
+          : "Friend";
+      const lastName = null; // assuming last_name is nullable
+
+      const spRes = await query(
+        `SELECT * FROM public.sp_oauth_adopt_login($1::text, $2::text, $3::text, $4::text)`,
+        [
+          cleanEmail,  // p_email
+          "otp",       // p_provider (change if SP expects 'email' or 'social')
+          firstName,   // p_first_name (NON-NULL)
+          lastName     // p_last_name
+        ]
+      );
+
+      const row2 = spRes.rows?.[0];
+
+      if (!row2) {
+        loginError = "login_failed: no row from sp_oauth_adopt_login";
+      } else {
+        const u = {
+          id: row2.id,
+          email: row2.o_email, // SP returns o_email
+          role_id: row2.role_id,
+          active: row2.active,
+          is_block: row2.is_block,
+          email_verified: row2.email_verified,
+          login_provider: row2.login_provider,
+          chart_id: row2.chart_id,
+          version: row2.ui_version ?? 1,
+          system: row2.ui_system ?? null,
+          language: row2.ui_language ?? "en",
+          country: row2.ui_country ?? null,
+          theme: row2.ui_theme ?? "light",
+          birth_chart: row2.ui_birth_chart ?? "western",
+        };
+
+        if (!u.active) {
+          loginError = "Account is disabled";
+        } else if (u.is_block && Number(u.is_block) !== 0) {
+          loginError = "Account is blocked";
+        } else {
+          token = signJwt({
+            sub: u.id,
+            email: u.email,
+            role: u.role_id || "user",
+            provider: u.login_provider,
+          });
+
+          userPayload = {
+            id: u.id,
+            email: u.email,
+            role: u.role_id || "user",
+            email_verified: true,
+            chart_id: u.chart_id,
+            login_provider: u.login_provider,
+            version: u.version,
+            system: u.system,
+            language: u.language,
+            country: u.country,
+            theme: u.theme,
+            birth_chart: u.birth_chart,
+          };
+
+          profile = row2.profile ?? null;
+        }
+      }
+    } catch (loginErr) {
+      console.error("[/auth/otp/verify] failed to load profile/login:", loginErr);
+      loginError = loginErr?.message || "login_failed";
+    }
+
+    // FINAL RESPONSE:
     return res.json({
       ok: true,
       message:
-        purpose === "VERIFY_EMAIL"
+        purpose === PURPOSE.VERIFY_EMAIL
           ? "Email verified successfully."
           : "OTP verified successfully.",
       purpose,
       email,
-      email_verified: purpose === "VERIFY_EMAIL" ? true : undefined,
-      email_verified_updated: purpose === "VERIFY_EMAIL" ? emailVerifiedUpdated : undefined,
+      email_verified: purpose === PURPOSE.VERIFY_EMAIL ? true : undefined,
+      email_verified_updated: purpose === PURPOSE.VERIFY_EMAIL ? emailVerifiedUpdated : undefined,
+
+      token: token || undefined,
+      user: userPayload || undefined,
+      profile: profile || undefined,
+      login_error: loginError || undefined,
     });
   } catch (err) {
     console.error("[/auth/otp/verify] failed:", err);
     return res.status(500).json({ ok: false, error: "Failed to verify OTP." });
   }
 });
-
 
 export default router;

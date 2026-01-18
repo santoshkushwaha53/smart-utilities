@@ -45,12 +45,29 @@ function renderTemplate(templateString, vars = {}) {
   );
 }
 
+/*
 function buildCommonVars(inputVars = {}) {
   return {
     ...inputVars,
     now: new Date().toISOString(),
     appUrl: inputVars.appUrl || APP_URL,
     name: inputVars.name || "there",
+    expiresMinutes: inputVars.expiresMinutes ?? 10,
+    expiresHours: inputVars.expiresHours ?? 24,
+  };
+}*/
+function buildCommonVars(inputVars = {}) {
+  const fallbackName =
+    inputVars.name ||
+    inputVars.userEmail ||
+    inputVars.email ||
+    "there";
+
+  return {
+    ...inputVars,
+    now: new Date().toISOString(),
+    appUrl: inputVars.appUrl || APP_URL,
+    name: fallbackName,
     expiresMinutes: inputVars.expiresMinutes ?? 10,
     expiresHours: inputVars.expiresHours ?? 24,
   };
@@ -69,6 +86,7 @@ async function getEmailTemplate(templateCode) {
   return rows[0];
 }
 
+/*
 export async function sendTemplateEmail({ templateCode, to, vars = {}, replyTo }) {
   if (!templateCode || !to) throw new Error("templateCode and to are required");
   if (!isValidEmail(to)) throw new Error("Invalid recipient email");
@@ -86,6 +104,60 @@ export async function sendTemplateEmail({ templateCode, to, vars = {}, replyTo }
     subject,
     html,
     ...(replyTo ? { replyTo } : {}),
+  });
+
+  return true;
+}
+*/
+
+// ✅ ACTIVE VERSION – now supports optional `from` override
+export async function sendTemplateEmail({
+  templateCode,
+  to,
+  vars = {},
+  replyTo,
+  from, // 👈 OPTIONAL: custom "from" (e.g. ZOHO_SMTP_SUPPORT for support tickets)
+}) {
+  if (!templateCode || !to) {
+    throw new Error("templateCode and to are required");
+  }
+  if (!isValidEmail(to)) {
+    throw new Error("Invalid recipient email");
+  }
+
+  console.log("[emailService] sendTemplateEmail START", {
+    templateCode,
+    to,
+  });
+
+  const tpl = await getEmailTemplate(templateCode);
+  if (!tpl || tpl.disabled) {
+    console.error("[emailService] template missing/disabled", templateCode, tpl);
+    throw new Error("Email template missing or disabled");
+  }
+
+  const mergedVars = buildCommonVars(vars);
+  const subject = renderTemplate(tpl.subject_tpl, mergedVars);
+  const html = renderTemplate(tpl.html_tpl, mergedVars);
+
+  console.log("[emailService] sending via SMTP", {
+    to,
+    subjectPreview: subject.slice(0, 80),
+  });
+
+  await transporter.sendMail({
+    // 👇 If caller passes a `from`, use it.
+    //    Otherwise, fall back to the original default From address.
+    from: from || `"SohumAstro AI Support" <${ZOHO_USER}>`,
+    to,
+    subject,
+    html,
+    ...(replyTo ? { replyTo } : {}),
+  });
+
+  console.log("[emailService] sendTemplateEmail OK", {
+    templateCode,
+    to,
   });
 
   return true;

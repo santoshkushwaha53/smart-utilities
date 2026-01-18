@@ -1,8 +1,10 @@
 import OpenAI from 'openai';
 import crypto from 'node:crypto';
-
+import pointsSvc from './points.service.js'; 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
+const COST_BY_REASON = {
+  ai_message: 2, // match your table data (spend=2)
+};
 const TONE_BY_EXPERT = { sohum: 'mystical', oracle: 'balanced', maya: 'practical' };
 const SYSTEM_BY_TONE = {
   mystical: `You are "Sohum", a compassionate Vedic guide. Give 3–5 insights + a next-step ritual. Use simple language and clean HTML.`,
@@ -36,7 +38,34 @@ function buildUserPrompt({ user, question }) {
 }
 
 /** ✅ Named export expected by your controller */
-export async function doAstroChat({ expertId, question, user, tone }) {
+export async function doAstroChat({ expertId, question, userProfile, tone, authUserId, location=null }) {
+  // 1) Spend BEFORE calling OpenAI
+  const requestId = crypto.randomUUID();
+  const cost = COST_BY_REASON.ai_message;
+
+  const spendRes = await pointsSvc.spend(authUserId, cost, 'ai_message', {
+    location: location ?? 'ai_home',
+    question,
+    clientTs: null,
+    requestId,
+  });
+
+  // IMPORTANT: adapt the condition based on your points_spend() JSON structure
+  // I’m assuming it returns something like: { ok:true/false, error:'insufficient_balance', balance, ... }
+  if (!spendRes?.ok) {
+    // Do NOT call OpenAI
+    return {
+      ok: false,
+      error: spendRes?.error || 'insufficient_balance',
+      messageId: requestId,
+      billing: spendRes, // include balance + summary etc
+      answerHtml:
+        `<div class="msg-meta">Not enough points</div>` +
+        `<ul><li>Please top up to continue.</li></ul>`,
+    };
+  }
+
+  // 2) Call OpenAI only if spend succeeded
   const resolvedTone = SYSTEM_BY_TONE[tone] ? tone : (TONE_BY_EXPERT[expertId] || 'balanced');
 
   const resp = await openai.chat.completions.create({
@@ -45,7 +74,7 @@ export async function doAstroChat({ expertId, question, user, tone }) {
     max_tokens: Number(process.env.ASTROCHAT_MAX_TOKENS || 900),
     messages: [
       { role: 'system', content: SYSTEM_BY_TONE[resolvedTone] },
-      { role: 'user',   content: buildUserPrompt({ user, question }) }
+      { role: 'user', content: buildUserPrompt({ user: userProfile, question }) }
     ]
   });
 
@@ -53,7 +82,8 @@ export async function doAstroChat({ expertId, question, user, tone }) {
   const answerHtml = (choice?.message?.content || '').trim();
 
   return {
-    messageId: crypto.randomUUID(),
+    ok: true,
+    messageId: requestId,
     expertId,
     answerHtml,
     usage: {
@@ -61,6 +91,7 @@ export async function doAstroChat({ expertId, question, user, tone }) {
       completion: resp.usage?.completion_tokens ?? 0,
       total: resp.usage?.total_tokens ?? 0
     },
-    finishReason: choice?.finish_reason || 'stop'
+    finishReason: choice?.finish_reason || 'stop',
+    billing: spendRes, // keep what was debited + subscription summary
   };
 }
