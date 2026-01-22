@@ -181,17 +181,8 @@
   background: conic-gradient(from 0deg, rgba(20,184,166,.1), rgba(168,85,247,.1), rgba(34,211,238,.1), rgba(20,184,166,.1));
   animation: modalRotate 20s linear infinite; z-index: -1;
 }
-.detail-header {
-  display: flex; justify-content: space-between; align-items: center; padding: 24px 32px;
-  border-bottom: 1px solid rgba(255,255,255,.1);
-  background: linear-gradient(90deg, rgba(20,184,166,.05), rgba(168,85,247,.05));
-  position: relative;
-}
-.detail-header::before {
-  content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 2px;
-  background: linear-gradient(90deg, var(--teal), var(--cyan), var(--purple), var(--teal));
-  background-size: 200% 100%; animation: gradientShift 3s ease-in-out infinite;
-}
+
+
 .pagination-dots { display: flex; gap: 12px; align-items: center; }
 .dot {
   width: 12px; height: 12px; border-radius: 50%;
@@ -210,18 +201,6 @@
 }
 .dot.active::before { opacity: 1; }
 
-.close-btn {
-  width: 40px; height: 40px; border: none; background: rgba(255,255,255,.1); color: #fff;
-  border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
-  font-size: 20px; position: relative; overflow: hidden; transition: all .4s cubic-bezier(.4,0,.2,1);
-}
-.close-btn::before {
-  content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.2), transparent);
-  transition: left .5s ease;
-}
-.close-btn:hover { background: rgba(239,68,68,.2); box-shadow: 0 0 20px rgba(239,68,68,.4); transform: rotate(90deg) scale(1.1); }
-.close-btn:hover::before { left: 100%; }
 
 .detail-panel {
   padding: 40px 32px; text-align: center; height: calc(95vh - 100px);
@@ -322,9 +301,14 @@
   display: flex;
   align-items: center;
   padding: calc(14px + env(safe-area-inset-top, 0)) 16px 12px 16px;
-  border-bottom: 1px solid rgba(255,255,255,.1);
-  background: linear-gradient(90deg, rgba(20,184,166,.05), rgba(168,85,247,.05));
-  overflow: hidden; /* hide the glow line under the corner button */
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(
+    90deg,
+    rgba(20, 184, 166, 0.05),
+    rgba(168, 85, 247, 0.05)
+  );
+  overflow: visible; /* 🔑 don't clip the close button */
+  z-index: 2;
 }
 
 .pagination-dots {
@@ -351,13 +335,15 @@
 }
 
 /* --- CORNER CLOSE BUTTON: pinned outside the header line, always visible --- */
+/* --- CORNER CLOSE BUTTON: pinned INSIDE safe area, no weird transforms --- */
 .close-btn {
   position: absolute;
-  top: calc(6px + env(safe-area-inset-top, 0));
-  right: 8px;
-  z-index: 3;
+  /* stay inside header & below notch */
+  top: calc(8px + env(safe-area-inset-top, 0));
+  right: 12px;
+  z-index: 5;
 
-  /* accessible 44px hit target */
+  /* accessible hit target */
   width: 44px;
   height: 44px;
   line-height: 1;
@@ -366,19 +352,29 @@
 
   display: grid;
   place-items: center;
-  border: 1px solid rgba(255,255,255,.28);
-  border-radius: 999px;
 
-  /* float slightly outside the card corner */
-  transform: translate(6px, -6px);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
 
   /* glassy puck */
-  background: radial-gradient(120% 120% at 30% 20%,
-              rgba(255,255,255,.12) 0%, rgba(255,255,255,.06) 40%, rgba(0,0,0,.35) 100%);
+  background: radial-gradient(
+    120% 120% at 30% 20%,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.06) 40%,
+    rgba(0, 0, 0, 0.35) 100%
+  );
   backdrop-filter: blur(8px);
+
   color: #fff;
   cursor: pointer;
-  transition: transform .2s ease, box-shadow .25s ease, background .25s ease, border-color .25s ease;
+
+  /* 🔑 NO outward translate – stays inside the card on real devices */
+  transform: none;
+  transition:
+    box-shadow 0.25s ease,
+    background 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.2s ease;
 }
 
 /* neon orbit ring under the button */
@@ -387,23 +383,42 @@
   position: absolute;
   inset: -8px;
   border-radius: 999px;
-  background: conic-gradient(from 0deg, #14B8A6, #22D3EE, #A855F7, #14B8A6);
+  background: conic-gradient(from 0deg, #14b8a6, #22d3ee, #a855f7, #14b8a6);
   filter: blur(10px);
-  opacity: .35;
+  opacity: 0.35;
   z-index: -1;
 }
 
 /* hover/active/focus states */
 .close-btn:hover {
-  background: rgba(239,68,68,.30);
-  border-color: rgba(239,68,68,.55);
-  box-shadow: 0 0 0 2px rgba(239,68,68,.35), 0 0 24px rgba(239,68,68,.45);
-  transform: translate(6px,-6px) scale(1.04);
+  background: rgba(239, 68, 68, 0.3);
+  border-color: rgba(239, 68, 68, 0.55);
+  box-shadow:
+    0 0 0 2px rgba(239, 68, 68, 0.35),
+    0 0 24px rgba(239, 68, 68, 0.45);
+  transform: scale(1.04);
 }
-.close-btn:active { transform: translate(6px,-6px) scale(.98); }
+
+.close-btn:active {
+  transform: scale(0.96);
+}
+
 .close-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(255,255,255,.6), 0 0 24px rgba(20,184,166,.5);
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.6),
+    0 0 24px rgba(20, 184, 166, 0.5);
+}
+
+/* tiny devices */
+@media (max-width: 420px) {
+  .close-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+    right: 8px;
+    top: calc(6px + env(safe-area-inset-top, 0));
+  }
 }
 
 /* tiny devices */

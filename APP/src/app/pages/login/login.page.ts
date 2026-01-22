@@ -8,7 +8,7 @@ import {
 } from '@ionic/angular/standalone';
 
 import { addIcons } from 'ionicons';
-import { logoGoogle, logoFacebook, mailOutline, callOutline, logoWhatsapp, moon, planet, sparkles } from 'ionicons/icons';
+import { logoGoogle, logoFacebook, mailOutline, callOutline, logoWhatsapp, moon, planet, sparkles ,refreshCircleOutline} from 'ionicons/icons';
 import { AssetCacheService } from '../../services/asset-cache.service';
 
 import { ProfileService } from '../../services/profile.service';
@@ -24,7 +24,8 @@ import { DeviceService } from '../../services/device.service';
 addIcons({
   'planet-outline': planetOutline,
   'person-outline': personOutline,
-  'sparkles-outline': sparklesOutline
+  'sparkles-outline': sparklesOutline,
+  'refresh-circle-outline': refreshCircleOutline
 });
 
 /** Allow TypeScript to access `window.google` (GIS script) */
@@ -42,6 +43,10 @@ declare global { interface Window { google?: any; } }
   styleUrls: ['./login.page.scss']
 })
 export class LoginPage implements AfterViewInit, OnDestroy {
+// 🌌 register prompt state
+showRegisterPrompt = false;
+pendingRegisterEmail: string | null = null;
+private registerPromptResolver?: (value: boolean) => void;
 
   /* =========================================================================
    * ✅ SINGLE FORM:
@@ -57,9 +62,11 @@ export class LoginPage implements AfterViewInit, OnDestroy {
     newPassword: [''],           // forgot mode
     confirmPassword: [''],       // forgot mode
   });
+
   // ✅ Facebook popup refs (so we can close it)
   private fbPopup: Window | null = null;
   private fbPopupTimer: any = null;
+
   /** Easy getters for template */
   get emailCtrl() { return this.emailForm.get('email'); }
   get otpCtrl() { return this.emailForm.get('otp'); }
@@ -78,6 +85,10 @@ export class LoginPage implements AfterViewInit, OnDestroy {
 
   /** Global page loading flag */
   loading = false;
+
+  /** Email-first flow flags */
+  emailExists = false;       // becomes true once backend confirms
+  checkingEmail = false;     // while calling API to check email
 
   /** Capture query params to return back after login (redeem page etc.) */
   private returnUrl: string | null = null;
@@ -104,6 +115,9 @@ export class LoginPage implements AfterViewInit, OnDestroy {
   otpCooldown = 0;
   otpTimerRef: any = null;
   isLocked = false;
+  /** New-user flow: after email OTP verify, ask for password */
+  newUserPasswordStage = false;
+  creatingNewUserPassword = false;
 
   /** Forgot password flags */
   forgotMode = false;
@@ -119,11 +133,14 @@ export class LoginPage implements AfterViewInit, OnDestroy {
 
   // ✅ OTP purpose: normal login OR email verification (NEW)
   otpPurpose: 'LOGIN_OTP' | 'VERIFY_EMAIL' = 'LOGIN_OTP';
+
   // ✅ Facebook OAuth listener refs
   private fbMsgHandler?: (ev: MessageEvent) => void;
   private fbBC?: BroadcastChannel;
   private fbLoginInProgress = false;
-wheelBg = ''; // will hold "url('...')" string
+
+  wheelBg = ''; // will hold "url('...')" string
+
   constructor(
     private fb: FormBuilder,
     private auth: AuthService,
@@ -151,8 +168,10 @@ wheelBg = ''; // will hold "url('...')" string
 
     // You had a fake loader before. Keep it safe:
     setTimeout(() => this.loading = false, 2000);
-      // ✅ NEW: listen for Facebook OAuth popup result
-  this.registerFacebookOAuthListener();
+
+    // ✅ NEW: listen for Facebook OAuth popup result
+    this.registerFacebookOAuthListener();
+
     const url = await this.assetCache.resolveUrl('images/zodiac-wheel4.png');
     this.wheelBg = `url('${url}')`;
   }
@@ -161,14 +180,124 @@ wheelBg = ''; // will hold "url('...')" string
   name: Signal<string | null> = computed(() => this.facebook.snapshot?.name ?? null);
   email: Signal<string | null> = computed(() => this.facebook.snapshot?.email ?? null);
   picture: Signal<string | null> = computed(() => this.facebook.snapshot?.picture ?? null);
+// lock email after successful verify for brand-new registration
+emailLockedForRegistration = false;
+
+// brand-new registration: we re-use this OTP to set initial password
+lastVerifiedOtpForNewUser: string | null = null;
+
+// show the "create password" section for a new user
+newUserPasswordPhase = false;
+
+  /* =========================================================================
+   * EMAIL-FIRST WRAPPER
+   * ========================================================================= */
+  async loginWithEmail(): Promise<void> {
+  // In new-user password creation phase, submit button is hidden,
+  // but just in case, ignore this handler.
+  if (this.newUserPasswordPhase) {
+    return;
+  }
+
+  // If we are still in pure email step (no emailExists yet and not in otp/forgot),
+  if (!this.emailExists && !this.otpMode && !this.forgotMode) {
+    await this.checkEmailAndPrepare();
+    return;
+  }
+
+  // In OTP or Forgot mode the submit button is hidden; other buttons handle actions.
+  if (this.otpMode || this.forgotMode) return;
+
+  // Normal password login once emailExists=true
+  await this.doPasswordLogin();
+}
+
+
+  /** Check if email exists → decide login vs registration */
+private async checkEmailAndPrepare(): Promise<void> {
+  const emailCtrl = this.emailForm.get('email');
+  emailCtrl?.markAsTouched();
+
+  if (!emailCtrl || emailCtrl.invalid) {
+    await this.show('Please enter a valid email address.');
+    return;
+  }
+
+  const email = this.emailValue;
+  this.checkingEmail = true;
+  this.errorMsg = null;
+
+  try {
+    const res = await this.auth.checkEmailExists(email);
+
+    if (!res.ok || !res.email_valid) {
+      this.showTopError('Please enter a valid email.', 4000);
+      return;
+    }
+
+    // === CASE: EMAIL EXISTS ===
+    if (res.exists) {
+      this.emailExists = true;
+      this.setPasswordModeValidators();
+      return;
+    }
+
+    // === CASE: EMAIL DOES NOT EXIST ===
+    const goRegister = await this.confirmRegisterDialog(email);
+    if (!goRegister) {
+      return; // user cancelled registration
+    }
+
+    // → We will trigger OTP verify for registration
+    this.otpPurpose = 'VERIFY_EMAIL';
+    this.otpMode = true;
+    this.forgotMode = false;
+
+    this.emailExists = false;
+    this.otpRequested = false;
+    this.emailForm.get('otp')?.setValue('');
+    this.setOtpModeValidators();
+
+    this.showTopError('One last step — verify your cosmic email.', 4000);
+// 🌟 directly send OTP using your existing flow
+await this.generateOtp();
+    // Now user presses "Generate OTP" → verify → redirect
+  } catch (err) {
+    console.error(err);
+    this.showTopError('Email check failed. Please try again.', 5000);
+  } finally {
+    this.checkingEmail = false;
+  }
+}
+
+private confirmRegisterDialog(email: string): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    this.pendingRegisterEmail = email;
+    this.showRegisterPrompt = true;
+    this.registerPromptResolver = resolve;
+  });
+}
+
+/** Called by modal buttons */
+onRegisterPrompt(choice: boolean): void {
+  this.showRegisterPrompt = false;
+  const resolver = this.registerPromptResolver;
+  this.registerPromptResolver = undefined;
+
+  if (resolver) {
+    resolver(choice);
+  }
+}
+
+
+
 
   /* =========================================================================
    * ✅ PASSWORD LOGIN (normal flow)
-   * - Only works when otpMode=false & forgotMode=false
-   * - Keeps your original AuthService login + session + redirect logic
+   *  (moved into its own method; logic unchanged)
    * ========================================================================= */
-  async loginWithEmail(): Promise<void> {
-    // IMPORTANT: If user is in OTP or Forgot mode, ignore form submit
+  private async doPasswordLogin(): Promise<void> {
+    // IMPORTANT: password login only when not in OTP or Forgot mode
     if (this.otpMode || this.forgotMode) return;
 
     // Validate form (email+password)
@@ -204,7 +333,6 @@ wheelBg = ''; // will hold "url('...')" string
           user: res.user,
           profile: res.profile ?? null
         });
-      
 
         // Save minimal identity for other pages
         const emailVal = res?.user?.email ?? email;
@@ -215,7 +343,6 @@ wheelBg = ''; // will hold "url('...')" string
         await this.postLoginCacheSubscription();
 
         // ✅ If email not verified → force OTP verification flow (NEW)
-        // NOTE: keep it safe even if backend doesn't send email_verified
         const emailVerified = (res?.user as any)?.email_verified;
         if (emailVerified === false) {
           this.emailVerifyPending = true;
@@ -243,10 +370,11 @@ wheelBg = ''; // will hold "url('...')" string
           // ✅ stop redirect now
           return;
         }
+
         // ✅ If profile missing/incomplete → go assistant and STOP normal navigation
-          if (this.redirectToAssistantIfProfileIncomplete(res)) {
-            return;
-          }
+        if (this.redirectToAssistantIfProfileIncomplete(res)) {
+          return;
+        }
       }
 
       // If page came from redeem/returnUrl - go back there first
@@ -281,7 +409,6 @@ wheelBg = ''; // will hold "url('...')" string
       }
 
       // ✅ Your rule: on mobile family, ask signup first ONLY when it’s NOT "invalid password"
-      // If it is invalid password, do NOT show signup prompt.
       const isInvalidCred = String(apiMsg || '').toLowerCase().includes('invalid email or password');
       if (!isInvalidCred && this.isMobileFamily()) {
         await this.showSignupFirst();
@@ -293,7 +420,6 @@ wheelBg = ''; // will hold "url('...')" string
 
   /* =========================================================================
    * ✅ OTP MODE
-   * - toggleOtpMode() enables OTP UI and changes validators
    * ========================================================================= */
   toggleOtpMode() {
     // do not allow OTP toggle while forgot mode is active
@@ -370,6 +496,9 @@ wheelBg = ''; // will hold "url('...')" string
       this.otpSending = false;
     }
   }
+get isEmailVerifyFlow(): boolean {
+  return this.otpPurpose === 'VERIFY_EMAIL';
+}
 
   /** Step 2: Verify OTP and login */
   async verifyOtp() {
@@ -384,7 +513,7 @@ wheelBg = ''; // will hold "url('...')" string
     }
 
     this.otpVerifying = true;
-    this.errorMsg = null;
+       this.errorMsg = null;
 
     try {
       // ✅ NEW: verify by purpose (LOGIN_OTP or VERIFY_EMAIL)
@@ -405,14 +534,38 @@ wheelBg = ''; // will hold "url('...')" string
       }
 
       // ✅ If this was email verification, clear pending and reset purpose (NEW)
-      if (this.otpPurpose === 'VERIFY_EMAIL') {
-        this.emailVerifyPending = false;
-        this.otpPurpose = 'LOGIN_OTP';
-        this.successMsg = '✅ Email verified successfully!';
-        this.otpInfoMsg = null;
-      }
- if (this.redirectToAssistantIfProfileIncomplete(res)) return;
+    // ✅ If this was email verification, clear pending and reset purpose (NEW)
+if (this.otpPurpose === 'VERIFY_EMAIL') {
+  if (!this.emailExists) {
+    // 🔒 lock email for this registration
+    this.emailLockedForRegistration = true;
+    this.emailForm.get('email')?.disable({ emitEvent: false });
 
+    // ⭐ store the OTP to use later for password setup
+    this.lastVerifiedOtpForNewUser = otp;
+
+    // switch UI from OTP mode → password creation step
+    this.newUserPasswordPhase = true;
+    this.otpMode = false;        // hide OTP UI now that it's verified
+    this.otpRequested = false;
+
+    // prepare new password controls
+    this.emailForm.get('newPassword')?.setValue('');
+    this.emailForm.get('confirmPassword')?.setValue('');
+    this.passwordStrength = 0;
+    this.applyResetPasswordValidators(); // reuse your strength logic
+
+    // nice success copy
+    this.successMsg = '✅ Email verified. Now create your cosmic password.';
+    this.otpInfoMsg = null;
+    return;
+  }
+  // ...existing block for existing users stays as-is...
+}
+
+
+
+      if (this.redirectToAssistantIfProfileIncomplete(res)) return;
 
       // ReturnUrl first
       if (this.returnUrl) {
@@ -446,20 +599,21 @@ wheelBg = ''; // will hold "url('...')" string
     if (this.errorMsg) this.errorMsg = null;
   }
 
-  /** Email change resets OTP request state (avoid mismatch) */
+  /** Email change resets OTP / forgot state + emailExists flag */
   onEmailChanged() {
+    // NEW: whenever email changes, we are back to "email-first" step
+    this.newUserPasswordStage = false;
+    this.emailExists = false;
+    this.emailVerifyPending = false;
+    this.otpMode = false;
+    this.forgotMode = false;
+
     // In OTP mode if user changes email after OTP requested -> reset otp UI
-    if (this.otpMode && this.otpRequested) {
+    if (this.otpRequested) {
       this.otpRequested = false;
       this.otpInfoMsg = null;
       this.emailForm.get('otp')?.setValue('');
       this.applyOtpValidators();
-    }
-
-    // ✅ if email changes while verifying pending, keep VERIFY_EMAIL purpose,
-    // but user must re-request OTP for new email
-    if (this.emailVerifyPending) {
-      this.otpPurpose = 'VERIFY_EMAIL';
     }
 
     // In forgot mode, email change resets forgot flow
@@ -472,6 +626,9 @@ wheelBg = ''; // will hold "url('...')" string
       this.emailForm.get('confirmPassword')?.setValue('');
       this.setForgotModeValidators();
     }
+
+    // Reset validators to password-mode defaults for email-first step
+    this.setPasswordModeValidators();
 
     if (this.successMsg) this.successMsg = null;
   }
@@ -502,11 +659,11 @@ wheelBg = ''; // will hold "url('...')" string
     const s = this.otpCooldown % 60;
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   }
-ngAfterViewInit(): void {
-  // Just prepare google code client after view is ready
-  // (optional: delay to ensure script is loaded)
-  setTimeout(() => this.ensureGoogleCodeClient(), 0);
-}
+
+  ngAfterViewInit(): void {
+    // Just prepare google code client after view is ready
+    setTimeout(() => this.ensureGoogleCodeClient(), 0);
+  }
 
   /* =========================================================================
    * ✅ FORGOT PASSWORD (RESET FLOW)
@@ -712,31 +869,44 @@ ngAfterViewInit(): void {
   }
 
   /** Reset password validators (active after reset OTP is verified) */
-  private applyResetPasswordValidators() {
-    const np = this.emailForm.get('newPassword');
-    const cp = this.emailForm.get('confirmPassword');
+    /** Reset/new password validators (reset OTP or new-user stage) */
+  /** Reset/new password validators (reset OTP or new-user stage) */
+private applyResetPasswordValidators() {
+  const np = this.emailForm.get('newPassword');
+  const cp = this.emailForm.get('confirmPassword');
 
-    if (this.forgotMode && this.resetOtpVerified) {
-      np?.setValidators([Validators.required, Validators.minLength(8)]);
+  if ((this.forgotMode && this.resetOtpVerified) || this.newUserPasswordPhase) {
+    np?.setValidators([Validators.required, Validators.minLength(8)]);
 
-      // confirm required only when strength is good
-      if (this.passwordStrength >= 70) cp?.setValidators([Validators.required]);
-      else cp?.clearValidators();
-
+    if (this.passwordStrength >= 70) {
+      cp?.setValidators([Validators.required]);
     } else {
-      np?.clearValidators();
       cp?.clearValidators();
     }
-
-    np?.updateValueAndValidity({ emitEvent: false });
-    cp?.updateValueAndValidity({ emitEvent: false });
+  } else {
+    np?.clearValidators();
+    cp?.clearValidators();
   }
 
-  /** Default password mode validators (old login must keep working) */
+  np?.updateValueAndValidity({ emitEvent: false });
+  cp?.updateValueAndValidity({ emitEvent: false });
+}
+
+
+
+  /** Default password mode validators (email-first friendly) */
   private setPasswordModeValidators() {
-    // Password required
-    this.emailForm.get('password')?.setValidators([Validators.required, Validators.minLength(6)]);
-    this.emailForm.get('password')?.updateValueAndValidity({ emitEvent: false });
+    const pwd = this.emailForm.get('password');
+    if (!pwd) return;
+
+    // Only require password AFTER we know email exists and we are in pure password mode
+    if (this.emailExists && !this.otpMode && !this.forgotMode) {
+      pwd.setValidators([Validators.required, Validators.minLength(6)]);
+    } else {
+      pwd.clearValidators();
+      pwd.setValue('');
+    }
+    pwd.updateValueAndValidity({ emitEvent: false });
 
     // OTP cleared
     this.emailForm.get('otp')?.clearValidators();
@@ -818,7 +988,7 @@ ngAfterViewInit(): void {
     // Mobile browser: go to astro-chat
     if (platform === 'mobile-browser') {
       this.router.navigateByUrl('/astro-chat');
-      //this.router.navigateByUrl('/birth-chart-viewer');
+      // this.router.navigateByUrl('/birth-chart-viewer');
       return;
     }
 
@@ -830,53 +1000,52 @@ ngAfterViewInit(): void {
    * ✅ Facebook login (kept)
    * ========================================================================= */
   async loginWithFacebook(): Promise<void> {
-  try {
-    const startUrl = `${environment.apiBase}/auth/facebook/start`;
+    try {
+      const startUrl = `${environment.apiBase}/auth/facebook/start`;
 
-    // ✅ ensure listener is registered
-    this.registerFacebookOAuthListener();
+      // ✅ ensure listener is registered
+      this.registerFacebookOAuthListener();
 
-    // close previous popup (if any)
-    try { this.fbPopup?.close(); } catch {}
-    this.fbPopup = null;
-    if (this.fbPopupTimer) { clearInterval(this.fbPopupTimer); this.fbPopupTimer = null; }
+      // close previous popup (if any)
+      try { this.fbPopup?.close(); } catch {}
+      this.fbPopup = null;
+      if (this.fbPopupTimer) { clearInterval(this.fbPopupTimer); this.fbPopupTimer = null; }
 
-    // Desktop popup (OPEN BLANK FIRST)
-    const w = 520, h = 620;
-    const left = window.screenX + (window.outerWidth - w) / 2;
-    const top = window.screenY + (window.outerHeight - h) / 2;
+      // Desktop popup (OPEN BLANK FIRST)
+      const w = 520, h = 620;
+      const left = window.screenX + (window.outerWidth - w) / 2;
+      const top = window.screenY + (window.outerHeight - h) / 2;
 
-    this.fbPopup = window.open(
-      'about:blank',
-      'fb_oauth',
-      `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
-    );
+      this.fbPopup = window.open(
+        'about:blank',
+        'fb_oauth',
+        `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
+      );
 
-    // popup blocked → fallback to redirect
-    if (!this.fbPopup) {
-      window.location.href = startUrl;
-      return;
-    }
-
-    // now navigate popup to actual oauth url
-    this.fbPopup.location.href = startUrl;
-
-    // optional: detect manual close
-    this.fbPopupTimer = setInterval(() => {
-      if (!this.fbPopup || this.fbPopup.closed) {
-        clearInterval(this.fbPopupTimer);
-        this.fbPopupTimer = null;
-        this.fbPopup = null;
-        this.fbLoginInProgress = false;
+      // popup blocked → fallback to redirect
+      if (!this.fbPopup) {
+        window.location.href = startUrl;
+        return;
       }
-    }, 400);
 
-  } catch (e: any) {
-    console.error(e);
-    this.showTopError('Unable to open Facebook login.', 4000);
+      // now navigate popup to actual oauth url
+      this.fbPopup.location.href = startUrl;
+
+      // optional: detect manual close
+      this.fbPopupTimer = setInterval(() => {
+        if (!this.fbPopup || this.fbPopup.closed) {
+          clearInterval(this.fbPopupTimer);
+          this.fbPopupTimer = null;
+          this.fbPopup = null;
+          this.fbLoginInProgress = false;
+        }
+      }, 400);
+
+    } catch (e: any) {
+      console.error(e);
+      this.showTopError('Unable to open Facebook login.', 4000);
+    }
   }
-}
-
 
   /* =========================================================================
    * WhatsApp (kept)
@@ -897,119 +1066,113 @@ ngAfterViewInit(): void {
    * ✅ Google GIS (kept)
    * ========================================================================= */
 
-
   ngOnDestroy(): void {
     try { window.google?.accounts?.id?.cancel(); } catch {}
     if (this.otpTimerRef) clearInterval(this.otpTimerRef);
     if (this.topErrTimer) clearTimeout(this.topErrTimer);
     // ✅ cleanup facebook listeners
-  if (this.fbMsgHandler) window.removeEventListener('message', this.fbMsgHandler);
-  try { this.fbBC?.close(); } catch {}
+    if (this.fbMsgHandler) window.removeEventListener('message', this.fbMsgHandler);
+    try { this.fbBC?.close(); } catch {}
   }
 
+  /* =========================================================================
+   * ✅ Google OAuth (keep YOUR icon button) - Code Client popup
+   * ========================================================================= */
+  private googleCodeClient: any = null;
 
+  private ensureGoogleCodeClient(): void {
+    const oauth2 = window.google?.accounts?.oauth2;
+    if (!oauth2) return;
 
+    if (this.googleCodeClient) return;
 
-/* =========================================================================
- * ✅ Google OAuth (keep YOUR icon button) - Code Client popup
- * ========================================================================= */
-private googleCodeClient: any = null;
-
-private ensureGoogleCodeClient(): void {
-  const oauth2 = window.google?.accounts?.oauth2;
-  if (!oauth2) return;
-
-  if (this.googleCodeClient) return;
-
-  this.googleCodeClient = oauth2.initCodeClient({
-    client_id: environment.googleClientId,
-    scope: 'openid email profile',
-    ux_mode: 'popup',
-    callback: (resp: any) => {
-      // IMPORTANT: do not return anything from callback
-      void this.handleGoogleCodeCallback(resp);
-    }
-  });
-}
-
-private async handleGoogleCodeCallback(resp: any): Promise<void> {
-  try {
-    if (!resp?.code) {
-      this.showTopError('Google sign-in cancelled.', 4000);
-      return;
-    }
-
-    // 1) Send Google code to backend -> get social jwt (like facebook)
-    const r1 = await fetch(`${environment.apiBase}/auth/google/code`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: resp.code }),
+    this.googleCodeClient = oauth2.initCodeClient({
+      client_id: environment.googleClientId,
+      scope: 'openid email profile',
+      ux_mode: 'popup',
+      callback: (resp: any) => {
+        // IMPORTANT: do not return anything from callback
+        void this.handleGoogleCodeCallback(resp);
+      }
     });
-
-    const d1 = await r1.json();
-    if (!r1.ok || !d1?.ok || !d1?.jwt) throw new Error(d1?.error || 'Google code exchange failed');
-
-    // 2) Adopt into your system (DB insert/update happens here, same as facebook)
-    const r2 = await fetch(`${environment.apiBase}/auth/oauth/adopt`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jwt: d1.jwt }),
-    });
-
-    const data = await r2.json();
-    if (!r2.ok || !data?.ok) throw new Error(data?.error || 'Google login adopt failed');
-  // ✅ same post-login, but SKIP email verification gate
-  await this.postLoginSuccess(data, { skipEmailVerifyGate: true });
-    await this.session.setSession({
-      token: data.token,
-      user: data.user,
-      profile: data.profile ?? null,
-    });
-  //save the settings
-  this.auth.saveSessionSnapshot(r2);
-    if (data?.user?.email) localStorage.setItem('user_email', data.user.email);
-    if (data?.token) localStorage.setItem('auth_token', data.token);
-
-    await this.postLoginCacheSubscription();
-
-    if (this.redirectToAssistantIfProfileIncomplete(data)) return;
-
-    if (this.returnUrl) {
-      await this.router.navigateByUrl(this.returnUrl);
-      return;
-    }
-
-  await this.postLoginSuccess(data, { skipEmailVerifyGate: true });
-  } catch (e: any) {
-    console.error('[google oauth] failed:', e);
-    this.showTopError(e?.message || 'Google sign-in failed.', 5000);
   }
-}
 
+  private async handleGoogleCodeCallback(resp: any): Promise<void> {
+    try {
+      if (!resp?.code) {
+        this.showTopError('Google sign-in cancelled.', 4000);
+        return;
+      }
 
+      // 1) Send Google code to backend -> get social jwt (like facebook)
+      const r1 = await fetch(`${environment.apiBase}/auth/google/code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: resp.code }),
+      });
 
-async loginWithGoogle(): Promise<void> {
-  try {
-    console.log('[google] googleClientId=', environment.googleClientId);
-    // ensure script loaded + client initialized
-    this.ensureGoogleCodeClient();
+      const d1 = await r1.json();
+      if (!r1.ok || !d1?.ok || !d1?.jwt) throw new Error(d1?.error || 'Google code exchange failed');
 
-    if (!this.googleCodeClient) {
-      await this.show('Google Sign-In is not ready yet.');
-      return;
+      // 2) Adopt into your system (DB insert/update happens here, same as facebook)
+      const r2 = await fetch(`${environment.apiBase}/auth/oauth/adopt`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jwt: d1.jwt }),
+      });
+
+      const data = await r2.json();
+      if (!r2.ok || !data?.ok) throw new Error(data?.error || 'Google login adopt failed');
+
+      // ✅ same post-login, but SKIP email verification gate
+      await this.postLoginSuccess(data, { skipEmailVerifyGate: true });
+      await this.session.setSession({
+        token: data.token,
+        user: data.user,
+        profile: data.profile ?? null,
+      });
+
+      // save the settings
+      this.auth.saveSessionSnapshot(r2 as any);
+      if (data?.user?.email) localStorage.setItem('user_email', data.user.email);
+      if (data?.token) localStorage.setItem('auth_token', data.token);
+
+      await this.postLoginCacheSubscription();
+
+      if (this.redirectToAssistantIfProfileIncomplete(data)) return;
+
+      if (this.returnUrl) {
+        await this.router.navigateByUrl(this.returnUrl);
+        return;
+      }
+
+      await this.postLoginSuccess(data, { skipEmailVerifyGate: true });
+    } catch (e: any) {
+      console.error('[google oauth] failed:', e);
+      this.showTopError(e?.message || 'Google sign-in failed.', 5000);
     }
- console.log('[google] requesting code...');
-    // open popup
-    this.googleCodeClient.requestCode();
-
-  } catch (e: any) {
-    console.error('Google popup failed:', e);
-    await this.show('Unable to open Google sign-in.');
   }
-}
 
+  async loginWithGoogle(): Promise<void> {
+    try {
+      console.log('[google] googleClientId=', environment.googleClientId);
+      // ensure script loaded + client initialized
+      this.ensureGoogleCodeClient();
 
-  
+      if (!this.googleCodeClient) {
+        await this.show('Google Sign-In is not ready yet.');
+        return;
+      }
+
+      console.log('[google] requesting code...');
+      // open popup
+      this.googleCodeClient.requestCode();
+
+    } catch (e: any) {
+      console.error('Google popup failed:', e);
+      await this.show('Unable to open Google sign-in.');
+    }
+  }
 
   /* =========================================================================
    * Guest user rule (your latest request):
@@ -1066,201 +1229,246 @@ async loginWithGoogle(): Promise<void> {
       this.topErrTimer = null;
     }, ms);
   }
-  /** Required profile fields for letting user skip assistant */
-/** Required profile fields for letting user skip assistant (works for social too) */
-private getMissingProfileFields(resOrProfile: any): string[] {
-  // allow passing full response OR profile
-  const profile = resOrProfile?.profile ?? resOrProfile ?? null;
-  const user = resOrProfile?.user ?? null;
 
-  const missing: string[] = [];
+  /** Required profile fields for letting user skip assistant (works for social too) */
+  private getMissingProfileFields(resOrProfile: any): string[] {
+    // allow passing full response OR profile
+    const profile = resOrProfile?.profile ?? resOrProfile ?? null;
+    const user = resOrProfile?.user ?? null;
 
-  // social login sometimes has name/email only in `user`
-  const firstName =
-    String(profile?.first_name || profile?.firstName || user?.first_name || user?.given_name || user?.name || '').trim();
+    const missing: string[] = [];
 
-  const birth = profile?.birth || profile?.date_of_birth || profile?.dob || null;
+    // social login sometimes has name/email only in `user`
+    const firstName =
+      String(profile?.first_name || profile?.firstName || user?.first_name || user?.given_name || user?.name || '').trim();
 
-  const zodiac =
-    String(profile?.zodiac_sign || profile?.zodiacSign || profile?.sun_sign || '').trim();
+    const birth = profile?.birth || profile?.date_of_birth || profile?.dob || null;
 
-  const country =
-    String(profile?.country || profile?.country_code || profile?.countryCode || '').trim();
+    const zodiac =
+      String(profile?.zodiac_sign || profile?.zodiacSign || profile?.sun_sign || '').trim();
 
-  const city =
-    String(profile?.city || profile?.location_city || profile?.location?.city || '').trim();
+    const country =
+      String(profile?.country || profile?.country_code || profile?.countryCode || '').trim();
 
-  if (!firstName) missing.push('name');
-  if (!birth) missing.push('birth');
-  if (!zodiac) missing.push('zodiac_sign');
-  if (!country) missing.push('country');
-  if (!city) missing.push('city');
+    const city =
+      String(profile?.city || profile?.location_city || profile?.location?.city || '').trim();
 
-  return missing;
-}
+    if (!firstName) missing.push('name');
+    if (!birth) missing.push('birth');
+    if (!zodiac) missing.push('zodiac_sign');
+    if (!country) missing.push('country');
+    if (!city) missing.push('city');
 
-
-/** Redirect to assistant if profile missing/incomplete */
-private redirectToAssistantIfProfileIncomplete(res: any): boolean {
-  const missing = this.getMissingProfileFields(res);
-
-  if (missing.length > 0) {
-    this.router.navigate(['/assistant'], {
-      queryParams: { missing: missing.join(',') },
-      replaceUrl: true,
-    });
-    return true;
+    return missing;
   }
 
-  return false;
-}
+  /** Redirect to assistant if profile missing/incomplete */
+  private redirectToAssistantIfProfileIncomplete(res: any): boolean {
+    const missing = this.getMissingProfileFields(res);
 
-private fbListenerRegistered = false;
-/** ✅ Listen for popup → postMessage payload */
-private registerFacebookOAuthListener() {
-  if (this.fbListenerRegistered) return;
-  this.fbListenerRegistered = true;
-  const allowedOrigins = new Set<string>([
-    window.location.origin, // safest for local/prod
-    // if you have multiple origins, add them here
-    // 'http://localhost:8100',
-  ]);
-
-  // 1) postMessage listener
-  this.fbMsgHandler = async (ev: MessageEvent) => {
-    try {
-      if (!allowedOrigins.has(ev.origin)) return;
-
-      const data: any = ev.data;
-      if (!data || data.ok !== true) return;
-      if (!data.jwt) return;
-
-      // prevent double handling
-      if (this.fbLoginInProgress) return;
-      this.fbLoginInProgress = true;
-
-      await this.finishFacebookLogin(data.jwt);
-
-    } catch (e) {
-      console.error('[fb oauth] message handler failed:', e);
-      this.fbLoginInProgress = false;
-      this.showTopError('Facebook login failed. Please try again.', 5000);
+    if (missing.length > 0) {
+      this.router.navigate(['/assistant'], {
+        queryParams: { missing: missing.join(',') },
+        replaceUrl: true,
+      });
+      return true;
     }
-  };
-  window.addEventListener('message', this.fbMsgHandler);
 
-  // 2) optional fallback: BroadcastChannel (if your popup also sends it)
-  try {
-    const channel = 'sohum_fb_oauth'; // must match your backend payload/channel
-    this.fbBC = new BroadcastChannel(channel);
-    this.fbBC.onmessage = async (ev: MessageEvent) => {
-      const data: any = (ev as any)?.data;
-      if (!data || data.ok !== true || !data.jwt) return;
-      if (this.fbLoginInProgress) return;
-      this.fbLoginInProgress = true;
-      await this.finishFacebookLogin(data.jwt);
+    return false;
+  }
+
+  private fbListenerRegistered = false;
+
+  /** ✅ Listen for popup → postMessage payload */
+  private registerFacebookOAuthListener() {
+    if (this.fbListenerRegistered) return;
+    this.fbListenerRegistered = true;
+    const allowedOrigins = new Set<string>([
+      window.location.origin, // safest for local/prod
+      // if you have multiple origins, add them here
+      // 'http://localhost:8100',
+    ]);
+
+    // 1) postMessage listener
+    this.fbMsgHandler = async (ev: MessageEvent) => {
+      try {
+        if (!allowedOrigins.has(ev.origin)) return;
+
+        const data: any = ev.data;
+        if (!data || data.ok !== true) return;
+        if (!data.jwt) return;
+
+        // prevent double handling
+        if (this.fbLoginInProgress) return;
+        this.fbLoginInProgress = true;
+
+        await this.finishFacebookLogin(data.jwt);
+
+      } catch (e) {
+        console.error('[fb oauth] message handler failed:', e);
+        this.fbLoginInProgress = false;
+        this.showTopError('Facebook login failed. Please try again.', 5000);
+      }
     };
-  } catch {}
-}
+    window.addEventListener('message', this.fbMsgHandler);
 
-/** ✅ Do what your loginWithFacebook() should do AFTER popup returns */
-private async finishFacebookLogin(fbJwt: string) {
+    // 2) optional fallback: BroadcastChannel (if your popup also sends it)
+    try {
+      const channel = 'sohum_fb_oauth'; // must match your backend payload/channel
+      this.fbBC = new BroadcastChannel(channel);
+      this.fbBC.onmessage = async (ev: MessageEvent) => {
+        const data: any = (ev as any)?.data;
+        if (!data || data.ok !== true || !data.jwt) return;
+        if (this.fbLoginInProgress) return;
+        this.fbLoginInProgress = true;
+        await this.finishFacebookLogin(data.jwt);
+      };
+    } catch {}
+  }
+
+  /** ✅ Do what your loginWithFacebook() should do AFTER popup returns */
+  private async finishFacebookLogin(fbJwt: string) {
+    try {
+      this.loading = true;
+      this.errorMsg = null;
+
+      // 1) Backend adopt
+      const res: any = await this.auth.adoptOAuth(fbJwt);
+      if (!res?.ok || !res?.token) throw new Error(res?.error || 'Facebook login failed');
+
+      // ✅ close popup immediately
+      try { this.fbPopup?.close(); } catch {}
+      this.fbPopup = null;
+      if (this.fbPopupTimer) { clearInterval(this.fbPopupTimer); this.fbPopupTimer = null; }
+
+      // ✅ SAME post-login as email login, but SKIP email verification gate
+      await this.postLoginSuccess(res, { skipEmailVerifyGate: true });
+
+      // save the settings
+      this.auth.saveSessionSnapshot(res);
+    } catch (e: any) {
+      console.error('[fb oauth] failed:', e);
+      this.showTopError(e?.message || 'Facebook login failed.', 5000);
+    } finally {
+      this.loading = false;
+      this.fbLoginInProgress = false;
+    }
+  }
+
+  /**
+   * ✅ Shared post-login logic
+   * - Saves session + localStorage
+   * - Caches subscription
+   * - Checks profile completeness → /assistant
+   * - Applies returnUrl → redirectAfterLogin()
+   *
+   * Social login should SKIP email OTP verification gating.
+   */
+  private async postLoginSuccess(
+    res: any,
+    opts?: { skipEmailVerifyGate?: boolean }
+  ): Promise<void> {
+    const skipEmailVerifyGate = !!opts?.skipEmailVerifyGate;
+
+    // 1) Save session
+    await this.session.setSession({
+      token: res.token,
+      user: res.user,
+      profile: res.profile ?? null,
+    });
+
+    // 2) Save minimal identity
+    const emailVal = res?.user?.email;
+    if (emailVal) {
+      localStorage.setItem('user_email', emailVal);
+      this.emailForm.get('email')?.setValue(emailVal, { emitEvent: false });
+    }
+    if (res?.token) localStorage.setItem('auth_token', res.token);
+
+    // 3) Cache subscription summary
+    await this.postLoginCacheSubscription();
+
+    // 4) Email verification gate (ONLY for email/password login)
+    if (!skipEmailVerifyGate) {
+      const emailVerified = (res?.user as any)?.email_verified;
+      if (emailVerified === false) {
+        this.emailVerifyPending = true;
+
+        this.otpPurpose = 'VERIFY_EMAIL';
+        this.otpMode = true;
+        this.forgotMode = false;
+
+        this.otpRequested = false;
+        this.otpAttempts = 0;
+        this.isLocked = false;
+        this.emailForm.get('otp')?.setValue('');
+
+        this.setOtpModeValidators();
+
+        this.showTopError(
+          'Email verification is pending. Please generate OTP and confirm to unlock personalized info.',
+          6000
+        );
+        return; // ⛔ stop navigation
+      }
+    }
+
+    // 5) Profile completeness rule
+    if (this.redirectToAssistantIfProfileIncomplete(res)) return;
+
+    // 6) ReturnUrl first
+    if (this.returnUrl) {
+      await this.router.navigateByUrl(this.returnUrl);
+      return;
+    }
+
+    // 7) Platform redirect
+    this.redirectAfterLogin(this.auth.profileComplete());
+  }
+async completeNewUserPasswordSetup(): Promise<void> {
+  const email = this.emailValue;
+  const newPassword = String(this.emailForm.get('newPassword')?.value || '').trim();
+  const confirmPassword = String(this.emailForm.get('confirmPassword')?.value || '').trim();
+
+  if (!email) {
+    this.errorMsg = 'Email is required.';
+    return;
+  }
+
+  if (this.passwordStrength < 70) {
+    this.errorMsg = 'Please choose a stronger password.';
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    this.errorMsg = 'Passwords do not match.';
+    return;
+  }
+
   try {
     this.loading = true;
     this.errorMsg = null;
 
-    // 1) Backend adopt
-    const res: any = await this.auth.adoptOAuth(fbJwt);
-    if (!res?.ok || !res?.token) throw new Error(res?.error || 'Facebook login failed');
+    // 🔥 call the NEW endpoint (email + newPassword, no OTP)
+    const res: any = await this.auth.setInitialPassword(email, newPassword).toPromise();
 
-    // ✅ close popup immediately
-    try { this.fbPopup?.close(); } catch {}
-    this.fbPopup = null;
-    if (this.fbPopupTimer) { clearInterval(this.fbPopupTimer); this.fbPopupTimer = null; }
+    if (!res || res.ok === false) {
+      this.errorMsg = res?.error || 'Unable to save password. Please try again.';
+      return;
+    }
 
-    // ✅ SAME post-login as email login, but SKIP email verification gate
-    await this.postLoginSuccess(res, { skipEmailVerifyGate: true });
- //save the settings
-  this.auth.saveSessionSnapshot(res);
+    // 🎯 go straight to assistant for profile setup
+    await this.router.navigate(['/assistant'], {
+      queryParams: { email, mode: 'register' },
+      replaceUrl: true,
+    });
+
   } catch (e: any) {
-    console.error('[fb oauth] failed:', e);
-    this.showTopError(e?.message || 'Facebook login failed.', 5000);
+    console.error('initial password setup failed:', e);
+    this.errorMsg = this.apiError(e, 'Could not save your cosmic password. Please try again.');
   } finally {
     this.loading = false;
-    this.fbLoginInProgress = false;
   }
-}
-
-
-/**
- * ✅ Shared post-login logic
- * - Saves session + localStorage
- * - Caches subscription
- * - Checks profile completeness → /assistant
- * - Applies returnUrl → redirectAfterLogin()
- *
- * Social login should SKIP email OTP verification gating.
- */
-private async postLoginSuccess(
-  res: any,
-  opts?: { skipEmailVerifyGate?: boolean }
-): Promise<void> {
-  const skipEmailVerifyGate = !!opts?.skipEmailVerifyGate;
-
-  // 1) Save session
-  await this.session.setSession({
-    token: res.token,
-    user: res.user,
-    profile: res.profile ?? null,
-  });
-
-  // 2) Save minimal identity
-  const emailVal = res?.user?.email;
-  if (emailVal) {
-    localStorage.setItem('user_email', emailVal);
-    this.emailForm.get('email')?.setValue(emailVal, { emitEvent: false });
-  }
-  if (res?.token) localStorage.setItem('auth_token', res.token);
-
-  // 3) Cache subscription summary
-  await this.postLoginCacheSubscription();
-
-  // 4) Email verification gate (ONLY for email/password login)
-  if (!skipEmailVerifyGate) {
-    const emailVerified = (res?.user as any)?.email_verified;
-    if (emailVerified === false) {
-      this.emailVerifyPending = true;
-
-      this.otpPurpose = 'VERIFY_EMAIL';
-      this.otpMode = true;
-      this.forgotMode = false;
-
-      this.otpRequested = false;
-      this.otpAttempts = 0;
-      this.isLocked = false;
-      this.emailForm.get('otp')?.setValue('');
-
-      this.setOtpModeValidators();
-
-      this.showTopError(
-        'Email verification is pending. Please generate OTP and confirm to unlock personalized info.',
-        6000
-      );
-      return; // ⛔ stop navigation
-    }
-  }
-
-  // 5) Profile completeness rule
-  if (this.redirectToAssistantIfProfileIncomplete(res)) return;
-
-  // 6) ReturnUrl first
-  if (this.returnUrl) {
-    await this.router.navigateByUrl(this.returnUrl);
-    return;
-  }
-
-  // 7) Platform redirect
-  this.redirectAfterLogin(this.auth.profileComplete());
 }
 
 

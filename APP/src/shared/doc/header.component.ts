@@ -14,142 +14,281 @@ import {
   moonOutline,
   trendingUpOutline,
   closeOutline,
-  gridOutline,chatbubblesOutline,cashOutline, chevronForwardOutline,sparklesOutline
+  gridOutline,
+  chatbubblesOutline,
+  cashOutline,
+  chevronForwardOutline,
+  sparklesOutline
 } from 'ionicons/icons';
+
 addIcons({ gridOutline });
+
 @Component({
   standalone: true,
   selector: 'app-header',
- imports: [CommonModule, RouterLink, IonIcon, IonItem, IonModal, IonButton, NgIf, AsyncPipe, DecimalPipe],
-
+  imports: [CommonModule, RouterLink, IonIcon, IonItem, IonModal, IonButton, NgIf, AsyncPipe, DecimalPipe],
   styles: [`
-/* ===== HEADER BAR (unchanged layout logic) ===== */
-.header{
-  display:flex !important;
-  align-items:center;
-  gap:10px;
-  padding:6px 8px;
-  flex-wrap:nowrap !important;
-  min-width:0;
+:host {
+  display: block;
+  width: 100%;
 }
-.user{ flex:1 1 auto; min-width:0; }
-.user-row{ display:flex; align-items:center; gap:6px; min-width:0; }
+
+/* ===== ROOT HEADER BAR (SAFE-AREA AWARE) ===== */
+.astro-header{
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+
+  /* Safe area for iOS / notch devices */
+  padding-top: var(--ion-safe-area-top, 0px);
+  padding: calc(var(--ion-safe-area-top, 0px) + 4px) 10px 6px 10px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  /* cosmic gradient */
+  background: radial-gradient(120% 140% at 15% 0%, #3b2a68 0%, #22163f 45%, #160e2c 100%);
+  color: #fff;
+}
+
+/* stars layer */
+.astro-stars{
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  pointer-events: none;
+  background:
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,.9) 99%, transparent 100%),
+    radial-gradient(1px 1px at 22% 65%, rgba(255,255,255,.8) 99%, transparent 100%),
+    radial-gradient(1px 1px at 35% 35%, rgba(255,255,255,.75) 99%, transparent 100%),
+    radial-gradient(1px 1px at 48% 18%, rgba(255,255,255,.8) 99%, transparent 100%),
+    radial-gradient(1px 1px at 62% 42%, rgba(255,255,255,.7) 99%, transparent 100%),
+    radial-gradient(1px 1px at 74% 22%, rgba(255,255,255,.85) 99%, transparent 100%),
+    radial-gradient(1px 1px at 86% 58%, rgba(255,255,255,.7) 99%, transparent 100%),
+    radial-gradient(1px 1px at 92% 30%, rgba(255,255,255,.9) 99%, transparent 100%);
+  mask-image: radial-gradient(120% 120% at 50% 40%, #000 55%, transparent 100%);
+}
+
+/* ========= FLEX GROUPS (LEFT & RIGHT) ========= */
+
+.astro-left-group{
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;              /* takes available space */
+}
+
+.astro-right-group{
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;              /* compact on the right */
+  min-width: max-content;
+}
+
+/* ===== Brand piece (sparkle + text) ===== */
+
+.astro-badge{
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(120% 120% at 30% 20%, #ff7bd6 0%, #b85cff 55%, #6a3aff 100%);
+  box-shadow: 0 10px 22px rgba(0,0,0,.28);
+  flex: 0 0 auto;
+}
+
+.sparkle{
+  width: 22px;
+  height: 22px;
+  fill: #fff;
+  opacity: .95;
+}
+
+.astro-text{
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.astro-title{
+  /* allow it to shrink more on narrow devices */
+  font-size: clamp(13px, 3.4vw, 18px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: .15px;
+
+  white-space: nowrap;   /* stay on one line */
+  /* no overflow / ellipsis – we’ll manage with smaller font + narrower right side */
+}
+
+
+.astro-subtitle{
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255,255,255,.75);
+}
+
+/* ===== USER & ZODIACS BLOCK ===== */
+
+.user{
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.user-row{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 
 .title.clicky{
-  flex:1 1 auto;
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  margin:0;
-  font-size:clamp(14px,4.4vw,18px);
-  font-weight:600;
-  letter-spacing:.15px;
-  color:#ffffff !important;
-  text-shadow:0 1px 2px rgba(0,0,0,.55);
-  cursor:pointer;
-  text-transform:lowercase;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  font-size: clamp(14px,4.4vw,18px);
+  font-weight: 600;
+  letter-spacing: .15px;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.55);
+  cursor: pointer;
+  text-transform: lowercase;
 }
-.title.clicky::first-letter{ text-transform:uppercase; }
+.title.clicky::first-letter{ text-transform: uppercase; }
 
 .back-inline{
-  font-size:20px;
-  color:#fff;
-  opacity:.95;
-  cursor:pointer;
+  font-size: 20px;
+  color: #fff;
+  opacity: .95;
+  cursor: pointer;
 }
 
 .zodiacs{
-  display:flex;
-  gap:12px;
-  font-size:13px;
-  white-space:nowrap;
-  color:#eaf2ff;
-  text-shadow:0 1px 2px rgba(0,0,0,.45);
-  opacity:1;
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: #eaf2ff;
+  text-shadow: 0 1px 2px rgba(0,0,0,.45);
 }
 .zodiacs span{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  color:#eaf2ff;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #eaf2ff;
 }
-.zodiacs span ion-icon{ color:#f2d79b; }
+.zodiacs span ion-icon{ color: #f2d79b; }
 
-/* right side cluster */
-.right-cluster{
-  display:flex;
-  align-items:center;
-  gap:6px;
-  flex:0 1 auto;
-  white-space:nowrap;
-  min-width:max-content;
-  margin-left:auto;
-  justify-content:flex-end;
+/* ===== RIGHT SIDE: COINS + ICONS ===== */
+
+.chat-icon{
+  font-size: 24px;
+  color: #ffffff;
 }
 
-/* system toggle (‘Western’ / ‘Vedic’) */
-.toggle-container{
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
-  padding:3px;
-  border-radius:28px;
-  background:rgba(255,255,255,.08);
-  border:1px solid rgba(255,255,255,.14);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
-  backdrop-filter:blur(10px) saturate(140%);
-  flex:0 1 auto;
-  min-width:0;
-}
-.toggle-btn{
-  border:0;
-  padding:6px 10px;
-  border-radius:22px;
-  background:transparent;
-  font-size:12.5px;
-  font-weight:700;
-  color:rgba(255,255,255,.88);
-  cursor:pointer;
-  transition:background .2s, box-shadow .2s, color .2s, transform .1s;
-  white-space:nowrap;
-}
-.toggle-btn.active{
-  color:#fff;
-  background:linear-gradient(45deg,#60a5fa,#a855f7);
-  box-shadow:0 4px 14px rgba(96,165,250,.35);
+/* Points pill */
+.points-pill{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(0,0,0,.18);
+  border: 1px solid rgba(255, 210, 90, .55);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+  backdrop-filter: blur(6px);
+  flex: 0 0 auto;
+  max-width: 210px;
 }
 
-/* small icon chips on the right */
+.points-pill.clickable{
+  cursor: pointer;
+  transition: transform .15s ease, background .2s ease, box-shadow .2s ease;
+}
+.points-pill.clickable:hover{
+  transform: translateY(-1px);
+  background: rgba(0,0,0,.22);
+}
+
+.pill-coin{
+  font-size: 18px;
+  color: #ffd35a;
+  filter: drop-shadow(0 10px 18px rgba(255,211,90,.25));
+}
+
+.pill-text{
+  min-width: 0;
+}
+
+.pill-points{
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.pill-unit{
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  color: rgba(255, 210, 90, .95);
+}
+
+.pill-arrow{
+  font-size: 16px;
+  color: rgba(255,255,255,.75);
+}
+
+/* header icon buttons on the far right */
+
+.dash-icon{
+  color: #ffffff !important;
+  font-size: 22px;
+}
+
 .header-right{
-  display:flex;
-  align-items:center;
-  gap:6px;
-  flex:0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
 }
+
 .header-icon{
-  width:38px;
-  height:38px;
-  border-radius:999px;
-  display:grid;
-  place-items:center;
-  background:rgba(255,255,255,.08);
-  border:1px solid rgba(255,255,255,.16);
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.16);
   box-shadow:
     0 6px 16px rgba(0,0,0,.25),
     inset 0 0 0 1px rgba(255,255,255,.06);
-  backdrop-filter:blur(8px);
-  color:#eaf2ff;
-  cursor:pointer;
-  transition:transform .15s, background .2s, box-shadow .2s;
+  backdrop-filter: blur(8px);
+  color: #eaf2ff;
+  cursor: pointer;
+  transition: transform .15s, background .2s, box-shadow .2s;
 }
 .header-icon:hover{
-  transform:translateY(-1px);
-  background:rgba(255,255,255,.12);
+  transform: translateY(-1px);
+  background: rgba(255,255,255,.12);
 }
+
 .diamond-icon{
-  background:
-    radial-gradient(120% 120% at 30% 20%,#FFD66E,#F59E0B 60%);
+  background: radial-gradient(120% 120% at 30% 20%,#FFD66E,#F59E0B 60%);
   border:1px solid rgba(255,255,255,.18);
   box-shadow:
     0 6px 18px rgba(251,191,36,.35),
@@ -169,35 +308,8 @@ addIcons({ gridOutline });
 }
 .menu-item::part(native){ padding:0; }
 
-/* guard to fight global styles */
-:host ::ng-deep .zodiacs,
-:host ::ng-deep .zodiacs span { color:#eaf2ff !important; }
-:host ::ng-deep .header{ display:flex !important; flex-wrap:nowrap !important; }
+/* ===== COSMIC PREMIUM MODAL THEME (as before) ===== */
 
-/* tighter for tiny screens */
-@media (max-width:375px){
-  .header{ gap:8px; }
-  .toggle-container{
-    transform:scale(.92);
-    transform-origin:right center;
-  }
-  .header-icon{
-    width:36px;
-    height:36px;
-  }
-  .toggle-btn{
-    font-size:12px;
-    padding:6px 9px;
-  }
-}
-@media (max-width:350px){
-  .toggle-container{ transform:scale(.86); }
-  .title.clicky{ font-size:clamp(13px,4vw,16px); }
-}
-
-/* ===== COSMIC PREMIUM MODAL THEME ===== */
-
-/* whole modal overlay body */
 .premium-overlay{
   display:flex;
   align-items:center;
@@ -211,7 +323,6 @@ addIcons({ gridOutline });
   color:#eaf2ff;
 }
 
-/* glass cosmic card */
 .pm-card{
   position:relative;
   width:100%;
@@ -232,7 +343,6 @@ addIcons({ gridOutline });
   font-family:inherit;
 }
 
-/* faint inner border glow ring */
 .pm-card::after{
   content:"";
   position:absolute;
@@ -246,7 +356,6 @@ addIcons({ gridOutline });
   opacity:.4;
 }
 
-/* close button floating in corner */
 .pm-close-btn{
   position:absolute;
   top:16px;
@@ -266,14 +375,13 @@ addIcons({ gridOutline });
   font-size:18px;
 }
 
-/* headline + subcopy */
 .pm-headline{
   font-size:20px;
   font-weight:800;
   line-height:1.2;
   color:#fff;
   text-align:left;
-  padding-right:48px; /* room for close pill */
+  padding-right:48px;
   display:flex;
   flex-direction:column;
   gap:8px;
@@ -295,7 +403,6 @@ addIcons({ gridOutline });
   opacity:.9;
 }
 
-/* feature list */
 .pm-list-wrap{
   margin-top:16px;
   background:rgba(255,255,255,.03);
@@ -335,7 +442,7 @@ addIcons({ gridOutline });
   height:20px;
   border-radius:6px;
   background:linear-gradient(135deg,#34d399 0%,#38bdf8 50%,#6366f1 100%);
-  color:#0a1024;
+  color: #0a1024;
   font-weight:800;
   display:flex;
   align-items:center;
@@ -343,7 +450,6 @@ addIcons({ gridOutline });
   box-shadow:0 6px 16px rgba(0,0,0,.6),0 0 8px rgba(99,102,241,.55);
 }
 
-/* price / terms */
 .pm-price-row{
   margin-top:16px;
   font-size:15px;
@@ -358,14 +464,12 @@ addIcons({ gridOutline });
   opacity:.85;
 }
 
-/* CTA buttons */
 .pm-actions{
   margin-top:20px;
   display:grid;
   gap:12px;
 }
 
-/* gradient primary CTA */
 .pm-buy-btn{
   width:100%;
   border-radius:16px;
@@ -382,12 +486,7 @@ addIcons({ gridOutline });
     0 0 20px rgba(56,189,248,.55),
     0 0 60px rgba(16,185,129,.4);
 }
-.dash-icon{
-  color: #ffffff !important;   /* white */
-  font-size: 22px;
-}
 
-/* outline secondary CTA */
 .pm-later-btn{
   width:100%;
   border-radius:16px;
@@ -404,7 +503,6 @@ addIcons({ gridOutline });
     0 12px 24px rgba(0,0,0,.8);
 }
 
-/* restore link */
 .pm-restore{
   margin-top:8px;
   font-size:14px;
@@ -415,249 +513,76 @@ addIcons({ gridOutline });
   text-underline-offset:3px;
   cursor:pointer;
 }
-
-/* tighten on very small */
-@media (max-width:370px){
-  .pm-card{ max-width:340px; padding:18px 16px 16px; }
-  .pm-close-btn{
-    top:12px;
-    right:12px;
-    width:36px;
-    height:36px;
-    border-radius:12px;
-    font-size:16px;
+/* Small phones – shrink brand + pill a bit */
+@media (max-width: 390px){
+  .astro-title{
+    font-size: 15px;
   }
-  .pm-title{ font-size:19px; }
-}
-.astro-header{
- position: relative;
-  overflow: hidden;
-  padding: 2px 2px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;   /* ✅ left + right */
-  gap: 0px;
 
-  /* cosmic gradient */
-  background: radial-gradient(120% 140% at 15% 0%, #3b2a68 0%, #22163f 45%, #160e2c 100%);
-  color: #fff;
-}
+  .astro-subtitle{
+    font-size: 12px;
+  }
 
-/* stars layer */
-.astro-stars{
-  position: absolute;
-  inset: 0;
-  opacity: 0.55;
-  pointer-events: none;
-  background:
-    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,.9) 99%, transparent 100%),
-    radial-gradient(1px 1px at 22% 65%, rgba(255,255,255,.8) 99%, transparent 100%),
-    radial-gradient(1px 1px at 35% 35%, rgba(255,255,255,.75) 99%, transparent 100%),
-    radial-gradient(1px 1px at 48% 18%, rgba(255,255,255,.8) 99%, transparent 100%),
-    radial-gradient(1px 1px at 62% 42%, rgba(255,255,255,.7) 99%, transparent 100%),
-    radial-gradient(1px 1px at 74% 22%, rgba(255,255,255,.85) 99%, transparent 100%),
-    radial-gradient(1px 1px at 86% 58%, rgba(255,255,255,.7) 99%, transparent 100%),
-    radial-gradient(1px 1px at 92% 30%, rgba(255,255,255,.9) 99%, transparent 100%);
+  .astro-left-group{
+    gap: 8px;
+  }
 
-  /* subtle vignette */
-  mask-image: radial-gradient(120% 120% at 50% 40%, #000 55%, transparent 100%);
+  .astro-badge{
+    width: 40px;
+    height: 40px;
+  }
+
+  .points-pill{
+    max-width: 170px;    /* narrower coins pill */
+    padding: 5px 8px;
+    gap: 6px;
+  }
 }
 
-/* content over stars */
-.astro-left{
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;                     /* ✅ allows truncation */
-  flex: 1 1 auto;                   /* ✅ left takes remaining space */
-}
-
-.astro-right{
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;                   /* ✅ never stretch */
-  min-width: max-content;           /* ✅ keep right compact */
-}
-
-.astro-badge{
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-
-  background: radial-gradient(120% 120% at 30% 20%, #ff7bd6 0%, #b85cff 55%, #6a3aff 100%);
-  box-shadow: 0 10px 22px rgba(0,0,0,.28);
-}
-
-.sparkle{
-  width: 22px;
-  height: 22px;
-  fill: #fff;
-  opacity: .95;
-}
-
-.astro-text{ min-width: 0; }
-.astro-title{
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: .2px;
-}
-.astro-subtitle{
-  margin-top: 4px;
-  font-size: 13px;
-  color: rgba(255,255,255,.75);
-}
-
-/* Points pill */
-.points-pill{
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px;
-  border-radius: 999px;
-
-  background: rgba(0,0,0,.18);
-  border: 1px solid rgba(255, 210, 90, .55);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
-  backdrop-filter: blur(6px);
-
-  flex: 0 0 auto;         /* ✅ do not stretch */
-  max-width: 210px;       /* ✅ important */
-}
-
-.pill-text{
-  min-width: 0;
-}
-
-.pill-points{
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  white-space: nowrap;    /* ✅ keep number in one line */
-}
-
-.pill-label{
-  white-space: nowrap;    /* ✅ keep hint in one line */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 150px;       /* ✅ prevents header break */
-}
-
-
-/* responsive safety */
+/* Extra small (older iPhones, very narrow Androids) */
 @media (max-width: 360px){
-  .astro-title{ font-size: 18px; }
-  .points-pill{ padding: 9px 12px; }
-}
-.chat-icon{
-  font-size: 26px;        /* try 24–30 */
-  color: #ffffff;
-}
-.points-pill.clickable{
-  cursor: pointer;
-  transition: transform .15s ease, background .2s ease, box-shadow .2s ease;
-}
-.points-pill.clickable:hover{
-  transform: translateY(-1px);
-  background: rgba(0,0,0,.22);
+  .astro-title{
+    font-size: 13px;     /* shrink more so “SohumAstroAI” fits fully */
+  }
+
+  .astro-subtitle{
+    font-size: 11px;
+  }
+
+  .astro-left-group{
+    gap: 6px;
+  }
+
+  .astro-badge{
+    width: 36px;
+    height: 36px;
+  }
+
+  .points-pill{
+    max-width: 150px;    /* free more space for the title */
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .pill-unit{
+    font-size: 11px;
+  }
+
+  .chat-icon,
+  .dash-icon{
+    font-size: 20px;
+  }
 }
 
-/* coin icon */
-.pill-coin{
-  font-size: 18px;
-  color: #ffd35a;
-  filter: drop-shadow(0 10px 18px rgba(255,211,90,.25));
-}
-
-/* number + unit */
-.pill-unit{
-  margin-left: 6px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: .02em;
-  color: rgba(255, 210, 90, .95);
-}
-
-/* right arrow */
-.pill-arrow{
-  font-size: 16px;
-  color: rgba(255,255,255,.75);
-  margin-left: 6px;
-}
-
-/* zero state emphasis (optional) */
-.points-pill:has(.pill-points){
-  /* keep as is */
-}
-.pill-status{
-  margin-top: 3px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Upgrade chip */
-.upgrade-chip{
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: .02em;
-
-  background: linear-gradient(90deg, rgba(255,211,90,.22), rgba(168,85,247,.18));
-  border: 1px solid rgba(255,211,90,.55);
-  color: rgba(255, 230, 165, .98);
-  white-space: nowrap;
-}
-
-.up-ic{
-  font-size: 14px;
-  color: #ffd35a;
-}
-
-/* Ready chip */
-.ok-chip{
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 900;
-
-  background: rgba(34,197,94,.14);
-  border: 1px solid rgba(34,197,94,.35);
-  color: rgba(200,255,220,.92);
-  white-space: nowrap;
-}
-
-.ok-dot{
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: #22c55e;
-  box-shadow: 0 0 12px rgba(34,197,94,.55);
-}
 
   `],
   template: `
 <div class="astro-header">
-  <!-- tiny stars layer -->
-   <ion-icon name="chatbubbles-outline" class="chat-icon" routerLink="/astro-chat" *ngIf="showChat"></ion-icon>
-
   <div class="astro-stars"></div>
 
-  <div class="astro-left">
+  <!-- LEFT GROUP: brand + user -->
+  <div class="astro-left-group">
     <div class="astro-badge">
-      <!-- sparkle icon (svg) -->
       <svg viewBox="0 0 24 24" class="sparkle" aria-hidden="true">
         <path d="M12 2l1.2 4.2L17.4 8 13.2 9.2 12 13.4 10.8 9.2 6.6 8l4.2-1.8L12 2z"/>
         <path d="M19 12l.7 2.4 2.3.6-2.3.6L19 18l-.7-2.4-2.3-.6 2.3-.6L19 12z"/>
@@ -669,92 +594,61 @@ addIcons({ gridOutline });
       <div class="astro-title">SohumAstroAI</div>
       <div class="astro-subtitle">Your cosmic guide</div>
     </div>
-  </div>
 
+    <div class="user" *ngIf="showProfile">
+      <div class="user-row">
+        <h2 class="title clicky" autoContrast (click)="goProfile()">
+          {{ m().username | titlecase }}
+        </h2>
 
-  <!-- LEFT: profile + mini zodiac -->
-  <div class="user" *ngIf="showProfile">
-    <div class="user-row">
-      <h2 class="title clicky" autoContrast (click)="goProfile()">
-        {{ m().username | titlecase }}
-      </h2>
-
-      <ion-icon *ngIf="showBack"
-        name="chevron-back-outline"
-        class="back-inline"
-        role="button"
-        (click)="goBack($event)">
-      </ion-icon>
-    </div>
-
-    <div class="zodiacs">
-      <span><ion-icon name="sunny-outline"></ion-icon> {{ m().sun }}</span>
-      <span><ion-icon name="moon-outline"></ion-icon> {{ m().moon }}</span>
-      <span><ion-icon name="trending-up-outline"></ion-icon> {{ m().rising }}</span>
-    </div>
-  </div>
-
-  <!-- RIGHT: system toggle + icons -->
-  <div class="right-cluster">
-    <!-- <div class="toggle-container" *ngIf="showSystemToggle">
-      <button class="toggle-btn"
-              [class.active]="systemAstro==='western'"
-              (click)="onToggle('western')">Western</button>
-      <button class="toggle-btn"
-              [class.active]="systemAstro==='vedic'"
-              (click)="onToggle('vedic')">Vedic</button>
-    </div> -->
-    <!-- <div class="toggle-container" *ngIf="showSystemToggle">
-      <button class="toggle-btn"
-              
-              (click)="openBirthChart($event)">+ BirthChart</button>
-      
-    </div> -->
-     <div class="astro-right">
-  <div class="points-pill clickable" (click)="goPremium()">
-    <ion-icon name="cash-outline" class="pill-coin"></ion-icon>
-
-    <div class="pill-text">
-      <div class="pill-points">
-        {{ (((pointsBalance$ | async) ?? 0) | number) }}
-        <span class="pill-unit">Coins</span>
+        <ion-icon *ngIf="showBack"
+          name="chevron-back-outline"
+          class="back-inline"
+          role="button"
+          (click)="goBack($event)">
+        </ion-icon>
       </div>
 
-        <!-- <div class="pill-status">
-      <ng-container *ngIf="isLow$ | async; else okState">
-        <span class="upgrade-chip">
-          <ion-icon name="sparkles-outline" class="up-ic"></ion-icon>
-          Upgrade
-        </span>
-      </ng-container>
-
-      <ng-template #okState>
-        <span class="ok-chip">
-          <span class="ok-dot"></span>
-          Ready
-        </span>
-      </ng-template>
-    </div> -->
+      <div class="zodiacs">
+        <span><ion-icon name="sunny-outline"></ion-icon> {{ m().sun }}</span>
+        <span><ion-icon name="moon-outline"></ion-icon> {{ m().moon }}</span>
+        <span><ion-icon name="trending-up-outline"></ion-icon> {{ m().rising }}</span>
+      </div>
     </div>
-
-    <ion-icon name="chevron-forward-outline" class="pill-arrow"></ion-icon>
   </div>
 
-  <ion-icon name="grid-outline" class="dash-icon" routerLink="/home" *ngIf="showDashbord"></ion-icon>
+  <!-- RIGHT GROUP: chat + coins + icons -->
+  <div class="astro-right-group">
+    <ion-icon
+      *ngIf="showChat"
+      name="chatbubbles-outline"
+      class="chat-icon"
+      routerLink="/astro-chat">
+    </ion-icon>
 
-  <div class="header-right" *ngIf="showSettings">
+    <div class="points-pill clickable" (click)="goPremium()">
+      <ion-icon name="cash-outline" class="pill-coin"></ion-icon>
+      <div class="pill-text">
+        <div class="pill-points">
+          {{ (((pointsBalance$ | async) ?? 0) | number) }}
+          <span class="pill-unit">Coins</span>
+        </div>
+      </div>
+      <ion-icon name="chevron-forward-outline" class="pill-arrow"></ion-icon>
+    </div>
+
+    <ion-icon
+      *ngIf="showDashbord"
+      name="grid-outline"
+      class="dash-icon"
+      routerLink="/home">
+    </ion-icon>
+
+    <div class="header-right" *ngIf="showSettings">
       <div class="header-icon" (click)="onOpenSettings()">
         <ion-icon name="settings-outline"></ion-icon>
       </div>
-<!-- <ion-item routerLink="/home">
-  <ion-icon slot="start" name="grid-outline"></ion-icon>
 
-</ion-item> -->
-
-
-
-
-      <!-- Diamond => open premium modal -->
       <ion-item button class="menu-item" (click)="openPremium($event)" *ngIf="showPremimum">
         <div class="header-icon diamond-icon" title="Premium">
           💎
@@ -807,27 +701,28 @@ addIcons({ gridOutline });
 export class HeaderComponent {
   private ctx = inject(AppContextService);
   private router = inject(Router);
-private subs = inject(SubscriptionService);
+  private subs = inject(SubscriptionService);
 
   pointsBalance$ = this.subs.pointsBalance$;
-// define your premium cost threshold (example: 20)
-premiumCost = 20;
+  premiumCost = 20;
 
-isLow$ = this.pointsBalance$.pipe(
-  map(b => (b ?? 0) < this.premiumCost)
-);
+  isLow$ = this.pointsBalance$.pipe(
+    map(b => (b ?? 0) < this.premiumCost)
+  );
+
   async ngOnInit() {
     await this.subs.ensureFresh(60_000);
   }
+
   @Input() showBack = false;
   @Input() systemAstro: 'western' | 'vedic' = 'western';
-  // 👇 NEW: control visibility of Western/Vedic toggle
   @Input() showSystemToggle = false;
-  @Input() showChat= true;
+  @Input() showChat = true;
   @Input() showDashbord = false;
-    @Input() showPremimum = false;
-    @Input() showSettings = true;
-      @Input() showProfile= false;
+  @Input() showPremimum = false;
+  @Input() showSettings = true;
+  @Input() showProfile = false;
+
   @Output() toggleSystem = new EventEmitter<'western'|'vedic'>();
   @Output() premiumClick = new EventEmitter<void>();
   @Output() back = new EventEmitter<Event>();
@@ -845,16 +740,17 @@ isLow$ = this.pointsBalance$.pipe(
       'moon-outline': moonOutline,
       'trending-up-outline': trendingUpOutline,
       'close-outline': closeOutline,
-       'chatbubbles-outline': chatbubblesOutline ,
-       'cash-outline': cashOutline,
-'chevron-forward-outline': chevronForwardOutline,
-'sparkles-outline': sparklesOutline,
-
-
+      'chatbubbles-outline': chatbubblesOutline,
+      'cash-outline': cashOutline,
+      'chevron-forward-outline': chevronForwardOutline,
+      'sparkles-outline': sparklesOutline,
+      'grid-outline': gridOutline
     });
   }
 
-  onToggle(sys: 'western'|'vedic') { this.toggleSystem.emit(sys); }
+  onToggle(sys: 'western'|'vedic') {
+    this.toggleSystem.emit(sys);
+  }
 
   onOpenSettings() {
     this.router.navigateByUrl('/settings');
@@ -862,7 +758,7 @@ isLow$ = this.pointsBalance$.pipe(
 
   openPremium(ev?: Event) {
     ev?.stopPropagation();
-    this.premiumClick.emit(); // keep external hook
+    this.premiumClick.emit();
     this.premiumOpen = true;
   }
 
@@ -883,15 +779,9 @@ isLow$ = this.pointsBalance$.pipe(
 
   goProfile() {
     this.profile.emit();
-    // const usertype = localStorage.getItem('Reqform_Landing');
-    // if (usertype === 'Y') {
-    //   localStorage.setItem('details', '1');
-    //   //this.router.navigateByUrl('/zodiac');
-    // } else {
-    //   this.router.navigateByUrl('/details');
-    // }
     this.router.navigateByUrl('/details');
   }
+
   openBirthChart(ev?: Event) {
     ev?.stopPropagation();
     this.router.navigateByUrl('/birth-chart-viewer');

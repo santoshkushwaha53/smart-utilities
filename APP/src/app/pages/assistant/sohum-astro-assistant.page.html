@@ -8,28 +8,31 @@
   <div class="assistant-shell">
     <!-- IN-PAGE HEADER (back + title) -->
     <header class="cosmic-header">
-
       <!-- BACKGROUND LAYERS -->
-      <div class="header-nebula"></div>
-      <div class="header-zodiac-ring"></div>
-      <div class="header-zodiac-glyphs">
-        <span>♈</span><span>♉</span><span>♊</span><span>♋</span>
-        <span>♌</span><span>♍</span><span>♎</span><span>♏</span>
-        <span>♐</span><span>♑</span><span>♒</span><span>♓</span>
-      </div>
+    
 
       <!-- MAIN CONTENT -->
       <div class="header-main">
         <!-- left side: back + text -->
         <div class="header-left">
-          <button class="back-orb" (click)="goBack()">
-            <ion-icon name="chevron-back-outline"></ion-icon>
-            <span class="orb-glow"></span>
-          </button>
+        
 
           <div class="title-block">
+            <!-- new AI badge + step pill row -->
+            <div class="page-header-top">
+              <div class="ai-badge">
+                <div class="ai-badge-icon">
+                  <ion-icon name="sparkles-outline"></ion-icon>
+                </div>
+                <span>SohumAstro AI</span>
+              </div>
+              <div class="page-step-pill">
+                Step {{ stepIndex + 1 }} / {{ chakraLabels.length }}
+              </div>
+            </div>
+
             <h1 class="title">
-              SohumAstro Assistant
+              SohumAstroAI Assistant
             </h1>
             <p class="subtitle">
               Profile &amp; birth details guide
@@ -42,31 +45,17 @@
 
         <!-- right side: AI avatar -->
         <div class="header-avatar">
-          <div class="avatar-orbit">
-            <img src="/assets/images/sohum-ai-avatar.png" alt="SohumAstro AI" />
-          </div>
-        </div>
+  <div class="avatar-orbit">
+    <ion-icon name="chatbubbles-outline" class="ai-avatar-icon"></ion-icon>
+  </div>
+</div>
       </div>
 
       <!-- tag row -->
-      <div class="header-tag">
+      <!-- <div class="header-tag">
         ✨ PROFILE & BIRTH DETAILS GUIDE
-      </div>
+      </div> -->
     </header>
-
-    <!-- Zodiac spotlight wheel -->
-    <!-- <div class="zodiac-hero" *ngIf="showZodiacHero">
-      <div class="zw">
-        <img
-          class="zw-ring"
-          src="/assets/images/dob-inner2.png"
-          alt="Zodiac wheel"
-          [style.--angle]="wheelAngle + 'deg'"
-        />
-        <div class="zw-spotlight"></div>
-        <div class="zw-pointer"></div>
-      </div>
-    </div> -->
 
     <!-- HERO COPY -->
     <section class="assistant-hero">
@@ -84,7 +73,7 @@
       <!-- Bot header inside card -->
       <header class="bot-header">
         <div class="bot-avatar">
-          <img src="assets/images/maskable-512.png" alt="assistant" />
+          <ion-icon name="chatbubbles-outline"></ion-icon>
         </div>
         <div class="bot-meta">
           <div class="bot-name">SohumAstro Assistant</div>
@@ -92,26 +81,22 @@
         </div>
       </header>
 
-      <!-- 🔮 Chakra progress bar (shows after first input) -->
+      <!-- 🔮 Step progress – simple line bar -->
       <div class="chakra-progress" *ngIf="step !== 'name'">
+        <div class="chakra-progress-top">
+          <span class="chakra-step-label">
+            Step {{ stepIndex + 1 }} / {{ chakraLabels.length }}
+          </span>
+          <span class="chakra-step-name">
+            {{ chakraLabels[stepIndex] }}
+          </span>
+        </div>
+
         <div class="chakra-track">
           <div
             class="chakra-track-fill"
             [style.width.%]="stepProgress"
           ></div>
-        </div>
-        <div class="chakra-orbs">
-          <div
-            class="chakra-orb"
-            *ngFor="let label of chakraLabels; let i = index"
-            [class.active]="i <= stepIndex"
-          >
-            <div class="chakra-dot"></div>
-            <div class="chakra-orb-text">
-              <span class="chakra-orb-step">Step {{ i + 1 }}</span>
-              <span class="chakra-label">{{ label }}</span>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -139,28 +124,42 @@
           </div>
         </div>
 
-        <!-- GENDER step -->
-        <div *ngIf="step === 'gender'" class="chip-row">
+        <!-- GENDER step (new look with single / couple icons) -->
+        <div *ngIf="step === 'gender'" class="chip-row wrap gender-row">
           <button
-            class="chip"
+            class="chip gender-chip"
             [class.active]="gender === 'female'"
             (click)="selectGender('female')"
           >
-            ♀ Female
+            <span class="gender-icon">👩</span>
+            <span class="gender-main">
+              <span class="gender-label">Female</span>
+              <span class="gender-sub">She / Her</span>
+            </span>
           </button>
+
           <button
-            class="chip"
+            class="chip gender-chip"
             [class.active]="gender === 'male'"
             (click)="selectGender('male')"
           >
-            ♂ Male
+            <span class="gender-icon">👨</span>
+            <span class="gender-main">
+              <span class="gender-label">Male</span>
+              <span class="gender-sub">He / Him</span>
+            </span>
           </button>
+
           <button
-            class="chip"
+            class="chip gender-chip"
             [class.active]="gender === 'non-binary'"
             (click)="selectGender('non-binary')"
           >
-            ⚧ Non-binary
+            <span class="gender-icon">🧑‍🤝‍🧑</span>
+            <span class="gender-main">
+              <span class="gender-label">Non-binary</span>
+              <span class="gender-sub">They / Them</span>
+            </span>
           </button>
         </div>
 
@@ -203,13 +202,14 @@
           </button>
         </div>
 
-        <!-- DOB picker -->
+        <!-- DOB picker – wheel-style inside card -->
         <div *ngIf="step === 'dob'" class="picker-card dob-card">
           <div class="picker-header">
-            <div class="picker-title">Choose your birth date</div>
+            <div class="picker-title">Date of birth</div>
             <div class="picker-sub">
-              Spin the <strong>cosmic rings</strong> to set the exact day you arrived.
+              This helps me align your <strong>zodiac &amp; predictions</strong>.
             </div>
+
             <div class="picker-chip" *ngIf="dobISO">
               <span class="chip-label">Selected</span>
               <span class="chip-value">
@@ -218,22 +218,17 @@
             </div>
           </div>
 
-          <!-- cosmic orbit frame around the wheel -->
-          <div class="orbit-frame time-orbit">
-            <div class="clock-bg"></div> <!-- 🔥 NEW CLOCK BACKGROUND -->
-            <div class="orbit-glow"></div>
-            <div class="wheel-wrapper">
-              <ion-datetime
-                class="dob-wheel"
-                [class.has-value]="!!dobISO"
-                presentation="date"
-                [preferWheel]="true"
-                [showDefaultButtons]="false"
-                [min]="minDobISO"
-                [max]="maxDobISO"
-                (ionChange)="onDobChange($event)"
-              ></ion-datetime>
-            </div>
+          <div class="orbit-frame">
+            <ion-datetime
+              class="dob-calendar"
+              presentation="date"
+              [preferWheel]="true"
+              [min]="minDobISO"
+              [max]="maxDobISO"
+              [value]="dobISO"
+              [showDefaultButtons]="false"
+              (ionChange)="onDobChange($event)"
+            ></ion-datetime>
           </div>
 
           <button
@@ -243,17 +238,19 @@
             [disabled]="!dobISO"
             (click)="confirmDob()"
           >
-            {{ dobISO ? 'Confirm date of birth' : 'Pick your date of birth' }}
+            Continue
           </button>
         </div>
 
-        <!-- TIME picker -->
+        <!-- TIME picker – wheel-style inside card (SINGLE SOURCE OF TRUTH) -->
         <div *ngIf="step === 'time'" class="picker-card time-card">
           <div class="picker-header">
-            <div class="picker-title">Fine-tune your birth time</div>
+            <div class="picker-title">Birth time</div>
             <div class="picker-sub">
-              This sharpens your <strong>ascendant &amp; houses</strong>.
+              If you know the time, I’ll sharpen your
+              <strong>ascendant &amp; houses</strong>.
             </div>
+
             <div class="picker-chip" *ngIf="timeISO">
               <span class="chip-label">Selected</span>
               <span class="chip-value">
@@ -263,12 +260,11 @@
           </div>
 
           <div class="orbit-frame">
-            <div class="orbit-glow"></div>
             <ion-datetime
-              class="time-wheel"
-              [class.has-value]="!!timeISO"
+              class="time-inline"
               presentation="time"
               [preferWheel]="true"
+              [value]="timeISO"
               [showDefaultButtons]="false"
               (ionChange)="onTimeChange($event)"
             ></ion-datetime>
@@ -285,7 +281,7 @@
               [disabled]="!timeISO"
               (click)="confirmTime()"
             >
-              Use this time
+              Continue
             </button>
           </div>
         </div>
@@ -304,32 +300,68 @@
           </p>
         </div>
 
-        <!-- ASTROLOGY SYSTEM STEP -->
+        <!-- ASTROLOGY SYSTEM STEP (new creative pills) -->
         <div *ngIf="step === 'system'" class="system-card">
-          <h3 class="summary-title">Choose your astrology style</h3>
-          <p class="summary-sub">
+          <h3 class="system-title">Choose your astrology style</h3>
+          <p class="system-sub">
             Which <strong>astrology system</strong> should SohumAstro AI use for your readings?
           </p>
 
-          <div class="chip-row wrap">
+          <div class="system-pills">
+            <!-- Western pill -->
             <button
-              class="chip"
               type="button"
+              class="system-pill"
               [class.active]="astroSystem === 'western'"
               (click)="selectSystem('western')"
             >
-              🌍 Western astrology
-              <span class="chip-note">Tropical zodiac, Sun–Moon–Rising</span>
+              <div class="pill-orb pill-orb-western">
+                <span class="pill-emoji">🌍</span>
+              </div>
+              <div class="pill-body">
+                <div class="pill-heading-row">
+                  <span class="pill-label">Western astrology</span>
+                  <span class="pill-tag">Popular</span>
+                </div>
+                <div class="pill-subtitle">
+                  Tropical zodiac • Sun–Moon–Rising focus
+                </div>
+                <ul class="pill-points">
+                  <li>Great for personality & life themes</li>
+                  <li>Aligns with most modern horoscopes</li>
+                </ul>
+              </div>
+              <div class="pill-check" *ngIf="astroSystem === 'western'">
+                ✓
+              </div>
             </button>
 
+            <!-- Vedic pill -->
             <button
-              class="chip"
               type="button"
+              class="system-pill"
               [class.active]="astroSystem === 'vedic'"
               (click)="selectSystem('vedic')"
             >
-              🕉 Vedic astrology
-              <span class="chip-note">Sidereal zodiac, nakshatras</span>
+              <div class="pill-orb pill-orb-vedic">
+                <span class="pill-emoji">🕉</span>
+              </div>
+              <div class="pill-body">
+                <div class="pill-heading-row">
+                  <span class="pill-label">Vedic astrology</span>
+                  <span class="pill-tag pill-tag-soft">Traditional</span>
+                </div>
+                <div class="pill-subtitle">
+                  Sidereal zodiac • Nakshatras &amp; dashas
+                </div>
+                <ul class="pill-points">
+                  <li>Very detailed for karma &amp; life cycles</li>
+                  <li>Widely used in India for predictions</li>
+                </ul>
+              </div>
+              <div class="pill-check" *ngIf="astroSystem === 'vedic'">
+                ✓
+              </div>
             </button>
           </div>
         </div>
@@ -342,27 +374,26 @@
             profile is ready.
           </p>
 
-          <div class="sign-row">
-            <img
-              class="sign-icon"
-              [src]="'assets/icon/' + zodiacSign + '.png'"
-              [alt]="zodiacSign"
-            />
-            <div class="sign-text">
-              <div class="label">Your Sun sign</div>
-              <div class="value">{{ zodiacSign }}</div>
-            </div>
-          </div>
+         <div class="sign-row">
+  <div class="sign-icon sign-emoji">
+    {{ zodiacEmoji }}
+  </div>
+  <div class="sign-text">
+    <div class="label">Your Sun sign</div>
+    <div class="value">{{ zodiacDisplay }}</div>
+  </div>
+</div>
+
 
           <p class="summary-copy">
             Based on your date, time &amp; place of birth, your primary Sun sign is
-            <strong>{{ zodiacSign }}</strong>. I’ll now generate your full birth chart using
+            <strong>{{ zodiacDisplay }}</strong>. I’ll now generate your full birth chart using
             <strong>
               {{ astroSystem === 'western' ? 'Western astrology' : 'Vedic astrology' }}
             </strong>.
           </p>
 
-          <button class="save-btn" type="button" (click)="saveProfile()">
+          <button class="save-btn" type="button" (click)="openProfileReview()">
             Proceed &amp; generate your birth chart
           </button>
         </div>
@@ -399,4 +430,259 @@
       </div>
     </section>
   </div>
+
+  <!-- FINAL PROFILE REVIEW MODAL -->
+  <ion-modal
+    [isOpen]="reviewOpen"
+    cssClass="profile-review-modal"
+    (didDismiss)="reviewOpen = false"
+  >
+    <ng-template>
+      <div class="review-shell">
+        <h2 class="review-title">Review your cosmic profile</h2>
+        <p class="review-sub">
+          Please confirm these details before I generate your birth chart.
+        </p>
+
+        <div class="review-grid">
+          <!-- Name -->
+          <div class="review-field">
+            <div class="field-icon">
+              <div class="field-icon-circle">👤</div>
+            </div>
+            <div class="field-main">
+              <div class="field-header-row">
+                <span class="field-label">Name</span>
+                <button
+                  type="button"
+                  class="field-edit"
+                  (click)="editProfileField('name')"
+                >
+                  <ion-icon name="create-outline"></ion-icon>
+                  <span>Edit</span>
+                </button>
+              </div>
+              <div
+                class="field-value"
+                [class.muted]="!name"
+              >
+                {{ name || 'Not set' }}
+              </div>
+              <div class="field-hint">
+                How should SohumAstro AI address you?
+              </div>
+            </div>
+          </div>
+
+          <!-- Gender -->
+          <div class="review-field">
+            <div class="field-icon">
+              <div class="field-icon-circle">⚧</div>
+            </div>
+            <div class="field-main">
+              <div class="field-header-row">
+                <span class="field-label">Gender</span>
+                <button
+                  type="button"
+                  class="field-edit"
+                  (click)="editProfileField('gender')"
+                >
+                  <ion-icon name="create-outline"></ion-icon>
+                  <span>Edit</span>
+                </button>
+              </div>
+              <div
+                class="field-value"
+                [class.muted]="!gender"
+              >
+                {{
+                  gender === 'female'
+                    ? 'Female'
+                    : gender === 'male'
+                    ? 'Male'
+                    : gender === 'non-binary'
+                    ? 'Non-binary'
+                    : 'Not set'
+                }}
+              </div>
+              <div class="field-hint">
+                I use this only to tune language in your readings.
+              </div>
+            </div>
+          </div>
+
+          <!-- Relationship -->
+          <div class="review-field">
+            <div class="field-icon">
+              <div class="field-icon-circle">💞</div>
+            </div>
+            <div class="field-main">
+              <div class="field-header-row">
+                <span class="field-label">Relationship</span>
+                <button
+                  type="button"
+                  class="field-edit"
+                  (click)="editProfileField('relationship')"
+                >
+                  <ion-icon name="create-outline"></ion-icon>
+                  <span>Edit</span>
+                </button>
+              </div>
+              <div
+                class="field-value"
+                [class.muted]="!relationship"
+              >
+                {{
+                  relationship === 'single'
+                    ? 'Single'
+                    : relationship === 'married'
+                    ? 'Married'
+                    : relationship === 'engaged'
+  ? 'Engaged'
+                    : relationship === 'soulmate'
+                    ? 'Soulmate'
+                    : relationship === 'difficult'
+                    ? 'In a difficult phase'
+                    : 'Not set'
+                }}
+              </div>
+              <div class="field-hint">
+                Helps me tailor love & relationship themes.
+              </div>
+            </div>
+          </div>
+
+          <!-- Date of birth -->
+          <div class="review-field">
+            <div class="field-icon">
+              <div class="field-icon-circle">📅</div>
+            </div>
+            <div class="field-main">
+              <div class="field-header-row">
+                <span class="field-label">Date of birth</span>
+                <button
+                  type="button"
+                  class="field-edit"
+                  (click)="editProfileField('dob')"
+                >
+                  <ion-icon name="create-outline"></ion-icon>
+                  <span>Edit</span>
+                </button>
+              </div>
+              <div
+                class="field-value"
+                [class.muted]="!dobISO"
+              >
+                {{ dobISO ? (dobISO | date: 'd MMMM y') : 'Not set' }}
+              </div>
+              <div class="field-hint">
+                Used to lock in your Sun sign & life phases.
+              </div>
+            </div>
+          </div>
+
+          <!-- Birth time -->
+          <div class="review-field">
+            <div class="field-icon">
+              <div class="field-icon-circle">⏰</div>
+            </div>
+            <div class="field-main">
+              <div class="field-header-row">
+                <span class="field-label">Birth time</span>
+                <button
+                  type="button"
+                  class="field-edit"
+                  (click)="editProfileField('time')"
+                >
+                  <ion-icon name="create-outline"></ion-icon>
+                  <span>Edit</span>
+                </button>
+              </div>
+              <div
+                class="field-value"
+                [class.muted]="!timeISO"
+              >
+                {{ timeISO ? timePretty : 'Not provided' }}
+              </div>
+              <div class="field-hint">
+                Optional, but sharpens ascendant & houses.
+              </div>
+            </div>
+          </div>
+
+          <!-- Birth place -->
+          <div class="review-field">
+            <div class="field-icon">
+              <div class="field-icon-circle">📍</div>
+            </div>
+            <div class="field-main">
+              <div class="field-header-row">
+                <span class="field-label">Birth place</span>
+                <button
+                  type="button"
+                  class="field-edit"
+                  (click)="editProfileField('place')"
+                >
+                  <ion-icon name="create-outline"></ion-icon>
+                  <span>Edit</span>
+                </button>
+              </div>
+              <div
+                class="field-value"
+                [class.muted]="!placeDisplay"
+              >
+                {{ placeDisplay || 'Not set' }}
+              </div>
+              <div class="field-hint">
+                I use this to estimate your local sky & timezone.
+              </div>
+            </div>
+          </div>
+
+          <!-- Astrology system -->
+          <div class="review-field">
+            <div class="field-icon">
+              <div class="field-icon-circle">🔭</div>
+            </div>
+            <div class="field-main">
+              <div class="field-header-row">
+                <span class="field-label">Astrology system</span>
+                <button
+                  type="button"
+                  class="field-edit"
+                  (click)="editProfileField('system')"
+                >
+                  <ion-icon name="create-outline"></ion-icon>
+                  <span>Edit</span>
+                </button>
+              </div>
+              <div class="field-value">
+                {{ astroSystem === 'western' ? 'Western' : 'Vedic' }}
+              </div>
+              <div class="field-hint">
+                Western (tropical) or Vedic (sidereal) – your choice.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="review-actions">
+          <button
+            type="button"
+            class="review-btn ghost"
+            (click)="cancelProfileReview()"
+          >
+            Edit later
+          </button>
+          <button
+            type="button"
+            class="review-btn primary"
+            (click)="confirmProfileReview()"
+          >
+            Looks correct – generate my chart
+          </button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
 </ion-content>

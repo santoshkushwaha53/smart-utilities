@@ -18,11 +18,11 @@ import {
 } from '../../services/birth-chart.service';
 
 import { AuthSessionService } from '../../services/auth-session.service';
-
+import { HeaderComponent } from '../../../shared/doc/header.component';
 import {
   IonContent,
   IonSpinner,
-  IonIcon,
+  IonIcon,IonHeader
 } from '@ionic/angular/standalone';
 
 import { addIcons } from 'ionicons';
@@ -68,6 +68,8 @@ type AspectCard = {
     IonContent,
     IonSpinner,
     IonIcon,
+    IonHeader,
+    HeaderComponent
   ],
 })
 export class BirthChartViewerPage implements OnInit, OnDestroy {

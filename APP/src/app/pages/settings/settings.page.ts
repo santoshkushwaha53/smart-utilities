@@ -1118,6 +1118,21 @@ prevPage() {
   openSupportDrawer() {
     this.router.navigate(['/support']);
   }
+async showComingSoon(kind: 'language' | 'theme'): Promise<void> {
+  const msg =
+    kind === 'language'
+      ? 'More languages are coming soon ✨'
+      : 'More themes are coming soon ✨';
+
+  const t = await this.toastCtrl.create({
+    message: msg,
+    duration: 2000,
+    position: 'bottom',
+  });
+
+  await t.present();
+}
+
 
   private loadSupportFaqs() {
     this.http

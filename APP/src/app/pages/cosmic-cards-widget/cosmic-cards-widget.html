@@ -33,19 +33,32 @@
   </div>
   </ion-card>
   <!-- Detail Modal -->
-  <div class="detail-modal" [style.display]="isOpen() ? 'flex' : 'none'">
-    <div class="detail-content" (click)="$event.stopPropagation()">
-      <div class="detail-header">
-        <div class="pagination-dots">
-          <div
-            class="dot"
-            *ngFor="let _ of cards; let i = index"
-            [class.active]="i === activeIndex()"
-            (click)="switchTo(i)"
-          ></div>
-        </div>
-       <button class="close-btn" (click)="close()" aria-label="Close">×</button>
+  <div
+  class="detail-modal"
+  [style.display]="isOpen() ? 'flex' : 'none'"
+  (click)="close()"
+>
+  <div class="detail-content" (click)="$event.stopPropagation()">
+    <div class="detail-header">
+      <div class="pagination-dots">
+        <div
+          class="dot"
+          *ngFor="let _ of cards; let i = index"
+          [class.active]="i === activeIndex()"
+          (click)="switchTo(i)"
+        ></div>
       </div>
+
+      <!-- ✅ keep same handler -->
+      <button
+        type="button"
+        class="close-btn"
+        (click)="close()"
+        aria-label="Close"
+      >
+        ×
+      </button>
+    </div>
 
       <!-- Panels -->
       <ng-container *ngFor="let c of cards; let i = index">

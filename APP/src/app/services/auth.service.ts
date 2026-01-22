@@ -725,7 +725,26 @@ private readSnapshot(): any | null {
     return null;
   }
 }
-
+checkEmailExists(email: string): Promise<{
+  ok: boolean;
+  email: string;
+  email_valid: boolean;
+  exists: boolean;
+  email_verified: boolean;
+  active?: boolean;
+  is_block?: boolean;
+}> {
+  return this.http
+    .post<any>(`${environment.apiBase}/auth/check-email`, { email })
+    .toPromise();
+}
+// auth.service.ts
+setInitialPassword(email: string, newPassword: string) {
+  return this.http.post(`${environment.apiBase}/auth/password/initial`, {
+    email,
+    newPassword, // encrypt here if you’re doing that
+  });
+}
 /**
  * Get value by "property name" from profile first, then user.
  * Supports nested paths like: "notification_prefs.notifyHour"

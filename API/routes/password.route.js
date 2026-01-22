@@ -240,5 +240,97 @@ function decryptOtpIfNeeded(value) {
   }
 }
 
+/**
+ * POST /auth/password/initial
+ *
+ * Used ONLY during registration:
+ * - Email is already verified (via separate OTP flow)
+ * - This endpoint just sets the first password for that email
+ *
+ * Body:
+ * {
+ *   email: string;
+ *   newPassword: string;  // can be encrypted, we reuse decryptPasswordIfNeeded
+ * }
+ */
+router.post("/auth/password/initial", async (req, res) => {
+  try {
+    console.log("[INITIAL-PASSWORD] incoming body:", {
+      email: req.body?.email,
+      hasPwd: !!req.body?.newPassword,
+    });
+
+    const email = String(req.body?.email || "")
+      .trim()
+      .toLowerCase();
+    const newPasswordRaw = req.body?.newPassword;
+
+    if (!email) {
+      return res
+        .status(400)
+        .json({ ok: false, error: "Email is required." });
+    }
+
+    if (!newPasswordRaw) {
+      return res
+        .status(400)
+        .json({ ok: false, error: "newPassword is required." });
+    }
+
+    // Decrypt password if you’re sending it encrypted from UI
+    const newPassword = decryptPasswordIfNeeded(String(newPasswordRaw));
+    console.log(
+      "[INITIAL-PASSWORD] decrypted password length:",
+      newPassword?.length
+    );
+
+    if (!newPassword || newPassword.length < 6) {
+      return res.status(400).json({
+        ok: false,
+        error: "Password is too short. Please choose a stronger password.",
+      });
+    }
+
+    // Optional: check that user record exists first
+    const user = await findUserByEmail(email);
+    console.log("[INITIAL-PASSWORD] user found:", !!user);
+
+    if (!user) {
+      return res
+        .status(404)
+        .json({ ok: false, error: "User not found for this email." });
+    }
+
+    // Hash password
+    const password_hash = await bcrypt.hash(newPassword, 10);
+    console.log("[INITIAL-PASSWORD] password hashed");
+
+    // Update app_userlogin
+    await query(
+      `
+        UPDATE app_userlogin
+           SET password_hash = $1,
+               password_changed_date = now()
+         WHERE lower(email) = $2
+      `,
+      [password_hash, email]
+    );
+    console.log("[INITIAL-PASSWORD] app_userlogin updated");
+
+    // ❌ No email sending here (as you requested)
+
+    return res.json({
+      ok: true,
+      email,
+      initialPasswordSet: true, // 🔹 flag for UI
+      message: "Password has been created successfully.",
+    });
+  } catch (err) {
+    console.error("🔥 INITIAL PASSWORD CRASH:", err);
+    return res
+      .status(500)
+      .json({ ok: false, error: "Failed to create password." });
+  }
+});
 
 export default router;

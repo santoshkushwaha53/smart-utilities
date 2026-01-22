@@ -16,11 +16,12 @@ import {
   IonTitle,
   IonIcon,
   IonDatetime,
+   IonModal,  IonToast
 } from '@ionic/angular/standalone';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ToastController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { chevronBackOutline, send, closeOutline } from 'ionicons/icons';
+import { chevronBackOutline, send, closeOutline , createOutline,chatbubblesOutline} from 'ionicons/icons';
 import * as L from 'leaflet';
 
 import { AppContextService } from '../../services/app-context.service';
@@ -71,6 +72,7 @@ type SohumStep =
     IonTitle,
     IonIcon,
     IonDatetime,
+    IonModal,  IonToast
   ],
 })
 export class SohumAstroAssistantPage implements AfterViewInit {
@@ -178,6 +180,8 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       'chevron-back-outline': chevronBackOutline,
       send,
       'close-outline': closeOutline,
+      'create-outline': createOutline,
+      'chatbubbles-outline': chatbubblesOutline,
     });
 
     // ensure session is hydrated (will reuse cache if already loaded)
@@ -196,6 +200,18 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     this.hydrateFromLocalOrSessionProfile();
     this.applyMissingFieldsFromQuery();
   }
+dobModalOpen = false;
+timeModalOpen = false;
+reviewOpen = false;
+// which field we are editing from the review modal (if any)
+editModeFor: ('name' | 'gender' | 'relationship' | 'dob' | 'time' | 'place' | 'system') | null = null;
+openDobModal() {
+  this.dobModalOpen = true;
+}
+
+openTimeModal() {
+  this.timeModalOpen = true;
+}
 
   // ─────────────────────────────────────────────────────────
   // SMALL SESSION HELPERS
@@ -430,30 +446,26 @@ export class SohumAstroAssistantPage implements AfterViewInit {
   // ─────────────────────────────────────────────────────────
 
   private seedIntro() {
-    this.messages = [
-      {
-        from: 'bot',
-        text: `Hi, I’m <strong>SohumAstro Assistant</strong> 🧿✨.`,
-      },
-      {
-        from: 'bot',
-        text:
-          `I’ll collect a few details like <strong>name</strong>, ` +
-          `<strong>birth date</strong>, <strong>time</strong> &amp; ` +
-          `<strong>place</strong> so your readings feel truly personal.`,
-      },
-      {
-        from: 'bot',
-        text: `We’ll go one step at a time. You can skip the exact time if you’re not sure. 🔁`,
-      },
-      {
-        from: 'bot',
-        text:
-          `First, <strong>what should I call you</strong> in your SohumAstro readings?`,
-        cta: true,
-      },
-    ];
-  }
+  this.messages = [
+    {
+      from: 'bot',
+      text: `Hi, I’m <strong>SohumAstro Assistant</strong> 🧿✨.`,
+    },
+    {
+      from: 'bot',
+      text:
+        `I’ll personalise your readings with just a few basics: ` +
+        `<strong>name</strong>, <strong>birth date</strong>, <strong>time</strong> &amp; <strong>place</strong>. ` +
+        `You can skip the exact time if you’re not sure.`,
+    },
+    {
+      from: 'bot',
+      text: `First, <strong>what should I call you</strong> in your SohumAstro readings?`,
+      cta: true,
+    },
+  ];
+}
+
 
   // ─────────────────────────────────────────────────────────
   // HEADER
@@ -544,154 +556,238 @@ export class SohumAstroAssistantPage implements AfterViewInit {
   // ─────────────────────────────────────────────────────────
 
   private handleName(raw: string) {
-    const clean = raw.slice(0, 24);
-    this.name = clean;
+  const clean = raw.slice(0, 24);
+  this.name = clean;
 
+  // if we came here from the review modal just to edit name
+  if (this.editModeFor === 'name') {
     this.messages.push({
       from: 'bot',
-      text: `Lovely. I’ll call you <strong>${clean}</strong> ✨`,
+      text: `Perfect, I’ll call you <strong>${clean}</strong> in your SohumAstro readings ✨`,
     });
-    this.messages.push({
-      from: 'bot',
-      text: `Next, <strong>how do you identify your gender?</strong>`,
-    });
-
-    this.step = 'gender';
-    this.showComposer = false;
+    this.editModeFor = null;
     this.scrollToBottom();
-
-    console.log('[Assistant] handleName → persistProfilePartial(name)');
     this.persistProfilePartial('name');
+    setTimeout(() => (this.reviewOpen = true), 400);
+    return;
   }
 
-  selectGender(g: Gender) {
-    this.gender = g;
+  this.messages.push({
+    from: 'bot',
+    text: `Next, <strong>how do you identify your gender?</strong>`,
+  });
 
-    this.messages.push({
-      from: 'user',
-      text: g === 'female' ? 'Female' : g === 'male' ? 'Male' : 'Non-binary',
-    });
+  this.step = 'gender';
+  this.showComposer = false;
+  this.scrollToBottom();
 
-    this.messages.push({ from: 'bot', text: `Thank you 💜` });
+  console.log('[Assistant] handleName → persistProfilePartial(name)');
+  this.persistProfilePartial('name');
+}
+
+selectGender(g: Gender) {
+  this.gender = g;
+  const label = g === 'female' ? 'Female' : g === 'male' ? 'Male' : 'Non-binary';
+
+  this.messages.push({
+    from: 'user',
+    text: label,
+  });
+
+  if (this.editModeFor === 'gender') {
     this.messages.push({
       from: 'bot',
-      text:
-        `How would you describe your <strong>relationship status</strong> ` +
-        `right now? It helps for love & compatibility readings.`,
-      cta: true,
+      text: `Got it, I’ve updated your gender to <strong>${label}</strong>.`,
     });
-
-    this.step = 'relationship';
+    this.editModeFor = null;
     this.scrollToBottom();
     this.persistProfilePartial('gender');
+    setTimeout(() => (this.reviewOpen = true), 400);
+    return;
   }
+
+  this.messages.push({ from: 'bot', text: `Thank you 💜` });
+  this.messages.push({
+    from: 'bot',
+    text:
+      `How would you describe your <strong>relationship status</strong> ` +
+      `right now?`,
+    cta: true,
+  });
+
+  this.step = 'relationship';
+  this.scrollToBottom();
+  this.persistProfilePartial('gender');
+}
+
 
   selectRelationship(r: Relationship) {
-    this.relationship = r;
+  this.relationship = r;
 
-    const labelMap: Record<Relationship, string> = {
-      single: 'Single',
-      married: 'Married',
-      engaged: 'Engaged',
-      soulmate: 'Soulmate',
-      difficult: 'In a difficult phase',
-    };
+  const labelMap: Record<Relationship, string> = {
+    single: 'Single',
+    married: 'Married',
+    engaged: 'Engaged',
+    soulmate: 'Soulmate',
+    difficult: 'In a difficult phase',
+  };
 
-    this.messages.push({ from: 'user', text: labelMap[r] });
-    this.messages.push({ from: 'bot', text: `Got it 🌙` });
+  const label = labelMap[r];
+
+  this.messages.push({ from: 'user', text: label });
+
+  if (this.editModeFor === 'relationship') {
     this.messages.push({
       from: 'bot',
-      text:
-        `Now, let’s capture your <strong>date of birth</strong> ` +
-        `so I can lock in your zodiac & transits.`,
-      cta: true,
+      text: `Updated your relationship status to <strong>${label}</strong>.`,
     });
-
-    this.step = 'dob';
+    this.editModeFor = null;
     this.scrollToBottom();
     this.persistProfilePartial('relationship');
+    setTimeout(() => (this.reviewOpen = true), 400);
+    return;
   }
+
+  this.messages.push({ from: 'bot', text: `Got it 🌙` });
+  this.messages.push({
+    from: 'bot',
+    text:
+      `Now, let’s set your <strong>date of birth</strong> ` +
+      `so I can lock in your zodiac.`,
+    cta: true,
+  });
+
+  this.step = 'dob';
+  this.scrollToBottom();
+  this.persistProfilePartial('relationship');
+}
+
 
   onDobChange(ev: any) {
     this.dobISO = ev.detail?.value || this.dobISO;
+    
   }
 
-  confirmDob() {
-    if (!this.dobISO) {
-      this.note('Please select your date of birth.');
-      return;
-    }
+confirmDob() {
+  if (!this.dobISO) {
+    this.note('Please select your date of birth.');
+    return;
+  }
+  this.dobModalOpen = false;
 
-    const d = new Date(this.dobISO);
-    const pretty = d.toLocaleDateString('en-US', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
+  const d = new Date(this.dobISO);
+  const pretty = d.toLocaleDateString('en-US', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 
-    this.messages.push({ from: 'user', text: pretty });
+  this.messages.push({ from: 'user', text: pretty });
+
+  if (this.editModeFor === 'dob') {
     this.messages.push({
       from: 'bot',
-      text: `Beautiful. Your chart date is set to <strong>${pretty}</strong>.`,
+      text: `Date of birth updated to <strong>${pretty}</strong>.`,
     });
-    this.messages.push({
-      from: 'bot',
-      text:
-        `Do you know your <strong>birth time</strong>? If yes, I can refine houses & ascendant.`,
-      cta: true,
-    });
-
-    this.step = 'time';
+    this.editModeFor = null;
     this.scrollToBottom();
     this.persistProfilePartial('dob');
+    setTimeout(() => (this.reviewOpen = true), 400);
+    return;
   }
+
+  this.messages.push({
+    from: 'bot',
+    text: `Great, I’ll use <strong>${pretty}</strong> as your birth date.`,
+  });
+  this.messages.push({
+    from: 'bot',
+    text:
+      `Do you know your <strong>birth time</strong>? ` +
+      `If yes, I can refine your houses & ascendant.`,
+    cta: true,
+  });
+
+  this.step = 'time';
+  this.scrollToBottom();
+  this.persistProfilePartial('dob');
+}
+
 
   onTimeChange(ev: any) {
     this.timeISO = ev.detail?.value || this.timeISO;
   }
 
-  skipTime() {
-    this.timeISO = '';
-    this.messages.push({ from: 'user', text: `No, I’m not sure.` });
-    this.afterTimeCaptured(false);
+ skipTime() {
+  this.timeISO = '';
+  this.messages.push({ from: 'user', text: `No, I’m not sure.` });
+
+  if (this.editModeFor === 'time') {
+    this.messages.push({
+      from: 'bot',
+      text: `No problem — I’ll treat birth time as unknown.`,
+    });
+    this.editModeFor = null;
+    this.scrollToBottom();
+    this.persistProfilePartial('time');
+    setTimeout(() => (this.reviewOpen = true), 400);
+    return;
   }
+
+  this.afterTimeCaptured(false);
+}
 
   confirmTime() {
-    if (!this.timeISO) {
-      this.note('Please select a time or tap “I’m not sure”.');
-      return;
-    }
-
-    const d = new Date(this.timeISO);
-    const pretty = d.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    this.messages.push({ from: 'user', text: pretty });
-    this.afterTimeCaptured(true, pretty);
+  if (!this.timeISO) {
+    this.note('Please select a time or tap “I’m not sure”.');
+    return;
   }
+  this.timeModalOpen = false;
+
+  const d = new Date(this.timeISO);
+  const pretty = d.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  this.messages.push({ from: 'user', text: pretty });
+
+  if (this.editModeFor === 'time') {
+    this.messages.push({
+      from: 'bot',
+      text: `Birth time updated to <strong>${pretty}</strong>.`,
+    });
+    this.editModeFor = null;
+    this.afterTimeCaptured(false); // don't push extra "finally share place" text here
+    this.scrollToBottom();
+    this.persistProfilePartial('time');
+    setTimeout(() => (this.reviewOpen = true), 400);
+    return;
+  }
+
+  this.afterTimeCaptured(true, pretty);
+}
 
   private afterTimeCaptured(hasTime: boolean, _pretty?: string) {
     if (hasTime) {
-      this.messages.push({
-        from: 'bot',
-        text: `Thanks. Your chart just got a lot sharper 🧭`,
-      });
-    } else {
-      this.messages.push({
-        from: 'bot',
-        text: `No problem – we can still read plenty from your chart. 📜`,
-      });
-    }
+  this.messages.push({
+    from: 'bot',
+    text: `Thanks. Your chart is now extra precise 🧭`,
+  });
+} else {
+  this.messages.push({
+    from: 'bot',
+    text: `No worries — we can still read a lot from your chart 📜`,
+  });
+}
 
-    this.messages.push({
-      from: 'bot',
-      text:
-        `Finally, share your <strong>birth place</strong> as ` +
-        `<strong>City, Country</strong> (e.g. <em>Allahabad, India</em>).`,
-      cta: true,
-    });
+this.messages.push({
+  from: 'bot',
+  text:
+    `Finally, share your <strong>birth place</strong> ` +
+    `as <strong>City, Country</strong> (e.g. <em>Allahabad, India</em>).`,
+  cta: true,
+});
 
     this.step = 'place';
     this.showComposer = true;
@@ -744,14 +840,13 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       this.persistProfilePartial('system');
       return;
     }
-
-    this.messages.push({
-      from: 'bot',
-      text:
-        `Before I create your chart, add an <strong>email address</strong> ` +
-        `so you can access your SohumAstro AI account anytime ✨`,
-      cta: true,
-    });
+this.messages.push({
+  from: 'bot',
+  text:
+    `Before I create your chart, add an <strong>email address</strong> ` +
+    `so you can access it from any device ✨`,
+  cta: true,
+});
 
     this.step = 'email';
     this.showComposer = true;
@@ -787,18 +882,19 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       return;
     }
 
-    this.messages.push({
-      from: 'bot',
-      text: `Perfect. I’ll link your chart to <strong>${email}</strong>.`,
-    });
+   this.messages.push({
+  from: 'bot',
+  text: `Perfect. I’ll link your chart to <strong>${email}</strong>.`,
+});
 
-    this.messages.push({
-      from: 'bot',
-      text:
-        `All set. I’ll now create your <strong>${
-          this.astroSystem === 'western' ? 'Western' : 'Vedic'
-        }</strong> birth chart ` + `based on your <strong>${this.zodiacSign}</strong> energy 🌟`,
-    });
+this.messages.push({
+  from: 'bot',
+  text:
+    `All set. I’ll now create your <strong>${
+      this.astroSystem === 'western' ? 'Western' : 'Vedic'
+    }</strong> birth chart ` +
+    `based on your <strong>${this.zodiacSign}</strong> energy 🌟`,
+});
 
     this.step = 'summary';
     this.showComposer = false;
@@ -922,20 +1018,21 @@ export class SohumAstroAssistantPage implements AfterViewInit {
     this.placeDisplay = text;
 
     this.messages.push({
-      from: 'bot',
-      text: `Perfect. I’ll use <strong>${text}</strong> as your birth place.`,
-    });
+  from: 'bot',
+  text: `Perfect. I’ll use <strong>${text}</strong> as your birth place.`,
+});
 
-    this.messages.push({
-      from: 'bot',
-      text: `One last choice: which <strong>astrology style</strong> would you like me to use?`,
-    });
+this.messages.push({
+  from: 'bot',
+  text: `One last choice: which <strong>astrology style</strong> should I use?`,
+});
 
-    this.messages.push({
-      from: 'bot',
-      text: `You can change this later. For now, pick <strong>Western</strong> or <strong>Vedic</strong>.`,
-      cta: true,
-    });
+this.messages.push({
+  from: 'bot',
+  text: `You can change it later. For now, pick <strong>Western</strong> or <strong>Vedic</strong>.`,
+  cta: true,
+});
+
 
     this.step = 'system';
     this.showComposer = false;
@@ -948,33 +1045,173 @@ export class SohumAstroAssistantPage implements AfterViewInit {
   // ─────────────────────────────────────────────────────────
 
   private computeSignFromDob(iso: string): string {
-    if (!iso) return 'Aries';
-    const d = new Date(iso);
-    const m = d.getUTCMonth() + 1;
-    const day = d.getUTCDate();
+  if (!iso) return 'Aries';
 
-    const cut = [20, 19, 21, 20, 21, 21, 23, 23, 23, 23, 22, 22];
-    const names = [
-      'Capricorn',
-      'Aquarius',
-      'Pisces',
-      'Aries',
-      'Taurus',
-      'Gemini',
-      'Cancer',
-      'Leo',
-      'Virgo',
-      'Libra',
-      'Scorpio',
-      'Sagittarius',
-    ];
-
-    return day < cut[m - 1] ? names[(m + 10) % 12] : names[m % 12];
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) {
+    return 'Aries';
   }
+
+  // use LOCAL calendar month/day (not UTC) to avoid off-by-one with timezones
+  const month = d.getMonth() + 1; // 1–12
+  const day = d.getDate();
+
+  // 🌟 Western Zodiac Signs by Date
+  // Aries — March 21 → April 19
+  if ((month === 3 && day >= 21) || (month === 4 && day <= 19)) return 'Aries';
+
+  // Taurus — April 20 → May 20
+  if ((month === 4 && day >= 20) || (month === 5 && day <= 20)) return 'Taurus';
+
+  // Gemini — May 21 → June 20
+  if ((month === 5 && day >= 21) || (month === 6 && day <= 20)) return 'Gemini';
+
+  // Cancer — June 21 → July 22
+  if ((month === 6 && day >= 21) || (month === 7 && day <= 22)) return 'Cancer';
+
+  // Leo — July 23 → August 22
+  if ((month === 7 && day >= 23) || (month === 8 && day <= 22)) return 'Leo';
+
+  // Virgo — August 23 → September 22
+  if ((month === 8 && day >= 23) || (month === 9 && day <= 22)) return 'Virgo';
+
+  // Libra — September 23 → October 22
+  if ((month === 9 && day >= 23) || (month === 10 && day <= 22)) return 'Libra';
+
+  // Scorpio — October 23 → November 21
+  if ((month === 10 && day >= 23) || (month === 11 && day <= 21)) return 'Scorpio';
+
+  // Sagittarius — November 22 → December 21
+  if ((month === 11 && day >= 22) || (month === 12 && day <= 21)) return 'Sagittarius';
+
+  // Capricorn — December 22 → January 19
+  if ((month === 12 && day >= 22) || (month === 1 && day <= 19)) return 'Capricorn';
+
+  // Aquarius — January 20 → February 18
+  if ((month === 1 && day >= 20) || (month === 2 && day <= 18)) return 'Aquarius';
+
+  // Pisces — February 19 → March 20
+  if ((month === 2 && day >= 19) || (month === 3 && day <= 20)) return 'Pisces';
+
+  // fallback – should never really hit
+  return 'Aries';
+}
+private readonly SIGN_EMOJI: Record<string, string> = {
+  Aries: '♈',
+  Taurus: '♉',
+  Gemini: '♊',
+  Cancer: '♋',
+  Leo: '♌',
+  Virgo: '♍',
+  Libra: '♎',
+  Scorpio: '♏',
+  Sagittarius: '♐',
+  Capricorn: '♑',
+  Aquarius: '♒',
+  Pisces: '♓',
+};
+
+get zodiacEmoji(): string {
+  return this.SIGN_EMOJI[this.zodiacSign] || '★';
+}
 
   private computeVedicSignFromDob(iso: string): string {
-    return this.computeSignFromDob(iso);
+  if (!iso) return 'Aries';
+
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) {
+    return 'Aries';
   }
+
+  // use LOCAL month/day
+  const month = d.getMonth() + 1; // 1–12
+  const day = d.getDate();
+
+  // 🌙 Vedic (Sidereal) Sun sign ranges
+  // ♈ Mesha (Aries) — April 14 → May 14
+  if ((month === 4 && day >= 14) || (month === 5 && day <= 14)) {
+    return 'Aries';
+  }
+
+  // ♉ Vrishabha (Taurus) — May 15 → June 14
+  if ((month === 5 && day >= 15) || (month === 6 && day <= 14)) {
+    return 'Taurus';
+  }
+
+  // ♊ Mithuna (Gemini) — June 15 → July 14
+  if ((month === 6 && day >= 15) || (month === 7 && day <= 14)) {
+    return 'Gemini';
+  }
+
+  // ♋ Karka (Cancer) — July 15 → August 14
+  if ((month === 7 && day >= 15) || (month === 8 && day <= 14)) {
+    return 'Cancer';
+  }
+
+  // ♌ Simha (Leo) — August 15 → September 15
+  if ((month === 8 && day >= 15) || (month === 9 && day <= 15)) {
+    return 'Leo';
+  }
+
+  // ♍ Kanya (Virgo) — September 16 → October 15
+  if ((month === 9 && day >= 16) || (month === 10 && day <= 15)) {
+    return 'Virgo';
+  }
+
+  // ♎ Tula (Libra) — October 16 → November 15
+  if ((month === 10 && day >= 16) || (month === 11 && day <= 15)) {
+    return 'Libra';
+  }
+
+  // ♏ Vrischika (Scorpio) — November 16 → December 15
+  if ((month === 11 && day >= 16) || (month === 12 && day <= 15)) {
+    return 'Scorpio';
+  }
+
+  // ♐ Dhanu (Sagittarius) — December 16 → January 13
+  if ((month === 12 && day >= 16) || (month === 1 && day <= 13)) {
+    return 'Sagittarius';
+  }
+
+  // ♑ Makara (Capricorn) — January 14 → February 12
+  if ((month === 1 && day >= 14) || (month === 2 && day <= 12)) {
+    return 'Capricorn';
+  }
+
+  // ♒ Kumbha (Aquarius) — February 13 → March 13
+  if ((month === 2 && day >= 13) || (month === 3 && day <= 13)) {
+    return 'Aquarius';
+  }
+
+  // ♓ Meena (Pisces) — March 14 → April 13
+  if ((month === 3 && day >= 14) || (month === 4 && day <= 13)) {
+    return 'Pisces';
+  }
+
+  // fallback – should not hit
+  return 'Aries';
+}
+private readonly VEDIC_LABEL: Record<string, string> = {
+  Aries: 'Mesha (Aries)',
+  Taurus: 'Vrishabha (Taurus)',
+  Gemini: 'Mithuna (Gemini)',
+  Cancer: 'Karka (Cancer)',
+  Leo: 'Simha (Leo)',
+  Virgo: 'Kanya (Virgo)',
+  Libra: 'Tula (Libra)',
+  Scorpio: 'Vrischika (Scorpio)',
+  Sagittarius: 'Dhanu (Sagittarius)',
+  Capricorn: 'Makara (Capricorn)',
+  Aquarius: 'Kumbha (Aquarius)',
+  Pisces: 'Meena (Pisces)',
+};
+
+get zodiacDisplay(): string {
+  if (this.astroSystem === 'vedic') {
+    return this.VEDIC_LABEL[this.zodiacSign] || this.zodiacSign;
+  }
+  return this.zodiacSign;
+}
 
   // ─────────────────────────────────────────────────────────
   // PARTIAL PROFILE SAVE
@@ -1291,6 +1528,21 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       });
     }
   }
+// Open the final review modal instead of saving directly
+openProfileReview() {
+  this.reviewOpen = true;
+}
+
+// User wants to edit – just close the modal
+cancelProfileReview() {
+  this.reviewOpen = false;
+}
+
+// User confirmed everything – now actually save + generate chart
+async confirmProfileReview() {
+  this.reviewOpen = false;
+  await this.saveProfile();
+}
 
   // ─────────────────────────────────────────────────────────
   // UTILS / NAV
@@ -1424,4 +1676,118 @@ export class SohumAstroAssistantPage implements AfterViewInit {
       return false;
     }
   }
+  // NEW: handle native date input
+onDobNativeChange(ev: any) {
+  const value = ev?.target?.value || '';
+  // value is already "YYYY-MM-DD"
+  this.dobISO = value;
+}
+editProfileField(field: 'name' | 'gender' | 'relationship' | 'dob' | 'time' | 'place' | 'system') {
+  this.reviewOpen = false;
+  this.editModeFor = field;
+
+  switch (field) {
+    case 'name':
+      this.step = 'name';
+      this.showComposer = true;
+      this.composerPlaceholder = 'Update the name you want to use…';
+      this.messages.push({
+        from: 'bot',
+        text: `Sure, what name should I use for your readings now?`,
+        cta: true,
+      });
+      break;
+
+    case 'gender':
+      this.step = 'gender';
+      this.showComposer = false;
+      this.messages.push({
+        from: 'bot',
+        text: `Update your <strong>gender</strong> by tapping one of the options below 💫`,
+        cta: true,
+      });
+      break;
+
+    case 'relationship':
+      this.step = 'relationship';
+      this.showComposer = false;
+      this.messages.push({
+        from: 'bot',
+        text: `Update your <strong>relationship status</strong> so I can tune love themes 🌙`,
+        cta: true,
+      });
+      break;
+
+    case 'dob':
+      this.step = 'dob';
+      this.showComposer = false;
+      this.messages.push({
+        from: 'bot',
+        text: `Adjust your <strong>date of birth</strong> on the calendar 📅`,
+        cta: true,
+      });
+      break;
+
+    case 'time':
+      this.step = 'time';
+      this.showComposer = false;
+      this.messages.push({
+        from: 'bot',
+        text: `If you wish, refine your <strong>birth time</strong> ⏰`,
+        cta: true,
+      });
+      break;
+
+    case 'place':
+      this.step = 'place';
+      this.showComposer = true;
+      this.composerPlaceholder = 'Update your birth place…';
+      this.messages.push({
+        from: 'bot',
+        text: `Update your <strong>birth place</strong> (City, Country). You can tap the map too 🌍`,
+        cta: true,
+      });
+      setTimeout(() => this.ensureMap(), 0);
+      break;
+
+    case 'system':
+      this.step = 'system';
+      this.showComposer = false;
+      this.messages.push({
+        from: 'bot',
+        text: `You can switch your <strong>astrology system</strong> between Western and Vedic 🔭`,
+        cta: true,
+      });
+      break;
+  }
+
+  this.scrollToBottom();
+}
+
+// NEW: handle native time input (HH:mm → fake ISO so rest of code still works)
+onTimeNativeChange(ev: any) {
+  const value = ev?.target?.value || ''; // "HH:mm"
+  if (!value) {
+    this.timeISO = '';
+    return;
+  }
+  // keep existing logic that expects an ISO string
+  this.timeISO = `1970-01-01T${value}:00`;
+}
+
+// NEW: pretty string for time chip
+get timePretty(): string {
+  if (!this.timeISO) return '';
+  const hhmm = this.timeISO.slice(11, 16); // "HH:mm"
+  const [h, m] = hhmm.split(':').map((x) => parseInt(x, 10));
+  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
+
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 }

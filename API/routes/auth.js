@@ -45,6 +45,9 @@ const loginBasicSchema = z.object({
 const adoptOAuthSchema = z.object({
   jwt: z.string().min(20),
 });
+const emailCheckSchema = z.object({
+  email: z.string().email(),
+});
 
 /** timing-safe dummy hash for missing users */
 const SAFE_DUMMY_HASH =
@@ -631,6 +634,78 @@ router.post('/register-login', async (req, res) => {
     return res.status(500).json({
       ok: false,
       error: 'Internal server error while creating your account',
+    });
+  }
+});
+// ============ Check email existence & verification status ============
+/**
+ * POST /api/auth/check-email
+ *
+ * Request:
+ *   { "email": "user@example.com" }
+ *
+ * Response:
+ *   {
+ *     ok: true,
+ *     email: "user@example.com",
+ *     email_valid: true,
+ *     exists: true,
+ *     email_verified: true,
+ *     active: true,
+ *     is_block: false
+ *   }
+ */
+router.post('/check-email', async (req, res) => {
+  try {
+    // 1) Validate format with zod
+    const parsed = emailCheckSchema.parse(req.body);
+    const email = parsed.email.trim().toLowerCase();
+
+    // 2) Look up in app_userlogin (where email_verified lives)
+    const { rows } = await query(
+      `SELECT
+         email,
+         COALESCE(email_verified, FALSE) AS email_verified,
+         COALESCE(active, TRUE)          AS active,
+         COALESCE(is_block, 0)           AS is_block
+       FROM app_userlogin
+       WHERE email = $1
+       LIMIT 1`,
+      [email]
+    );
+
+    const row = rows[0] || null;
+    const exists = !!row;
+
+    return res.json({
+      ok: true,
+      email,
+      email_valid: true,
+      exists,
+      email_verified: exists ? !!row.email_verified : false,
+      active: exists ? !!row.active : false,
+      is_block: exists ? !!row.is_block : false,
+    });
+  } catch (err) {
+    // zod validation error (bad email format)
+    if (err?.issues) {
+      return res.status(400).json({
+        ok: false,
+        email_valid: false,
+        exists: false,
+        email_verified: false,
+        error: 'Invalid email format',
+        details: err.issues,
+      });
+    }
+
+    console.error('check-email error:', err);
+    return res.status(500).json({
+      ok: false,
+      email_valid: false,
+      exists: false,
+      email_verified: false,
+      error: 'Internal server error',
     });
   }
 });

@@ -1,340 +1,481 @@
-<ion-content class="app-">
-  <!-- =========================
-   * TOP HERO (brand)
-   * ========================= -->
-  <div class="astro-header">
-    <div class="zodiac-img-bg"></div>
-    <h1>SohumAstroAI</h1>
+<ion-content [fullscreen]="true" class="login-page start-bg">
+  <!-- cosmic wanderers layer -->
+  <div class="sky-wanderers" aria-hidden="true">
+    <div class="comet c1"></div>
+    <div class="comet c2"></div>
+    <div class="asteroid a1"></div>
+    <div class="impact-flash"></div>
   </div>
 
-  <!-- Zodiac wheel image (pure UI) -->
- <div
-  class="wheel"
-  [style.--wheel-bg]="wheelBg"
-  role="img"
-  aria-label="Zodiac wheel"
-></div>
+  <div class="login-shell">
+    <!-- brand -->
+    <div class="astro-header">
+      <div class="zodiac-img-bg"></div>
+      <h1>SohumAstroAI</h1>
+    </div>
 
-  <!-- =========================
-   * GLASS CARD (login container)
-   * ========================= -->
-  <div class="astro-card">
-<!-- TOP ERROR BANNER (shows 5 seconds) -->
-<div class="top-error" *ngIf="topErrorMsg">
-  {{ topErrorMsg }}
-</div>
+    <!-- zodiac wheel -->
+       <!-- zodiac wheel + orbiting zodiac stars -->
+    <div
+      class="wheel"
+      [style.--wheel-bg]="wheelBg"
+      role="img"
+      aria-label="Zodiac wheel">
+      
+      <!-- glowing zodiac-star orbit (purely decorative) -->
+      <div class="zodiac-star-orbit" aria-hidden="true">
+        <span class="z-star z1">♈</span>
+        <span class="z-star z2">♉</span>
+        <span class="z-star z3">♊</span>
+        <span class="z-star z4">♋</span>
+        <span class="z-star z5">♌</span>
+        <span class="z-star z6">♍</span>
+        <span class="z-star z7">♎</span>
+        <span class="z-star z8">♏</span>
+        <span class="z-star z9">♐</span>
+        <span class="z-star z10">♑</span>
+        <span class="z-star z11">♒</span>
+        <span class="z-star z12">♓</span>
+      </div>
+    </div>
+
     <!-- =========================
-     * SINGLE FORM
-     *  - Password login (default)
-     *  - OTP login
-     *  - Forgot password (reset)
+     * GLASS CARD (login container)
      * ========================= -->
-    <form [formGroup]="emailForm" (ngSubmit)="loginWithEmail()">
+    <div class="astro-card">
+      <!-- TOP ERROR BANNER (shows 5 seconds) -->
+      <div class="top-error" *ngIf="topErrorMsg">
+        {{ topErrorMsg }}
+      </div>
 
       <!-- =========================
-       * EMAIL INPUT (always visible)
-       * - In OTP/Forgot mode: if email is valid -> show green creative border
+       * SINGLE FORM
+       *  - Email first
+       *  - Password / OTP / Forgot / New-user password
        * ========================= -->
-      <ion-item
-        class="astro-input"
-        [class.astro-valid]="emailValid && (otpMode || forgotMode)"
-        lines="none">
+      <form [formGroup]="emailForm" (ngSubmit)="loginWithEmail()">
 
-        <ion-input
-          formControlName="email"
-          type="email"
-          placeholder="Enter your cosmic email"
-          autocomplete="email"
-          (ionInput)="onEmailChanged()">
-        </ion-input>
-      </ion-item>
+        <!-- ========== EMAIL (always visible, with lock for new registration) ========== -->
+        <ion-item
+          class="astro-input"
+          [class.email-locked]="emailLockedForRegistration"
+          lines="none">
 
-      <!-- =========================
-       * PASSWORD INPUT (ONLY for normal password login)
-       * ========================= -->
-      <ion-item class="astro-input" lines="none" *ngIf="!otpMode && !forgotMode">
-        <ion-input
-          formControlName="password"
-          type="password"
-          placeholder="Enter your sacred key"
-          autocomplete="current-password"
-          (ionInput)="onPasswordChanged()">
-        </ion-input>
-      </ion-item>
+          <ion-input
+            formControlName="email"
+            type="email"
+            placeholder="Enter your cosmic email"
+            autocomplete="email"
+            [readonly]="emailLockedForRegistration"
+            (ionInput)="onEmailChanged()">
+          </ion-input>
+        </ion-item>
 
-      <!-- =========================
-       * CREATIVE MODE SWITCH ROW (OTP + Forgot)
-       * - Hidden while forgotMode is active (because forgot has its own Back row)
-       * ========================= -->
-   <div
-  class="mode-row"
-  *ngIf="!forgotMode && !emailVerifyPending">
+        <!-- ========== PASSWORD (existing users only, not OTP/forgot/verify/new-user-pass) ========== -->
+        <ion-item
+          class="astro-input"
+          lines="none"
+          *ngIf="
+            emailExists &&
+            !otpMode &&
+            !forgotMode &&
+            !emailVerifyPending &&
+            !newUserPasswordPhase
+          ">
 
+          <ion-input
+            type="password"
+            formControlName="password"
+            placeholder="Enter your cosmic key"
+            autocomplete="current-password"
+            (ionInput)="onPasswordChanged()">
+          </ion-input>
+        </ion-item>
 
-  <!-- ✅ MODE SWITCH LABEL (swap text vice-versa) -->
-  <span
-    class="mode-label"
-    [class.active]="otpMode"
-    (click)="toggleOtpMode()">
+        <!-- ========== MODE ROW (OTP / Forgot) → only after emailExists & not in new-user phase ========== -->
+        <div
+          class="mode-row"
+          *ngIf="
+            emailExists &&
+            !forgotMode &&
+            !emailVerifyPending &&
+            !newUserPasswordPhase
+          ">
 
-    <ion-icon name="sparkles-outline"></ion-icon>
+          <span
+            class="mode-label"
+            [class.active]="otpMode"
+            (click)="toggleOtpMode()">
+            <ion-icon name="sparkles-outline"></ion-icon>
+            <span>{{ otpMode ? 'Login by cosmic key' : 'Login by OTP' }}</span>
+          </span>
 
-    <!-- If OTP mode is ON -> show "Login by cosmic key" -->
-    <!-- If OTP mode is OFF -> show "Login by OTP" -->
-    <span>{{ otpMode ? 'Login by cosmic key' : 'Login by OTP' }}</span>
-  </span>
+          <span
+            class="mode-label danger"
+            (click)="startForgotPassword()">
+            <ion-icon name="person-outline"></ion-icon>
+            <span>Forgot cosmic key?</span>
+          </span>
+        </div>
 
-  <!-- ✅ FORGOT LABEL -->
-  <span
-    class="mode-label danger"
-    (click)="startForgotPassword()">
-
-    <ion-icon name="person-outline"></ion-icon>
-    <span>Forgot cosmic key?</span>
-  </span>
-
-</div>
-
-
-      <!-- =========================================================
-       * ✅ NORMAL PASSWORD LOGIN BUTTON (default visible)
-       * - Only visible in PASSWORD MODE (otpMode=false & forgotMode=false)
-       * ========================================================= -->
-      <ion-button
-        expand="block"
-        class="astro-btn"
-        type="submit"
-        *ngIf="!otpMode && !forgotMode"
-        [disabled]="loading || emailForm.invalid">
-        OPEN COSMIC GATEWAY
-      </ion-button>
-
-      <!-- =========================================================
-       * ✅ OTP MODE UI
-       * - Step 1: Generate OTP button
-       * - Step 2: OTP field + Verify button
-       * ========================================================= -->
-      <ng-container *ngIf="otpMode && !forgotMode">
-
-        <!-- Step 1: only show generate button first -->
+        <!-- =========================================================
+         * MAIN BUTTON
+         * - When emailExists = false → checks email (CONTINUE)
+         * - When emailExists = true  → normal password login
+         * - Hidden in new-user password phase
+         * ========================================================= -->
         <ion-button
           expand="block"
           class="astro-btn"
-          type="button"
-          (click)="generateOtp()"
-          [disabled]="otpSending || otpCooldown > 0 || isLocked || !emailValid"
-          *ngIf="!otpRequested">
-
-          <span *ngIf="otpCooldown <= 0">Generate OTP ✨</span>
-          <span *ngIf="otpCooldown > 0">Resend in {{ otpCooldownLabel }}</span>
+          type="submit"
+          *ngIf="!otpMode && !forgotMode && !newUserPasswordPhase"
+          [disabled]="loading || checkingEmail || emailCtrl?.invalid">
+          {{ emailExists ? 'OPEN COSMIC GATEWAY' : 'CONTINUE' }}
         </ion-button>
 
-        <!-- Small hint if email not valid -->
-        <div class="mini-hint" *ngIf="!emailValid">
-          💡 Enter a valid email to unlock OTP login.
-        </div>
-
-        <!-- Step 2: after request -> show OTP box + verify button -->
-        <ng-container *ngIf="otpRequested">
-          <div class="msg info">
-            {{ otpPurpose === 'VERIFY_EMAIL'
-      ? '📩 Email verification OTP sent! Please verify to unlock personalized info.'
-      : '📩 OTP sent! Check your email (Inbox / Spam).' }}
+        <!-- =========================================================
+         * ✅ OTP MODE UI (login OTP / verify email for existing user)
+         * ========================================================= -->
+        <ng-container *ngIf="otpMode && !forgotMode">
+          <!-- Small hint if email not valid -->
+          <div class="mini-hint" *ngIf="!emailValid">
+            💡 Enter a valid email to unlock OTP login.
           </div>
 
-          <ion-item class="astro-input otp-focus" lines="none">
-            <ion-input
-              formControlName="otp"
-              inputmode="numeric"
-              maxlength="6"
-              placeholder="Enter 6-digit OTP"
-              autocomplete="one-time-code"
-              (ionInput)="onOtpInput($event)">
-            </ion-input>
-          </ion-item>
-
+          <!-- Step 1: Request / resend OTP -->
           <ion-button
             expand="block"
-            class="astro-btn"
+            class="astro-btn secondary"
             type="button"
-            (click)="verifyOtp()"
-            [disabled]="otpVerifying || isLocked || !otpComplete">
-            Verify OTP & Sign In ✅
-          </ion-button>
-
-          <!-- Manual resend link -->
-          <button
-            type="button"
-            class="link-resend"
             (click)="generateOtp()"
             [disabled]="otpCooldown > 0 || otpSending || isLocked">
-            Resend OTP {{ otpCooldown > 0 ? '(' + otpCooldownLabel + ')' : '' }}
-          </button>
 
-          <!-- One more level: go back to password mode -->
-        <div
-  class="mini-hint switch-back"
-  *ngIf="!emailVerifyPending">
-  <span class="link-inline" (click)="toggleOtpMode()">
-    Login by Password
-  </span>
-</div>
+            <ng-container *ngIf="otpCooldown <= 0">
+              {{ otpPurpose === 'VERIFY_EMAIL'
+                ? 'Send Verification OTP ✉️'
+                : 'Send Login OTP ✉️' }}
+            </ng-container>
+            <ng-container *ngIf="otpCooldown > 0">
+              Resend in {{ otpCooldownLabel }}
+            </ng-container>
+          </ion-button>
 
+          <!-- Step 2: after request -> show OTP box + verify button -->
+          <ng-container *ngIf="otpRequested">
+            <div class="msg info">
+              {{ otpPurpose === 'VERIFY_EMAIL'
+                ? '📩 Email verification OTP sent! Please verify to unlock personalized info.'
+                : '📩 OTP sent! Check your email (Inbox / Spam).' }}
+            </div>
+
+            <ion-item class="astro-input otp-focus" lines="none">
+              <ion-input
+                formControlName="otp"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="Enter 6-digit OTP"
+                autocomplete="one-time-code"
+                (ionInput)="onOtpInput($event)">
+              </ion-input>
+            </ion-item>
+
+            <ion-button
+              expand="block"
+              class="astro-btn"
+              type="button"
+              (click)="verifyOtp()"
+              [disabled]="otpVerifying || isLocked || !otpComplete">
+              {{ otpPurpose === 'VERIFY_EMAIL'
+                ? 'Verify OTP ✅'
+                : 'Verify OTP & Sign In ✅' }}
+            </ion-button>
+
+            <!-- Manual resend link -->
+            <button
+              type="button"
+              class="link-resend"
+              (click)="generateOtp()"
+              [disabled]="otpCooldown > 0 || otpSending || isLocked">
+              Resend OTP {{ otpCooldown > 0 ? '(' + otpCooldownLabel + ')' : '' }}
+            </button>
+
+            <!-- Switch back to password login (for normal login OTP only) -->
+            <div
+              class="mini-hint switch-back"
+              *ngIf="!emailVerifyPending && otpPurpose === 'LOGIN_OTP'">
+              <span
+                class="link-inline"
+                (click)="toggleOtpMode()">
+                Login by Password
+              </span>
+            </div>
+          </ng-container>
+
+          <!-- Bottom row under OTP mode -->
+          <div class="bottom-row">
+            <span
+              class="link-left"
+              (click)="toggleOtpMode()">
+              ← Back to Login
+            </span>
+
+            <span
+              class="link-right"
+              *ngIf="otpPurpose === 'LOGIN_OTP'"
+              (click)="startForgotPassword()">
+              Reset your cosmic key 🔐
+            </span>
+          </div>
         </ng-container>
 
-      </ng-container>
-
-      <!-- =========================================================
-       * ✅ FORGOT PASSWORD UI (Reset flow)
-       * - Step 1: Send reset OTP
-       * - Step 2: Verify reset OTP
-       * - Step 3: New password + confirm + reset
-       * ========================================================= -->
-      <ng-container *ngIf="forgotMode">
-
-        <!-- Back to Login -->
-       <div class="mode-row">
-  <!-- ✅ Back to Login as LABEL (not button) -->
-  <span class="mode-label back" (click)="cancelForgot()">
-    ← Back to Login
-  </span>
-
-  <!-- ✅ Hide this once reset OTP option is active -->
-  <div class="mode-hint" *ngIf="!resetOtpSent && !resetOtpVerified">
-    Reset your cosmic key 🔐
-  </div>
-</div>
-
-
-        <!-- Step 1: send reset otp -->
-        <ion-button
-          expand="block"
-          class="astro-btn"
-          type="button"
-          (click)="sendResetOtp()"
-          [disabled]="resetLoading || otpCooldown > 0 || isLocked || !emailValid"
-          *ngIf="!resetOtpSent">
-
-          <span *ngIf="otpCooldown <= 0">Send Reset OTP ✉️</span>
-          <span *ngIf="otpCooldown > 0">Resend in {{ otpCooldownLabel }}</span>
-        </ion-button>
-
-        <div class="mini-hint" *ngIf="!emailValid">
-          💡 Enter a valid email to reset password.
-        </div>
-
-        <!-- Step 2: OTP box after sent -->
-        <ng-container *ngIf="resetOtpSent && !resetOtpVerified">
-          <div class="msg info">
-            ✨ Reset OTP sent. Enter the 6-digit code from your email.
+        <!-- =========================================================
+         * ✅ FORGOT PASSWORD UI (Reset flow)
+         * ========================================================= -->
+        <ng-container *ngIf="forgotMode">
+          <!-- Back to Login -->
+          <div class="bottom-row">
+            <span
+              class="link-left"
+              (click)="cancelForgot()">
+              ← Back to Login
+            </span>
           </div>
 
-          <ion-item class="astro-input otp-focus" lines="none">
-            <ion-input
-              formControlName="otp"
-              inputmode="numeric"
-              maxlength="6"
-              placeholder="Enter 6-digit OTP"
-              autocomplete="one-time-code"
-              (ionInput)="onOtpInput($event)">
-            </ion-input>
-          </ion-item>
-
+          <!-- Step 1: send reset otp -->
           <ion-button
             expand="block"
             class="astro-btn"
             type="button"
-            (click)="verifyResetOtp()"
-            [disabled]="resetLoading || isLocked || !otpComplete">
-            Verify OTP ✅
-          </ion-button>
-        </ng-container>
+            (click)="sendResetOtp()"
+            [disabled]="resetLoading || otpCooldown > 0 || isLocked || !emailValid"
+            *ngIf="!resetOtpSent">
 
-        <!-- Step 3: show passwords after OTP verified -->
-        <ng-container *ngIf="resetOtpVerified">
-          <div class="msg successish">
-            ✅ OTP verified. Create your new cosmic password.
+            <span *ngIf="otpCooldown <= 0">Send Reset OTP ✉️</span>
+            <span *ngIf="otpCooldown > 0">Resend in {{ otpCooldownLabel }}</span>
+          </ion-button>
+
+          <div class="mini-hint" *ngIf="!emailValid">
+            💡 Enter a valid email to reset password.
           </div>
 
-          <ion-item class="astro-input" lines="none">
-            <ion-input
-              type="password"
-              formControlName="newPassword"
-              placeholder="New password"
-              (ionInput)="onNewPasswordInput($any($event.target).value)">
-            </ion-input>
-          </ion-item>
+          <!-- Step 2: OTP box after sent -->
+          <ng-container *ngIf="resetOtpSent && !resetOtpVerified">
+            <div class="msg info">
+              ✨ Reset OTP sent. Enter the 6-digit code from your email.
+            </div>
 
-          <!-- Password strength meter -->
-          <div class="strength-wrap">
-            <div class="strength-bar">
-              <div
-                class="strength-fill"
-                [style.width.%]="passwordStrength"
-                [class.weak]="passwordStrength < 40"
-                [class.medium]="passwordStrength >= 40 && passwordStrength < 70"
-                [class.strong]="passwordStrength >= 70">
+            <ion-item class="astro-input otp-focus" lines="none">
+              <ion-input
+                formControlName="otp"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="Enter 6-digit OTP"
+                autocomplete="one-time-code"
+                (ionInput)="onOtpInput($event)">
+              </ion-input>
+            </ion-item>
+
+            <ion-button
+              expand="block"
+              class="astro-btn"
+              type="button"
+              (click)="verifyResetOtp()"
+              [disabled]="resetLoading || isLocked || !otpComplete">
+              Verify OTP ✅
+            </ion-button>
+          </ng-container>
+
+          <!-- Step 3: show passwords after OTP verified -->
+          <ng-container *ngIf="resetOtpVerified">
+            <div class="msg successish">
+              ✅ OTP verified. Create your new cosmic password.
+            </div>
+
+            <ion-item class="astro-input" lines="none">
+              <ion-input
+                type="password"
+                formControlName="newPassword"
+                placeholder="New password"
+                (ionInput)="onNewPasswordInput($any($event.target).value)">
+              </ion-input>
+            </ion-item>
+
+            <!-- Password strength meter -->
+            <div class="strength-wrap">
+              <div class="strength-bar">
+                <div
+                  class="strength-fill"
+                  [style.width.%]="passwordStrength"
+                  [class.weak]="passwordStrength < 40"
+                  [class.medium]="passwordStrength >= 40 && passwordStrength < 70"
+                  [class.strong]="passwordStrength >= 70">
+                </div>
+              </div>
+              <div class="mini-hint" *ngIf="passwordStrength < 70">
+                💡 Use 8+ chars, uppercase, number & symbol.
               </div>
             </div>
-            <div class="mini-hint" *ngIf="passwordStrength < 70">
-              💡 Use 8+ chars, uppercase, number & symbol.
-            </div>
-          </div>
 
-          <ion-item class="astro-input" lines="none" *ngIf="passwordStrength >= 70">
-            <ion-input
-              type="password"
-              formControlName="confirmPassword"
-              placeholder="Confirm password">
-            </ion-input>
-          </ion-item>
+            <ion-item class="astro-input" lines="none" *ngIf="passwordStrength >= 70">
+              <ion-input
+                type="password"
+                formControlName="confirmPassword"
+                placeholder="Confirm password">
+              </ion-input>
+            </ion-item>
 
-          <ion-button
-            expand="block"
-            class="astro-btn"
-            type="button"
-            (click)="resetPasswordFinal()"
-            [disabled]="resetLoading || passwordStrength < 70">
-            Reset Password 🔁
-          </ion-button>
+            <ion-button
+              expand="block"
+              class="astro-btn"
+              type="button"
+              (click)="resetPasswordFinal()"
+              [disabled]="resetLoading || passwordStrength < 70">
+              Reset Password 🔁
+            </ion-button>
+          </ng-container>
         </ng-container>
 
-      </ng-container>
-
-      <!-- =========================
-       * SYSTEM MESSAGES (errors/success)
-       * ========================= -->
-      <div class="msg error" *ngIf="errorMsg">{{ errorMsg }}</div>
-      <div class="msg ok" *ngIf="successMsg">{{ successMsg }}</div>
-
-    </form>
-
-    <!-- Divider -->
-    <div class="divider">Or Continue With</div>
-
-    <!-- Social login row -->
-    <div class="social-row">
-      <button class="social-btn facebook" (click)="loginWithFacebook()">
-        <ion-icon name="logo-facebook"></ion-icon>
-      </button>
-
-    <button type="button" class="social-btn google" (click)="loginWithGoogle()">
-  <ion-icon name="logo-google"></ion-icon>
-</button>
-
-      <button class="social-btn mail" (click)="loginWithEmail()">
-        <ion-icon name="mail-outline"></ion-icon>
-      </button>
-
-      <button class="social-btn guest" aria-label="Continue as Guest" (click)="loginAsGuest()">
-        <ion-icon name="planet-outline" class="cosmic-icon"></ion-icon>
-      </button>
-    </div>
-
-    <!-- Register -->
-    <div class="register-link">
-      New to the cosmic realm? <span (click)="goRegister()">Create your destiny</span>
-    </div>
-
+        <!-- =========================================================
+         * 🌟 NEW USER PASSWORD SETUP (after email OTP verify for brand-new user)
+         * - Shown when newUserPasswordPhase = true
+         * ========================================================= -->
+        <!-- 🌟 NEW USER PASSWORD SETUP (after email OTP verify for brand-new user) -->
+<ng-container *ngIf="newUserPasswordPhase">
+  <div class="msg successish">
+    ✅ Email verified. Create a strong cosmic password to protect your star profile.
   </div>
+
+  <ion-item class="astro-input" lines="none">
+    <ion-input
+      type="password"
+      formControlName="newPassword"
+      placeholder="Create password"
+      (ionInput)="onNewPasswordInput($any($event.target).value)">
+    </ion-input>
+  </ion-item>
+
+  <div class="strength-wrap">
+    <div class="strength-bar">
+      <div
+        class="strength-fill"
+        [style.width.%]="passwordStrength"
+        [class.weak]="passwordStrength < 40"
+        [class.medium]="passwordStrength >= 40 && passwordStrength < 70"
+        [class.strong]="passwordStrength >= 70">
+      </div>
+    </div>
+    <div class="mini-hint" *ngIf="passwordStrength < 70">
+      💡 Use 8+ characters, uppercase, number & symbol.
+    </div>
+  </div>
+
+  <ion-item class="astro-input" lines="none" *ngIf="passwordStrength >= 70">
+    <ion-input
+      type="password"
+      formControlName="confirmPassword"
+      placeholder="Confirm password">
+    </ion-input>
+  </ion-item>
+
+  <!-- 🔥 HERE: call the method -->
+  <ion-button
+    expand="block"
+    class="astro-btn"
+    type="button"
+    (click)="completeNewUserPasswordSetup()"
+    [disabled]="loading || passwordStrength < 70">
+    Save Password & Continue 🔮
+  </ion-button>
+</ng-container>
+
+
+        <!-- =========================
+         * SYSTEM MESSAGES (errors/success)
+         * ========================= -->
+        <div class="msg error" *ngIf="errorMsg">{{ errorMsg }}</div>
+        <div class="msg ok" *ngIf="successMsg">{{ successMsg }}</div>
+
+      </form>
+
+      <!-- Divider -->
+      <div class="divider">Or Continue With</div>
+
+      <!-- Social login row -->
+      <div class="social-row">
+        <button class="social-btn facebook" (click)="loginWithFacebook()">
+          <ion-icon name="logo-facebook"></ion-icon>
+        </button>
+
+        <button
+          type="button"
+          class="social-btn google"
+          (click)="loginWithGoogle()">
+          <ion-icon name="logo-google"></ion-icon>
+        </button>
+
+        <button class="social-btn mail" (click)="loginWithEmail()">
+          <ion-icon name="mail-outline"></ion-icon>
+        </button>
+
+        <button
+          class="social-btn guest"
+          aria-label="Continue as Guest"
+          (click)="loginAsGuest()">
+          <ion-icon name="planet-outline" class="cosmic-icon"></ion-icon>
+        </button>
+      </div>
+
+      <!-- Register -->
+     
+
+    </div>
+  </div>
+
+  <!-- 🌌 Cosmic “New Explorer” Modal -->
+  <div
+    class="register-modal-backdrop"
+    *ngIf="showRegisterPrompt"
+    (click)="onRegisterPrompt(false)">
+    <div
+      class="register-modal-shell"
+      (click)="$event.stopPropagation()">
+
+      <div class="rm-orbit"></div>
+
+      <div class="rm-header">
+        <div class="rm-icon">
+          <ion-icon name="sparkles-outline"></ion-icon>
+        </div>
+        <div class="rm-title">New Cosmic Explorer</div>
+      </div>
+
+      <div class="rm-body">
+        <p class="rm-line">
+          <span class="rm-email">{{ pendingRegisterEmail }}</span>
+          has not joined the cosmos yet.
+        </p>
+        <p class="rm-line">
+          Create a <b>star profile</b> to save your charts, readings,
+          and cosmic history across devices.
+        </p>
+      </div>
+
+      <div class="rm-actions">
+        <button
+          type="button"
+          class="rm-btn rm-btn-secondary"
+          (click)="onRegisterPrompt(false)">
+          Not now
+        </button>
+
+        <button
+          type="button"
+          class="rm-btn rm-btn-primary"
+          (click)="onRegisterPrompt(true)">
+          Yes, register
+        </button>
+      </div>
+    </div>
+  </div>
+
 </ion-content>

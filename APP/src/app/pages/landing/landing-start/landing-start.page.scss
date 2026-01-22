@@ -1,389 +1,438 @@
-/* no scroll */
-:host, ion-content.start-bg { overscroll-behavior: none; }
-ion-content.start-bg::part(scroll){ overflow:hidden; }
-
-/* BG */
-.start-bg { --background: url('/assets/images/login-bg1.png') center/cover no-repeat; }
-
-/* layout */
-.center-wrap{
-  height:57dvh; display:grid; grid-template-rows:auto 1fr 0;
-  align-items:center; justify-items:center;
-  padding:12px 20px calc(12px + env(safe-area-inset-bottom));
-  text-align:center; position:relative; z-index:2; overflow:hidden;
-}
-.top{ max-width:680px; }
-.title{ margin:8px 0 6px; font-size:clamp(28px,4vw,40px); font-weight:900; color:#fff; }
-.subtitle{ margin:0 auto; color:#fff; opacity:.9; line-height:1.35; font-size:clamp(14px,1.9vw,18px); }
-
-/* cinematic container */
-.space{
-  --ps: 1.25; /* planet scale (bigger planets) */
-  position:relative; isolation:isolate; width:min(92vw,760px); aspect-ratio:1/1;
-  max-width:760px; border-radius:50%; margin-top:-6vh;
-}
-.space::before,.space::after{
-  content:""; position:absolute; inset:-18%; border-radius:50%; z-index:0;
-  background:
-    radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.55) 50%, transparent 51%),
-    radial-gradient(1px 1px at 78% 42%, rgba(255,255,255,.35) 50%, transparent 51%),
-    radial-gradient(1px 1px at 34% 72%, rgba(255,255,255,.45) 50%, transparent 51%),
-    radial-gradient(1px 1px at 62% 88%, rgba(255,255,255,.30) 50%, transparent 51%);
-  filter: drop-shadow(0 0 4px rgba(255,255,255,.12));
-}
-.space::before { animation: star-rotate-slow 240s linear infinite; opacity:.7; }
-.space::after  { animation: star-rotate-slower 360s linear infinite reverse; opacity:.45; }
-@keyframes star-rotate-slow { to{ transform:rotate(360deg);} }
-@keyframes star-rotate-slower { to{ transform:rotate(360deg);} }
-
-.space > *{ position:absolute; inset:0; z-index:1; border-radius:50%; }
-
-/* sun */
-.sun{
-  width:86px;height:86px; top:50%;left:50%; transform:translate(-50%,-50%); border-radius:50%;
-  background: radial-gradient(circle at 35% 35%, #fff7c5 0%, #ffd44f 35%, #ff9b00 60%, #ff7500 80%);
-  box-shadow: 0 0 22px rgba(255,193,7,.5), 0 0 90px rgba(255,140,0,.28), 0 0 140px rgba(255,90,0,.2);
+/* --------- Content shell & background --------- */
+:host,
+ion-content.start-bg {
+  --background: url('/assets/images/login-bg1.png') center/cover no-repeat;
 }
 
-/* center sign */
-.center-sign{
-  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-  z-index:3; font-size:clamp(48px,9vw,120px); font-weight:900; color:#fff; line-height:1;
-  text-shadow:0 2px 8px rgba(0,0,0,.55), 0 0 34px rgba(255,255,255,.45), 0 0 120px rgba(160,210,255,.35);
-  pointer-events:none; animation:center-breathe 3.6s ease-in-out infinite;
-}
-@keyframes center-breathe{
-  0%,100%{ transform:translate(-50%,-50%) scale(1); }
-  50%    { transform:translate(-50%,-50%) scale(1.04); }
+/* allow scroll but avoid aggressive bounce */
+ion-content.start-bg::part(scroll) {
+  overscroll-behavior: none;
 }
 
-/* zodiac ring */
-.zodiac-ring{ list-style:none; padding:0; margin:0; position:absolute; inset:0; border-radius:50%; }
-.glyph{
-  position:absolute; top:50%; left:50%;
-  font-size:clamp(26px,5vw,44px); font-weight:800; color:#fff;
-  transform-origin: -46vmin 0; opacity:.95; text-shadow:0 2px 6px rgba(0,0,0,.55);
-}
-.zodiac-ring .glyph:nth-child(1)  { transform: rotate(  0deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(2)  { transform: rotate( 30deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(3)  { transform: rotate( 60deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(4)  { transform: rotate( 90deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(5)  { transform: rotate(120deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(6)  { transform: rotate(150deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(7)  { transform: rotate(180deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(8)  { transform: rotate(210deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(9)  { transform: rotate(240deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(10) { transform: rotate(270deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(11) { transform: rotate(300deg) translate(-50%,-50%); }
-.zodiac-ring .glyph:nth-child(12) { transform: rotate(330deg) translate(-50%,-50%); }
+/* --------- Layout container --------- */
+.center-wrap {
+  min-height: 100vh;
+padding-top: 16px;
+padding-bottom: calc(24px + env(safe-area-inset-bottom));
+padding-left: 0;
+padding-right: 0;
 
-/* orbits & planets */
-.orbit-frame{ position:absolute; inset:0; border-radius:50%; }
-.orbit{
-  position:absolute; top:50%; left:50%;
-  width:calc(var(--r) * 2); height:calc(var(--r) * 2);
-  margin-top:calc(var(--r) * -1); margin-left:calc(var(--r) * -1);
-  border-radius:50%; box-shadow:0 0 0 1px rgba(255,255,255,.08) inset;
-  animation:orbit var(--speed) linear infinite; transform-origin:center;
-}
-@keyframes orbit{ to{ transform:rotate(360deg); } }
-
-.planet{
-  position:absolute; top:50%; left:50%;
-  width: calc(var(--size) * var(--ps)); height: calc(var(--size) * var(--ps));
-  margin-top: calc(var(--size) * var(--ps) * -0.5);
-  margin-left: calc(var(--size) * var(--ps) * 0.5);
-  border-radius:50%;
-  box-shadow: 0 0 12px rgba(255,255,255,.10), 0 0 28px rgba(0,224,255,.08);
-  background:
-    radial-gradient(circle at 35% 35%, rgba(255,255,255,.85) 0%, rgba(255,255,255,.35) 20%, transparent 55%),
-    radial-gradient(circle at 70% 70%, rgba(0,0,0,.35) 15%, transparent 55%),
-    var(--color);
-}
-.earth{ filter: drop-shadow(0 0 12px rgba(80,170,255,.35)); }
-.moon-orbit{
-  position:absolute; top:50%; left:50%;
-  width:calc(var(--moon-r)*2); height:calc(var(--moon-r)*2);
-  margin-top:calc(var(--moon-r)*-1); margin-left:calc(var(--moon-r)*-1);
-  border-radius:50%; box-shadow:0 0 0 1px rgba(255,255,255,.08) inset;
-  animation:orbit var(--moon-speed) linear infinite;
-}
-.moon{
-  position:absolute; top:50%; left:50%;
-  width:var(--moon-size); height:var(--moon-size);
-  margin-top:calc(var(--moon-size)*-0.5); margin-left:var(--moon-r);
-  border-radius:50%; background:#cfd3d6; box-shadow:0 0 6px rgba(255,255,255,.15);
-}
-.jupiter{
-  background:
-    linear-gradient(180deg, rgba(255,255,255,.25) 0%,
-      rgba(215,180,138,1) 20%, rgba(200,160,120,1) 40%,
-      rgba(215,180,138,1) 60%, rgba(180,140,110,1) 80%),
-    radial-gradient(circle at 30% 30%, rgba(255,255,255,.5) 0%, transparent 45%),
-    #d7b48a;
-}
-.saturn{ background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.7) 0%, transparent 55%), #d9c38e; position:relative; }
-.saturn .ring{
-  position:absolute; top:50%; left:50%;
-  width: calc(var(--size) * var(--ps) * 2.2); height: calc(var(--size) * var(--ps) * .7);
-  transform:translate(-50%,-50%) rotate(-18deg); border-radius:50%;
-  box-shadow:0 0 0 2px rgba(220,200,150,.7) inset, 0 0 12px rgba(220,200,150,.35);
-  background:
-    radial-gradient(closest-side, transparent 60%, rgba(255,255,255,.2) 61%),
-    linear-gradient(90deg, rgba(240,220,170,.4), rgba(200,170,130,.25));
-  pointer-events:none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  position: relative;
+  z-index: 1;
 }
 
-/* comets */
-.comet{
-  position:absolute; top:50%; left:50%; width:var(--len); height:2px; border-radius:2px;
-  transform-origin:0 0; transform:rotate(var(--angle)) translate(-50%,-50%);
-  background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.85) 55%, rgba(255,255,255,0) 100%);
-  filter:drop-shadow(0 0 8px rgba(255,255,255,.75)); opacity:0;
-  animation:comet-fly var(--dur) ease-in-out infinite; animation-delay:var(--delay);
-}
-@keyframes comet-fly{
-  0%{opacity:0;transform:rotate(var(--angle)) translate(-80%,-120%) scaleX(.9)}
-  10%{opacity:.9}
-  50%{opacity:1;transform:rotate(var(--angle)) translate(20%,0%) scaleX(1)}
-  80%{opacity:.2;transform:rotate(var(--angle)) translate(120%,80%) scaleX(1.05)}
-  100%{opacity:0;transform:rotate(var(--angle)) translate(160%,120%) scaleX(1.1)}
+/* header text */
+.top {
+  max-width: 360px;
+  margin-bottom: 12px;
 }
 
-/* CTA */
-.cta{
-  position:fixed; left:50%; transform:translateX(-50%);
-  bottom:calc(20px + env(safe-area-inset-bottom));
-  width:min(92vw,560px); display:grid; gap:12px; z-index:3;
-}
-.cta .primary{
-  --background: linear-gradient(90deg, #20e0c7, #3a9dff);
-  --border-radius: 20px; height:56px; font-weight:800; letter-spacing:.2px;
-  box-shadow:0 16px 32px rgba(32,224,199,.25);
-}
-.cta .outline{
-  --background: transparent; --color:#eaf2ff; --border-color: rgba(234,242,255,.55);
-  height:56px; font-weight:800; letter-spacing:.2px;
-  border:2px solid var(--border-color); background:rgba(255,255,255,.10); backdrop-filter:blur(6px);
+.title {
+  margin: 8px 0 6px;
+  font-size: clamp(26px, 5vw, 34px);
+  font-weight: 900;
+  color: #fff;
 }
 
-/* COMPACT MODE — hide ring if it can't fit or would be half */
-.space.compact{ --ps: 1.35; }             /* even bigger planets in compact */
-.space.compact .zodiac-ring{ display:none; }
-
-/* a11y */
-@media (prefers-reduced-motion: reduce){
-  .space::before,.space::after,.orbit,.moon-orbit,.comet{ animation-duration:0s !important; }
+.subtitle {
+  margin: 0;
+  color: #fff;
+  opacity: 0.9;
+  line-height: 1.4;
+  font-size: clamp(14px, 3.5vw, 16px);
 }
 
-/* small screens */
-@media (max-height:720px){ .space{ margin-top:-3vh; } }
-/* ======================= Responsive Solar System ======================= */
-.solar-system{
-  /* System size scales with viewport */
-  --sys: clamp(300px, 70vw, 560px);
-  position:absolute;
-  top:50%;
-  left:50%;
-  width:var(--sys);
-  height:var(--sys);
-  transform:translate(-50%,-50%);
-  z-index:3;
-  pointer-events:none;
+/* --------- Solar system (center block) --------- */
+.solar-system {
+  /* size = “fit inside” device: depends on both width & height */
+  --sys: min(60vh, 76vw);
+  width: var(--sys);
+  height: var(--sys);
+  position: relative;
+  margin: clamp(12px, 4vh, 24px) 0;
+  pointer-events: none; /* just decoration */
 }
 
-/* Sun with glow + gentle flare */
-.solar-system .sun{
-  position:absolute;
-  top:50%; left:50%;
-  width:calc(var(--sys)*0.17);
-  height:calc(var(--sys)*0.17);
-  transform:translate(-50%,-50%);
-  border-radius:50%;
+/* Sun */
+.solar-system .sun {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--sys) * 0.17);
+  height: calc(var(--sys) * 0.17);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
   background:
     radial-gradient(circle at 35% 35%, #fff7c2 0%, #ffd26a 45%, #f9a826 68%, #f68013 100%);
   box-shadow:
-    0 0 30px 12px rgba(255,184,57,.45),
-    0 0 80px 30px rgba(255,209,102,.35),
-    inset 0 -8px 18px rgba(0,0,0,.25);
-  animation:sunPulse 4s ease-in-out infinite alternate;
-}
-.solar-system .sun::before{
-  content:"";
-  position:absolute; inset:-12%;
-  border-radius:50%;
-  background: radial-gradient(circle, rgba(255,247,0,.25) 0%, transparent 70%);
-  animation:solarFlare 3.2s ease-in-out infinite alternate;
-}
-@keyframes sunPulse{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.06)}}
-@keyframes solarFlare{from{transform:scale(1) rotate(0)}to{transform:scale(1.15) rotate(160deg)}}
-
-/* ----------------------- Orbits ----------------------- */
-.orbit{
-  --r: .30;       /* radius fraction of --sys */
-  --phase: 0deg;  /* initial rotation so planets don't align */
-  --speed: 12s;   /* orbit duration */
-  position:absolute;
-  top:50%; left:50%;
-  width:calc(var(--sys)*var(--r));
-  height:calc(var(--sys)*var(--r));
-  transform:translate(-50%,-50%) rotate(var(--phase));
-  border:1px solid rgba(56,189,248,.10);
-  border-radius:50%;
-  animation:orbitRotate var(--speed) linear infinite;
-}
-@keyframes orbitRotate{
-  from{transform:translate(-50%,-50%) rotate(var(--phase))}
-  to{transform:translate(-50%,-50%) rotate(calc(var(--phase) + 360deg))}
+    0 0 30px 12px rgba(255, 184, 57, 0.45),
+    0 0 80px 30px rgba(255, 209, 102, 0.35),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.25);
+  animation: sunPulse 4s ease-in-out infinite alternate;
 }
 
-/* ----------------------- Planets ----------------------- */
-.planet{
-  --p: 16px;                /* diameter */
-  position:absolute;
-  top:calc(var(--p)*-0.5);  /* pin to top edge of orbit */
-  left:50%;
-  width:var(--p); height:var(--p);
-  transform:translateX(-50%);
-  border-radius:50%;
-  box-shadow:0 6px 14px rgba(0,0,0,.45);
-  animation:planetSpin 6s linear infinite;
+.solar-system .sun::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 247, 0, 0.25) 0%, transparent 70%);
+  animation: solarFlare 3.2s ease-in-out infinite alternate;
 }
-@keyframes planetSpin{to{transform:translateX(-50%) rotate(360deg)}}
 
-/* Individual colorways (soft gradients) */
-.mercury{ --p: clamp(10px, 2.2vw, 14px);
+@keyframes sunPulse {
+  from {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+@keyframes solarFlare {
+  from {
+    transform: scale(1) rotate(0);
+  }
+  to {
+    transform: scale(1.15) rotate(160deg);
+  }
+}
+
+/* Orbits (all relative to --sys) */
+.orbit {
+  --r: 0.3; /* radius fraction */
+  --phase: 0deg;
+  --speed: 12s;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--sys) * var(--r));
+  height: calc(var(--sys) * var(--r));
+  transform: translate(-50%, -50%) rotate(var(--phase));
+  border-radius: 50%;
+  border: 1px solid rgba(148, 197, 255, 0.15);
+  animation: orbitRotate var(--speed) linear infinite;
+}
+
+@keyframes orbitRotate {
+  from {
+    transform: translate(-50%, -50%) rotate(var(--phase));
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(calc(var(--phase) + 360deg));
+  }
+}
+
+/* Planets */
+.planet {
+  --p: 16px;
+  position: absolute;
+  top: calc(var(--p) * -0.5); /* top of orbit */
+  left: 50%;
+  width: var(--p);
+  height: var(--p);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  animation: planetSpin 6s linear infinite;
+}
+
+@keyframes planetSpin {
+  to {
+    transform: translateX(-50%) rotate(360deg);
+  }
+}
+
+/* Planet sizes / colors (use clamp so they scale) */
+.mercury {
+  --p: clamp(10px, 2.2vw, 14px);
   background: radial-gradient(circle at 30% 30%, #d6d3ce, #a7a29a 60%, #6b6862 100%);
 }
-.venus{ --p: clamp(14px, 2.8vw, 18px);
+.venus {
+  --p: clamp(14px, 2.8vw, 18px);
   background: radial-gradient(circle at 35% 35%, #ffe7b3, #f5c37a 60%, #c79a4f 100%);
 }
-.earth{ --p: clamp(18px, 3.4vw, 24px);
+.earth {
+  --p: clamp(18px, 3.4vw, 24px);
   background:
     radial-gradient(circle at 30% 30%, #4cc6ff 0%, #1f7edc 50%, #1a3c8a 80%),
-    radial-gradient(50% 70% at 60% 65%, rgba(36,192,130,.9) 0%, rgba(8,112,91,.6) 60%, transparent 70%);
+    radial-gradient(50% 70% at 60% 65%, rgba(36, 192, 130, 0.9) 0%, rgba(8, 112, 91, 0.6) 60%, transparent 70%);
   box-shadow:
-    0 0 18px rgba(80,170,255,.45),
-    0 6px 14px rgba(0,0,0,.45);
+    0 0 18px rgba(80, 170, 255, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.45);
 }
-.earth::after{ /* blue atmospheric glow */
-  content:"";
-  position:absolute; inset:-25%;
-  border-radius:50%;
-  background:radial-gradient(circle, rgba(80,170,255,.35) 10%, transparent 70%);
+.earth::after {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(80, 170, 255, 0.35) 10%, transparent 70%);
   filter: blur(2px);
 }
-.mars{ --p: clamp(14px, 2.8vw, 18px);
+.mars {
+  --p: clamp(14px, 2.8vw, 18px);
   background: radial-gradient(circle at 30% 30%, #ef654a, #dc3b24 55%, #a62218 100%);
 }
-.jupiter{ --p: clamp(24px, 4.6vw, 32px);
+.jupiter {
+  --p: clamp(24px, 4.6vw, 32px);
   background:
     radial-gradient(circle at 30% 30%, #f97316 0%, #ea580c 40%, #c2410c 70%),
-    linear-gradient(90deg, rgba(251,191,36,.6), rgba(245,158,11,.5), rgba(217,119,6,.5));
+    linear-gradient(90deg, rgba(251, 191, 36, 0.6), rgba(245, 158, 11, 0.5), rgba(217, 119, 6, 0.5));
 }
-.saturn{ --p: clamp(20px, 4vw, 28px);
+.saturn {
+  --p: clamp(20px, 4vw, 28px);
   background: radial-gradient(circle at 35% 35%, #fff5e6, #f3c88b 60%, #d09a55 100%);
-  position:relative;
-  box-shadow: 0 0 22px rgba(243,200,139,.34), 0 6px 14px rgba(0,0,0,.45);
+  position: relative;
+  box-shadow:
+    0 0 22px rgba(243, 200, 139, 0.34),
+    0 6px 14px rgba(0, 0, 0, 0.45);
 }
-.saturn::before{ /* BIG ring */
-  content:"";
-  position:absolute; inset:-60%;
-  border-radius:50%;
+.saturn::before {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  border-radius: 50%;
   background:
-    radial-gradient(closest-side, transparent 60%, rgba(255,255,255,.16) 64% 70%, transparent 73%),
-    radial-gradient(closest-side, transparent 70%, rgba(255,255,255,.10) 74% 82%, transparent 86%);
-  transform:rotate(18deg);
-  filter: drop-shadow(0 2px 8px rgba(255,235,170,.35));
-}
-.saturn::after{ /* subtle ring flare */
-  content:"";
-  position:absolute; inset:-30%;
-  border-radius:50%;
-  background: radial-gradient(ellipse at 60% 40%, rgba(255,246,200,.18) 0, transparent 60%);
+    radial-gradient(closest-side, transparent 60%, rgba(255, 255, 255, 0.16) 64% 70%, transparent 73%),
+    radial-gradient(closest-side, transparent 70%, rgba(255, 255, 255, 0.1) 74% 82%, transparent 86%);
   transform: rotate(18deg);
+  filter: drop-shadow(0 2px 8px rgba(255, 235, 170, 0.35));
 }
-.uranus{ --p: clamp(18px, 3.4vw, 24px);
+.uranus {
+  --p: clamp(18px, 3.4vw, 24px);
   background: radial-gradient(circle at 35% 35%, #98f5ff, #5bd2de 60%, #3cb3bf 100%);
 }
-.neptune{ --p: clamp(18px, 3.4vw, 24px);
+.neptune {
+  --p: clamp(18px, 3.4vw, 24px);
   background: radial-gradient(circle at 35% 35%, #7cb0ff, #3f70da 60%, #2a49a4 100%);
 }
 
-/* Orbit sizes/speeds/phases — spaced so nothing overlaps */
-.o-mercury{ --r:.28; --speed: 8s;  --phase:  20deg; }
-.o-venus  { --r:.36; --speed:10s;  --phase: 140deg; }
-.o-earth  { --r:.46; --speed:12s;  --phase: 280deg; }
-.o-mars   { --r:.56; --speed:14s;  --phase:  60deg; }
-.o-jupiter{ --r:.68; --speed:18s;  --phase: 220deg; }
-.o-saturn { --r:.80; --speed:22s;  --phase: 320deg; }
-.o-uranus { --r:.92; --speed:26s;  --phase: 120deg; }
-.o-neptune{ --r:1.05;--speed:30s;  --phase:  15deg; }
-
-/* Smaller phones keep everything inside */
-@media (max-width:380px){
-  .solar-system{ --sys: clamp(260px, 78vw, 520px); }
+/* Orbit radii / speeds / phases */
+.o-mercury {
+  --r: 0.28;
+  --speed: 8s;
+  --phase: 20deg;
+}
+.o-venus {
+  --r: 0.36;
+  --speed: 10s;
+  --phase: 140deg;
+}
+.o-earth {
+  --r: 0.46;
+  --speed: 12s;
+  --phase: 280deg;
+}
+.o-mars {
+  --r: 0.56;
+  --speed: 14s;
+  --phase: 60deg;
+}
+.o-jupiter {
+  --r: 0.68;
+  --speed: 18s;
+  --phase: 220deg;
+}
+.o-saturn {
+  --r: 0.8;
+  --speed: 22s;
+  --phase: 320deg;
+}
+.o-uranus {
+  --r: 0.92;
+  --speed: 26s;
+  --phase: 120deg;
+}
+.o-neptune {
+  --r: 1.05;
+  --speed: 30s;
+  --phase: 15deg;
 }
 
-/* ======================= Cinematic sky wanderers ======================= */
-.sky-wanderers{ position:fixed; inset:0; z-index:2; pointer-events:none; }
-
-/* Comets streaking across the whole page */
-.comet{
-  position:absolute; width:4px; height:4px; border-radius:50%;
-  background:#8bd3ff; box-shadow:0 0 12px #8bd3ff;
-}
-.comet::before{
-  content:""; position:absolute; top:50%; right:0; transform:translateY(-50%);
-  width:110px; height:2px; border-radius:2px;
-  background:linear-gradient(90deg,#8bd3ff, rgba(139,211,255,.4), transparent);
-}
-.c1{ top:18%; left:-140px; animation:cometFly1 7s linear infinite 1s; }
-.c2{ top:72%; left:-160px; animation:cometFly2 9s linear infinite 3s; }
-
-@keyframes cometFly1{
-  0%{ transform:translate(0,0) rotate(10deg); opacity:0 }
-  10%{ opacity:1 }
-  90%{ opacity:1 }
-  100%{ transform:translate(calc(100vw + 240px), -120px) rotate(10deg); opacity:0 }
-}
-@keyframes cometFly2{
-  0%{ transform:translate(0,0) rotate(-6deg); opacity:0 }
-  10%{ opacity:1 }
-  90%{ opacity:1 }
-  100%{ transform:translate(calc(100vw + 260px), -60px) rotate(-6deg); opacity:0 }
+/* --------- Comets / sky flare (background layer) --------- */
+.sky-wanderers {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
 }
 
-/* Asteroid with impact */
-.asteroid{
-  position:absolute; width:10px; height:8px; border-radius:40% 60% 50% 50%;
-  background:#8b8f99; box-shadow:0 0 6px rgba(255,255,255,.15);
+.comet {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #8bd3ff;
+  box-shadow: 0 0 12px #8bd3ff;
 }
-.a1{ top:35%; left:-120px; animation:asteroidIn 8s linear infinite 2s; }
-@keyframes asteroidIn{
-  0%{ transform:translate(0,0) rotate(0deg); opacity:.0 }
-  5%{ opacity:1 }
-  85%{ opacity:1 }
-  100%{ transform:translate(calc(100vw + 200px), 80px) rotate(360deg); opacity:0 }
+.comet::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  width: 110px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #8bd3ff, rgba(139, 211, 255, 0.4), transparent);
+}
+.c1 {
+  top: 18%;
+  left: -140px;
+  animation: cometFly1 7s linear infinite 1s;
+}
+.c2 {
+  top: 72%;
+  left: -160px;
+  animation: cometFly2 9s linear infinite 3s;
 }
 
-/* Impact flash (brief glow near lower-right quadrant) */
-.impact-flash{
-  position:fixed;
-  right:18vw; bottom:30vh;
-  width:6vw; height:6vw; min-width:40px; min-height:40px;
-  border-radius:50%;
-  background:radial-gradient(circle, rgba(255,240,180,.65) 0%, rgba(255,170,80,.35) 40%, transparent 70%);
-  opacity:0; filter:blur(2px);
-  animation:impactBlink 8s ease-in-out infinite 5s; /* sync loosely with asteroid */
+@keyframes cometFly1 {
+  0% {
+    transform: translate(0, 0) rotate(10deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(100vw + 240px), -120px) rotate(10deg);
+    opacity: 0;
+  }
 }
-@keyframes impactBlink{
-  0%, 92% { opacity:0; transform:scale(.7) }
-  95%     { opacity:.9; transform:scale(1.1) }
-  100%    { opacity:0; transform:scale(1.3) }
+@keyframes cometFly2 {
+  0% {
+    transform: translate(0, 0) rotate(-6deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(100vw + 260px), -60px) rotate(-6deg);
+    opacity: 0;
+  }
+}
+
+.asteroid {
+  position: absolute;
+  width: 10px;
+  height: 8px;
+  border-radius: 40% 60% 50% 50%;
+  background: #8b8f99;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.15);
+}
+.a1 {
+  top: 35%;
+  left: -120px;
+  animation: asteroidIn 8s linear infinite 2s;
+}
+
+@keyframes asteroidIn {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(100vw + 200px), 80px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.impact-flash {
+  position: fixed;
+  right: 18vw;
+  bottom: 30vh;
+  width: 6vw;
+  height: 6vw;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 240, 180, 0.65) 0%, rgba(255, 170, 80, 0.35) 40%, transparent 70%);
+  opacity: 0;
+  filter: blur(2px);
+  animation: impactBlink 8s ease-in-out infinite 5s;
+}
+
+@keyframes impactBlink {
+  0%,
+  92% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  95% {
+    opacity: 0.9;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+/* --------- CTA buttons --------- */
+.cta {
+  width: 100%;
+  max-width: 480px;
+  display: grid;
+  gap: 12px;
+  margin-top: auto; /* pushes CTAs to bottom area */
+  z-index: 2;
+}
+
+.cta .primary {
+  --background: linear-gradient(90deg, #20e0c7, #3a9dff);
+  --border-radius: 20px;
+  height: 56px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  box-shadow: 0 16px 32px rgba(32, 224, 199, 0.25);
+}
+.cta .outline {
+  --background: transparent;
+  --color: #eaf2ff;
+  --border-color: rgba(234, 242, 255, 0.55);
+  height: 56px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  border: 2px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(6px);
+}
+
+/* Small heights: slightly shrink system & hide some FX if needed */
+@media (max-height: 640px) {
+  .solar-system {
+    --sys: min(48vh, 72vw);
+    margin: 8px 0 16px;
+  }
 }
 
 /* Motion safety */
-@media (prefers-reduced-motion: reduce){
-  .solar-system .sun, .orbit, .planet, .comet, .asteroid, .impact-flash { animation:none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .solar-system .sun,
+  .orbit,
+  .planet,
+  .comet,
+  .asteroid,
+  .impact-flash {
+    animation: none !important;
+  }
 }

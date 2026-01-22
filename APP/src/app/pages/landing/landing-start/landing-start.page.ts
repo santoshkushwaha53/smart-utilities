@@ -75,24 +75,26 @@ export class LandingStartPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   // ---- YOUR EXISTING NAV HANDLERS (unchanged) ----
-  goLogin() {
+  goRegister() {
     localStorage.setItem('IsGuestUser', 'N');
-    this.router.navigateByUrl('/login');
+    this.router.navigateByUrl('/register'); 
+  
   }
 
   goGetStarted(): void {
-    localStorage.setItem('IsGuestUser', 'Y');
-    localStorage.setItem('Reqform_Landing', 'Y');       // allow via landing
-    localStorage.setItem('allow_guest_details', '1');    // one-time allow
+    // localStorage.setItem('IsGuestUser', 'Y');
+    // localStorage.setItem('Reqform_Landing', 'Y');       // allow via landing
+    // localStorage.setItem('allow_guest_details', '1');    // one-time allow
 
-    // If user already has a session/profile, go home, else go to guest-details
-    const hasToken   = !!this.session.token();
-    const hasProfile = !!this.session.profile();
-    if (hasToken || hasProfile) {
-      this.router.navigateByUrl('/home');
-    } else {
-      //this.router.navigateByUrl('/guest-details');
-      this.router.navigateByUrl('/assistant');
-    }
+    // // If user already has a session/profile, go home, else go to guest-details
+    // const hasToken   = !!this.session.token();
+    // const hasProfile = !!this.session.profile();
+    // if (hasToken || hasProfile) {
+    //   this.router.navigateByUrl('/home');
+    // } else {
+    //   //this.router.navigateByUrl('/guest-details');
+    //   this.router.navigateByUrl('/assistant');
+    // }
+      this.router.navigateByUrl('/login');
   }
 }

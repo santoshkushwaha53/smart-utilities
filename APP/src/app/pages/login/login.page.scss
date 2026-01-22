@@ -1,242 +1,58 @@
-/* Make ion-content use our gradient (Ionic reads --background) */
-/* Use background image instead of gradient */
-/* ~30% smaller wheel */
-.wheel {
-  --wheel-size: min(56vw, 420px);
+/* ================== GLOBAL LOGIN LAYOUT ================== */
+
+/* Deep night sky + base gradient */
+ion-content.login-page {
   position: relative;
-  width: var(--wheel-size);
-  height: var(--wheel-size);
-  margin: 0 auto;
-  border-radius: 50%;
-  overflow: hidden;              /* hard clip to circle */
-  background: transparent;       /* remove gradient that looked like aura */
-  box-shadow: none;              /* remove outer glow */
-  animation: none;               /* optional: turn off pulse to avoid edge shimmer */
-  z-index: 1;
-   /* optional default fallback for web when TS not ready */
-
+  overflow: hidden;
+  --background: transparent; /* let our layers paint instead */
+  background: radial-gradient(circle at top, #020617 0, #020617 40%, #020314 100%);
 }
 
-/* Only the spinning image, clipped by border-radius */
-.wheel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
- background: var(--wheel-bg) center/contain no-repeat;
-  /* no masks/clip-path needed; overflow + border-radius do the job */
-  -webkit-mask: none;
-  mask: none;
-  animation: spin 50s linear infinite;
-}
-
-/* kill inner glow entirely */
-.wheel::after { content: none; }
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* Hide any default toolbar on this page */
+/* Hide default header on this page */
 ion-header,
 ion-toolbar {
   display: none !important;
 }
 
-/* Hero */
-.astro-header {
-  margin-top: 32px;
-  h1 { 
-    font-size: 28px; 
-    font-weight: 800; 
-    margin: 10px 0 4px; 
-  }
-  p { 
-    font-size: 13px; 
-    opacity: .85; 
-    margin: 0; 
-  }
+/* Scroll area: let inner shell control vertical layout */
+ion-content.login-page::part(scroll) {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Ensure main layout sits above FX */
+.login-shell {
+  position: relative;
+  z-index: 1;
+}
 
-/* Fallback (helps some browsers) */
-.astro-bg {
-  background:
-   url("/assets/images/zodiac-chart.png") center/contain no-repeat,
-   radial-gradient(120px 120px at 50% 50%, #ffffff22, transparent 70%);
-  min-height: 100%;
-  color: #fff;
+/* Make the main login container sit above FX */
+.login-shell {
+  flex: 1;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: calc(20px + env(safe-area-inset-top)) 10px
+           calc(32px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+  position: relative;
+  z-index: 1; /* above comets & asteroids */
 }
 
-/* Hide any default toolbar on this page */
-ion-header ion-toolbar {
-  --background: transparent;
-  --border-color: transparent;
-  --color: #fff;
-}
+/* ================== HEADER / BRAND ================== */
 
-/* Hero */
 .astro-header {
-  margin-top: 32px;
-  h1 { font-size: 28px; font-weight: 800; margin: 10px 0 4px; }
-  p  { font-size: 13px; opacity: .85; margin: 0; }
+  margin-top: 4px; /* closer to top */
 }
 
-/* Wheel */
-// .zodiac-img-bg {
-//   width: 200px; height: 200px; margin: 0 auto 12px;
-//   background:
-//     url("/assets/images/zodiac-chart.png") center/contain no-repeat,
-//     radial-gradient(120px 120px at 50% 50%, #ffffff22, transparent 70%);
-//   filter: drop-shadow(0 18px 28px rgba(0,0,0,.45));
-//   border-radius: 999px;
-// }
-.zodiac-img-bg {
-  animation: pulse 2.5s infinite ease-in-out;
-}
-
-@keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.05); opacity: 0.85; }
-}
-
-/* Glass card */
-.astro-card {
-  width: min(92vw, 560px);
-  margin: 230px auto 36px;
-  padding: 18px 18px 22px;
-  border-radius: 28px;
-  background:
-    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.06)),
-    radial-gradient(120% 100% at 0% 100%, #6b3cff22 0%, transparent 60%),
-    radial-gradient(120% 100% at 100% 100%, #ff2de022 0%, transparent 60%);
-  border: 1px solid rgba(255,255,255,0.20);
-  backdrop-filter: blur(14px) saturate(140%);
-  box-shadow: 0 30px 70px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08);
-}
-
-/* Inputs (deeper, pill-like) */
-.astro-input {
-  --background: transparent;
-  --color: #fff;
-  border-radius: 16px;
-  margin: 10px 0;
-  padding: 0 10px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.03));
-  border: 1px solid rgba(255,255,255,0.18);
-  box-shadow: 0 16px 40px rgba(0,0,0,.20), inset 0 6px 14px rgba(255,255,255,.03), inset 0 -3px 8px rgba(0,0,0,.25);
-  ion-input { --color:#fff; font-size: 15px; }
-}
-
-/* Forgot link aligned right */
-.row-right { display: flex; justify-content: flex-end; margin: 6px 4px 8px; }
-.link { background: none; border: none; color: #cfd4ff; font-size: 12px; cursor: pointer; }
-
-/* CTA button (blue gradient + glow) */
-.astro-btn {
-  --background: linear-gradient(180deg, #3872ff 0%, #2a54f7 100%);
-  --border-radius: 14px;
-  --box-shadow: 0 18px 36px rgba(42,84,247,.45);
-  height: 48px;
-  font-weight: 700;
-  letter-spacing: .3px;
-  margin-top: 6px;
-}
-
-/* Divider */
-.divider {
-  color: #ccc; font-size: 12px; text-align: center; margin: 16px 0 8px; position: relative;
-}
-.divider::before, .divider::after {
-  content: ''; position: absolute; top: 50%; width: 36%; height: 1px; background: rgba(255,255,255,.28);
-}
-.divider::before { left: 0; } .divider::after { right: 0; }
-
-/* Social buttons (square, muted) */
-.social-row { display: flex; justify-content: center; gap: 14px; margin: 10px 0 6px; }
-.social-btn {
-  width: 54px; height: 54px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18);
-  background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05));
-  box-shadow: 0 12px 28px rgba(0,0,0,.25), inset 0 8px 16px rgba(255,255,255,.03), inset 0 -4px 10px rgba(0,0,0,.25);
-  display: grid; place-items: center; transition: transform .15s ease, filter .15s ease;
-}
-.social-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
-.social-btn ion-icon { font-size: 24px; color: #dbe2ff; }
-
-/* Bottom link */
-.register-link { color: #cfcfcf; font-size: 13px; margin-top: 8px; }
-.register-link span { color: #71a4ff; font-weight: 700; cursor: pointer; }
-.register-link span:hover { text-decoration: underline; }
-.social-btn.facebook ion-icon { color: #1877F2; }   /* Facebook Blue */
-.social-btn.google ion-icon   { color: #DB4437; }   /* Google Red */
-.social-btn.mail ion-icon     { color: #FFD700; }   /* Gold for mail */
-.social-btn.guest ion-icon     { color: #FFD700; }   /* Gold for mail */
-/* Guest button styling */
-.social-btn.guest {
-  background-image:
-    radial-gradient(120% 120% at 50% -10%, rgba(138,106,255,0.35), rgba(255,255,255,0.02));
-
-  .guest-icon {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
-    margin-bottom: 4px;
-  }
-
-  .label {
-    color: #FFD700;   /* Gold text for Guest */
-    font-size: 12px;
-  }
-}
-
-/* --- Fix light/white inputs on dark theme (Ionic + autofill) --- */
-
-/* Ensure the item/input surface stays transparent/dark */
-.astro-input {
-  --ion-item-background: transparent;
-  --background: transparent;
-  --color: #e9edff;
-  --placeholder-color: #b9c3ff;
-  --highlight-color-focused: #71a4ff;
-  caret-color: #e9edff;
-
-  ion-input {
-    --background: transparent;
-    --color: #e9edff;
-    --placeholder-color: #b9c3ff;
-
-    /* target the native input inside ion-input */
-    input,
-    .native-input {
-      background: transparent !important;
-      color: #e9edff !important;
-      caret-color: #e9edff !important;
-    }
-  }
-}
-
-/* iOS/Safari & Chromium autofill paints white. Force dark look. */
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #e9edff !important;
-  /* cover the white autofill background with a transparent layer */
-  transition: background-color 9999s ease-in-out 0s !important;
-  box-shadow: 0 0 0px 1000px transparent inset !important;
-}
-
-/* In case the browser still paints a light background on the host */
-ion-item.astro-input::part(native) {
-  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.03)) !important;
-  border-radius: 16px;
-}
-
-/* Make the floating caret and selection readable */
-*::selection { background: rgba(113,164,255,.35); color: #fff; }
-
-/* Brand icon colors brighter for contrast on dark glass */
-.social-btn.facebook ion-icon { color: #2d88ff; filter: drop-shadow(0 2px 6px rgba(45,136,255,.4)); }
-.social-btn.google   ion-icon { color: #ff5542; filter: drop-shadow(0 2px 6px rgba(255,85,66,.35)); }
-.social-btn.mail     ion-icon { color: #ffd769; filter: drop-shadow(0 2px 6px rgba(255,215,105,.35)); }
-/* Title and subtitle styling */
 .astro-header h1 {
   font-size: 28px;
   font-weight: 800;
@@ -249,7 +65,8 @@ ion-item.astro-input::part(native) {
 
 .astro-header h1:hover {
   transform: scale(1.05);
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 18px rgba(113, 164, 255, 0.8);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9),
+               0 0 18px rgba(113, 164, 255, 0.8);
 }
 
 .astro-header p {
@@ -260,168 +77,136 @@ ion-item.astro-input::part(native) {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
   font-style: italic;
 }
-/* Guest tile – subtle purple glow so it matches others */
-.social-btn.guest {
-  background-image:
-    radial-gradient(120% 120% at 50% -10%, rgba(138,106,255,0.35), rgba(255,255,255,0.02));
-  ion-icon { color: #d6c9ff; }   // light lavender icon
-  .label  { color: rgba(214,201,255,.9); }
-}
-.social-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 64px;          /* square icon buttons */
-  height: 64px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), inset 0 0 4px rgba(255,255,255,0.05);
-  color: #e2e8f0;
-  cursor: pointer;
-  transition: all 0.25s ease;
-  font-weight: 600;
-  font-size: 13px;
-  flex-direction: column; /* icon on top, label below */
-}
 
-.social-btn:hover {
-  transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-}
-
-/* label text */
-.social-btn .label {
-  font-size: 12px;
-  margin-top: 2px;
-  color: #eaf2ff;
-  letter-spacing: 0.3px;
-}
-
-/* ICON base */
-.cosmic-icon {
-  font-size: 26px;
-  opacity: 0.95;
-  transition: all 0.3s ease;
-}
-
-/* 🎨 Cosmic Guest variant */
-.social-btn.guest {
-  background: linear-gradient(145deg, rgba(56,189,248,0.15), rgba(168,85,247,0.12));
-  border: 1px solid rgba(56,189,248,0.25);
-  color: #60a5fa;
-  box-shadow: 0 0 10px rgba(56,189,248,0.35);
-}
-
-.social-btn.guest:hover {
-  background: linear-gradient(145deg, rgba(56,189,248,0.25), rgba(168,85,247,0.22));
-  box-shadow: 0 0 14px rgba(56,189,248,0.55);
-  transform: translateY(-2px);
-}
-
-/* Planet icon glow */
-.social-btn.guest .cosmic-icon {
-  color: #38BDF8;
-  filter: drop-shadow(0 0 6px rgba(56,189,248,0.65));
-}
-/* ===== your existing SCSS kept as-is ===== */
-
-/* ~30% smaller wheel */
-/* ~30% smaller wheel */
-.wheel {
-  --wheel-size: min(56vw, 420px);
-  position: relative;
-  width: var(--wheel-size);
-  height: var(--wheel-size);
-  margin: 0 auto;
-  border-radius: 50%;
-  overflow: hidden;              /* hard clip to circle */
-  background: transparent;       /* no static image here */
-  box-shadow: none;
-  animation: none;
-  z-index: 1;
-}
-
-/* spinning image uses dynamic CSS var from TS */
-.wheel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--wheel-bg) center/contain no-repeat;  /* 👈 IMPORTANT */
-  -webkit-mask: none;
-  mask: none;
-  animation: spin 50s linear infinite;
-}
-
-.wheel::after { content: none; }
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-
-ion-header,
-ion-toolbar {
-  display: none !important;
-}
-
-.astro-header {
-  margin-top: 32px;
-  h1 {
-    font-size: 28px;
-    font-weight: 800;
-    margin: 10px 0 4px;
-  }
-  p {
-    font-size: 13px;
-    opacity: .85;
-    margin: 0;
-  }
-}
-
+/* small cosmic pulse behind logo if you add an image */
 .zodiac-img-bg {
   animation: pulse 2.5s infinite ease-in-out;
 }
 
 @keyframes pulse {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.05); opacity: 0.85; }
+  50%      { transform: scale(1.05); opacity: 0.85; }
 }
 
+/* ================== ZODIAC WHEEL ================== */
+
+.wheel {
+  --wheel-size: min(52vw, 340px);
+  position: relative;
+  width: var(--wheel-size);
+  height: var(--wheel-size);
+  margin: 12px auto 8px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: 0 0 40px rgba(59,130,246,0.35);  /* soft cosmic glow */
+  animation: none;
+  z-index: 1;
+}
+
+.wheel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--wheel-bg) center/contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
+  animation: spin 50s linear infinite;
+}
+
+.wheel::after {
+  content: none;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ================== GLASS CARD ================== */
+
 .astro-card {
-  width: min(92vw, 560px);
-  margin: 230px auto 36px;
+  width: 100%;
+  max-width: 600px;
+  margin-top: auto;                 /* push card to bottom */
+  margin-bottom: 8px;
   padding: 18px 18px 22px;
   border-radius: 28px;
   background:
-    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.06)),
+    linear-gradient(180deg, rgba(15,23,42,0.92), rgba(15,23,42,0.85)),
     radial-gradient(120% 100% at 0% 100%, #6b3cff22 0%, transparent 60%),
     radial-gradient(120% 100% at 100% 100%, #ff2de022 0%, transparent 60%);
-  border: 1px solid rgba(255,255,255,0.20);
-  backdrop-filter: blur(14px) saturate(140%);
-  box-shadow: 0 30px 70px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.08);
+  border: 1px solid rgba(129, 140, 248, 0.6);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 30px 80px rgba(0,0,0,.60),
+              inset 0 1px 0 rgba(255,255,255,.10);
 }
 
+/* ================== INPUTS / BUTTONS ================== */
+
 .astro-input {
+  --ion-item-background: transparent;
   --background: transparent;
-  --color: #fff;
+  --color: #e9edff;
+  --placeholder-color: #b9c3ff;
+  --highlight-color-focused: #71a4ff;
+  caret-color: #e9edff;
+
   border-radius: 16px;
   margin: 10px 0;
   padding: 0 10px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.03));
+  background: linear-gradient(180deg, rgba(255,255,255,0.05),
+                                      rgba(255,255,255,0.03));
   border: 1px solid rgba(255,255,255,0.18);
-  box-shadow: 0 16px 40px rgba(0,0,0,.20), inset 0 6px 14px rgba(255,255,255,.03), inset 0 -3px 8px rgba(0,0,0,.25);
-  ion-input { --color:#fff; font-size: 15px; }
+  box-shadow:
+    0 16px 40px rgba(0,0,0,.20),
+    inset 0 6px 14px rgba(255,255,255,.03),
+    inset 0 -3px 8px rgba(0,0,0,.25);
+
+  ion-input {
+    --background: transparent;
+    --color: #e9edff;
+    --placeholder-color: #b9c3ff;
+    font-size: 15px;
+
+    input,
+    .native-input {
+      background: transparent !important;
+      color: #e9edff !important;
+      caret-color: #e9edff !important;
+    }
+  }
 }
 
-.link {
-  background: none;
-  border: none;
-  color: #cfd4ff;
-  font-size: 12px;
-  cursor: pointer;
+/* autofill fixes */
+ion-item.astro-input ion-input::part(native) {
+  background: rgba(0,0,0,0.10) !important;
 }
 
+ion-item.astro-input ion-input input {
+  background: transparent !important;
+  color: #e9edff !important;
+}
+
+ion-item.astro-input input:-webkit-autofill,
+ion-item.astro-input input:-webkit-autofill:hover,
+ion-item.astro-input input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #e9edff !important;
+  transition: background-color 9999s ease-in-out 0s !important;
+  box-shadow: 0 0 0 1000px transparent inset !important;
+}
+
+ion-item.astro-input::part(native) {
+  background: linear-gradient(180deg, rgba(255,255,255,0.05),
+                                      rgba(255,255,255,0.03)) !important;
+  border-radius: 16px;
+}
+
+*::selection {
+  background: rgba(113,164,255,.35);
+  color: #fff;
+}
+
+/* main CTA */
 .astro-btn {
   --background: linear-gradient(180deg, #3872ff 0%, #2a54f7 100%);
   --border-radius: 14px;
@@ -432,29 +217,135 @@ ion-toolbar {
   margin-top: 6px;
 }
 
+/* ================== DIVIDER & SOCIAL ================== */
+
 .divider {
-  color: #ccc; font-size: 12px; text-align: center; margin: 16px 0 8px; position: relative;
+  color: #ccc;
+  font-size: 12px;
+  text-align: center;
+  margin: 16px 0 8px;
+  position: relative;
 }
-.divider::before, .divider::after {
-  content: ''; position: absolute; top: 50%; width: 36%; height: 1px; background: rgba(255,255,255,.28);
-}
-.divider::before { left: 0; } .divider::after { right: 0; }
 
-.social-row { display: flex; justify-content: center; gap: 14px; margin: 10px 0 6px; }
+.divider::before,
+.divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 36%;
+  height: 1px;
+  background: rgba(255,255,255,.28);
+}
+
+.divider::before { left: 0; }
+.divider::after  { right: 0; }
+
+.social-row {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 10px 0 6px;
+}
+
 .social-btn {
-  width: 54px; height: 54px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18);
-  background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05));
-  box-shadow: 0 12px 28px rgba(0,0,0,.25), inset 0 8px 16px rgba(255,255,255,.03), inset 0 -4px 10px rgba(0,0,0,.25);
-  display: grid; place-items: center; transition: transform .15s ease, filter .15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25),
+              inset 0 0 4px rgba(255,255,255,0.05);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  font-weight: 600;
+  font-size: 13px;
+  flex-direction: column;
 }
-.social-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
-.social-btn ion-icon { font-size: 24px; color: #dbe2ff; }
 
-.register-link { color: #cfcfcf; font-size: 13px; margin-top: 8px; }
-.register-link span { color: #71a4ff; font-weight: 700; cursor: pointer; }
-.register-link span:hover { text-decoration: underline; }
+.social-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
 
-/* ===== appended styles for OTP/FORGOT ===== */
+.social-btn ion-icon {
+  font-size: 24px;
+  color: #dbe2ff;
+}
+
+/* label text under icon */
+.social-btn .label {
+  font-size: 12px;
+  margin-top: 2px;
+  color: #eaf2ff;
+  letter-spacing: 0.3px;
+}
+
+/* brand colors */
+.social-btn.facebook ion-icon { color: #2d88ff; }
+.social-btn.google   ion-icon { color: #ff5542; }
+.social-btn.mail     ion-icon { color: #ffd769; }
+
+.cosmic-icon {
+  font-size: 26px;
+  opacity: 0.95;
+  transition: all 0.3s ease;
+}
+
+/* Guest variant */
+.social-btn.guest {
+  background: linear-gradient(145deg,
+              rgba(56,189,248,0.15),
+              rgba(168,85,247,0.12));
+  border: 1px solid rgba(56,189,248,0.25);
+  color: #60a5fa;
+  box-shadow: 0 0 10px rgba(56,189,248,0.35);
+}
+
+.social-btn.guest:hover {
+  background: linear-gradient(145deg,
+              rgba(56,189,248,0.25),
+              rgba(168,85,247,0.22));
+  box-shadow: 0 0 14px rgba(56,189,248,0.55);
+}
+
+.social-btn.guest .cosmic-icon {
+  color: #38BDF8;
+  filter: drop-shadow(0 0 6px rgba(56,189,248,0.65));
+}
+
+/* bottom register line */
+.register-link {
+  color: #cfcfcf;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.register-link span {
+  color: #71a4ff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.register-link span:hover {
+  text-decoration: underline;
+}
+
+/* simple text link */
+.link {
+  background: none;
+  border: none;
+  color: #cfd4ff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ================== OTP / FORGOT / MESSAGES ================== */
 
 .row-split {
   display: flex;
@@ -468,227 +359,59 @@ ion-toolbar {
   font-size: 12px;
 }
 
-.otp-note {
-  display: block;
-  margin-top: 10px;
-  font-size: 12px;
-  color: rgba(191, 219, 254, 0.9);
-}
-
-.error {
-  display: block;
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  background: rgba(127, 29, 29, 0.22);
-  color: rgba(254, 226, 226, 0.95);
-  font-size: 13px;
-}
-
-.success {
-  display: block;
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.35);
-  color: #d1fae5;
-  font-size: 13px;
-}
-
-.strength-wrap {
-  margin-top: 10px;
-}
-
-.strength-bar {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.15);
-  overflow: hidden;
-}
-
-.strength-fill {
-  height: 100%;
-  transition: width .3s ease, background .3s ease;
-}
-
-.strength-fill.weak { background: #ef4444; }
-.strength-fill.medium { background: #f59e0b; }
-.strength-fill.strong { background: #22c55e; }
-
-.hint {
-  margin-top: 6px;
-  font-size: 12px;
-  opacity: 0.85;
-}
-/* ===== Creative mode chips row ===== */
-.mode-row{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin: 10px 4px 10px;
-  flex-wrap: wrap;
-}
-
-.mode-chip{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  padding: 10px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.18);
-  background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.05));
-  color:#eaf2ff;
-  font-weight: 700;
-  font-size: 12px;
-  cursor: pointer;
-  transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease;
-}
-
-.mode-chip ion-icon{
-  font-size: 16px;
-  opacity: .95;
-}
-
-.mode-chip:hover{
-  transform: translateY(-1px);
-  border-color: rgba(113,164,255,0.65);
-  box-shadow: 0 10px 24px rgba(59,130,246,.22);
-}
-
-.mode-chip.active{
-  border-color: rgba(56,189,248,0.75);
-  box-shadow: 0 0 0 1px rgba(56,189,248,.25), 0 12px 30px rgba(56,189,248,.20);
-}
-
-.mode-chip.danger{
-  background: radial-gradient(120% 120% at 50% 0%, rgba(255,122,184,0.20), rgba(255,255,255,0.04));
-  border-color: rgba(255,122,184,0.35);
-}
-
-.mode-hint{
-  margin-left: auto;
-  font-size: 12px;
-  opacity: .85;
-  color: rgba(207,212,255,.92);
-}
-
-/* ===== Green creative border when email is valid (OTP/Forgot) ===== */
-.astro-input.astro-valid{
-  border: 1px solid rgba(34,197,94,0.45) !important;
-  box-shadow: 0 0 0 1px rgba(34,197,94,0.18),
-              0 16px 40px rgba(0,0,0,.20),
-              inset 0 0 24px rgba(34,197,94,0.10) !important;
-}
-
-.astro-input.astro-valid ion-input{
-  --highlight-color-focused: #22c55e;
-}
-
-/* ===== OTP focus glow ===== */
-.otp-focus{
-  border-color: rgba(56,189,248,0.35) !important;
-  box-shadow: 0 0 0 1px rgba(56,189,248,0.12),
-              0 18px 44px rgba(0,0,0,.25) !important;
-}
-
-/* ===== Messages ===== */
-.msg{
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-.msg.info{
-  background: rgba(56,189,248,0.10);
-  border: 1px solid rgba(56,189,248,0.28);
-  color: rgba(219,234,254,0.95);
-}
-
-.msg.successish{
-  background: rgba(34,197,94,0.10);
-  border: 1px solid rgba(34,197,94,0.28);
-  color: rgba(209,250,229,0.95);
-}
-
-.msg.error{
-  background: rgba(248,113,113,0.10);
-  border: 1px solid rgba(248,113,113,0.30);
-  color: rgba(254,226,226,0.95);
-}
-
-.msg.ok{
-  background: rgba(34,197,94,0.10);
-  border: 1px solid rgba(34,197,94,0.30);
-  color: rgba(209,250,229,0.95);
-}
-
-.mini-hint{
-  margin: 8px 6px 0;
-  font-size: 12px;
-  opacity: .88;
-  color: rgba(207,212,255,.92);
-}
-
-/* ===== Resend link ===== */
-.link-resend{
-  margin-top: 10px;
-  width: 100%;
-  text-align: center;
-  background: transparent;
-  border: none;
-  color: #cfd4ff;
-  font-weight: 700;
-  font-size: 12px;
-  cursor: pointer;
-  text-decoration: underline;
-  opacity: .92;
-}
-
-.link-resend:disabled{
-  opacity: .6;
-  cursor: default;
-}
-
-/* Strength (kept same idea) */
-.strength-wrap{ margin-top: 10px; }
-.strength-bar{
-  height: 6px; border-radius: 999px;
-  background: rgba(255,255,255,0.15);
-  overflow: hidden;
-}
-.strength-fill{ height:100%; transition: width .3s ease, background .3s ease; }
-.strength-fill.weak{ background:#ef4444; }
-.strength-fill.medium{ background:#f59e0b; }
-.strength-fill.strong{ background:#22c55e; }
-/* ===============================
-   Creative green border for valid email in OTP/Forgot mode
-================================ */
-.astro-input.astro-valid {
-  border: 1px solid rgba(34, 197, 94, 0.65) !important;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18), 0 18px 36px rgba(34, 197, 94, 0.10) !important;
-}
-
-/* OTP input extra focus glow */
-.otp-focus {
-  border: 1px solid rgba(56, 189, 248, 0.40);
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
-}
-
-/* Mode row layout */
 .mode-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin: 10px 4px 12px;
+  flex-wrap: wrap;
 }
 
+.mode-label {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 5px 0;
+  cursor: pointer;
+  user-select: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: #cfd4ff;
+  transition: transform .15s ease,
+              filter .15s ease,
+              border-color .15s ease;
+}
 
-/* Creative chips */
+.mode-label:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.mode-label.active {
+  border-color: rgba(113,164,255,0.55);
+}
+
+.mode-label.danger {
+  border-color: rgba(255, 122, 184, 0.30);
+}
+
+.mode-label.back {
+  max-width: 180px;
+  justify-content: flex-start;
+  padding-left: 14px;
+  border-color: rgba(113,164,255,0.35);
+}
+
+.mode-hint {
+  font-size: 14px;
+  color: rgba(207, 212, 255, 0.85);
+  text-align: right;
+  flex: 1;
+}
+
 .mode-chip {
   display: inline-flex;
   align-items: center;
@@ -697,45 +420,102 @@ ion-toolbar {
   border-radius: 999px;
   border: 1px solid rgba(255,255,255,0.18);
   background: rgba(255,255,255,0.06);
-  color: #dbe2ff;
+  color:#eaf2ff;
+  font-weight: 700;
+  font-size: 12px;
   cursor: pointer;
-  transition: transform .2s ease, filter .2s ease, background .2s ease;
-  font-size: 13px;
+  transition: transform .15s ease,
+              box-shadow .2s ease,
+              border-color .2s ease;
+}
+
+.mode-chip ion-icon {
+  font-size: 16px;
+  opacity: .95;
 }
 
 .mode-chip:hover {
   transform: translateY(-1px);
-  filter: brightness(1.08);
+  border-color: rgba(113,164,255,0.65);
+  box-shadow: 0 10px 24px rgba(59,130,246,.22);
 }
 
 .mode-chip.active {
-  background: linear-gradient(90deg, rgba(56,189,248,0.18), rgba(168,85,247,0.16));
-  border-color: rgba(56,189,248,0.35);
-  box-shadow: 0 0 14px rgba(56,189,248,0.22);
+  border-color: rgba(56,189,248,0.75);
+  box-shadow: 0 0 0 1px rgba(56,189,248,.25),
+              0 12px 30px rgba(56,189,248,.20);
 }
 
-.mode-chip.danger.active {
-  border-color: rgba(244,63,94,0.45);
-  box-shadow: 0 0 14px rgba(244,63,94,0.18);
+.mode-chip.danger {
+  background: radial-gradient(120% 120% at 50% 0%,
+              rgba(255,122,184,0.20),
+              rgba(255,255,255,0.04));
+  border-color: rgba(255,122,184,0.35);
 }
 
-/* Small helper hints */
-.mini-hint {
-  font-size: 12px;
-  color: rgba(207,212,255,0.9);
+/* green border when email valid in OTP/Forgot */
+.astro-input.astro-valid {
+  border: 1px solid rgba(34, 197, 94, 0.65) !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18),
+              0 18px 36px rgba(34, 197, 94, 0.10) !important;
+}
+
+/* OTP input focus glow */
+.otp-focus {
+  border: 1px solid rgba(56, 189, 248, 0.40) !important;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15) !important;
+}
+
+/* messages */
+.msg {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.35;
   text-align: center;
-  margin: 8px 0 0;
+}
+
+.msg.info {
+  background: rgba(56,189,248,0.10);
+  border: 1px solid rgba(56,189,248,0.28);
+  color: rgba(219,234,254,0.95);
+}
+
+.msg.successish,
+.msg.ok {
+  background: rgba(34,197,94,0.10);
+  border: 1px solid rgba(34,197,94,0.30);
+  color: rgba(209,250,229,0.95);
+}
+
+.msg.error {
+  background: rgba(248,113,113,0.10);
+  border: 1px solid rgba(248,113,113,0.30);
+  color: rgba(254,226,226,0.95);
+}
+
+.mini-hint {
+  margin: 8px 6px 0;
+  font-size: 12px;
+  opacity: .88;
+  color: rgba(207,212,255,.92);
+  text-align: center;
 }
 
 .switch-back { margin-top: 10px; }
+
 .link-inline {
   color: #71a4ff;
   font-weight: 700;
   cursor: pointer;
 }
-.link-inline:hover { text-decoration: underline; }
 
-/* Resend link */
+.link-inline:hover {
+  text-decoration: underline;
+}
+
+/* resend link */
 .link-resend {
   width: 100%;
   text-align: center;
@@ -744,26 +524,21 @@ ion-toolbar {
   border: none;
   color: #cfd4ff;
   font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
+  text-decoration: underline;
 }
+
 .link-resend:disabled {
   opacity: .45;
   cursor: not-allowed;
 }
 
-/* Messages */
-.msg {
-  margin-top: 10px;
-  text-align: center;
-  font-size: 12px;
+/* strength bar */
+.strength-wrap {
+  margin-top: 8px;
 }
-.msg.info { color: rgba(191,219,254,0.92); }
-.msg.error { color: rgba(254,202,202,0.92); }
-.msg.ok { color: rgba(167,243,208,0.92); }
-.msg.successish { color: rgba(167,243,208,0.92); }
 
-/* Strength bar */
-.strength-wrap { margin-top: 8px; }
 .strength-bar {
   height: 6px;
   border-radius: 999px;
@@ -771,11 +546,17 @@ ion-toolbar {
   overflow: hidden;
   margin: 6px 6px 2px;
 }
-.strength-fill { height: 100%; transition: width .3s ease; }
-.strength-fill.weak { background: #ef4444; }
+
+.strength-fill {
+  height: 100%;
+  transition: width .3s ease;
+}
+
+.strength-fill.weak   { background: #ef4444; }
 .strength-fill.medium { background: #f59e0b; }
 .strength-fill.strong { background: #22c55e; }
-/* Top sticky error banner */
+
+/* top error banner */
 .top-error {
   margin: 0 0 12px;
   padding: 10px 12px;
@@ -783,92 +564,469 @@ ion-toolbar {
   text-align: center;
   font-size: 13px;
   font-weight: 700;
-
   color: rgba(255, 226, 226, 0.98);
-  background: linear-gradient(180deg, rgba(239, 68, 68, 0.22), rgba(239, 68, 68, 0.14));
+  background: linear-gradient(180deg,
+               rgba(239, 68, 68, 0.22),
+               rgba(239, 68, 68, 0.14));
   border: 1px solid rgba(239, 68, 68, 0.35);
   box-shadow: 0 10px 22px rgba(239, 68, 68, 0.12);
 }
-/* === Back label (not button) === */
-/* --- LABEL (not button) --- */
-.mode-label {
-  flex: 1;
-  display: inline-flex;
+
+/* ================== RESPONSIVE TWEAKS ================== */
+
+@media (min-height: 720px) {
+  .login-shell {
+    padding-top: calc(28px + env(safe-area-inset-top));
+  }
+
+  .wheel {
+    margin: 16px auto 20px;
+    --wheel-size: min(50vw, 380px);
+  }
+
+  .astro-card {
+    margin-bottom: 24px;
+  }
+}
+
+@media (max-height: 650px) {
+  .login-shell {
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+
+  .astro-header h1 {
+    font-size: 22px;
+  }
+
+  .wheel {
+    --wheel-size: min(42vw, 260px);
+    margin: 8px auto 10px;
+  }
+
+  .astro-card {
+    padding: 14px 14px 18px;
+    border-radius: 22px;
+  }
+
+  .astro-btn {
+    height: 44px;
+  }
+}
+
+@media (max-height: 580px) {
+  .wheel {
+    display: none;               /* hide wheel on ultra-short phones */
+  }
+
+  .astro-card {
+    margin-top: 18px;            /* no huge gap when wheel is gone */
+  }
+}
+
+/* 🌌 “New Explorer” modal (unchanged) */
+.register-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at top, rgba(24, 35, 78, 0.85), #020414 80%);
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+}
 
-  margin-top: 5px;
-   margin-bottom: 5px;
-  // border-radius: 14px;
+.register-modal-shell {
+  position: relative;
+  width: 88%;
+  max-width: 380px;
+  padding: 18px 18px 16px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at top, #1c2346 0, #050815 70%);
+  border: 1px solid rgba(124, 196, 255, 0.7);
+  box-shadow:
+    0 20px 40px rgba(0, 0, 0, 0.9),
+    0 0 30px rgba(101, 197, 255, 0.55);
+  color: #f5f7ff;
+  overflow: hidden;
+}
 
-  cursor: pointer;
-  user-select: none;
+.register-modal-shell .rm-orbit {
+  position: absolute;
+  inset: -40px 5% auto 5%;
+  height: 90px;
+  background: radial-gradient(circle at center, #ffd86b 0, rgba(255, 216, 107, 0) 70%);
+  opacity: 0.3;
+  pointer-events: none;
+}
 
-  font-size: 14px;
+.rm-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.rm-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 20%, #ffe9a0, #f48cff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 18px rgba(250, 225, 140, 0.8);
+}
+
+.rm-icon ion-icon {
+  font-size: 20px;
+  color: #1b1535;
+}
+
+.rm-title {
+  font-size: 17px;
   font-weight: 700;
-  color: #cfd4ff;
-
-  // background: rgba(255,255,255,0.06);
-  // border: 1px solid rgba(255,255,255,0.14);
- // box-shadow: 0 10px 22px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.08);
-
-  transition: transform .15s ease, filter .15s ease, border-color .15s ease;
+  letter-spacing: 0.06em;
 }
 
-.mode-label:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
-}
-
-/* Active = highlighted */
-.mode-label.active {
-  border-color: rgba(113,164,255,0.55);
-  // box-shadow:
-  //   0 12px 26px rgba(0,0,0,0.26),
-  //   0 0 0 1px rgba(113,164,255,0.22) inset,
-  //   0 0 14px rgba(113,164,255,0.25);
-}
-
-/* Forgot label variant */
-.mode-label.danger {
-  border-color: rgba(255, 122, 184, 0.30);
-}
-
-/* Back label variant */
-.mode-label.back {
-  max-width: 180px;
-  justify-content: flex-start;
-  padding-left: 14px;
-  border-color: rgba(113,164,255,0.35);
-}
-
-/* Optional: hint alignment */
-.mode-hint {
+.rm-body {
   font-size: 14px;
-  color: rgba(207, 212, 255, 0.85);
-  text-align: right;
-  flex: 1;
+  line-height: 1.5;
+  margin-bottom: 14px;
 }
-/* ✅ Fix: stop ion-input native input from turning white */
-ion-item.astro-input ion-input::part(native) {
-  background: rgba(0,0,0,0.10) !important;
+
+.rm-line {
+  margin: 0 0 6px;
 }
-/* Some Ionic versions use internal input too */
-ion-item.astro-input ion-input input {
-  background: transparent !important;
-  color: #e9edff !important;
+
+.rm-email {
+  font-weight: 600;
+  color: #ffe58a;
+  word-break: break-all;
 }
-/* ✅ Fix: browser autofill white background */
-ion-item.astro-input input:-webkit-autofill,
-ion-item.astro-input input:-webkit-autofill:hover,
-ion-item.astro-input input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #e9edff !important;
-  transition: background-color 9999s ease-in-out 0s !important;
-  box-shadow: 0 0 0 1000px transparent inset !important;
+
+.rm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
 }
-/* ✅ Keep the item surface glass (prevents white host surface) */
-ion-item.astro-input::part(native) {
-  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.03)) !important;
-  border-radius: 16px;
+
+.rm-btn {
+  min-width: 110px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: none;
+  font-size: 12px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rm-btn-secondary {
+  background: transparent;
+  color: #a5afd8;
+}
+
+.rm-btn-primary {
+  background: linear-gradient(90deg, #5c8dff, #8f6bff);
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(120, 191, 255, 0.7);
+}
+
+.astro-input.email-locked ion-input {
+  opacity: 0.85;
+}
+
+.email-reset-btn {
+  --padding-start: 4px;
+  --padding-end: 4px;
+}
+
+.email-reset-btn ion-icon {
+  font-size: 20px;
+  filter: drop-shadow(0 0 8px rgba(120, 191, 255, 0.8));
+}
+
+/* ================== COMETS / ASTEROID (same as landing) ================== */
+
+.sky-wanderers {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.comet {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #8bd3ff;
+  box-shadow: 0 0 12px #8bd3ff;
+}
+
+.comet::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  width: 110px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #8bd3ff, rgba(139, 211, 255, 0.4), transparent);
+}
+
+.c1 {
+  top: 18%;
+  left: -140px;
+  animation: cometFly1 7s linear infinite 1s;
+}
+.c2 {
+  top: 72%;
+  left: -160px;
+  animation: cometFly2 9s linear infinite 3s;
+}
+
+@keyframes cometFly1 {
+  0%   { transform: translate(0, 0) rotate(10deg);  opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translate(calc(100vw + 240px), -120px) rotate(10deg); opacity: 0; }
+}
+
+@keyframes cometFly2 {
+  0%   { transform: translate(0, 0) rotate(-6deg); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translate(calc(100vw + 260px), -60px) rotate(-6deg); opacity: 0; }
+}
+
+.asteroid {
+  position: absolute;
+  width: 10px;
+  height: 8px;
+  border-radius: 40% 60% 50% 50%;
+  background: #8b8f99;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.15);
+}
+
+.a1 {
+  top: 35%;
+  left: -120px;
+  animation: asteroidIn 8s linear infinite 2s;
+}
+
+@keyframes asteroidIn {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  5%   { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: translate(calc(100vw + 200px), 80px) rotate(360deg); opacity: 0; }
+}
+
+.impact-flash {
+  position: fixed;
+  right: 18vw;
+  bottom: 30vh;
+  width: 6vw;
+  height: 6vw;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 240, 180, 0.65) 0%, rgba(255, 170, 80, 0.35) 40%, transparent 70%);
+  opacity: 0;
+  filter: blur(2px);
+  animation: impactBlink 8s ease-in-out infinite 5s;
+}
+
+@keyframes impactBlink {
+  0%, 92% { opacity: 0;   transform: scale(0.7); }
+  95%     { opacity: 0.9; transform: scale(1.1); }
+  100%    { opacity: 0;   transform: scale(1.3); }
+}
+
+/* Motion safety */
+@media (prefers-reduced-motion: reduce) {
+  .comet,
+  .asteroid,
+  .impact-flash {
+    animation: none !important;
+  }
+}
+
+/* ================== STARFIELD / NEBULA (NO IMAGES) ================== */
+
+/* Layer 1: soft nebula + vignette */
+ion-content.login-page::before {
+  content: "";
+  position: fixed;
+  inset: -80px;
+  pointer-events: none;
+  z-index: 0;
+
+  background:
+    radial-gradient(circle at 15% 20%, rgba(56,189,248,0.20) 0, transparent 55%),
+    radial-gradient(circle at 82% 28%, rgba(129,140,248,0.25) 0, transparent 55%),
+    radial-gradient(circle at 50% 80%, rgba(244,114,182,0.18) 0, transparent 60%),
+    radial-gradient(circle at 50% 10%, rgba(15,23,42,0.9) 0, rgba(2,6,23,1) 70%);
+  opacity: 0.9;
+}
+
+/* Layer 2: lots of stars via box-shadow */
+ion-content.login-page::after {
+  content: "";
+  position: fixed;
+  inset: -100px;
+  pointer-events: none;
+  z-index: 0;
+  background: transparent;
+  border-radius: 50%;
+
+  box-shadow:
+    4vw 8vh 1px rgba(248,250,252,0.9),
+    10vw 16vh 2px rgba(219,234,254,0.9),
+    18vw 28vh 1px rgba(191,219,254,0.9),
+    25vw 12vh 2px rgba(248,250,252,0.95),
+    32vw 40vh 1px rgba(165,180,252,0.9),
+    38vw 70vh 1px rgba(191,219,254,0.85),
+    45vw 22vh 2px rgba(248,250,252,0.95),
+    52vw 55vh 1px rgba(199,210,254,0.9),
+    60vw 10vh 1px rgba(248,250,252,0.9),
+    67vw 32vh 2px rgba(191,219,254,0.9),
+    72vw 68vh 1px rgba(219,234,254,0.9),
+    80vw 18vh 2px rgba(248,250,252,0.95),
+    86vw 44vh 1px rgba(165,180,252,0.9),
+    92vw 60vh 1px rgba(191,219,254,0.85),
+    15vw 80vh 1px rgba(248,250,252,0.9),
+    22vw 64vh 2px rgba(219,234,254,0.9),
+    30vw 90vh 1px rgba(191,219,254,0.9),
+    55vw 85vh 1px rgba(248,250,252,0.95),
+    65vw 78vh 1px rgba(165,180,252,0.9),
+    5vw 50vh 1px rgba(191,219,254,0.85),
+    12vw 36vh 1px rgba(219,234,254,0.9),
+    40vw 5vh 1px rgba(248,250,252,0.9),
+    50vw 32vh 2px rgba(191,219,254,0.9),
+    76vw 8vh 1px rgba(219,234,254,0.9),
+    88vw 26vh 1px rgba(248,250,252,0.95);
+
+  animation: starTwinkle 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes starTwinkle {
+  0%   { opacity: 0.6; transform: scale(1); }
+  50%  { opacity: 1;   transform: scale(1.02); }
+  100% { opacity: 0.7; transform: scale(1.01); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ion-content.login-page::after {
+    animation: none;
+  }
+}
+/* ============================================
+ * ✨ Zodiac star orbit – make the wheel alive
+ * ============================================ */
+
+/* Slightly stronger halo around the wheel */
+.wheel::after {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%,
+      rgba(255, 240, 185, 0.35) 0,
+      rgba(250, 204, 21, 0.0) 55%),
+    radial-gradient(circle at 50% 50%,
+      rgba(56,189,248,0.22) 60%,
+      rgba(15,23,42,0.0) 80%);
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+
+/* Orbit container: slow rotation for the whole ring */
+.zodiac-star-orbit {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: orbitDrift 90s linear infinite;
+  /* subtle glow ring */
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.25),
+              0 0 32px rgba(59,130,246,0.35);
+}
+
+/* Single zodiac star */
+.z-star {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font-size: 14px;
+  color: #ffe9a8;
+  text-shadow:
+    0 0 4px rgba(255, 243, 176, 0.95),
+    0 0 10px rgba(252, 211, 77, 0.85),
+    0 0 18px rgba(56, 189, 248, 0.75);
+  opacity: 0.9;
+  transform-origin: center center;
+  animation: starTwinkleLocal 3.8s ease-in-out infinite alternate;
+}
+
+/* Different delays so they don't blink together */
+.z-star.z1  { animation-delay: 0s;   }
+.z-star.z2  { animation-delay: .3s;  }
+.z-star.z3  { animation-delay: .6s;  }
+.z-star.z4  { animation-delay: .9s;  }
+.z-star.z5  { animation-delay: 1.2s; }
+.z-star.z6  { animation-delay: 1.5s; }
+.z-star.z7  { animation-delay: 1.8s; }
+.z-star.z8  { animation-delay: 2.1s; }
+.z-star.z9  { animation-delay: 2.4s; }
+.z-star.z10 { animation-delay: 2.7s; }
+.z-star.z11 { animation-delay: 3.0s; }
+.z-star.z12 { animation-delay: 3.3s; }
+
+/* Position each glyph around the circle (Aries at top) */
+.z-star.z1  { transform: translate(-50%, -50%) rotate(0deg)   translateY(-46%); }
+.z-star.z2  { transform: translate(-50%, -50%) rotate(30deg)  translateY(-46%); }
+.z-star.z3  { transform: translate(-50%, -50%) rotate(60deg)  translateY(-46%); }
+.z-star.z4  { transform: translate(-50%, -50%) rotate(90deg)  translateY(-46%); }
+.z-star.z5  { transform: translate(-50%, -50%) rotate(120deg) translateY(-46%); }
+.z-star.z6  { transform: translate(-50%, -50%) rotate(150deg) translateY(-46%); }
+.z-star.z7  { transform: translate(-50%, -50%) rotate(180deg) translateY(-46%); }
+.z-star.z8  { transform: translate(-50%, -50%) rotate(210deg) translateY(-46%); }
+.z-star.z9  { transform: translate(-50%, -50%) rotate(240deg) translateY(-46%); }
+.z-star.z10 { transform: translate(-50%, -50%) rotate(270deg) translateY(-46%); }
+.z-star.z11 { transform: translate(-50%, -50%) rotate(300deg) translateY(-46%); }
+.z-star.z12 { transform: translate(-50%, -50%) rotate(330deg) translateY(-46%); }
+
+/* Slow orbit rotation for the whole ring */
+@keyframes orbitDrift {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Local twinkle (different from the global starfield) */
+@keyframes starTwinkleLocal {
+  0%   { opacity: 0.55; text-shadow:
+          0 0 2px rgba(255, 243, 176, 0.5),
+          0 0 6px rgba(252, 211, 77, 0.4),
+          0 0 10px rgba(56, 189, 248, 0.3); }
+  50%  { opacity: 1; text-shadow:
+          0 0 4px rgba(255, 243, 176, 1),
+          0 0 12px rgba(252, 211, 77, 0.9),
+          0 0 20px rgba(56, 189, 248, 0.9); }
+  100% { opacity: 0.7; text-shadow:
+          0 0 3px rgba(255, 243, 176, 0.8),
+          0 0 8px rgba(252, 211, 77, 0.6),
+          0 0 16px rgba(56, 189, 248, 0.6); }
+}
+
+/* Respect reduced-motion users (stop orbit + twinkle) */
+@media (prefers-reduced-motion: reduce) {
+  .zodiac-star-orbit,
+  .z-star {
+    animation: none !important;
+  }
 }

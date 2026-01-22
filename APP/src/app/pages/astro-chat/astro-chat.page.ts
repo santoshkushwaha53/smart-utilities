@@ -16,6 +16,9 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { ModalController } from '@ionic/angular';
 import { openPointsUpgradeModal } from '../../../shared/points-upgrade/points-upgrade.helper';
+import { Capacitor } from '@capacitor/core';
+import { TextToSpeech, TTSOptions } from '@capacitor-community/text-to-speech';
+import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 
 import {
   // NEW for toolbar + settings
@@ -179,13 +182,17 @@ function elementFromSign(signName: string | undefined | null): PlanetChip['eleme
 
 export class AstroChatPage implements OnInit , OnDestroy {
     // 🔮 Upgrade modal state
-
+private readonly isNative = Capacitor.isNativePlatform();
   private astrochat = inject(AstrochatService);
   private subs = inject(SubscriptionService);
   private sessionSvc = inject(AuthSessionService);
   private ctx = inject(AppContextService);
   private http = inject(HttpClient);
  private base = environment.apiBase; 
+ private nativeListening = false;
+
+ mouthOpen = 0; 
+ private mouthAnimId: number | null = null;
   // ────────────────────────────────────────────────────────────
   // BASIC STATE
   // ────────────────────────────────────────────────────────────
@@ -201,8 +208,8 @@ private ttsVoice: any = null;
 private currentUtterance: any = null;
 aiFaceMode = false;            // 👈 NEW: AI face-to-face / voice mode
 // NEW: user-controls
-ttsRate = 1.0;                  // 1 = normal speed
-ttsPitch = 1.0;                 // keep for future if you want
+ttsRate = 0.95;                  // 1 = normal speed
+ttsPitch = 1.05;                 // keep for future if you want
 availableVoices: any[] = [];
 selectedVoiceId: string | null = null;   // for ion-select
 lastAiSpeaking = false;         // already using in avatar
@@ -383,9 +390,9 @@ transitMeta = signal<TransitApiResponse['meta'] | null>(null);
   private _messages = signal<ChatMessage[]>([]);
   messages = computed(() => this._messages());
 // true whenever any AI message is currently in "reading aloud" mode
-anyAiSpeaking = computed(() =>
-  this._messages().some(m => m.from === 'ai' && m.isReadingAloud)
-);
+anyAiSpeaking(): boolean {
+  return this.isSpeaking || this.messages().some(m => m.isReadingAloud);
+}
 
   // ────────────────────────────────────────────────────────────
   // SUGGESTIONS
@@ -450,6 +457,28 @@ refreshCircleOutline,
     closeOutline,
   });
   }
+async speakNative(text: string) {
+  const clean = (text || '').trim();
+  if (!clean) return;
+
+  // build as any so we can add volume without TS errors
+  const options: any = {
+    text: clean,
+    rate: this.ttsRate,
+    pitch: this.ttsPitch,
+    volume: this.isMuted ? 0 : this.ttsVolume,
+  };
+
+  // use selected voice lang if available, else default
+  if (this.ttsVoice?.lang) {
+    options.lang = this.ttsVoice.lang;
+  } else {
+    options.lang = 'en-IN';
+  }
+
+  await TextToSpeech.speak(options as TTSOptions);
+}
+
 async openPlans() {
     const chosen = await this.planPicker.open();
     if (!chosen) return;
@@ -468,6 +497,43 @@ private async refreshPointsUI() {
     // keep old value, but never let it go NaN
     this.points = this.points ?? 0;
   }
+}
+private startMouthAnimation() {
+  // avoid multiple loops
+  if (this.mouthAnimId != null) return;
+
+  const step = () => {
+    // stop condition: not speaking or face mode off
+    if (!this.isSpeaking || !this.aiFaceMode) {
+      this.mouthOpen = 0;
+      this.mouthAnimId = null;
+      return;
+    }
+
+    const t = performance.now() / 240; // time base
+    // base wave + random jitter so it feels organic
+    const base = (Math.sin(t * 2.2) + 1) / 2;   // 0..1
+    const wobble = (Math.sin(t * 3.7 + 1.3) + 1) / 2;
+    const noise = Math.random() * 0.18;
+
+    let open = base * 0.55 + wobble * 0.35 + noise; // 0..~1
+    if (open > 1) open = 1;
+    if (open < 0) open = 0;
+
+    this.mouthOpen = open;
+
+    this.mouthAnimId = requestAnimationFrame(step);
+  };
+
+  this.mouthAnimId = requestAnimationFrame(step);
+}
+
+private stopMouthAnimation() {
+  if (this.mouthAnimId != null) {
+    cancelAnimationFrame(this.mouthAnimId);
+    this.mouthAnimId = null;
+  }
+  this.mouthOpen = 0;
 }
 
 
@@ -728,7 +794,14 @@ private async refreshPointsUI() {
   // TTS / MIC
   // ────────────────────────────────────────────────────────────
 
-  toggleMic() {
+  async toggleMic() {
+  // Native app
+  if (this.isNative) {
+    await this.toggleMicNative();
+    return;
+  }
+
+  // Browser path (Web Speech)
   if (!this.recognitionAvailable || !this.recognition) {
     this.pushSystemNotice(
       `<p>Voice input is not supported in this browser. Please type your question instead.</p>`
@@ -736,7 +809,6 @@ private async refreshPointsUI() {
     return;
   }
 
-  // Already listening → stop
   if (this.isListening) {
     try {
       this.recognition.stop();
@@ -746,7 +818,6 @@ private async refreshPointsUI() {
     return;
   }
 
-  // Not listening → start
   try {
     this.recognition.start();
   } catch (e) {
@@ -757,6 +828,39 @@ private async refreshPointsUI() {
   }
 }
 
+
+private hasUserAskedAnything(): boolean {
+  return this._messages().some(m => m.from === 'user');
+}
+private buildPlanetGreetingNarration(): string {
+  const name = this.userName || 'friend';
+
+  let text = `Namaskar ${name}. I am your Sohum Astro A I guide. `;
+
+  // Basic intro
+  if (!this.planetSnapshot || this.planetSnapshot.length === 0) {
+    text += `I am ready to read today’s horoscope for you. Ask me about love, career, money, or health.`;
+    return text;
+  }
+
+  text += `Here is your planetary snapshot for today. `;
+
+  this.planetSnapshot.forEach((p) => {
+    const planetName = p.name || 'A planet';
+    const sign = p.sign || 'a sign';
+    const house = p.house || 'a life area';
+    const focus = p.focus || '';
+
+    text += `${planetName} is in ${sign}, activating your ${house}. `;
+
+    if (focus) {
+      text += `${focus} `;
+    }
+  });
+
+  text += `Whenever you are ready, ask me your question and I will read your answer aloud.`;
+  return text;
+}
 
   // playTts(msg: ChatMessage) {
   //   if (msg.isLoading || msg.isError) return;
@@ -938,6 +1042,66 @@ toggleCosmicMusic() {
 
     return prof;
   }
+// 👇 ADD THIS inside AstroChatPage (not outside the class)
+private async toggleMicNative() {
+  // If we haven’t set up native speech at all, just show a gentle message
+  if (!this.recognitionAvailable) {
+    this.pushSystemNotice(
+      `<p>Voice input is not available on this device yet. Please check microphone permissions or update the app.</p>`
+    );
+    return;
+  }
+
+  // Already listening → stop
+  if (this.nativeListening) {
+    try {
+      await SpeechRecognition.stop();
+    } catch (e) {
+      console.warn('[mic native] stop failed', e);
+    }
+    this.nativeListening = false;
+    this.micActive = false;
+    this.cosmicPulse = false;
+    return;
+  }
+
+  // Not listening → start
+  try {
+    this.nativeListening = true;
+    this.micActive = true;
+    this.cosmicPulse = true;
+
+    const result = await SpeechRecognition.start({
+      language: 'en-US',
+      maxResults: 1,
+      partialResults: false,
+      popup: true, // show OS UI if needed
+    } as any);
+
+    const spoken = (result.matches?.[0] || '').trim();
+
+    this.zone.run(() => {
+      this.nativeListening = false;
+      this.micActive = false;
+      this.cosmicPulse = false;
+
+      if (spoken) {
+        this.inputText = spoken;
+        this.sendMessage();
+      }
+    });
+  } catch (e) {
+    console.error('[mic native] start failed', e);
+    this.zone.run(() => {
+      this.nativeListening = false;
+      this.micActive = false;
+      this.cosmicPulse = false;
+      this.pushSystemNotice(
+        `<p>I couldn’t start the microphone. Please check app microphone permission and try again.</p>`
+      );
+    });
+  }
+}
 
   private buildAstroUserFromProfile(p: StrictProfile) {
     const display =
@@ -1082,26 +1246,68 @@ private initTtsVoice() {
     const voices = this.speechSynth.getVoices() || [];
     if (!voices.length) return;
 
-    // keep list for dropdown (only English voices for now)
+    // Keep list for dropdown (only English voices for now)
     this.availableVoices = voices.filter((v: any) => /en/i.test(v.lang));
 
-    // prefer Indian English if present
-    const indian =
-      voices.find(
-        (v: any) =>
-          /en-IN/i.test(v.lang) ||
-          /India/i.test(v.name)
-      );
+    // Helper: pick a "soft female" voice by name
+    const preferFemale = (list: SpeechSynthesisVoice[]) => {
+      const femaleNameRegex =
+        /female|woman|girl|sara|samantha|neerja|zira|aria|eva|jenny|sonia|heera|zira/i;
 
-    this.ttsVoice =
-      indian ||
-      voices.find((v: any) => /en/i.test(v.lang)) ||
-      voices[0];
+      // 1) English + "female-ish" name
+      let v =
+        list.find(
+          (x: any) =>
+            /en/i.test(x.lang) && femaleNameRegex.test(x.name)
+        ) ||
+        // 2) Any "female-ish" name, any lang
+        voices.find((x: any) => femaleNameRegex.test(x.name));
 
-    this.selectedVoiceId = this.ttsVoice?.voiceURI || this.ttsVoice?.name || null;
+      return v || null;
+    };
+
+    // Prefer Indian English female voice if present
+    const indianEnVoices = voices.filter(
+      (v: any) =>
+        /en-IN/i.test(v.lang) ||
+        /India/i.test(v.name)
+    );
+
+    let chosen: any = null;
+
+    // 1) Try female-ish among Indian English
+    chosen = preferFemale(indianEnVoices as any);
+
+    // 2) Try female-ish among all English voices
+    if (!chosen) {
+      chosen = preferFemale(this.availableVoices as any);
+    }
+
+    // 3) Fallback: any Indian English
+    if (!chosen && indianEnVoices.length) {
+      chosen = indianEnVoices[0];
+    }
+
+    // 4) Fallback: any English voice
+    if (!chosen && this.availableVoices.length) {
+      chosen = this.availableVoices[0];
+    }
+
+    // 5) Final fallback: first voice
+    if (!chosen && voices.length) {
+      chosen = voices[0];
+    }
+
+    this.ttsVoice = chosen;
+    this.selectedVoiceId =
+      this.ttsVoice?.voiceURI || this.ttsVoice?.name || null;
     this.ttsReady = true;
 
-    console.log('[tts] voice selected:', this.ttsVoice?.name, this.ttsVoice?.lang);
+    console.log(
+      '[tts] voice selected:',
+      this.ttsVoice?.name,
+      this.ttsVoice?.lang
+    );
   };
 
   pickVoice();
@@ -1109,6 +1315,7 @@ private initTtsVoice() {
     this.speechSynth.onvoiceschanged = pickVoice;
   }
 }
+
 
 onVoiceChange(voiceId: string) {
   this.selectedVoiceId = voiceId;
@@ -1419,9 +1626,27 @@ private impactLine(planet: string, sign: string, houseNum: number, isRetro?: boo
   const retro = isRetro ? ' (retrograde: slow & reflective)' : '';
   return `${p} highlights ${pm} in your ${hm} today${retro}.`;
 }
-private setupSpeechRecognition() {
+private async setupSpeechRecognition() {
   if (typeof window === 'undefined') return;
 
+  // ✅ Native app path (Capacitor)
+  if (this.isNative) {
+    try {
+      // check / request permission
+      const perm = await SpeechRecognition.checkPermissions();
+      if (perm.speechRecognition !== 'granted') {
+        await SpeechRecognition.requestPermissions();
+      }
+
+      this.recognitionAvailable = true;
+    } catch (e) {
+      console.warn('[mic] native speech recognition not available', e);
+      this.recognitionAvailable = false;
+    }
+    return; // native handled separately
+  }
+
+  // ✅ Browser path (your existing logic)
   const w: any = window as any;
   const SpeechRecognitionImpl = w.SpeechRecognition || w.webkitSpeechRecognition;
 
@@ -1435,7 +1660,7 @@ private setupSpeechRecognition() {
   this.recognition = new SpeechRecognitionImpl();
 
   this.recognition.lang = 'en-US';
-  this.recognition.interimResults = true;   // 👈 important
+  this.recognition.interimResults = true;
   this.recognition.continuous = false;
 
   let finalTranscript = '';
@@ -1462,12 +1687,10 @@ private setupSpeechRecognition() {
     }
 
     const combined = (finalTranscript + ' ' + interimTranscript).trim();
-    console.log('[mic] live transcript:', combined);
 
-    // 👇 run inside Angular zone so UI updates immediately
     this.zone.run(() => {
       this.inputText = combined;
-      this.onInputChanged(); // keep suggestions working
+      this.onInputChanged();
     });
   };
 
@@ -1485,22 +1708,20 @@ private setupSpeechRecognition() {
   };
 
   this.recognition.onend = () => {
-  console.log('[mic] stopped');
-  this.isListening = false;
-  this.micActive = false;
-  this.cosmicPulse = false;
+    console.log('[mic] stopped');
+    this.isListening = false;
+    this.micActive = false;
+    this.cosmicPulse = false;
 
-  const text = (this.inputText || '').trim();
-  if (text) {
-    this.zone.run(() => {
-      this.sendMessage();   // 👈 auto-send last spoken text
-    });
-  }
+    const text = (this.inputText || '').trim();
+    if (text) {
+      this.zone.run(() => this.sendMessage());
+    }
 
-  finalTranscript = '';
-};
-
+    finalTranscript = '';
+  };
 }
+
 // 👇 NEW: add this INSIDE the class, after setupSpeechRecognition()
   ngOnDestroy(): void {
   // Stop TTS
@@ -1545,29 +1766,19 @@ toggleAiFaceMode() {
   if (next) {
     // Avatar opened → start soft cosmic ambience
     this.startCosmicMusicForAvatar();
+
+    // 👉 NEW: if user has NOT asked anything yet,
+    // read greeting + planet positions once.
+    if (!this.hasUserAskedAnything()) {
+      const narration = this.buildPlanetGreetingNarration();
+      this.speakText(narration);
+    }
   } else {
     // Avatar closed → stop TTS + music and clear timer
-    if (this.speechSynth) {
-      try {
-        this.speechSynth.cancel();
-      } catch (e) {
-        console.warn('[ai-face] failed to cancel tts', e);
-      }
-      // avatar closed
     this.fullStopAllAudio();
-    }
-
-    if (this.cosmicAudio) {
-      this.cosmicAudio.pause();
-    }
-    this.cosmicMusicEnabled = false;
-
-    if (this.cosmicIdleTimer) {
-      clearTimeout(this.cosmicIdleTimer);
-      this.cosmicIdleTimer = null;
-    }
   }
 }
+
 pauseAllAudio() {
   this.isPaused = true;
 
@@ -1618,6 +1829,7 @@ fullStopAllAudio() {
     clearTimeout(this.cosmicIdleTimer);
     this.cosmicIdleTimer = null;
   }
+  this.stopMouthAnimation();   // 👈 make sure mouth closes
 }
 
 
@@ -1677,58 +1889,114 @@ private startCosmicMusicForAvatar() {
     });
 }
 
-private speakText(text: string, msg?: ChatMessage) {
-  if (!this.speechSynth || !text.trim()) return;
+private async speakText(text: string, msg?: ChatMessage) {
+  const clean = (text || '').trim();
+  if (!clean) return;
 
-  // cancel any current speech
+  // 🔹 Native (Capacitor) → plugin TTS
+  if (this.isNative) {
+    if (msg) {
+      this.currentSpokenMessageId = msg.id;
+      this._messages.update(list =>
+        list.map(m => ({ ...m, isReadingAloud: m.id === msg.id }))
+      );
+    }
+
+    this.isSpeaking = true;
+    this.startMouthAnimation();   // 👈 start lip movement
+
+    try {
+      // use `any` so we can include volume without fighting TTSOptions
+      const options: any = {
+        text: clean,
+        rate: this.ttsRate,
+        pitch: this.ttsPitch,
+        volume: this.isMuted ? 0 : this.ttsVolume,
+      };
+
+      if (this.ttsVoice?.lang) {
+        options.lang = this.ttsVoice.lang;   // ✅ correct key
+      } else {
+        options.lang = 'en-US';
+      }
+
+      await TextToSpeech.speak(options as TTSOptions);
+    } catch (err) {
+      console.warn('[tts native] error', err);
+    } finally {
+      this.zone.run(() => {
+        this.isSpeaking = false;
+        this.currentSpokenMessageId = null;
+        this._messages.update(list =>
+          list.map(m => ({ ...m, isReadingAloud: false }))
+        );
+      });
+    }
+this.stopMouthAnimation();  // 👈 stop lip movement
+    if (this.aiFaceMode && this.cosmicMusicEnabled) {
+      this.scheduleCosmicIdleStop();
+    }
+    return;
+  }
+
+  // 🔹 Browser path → Web Speech API (unchanged logic, just TTS)
+  if (!this.speechSynth) return;
+
   try {
     this.speechSynth.cancel();
   } catch {}
 
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.voice = this.ttsVoice || null;
-  utter.rate = (this as any).ttsRate || 1;
-  utter.pitch = (this as any).ttsPitch || 1;
+  const utter = new SpeechSynthesisUtterance(clean);
+  utter.voice  = this.ttsVoice || null;
+  utter.rate   = this.ttsRate || 1;
+  utter.pitch  = this.ttsPitch || 1;
   utter.volume = this.isMuted ? 0 : this.ttsVolume;
 
   this.currentUtterance = utter;
   this.isSpeaking = true;
+  this.startMouthAnimation();   // 👈 start lip movement
 
   if (msg) {
     this.currentSpokenMessageId = msg.id;
     this._messages.update(list =>
-      list.map(m => ({
-        ...m,
-        isReadingAloud: m.id === msg.id,
-      }))
+      list.map(m => ({ ...m, isReadingAloud: m.id === msg.id }))
     );
   } else {
     this.currentSpokenMessageId = null;
-    this._messages.update(list => list.map(m => ({ ...m, isReadingAloud: false })));
+    this._messages.update(list =>
+      list.map(m => ({ ...m, isReadingAloud: false }))
+    );
   }
 
   utter.onend = () => {
     this.zone.run(() => {
       this.isSpeaking = false;
       this.currentSpokenMessageId = null;
-      this._messages.update(list => list.map(m => ({ ...m, isReadingAloud: false })));
+      this._messages.update(list =>
+        list.map(m => ({ ...m, isReadingAloud: false }))
+      );
     });
   };
-
+this.stopMouthAnimation();  // 👈 stop on end
   utter.onerror = () => {
     this.zone.run(() => {
       this.isSpeaking = false;
       this.currentSpokenMessageId = null;
-      this._messages.update(list => list.map(m => ({ ...m, isReadingAloud: false })));
+      this._messages.update(list =>
+        list.map(m => ({ ...m, isReadingAloud: false }))
+      );
     });
+    this.stopMouthAnimation();  // 👈 stop on error too
   };
 
   this.speechSynth.speak(utter);
-  // any time we speak, we treat it as "active" and refresh idle timer
+
   if (this.aiFaceMode && this.cosmicMusicEnabled) {
     this.scheduleCosmicIdleStop();
   }
 }
+
+
 toggleAdvancedTts() {
   this.showAdvancedTts = !this.showAdvancedTts;
 

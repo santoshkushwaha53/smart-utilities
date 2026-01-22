@@ -900,8 +900,27 @@ ion-content.astro-content::part(scroll) {
     radial-gradient(circle at 100% 100%, rgba(155, 92, 255, 0.3), transparent 55%),
     #040516;
   border-top: 1px solid rgba(148, 163, 184, 0.4);
-  padding: 8px 8px 12px;
+
+  /* 👇 key bits for sticky bottom & safe area */
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+
+  padding: 8px 10px calc(12px + env(safe-area-inset-bottom));
 }
+
+/* Optional: nicer safe area handling where supported */
+@supports (padding: max(0px)) {
+  .astro-footer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Make sure ion-content itself doesn’t add extra bottom padding */
+ion-content.astro-content {
+  --padding-bottom: 0;
+}
+
 
 @media (min-width: 600px) {
   .astro-footer {
@@ -1173,13 +1192,14 @@ ion-content.astro-content::part(scroll) {
 }
 
 /* Input row */
-
 .input-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
 }
+
 
 .mic-btn,
 .send-btn {
@@ -2346,4 +2366,263 @@ ion-textarea.chat-input.has-focus::part(native) {
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.45);
   opacity: 0;
+}
+/* 🔝 Top-right action cluster inside the reader card */
+.ai-avatar-card {
+  position: relative;     /* anchor for absolute children */
+  padding-top: 52px;      /* make room for top actions */
+}
+
+.ai-avatar-top-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+
+  /* avoid inheriting center text-align from card */
+  text-align: left;
+}
+
+.ai-avatar-top-actions ion-button {
+  --padding-start: 0;
+  --padding-end: 0;
+  --border-radius: 999px;
+  --background: transparent;
+  --box-shadow: none;
+  min-width: 28px;
+  height: 28px;
+}
+/* === FINAL OVERRIDES FOR READER CARD === */
+
+/* Card: enough bottom padding to hold bottom toolbar inside */
+.ai-avatar-card {
+  position: relative;
+  max-width: 420px;
+  width: 92vw;
+  padding: 28px 22px 90px;  /* 👈 big padding-bottom so dots sit INSIDE */
+  border-radius: 24px;
+  background: rgba(8, 10, 40, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.8);
+  text-align: center;
+  color: #fff;
+}
+
+/* Top-right pause/play/close already OK – keep .ai-avatar-top-actions as is */
+
+/* Icons row just under avatar (stay centered, not floating) */
+.tts-icon-toolbar {
+  position: static;          /* no absolute */
+  margin-top: 12px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.tts-icon-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tts-icon-btn .icon-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 0%, #ff7bd5, #9c7bff 50%, #4da8ff 90%);
+  box-shadow: 0 0 16px rgba(156, 123, 255, 0.8);
+}
+
+.tts-icon-btn ion-icon {
+  font-size: 16px;
+  color: #fff;
+}
+
+/* Settings panel (sliders etc.) */
+.ai-settings-panel {
+  margin-top: 14px;
+}
+
+/* 🔻 Bottom toolbar: *inside* the card, centered */
+.ai-settings-toolbar {
+  position: absolute;        /* anchor to card bottom */
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ai-settings-toolbar .settings-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 0%, #ff7bd580, #9c7bffb3);
+  box-shadow: 0 0 12px rgba(156, 123, 255, 0.9);
+}
+
+.ai-settings-toolbar .settings-dot ion-icon {
+  font-size: 18px;
+  color: #fff;
+}
+/* ===========================================
+ * Presenter-style avatar: face focused,
+ * head visible, slimmer portrait frame
+ * =========================================*/
+
+.ai-avatar-card {
+  position: relative;
+  max-width: 420px;
+  width: min(92vw, 420px);
+  max-height: 88vh;
+  padding: 26px 22px 90px;
+  border-radius: 24px;
+  background: rgba(8, 10, 40, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.8);
+  text-align: center;
+  color: #fff;
+}
+
+/* 🌟 Presenter portrait frame */
+.ai-avatar-glow {
+  margin-top: 4px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-avatar-face.large {
+  /* slimmer, presenter-style */
+  width: min(210px, 58vw);
+  aspect-ratio: 3 / 4;
+  border-radius: 24px;
+  padding: 5px;
+
+  background: radial-gradient(circle at 30% 0%, #ff7bd5, #9c7bff 50%, #4da8ff 90%);
+  box-shadow: 0 0 40px rgba(156, 123, 255, 0.95);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 600px) {
+  .ai-avatar-face.large {
+    width: 230px;  /* a bit wider on tablets / large phones */
+  }
+}
+
+.ai-avatar-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ✅ Face-focused, head visible */
+.ai-avatar-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;          /* fill the portrait frame */
+  object-position: 50% 18%;   /* move crop slightly down → head fully visible */
+}
+
+/* Mouth stays around chin */
+.ai-avatar-mouth {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  width: 34px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+}
+
+.ai-avatar-mouth.is-speaking {
+  opacity: 1;
+  animation: ai-mouth-talk 0.26s infinite alternate;
+}
+
+.ai-avatar-face.is-speaking {
+  animation: ai-face-glow 1.2s infinite ease-in-out;
+}
+
+/* Bottom toolbar stays neatly inside card */
+.ai-settings-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ai-settings-toolbar .settings-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 0%, #ff7bd580, #9c7bffb3);
+  box-shadow: 0 0 12px rgba(156, 123, 255, 0.9);
+}
+/* Base mouth pill under the lips */
+.ai-avatar-mouth {
+  position: absolute;
+  left: 50%;
+  bottom: 15%;                       // tweak if needed
+  width: 36px;
+  height: 12px;
+  transform: translateX(-50%) scaleY(0.4);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 120ms linear;
+}
+
+/* Animate when speaking */
+.ai-avatar-mouth.is-speaking {
+  opacity: 1;
+  animation: ai-mouth-talk 0.22s infinite alternate;
+}
+
+.ai-avatar-face.is-speaking {
+  animation: ai-face-glow 1s infinite ease-in-out;
+}
+
+@keyframes ai-mouth-talk {
+  0%   { transform: translateX(-50%) scaleY(0.4); }
+  50%  { transform: translateX(-50%) scaleY(1.6); }
+  100% { transform: translateX(-50%) scaleY(0.6); }
+}
+
+@keyframes ai-face-glow {
+  0%   { box-shadow: 0 0 26px rgba(156,123,255,0.7); }
+  100% { box-shadow: 0 0 40px rgba(255,123,213,1);   }
 }

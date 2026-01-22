@@ -170,16 +170,7 @@
             <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
           </ion-item>
 
-          <ion-item button class="menu-item" (click)="openModal('faq')">
-            <div class="menu-icon-wrapper" slot="start">
-              <ion-icon name="help-circle-outline" class="menu-icon"></ion-icon>
-            </div>
-            <ion-label>
-              <div class="menu-label">FAQ</div>
-              <div class="menu-caption">Common questions</div>
-            </ion-label>
-            <ion-icon name="chevron-forward-outline" class="menu-arrow" slot="end"></ion-icon>
-          </ion-item>
+          
 
           <ion-item button class="menu-item" (click)="openPointsHistoryModal()">
             <div class="menu-icon-wrapper" slot="start">
@@ -295,7 +286,9 @@
           <ion-button expand="block" fill="outline" class="cta-button outline-button" (click)="closeModal('premium')">Maybe later</ion-button>
         </div>
 
-        <p class="center"><a (click)="restorePurchases()">Restore Purchases</a></p>
+        <p *ngIf="false" class="center">
+  <a (click)="restorePurchases()">Restore Purchases</a>
+</p>
       </div>
     </div>
   </ng-template>
@@ -412,6 +405,7 @@
 </ion-modal>
 
 <!-- Language -->
+<!-- Language -->
 <ion-modal [isOpen]="modal.language" cssClass="cosmic-modal" (didDismiss)="closeModal('language')">
   <ng-template>
     <div class="modal">
@@ -423,6 +417,7 @@
       </div>
 
       <div class="modal-body">
+        <!-- ✅ Only English is truly selectable -->
         <div class="language-option" (click)="selectLanguage('en')">
           <div class="lang-left">
             <span class="flag">🇺🇸</span>
@@ -431,58 +426,72 @@
               <div class="tiny muted">Default</div>
             </div>
           </div>
-          <div class="radio-button" [class.selected]="selectedLanguage==='en'"><div class="radio-inner"></div></div>
+          <div class="radio-button" [class.selected]="selectedLanguage === 'en'">
+            <div class="radio-inner"></div>
+          </div>
         </div>
 
-        <div class="language-option" (click)="selectLanguage('hi')">
+        <!-- 🚫 Other languages = Coming soon (UI only) -->
+        <div class="language-option disabled" (click)="showComingSoon('language')">
           <div class="lang-left">
             <span class="flag">🇮🇳</span>
             <div>
               <div class="bold">हिंदी</div>
-              <div class="tiny muted">Hindi</div>
+              <div class="tiny muted">Coming soon</div>
             </div>
           </div>
-          <div class="radio-button" [class.selected]="selectedLanguage==='hi'"><div class="radio-inner"></div></div>
+          <div class="radio-button" [class.selected]="false">
+            <div class="radio-inner"></div>
+          </div>
         </div>
 
-        <div class="language-option" (click)="selectLanguage('es')">
+        <div class="language-option disabled" (click)="showComingSoon('language')">
           <div class="lang-left">
             <span class="flag">🇪🇸</span>
             <div>
               <div class="bold">Español</div>
-              <div class="tiny muted">Spanish</div>
+              <div class="tiny muted">Coming soon</div>
             </div>
           </div>
-          <div class="radio-button" [class.selected]="selectedLanguage==='es'"><div class="radio-inner"></div></div>
+          <div class="radio-button" [class.selected]="false">
+            <div class="radio-inner"></div>
+          </div>
         </div>
 
-        <div class="language-option" (click)="selectLanguage('fr')">
+        <div class="language-option disabled" (click)="showComingSoon('language')">
           <div class="lang-left">
             <span class="flag">🇫🇷</span>
             <div>
               <div class="bold">Français</div>
-              <div class="tiny muted">French</div>
+              <div class="tiny muted">Coming soon</div>
             </div>
           </div>
-          <div class="radio-button" [class.selected]="selectedLanguage==='fr'"><div class="radio-inner"></div></div>
+          <div class="radio-button" [class.selected]="false">
+            <div class="radio-inner"></div>
+          </div>
         </div>
 
-        <div class="language-option" (click)="selectLanguage('de')">
+        <div class="language-option disabled" (click)="showComingSoon('language')">
           <div class="lang-left">
             <span class="flag">🇩🇪</span>
             <div>
               <div class="bold">Deutsch</div>
-              <div class="tiny muted">German</div>
+              <div class="tiny muted">Coming soon</div>
             </div>
           </div>
-          <div class="radio-button" [class.selected]="selectedLanguage==='de'"><div class="radio-inner"></div></div>
+          <div class="radio-button" [class.selected]="false">
+            <div class="radio-inner"></div>
+          </div>
         </div>
 
-        <ion-button expand="block" class="cta-button primary-button" (click)="saveLanguage()">Save Language</ion-button>
+        <ion-button expand="block" class="cta-button primary-button" (click)="saveLanguage()">
+          Save Language
+        </ion-button>
       </div>
     </div>
   </ng-template>
 </ion-modal>
+
 
 <!-- Birth Chart -->
 <ion-modal [isOpen]="modal.birthchart" cssClass="cosmic-modal" (didDismiss)="closeModal('birthchart')">
@@ -525,6 +534,7 @@
 </ion-modal>
 
 <!-- Theme -->
+<!-- Theme -->
 <ion-modal [isOpen]="modal.theme" cssClass="cosmic-modal" (didDismiss)="closeModal('theme')">
   <ng-template>
     <div class="modal">
@@ -536,6 +546,7 @@
       </div>
 
       <div class="modal-body">
+        <!-- ✅ Only Cosmic is active -->
         <div class="theme-option" (click)="selectTheme('cosmic')">
           <div class="theme-left">
             <div class="theme-preview cosmic-preview"></div>
@@ -544,47 +555,59 @@
               <div class="tiny muted">Deep space vibes</div>
             </div>
           </div>
-          <div class="radio-button" [class.selected]="selectedTheme==='cosmic'"><div class="radio-inner"></div></div>
+          <div class="radio-button" [class.selected]="selectedTheme === 'cosmic'">
+            <div class="radio-inner"></div>
+          </div>
         </div>
 
-        <div class="theme-option" (click)="selectTheme('dark')">
+        <!-- 🚫 Other themes = Coming soon -->
+        <div class="theme-option disabled" (click)="showComingSoon('theme')">
           <div class="theme-left">
             <div class="theme-preview dark-preview"></div>
             <div>
               <div class="bold">Dark</div>
-              <div class="tiny muted">Pure dark mode</div>
+              <div class="tiny muted">Coming soon</div>
             </div>
           </div>
-          <div class="radio-button" [class.selected]="selectedTheme==='dark'"><div class="radio-inner"></div></div>
+          <div class="radio-button" [class.selected]="false">
+            <div class="radio-inner"></div>
+          </div>
         </div>
 
-        <div class="theme-option" (click)="selectTheme('light')">
+        <div class="theme-option disabled" (click)="showComingSoon('theme')">
           <div class="theme-left">
             <div class="theme-preview light-preview"></div>
             <div>
               <div class="bold">Light</div>
-              <div class="tiny muted">Bright &amp; clean</div>
+              <div class="tiny muted">Coming soon</div>
             </div>
           </div>
-          <div class="radio-button" [class.selected]="selectedTheme==='light'"><div class="radio-inner"></div></div>
+          <div class="radio-button" [class.selected]="false">
+            <div class="radio-inner"></div>
+          </div>
         </div>
 
-        <div class="theme-option" (click)="selectTheme('auto')">
+        <div class="theme-option disabled" (click)="showComingSoon('theme')">
           <div class="theme-left">
             <div class="theme-preview auto-preview"></div>
             <div>
               <div class="bold">Auto</div>
-              <div class="tiny muted">Follow system</div>
+              <div class="tiny muted">Coming soon</div>
             </div>
           </div>
-          <div class="radio-button" [class.selected]="selectedTheme==='auto'"><div class="radio-inner"></div></div>
+          <div class="radio-button" [class.selected]="false">
+            <div class="radio-inner"></div>
+          </div>
         </div>
 
-        <ion-button expand="block" class="cta-button primary-button" (click)="saveTheme()">Apply Theme</ion-button>
+        <ion-button expand="block" class="cta-button primary-button" (click)="saveTheme()">
+          Apply Theme
+        </ion-button>
       </div>
     </div>
   </ng-template>
 </ion-modal>
+
 
 <!-- Notifications -->
 <ion-modal [isOpen]="modal.notifications" cssClass="cosmic-modal" (didDismiss)="closeModal('notifications')">
