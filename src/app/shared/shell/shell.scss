@@ -1,0 +1,58 @@
+.page {
+  min-height: calc(100vh - 64px);
+  padding: 24px 16px 80px;
+}
+/* Shell should be flex so footer sticks bottom */
+:host{
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.shellLayout{
+  flex: 1 1 auto;
+
+  display: grid;
+  grid-template-columns: 1fr;  /* default: no rails */
+  gap: 14px;
+
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 10px 14px;
+}
+
+.shellLayout--withRails{
+  grid-template-columns: 180px minmax(0, 1fr) 180px;
+}
+
+.page{
+  min-width: 0;
+  padding: 24px 16px 24px;  /* avoid huge bottom gap */
+}
+
+/* Rails (only exist when *ngIf shows them) */
+.adRail{
+  min-height: 300px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
+
+  position: sticky;
+  top: 14px;
+}
+
+/* Bottom ad wrapper (only exist when ad filled / enabled) */
+.bottomAd{
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--borderSoft);
+}
+
+@media (max-width: 1024px){
+  .shellLayout--withRails{ grid-template-columns: 1fr; }
+  .adRail{ display: none; }
+}

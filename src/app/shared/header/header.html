@@ -1,0 +1,67 @@
+<header class="nav">
+<a class="brand" routerLink="/">
+  <span class="logoWrap" aria-hidden="true">
+    <img
+      class="logoImg"
+      src="assets/brand/logo.png"
+      alt="SmartUtilities logo"
+      width="48"
+      height="48"
+      decoding="async"
+      loading="eager"
+    />
+  </span>
+
+  <span class="brandText">SmartUtilites</span>
+</a>
+
+
+  <nav class="links" aria-label="Primary">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+    <a routerLink="/about" routerLinkActive="active">About</a>
+    <a routerLink="/contact" routerLinkActive="active">Contact</a>
+    <!-- <a routerLink="/tools" routerLinkActive="active">Compare</a>
+    <a routerLink="/tools" routerLinkActive="active">Reference</a> -->
+  </nav>
+
+   
+
+  <div class="actions">
+    <!-- Theme toggle -->
+    <button class="themeBtn" type="button" (click)="theme.toggle()" aria-label="Toggle theme">
+      <span class="themeDot" aria-hidden="true"></span>
+      <span class="themeText">{{ (theme$ | async) === 'dark' ? 'Light' : 'Dark' }}</span>
+    </button>
+
+    <button class="burger" type="button" (click)="openMenu()" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<!-- Backdrop -->
+<div class="backdrop" *ngIf="menuOpen" (click)="closeMenu()"></div>
+
+<!-- Right drawer -->
+<aside class="drawer" [class.open]="menuOpen" role="dialog" aria-modal="true" aria-label="Developer Tools">
+  <div class="drawerHead">
+    <div class="drawerTitle">Developer Tools</div>
+    <button class="closeBtn" type="button" (click)="closeMenu()" aria-label="Close">✕</button>
+  </div>
+
+  <div class="drawerBody">
+    <section class="group" *ngFor="let g of groups">
+      <div class="groupTitle">{{ g.title }}</div>
+
+      <a class="item"
+         *ngFor="let it of g.items"
+         [routerLink]="it.path"
+         (click)="closeMenu()">
+        <span class="miniIcon" [attr.data-accent]="it.accent"></span>
+        <span class="itemLabel">{{ it.label }}</span>
+      </a>
+    </section>
+  </div>
+
+  <div class="drawerFooter">All tools run locally in your browser</div>
+</aside>

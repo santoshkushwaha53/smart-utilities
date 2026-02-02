@@ -1,0 +1,28 @@
+<app-header></app-header>
+
+<div class="shellLayout" [class.shellLayout--withRails]="hasSideAds">
+  <aside class="adRail adRail--left" *ngIf="hasSideAds"></aside>
+
+  <main class="page">
+    <router-outlet></router-outlet>
+
+    <div class="bottomAd" *ngIf="hasBottomAd && bottomAdFilled">
+      <app-adsense
+  *ngIf="hasBottomAd"
+  [adClient]="adClient"
+  [adSlot]="bottomSlot"
+  (filledChange)="bottomAdFilled = $event">
+</app-adsense>
+    </div>
+
+    <!-- mount once to detect fill (if your AdsenseComponent needs it) -->
+    <app-adsense *ngIf="hasBottomAd && !bottomAdFilled"
+                 [adClient]="adClient" [adSlot]="bottomSlot"
+                 (filledChange)="bottomAdFilled = $event"></app-adsense>
+  </main>
+
+  <aside class="adRail adRail--right" *ngIf="hasSideAds"></aside>
+</div>
+
+<app-footer></app-footer>
+<app-social-float></app-social-float>

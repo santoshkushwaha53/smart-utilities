@@ -1,0 +1,216 @@
+/* =========================================================
+   Reusable UI building blocks (use everywhere)
+   ========================================================= */
+
+/* Page container */
+.ui-shell{
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Glass panel card */
+.ui-card{
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+}
+
+.ui-card.pad{ padding: 18px; }
+
+/* Header text */
+.ui-title{
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.ui-sub{
+  color: var(--text-soft);
+  margin: 6px 0 0;
+}
+
+/* Inputs */
+.ui-input, .ui-textarea{
+  width: 100%;
+  background: rgba(2, 6, 23, 0.85);
+  color: var(--text-main);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 12px 12px;
+  outline: none;
+}
+
+.ui-textarea{
+  font-family: var(--font-mono);
+  min-height: 130px;
+  resize: vertical;
+}
+
+/* focus */
+.ui-input:focus, .ui-textarea:focus{
+  border-color: rgba(99,102,241,.65);
+  box-shadow: 0 0 0 1px rgba(99,102,241,.35);
+}
+
+/* ==========================================
+   Buttons (with safe placeholders for extend)
+   ========================================== */
+
+/* ✅ Placeholders = safe to extend anywhere (no compound selector extend) */
+%ui-btn-base{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-soft);
+  background: rgba(15,23,42,.75);
+  color: var(--text-main);
+  cursor: pointer;
+  user-select: none;
+}
+
+%ui-btn-primary{
+  border: none;
+  background: linear-gradient(90deg, var(--accent-indigo), var(--accent-purple));
+}
+
+%ui-btn-ghost{
+  background: transparent;
+  border: 1px solid var(--border-soft);
+}
+
+/* Actual classes */
+.ui-btn{ @extend %ui-btn-base; }
+.ui-btn:hover{ border-color: var(--border-strong); }
+
+.ui-btn.primary{ @extend %ui-btn-primary; }
+.ui-btn.ghost{ @extend %ui-btn-ghost; }
+
+/* Tool chips */
+.ui-chip{
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: rgba(2,6,23,.55);
+  color: var(--text-soft);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ui-chip.active{
+  color: var(--text-main);
+  border-color: rgba(99,102,241,.5);
+  box-shadow: 0 0 0 1px rgba(99,102,241,.25);
+}
+
+/* Output box (fix overflow) */
+.ui-output{
+  width: 100%;
+  max-width: 100%;
+  background: rgba(2,6,23,.85);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 12px;
+  overflow-x: auto;
+  word-break: break-word;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  line-height: 1.35;
+}
+
+/* Grid for landing cards */
+.ui-grid{
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 16px;
+}
+.col-6{ grid-column: span 6; }
+.col-4{ grid-column: span 4; }
+.col-12{ grid-column: span 12; }
+
+@media (max-width: 900px){
+  .col-6, .col-4{ grid-column: span 12; }
+}
+
+/* =========================================================
+   Layout helpers (use everywhere)
+   ========================================================= */
+
+/* Page wrapper (prevents broken layouts when page scss removed) */
+.ui-page{
+  padding: 28px 18px 60px;
+  color: var(--text-main);
+  overflow-x: hidden;
+}
+
+/* Centered container without padding duplication */
+.ui-container{
+  width: min(1100px, 100%);
+  margin: 0 auto;
+}
+
+/* Flexible row that wraps on mobile */
+.ui-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Responsive grid (auto-fit) — perfect for algo cards */
+.ui-grid-auto{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+/* Prevent any control from pushing width */
+.ui-safe{
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ui-safeWrap{
+  overflow: auto;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* Make buttons align nicely on mobile */
+@media (max-width: 640px){
+  .ui-actionsFull{
+    width:100%;
+    justify-content: stretch;
+  }
+  .ui-actionsFull .ui-btn{
+    flex: 1;
+    justify-content:center;
+  }
+}
+
+/* ==========================================
+   Legacy class compatibility (temporary)
+   Map old page classes to new ui classes
+   ========================================== */
+
+.page { color: var(--text-main); }
+
+.card { @extend .ui-card; }
+.card { padding: 18px; } /* because ui-card.pad is separate */
+
+.textarea { @extend .ui-textarea; }
+.secretInput { @extend .ui-input; }
+.miniInput { @extend .ui-input; }
+
+/* ✅ Legacy buttons map to placeholders (NOT compound selector) */
+.btn { @extend %ui-btn-base; }
+.btn.primary { @extend %ui-btn-primary; }
+.btn.ghost { @extend %ui-btn-ghost; }
+
+.outBox,
+.quickBox,
+.resultArea { @extend .ui-output; }

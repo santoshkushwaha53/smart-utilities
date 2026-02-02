@@ -1,0 +1,361 @@
+<!-- =========================================================
+     FILE: src/app/pages/dev-tools/data-formatters/data-formatters.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="page">
+  <!-- Left ad rail -->
+  <aside class="adRail adRail--left" aria-label="Advertisement left">
+    <div class="adCard">
+      <div class="adLabel">AD</div>
+      <div class="adSlot">Vertical Ad Slot</div>
+    </div>
+  </aside>
+
+  <!-- Center content -->
+  <div class="content">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero__left">
+        <div class="kicker">DEV TOOLS</div>
+
+        <div class="heroTitle">
+          <span class="heroTitle__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16" />
+            </svg>
+          </span>
+          <h1 class="heroTitle__text">Data Formatters</h1>
+        </div>
+
+        <p class="heroDesc">
+          Format JSON, XML, YAML, CSV, INI/Properties, Markdown, and clean text — all client-side.
+        </p>
+      </div>
+
+      <div class="hero__right">
+        <button class="ghostBtn" type="button" (click)="goDevToolsHome()">
+          Dev Tools →
+        </button>
+      </div>
+    </section>
+
+    <!-- MAIN LAYOUT -->
+    <div class="layout">
+      <!-- LEFT: Tools list -->
+      <aside class="sidebar">
+        <div class="sidebarHead">
+          <div class="sidebarTitle">Tools</div>
+
+          <div class="sidebarSearch">
+            <span class="sicon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M21 21l-4.3-4.3m1.8-5.2a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+            <input [(ngModel)]="q" placeholder="Search tools..." aria-label="Search tools" />
+          </div>
+        </div>
+
+        <div class="toolTabs" role="list">
+          @for (t of filteredNav; track t.id) {
+            <button
+              class="toolTab"
+              role="listitem"
+              type="button"
+              [class.toolTab--active]="isActive(t.id)"
+              [attr.data-accent]="t.accent"
+              (click)="select(t.id)"
+              [attr.title]="t.desc"
+            >
+              <span class="toolTab__badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16" />
+                </svg>
+              </span>
+
+              <span class="toolTab__meta">
+                <span class="toolTab__name">{{ t.title }}</span>
+                <span class="toolTab__desc">{{ t.desc }}</span>
+              </span>
+
+              <span class="toolTab__go" aria-hidden="true">→</span>
+            </button>
+          }
+        </div>
+
+        <div class="sidebarHint">Tip: click a tool to open it on the right.</div>
+      </aside>
+
+      <!-- RIGHT: Tool host -->
+      <main class="main" id="tool-host">
+        <!-- TOP BAR (title + tool description) -->
+        <header class="head">
+          <div class="headTitle">
+            <div class="h">
+              @for (t of nav; track t.id) { @if (t.id === activeId) { {{ t.title }} } }
+            </div>
+            <div class="sub">
+              @for (t of nav; track t.id) { @if (t.id === activeId) { {{ t.desc }} } }
+            </div>
+          </div>
+
+          <div class="headActions">
+            <button class="btn ghost" type="button" (click)="downloadAllZip()">
+              Download all (ZIP)
+            </button>
+          </div>
+        </header>
+
+        <!-- TOOL PANEL -->
+        <section class="toolPanel">
+          <!-- TOOL PANEL HEADER -->
+          <div class="toolPanelHead">
+            <div class="toolPanelHead__left">
+              <div class="toolPanelTitle">Formatter</div>
+              <div class="toolPanelNote">Input + output are shown inside the selected tool</div>
+            </div>
+
+            <div class="toolPanelHead__right">
+              <span class="pill">Client-side</span>
+            </div>
+          </div>
+
+          <!-- ✅ OUTPUT HEADER ACTION BAR -->
+          <div class="outputBar" aria-label="Output actions">
+            <div class="outputBar__left">
+              <div class="outputBar__title">Output</div>
+              <div class="outputBar__sub">Generate output inside the tool. Actions use the shared store.</div>
+            </div>
+
+            <div class="outputBar__actions">
+              <!-- ✅ COPY (wire it to your TS function; uses pointerup for gesture reliability) -->
+              <button  style="display: none;"
+                class="btn ghost"
+                type="button"
+                (pointerup)="copyCurrentOutput()"
+                [disabled]="!canDownloadCurrent"
+              >
+                <!-- {{ copyLabel || 'Copy' }} -->
+              </button>
+
+              <!-- ✅ DOWNLOAD current -->
+              <button class="btn" type="button" (click)="downloadCurrent()" [disabled]="!canDownloadCurrent">
+                Download current
+              </button>
+
+              <!-- ✅ ZIP -->
+              <button class="btn ghost" type="button" (click)="downloadAllZip()">
+                ZIP
+              </button>
+            </div>
+          </div>
+
+          <!-- TOOL BODY -->
+          <div class="toolPanelBody" id="tool-body">
+            <div class="toolMount">
+              @if (activeId === 'json')  { <app-json-formatter-tool /> }
+              @if (activeId === 'xml')   { <app-xml-formatter-tool /> }
+              @if (activeId === 'yaml')  { <app-yaml-formatter-tool /> }
+              @if (activeId === 'csv')   { <app-csv-viewer-tool /> }
+              @if (activeId === 'ini')   { <app-ini-formatter-tool /> }
+              @if (activeId === 'md')    { <app-markdown-preview-tool /> }
+              @if (activeId === 'clean') { <app-text-cleaner-tool /> }
+            </div>
+          </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section class="aboutTools">
+          <div class="aboutTools__card">
+            <div class="aboutTools__title">About</div>
+            <div class="aboutTools__desc">
+              Everything runs locally in your browser (privacy-first). Paste input, generate output, then copy or download.
+              The “Download current / ZIP” buttons export what each tool writes into the shared store.
+            </div>
+          </div>
+        </section>
+
+        <!-- ✅ TOOLS GUIDE (Bottom Documentation for users) -->
+        <section class="toolsGuide" aria-label="Tools guide">
+          <div class="toolsGuide__card">
+            <div class="toolsGuide__head">
+              <div class="toolsGuide__title">Tools Guide</div>
+              <div class="toolsGuide__sub">
+                What each tool does, how it works, and why you’d use it. Everything runs locally in your browser.
+              </div>
+            </div>
+
+            <div class="toolsGuide__grid">
+
+              <!-- JSON -->
+              <article class="guideItem">
+                <div class="guideItem__top">
+                  <div class="guideItem__name">JSON Formatter / Beautifier</div>
+                  <span class="guidePill">Data</span>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">What</div>
+                  <div class="guideText">Formats and validates JSON (pretty print or minify).</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">How</div>
+                  <div class="guideText">Parses JSON in your browser and outputs either indented or compact JSON.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">Purpose</div>
+                  <div class="guideText">Read API responses, debug JSON issues, prepare JSON for sharing or production.</div>
+                </div>
+              </article>
+
+              <!-- XML -->
+              <article class="guideItem">
+                <div class="guideItem__top">
+                  <div class="guideItem__name">XML Formatter / Beautifier</div>
+                  <span class="guidePill">Markup</span>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">What</div>
+                  <div class="guideText">Beautifies XML with clean indentation and structure.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">How</div>
+                  <div class="guideText">Parses XML client-side, normalizes spacing and nesting for readability.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">Purpose</div>
+                  <div class="guideText">Inspect SOAP/XML configs, debug logs, compare hierarchical XML quickly.</div>
+                </div>
+              </article>
+
+              <!-- YAML -->
+              <article class="guideItem">
+                <div class="guideItem__top">
+                  <div class="guideItem__name">YAML Formatter</div>
+                  <span class="guidePill">DevOps</span>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">What</div>
+                  <div class="guideText">Formats YAML and helps catch indentation/structure errors.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">How</div>
+                  <div class="guideText">Reads YAML, validates structure, reprints it in consistent formatting.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">Purpose</div>
+                  <div class="guideText">Fix CI/CD files, Kubernetes configs, GitHub Actions workflows, etc.</div>
+                </div>
+              </article>
+
+              <!-- CSV -->
+              <article class="guideItem">
+                <div class="guideItem__top">
+                  <div class="guideItem__name">CSV Viewer / Formatter</div>
+                  <span class="guidePill">Table</span>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">What</div>
+                  <div class="guideText">Turns CSV text into a readable table with delimiter switching.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">How</div>
+                  <div class="guideText">Splits rows/columns using your delimiter and renders a table preview.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">Purpose</div>
+                  <div class="guideText">Inspect exported data fast, validate CSV before upload, debug datasets.</div>
+                </div>
+              </article>
+
+              <!-- INI -->
+              <article class="guideItem">
+                <div class="guideItem__top">
+                  <div class="guideItem__name">INI / Properties Formatter</div>
+                  <span class="guidePill">Config</span>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">What</div>
+                  <div class="guideText">Normalizes key=value config files and preserves sections/comments.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">How</div>
+                  <div class="guideText">Cleans whitespace, aligns key/value lines, keeps section headers intact.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">Purpose</div>
+                  <div class="guideText">Make config files easier to read, review, and share without mistakes.</div>
+                </div>
+              </article>
+
+              <!-- Markdown -->
+              <article class="guideItem">
+                <div class="guideItem__top">
+                  <div class="guideItem__name">Markdown Preview + Formatter</div>
+                  <span class="guidePill">Docs</span>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">What</div>
+                  <div class="guideText">Live preview for Markdown (basic markdown support).</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">How</div>
+                  <div class="guideText">Renders Markdown client-side and escapes unsafe HTML for safety.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">Purpose</div>
+                  <div class="guideText">Write README files, preview docs, learn markdown quickly.</div>
+                </div>
+              </article>
+
+              <!-- Text Cleaner -->
+              <article class="guideItem">
+                <div class="guideItem__top">
+                  <div class="guideItem__name">Text Cleaner</div>
+                  <span class="guidePill">Quick</span>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">What</div>
+                  <div class="guideText">Cleans text by trimming spaces and removing extra blank lines.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">How</div>
+                  <div class="guideText">Normalizes whitespace and removes repeated empty lines for clean output.</div>
+                </div>
+                <div class="guideItem__row">
+                  <div class="guideLabel">Purpose</div>
+                  <div class="guideText">Fix messy pasted text from emails/PDFs, prepare clean content for sharing.</div>
+                </div>
+              </article>
+
+            </div>
+
+            <div class="toolsGuide__foot">
+              <div class="toolsGuide__noteTitle">Privacy-first</div>
+              <div class="toolsGuide__note">
+                Your input stays in your browser. No server upload.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom banner ad -->
+        <section class="adBanner" aria-label="Advertisement banner">
+          <div class="adBanner__card">
+            <div class="adBanner__label">AD</div>
+            <div class="adBanner__slot">Leaderboard / Banner Ad Slot</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Right ad rail -->
+  <aside class="adRail adRail--right" aria-label="Advertisement right">
+    <div class="adCard">
+      <div class="adLabel">AD</div>
+      <div class="adSlot">Vertical Ad Slot</div>
+    </div>
+  </aside>
+</div>

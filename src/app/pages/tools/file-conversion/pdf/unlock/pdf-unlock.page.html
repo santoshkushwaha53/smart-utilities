@@ -1,0 +1,189 @@
+<div class="theme theme-dark">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Runs locally • No uploads • Privacy-first</span>
+    </div>
+
+    <h1>Unlock PDF</h1>
+    <p class="sub">
+      Remove the password from a PDF <b>only when you know the password</b>.
+      We open the PDF in your browser using the password, then export a new
+      password-free copy. (Output is a <b>flattened</b> PDF for browser-only processing.)
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
+      <a class="btn ghost" routerLink="/tools">← All Tools</a>
+      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
+    </div>
+  </section>
+
+  <!-- HELP MODAL -->
+  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
+    <div class="helpModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">How Unlock PDF works</div>
+        <button class="helpClose" (click)="helpOpen.set(false)">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="helpIntro">
+          This tool removes password protection only when you know the password — completely in your browser.
+        </div>
+
+        <div class="helpList">
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">1️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Open with password</div>
+              <div class="helpItemDesc">We open the protected PDF using your password (nothing is uploaded).</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">2️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Render pages locally</div>
+              <div class="helpItemDesc">Each page is rendered to an image inside your browser.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">3️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Export unlocked PDF</div>
+              <div class="helpItemDesc">We build a new PDF from those pages — no password required.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">🔒</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Privacy</div>
+              <div class="helpItemDesc">Your PDF stays on your device. No uploads.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">ℹ️</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Note</div>
+              <div class="helpItemDesc">
+                Exported PDF is a <b>flattened</b> copy (text may not be selectable).
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="helpFoot">
+        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <section class="wrap">
+    <!-- CARD: PICK PDF -->
+    <section class="card">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Choose protected PDF</div>
+          <div class="help">Pick a password-protected PDF (.pdf).</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
+        </div>
+      </div>
+
+      <div class="pickRow">
+        <label class="pick">
+          <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)">
+          Choose PDF
+        </label>
+
+        <div class="fileMeta" *ngIf="fileName()">
+          <div><b>{{ fileName() }}</b></div>
+          <div class="miniNote" *ngIf="fileBytes()">{{ fmtBytes(fileBytes()) }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD: PASSWORD -->
+    <section class="card">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Password</div>
+          <div class="help">Enter the PDF open password.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="clearPassword()" [disabled]="busy()">Clear password</button>
+        </div>
+      </div>
+
+      <div class="pwdRow">
+        <input class="input"
+               type="password"
+               placeholder="Enter password"
+               [value]="password()"
+               (input)="password.set(($any($event.target).value || ''))"
+               [disabled]="busy()"/>
+
+        <button class="btn primary"
+                type="button"
+                (click)="unlockAndExport()"
+                [disabled]="!canExport()">
+          {{ busy() ? 'Unlocking…' : 'Unlock & Export' }}
+        </button>
+      </div>
+
+      <div class="privacyNote">
+        Privacy: Your PDF stays on your device. No upload.
+      </div>
+    </section>
+
+    <!-- CARD: OUTPUT + SHARE -->
+    <section class="card" *ngIf="hasOutput()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Export Ready</div>
+          <div class="help">Download or share the unlocked PDF.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="download()">Download</button>
+          <button class="btn ghost sm" type="button" (click)="shareNative()" [disabled]="!canShare()">
+            Share (native)
+          </button>
+        </div>
+      </div>
+
+      <div class="shareRow">
+        <button class="btn ghost sm" type="button" (click)="shareEmail()">Email</button>
+        <button class="btn ghost sm" type="button" (click)="shareWhatsApp()">WhatsApp</button>
+
+        <button class="btn ghost sm" type="button" (click)="resetAll()">
+          Clear file
+        </button>
+
+        <button class="btn ghost sm" type="button" (click)="resetAll()">
+          Reset all
+        </button>
+      </div>
+
+      <div class="help small">
+        ✅ Tip: On mobile, “Share (native)” can attach the PDF directly to email apps.
+        WhatsApp from browser can’t attach the file automatically — download and attach manually.
+      </div>
+    </section>
+
+    <!-- TOAST -->
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
+    </div>
+  </section>
+</div>

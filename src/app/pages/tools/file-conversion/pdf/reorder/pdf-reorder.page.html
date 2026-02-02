@@ -1,0 +1,201 @@
+<!-- FILE: src/app/pages/tools/file-conversion/pdf/reorder/pdf-reorder.page.html -->
+<div class="theme theme-dark">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Runs locally • No uploads • Privacy-first</span>
+    </div>
+
+    <h1>Reorder Pages</h1>
+    <p class="sub">
+      Rearrange your PDF pages and export a new PDF — fully client-side.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
+      <a class="btn ghost" routerLink="/tools">← All Tools</a>
+      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
+    </div>
+  </section>
+
+  <!-- HELP MODAL -->
+  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
+    <div class="helpModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">How Reorder Pages works</div>
+        <button class="helpClose" (click)="helpOpen.set(false)">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="helpIntro">
+          Pick a PDF, change the order using ↑ ↓, then export.
+          Everything stays on your device.
+        </div>
+
+        <div class="helpList">
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">1️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Choose PDF</div>
+              <div class="helpItemDesc">Pick any PDF from your device.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">2️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Reorder pages</div>
+              <div class="helpItemDesc">Move pages up/down (or top/bottom).</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">3️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Export</div>
+              <div class="helpItemDesc">Download the reordered PDF.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">🔒</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Privacy</div>
+              <div class="helpItemDesc">No uploads. Everything runs locally.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="helpFoot">
+        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <section class="wrap">
+    <!-- CARD: PICK PDF -->
+    <section class="card">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Choose PDF</div>
+          <div class="help">Pick one PDF to reorder.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
+        </div>
+      </div>
+
+      <div class="pickRow">
+        <label class="pick">
+          <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)">
+          Choose PDF
+        </label>
+
+        <div class="fileMeta" *ngIf="fileName()">
+          <div><b>{{ fileName() }}</b></div>
+          <div class="miniNote">
+            <span *ngIf="fileBytes()">{{ fmtBytes(fileBytes()) }}</span>
+            <span *ngIf="pageCount() != null"> • {{ pageCount() }} page(s)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD: ORDER -->
+    <section class="card" *ngIf="hasPages()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Page Order</div>
+          <div class="help">Top → bottom is the export order.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="resetOrder()" [disabled]="busy()">Reset order</button>
+          <button class="btn primary sm" type="button" (click)="exportPdf()" [disabled]="!canExport()">
+            {{ busy() ? 'Exporting…' : 'Export PDF' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="list">
+        <div class="row" *ngFor="let p of pages(); let i = index">
+          <div class="left">
+            <div class="name">{{ i + 1 }}. {{ p.label }}</div>
+            <div class="meta">Original: Page {{ p.index + 1 }}</div>
+          </div>
+
+          <div class="actions">
+  <button class="miniBtn move" type="button"
+          (click)="moveTop(i)"
+          [disabled]="busy() || i === 0"
+          [class.disabled]="busy() || i === 0"
+          aria-label="Move to top">
+    <span class="chip">TOP</span>
+    <span class="arrow">⇡</span>
+  </button>
+
+  <button class="miniBtn move" type="button"
+          (click)="moveUp(i)"
+          [disabled]="busy() || i === 0"
+          [class.disabled]="busy() || i === 0"
+          aria-label="Move up">
+    <span class="chip">UP</span>
+    <span class="arrow">↑</span>
+  </button>
+
+  <button class="miniBtn move" type="button"
+          (click)="moveDown(i)"
+          [disabled]="busy() || i === pages().length - 1"
+          [class.disabled]="busy() || i === pages().length - 1"
+          aria-label="Move down">
+    <span class="chip">DOWN</span>
+    <span class="arrow">↓</span>
+  </button>
+
+  <button class="miniBtn move" type="button"
+          (click)="moveBottom(i)"
+          [disabled]="busy() || i === pages().length - 1"
+          [class.disabled]="busy() || i === pages().length - 1"
+          aria-label="Move to bottom">
+    <span class="chip">BOT</span>
+    <span class="arrow">⇣</span>
+  </button>
+</div>
+
+        </div>
+      </div>
+
+      <div class="privacyNote">
+        Tip: If your PDF is password-protected, unlock it first using “Unlock PDF”.
+      </div>
+    </section>
+
+    <!-- CARD: OUTPUT -->
+    <section class="card" *ngIf="hasOutput()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Export Ready</div>
+          <div class="help">Download your reordered PDF.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="download()">Download</button>
+          <button class="btn ghost sm" type="button" (click)="clearOutputOnly()">Clear output</button>
+        </div>
+      </div>
+
+      <div class="help small">
+        ✅ Output: <b>{{ outName() }}</b>
+      </div>
+    </section>
+
+    <!-- TOAST -->
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
+    </div>
+  </section>
+</div>

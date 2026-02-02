@@ -1,0 +1,383 @@
+<!-- =========================================================
+     FILE: src/app/pages/dev-tools/code-beautifiers/code-beautifiers.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+<div class="page" *ngIf="state$ | async as s">
+  <aside class="adRail adRail--left" aria-label="Advertisement space"></aside>
+
+  <div class="content">
+    <div class="hero">
+      <div class="hero__left">
+        <div class="kicker">Dev Tools</div>
+
+        <div class="heroTitle">
+          <span class="heroTitle__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                d="M12 2l1.4 4.2L18 8l-4.6 1.8L12 14l-1.4-4.2L6 8l4.6-1.8L12 2z"/>
+            </svg>
+          </span>
+          <h1 class="heroTitle__text">Code Beautifiers</h1>
+        </div>
+
+        <p class="heroDesc">Accurate formatting + same-language editor.</p>
+
+        <div class="langBar" aria-label="Popular languages">
+          <button
+            class="langChip"
+            *ngFor="let l of popularLanguages"
+            [class.langChip--active]="s.activeTool.language === l"
+            type="button"
+            (click)="onPickLanguage(l)"
+          >
+            <span class="langChip__icon" [innerHTML]="langIconSvg(l)" aria-hidden="true"></span>
+            <span class="langChip__text">{{ langLabel(l) }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ✅ Back to Dev Tools -->
+      <div class="hero__right">
+        <button class="iconBtn heroBtn" type="button" (click)="goDevToolsHome()">
+          <span class="iconBtn__text">Dev Tools</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar__title">Tools</div>
+
+        <div class="toolTabs" role="list">
+          <button
+            class="toolTab"
+            role="listitem"
+            *ngFor="let t of s.tools"
+            [class.toolTab--active]="t.id === s.activeTool.id"
+            (click)="onPickTool(t.id)"
+            type="button"
+          >
+            <span class="toolTab__badge" aria-hidden="true" [innerHTML]="langIconSvg(t.language)"></span>
+            <span class="toolTab__meta">
+              <span class="toolTab__name">{{ t.title }}</span>
+              <span class="toolTab__desc">{{ t.description }}</span>
+            </span>
+            <span class="toolTab__go" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="head">
+          <div class="headTitle">
+            <span
+              class="headTitle__icon"
+              aria-hidden="true"
+              [innerHTML]="langIconSvg(s.activeTool.language)"
+            ></span>
+
+            <div class="headTitle__stack">
+              <div class="h">{{ s.activeTool.title }}</div>
+              <div class="sub">{{ s.activeTool.description }}</div>
+            </div>
+          </div>
+
+          <!-- ✅ Keep Format/Minify on header -->
+          <div class="headActions">
+            <button class="headRunBtn" type="button" (click)="run()" [disabled]="s.busy">
+              <span class="headRunBtn__text">
+                {{ s.busy ? 'Running…' : (s.activeTool.mode === 'minify' ? 'Minify' : 'Format') }}
+              </span>
+            </button>
+          </div>
+        </header>
+
+        <section class="controls">
+          <div class="controls__top">
+            <div class="field" *ngIf="s.activeTool.language === 'sql'">
+              <div class="field__label">Dialect</div>
+              <select class="select" [value]="s.options.sqlDialect" (change)="onDialectChange(($any($event.target)).value)">
+                <option value="postgresql">PostgreSQL</option>
+                <option value="mysql">MySQL</option>
+                <option value="sqlserver">SQL Server</option>
+              </select>
+            </div>
+
+            <ng-container *ngIf="s.activeTool.mode === 'format' && s.activeTool.language !== 'sql'">
+              <div class="field">
+                <div class="field__label">Print width</div>
+                <input class="num" type="number" min="40" max="300"
+                  [value]="s.options.prettier?.printWidth ?? 100"
+                  (input)="onPrettierNumber('printWidth', ($any($event.target)).value)" />
+              </div>
+
+              <div class="field">
+                <div class="field__label">Tab width</div>
+                <input class="num" type="number" min="1" max="16"
+                  [value]="s.options.prettier?.tabWidth ?? 2"
+                  (input)="onPrettierNumber('tabWidth', ($any($event.target)).value)" />
+              </div>
+            </ng-container>
+          </div>
+        </section>
+
+        <!-- ✅ STACKED Editors: Input row 1, Output row 2 -->
+        <section class="editors stack">
+          <!-- INPUT -->
+          <div class="panel">
+            <div class="panel__title">
+              <div class="panelTitle__left">
+                <span class="panelTitle__text">Input</span>
+              </div>
+
+              <div class="panelTitle__right">
+                <button class="iconBtn" type="button" (click)="openFullscreen('input')" title="Expand input">
+                  <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('expand')"></span>
+                  <span class="iconBtn__text">Expand</span>
+                </button>
+
+                <button class="iconBtn" type="button" (click)="downloadInput()" [disabled]="!s.input" title="Save input">
+                  <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('download')"></span>
+                  <span class="iconBtn__text">Save</span>
+                </button>
+              </div>
+            </div>
+
+            <app-code-editor
+              class="cmFill"
+              [lang]="s.activeTool.language"
+              [tabSize]="s.options.prettier?.tabWidth ?? 2"
+              [value]="s.input"
+              (valueChange)="onInputChange($event)"
+              [placeholderText]="placeholderFor(s.activeTool.language)"
+            ></app-code-editor>
+          </div>
+
+          <!-- OUTPUT -->
+          <div class="panel">
+            <div class="panel__title">
+              <div class="panelTitle__left">
+                <span class="panelTitle__text">Output</span>
+                <span class="err" *ngIf="s.error">— {{ s.error }}</span>
+              </div>
+
+              <div class="panelTitle__right">
+                <button
+                  class="iconBtn"
+                  [class.iconBtn--success]="outputCopied"
+                  type="button"
+                  (click)="copyOutput()"
+                  [disabled]="!s.output"
+                  title="Copy output"
+                >
+                  <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="outputCopied ? uiIcon('check') : uiIcon('copy')"></span>
+                  <span class="iconBtn__text">{{ outputCopied ? 'Copied' : 'Copy' }}</span>
+                </button>
+
+                <button
+                  class="iconBtn"
+                  [class.iconBtn--success]="linkCopied"
+                  type="button"
+                  (click)="copyShareLink()"
+                  [disabled]="!s.input"
+                  title="Copy share link"
+                >
+                  <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="linkCopied ? uiIcon('check') : uiIcon('link')"></span>
+                  <span class="iconBtn__text">{{ linkCopied ? 'Copied' : 'Link' }}</span>
+                </button>
+
+                <button class="iconBtn" type="button" (click)="openFullscreen('output')" title="Expand output">
+                  <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('expand')"></span>
+                  <span class="iconBtn__text">Expand</span>
+                </button>
+
+                <button class="iconBtn" type="button" (click)="downloadOutput()" [disabled]="!s.output" title="Save output">
+                  <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('download')"></span>
+                  <span class="iconBtn__text">Save</span>
+                </button>
+              </div>
+            </div>
+
+            <app-code-editor
+              class="cmFill"
+              [lang]="s.activeTool.language"
+              [tabSize]="s.options.prettier?.tabWidth ?? 2"
+              [value]="s.output"
+              [readonly]="true"
+            ></app-code-editor>
+          </div>
+        </section>
+
+        <!-- ✅ About the tools (bottom) -->
+        <section class="aboutTools">
+  <div class="aboutTools__card">
+    <div class="aboutTools__title">About these beautifiers</div>
+    <div class="aboutTools__desc">
+      This page provides browser-based code beautifiers and minifiers. Paste code (or load a file),
+      click <b>Format</b> or <b>Minify</b>, and get clean output instantly. Your content stays local
+      in your browser (privacy-first).
+    </div>
+
+    <div class="aboutTools__grid">
+      <!-- What actions do -->
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">Format</div>
+        <div class="aboutTools__p">
+          Normalizes indentation, spacing, and style rules based on the selected language and settings
+          (for example: tab width, print width, and SQL dialect).
+        </div>
+      </div>
+
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">Minify</div>
+        <div class="aboutTools__p">
+          Compresses code by removing unnecessary whitespace and formatting. Useful for quick size checks,
+          sharing compact snippets, and testing minified output.
+        </div>
+      </div>
+
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">Copy + Share Link</div>
+        <div class="aboutTools__p">
+          <b>Copy</b> copies the Output to clipboard. <b>Link</b> generates a shareable URL that opens the
+          same tool with the same Input (great for sending examples to teammates).
+        </div>
+      </div>
+
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">Fullscreen</div>
+        <div class="aboutTools__p">
+          Expand Input or Output for long code. Minimize to compare both together.
+        </div>
+      </div>
+
+      <!-- What each tool does (all tools on this page) -->
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">JavaScript Beautifier</div>
+        <div class="aboutTools__p">
+          Formats or minifies JavaScript while keeping common syntax readable (functions, objects, arrays).
+          Helpful for reviews, debugging, and cleaning pasted code.
+        </div>
+      </div>
+
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">TypeScript Beautifier</div>
+        <div class="aboutTools__p">
+          Same workflow as JavaScript, but supports TypeScript patterns (types, interfaces, generics),
+          keeping code consistent and easier to maintain.
+        </div>
+      </div>
+
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">HTML Beautifier</div>
+        <div class="aboutTools__p">
+          Cleans up tag indentation and nested structure so markup becomes easy to scan and edit
+          (especially useful for long templates).
+        </div>
+      </div>
+
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">CSS Beautifier</div>
+        <div class="aboutTools__p">
+          Formats or minifies styles by aligning blocks and properties. Great for cleanup after copying
+          styles from multiple sources.
+        </div>
+      </div>
+
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">SQL Formatter</div>
+        <div class="aboutTools__p">
+          Formats SQL into readable blocks (SELECT/JOIN/WHERE/GROUP BY). Choose a dialect like PostgreSQL,
+          MySQL, or SQL Server to match common formatting rules.
+        </div>
+      </div>
+
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">Python Beautifier</div>
+        <div class="aboutTools__p">
+          Helps standardize spacing and structure for Python code so it stays readable and consistent,
+          especially when sharing snippets or preparing for review.
+        </div>
+      </div>
+
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">Java Beautifier</div>
+        <div class="aboutTools__p">
+          Formats Java code into a clean, consistent structure (classes, methods, blocks), making it
+          easier to read, debug, and review.
+        </div>
+      </div>
+
+      <div class="aboutTools__item">
+        <div class="aboutTools__h">C# Beautifier</div>
+        <div class="aboutTools__p">
+          Formats or minifies C# code while preserving structure for readability (methods, classes, LINQ blocks),
+          useful for review and sharing clean code.
+        </div>
+      </div>
+    </div>
+
+    <div class="aboutTools__note">
+      Tip: Click <b>Format/Minify</b>, then compare Input and Output together. Use <b>Link</b> to share reproducible examples.
+    </div>
+  </div>
+</section>
+
+      </main>
+    </div>
+  </div>
+
+  <aside class="adRail adRail--right" aria-label="Advertisement space"></aside>
+
+  <!-- ✅ Fullscreen overlay -->
+  <div class="fsOverlay" *ngIf="fullscreen as fs">
+    <div class="fsCard">
+      <div class="fsTop">
+        <div class="fsTitle">
+          <span class="fsPill">{{ fs === 'input' ? 'Input' : 'Output' }}</span>
+          <span class="fsLang">{{ langLabel(s.activeTool.language) }}</span>
+        </div>
+
+        <span class="fsSpacer"></span>
+
+        <button class="iconBtn" type="button" (click)="closeFullscreen()">
+          <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('minimize')"></span>
+          <span class="iconBtn__text">Minimize</span>
+        </button>
+
+        <button class="iconBtn" type="button" (click)="downloadInput()" *ngIf="fs==='input'">
+          <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('download')"></span>
+          <span class="iconBtn__text">Save</span>
+        </button>
+
+        <button class="iconBtn" type="button" (click)="downloadOutput()" *ngIf="fs==='output'">
+          <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('download')"></span>
+          <span class="iconBtn__text">Save</span>
+        </button>
+
+        <button
+          class="iconBtn"
+          [class.iconBtn--success]="outputCopied"
+          type="button"
+          (click)="copyOutput()"
+          *ngIf="fs==='output'"
+        >
+          <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="outputCopied ? uiIcon('check') : uiIcon('copy')"></span>
+          <span class="iconBtn__text">{{ outputCopied ? 'Copied' : 'Copy' }}</span>
+        </button>
+      </div>
+
+      <div class="fsEditor">
+        <app-code-editor
+          class="cmFill"
+          [lang]="s.activeTool.language"
+          [tabSize]="s.options.prettier?.tabWidth ?? 2"
+          [value]="fs==='input' ? s.input : s.output"
+          [readonly]="fs==='output'"
+          (valueChange)="fs==='input' && onInputChange($event)"
+          [placeholderText]="fs==='input' ? placeholderFor(s.activeTool.language) : ''"
+        ></app-code-editor>
+      </div>
+    </div>
+  </div>
+</div>

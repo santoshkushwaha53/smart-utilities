@@ -1,0 +1,170 @@
+<!-- FILE: src/app/pages/tools/file-conversion/pdf/delete-pages/pdf-delete-pages.page.html -->
+<div class="theme theme-dark">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Runs locally • No uploads • Privacy-first</span>
+    </div>
+
+    <h1>Delete Pages</h1>
+    <p class="sub">
+      Select the pages you want to remove and export a new PDF — fully in your browser.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
+      <a class="btn ghost" routerLink="/tools">← All Tools</a>
+      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
+    </div>
+  </section>
+
+  <!-- HELP MODAL -->
+  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
+    <div class="helpModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">How Delete Pages works</div>
+        <button class="helpClose" (click)="helpOpen.set(false)">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="helpIntro">
+          Pick a PDF, select pages to delete, then export. Everything stays on your device.
+        </div>
+
+        <div class="helpList">
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">1️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Choose PDF</div>
+              <div class="helpItemDesc">Pick any PDF from your device.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">2️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Select pages</div>
+              <div class="helpItemDesc">Click pages you want to remove (they turn red).</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">3️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Export</div>
+              <div class="helpItemDesc">Download the new PDF without those pages.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">🔒</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Privacy</div>
+              <div class="helpItemDesc">No uploads. Everything runs locally.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="helpFoot">
+        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <section class="wrap">
+    <!-- CARD: PICK PDF -->
+    <section class="card">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Choose PDF</div>
+          <div class="help">Pick one PDF and select pages to delete.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
+        </div>
+      </div>
+
+      <div class="pickRow">
+        <label class="pick">
+          <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)">
+          Choose PDF
+        </label>
+
+        <div class="fileMeta" *ngIf="fileName()">
+          <div><b>{{ fileName() }}</b></div>
+          <div class="miniNote">
+            <span *ngIf="fileBytes()">{{ fmtBytes(fileBytes()) }}</span>
+            <span *ngIf="pageCount() != null"> • {{ pageCount() }} page(s)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD: SELECT -->
+    <section class="card" *ngIf="hasPages()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Select Pages to Delete</div>
+          <div class="help">
+            Selected: <b>{{ deleteCount() }}</b> • Will keep: <b>{{ keepCount() }}</b>
+          </div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="selectAll()" [disabled]="busy()">Select all</button>
+          <button class="btn ghost sm" type="button" (click)="invertSelection()" [disabled]="busy()">Invert</button>
+          <button class="btn ghost sm" type="button" (click)="clearSelection()" [disabled]="busy()">Clear</button>
+
+          <button class="btn primary sm" type="button" (click)="exportPdf()" [disabled]="!canExport()">
+            {{ busy() ? 'Exporting…' : 'Export PDF' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <button class="pageChip"
+                *ngFor="let p of pages(); let i = index"
+                type="button"
+                (click)="toggle(i)"
+                [class.on]="p.del"
+                [disabled]="busy()">
+          <span class="num">{{ i + 1 }}</span>
+          <span class="txt">{{ p.label }}</span>
+          <span class="mark" *ngIf="p.del">✕</span>
+        </button>
+      </div>
+
+      <div class="privacyNote">
+        Tip: You cannot delete all pages — keep at least 1 page.
+      </div>
+    </section>
+
+    <!-- CARD: OUTPUT -->
+    <section class="card" *ngIf="hasOutput()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Export Ready</div>
+          <div class="help">Download your updated PDF.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="download()">Download</button>
+          <button class="btn ghost sm" type="button" (click)="clearOutputOnly()">Clear output</button>
+        </div>
+      </div>
+
+      <div class="help small">
+        ✅ Output: <b>{{ outName() }}</b>
+      </div>
+    </section>
+
+    <!-- TOAST -->
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
+    </div>
+  </section>
+</div>

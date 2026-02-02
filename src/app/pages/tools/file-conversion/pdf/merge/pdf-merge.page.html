@@ -1,0 +1,178 @@
+<!-- FILE: src/app/pages/tools/file-conversion/pdf/merge/pdf-merge.page.html -->
+<div class="theme theme-dark">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Runs locally • No uploads • Privacy-first</span>
+    </div>
+
+    <h1>Merge PDFs</h1>
+    <p class="sub">
+      Combine multiple PDFs into one file directly in your browser.
+      Tip: If any PDF is password-protected, <b>unlock it first</b> and then merge.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
+      <a class="btn ghost" routerLink="/tools">← All Tools</a>
+      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
+    </div>
+  </section>
+
+  <!-- HELP MODAL -->
+  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
+    <div class="helpModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">How Merge PDFs works</div>
+        <button class="helpClose" (click)="helpOpen.set(false)">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="helpIntro">
+          Quick steps to merge PDFs safely on your device.
+        </div>
+
+        <div class="helpList">
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">1️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Add PDFs</div>
+              <div class="helpItemDesc">Choose multiple PDF files (drag & drop also works).</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">2️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Arrange order</div>
+              <div class="helpItemDesc">Use ↑ ↓ buttons to change the merge order.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">3️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Merge + Download</div>
+              <div class="helpItemDesc">Click Merge, then download or share (native share supported on many phones).</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">🔒</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Privacy</div>
+              <div class="helpItemDesc">All processing happens locally. Nothing is uploaded.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="helpFoot">
+        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <section class="wrap">
+    <!-- Card: Add PDFs -->
+    <section class="card">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Add PDFs</div>
+          <div class="help">Choose 2+ PDF files and arrange the order.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="clearAll()" [disabled]="busy()">Clear</button>
+        </div>
+      </div>
+
+      <div class="drop"
+           (drop)="onDrop($event)"
+           (dragover)="onDragOver($event)"
+           [class.active]="items().length > 0">
+
+        <div class="dropInner">
+          <div class="dropTitle">Drop PDFs here</div>
+          <div class="dropSub">or</div>
+
+          <label class="pick">
+            <input type="file" accept="application/pdf,.pdf" multiple (change)="onPick($event)">
+            Choose PDFs
+          </label>
+
+          <div class="fileMeta" *ngIf="items().length">
+            <div><b>{{ items().length }}</b> file(s) added • Total {{ fmtBytes(totalBytes()) }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card: List + Actions -->
+    <section class="card" *ngIf="items().length">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Order</div>
+          <div class="help">Top → bottom is the merge order.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn primary sm" type="button" (click)="merge()" [disabled]="!canMerge()">
+            {{ busy() ? 'Merging…' : 'Merge PDFs' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="list">
+        <div class="row" *ngFor="let it of items(); let i = index">
+          <div class="left">
+            <div class="name">{{ i + 1 }}. {{ it.name }}</div>
+            <div class="meta">
+              {{ fmtBytes(it.bytes) }}
+              <span *ngIf="it.pages != null"> • {{ it.pages }} page(s)</span>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="miniBtn" type="button" (click)="moveUp(i)" [disabled]="busy() || i === 0">↑</button>
+            <button class="miniBtn" type="button" (click)="moveDown(i)" [disabled]="busy() || i === items().length - 1">↓</button>
+            <button class="miniBtn danger" type="button" (click)="remove(i)" [disabled]="busy()">Remove</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card: Output -->
+    <section class="card" *ngIf="outUrl()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Merged PDF Ready</div>
+          <div class="help">Download or share your merged PDF.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="download()">Download</button>
+          <button class="btn ghost sm" type="button" (click)="shareNative()" [disabled]="!canShare()">Share (native)</button>
+        </div>
+      </div>
+
+      <div class="shareRow">
+        <button class="shareBtn" type="button" (click)="shareEmail()">Email</button>
+        <button class="shareBtn" type="button" (click)="shareWhatsApp()">WhatsApp</button>
+        <a class="shareBtn ghost" [href]="outUrl()" [attr.download]="outName()">Direct download link</a>
+      </div>
+
+      <div class="help small">
+        ✅ On mobile, “Share (native)” can attach the PDF directly to supported apps.<br />
+        ⚠️ Email/WhatsApp buttons open apps, but browsers can’t auto-attach local files — download first, then attach.
+      </div>
+    </section>
+
+    <!-- Toast -->
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
+    </div>
+  </section>
+</div>

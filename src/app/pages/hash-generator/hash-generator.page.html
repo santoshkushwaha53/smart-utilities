@@ -1,0 +1,328 @@
+<section class="page">
+  <!-- SEO: H1 + intro -->
+  <header class="head">
+    <div class="badge">
+      <span class="dot"></span>
+      <span>Runs locally • Private by design</span>
+    </div>
+
+    <h1>Hash Generator – Popular Hashing Algorithms</h1>
+    <p class="sub">
+      Generate secure hashes instantly. All processing runs locally in your browser — nothing is uploaded or stored.
+    </p>
+
+    <div class="trustRow" aria-label="Trust and privacy">
+      <div class="trustIcon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 2l8 4v6c0 5-3.4 9.4-8 10-4.6-.6-8-5-8-10V6l8-4Z"
+                stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M9 12l2 2 4-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="trustText">
+        <div class="trustTitle">Privacy-first</div>
+        <div class="trustDesc">Your input stays on your device. Use SHA-256 / SHA-512 for integrity checks.</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Input -->
+  <section class="card">
+    <div class="cardTitle">Enter Text / Data</div>
+    <div class="help">Helper: Your data never leaves your device.</div>
+
+    <textarea
+      class="textarea"
+      [ngModel]="input()"
+      (ngModelChange)="input.set($event); onInputChange()"
+      rows="6"
+      placeholder="Paste text, password, token, or file checksum input here..."
+    ></textarea>
+
+    <div class="row">
+      <div class="count">{{ charCount() }} characters</div>
+
+      <label class="toggle">
+        <input type="checkbox" [checked]="auto()" (change)="auto.set(!auto()); generate()" />
+        <span>Auto-generate</span>
+      </label>
+    </div>
+
+    <!-- Optional secret for HMAC/PBKDF2 -->
+   <div class="secretRow" *ngIf="needsSecret()">
+  <label class="secretLbl">{{ secretLabel() }}</label>
+
+  <!-- HMAC / PBKDF2 / AES password -->
+  <input
+    class="secretInput"
+    *ngIf="!(selected().startsWith('rsa_'))"
+    [ngModel]="selected().startsWith('aes_') ? aesPassword() : secret()"
+    (ngModelChange)="selected().startsWith('aes_') ? aesPassword.set($event) : secret.set($event); onInputChange()"
+    placeholder="Enter secret / password"
+  />
+
+  <!-- Optional PBKDF2 iterations -->
+  <div class="miniRow" *ngIf="selected() === 'pbkdf2_sha256'">
+    <label class="miniLbl">Iterations</label>
+    <input class="miniInput" type="number"
+      [ngModel]="pbkdf2Iterations()"
+      (ngModelChange)="pbkdf2Iterations.set(+$event); onInputChange()"
+      min="10000" max="500000" />
+  </div>
+
+  <!-- Optional IV for AES (advanced) -->
+  <div class="miniRow" *ngIf="selected().startsWith('aes_')">
+    <label class="miniLbl">IV (hex, optional)</label>
+    <input class="miniInput"
+      [ngModel]="ivHex()"
+      (ngModelChange)="ivHex.set($event);"
+      placeholder="Leave empty to auto-generate" />
+  </div>
+
+  <!-- RSA keys -->
+  <div class="rsaBox" *ngIf="selected().startsWith('rsa_')">
+    <textarea class="textarea"
+      *ngIf="selected() === 'rsa_oaep_encrypt'"
+      [ngModel]="rsaPublicKeyPem()"
+      (ngModelChange)="rsaPublicKeyPem.set($event)"
+      rows="6"
+      placeholder="Paste RSA PUBLIC KEY PEM (-----BEGIN PUBLIC KEY-----)"></textarea>
+
+    <textarea class="textarea"
+      *ngIf="selected() === 'rsa_oaep_decrypt'"
+      [ngModel]="rsaPrivateKeyPem()"
+      (ngModelChange)="rsaPrivateKeyPem.set($event)"
+      rows="6"
+      placeholder="Paste RSA PRIVATE KEY PEM (-----BEGIN PRIVATE KEY-----)"></textarea>
+  </div>
+</div>
+
+  </section>
+
+  <!-- ✅ NEW: Selected Algo row (always visible) -->
+ <!-- Quick Output (mobile-friendly) -->
+<div class="quickOut" *ngIf="output()">
+  <div class="quickTop">
+    <div class="quickTitle">
+      Result • {{ selectedAlgo()?.name }}
+    </div>
+
+    <div class="quickBtns">
+      <button class="miniBtn" type="button" (click)="copy()">Copy</button>
+      <button class="miniBtn ghost" type="button" (click)="output.set('')">Clear</button>
+    </div>
+  </div>
+
+  <textarea class="quickBox" [value]="output()" readonly rows="3"></textarea>
+</div>
+
+
+  <!-- ✅ NEW: Output directly under input (only when user types) -->
+  <section class="outCard" *ngIf="input().trim().length">
+    <div class="outHead">
+      <div>
+        <div class="outTitle">Generated Output</div>
+        <div class="outSub">
+          {{ selectedAlgo()?.name }} • {{ selectedAlgo()?.tag }}
+          <span *ngIf="selectedAlgo()?.note"> • {{ selectedAlgo()?.note }}</span>
+        </div>
+      </div>
+
+      <div class="outActions">
+        <button class="btnCopy" type="button" (click)="copy()">Copy</button>
+        <button class="btnGhost" type="button" (click)="clear()">Clear</button>
+      </div>
+    </div>
+
+    <textarea class="outBox" readonly [value]="output()"></textarea>
+
+    <!-- ✅ Mobile-friendly sticky style bar -->
+    <div class="mobileBar">
+      <button class="btnCopy wide" type="button" (click)="copy()">Copy</button>
+      <button class="btnGhost wide" type="button" (click)="clear()">Clear</button>
+    </div>
+
+    <div class="toast" *ngIf="toast()">{{ toast() }}</div>
+  </section>
+<!-- ✅ NEW: Quick Algo Chips (does NOT replace the big card grid) -->
+<section class="card quickCard">
+  <div class="cardTitle">Quick Switch</div>
+  <p class="help">
+    Tap an algorithm name to instantly view its output (uses your current input + secret settings).
+  </p>
+
+  <div class="quickChipRow">
+    <button
+      type="button"
+      class="qchip"
+      *ngFor="let a of algos"
+      [class.active]="selected() === a.id"
+      (click)="selectAlgoQuick(a.id)"
+      [attr.aria-pressed]="selected() === a.id"
+      [class.unsupported]="!a.supported"
+      [title]="!a.supported ? 'Library required' : ''"
+    >
+      {{ a.name }}
+    </button>
+  </div>
+
+  <!-- optional small hint -->
+  <div class="help tiny" *ngIf="!input().trim().length">
+    Enter some text above to generate results.
+  </div>
+</section>
+
+  <!-- Algo grid -->
+  <section class="card" id="algoGridAnchor">
+    <div class="cardTitle">Choose Hash / Encoding Type</div>
+    <p class="help">
+      Tip: SHA-256 is recommended for integrity. Use BCrypt/Argon2 for passwords (library needed).
+    </p>
+
+    <div class="algoGrid">
+      <button
+        type="button"
+        class="algo"
+        *ngFor="let a of algos"
+        [class.active]="selected() === a.id"
+        (click)="selectAlgo(a.id)"
+      >
+        <div class="algoIcon" [attr.data-accent]="a.accent">
+          <ng-container [ngSwitch]="a.icon">
+            <svg *ngSwitchCase="'shield'" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2l8 4v6c0 5-3.4 9.4-8 10-4.6-.6-8-5-8-10V6l8-4Z"
+                    stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <svg *ngSwitchCase="'lock'" viewBox="0 0 24 24" fill="none">
+              <path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M6 10h12a2 2 0 0 1 2 2v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a2 2 0 0 1 2-2Z"
+                    stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <svg *ngSwitchCase="'key'" viewBox="0 0 24 24" fill="none">
+              <path d="M7 14a5 5 0 1 1 3.5-8.5L22 5v4l-2 2v2h-2v2h-3l-2 2"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M7 14v3H4v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <svg *ngSwitchCase="'cube'" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2l9 5-9 5-9-5 9-5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M21 7v10l-9 5-9-5V7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 12v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <svg *ngSwitchCase="'hash'" viewBox="0 0 24 24" fill="none">
+              <path d="M4 9h16M3 15h16M9 3L7 21M17 3l-2 18"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </ng-container>
+        </div>
+
+       <div class="algoText">
+    <div class="algoName">
+      {{ a.name }}
+      <span class="pill" [class.dim]="!a.supported">{{ a.tag }}</span>
+    </div>
+    <div class="algoNote" *ngIf="a.note">{{ a.note }}</div>
+
+    <button class="learnBtn" type="button" (click)="$event.stopPropagation(); openLearn(a)">
+      Learn
+    </button>
+  </div>
+      </button>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" type="button" (click)="generate()">Generate Hash</button>
+      <button class="btn ghost" type="button" (click)="clear()">Clear</button>
+    </div>
+  </section>
+
+  <!-- ✅ OPTIONAL: Remove this old output section (because output is now under input)
+  <section class="card">
+    <div class="cardTitle">Generated Hash</div>
+    <textarea class="textarea out" [value]="output()" readonly rows="4"></textarea>
+
+    <div class="actions">
+      <button class="btn primary" type="button" (click)="copy()">Copy to Clipboard</button>
+      <button class="btn ghost" type="button" (click)="output.set('')">Clear Output</button>
+    </div>
+
+    <div class="toast" *ngIf="toast()">{{ toast() }}</div>
+  </section>
+  -->
+
+  <!-- Education (SEO content for students) -->
+  <section class="infoGrid" aria-label="Hashing education">
+    <div class="info">
+      <div class="infoTitle">Hashing is one-way</div>
+      <div class="infoDesc">A hash cannot be reversed back to the original input (in practice).</div>
+    </div>
+    <div class="info">
+      <div class="infoTitle">Encoding is reversible</div>
+      <div class="infoDesc">Base64 and Hex are encodings. They can be decoded back to the original bytes.</div>
+    </div>
+    <div class="info">
+      <div class="infoTitle">Passwords need slow hashes</div>
+      <div class="infoDesc">Use BCrypt or Argon2 for passwords (requires a browser library).</div>
+    </div>
+  </section>
+
+  <!-- Trust section -->
+  <section class="privacy">
+    <div class="privacyIcon">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 2l8 4v6c0 5-3.4 9.4-8 10-4.6-.6-8-5-8-10V6l8-4Z"
+              stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="privacyTitle">All hashing is done locally</div>
+      <div class="privacyDesc">
+        SmartUtilities does not upload, store, or log your input. This tool is safe for learning and daily developer use.
+      </div>
+    </div>
+  </section>
+<!-- Learn Modal -->
+<div class="modalBack" *ngIf="learnOpen()" (click)="closeLearn()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modalTop">
+      <div class="modalTitle">{{ learnAlgo()?.name }}</div>
+      <button class="xBtn" type="button" (click)="closeLearn()">✕</button>
+    </div>
+
+    <div class="modalBody" *ngIf="learnAlgo() as a">
+      <div class="mBlock">
+        <div class="mHead">What it is</div>
+        <div class="mText">{{ a.learn.what }}</div>
+      </div>
+
+      <div class="mBlock">
+        <div class="mHead">Used for</div>
+        <ul class="mList">
+          <li *ngFor="let u of a.learn.usedFor">{{ u }}</li>
+        </ul>
+      </div>
+
+      <div class="mBlock">
+        <div class="mHead">Security note</div>
+        <div class="mText">{{ a.learn.securityNote }}</div>
+      </div>
+
+      <div class="mBlock">
+        <div class="mHead">Browser implementation</div>
+        <div class="mCode">{{ a.learn.browser }}</div>
+      </div>
+
+      <div class="mActions">
+        <button class="btn primary" type="button" (click)="selectAlgo(a.id); closeLearn()">Use this</button>
+        <button class="btn ghost" type="button" (click)="closeLearn()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <!-- Footer -->
+  <footer class="foot">
+    <a routerLink="/about">About Hashing</a>
+    <a routerLink="/privacy">Privacy Policy</a>
+    <a routerLink="/tools">Other Tools</a>
+  </footer>
+</section>

@@ -1,0 +1,517 @@
+<div class="page">
+  <!-- Header -->
+  <header class="head">
+    <div class="badge">
+      <span class="dot"></span>
+      Image Tools • Resizer
+    </div>
+
+    <h1>Image Resizer</h1>
+    <p class="sub">
+      Resize images locally in your browser — no upload, privacy-first. Choose percent or pixels, keep aspect ratio,
+      export PNG/JPG/WEBP, and batch-download as ZIP.
+    </p>
+
+    <div class="modeRow">
+      <button class="modeBtn" [class.active]="mode==='single'" (click)="setMode('single')" type="button">Single</button>
+      <button class="modeBtn" [class.active]="mode==='batch'" (click)="setMode('batch')" type="button">Batch</button>
+
+      <span class="modeHint">Tip: Batch mode makes a ZIP automatically.</span>
+    </div>
+
+    <div class="topLinks">
+      <a class="linkBtn" routerLink="/tools/image-tools">← Back to Image Tools</a>
+      <button class="linkBtn" type="button" (click)="clearAllSingle()" *ngIf="mode==='single'">Reset Single</button>
+      <button class="linkBtn" type="button" (click)="clearBatch()" *ngIf="mode==='batch'">Clear Batch</button>
+    </div>
+    
+  </header>
+
+  <!-- Main card -->
+  <section class="card">
+    <div class="cardTitleRow">
+      <div>
+        <div class="cardTitle">Resize Settings</div>
+        <div class="help">
+          Choose resize mode, output format, and generate resized result. Works offline after first load.
+        </div>
+      </div>
+
+      <div class="topActions">
+        <button class="btn ghost sm" type="button" (click)="setResizeMode('percent')" [class.primary]="resizeMode==='percent'">
+          % Mode
+        </button>
+        <button class="btn ghost sm" type="button" (click)="setResizeMode('pixels')" [class.primary]="resizeMode==='pixels'">
+          Px Mode
+        </button>
+        <button class="linkBtn" type="button" (click)="openGuide()">
+  ❓ How it works
+</button>
+
+      </div>
+    </div>
+
+    <!-- Drop zone -->
+    <div class="drop" [class.active]="isDrag"
+         (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+      <div class="dropInner" *ngIf="mode==='single'">
+        <div class="dropTitle">Drop 1 image here</div>
+        <div class="dropSub">or click to choose (PNG/JPG/WEBP)</div>
+
+        <label class="pick">
+          Choose Image
+          <input type="file" accept="image/png,image/jpeg,image/webp" (change)="pickSingle($event)">
+        </label>
+
+        <div class="fileMeta" *ngIf="file">
+          <div class="metaLine"><b>{{ file.name }}</b></div>
+          <div class="metaLine">Original: {{ origW }}×{{ origH }} • {{ fmtBytes(srcSize) }}</div>
+        </div>
+      </div>
+
+      <div class="dropInner" *ngIf="mode==='batch'">
+        <div class="dropTitle">Drop multiple images here</div>
+        <div class="dropSub">Batch resize → get a ZIP file</div>
+
+        <label class="pick">
+          Choose Images
+          <input type="file" multiple accept="image/png,image/jpeg,image/webp" (change)="pickBatch($event)">
+        </label>
+
+        <div class="fileMeta" *ngIf="batch.length">
+          <div class="metaLine"><b>{{ batch.length }}</b> image(s) added</div>
+          <div class="metaLine">Ready for batch resize</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls" style="margin-top:14px;">
+      <!-- Resize mode -->
+      <div class="control">
+        <div class="lblRow">
+          <div class="lbl">Resize Mode</div>
+          <div class="val">{{ resizeMode === 'percent' ? 'Percent' : 'Pixels' }}</div>
+        </div>
+
+        <div class="hint">
+          Percent is best for quick resizing. Pixels gives exact control.
+        </div>
+
+        <div class="modeRow" style="justify-content:flex-start;margin-top:10px;">
+          <button class="modeBtn" [class.active]="resizeMode==='percent'" (click)="setResizeMode('percent')" type="button">Percent</button>
+          <button class="modeBtn" [class.active]="resizeMode==='pixels'" (click)="setResizeMode('pixels')" type="button">Pixels</button>
+        </div>
+      </div>
+
+      <!-- Percent slider -->
+      <div class="control" *ngIf="resizeMode==='percent'">
+        <div class="lblRow">
+          <div class="lbl">Scale</div>
+          <div class="val">{{ percent }}%</div>
+        </div>
+
+        <input class="range" type="range" min="1" max="200" step="1"
+               [(ngModel)]="percent" (input)="onPercentChange()"/>
+
+        <div class="hint">
+          Output size becomes approx {{ width }}×{{ height }} (based on original).
+        </div>
+      </div>
+
+      <!-- Pixel inputs -->
+      <div class="control" *ngIf="resizeMode==='pixels'">
+        <div class="lblRow">
+          <div class="lbl">Dimensions</div>
+          <div class="val">{{ width }}×{{ height }}</div>
+        </div>
+
+        <div class="resizeGrid">
+          <div class="mini">
+            <div class="miniLbl">Width (px)</div>
+            <input class="miniInput" type="number" min="1" [(ngModel)]="width" (input)="onWidthInput()">
+          </div>
+          <div class="mini">
+            <div class="miniLbl">Height (px)</div>
+            <input class="miniInput" type="number" min="1" [(ngModel)]="height" (input)="onHeightInput()">
+          </div>
+
+          <div class="keep">
+            <label class="toggle" style="margin-top:6px;">
+              <input type="checkbox" [(ngModel)]="keepAspect">
+              <span>Keep aspect ratio <span class="miniNote">(Batch uses width as “fit width” when ON)</span></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="hint">
+          Tip: Keep aspect ON for natural resizing.
+        </div>
+      </div>
+
+      <!-- Output format -->
+      <div class="control">
+        <div class="lblRow">
+          <div class="lbl">Output Format</div>
+          <div class="val">
+            {{ outFormat === 'image/png' ? 'PNG' : outFormat === 'image/webp' ? 'WEBP' : 'JPG' }}
+          </div>
+        </div>
+
+        <select class="select" [(ngModel)]="outFormat" (change)="resetOutputOnly()">
+          <option value="image/jpeg">JPG</option>
+          <option value="image/png">PNG</option>
+          <option value="image/webp">WEBP</option>
+        </select>
+
+        <div class="hint">
+          JPG is smaller (no transparency). PNG keeps transparency. WEBP is modern & compact.
+        </div>
+      </div>
+
+      <!-- JPG quality -->
+      <div class="control">
+        <div class="lblRow">
+          <div class="lbl">JPG Quality</div>
+          <div class="val">{{ jpegQuality }}</div>
+        </div>
+
+        <input class="range" type="range" min="0.1" max="1" step="0.05"
+               [(ngModel)]="jpegQuality" (input)="resetOutputOnly()"
+               [disabled]="outFormat!=='image/jpeg'"/>
+
+        <div class="hint">
+          Enabled only for JPG. Higher = better quality + larger size.
+        </div>
+      </div>
+    </div>
+
+    <!-- Tips -->
+    <div class="tips" *ngIf="mode==='single' && origW && origH">
+      <div class="tipsHead">
+        <div>
+          <div class="tipsTitle">Suggested presets</div>
+          <div class="tipsSub">Quick sizes that are commonly used</div>
+        </div>
+      </div>
+
+      <div class="tipsGrid">
+        <div class="tip" (click)="applyTip('avatar')" role="button" tabindex="0">
+          <div class="tipTop">
+            <div class="tipTitle">Avatar / Profile</div>
+            <div class="tipBadge">512px</div>
+          </div>
+          <div class="tipDesc">Good for profile pictures, thumbnails.</div>
+          <div class="tipMeta">Keeps aspect ratio</div>
+        </div>
+
+        <div class="tip" (click)="applyTip('web')" role="button" tabindex="0">
+          <div class="tipTop">
+            <div class="tipTitle">Website Hero</div>
+            <div class="tipBadge">1200w</div>
+          </div>
+          <div class="tipDesc">Great for website sharing previews.</div>
+          <div class="tipMeta">Fits by width</div>
+        </div>
+
+        <div class="tip" (click)="applyTip('doc')" role="button" tabindex="0">
+          <div class="tipTop">
+            <div class="tipTitle">Docs / Screenshots</div>
+            <div class="tipBadge">1600w</div>
+          </div>
+          <div class="tipDesc">Clear readable images for docs.</div>
+          <div class="tipMeta">Fits by width</div>
+        </div>
+
+        <div class="tip" (click)="applyTip('2x')" role="button" tabindex="0">
+          <div class="tipTop">
+            <div class="tipTitle">Upscale (2×)</div>
+            <div class="tipBadge">200%</div>
+          </div>
+          <div class="tipDesc">Bigger size (quality depends on source).</div>
+          <div class="tipMeta">Percent resize</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn primary" type="button"
+              *ngIf="mode==='single'"
+              [disabled]="busy || !file"
+              (click)="runSingleResize()">
+        Resize
+      </button>
+<!-- ✅ Share (disabled until output is ready) -->
+<app-share-widget
+  *ngIf="mode==='single'"
+  [compact]="true"
+  [enabled]="!!outUrl && shareReady"
+  [payload]="sharePayload"
+></app-share-widget>
+      <button class="btn ghost" type="button"
+              *ngIf="mode==='single'"
+              [disabled]="busy || !outUrl"
+              (click)="downloadSingle()">
+        Download
+      </button>
+
+      <button class="btn primary" type="button"
+              *ngIf="mode==='batch'"
+              [disabled]="busy || !batch.length"
+              (click)="runBatchResizeZip()">
+        Batch Resize → ZIP
+      </button>
+    </div>
+
+    <div class="busy" *ngIf="busy">
+      Working… please wait.
+      <span *ngIf="mode==='batch'"> ({{ batchProgress }}%)</span>
+    </div>
+
+    <div class="toast" *ngIf="toast">{{ toast }}</div>
+    <div class="busy" style="color: rgba(248,113,113,.95);" *ngIf="error">{{ error }}</div>
+
+    <!-- Stats (single) -->
+    <div class="statsRow" *ngIf="mode==='single' && file">
+      <div class="stat">
+        <div class="k">Original</div>
+        <div class="v">{{ fmtBytes(srcSize) }}</div>
+        <div class="s">{{ origW }}×{{ origH }}</div>
+      </div>
+
+      <div class="stat mid">
+        <div class="k">Target</div>
+        <div class="v">{{ width }}×{{ height }}</div>
+        <div class="s">Format: {{ outFormat === 'image/jpeg' ? 'JPG' : outFormat === 'image/png' ? 'PNG' : 'WEBP' }}</div>
+      </div>
+
+      <div class="stat">
+        <div class="k">Output</div>
+        <div class="v">{{ outUrl ? fmtBytes(outSize) : '—' }}</div>
+        <div class="s" *ngIf="outUrl">
+          Saved: <span class="green">{{ savingPct }}%</span>
+        </div>
+        <div class="s" *ngIf="!outUrl">Run resize to see result</div>
+      </div>
+    </div>
+
+    <!-- Previews (single) -->
+    <div class="previews" *ngIf="mode==='single'">
+      <div>
+        <div class="pvTitle">Original</div>
+        <div class="imgBox">
+          <img *ngIf="srcUrl" [src]="srcUrl" alt="Original preview">
+          <div *ngIf="!srcUrl" class="busy">No image yet</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="pvTitle">Resized</div>
+        <div class="imgBox">
+          <img *ngIf="outUrl" [src]="outUrl" alt="Resized preview">
+          <div *ngIf="!outUrl" class="busy">Run resize to preview</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Batch UI -->
+    <div class="batchDrop" *ngIf="mode==='batch' && batch.length">
+      <div class="batchControls">
+        <div class="batchRow">
+          <div>
+            <div class="batchInfoTitle">Batch queue</div>
+            <div class="batchInfoSub">
+              {{ batch.length }} file(s). Uses current settings for all images.
+            </div>
+          </div>
+
+          <div class="batchActions">
+            <button class="btn ghost sm" type="button" (click)="clearBatch()" [disabled]="busy">Clear</button>
+            <button class="btn primary sm" type="button" (click)="runBatchResizeZip()" [disabled]="busy">Run → ZIP</button>
+          </div>
+        </div>
+
+        <div class="overall" *ngIf="busy || batchDone">
+          <div class="overallTop">
+            <div class="overallK">Progress</div>
+            <div class="overallV">{{ batchProgress }}%</div>
+          </div>
+
+          <div class="bar">
+            <div class="barFill" [style.width.%]="batchProgress"></div>
+          </div>
+
+          <div class="overallSub">
+            Done: {{ batchDone }} / {{ batch.length }}
+          </div>
+        </div>
+      </div>
+
+      <div class="batchList">
+        <div class="batchHead">
+          <div>Name</div>
+          <div class="right">Original</div>
+          <div class="right">Target</div>
+          <div class="right">Result</div>
+        </div>
+
+        <div class="batchItem" *ngFor="let it of batch; let i = index">
+          <div class="nameCol">
+            <div class="nm">{{ it.name }}</div>
+            <div class="miniLine">{{ it.origW }}×{{ it.origH }} • {{ fmtBytes(it.size) }}</div>
+
+            <div class="miniErr" *ngIf="it.status==='error'">{{ it.err }}</div>
+            <div class="miniTip" *ngIf="it.status==='done'">Ready in ZIP ✅</div>
+            <div class="miniLine" *ngIf="it.status==='processing'">Processing…</div>
+          </div>
+
+          <div class="right">
+            {{ fmtBytes(it.size) }}
+          </div>
+
+          <div class="right">
+            <div *ngIf="it.targetW && it.targetH">{{ it.targetW }}×{{ it.targetH }}</div>
+            <div *ngIf="!(it.targetW && it.targetH)">—</div>
+          </div>
+
+          <div class="right">
+            <div *ngIf="it.outSize" class="green">{{ fmtBytes(it.outSize) }}</div>
+            <div *ngIf="!it.outSize">—</div>
+          </div>
+
+          <div class="rowBar" *ngIf="it.status!=='pending'">
+            <div class="rowBarFill"
+                 [class.ok]="it.status==='done'"
+                 [class.bad]="it.status==='error'"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+ 
+
+</div>
+<!-- ===========================
+     Help Guide Modal (OUTSIDE .page)
+     =========================== -->
+<div class="modalMask" *ngIf="showGuide" (click)="closeGuide()"></div>
+
+<div class="modal" *ngIf="showGuide" role="dialog" aria-modal="true" aria-label="Image Resizer User Guide">
+  <div class="modalCard" (click)="$event.stopPropagation()">
+
+    <!-- Header -->
+    <div class="modalHead">
+      <div>
+        <div class="modalTitle">Image Resizer – User Guide</div>
+        <div class="modalSub">Simple steps to resize images easily</div>
+      </div>
+
+      <button class="iconBtn" type="button" (click)="closeGuide()" aria-label="Close">✕</button>
+    </div>
+
+    <!-- Content -->
+    <div class="modalBody">
+      <div class="tipsGrid">
+
+        <div class="tip tip--active">
+          <div class="tipTop">
+            <div class="tipTitle">Single Mode</div>
+            <div class="tipBadge">1 image</div>
+          </div>
+          <div class="tipDesc">Resize one image and download it instantly.</div>
+          <div class="tipMeta">
+            <span>1) Upload image</span>
+            <span>2) Choose % or Px</span>
+            <span>3) Resize</span>
+            <span>4) Download</span>
+          </div>
+        </div>
+
+        <div class="tip">
+          <div class="tipTop">
+            <div class="tipTitle">Batch Mode</div>
+            <div class="tipBadge">ZIP</div>
+          </div>
+          <div class="tipDesc">Resize multiple images at once and get a ZIP file.</div>
+          <div class="tipMeta">
+            <span>1) Switch to Batch</span>
+            <span>2) Add images</span>
+            <span>3) Batch Resize</span>
+            <span>4) Download ZIP</span>
+          </div>
+        </div>
+
+        <div class="tip">
+          <div class="tipTop">
+            <div class="tipTitle">% Mode</div>
+            <div class="tipBadge">Fast</div>
+          </div>
+          <div class="tipDesc">Resize using percentage. Keeps image shape automatically.</div>
+          <div class="tipMeta">
+            <span>50% = half size</span>
+            <span>200% = double size</span>
+          </div>
+        </div>
+
+        <div class="tip">
+          <div class="tipTop">
+            <div class="tipTitle">Px Mode</div>
+            <div class="tipBadge">Exact</div>
+          </div>
+          <div class="tipDesc">Enter exact width & height. Enable “Keep aspect ratio” to avoid stretching.</div>
+          <div class="tipMeta">
+            <span>ON = natural resize</span>
+            <span>OFF = may distort</span>
+          </div>
+        </div>
+
+        <div class="tip">
+          <div class="tipTop">
+            <div class="tipTitle">Output Format</div>
+            <div class="tipBadge">PNG / JPG / WEBP</div>
+          </div>
+          <div class="tipDesc">Choose the right format for your use.</div>
+          <div class="tipMeta">
+            <span>JPG = smaller</span>
+            <span>PNG = transparency</span>
+            <span>WEBP = best for web</span>
+          </div>
+        </div>
+
+        <div class="tip">
+          <div class="tipTop">
+            <div class="tipTitle">JPG Quality</div>
+            <div class="tipBadge">0.1–1</div>
+          </div>
+          <div class="tipDesc">Works only for JPG. Lower quality = smaller file size.</div>
+          <div class="tipMeta">
+            <span>0.8–0.9 recommended</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="overall" style="margin-top:14px;">
+        <div class="overallTop">
+          <div class="overallK">Troubleshooting</div>
+          <div class="overallV">Quick fixes</div>
+        </div>
+
+        <div class="overallSub">
+          • Output missing? → Click <b>Resize</b> again<br>
+          • Image stretched? → Enable <b>Keep aspect ratio</b><br>
+          • Size not reduced? → Use JPG + lower quality<br>
+          • Error on huge size? → Reduce dimensions
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="modalFoot">
+      <button class="btn primary" type="button" (click)="closeGuide()">Got it</button>
+    </div>
+
+  </div>
+</div>

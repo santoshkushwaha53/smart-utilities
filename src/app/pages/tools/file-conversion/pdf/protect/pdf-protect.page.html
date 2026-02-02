@@ -1,0 +1,162 @@
+<div class="theme theme-dark">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Runs locally • No uploads • Privacy-first</span>
+    </div>
+
+    <h1>Protect PDF</h1>
+    <p class="sub">
+      Add a password to your PDF to prevent opening without it.
+      Everything runs locally in your browser — your file is never uploaded.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
+      <a class="btn ghost" routerLink="/tools">← All Tools</a>
+      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
+    </div>
+  </section>
+
+  <!-- HELP MODAL -->
+  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
+    <div class="helpModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">How Protect PDF works</div>
+        <button class="helpClose" (click)="helpOpen.set(false)">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="helpIntro">
+          This tool encrypts your PDF with a password — fully in your browser.
+        </div>
+
+        <div class="helpList">
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">1️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Choose PDF</div>
+              <div class="helpItemDesc">Pick any PDF file from your device.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">2️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Set password</div>
+              <div class="helpItemDesc">Enter a strong password (you will need it to open later).</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">3️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Export protected PDF</div>
+              <div class="helpItemDesc">Download the password-protected PDF.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">🔒</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Privacy</div>
+              <div class="helpItemDesc">Your PDF stays on your device. No uploads.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="helpFoot">
+        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <section class="wrap">
+    <!-- CARD: PICK PDF -->
+    <section class="card">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Choose PDF</div>
+          <div class="help">Pick a PDF (.pdf) to protect.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
+        </div>
+      </div>
+
+      <div class="pickRow">
+        <label class="pick">
+          <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)">
+          Choose PDF
+        </label>
+
+        <div class="fileMeta" *ngIf="fileName()">
+          <div><b>{{ fileName() }}</b></div>
+          <div class="miniNote" *ngIf="fileBytes()">{{ fmtBytes(fileBytes()) }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD: PASSWORD -->
+    <section class="card">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Password</div>
+          <div class="help">Enter a password to encrypt this PDF.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="clearPassword()" [disabled]="busy()">Clear</button>
+        </div>
+      </div>
+
+      <div class="pwdRow">
+        <input class="input"
+               type="password"
+               placeholder="Enter password"
+               [value]="password()"
+               (input)="password.set(($any($event.target).value || ''))"
+               [disabled]="busy()"/>
+
+        <button class="btn primary"
+                type="button"
+                (click)="protectAndExport()"
+                [disabled]="!canExport()">
+          {{ busy() ? 'Protecting…' : 'Protect & Export' }}
+        </button>
+      </div>
+
+      <div class="privacyNote">
+        Privacy: Your PDF stays on your device. No upload.
+      </div>
+    </section>
+
+    <!-- CARD: OUTPUT -->
+    <section class="card" *ngIf="hasOutput()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Export Ready</div>
+          <div class="help">Download your protected PDF.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="download()">Download</button>
+          <button class="btn ghost sm" type="button" (click)="resetAll()">Reset all</button>
+        </div>
+      </div>
+
+      <div class="help small">
+        ✅ Tip: Use a strong password and store it safely.
+      </div>
+    </section>
+
+    <!-- TOAST -->
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
+    </div>
+  </section>
+</div>

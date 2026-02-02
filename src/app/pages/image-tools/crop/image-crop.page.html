@@ -1,0 +1,199 @@
+<div class="cropPage">
+  <header class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      Image Tools • Crop & Rotate
+    </div>
+
+    <h1>Crop & Rotate</h1>
+    <p class="sub">
+      Crop, rotate, flip, zoom — runs locally in your browser.
+      Export PNG/JPG/WEBP and share instantly.
+    </p>
+
+    <div class="heroActions">
+      <a class="btn ghost" routerLink="/tools/image-tools">← Back to Image Tools</a>
+      <button class="btn ghost" type="button" (click)="resetAll()" [disabled]="busy">Reset</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="cardHead">
+      <div>
+        <div class="title">Editor</div>
+        <div class="hint">Drag crop edges/corners to resize. Use “Move Image” only when needed.</div>
+      </div>
+
+      <div class="rightActions" *ngIf="srcUrl">
+        <button class="btn ghost sm" type="button" (click)="toggleMode()" [disabled]="busy">
+          {{ mode === 'crop' ? 'Move Image' : 'Edit Crop' }}
+        </button>
+        <button class="btn ghost sm" type="button" (click)="cropNow()" [disabled]="busy">Crop</button>
+        <button class="btn ghost sm" type="button" (click)="fitToScreen()" [disabled]="busy">Fit</button>
+      </div>
+    </div>
+
+    <div
+      class="drop"
+      [class.active]="isDrag"
+      [class.hasImage]="!!srcUrl"
+      tabindex="0"
+      role="button"
+      aria-label="Drop image here or click to choose"
+      (click)="openFilePicker()"
+      (keydown)="onDropKey($event)"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <input
+        #fileInput
+        class="fileInput"
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        (change)="pick($event)"
+      />
+
+      <div class="dropEmpty" *ngIf="!srcUrl">
+        <div class="dropTitle">Drop 1 image here</div>
+        <div class="dropSub">or click to browse (PNG/JPG/WEBP)</div>
+        <div class="dropCta">Browse Image</div>
+      </div>
+
+      <div class="editor" *ngIf="srcUrl">
+        <img #imgEl class="cropImg" [src]="srcUrl" alt="Crop source" />
+        <div class="modeBadge">{{ mode === 'crop' ? 'Edit Crop' : 'Move Image' }}</div>
+      </div>
+    </div>
+
+    <div class="controls" *ngIf="srcUrl">
+      <div class="control">
+        <div class="controlTop">
+          <div class="lbl">Aspect</div>
+          <div class="val">{{ aspect }}</div>
+        </div>
+
+        <div class="chips">
+          <button class="chip" [class.active]="aspect==='free'" (click)="setAspect('free')" type="button">Free</button>
+          <button class="chip" [class.active]="aspect==='1:1'" (click)="setAspect('1:1')" type="button">1:1</button>
+          <button class="chip" [class.active]="aspect==='4:3'" (click)="setAspect('4:3')" type="button">4:3</button>
+          <button class="chip" [class.active]="aspect==='16:9'" (click)="setAspect('16:9')" type="button">16:9</button>
+          <button class="chip" [class.active]="aspect==='3:4'" (click)="setAspect('3:4')" type="button">3:4</button>
+          <button class="chip" [class.active]="aspect==='9:16'" (click)="setAspect('9:16')" type="button">9:16</button>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" [(ngModel)]="grid" (change)="toggleGrid()">
+          <span>Show grid</span>
+        </label>
+
+        <div class="microHint">
+          Tip: keep “Edit Crop” mode for smooth resizing.
+        </div>
+      </div>
+
+      <div class="control">
+        <div class="controlTop">
+          <div class="lbl">Rotate</div>
+          <div class="val">{{ rotateDeg }}°</div>
+        </div>
+
+        <div class="row">
+          <button class="btn ghost sm" type="button" (click)="rotateBy(-90)">⟲ -90</button>
+          <button class="btn ghost sm" type="button" (click)="rotateBy(90)">⟳ +90</button>
+          <button class="btn ghost sm" type="button" (click)="resetView()">Reset view</button>
+        </div>
+
+        <input class="range" type="range" min="-180" max="180" step="1"
+               [(ngModel)]="rotateDeg" (input)="onRotateInput()">
+
+        <div class="sep"></div>
+
+        <div class="controlTop">
+          <div class="lbl">Flip</div>
+          <div class="val">—</div>
+        </div>
+        <div class="row">
+          <button class="btn ghost sm" type="button" (click)="flipH()">Flip H</button>
+          <button class="btn ghost sm" type="button" (click)="flipV()">Flip V</button>
+        </div>
+      </div>
+
+      <div class="control">
+        <div class="controlTop">
+          <div class="lbl">Zoom</div>
+          <div class="val">{{ zoomFactor }}</div>
+        </div>
+
+        <input class="range" type="range" min="0.5" max="3" step="0.05"
+               [(ngModel)]="zoomFactor" (input)="onZoomInput()">
+
+        <div class="microHint">
+          Zoom is “soft” — doesn’t jump. 1 = fit screen.
+        </div>
+      </div>
+
+      <div class="control">
+        <div class="controlTop">
+          <div class="lbl">Output</div>
+          <div class="val">
+            {{ outFormat === 'image/png' ? 'PNG' : outFormat === 'image/webp' ? 'WEBP' : 'JPG' }}
+          </div>
+        </div>
+
+        <select class="select" [(ngModel)]="outFormat" (change)="clearOutput()">
+          <option value="image/jpeg">JPG</option>
+          <option value="image/png">PNG</option>
+          <option value="image/webp">WEBP</option>
+        </select>
+
+        <div class="microHint">Download uses your current crop even if you didn’t export.</div>
+
+        <div class="controlTop" style="margin-top:10px;">
+          <div class="lbl">JPG Quality</div>
+          <div class="val">{{ jpegQuality }}</div>
+        </div>
+
+        <input class="range" type="range" min="0.1" max="1" step="0.05"
+               [(ngModel)]="jpegQuality" (input)="clearOutput()"
+               [disabled]="outFormat!=='image/jpeg'">
+      </div>
+    </div>
+
+    <div class="actions" *ngIf="srcUrl">
+      <button class="btn primary" type="button" (click)="export()" [disabled]="busy">Export</button>
+
+      <!-- ✅ Download should download cropped image directly -->
+      <button class="btn ghost" type="button" (click)="downloadCropped()" [disabled]="busy">
+        Download Cropped
+      </button>
+
+      <app-share-widget
+        [compact]="true"
+        [enabled]="!!outFile"
+        [payload]="sharePayload">
+      </app-share-widget>
+    </div>
+
+    <div class="status" *ngIf="busy">Working…</div>
+    <div class="status ok" *ngIf="toast">{{ toast }}</div>
+    <div class="status err" *ngIf="error">{{ error }}</div>
+
+    <div class="previews" *ngIf="srcUrl">
+      <div class="pv">
+        <div class="pvTitle">Original</div>
+        <div class="pvBox">
+          <img [src]="srcUrl" alt="Original preview" />
+        </div>
+      </div>
+
+      <div class="pv">
+        <div class="pvTitle">Exported</div>
+        <div class="pvBox">
+          <img *ngIf="outUrl" [src]="outUrl" alt="Exported preview" />
+          <div *ngIf="!outUrl" class="status">Export to preview</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

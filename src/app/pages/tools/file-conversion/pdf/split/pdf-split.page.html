@@ -1,0 +1,226 @@
+<!-- FILE: src/app/pages/tools/file-conversion/pdf/split/pdf-split.page.html -->
+<div class="theme theme-dark">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Runs locally • No uploads • Privacy-first</span>
+    </div>
+
+    <h1>Split PDF</h1>
+    <p class="sub">
+      Split by range, extract pages, or split every page into separate PDFs — right in your browser.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
+      <a class="btn ghost" routerLink="/tools">← All Tools</a>
+      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
+    </div>
+  </section>
+
+  <!-- HELP MODAL -->
+  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
+    <div class="helpModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">How Split PDF works</div>
+        <button class="helpClose" (click)="helpOpen.set(false)">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="helpIntro">
+          Choose a PDF, select a split mode, then export. All processing stays on your device.
+        </div>
+
+        <div class="helpList">
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">1️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Pick a PDF</div>
+              <div class="helpItemDesc">Select any PDF file from your device.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">2️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Choose mode</div>
+              <div class="helpItemDesc">Extract pages, split by ranges, or split every page.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">3️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Export</div>
+              <div class="helpItemDesc">Single output PDF or ZIP of multiple PDFs.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">🔒</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Privacy</div>
+              <div class="helpItemDesc">No uploads. Everything runs locally.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="helpFoot">
+        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <section class="wrap">
+    <!-- CARD: PICK PDF -->
+    <section class="card">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Choose PDF</div>
+          <div class="help">Pick one PDF to split.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
+        </div>
+      </div>
+
+      <div class="pickRow">
+        <label class="pick">
+          <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)">
+          Choose PDF
+        </label>
+
+        <div class="fileMeta" *ngIf="fileName()">
+          <div><b>{{ fileName() }}</b></div>
+          <div class="miniNote">
+            <span *ngIf="fileBytes()">{{ fmtBytes(fileBytes()) }}</span>
+            <span *ngIf="pageCount() != null"> • {{ pageCount() }} page(s)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD: MODE -->
+    <section class="card" *ngIf="hasFile()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Split Mode</div>
+          <div class="help">Choose what you want to export.</div>
+        </div>
+      </div>
+
+      <div class="modeRow">
+        <button class="chip" type="button" [class.on]="mode() === 'extract'" (click)="mode.set('extract')">
+          Extract pages
+        </button>
+        <button class="chip" type="button" [class.on]="mode() === 'splitRanges'" (click)="mode.set('splitRanges')">
+          Split by ranges (ZIP)
+        </button>
+        <button class="chip" type="button" [class.on]="mode() === 'everyPage'" (click)="mode.set('everyPage')">
+          Every page (ZIP)
+        </button>
+      </div>
+
+      <!-- Extract -->
+      <div class="panel" *ngIf="mode() === 'extract'">
+        <div class="row2">
+          <div class="field">
+            <div class="label">Page range</div>
+            <input class="input"
+                   type="text"
+                   placeholder="e.g. 1-3,5,7-9"
+                   [value]="extractRange()"
+                   (input)="extractRange.set(($any($event.target).value || ''))"
+                   [disabled]="busy()"/>
+            <div class="hint">Exports 1 PDF containing the selected pages (order preserved).</div>
+          </div>
+
+          <button class="btn primary runBtn"
+                  type="button"
+                  (click)="run()"
+                  [disabled]="!canRun()">
+            {{ busy() ? 'Working…' : 'Extract' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Split by ranges -->
+      <div class="panel" *ngIf="mode() === 'splitRanges'">
+        <div class="row2">
+          <div class="field">
+            <div class="label">Ranges</div>
+            <input class="input"
+                   type="text"
+                   placeholder="e.g. 1-2,4-6,9"
+                   [value]="splitRanges()"
+                   (input)="splitRanges.set(($any($event.target).value || ''))"
+                   [disabled]="busy()"/>
+            <div class="hint">Exports a ZIP containing one PDF per range.</div>
+          </div>
+
+          <button class="btn primary runBtn"
+                  type="button"
+                  (click)="run()"
+                  [disabled]="!canRun()">
+            {{ busy() ? 'Working…' : 'Split to ZIP' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Every page -->
+      <div class="panel" *ngIf="mode() === 'everyPage'">
+        <div class="row2">
+          <div class="field">
+            <div class="label">File name prefix</div>
+            <input class="input"
+                   type="text"
+                   placeholder="page"
+                   [value]="everyPagePrefix()"
+                   (input)="everyPagePrefix.set(($any($event.target).value || ''))"
+                   [disabled]="busy()"/>
+            <div class="hint">Exports a ZIP with one PDF per page (e.g. page-001.pdf).</div>
+          </div>
+
+          <button class="btn primary runBtn"
+                  type="button"
+                  (click)="run()"
+                  [disabled]="!canRun()">
+            {{ busy() ? 'Working…' : 'Split all pages' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="privacyNote">
+        Tip: If your PDF is password-protected, unlock it first using “Unlock PDF”.
+      </div>
+    </section>
+
+    <!-- CARD: OUTPUT -->
+    <section class="card" *ngIf="hasOutput()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Export Ready</div>
+          <div class="help">Download your result.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="download()">Download</button>
+          <button class="btn ghost sm" type="button" (click)="clearOutputOnly()">Clear output</button>
+        </div>
+      </div>
+
+      <div class="help small">
+        ✅ Output: <b>{{ outName() }}</b>
+      </div>
+    </section>
+
+    <!-- TOAST -->
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
+    </div>
+  </section>
+</div>
