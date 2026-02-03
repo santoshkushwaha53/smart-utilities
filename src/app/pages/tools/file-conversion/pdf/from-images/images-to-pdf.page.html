@@ -1,0 +1,200 @@
+<div class="theme theme-dark">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Runs locally • No uploads • Privacy-first</span>
+    </div>
+
+    <h1>Images → PDF</h1>
+    <p class="sub">
+      Combine one or many images into a single PDF — fully client-side. Great for scanning receipts, notes, screenshots.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
+      <a class="btn ghost" routerLink="/tools">← All Tools</a>
+      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
+    </div>
+  </section>
+
+  <!-- HELP MODAL -->
+  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
+    <div class="helpModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">How Images → PDF works</div>
+        <button class="helpClose" (click)="helpOpen.set(false)">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="helpIntro">
+          Choose images → set PDF options → convert → download. Everything stays on your device.
+        </div>
+
+        <div class="helpList">
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">1️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Choose Images</div>
+              <div class="helpItemDesc">Pick multiple images (JPG/PNG/WEBP). They will be added in order.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">2️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Set Layout</div>
+              <div class="helpItemDesc">Choose page size + fit mode (contain/cover) + margin.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">3️⃣</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Download PDF</div>
+              <div class="helpItemDesc">One PDF file is created locally for download.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">🔒</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Privacy</div>
+              <div class="helpItemDesc">No uploads. Works fully offline after the page loads.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="helpFoot">
+        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <section class="wrap">
+    <!-- CARD: PICK -->
+    <section class="card">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Choose Images</div>
+          <div class="help">Select one or multiple images to combine into a PDF.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
+        </div>
+      </div>
+
+      <div class="pickRow">
+        <label class="pick">
+          <input type="file" accept="image/*" multiple (change)="onPick($event)">
+          Choose Images
+        </label>
+
+        <div class="fileMeta" *ngIf="count()">
+          <div><b>{{ count() }}</b> image(s) selected</div>
+          <div class="miniNote">{{ fmtBytes(totalBytes()) }}</div>
+        </div>
+      </div>
+
+      <div class="list" *ngIf="items().length">
+        <div class="rowItem" *ngFor="let it of items(); let idx = index">
+          <div class="rowLeft">
+            <div class="idx">{{ idx + 1 }}</div>
+            <div class="name">
+              <div class="nm">{{ it.name }}</div>
+              <div class="miniNote">{{ fmtBytes(it.size) }}</div>
+            </div>
+          </div>
+
+          <div class="rowRight">
+            <button class="btn ghost sm" type="button" (click)="move(idx, -1)" [disabled]="busy() || idx === 0">↑</button>
+            <button class="btn ghost sm" type="button" (click)="move(idx, +1)" [disabled]="busy() || idx === items().length - 1">↓</button>
+            <button class="btn ghost sm" type="button" (click)="remove(idx)" [disabled]="busy()">Remove</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD: OPTIONS -->
+    <section class="card" *ngIf="count()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">PDF Options</div>
+          <div class="help">Choose page size and how the image fits into the page.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn primary sm" type="button" (click)="convert()" [disabled]="!canConvert()">
+            {{ busy() ? 'Creating PDF…' : 'Convert to PDF' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="optGrid">
+        <div class="opt">
+          <div class="optLabel">Page Size</div>
+          <select class="select" [value]="pageSize()" (change)="pageSize.set(($any($event.target).value))" [disabled]="busy()">
+            <option value="a4">A4</option>
+            <option value="letter">Letter</option>
+            <option value="auto">Auto (match image)</option>
+          </select>
+          <div class="miniNote">Auto creates a page per image size (best quality).</div>
+        </div>
+
+        <div class="opt">
+          <div class="optLabel">Fit Mode</div>
+          <div class="seg">
+            <button class="segBtn" type="button" (click)="fit.set('contain')" [class.on]="fit() === 'contain'" [disabled]="busy()">Contain</button>
+            <button class="segBtn" type="button" (click)="fit.set('cover')" [class.on]="fit() === 'cover'" [disabled]="busy()">Cover</button>
+          </div>
+          <div class="miniNote">Contain keeps full image visible. Cover fills page (may crop).</div>
+        </div>
+
+        <div class="opt">
+          <div class="optLabel">Margin</div>
+          <div class="row">
+            <input class="range" type="range" min="0" max="40" step="2"
+                   [value]="margin()"
+                   (input)="margin.set(+$any($event.target).value)"
+                   [disabled]="busy()"/>
+            <span class="chip">{{ margin() }} pt</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress" *ngIf="busy()">
+        <div class="bar">
+          <div class="barFill" [style.width.%]="progressPct()"></div>
+        </div>
+        <div class="miniNote">Processing {{ done() }} / {{ total() }} ({{ progressPct() }}%)</div>
+      </div>
+    </section>
+
+    <!-- CARD: OUTPUT -->
+    <section class="card" *ngIf="hasOutput()">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">PDF Ready</div>
+          <div class="help">Download your PDF file.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="download()">Download PDF</button>
+          <button class="btn ghost sm" type="button" (click)="clearOutputOnly()">Clear output</button>
+        </div>
+      </div>
+
+      <div class="help small">
+        ✅ Output: <b>{{ outName() }}</b>
+      </div>
+    </section>
+
+    <!-- TOAST -->
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
+    </div>
+  </section>
+</div>

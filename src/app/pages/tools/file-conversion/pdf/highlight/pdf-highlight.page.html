@@ -1,0 +1,227 @@
+<div class="theme theme-dark">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Runs locally • No uploads • Privacy-first</span>
+    </div>
+
+    <h1>Highlight PDF</h1>
+    <p class="sub">
+      Use Box highlight or Highlighter Pen. Add optional remarks. Export updated PDF — all in your browser.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
+      <a class="btn ghost" routerLink="/tools">← All Tools</a>
+      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
+    </div>
+  </section>
+
+  <!-- HELP MODAL -->
+  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
+    <div class="helpModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">How Highlight PDF works</div>
+        <button class="helpClose" type="button" (click)="helpOpen.set(false)">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="helpIntro">
+          1) Choose PDF → 2) Turn on Box or Pen mode → 3) Highlight → 4) Add optional remark →
+          Hover to see tooltip (only if remark exists) → Download updated PDF.
+        </div>
+      </div>
+
+      <div class="helpFoot">
+        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITOR MODAL -->
+  <div class="helpOverlay" *ngIf="editorOpen()" (click)="cancelEditor()">
+    <div class="editorModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">Marker settings</div>
+        <button class="helpClose" type="button" (click)="cancelEditor()">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="miniLbl">Marker color</div>
+        <div class="colorRow">
+          <button class="colorDot" data-c="yellow" type="button"
+            (click)="pickColor('yellow')" [class.on]="editorColor()==='yellow'"></button>
+          <button class="colorDot" data-c="green" type="button"
+            (click)="pickColor('green')" [class.on]="editorColor()==='green'"></button>
+          <button class="colorDot" data-c="blue" type="button"
+            (click)="pickColor('blue')" [class.on]="editorColor()==='blue'"></button>
+          <button class="colorDot" data-c="pink" type="button"
+            (click)="pickColor('pink')" [class.on]="editorColor()==='pink'"></button>
+        </div>
+
+        <div class="miniLbl" style="margin-top:10px;">Remark (optional)</div>
+        <textarea class="ta"
+          rows="3"
+          placeholder="Write a remark… (optional)"
+          [value]="editorRemark()"
+          (input)="editorRemark.set(($any($event.target).value || ''))"></textarea>
+      </div>
+
+      <div class="helpFoot">
+        <button class="btn ghost sm" type="button" (click)="cancelEditor()">Cancel</button>
+        <button class="btn primary sm" type="button" (click)="saveMark()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <section class="wrap">
+
+    <!-- PICK -->
+    <section class="card">
+      <div class="cardTitleRow">
+        <div>
+          <div class="cardTitle">Choose PDF</div>
+          <div class="help">Pick any PDF (.pdf) to highlight.</div>
+        </div>
+
+        <div class="topActions">
+          <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
+        </div>
+      </div>
+
+      <div class="pickRow">
+        <label class="pick">
+          <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)" />
+          Choose PDF
+        </label>
+
+        <div class="fileMeta" *ngIf="fileName()">
+          <div><b>{{ fileName() }}</b></div>
+          <div class="miniNote" *ngIf="fileBytes()">{{ fmtBytes(fileBytes()) }}</div>
+          <div class="miniNote" *ngIf="pageCount()">Pages: <b>{{ pageCount() }}</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEWER -->
+    <section class="card" *ngIf="fileName()">
+      <div class="viewerTop">
+        <div>
+          <div class="cardTitle">Viewer</div>
+          <div class="help">
+            Box mode: drag rectangle. Pen mode: draw like a marker. Click any mark to edit.
+          </div>
+        </div>
+
+        <div class="viewerActions">
+          <button class="btn ghost sm" type="button" (click)="prev()" [disabled]="!canPrev()">← Prev</button>
+
+          <div class="pagePill">
+            Page <b>{{ pageNo() }}</b> / {{ pageCount() }}
+          </div>
+
+          <button class="btn ghost sm" type="button" (click)="next()" [disabled]="!canNext()">Next →</button>
+
+          <button class="btn primary sm" type="button" (click)="toggleBoxMode()" [disabled]="busy()">
+            {{ boxMode() ? '✅ Box ON' : '⬚ Box highlight' }}
+          </button>
+
+          <button class="btn primary sm" type="button" (click)="togglePenMode()" [disabled]="busy()">
+            {{ penMode() ? '🖍️ Pen ON' : '🖍️ Highlighter Pen' }}
+          </button>
+
+          <button class="btn ghost sm" type="button" (click)="openDefaultColorPicker()" [disabled]="busy()">
+            🎨 Color
+          </button>
+
+          <div class="penPill" *ngIf="penMode()">
+            <button class="penBtn" type="button" (click)="decPenWidth()">−</button>
+            <span>Width <b>{{ penWidth() }}</b></span>
+            <button class="penBtn" type="button" (click)="incPenWidth()">+</button>
+          </div>
+
+          <button class="btn ghost sm" type="button"
+            (click)="downloadUpdatedPdf()"
+            [disabled]="busy() || !marks().length">
+            Download updated PDF
+          </button>
+        </div>
+      </div>
+
+      <div class="frame" #frame>
+        <div class="stack">
+          <canvas #canvas></canvas>
+
+          <div class="overlay"
+               #overlay
+               (mousedown)="onOverlayDown($event)"
+               (mousemove)="onOverlayMove($event)"
+               (mouseup)="onOverlayUp()"
+               (mouseleave)="onOverlayUp()">
+
+            <!-- Pen strokes preview -->
+            <svg class="ink" viewBox="0 0 1000 1000" preserveAspectRatio="none"
+                 *ngIf="pageStrokes().length">
+              <ng-container *ngFor="let s of pageStrokes()">
+                <path
+                  [attr.d]="strokePath(s)"
+                  [attr.stroke]="strokeCssColor(s.color)"
+                  [attr.stroke-width]="s.width"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  fill="none"
+                  opacity="0.25">
+                </path>
+              </ng-container>
+            </svg>
+
+            <!-- Box highlights -->
+            <ng-container *ngFor="let h of pageBoxes()">
+              <div class="hlt"
+                   [attr.data-color]="h.color"
+                   [style.left.%]="h.x * 100"
+                   [style.top.%]="h.y * 100"
+                   [style.width.%]="h.w * 100"
+                   [style.height.%]="h.h * 100"
+                   (click)="editMark(h)"
+                   (mouseenter)="showTip($event, h)"
+                   (mousemove)="showTip($event, h)"
+                   (mouseleave)="hideTip()">
+                <button class="hltDel" type="button"
+                        (click)="$event.stopPropagation(); removeMark(h.id)"
+                        title="Remove">✕</button>
+              </div>
+            </ng-container>
+
+            <!-- Draft box while dragging -->
+            <div class="draft" *ngIf="draftBox() as d"
+                 [style.left.px]="d.x"
+                 [style.top.px]="d.y"
+                 [style.width.px]="d.w"
+                 [style.height.px]="d.h"></div>
+
+            <!-- Tooltip -->
+            <div class="tip" *ngIf="tip() as t"
+                 [style.left.px]="t.x"
+                 [style.top.px]="t.y">
+              {{ t.text }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="help small">
+        Tooltip shows only when remark is added. Click a box to edit. Pen strokes export too.
+      </div>
+    </section>
+
+    <!-- TOAST -->
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
+    </div>
+
+  </section>
+</div>

@@ -11,8 +11,8 @@ export class ThemeService {
   theme$ = this._theme.asObservable();
 
   private read(): AppTheme {
-    const v = (localStorage.getItem(this.key) as AppTheme) || 'dark';
-    return v === 'light' ? 'light' : 'dark';
+    const v = (localStorage.getItem(this.key) as AppTheme) || 'light'; // ✅ default light
+    return v === 'dark' ? 'dark' : 'light';
   }
 
   setTheme(t: AppTheme) {

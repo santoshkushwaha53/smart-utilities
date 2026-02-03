@@ -1,16 +1,20 @@
-import { CommonModule } from '@angular/common';
-import { Component, signal, computed } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Component, signal, computed, Inject, PLATFORM_ID } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
-import workerSrc from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+// ❌ removed: import workerSrc from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
 import { PDFDocument } from 'pdf-lib';
 
 type ToastKind = 'ok' | 'bad';
 type Toast = { kind: ToastKind; msg: string };
 
-(pdfjsLib as any).GlobalWorkerOptions.workerSrc = workerSrc;
+// ❌ REMOVE this (prod can 404 / mismatch):
+// (pdfjsLib as any).GlobalWorkerOptions.workerSrc = new URL(
+//   'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+//   import.meta.url
+// ).toString();
 
 @Component({
   standalone: true,
@@ -19,6 +23,8 @@ type Toast = { kind: ToastKind; msg: string };
   styleUrls: ['./pdf-unlock.page.scss'],
 })
 export class PdfUnlockPage {
+  constructor(@Inject(PLATFORM_ID) private platformId: Object) {}
+
   helpOpen = signal(false);
 
   file = signal<File | null>(null);
@@ -40,6 +46,12 @@ export class PdfUnlockPage {
   canShare = computed(() => {
     return typeof navigator !== 'undefined' && !!(navigator as any).share && !!this.outBlob();
   });
+
+  // ✅ NEW: always load worker from /assets (prod safe on Vercel)
+  private ensureWorker() {
+    if (!isPlatformBrowser(this.platformId)) return;
+    (pdfjsLib as any).GlobalWorkerOptions.workerSrc = '/assets/pdfjs/pdf.worker.min.mjs';
+  }
 
   onPick(ev: Event) {
     const input = ev.target as HTMLInputElement;
@@ -182,6 +194,9 @@ export class PdfUnlockPage {
   // ✅ REAL UNLOCK ENGINE (pdf.js -> render -> pdf-lib)
   // ==========================================================
   private async unlockPdfToBlob(file: File, password: string): Promise<Blob> {
+    // ✅ IMPORTANT: ensure worker is set before getDocument()
+    this.ensureWorker();
+
     const bytes = new Uint8Array(await file.arrayBuffer());
 
     let pdf: any;
@@ -225,8 +240,16 @@ export class PdfUnlockPage {
 
       await page.render({ canvasContext: ctx, viewport }).promise;
 
-      const pngDataUrl = canvas.toDataURL('image/png');
-      const pngBytes = await (await fetch(pngDataUrl)).arrayBuffer();
+      // ✅ MORE ROBUST than fetch(dataUrl) in prod/CSP cases:
+      const pngBytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+        canvas.toBlob(
+          async (b) => {
+            if (!b) return reject(new Error('Failed to export page image.'));
+            resolve(await b.arrayBuffer());
+          },
+          'image/png'
+        );
+      });
 
       const img = await out.embedPng(pngBytes);
       const outPage = out.addPage([viewport.width, viewport.height]);

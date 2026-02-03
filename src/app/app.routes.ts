@@ -191,6 +191,28 @@ export const routes: Routes = [
     import('./pages/tools/file-conversion/pdf/to-images/pdf-to-images.page')
       .then(m => m.PdfToImagesPage),
 },
+{
+  path: "tools/file-conversion/pdf/rotate",
+  title: "Rotate PDF — SmartUtilities",
+  loadComponent: () =>
+    import("./pages/tools/file-conversion/pdf/rotate/pdf-rotate.page")
+      .then((m) => m.PdfRotatePage),
+},
+{
+  path: "tools/file-conversion/pdf/highlight",
+  title: "Highlight PDF — SmartUtilities",
+  loadComponent: () =>
+    import("./pages/tools/file-conversion/pdf/highlight/pdf-highlight.page")
+      .then((m) => m.PdfHighlightPage),
+},
+{
+  path: "tools/file-conversion/pdf/from-images",
+  title: "Images → PDF | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/tools/file-conversion/pdf/from-images/images-to-pdf.page").then(
+      (m) => m.ImagesToPdfPage
+    ),
+},
 
       { path: "**", redirectTo: "" },
     ],
