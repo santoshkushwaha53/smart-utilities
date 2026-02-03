@@ -1,18 +1,4 @@
 /* =========================================================
-   OPTION A (RECOMMENDED): Server-accurate formatters
-   + CodeMirror 6 per language editor
-
-   Install deps (Angular app):
-     npm i @codemirror/state @codemirror/view @codemirror/language @codemirror/commands \
-           @codemirror/autocomplete @codemirror/search @codemirror/lang-javascript \
-           @codemirror/lang-html @codemirror/lang-css @codemirror/lang-python \
-           @codemirror/lang-java @codemirror/lang-sql @replit/codemirror-lang-csharp
-
-   Server (Node) is provided at bottom (optional).
-   ========================================================= */
-
-
-/* =========================================================
    FILE: src/app/pages/dev-tools/code-beautifiers/code-beautifiers.store.ts
    (FULL REPLACE)
    ========================================================= */
@@ -36,7 +22,6 @@ type State = {
 const SERVER_ACCURATE_LANGS = new Set(["python", "java", "csharp"]);
 
 function defaultEngineFor(tool: BeautifierTool): Engine {
-  // "best accuracy" default for these languages
   if (tool.mode === "format" && SERVER_ACCURATE_LANGS.has(tool.language)) return "server";
   return "local";
 }

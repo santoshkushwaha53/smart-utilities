@@ -2,9 +2,9 @@
    FILE: src/app/pages/dev-tools/code-beautifiers/code-beautifiers.page.ts
    (FULL REPLACE)
    ========================================================= */
-import { AsyncPipe, NgFor, NgIf, UpperCasePipe } from "@angular/common";
+import { AsyncPipe, NgFor, NgIf } from "@angular/common";
 import { Component, OnDestroy, OnInit, inject } from "@angular/core";
-import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { Subscription } from "rxjs";
 import { SeoService } from "../../shared/seo/seo.service";
 import { CodeBeautifiersStore } from "./code-beautifiers.store";
@@ -15,7 +15,15 @@ type WorkerResponse =
   | { id: string; ok: true; code: string }
   | { id: string; ok: false; error: string };
 
-type Lang = "javascript" | "typescript" | "html" | "css" | "sql" | "python" | "java" | "csharp";
+type Lang =
+  | "javascript"
+  | "typescript"
+  | "html"
+  | "css"
+  | "sql"
+  | "python"
+  | "java"
+  | "csharp";
 
 // NOTE: keep this loose so it compiles even if DOM lib typings are missing
 type AnyGlobals = any;
@@ -23,7 +31,7 @@ type AnyGlobals = any;
 @Component({
   selector: "app-code-beautifiers-page",
   standalone: true,
-  imports: [NgFor, NgIf, AsyncPipe, RouterLink, CodeEditorComponent, UpperCasePipe],
+  imports: [NgFor, NgIf, AsyncPipe, CodeEditorComponent],
   providers: [CodeBeautifiersStore],
   templateUrl: "./code-beautifiers.page.html",
   styleUrl: "./code-beautifiers.page.scss",
@@ -50,7 +58,10 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
 
   private worker?: Worker;
   private sub?: Subscription;
-  private readonly pending = new Map<string, { timeoutId: ReturnType<typeof setTimeout> }>();
+  private readonly pending = new Map<
+    string,
+    { timeoutId: ReturnType<typeof setTimeout> }
+  >();
 
   // ✅ Copy/link visual state (NO alerts)
   outputCopied = false;
@@ -91,9 +102,10 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
     this.clearPending();
 
     try {
-      this.worker = new Worker(new URL("./worker/code-beautifier.worker.ts", import.meta.url), {
-        type: "module",
-      });
+      this.worker = new Worker(
+        new URL("./worker/code-beautifier.worker.ts", import.meta.url),
+        { type: "module" }
+      );
 
       this.worker.onmessage = (evt: MessageEvent<WorkerResponse>) => {
         const res = evt.data;
@@ -114,14 +126,18 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
         }
       };
 
-      this.worker.onmessageerror = () => this.failAllPending("Worker message error.");
+      this.worker.onmessageerror = () =>
+        this.failAllPending("Worker message error.");
       this.worker.onerror = (e: any) => {
         this.failAllPending(`Worker failed: ${e?.message || "unknown error"}`);
       };
     } catch (e: any) {
       this.worker = undefined;
       this.store.setBusy(false);
-      this.store.setResult({ output: "", error: `Failed to start worker: ${String(e?.message ?? e)}` });
+      this.store.setResult({
+        output: "",
+        error: `Failed to start worker: ${String(e?.message ?? e)}`,
+      });
       this.onOutputChanged("");
     }
   }
@@ -171,7 +187,8 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
   }
 
   onDialectChange(v: string): void {
-    if (v === "mysql" || v === "postgresql" || v === "sqlserver") this.store.setSqlDialect(v as any);
+    if (v === "mysql" || v === "postgresql" || v === "sqlserver")
+      this.store.setSqlDialect(v as any);
     this.onInputChanged();
   }
 
@@ -217,7 +234,8 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
       this.store.setBusy(false);
       this.store.setResult({
         output: "",
-        error: "Timed out waiting for formatter worker. (Worker import/runtime error likely.)",
+        error:
+          "Timed out waiting for formatter worker. (Worker import/runtime error likely.)",
       });
       this.onOutputChanged("");
     }, 15000);
@@ -234,7 +252,10 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
       clearTimeout(timeoutId);
       this.pending.delete(id);
       this.store.setBusy(false);
-      this.store.setResult({ output: "", error: `postMessage failed: ${String(e?.message ?? e)}` });
+      this.store.setResult({
+        output: "",
+        error: `postMessage failed: ${String(e?.message ?? e)}`,
+      });
       this.onOutputChanged("");
     }
   }
@@ -266,7 +287,8 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
     // 2) Fallback: textarea + execCommand('copy')
     try {
       const doc = this.g?.document;
-      if (!doc?.createElement || !doc?.body?.appendChild || !doc?.body?.removeChild) return false;
+      if (!doc?.createElement || !doc?.body?.appendChild || !doc?.body?.removeChild)
+        return false;
 
       const ta = doc.createElement("textarea");
       ta.value = text;
@@ -295,7 +317,6 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
     const ok = await this.copyToClipboard(st.output);
     if (!ok) return;
 
-    // ✅ turn chip green + label "Copied"
     this.outputCopied = true;
   }
 
@@ -306,12 +327,10 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
     const ok = await this.copyToClipboard(url);
     if (!ok) return;
 
-    // ✅ turn chip green + label "Copied"
     this.linkCopied = true;
   }
 
   private base64UrlEncodeUtf8(input: string): string {
-    // safest even without DOM typings
     const TextEncoderCtor = this.g?.TextEncoder;
     const btoaFn = this.g?.btoa;
     if (!TextEncoderCtor || !btoaFn) throw new Error("Encoding APIs not available.");
@@ -331,9 +350,10 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
       const encoded = this.base64UrlEncodeUtf8(st.input);
       const toolId = st.activeTool?.id ?? "code-beautifiers";
 
-      const tree = this.router.createUrlTree(["/dev-tools/code-beautifiers", toolId], {
-        queryParams: { i: encoded },
-      });
+      const tree = this.router.createUrlTree(
+        ["/dev-tools/code-beautifiers", toolId],
+        { queryParams: { i: encoded } }
+      );
 
       const path = this.router.serializeUrl(tree);
       const origin = this.g?.location?.origin ?? "";
@@ -350,7 +370,8 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
       const BlobCtor = this.g?.Blob;
       const URLApi = this.g?.URL;
       const doc = this.g?.document;
-      if (!BlobCtor || !URLApi?.createObjectURL || !URLApi?.revokeObjectURL || !doc?.createElement) return;
+      if (!BlobCtor || !URLApi?.createObjectURL || !URLApi?.revokeObjectURL || !doc?.createElement)
+        return;
 
       const blob = new BlobCtor([text], { type: "text/plain;charset=utf-8" });
       const url = URLApi.createObjectURL(blob);
@@ -454,7 +475,6 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
   }
 
   placeholderFor(lang: Lang): string {
-    // ✅ avoids relying on UpperCasePipe if it breaks in some setups
     return `Paste ${this.langLabel(lang)} here…`;
   }
 
@@ -546,8 +566,8 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
       },
     });
   }
-  goDevToolsHome(): void {
-  void this.router.navigate(["/dev-tools"]);
-}
 
+  goDevToolsHome(): void {
+    void this.router.navigate(["/dev-tools"]);
+  }
 }

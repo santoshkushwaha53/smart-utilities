@@ -4,7 +4,7 @@ import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from '../header/header';
 import { FooterComponent } from '../footer/footer';
 import { SocialFloatComponent } from '../social-float/social-float';
-
+import { CommonModule } from '@angular/common';
 import { AdsenseComponent } from '../../shared/adsense/adsense.component';
 
 @Component({
@@ -15,7 +15,7 @@ import { AdsenseComponent } from '../../shared/adsense/adsense.component';
     HeaderComponent,
     FooterComponent,
     SocialFloatComponent,
-    AdsenseComponent
+    AdsenseComponent,CommonModule
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',

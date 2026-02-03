@@ -1,7 +1,3 @@
-/* =========================================================
-   FILE: src/app/shared/code-editor/code-editor.component.ts
-   (FULL REPLACE)
-   ========================================================= */
 import { CommonModule } from "@angular/common";
 import {
   AfterViewInit,
@@ -43,7 +39,6 @@ type Lang = "javascript" | "typescript" | "html" | "css" | "sql" | "python" | "j
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy {
-  // ✅ Use any to avoid HTMLElement typing errors in non-DOM TS configs
   @ViewChild("host", { static: true }) host!: ElementRef<any>;
 
   @Input({ required: true }) value = "";
@@ -63,8 +58,15 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
   private readonly tabSizeCompartment = new Compartment();
   private readonly placeholderCompartment = new Compartment();
 
+  // ✅ theme + highlighting are reconfigurable (for dark/light toggle)
+  private readonly themeCompartment = new Compartment();
+  private readonly highlightCompartment = new Compartment();
+
+  private themeObserver?: MutationObserver;
+
   ngAfterViewInit(): void {
     this.createEditor();
+    this.watchThemeClass();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -84,6 +86,9 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   ngOnDestroy(): void {
+    this.themeObserver?.disconnect();
+    this.themeObserver = undefined;
+
     this.view?.destroy();
     this.view = undefined;
   }
@@ -96,15 +101,20 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
 
     this.view = new EditorView({
       state,
-      parent: this.host.nativeElement, // host is a real DOM element at runtime
+      parent: this.host.nativeElement,
     });
   }
 
   private reconfigure(): void {
     if (!this.view) return;
 
+    const isLight = this.isLightTheme();
+
     this.view.dispatch({
       effects: [
+        this.themeCompartment.reconfigure(this.cmTheme(isLight)),
+        this.highlightCompartment.reconfigure(this.cmHighlight()),
+
         this.langCompartment.reconfigure(this.languageExtension(this.lang)),
         this.editableCompartment.reconfigure(EditorView.editable.of(!this.readonly)),
         this.readOnlyCompartment.reconfigure(EditorState.readOnly.of(!!this.readonly)),
@@ -115,48 +125,21 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   private baseExtensions(): any[] {
-    const theme = EditorView.theme(
-      {
-        "&": {
-          height: "100%",
-          width: "100%",
-          color: "rgba(245,248,255,0.94)",
-          backgroundColor: "transparent",
-          fontSize: "13px",
-          outline: "none",
-        },
-        ".cm-scroller": {
-          fontFamily:
-            'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-          lineHeight: "1.45",
-        },
-        ".cm-content": { padding: "12px" },
-        ".cm-gutters": {
-          backgroundColor: "transparent",
-          borderRight: "1px solid rgba(255,255,255,0.08)",
-          color: "rgba(245,248,255,0.55)",
-        },
-        ".cm-activeLine": { backgroundColor: "rgba(255,255,255,0.04)" },
-        ".cm-selectionBackground": { backgroundColor: "rgba(92,255,178,0.14) !important" },
-        ".cm-cursor": { borderLeftColor: "rgba(92,255,178,0.85)" },
-        ".cm-placeholder": { color: "rgba(245,248,255,0.55)" },
-      },
-      { dark: true }
-    );
+    const isLight = this.isLightTheme();
 
     const updateListener = EditorView.updateListener.of((u) => {
       if (!u.docChanged) return;
       const next = u.state.doc.toString();
 
-      // prevent feedback loop
       this.suppressEmit = true;
       this.valueChange.emit(next);
       this.suppressEmit = false;
     });
 
     return [
-      theme,
-      syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+      this.themeCompartment.of(this.cmTheme(isLight)),
+      this.highlightCompartment.of(this.cmHighlight()),
+
       indentOnInput(),
       history(),
       highlightSelectionMatches(),
@@ -170,6 +153,76 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
       this.tabSizeCompartment.of(EditorState.tabSize.of(this.safeTabSize(this.tabSize))),
       this.placeholderCompartment.of(cmPlaceholder(this.placeholderText || "")),
     ];
+  }
+
+  /** ✅ Detect light theme by checking nearest .theme.theme-light wrapper */
+  private isLightTheme(): boolean {
+    const hostEl: HTMLElement = this.host?.nativeElement as any;
+    const themeRoot = hostEl?.closest?.(".theme");
+    return !!themeRoot?.classList?.contains("theme-light");
+  }
+
+  /** ✅ Watch for theme toggle on the nearest .theme wrapper (not documentElement) */
+  private watchThemeClass(): void {
+    const hostEl: HTMLElement = this.host?.nativeElement as any;
+    const themeRoot: HTMLElement | null = hostEl?.closest?.(".theme") ?? null;
+
+    if (!themeRoot) return;
+
+    this.themeObserver = new MutationObserver(() => {
+      this.reconfigure();
+    });
+
+    this.themeObserver.observe(themeRoot, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  /** ✅ Theme: always readable + uses CSS vars from component scss */
+  private cmTheme(isLight: boolean) {
+    return EditorView.theme(
+      {
+        "&": {
+          height: "100%",
+          width: "100%",
+          color: "var(--cmText)",
+          backgroundColor: "transparent",
+          fontSize: "13px",
+          outline: "none",
+        },
+
+        ".cm-editor": { height: "100%" },
+
+        ".cm-scroller": {
+          fontFamily:
+            'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+          lineHeight: "1.55",
+          backgroundColor: "var(--cmBg)",
+        },
+
+        ".cm-content": { padding: "12px" },
+
+        /* ✅ Force ALL normal text visible (fixes your “too black / missing text”) */
+        ".cm-line": { color: "var(--cmText)" },
+
+        ".cm-gutters": {
+          backgroundColor: "transparent",
+          borderRight: "1px solid var(--cmBorder)",
+          color: "var(--cmGutterText)",
+        },
+
+        ".cm-activeLine": { backgroundColor: "var(--cmActiveLine)" },
+        ".cm-activeLineGutter": { backgroundColor: "var(--cmActiveLine)" },
+
+        ".cm-selectionBackground": { backgroundColor: "var(--cmSelection) !important" },
+        ".cm-cursor": { borderLeftColor: "var(--cmCursor)" },
+        ".cm-placeholder": { color: "var(--cmPlaceholder)" },
+      },
+      { dark: !isLight }
+    );
+  }
+
+  /** ✅ Highlighting: uses built-in default style (no @codemirror/highlight needed) */
+  private cmHighlight() {
+    return syntaxHighlighting(defaultHighlightStyle, { fallback: true });
   }
 
   private safeTabSize(v: number): number {

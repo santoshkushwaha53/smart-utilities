@@ -1,10 +1,11 @@
-import { Component, computed, signal, Inject,PLATFORM_ID } from '@angular/core';
-import { CommonModule, DOCUMENT,isPlatformBrowser } from '@angular/common';
+import { Component, computed, signal, Inject, PLATFORM_ID } from '@angular/core';
+import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { sha3_256, sha3_512 } from 'js-sha3';
 import bcrypt from 'bcryptjs';
-import argon2 from 'argon2-browser/dist/argon2.js';
-
+// ❌ DO NOT import argon2-browser in Angular build (breaks Vercel build)
+// import argon2 from 'argon2-browser/dist/argon2.js';
+// import * as argon2 from 'argon2-browser';
 
 type Accent = 'blue' | 'purple' | 'pink' | 'green' | 'orange' | 'cyan';
 
@@ -79,6 +80,7 @@ async function copyText(text: string) {
   doc.execCommand('copy');
   doc.body.removeChild(ta);
 }
+
 let _isBrowser = false;
 
 function setBrowserFlag(v: boolean) {
@@ -94,6 +96,7 @@ function assertBrowser() {
 function getWin(): any {
   return (globalThis as any).window ?? globalThis;
 }
+
 @Component({
   standalone: true,
   selector: 'app-hash-generator-page',
@@ -127,12 +130,12 @@ export class HashGeneratorPage {
   pbkdf2Iterations = signal<number>(100_000);
 
   // Hide Document typing issues
-constructor(
-  @Inject(DOCUMENT) private doc: any,
-  @Inject(PLATFORM_ID) platformId: Object
-) {
-  setBrowserFlag(isPlatformBrowser(platformId));
-}
+  constructor(
+    @Inject(DOCUMENT) private doc: any,
+    @Inject(PLATFORM_ID) platformId: Object
+  ) {
+    setBrowserFlag(isPlatformBrowser(platformId));
+  }
 
   charCount = computed(() => this.input().length);
 
@@ -349,7 +352,7 @@ constructor(
         what:'Modern password hashing (Argon2id recommended). Strong against GPUs.',
         usedFor:['Best-practice password hashing'],
         securityNote:'Heavy but strongest. Uses WASM library in browser.',
-        browser:'Use npm: argon2-browser'
+        browser:'Use CDN (argon2-browser UMD) — UI-only, no backend'
       }
     },
   ];
@@ -386,9 +389,6 @@ constructor(
     }
 
     if (this.auto()) this.generate();
-
-    // optional: auto-scroll to algo grid (if you have anchor)
-    // this.scrollToAlgos();
   }
 
   openLearn(a: Algo) {
@@ -396,16 +396,13 @@ constructor(
     this.learnOpen.set(true);
     this.doc.body.style.overflow = 'hidden';
   }
-selectAlgoQuick(id: AlgoId) {
-  // reuse your existing logic
-  this.selectAlgo(id);
 
-  // ✅ If user explicitly clicks a chip, always try to generate
-  // (even if auto is OFF, because this is an explicit action)
-  if (this.input().trim().length) {
-    this.generate();
+  selectAlgoQuick(id: AlgoId) {
+    this.selectAlgo(id);
+    if (this.input().trim().length) {
+      this.generate();
+    }
   }
-}
 
   closeLearn() {
     this.learnOpen.set(false);
@@ -436,34 +433,34 @@ selectAlgoQuick(id: AlgoId) {
   }
 
   async generate() {
-    
-   try {
-    assertBrowser();
-  } catch (e: any) {
-    this.output.set(e.message);
-    return;
-  }
+    try {
+      assertBrowser();
+    } catch (e: any) {
+      this.output.set(e.message);
+      return;
+    }
 
-  const data = this.input();
-  if (!data) {
-    this.output.set('');
-    return;
-  }
+    const data = this.input();
+    if (!data) {
+      this.output.set('');
+      return;
+    }
 
     const algo = this.selectedAlgo();
     if (!algo) return;
     const id = this.selected();
 
-  if (id.includes('_decrypt') && id.startsWith('aes_')) {
-    if (!((this.aesPassword() || this.secret()).trim())) {
-      this.output.set('Enter AES Password first.');
-      return;
+    if (id.includes('_decrypt') && id.startsWith('aes_')) {
+      if (!((this.aesPassword() || this.secret()).trim())) {
+        this.output.set('Enter AES Password first.');
+        return;
+      }
+      if (!this.input().includes('.')) {
+        this.output.set('Paste encrypted value in format: base64(iv).base64(ciphertext)');
+        return;
+      }
     }
-    if (!this.input().includes('.')) {
-      this.output.set('Paste encrypted value in format: base64(iv).base64(ciphertext)');
-      return;
-    }
-}
+
     if (!algo.supported) {
       this.output.set('This option needs a small browser library to compute (still UI-only, no backend).');
       return;
@@ -508,23 +505,23 @@ selectAlgoQuick(id: AlgoId) {
 
       case 'rsa_oaep_decrypt':
         return rsaOaepDecrypt(text, this.rsaPrivateKeyPem());
-case 'sha3':
-  // default sha3-256 (you can add a UI toggle later)
-  return sha3_256(text);
 
-case 'bcrypt':
-  return bcryptHash(text, this.secret() || '10'); // secret used as "cost" if user types number
+      case 'sha3':
+        return sha3_256(text);
 
-case 'argon2':
-  return argon2Hash(text); // secret used as optional salt if given
+      case 'bcrypt':
+        return bcryptHash(text, this.secret() || '10');
+
+      case 'argon2':
+        return argon2Hash(text); // ✅ now CDN-based (no bundling)
 
       default:
         throw new Error('Unsupported');
     }
   }
 }
+
 function bcryptHash(text: string, costOrSalt: string) {
-  // cost = 10..14 is typical
   let cost = parseInt(costOrSalt || '10', 10);
   if (Number.isNaN(cost)) cost = 10;
   cost = Math.max(8, Math.min(14, cost));
@@ -532,30 +529,83 @@ function bcryptHash(text: string, costOrSalt: string) {
   const salt = bcrypt.genSaltSync(cost);
   return bcrypt.hashSync(text, salt);
 }
-let argonReady: Promise<void> | null = null;
+
+/* ============================================================
+   ✅ FIXED ARGON2 (CDN runtime; NO npm import; build-safe)
+   ============================================================ */
+
+declare global {
+  interface Window { argon2?: any; }
+}
+
+let argonReady: Promise<any> | null = null;
+
+function loadScriptOnce(src: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`) as HTMLScriptElement | null;
+    if (existing) {
+      // If already loaded, resolve
+      if ((existing as any).dataset?.loaded === '1') return resolve();
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('Failed to load Argon2 script.')), { once: true });
+      return;
+    }
+
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    (s as any).dataset = (s as any).dataset || {};
+    s.onload = () => {
+      (s as any).dataset.loaded = '1';
+      resolve();
+    };
+    s.onerror = () => reject(new Error('Failed to load Argon2 script.'));
+    document.head.appendChild(s);
+  });
+}
 
 function initArgon2() {
+  assertBrowser();
+
   if (!argonReady) {
-    argonReady = argon2.loadWasm({
-      locateFile: () => '/wasm/argon2.wasm',
-    });
+    argonReady = (async () => {
+      // UMD bundle attaches window.argon2
+      await loadScriptOnce('https://cdn.jsdelivr.net/npm/argon2-browser@1.18.0/dist/argon2-bundled.min.js');
+
+      const a = (window as any).argon2;
+      if (!a) throw new Error('Argon2 failed to initialize (window.argon2 missing).');
+
+      // If loadWasm exists, call it (optional)
+      if (typeof a.loadWasm === 'function') {
+        await a.loadWasm({
+          // For bundled version, usually not needed, but safe:
+          locateFile: (file: string) => file,
+        });
+      }
+
+      return a;
+    })();
   }
+
   return argonReady;
 }
+
 async function argon2Hash(password: string): Promise<string> {
-  await initArgon2();
+  const argon2 = await initArgon2();
+
+  const salt = new TextEncoder().encode('smartutilities-salt');
 
   const res = await argon2.hash({
     pass: password,
-    salt: 'smartutilities-salt',
+    salt,
     time: 3,
     mem: 64 * 1024,
     hashLen: 32,
     parallelism: 1,
-    type: argon2.ArgonType.Argon2id,
+    type: argon2.ArgonType?.Argon2id ?? 2,
   });
 
-  return res.encoded;
+  return res.encoded ?? res.hashHex ?? '';
 }
 
 /** -------------------------
@@ -639,13 +689,13 @@ function b64Decode(b64: string) {
   return dec.decode(bytes);
 }
 
-
 function toHexUtf8(text: string) {
   const bytes = enc.encode(text);
   let out = '';
   for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, '0');
   return out;
 }
+
 function fromHexUtf8(hex: string) {
   let clean = (hex || '').trim().replace(/^0x/i, '').replace(/\s+/g, '');
 
@@ -668,7 +718,6 @@ function fromHexUtf8(hex: string) {
   }
   return dec.decode(bytes);
 }
-
 
 /** -------------------------
  * AES helpers (UI-only)
@@ -694,12 +743,11 @@ async function deriveAesKeyFromPassword(
   return c.subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 120_000 },
     keyMaterial,
-    { name: mode, length: keyLenBits },   // ✅ IMPORTANT: use mode here
+    { name: mode, length: keyLenBits },
     false,
     ['encrypt', 'decrypt']
   );
 }
-
 
 function randBytes(n: number) {
   assertBrowser();
@@ -711,7 +759,6 @@ function randBytes(n: number) {
   w.crypto.getRandomValues(a);
   return a;
 }
-
 
 function bytesToB64(bytes: Uint8Array) {
   let bin = '';
@@ -734,6 +781,7 @@ function parseIvHexOrRandom(ivHex: string, bytesLen: number) {
   for (let i = 0; i < clean.length; i += 2) iv[i / 2] = parseInt(clean.slice(i, i + 2), 16);
   return iv;
 }
+
 async function aesEncrypt(
   mode: 'AES-GCM' | 'AES-CBC',
   plaintext: string,
@@ -745,11 +793,10 @@ async function aesEncrypt(
   const c = ensureCrypto();
   const iv =
     mode === 'AES-GCM'
-      ? parseIvHexOrRandom(ivHex, 12) // 12 bytes recommended for GCM
-      : parseIvHexOrRandom(ivHex, 16); // 16 bytes for CBC
+      ? parseIvHexOrRandom(ivHex, 12)
+      : parseIvHexOrRandom(ivHex, 16);
 
-const key = await deriveAesKeyFromPassword(password, mode, 256);
-
+  const key = await deriveAesKeyFromPassword(password, mode, 256);
 
   const alg = mode === 'AES-GCM'
     ? { name: 'AES-GCM', iv }
@@ -774,8 +821,7 @@ async function aesDecrypt(
   const ct = b64ToBytes(parts[1]);
 
   const c = ensureCrypto();
- const key = await deriveAesKeyFromPassword(password, mode, 256);
-
+  const key = await deriveAesKeyFromPassword(password, mode, 256);
 
   const alg = mode === 'AES-GCM'
     ? { name: 'AES-GCM', iv }
@@ -784,7 +830,6 @@ async function aesDecrypt(
   const pt = await c.subtle.decrypt(alg as any, key, ct);
   return dec.decode(new Uint8Array(pt));
 }
-
 
 /** -------------------------
  * RSA-OAEP helpers (PEM import)

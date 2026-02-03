@@ -13,7 +13,9 @@ type WorkerResponse =
   | { id: string; ok: true; code: string }
   | { id: string; ok: false; error: string };
 
-const postOk = (id: string, code: string) => postMessage({ id, ok: true, code } satisfies WorkerResponse);
+const postOk = (id: string, code: string) =>
+  postMessage({ id, ok: true, code } satisfies WorkerResponse);
+
 const postErr = (id: string, error: string) =>
   postMessage({ id, ok: false, error } satisfies WorkerResponse);
 
@@ -23,7 +25,9 @@ let prettierCached: PrettierStandalone | null = null;
 let prettierPluginsCached: any[] | null = null;
 
 async function loadPrettier(): Promise<{ prettier: PrettierStandalone; plugins: any[] }> {
-  if (prettierCached && prettierPluginsCached) return { prettier: prettierCached, plugins: prettierPluginsCached };
+  if (prettierCached && prettierPluginsCached) {
+    return { prettier: prettierCached, plugins: prettierPluginsCached };
+  }
 
   const prettierMod = await import("prettier/standalone");
   const babel = await import("prettier/plugins/babel");
@@ -70,7 +74,7 @@ async function formatWithPrettier(code: string, lang: BeautifierLang, opts: Beau
 }
 
 async function formatWithSqlFormatter(code: string, opts: BeautifierOptions): Promise<string> {
-  const dialect = opts.sqlDialect ?? "postgresql";
+  const dialect = (opts as any).sqlDialect ?? "postgresql";
   const language = dialect === "sqlserver" ? "tsql" : dialect;
 
   const mod = await import("sql-formatter");
@@ -91,10 +95,10 @@ async function minifyJsTs(code: string, opts: BeautifierOptions): Promise<string
   const minifyFn: any = (mod as any).minify ?? (mod as any).default?.minify;
   if (!minifyFn) throw new Error("terser import failed.");
 
-  const pretty = Boolean(opts.minifyPretty ?? false);
+  const pretty = Boolean((opts as any).minifyPretty ?? false);
 
   const r = await minifyFn(code ?? "", {
-    module: Boolean(opts.jsModule ?? false),
+    module: Boolean((opts as any).jsModule ?? false),
     compress: pretty ? false : true,
     mangle: pretty ? false : true,
     format: { beautify: pretty },
@@ -109,27 +113,37 @@ async function minifyCss(code: string, opts: BeautifierOptions): Promise<string>
   const cssoAny: any = (mod as any).default ?? (mod as any);
   if (!cssoAny?.minify) throw new Error("csso import failed.");
 
-  const pretty = Boolean(opts.minifyPretty ?? false);
+  const pretty = Boolean((opts as any).minifyPretty ?? false);
   const r = cssoAny.minify(code ?? "", { restructure: !pretty, comments: false });
   return r?.css ?? "";
 }
 
-async function minifyHtml(code: string, opts: BeautifierOptions): Promise<string> {
-  const mod = await import("html-minifier-terser");
-  const minifyFn: any = (mod as any).minify ?? (mod as any).default?.minify;
-  if (!minifyFn) throw new Error("html-minifier-terser import failed.");
+// --- HTML minify (optional) ---
+// html-minifier-terser removed (Node built-ins break browser bundling)
+// Keep HTML minify working with a safe fallback.
+async function minifyHtmlSafe(html: string): Promise<string> {
+  try {
+    const mod: any = await import("html-minifier-terser");
+    const minify = mod?.minify ?? mod?.default?.minify ?? mod?.default ?? mod;
+    if (typeof minify === "function") {
+      return await minify(html, {
+        collapseWhitespace: true,
+        removeComments: true,
+        removeRedundantAttributes: true,
+        removeEmptyAttributes: true,
+        minifyCSS: true,
+        minifyJS: true,
+      });
+    }
+  } catch {
+    // ignore -> fallback
+  }
 
-  const pretty = Boolean(opts.minifyPretty ?? false);
-
-  return await minifyFn(code ?? "", {
-    collapseWhitespace: !pretty,
-    removeComments: true,
-    removeRedundantAttributes: true,
-    removeEmptyAttributes: true,
-    keepClosingSlash: true,
-    minifyCSS: false,
-    minifyJS: false,
-  });
+  return (html ?? "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/>\s+</g, "><")
+    .trim();
 }
 
 /**
@@ -230,7 +244,6 @@ function formatBraceLanguage(code: string, tabWidth: number): string {
 
     // normalize whitespace outside strings/comments
     if (isWs(c)) {
-      // keep explicit newline as formatter newline
       if (c === "\n") pushNewline();
       else if (!out.endsWith(" ") && !out.endsWith("\n")) out += " ";
       continue;
@@ -248,10 +261,8 @@ function formatBraceLanguage(code: string, tabWidth: number): string {
       indent = Math.max(0, indent - 1);
       out = out.replace(/[ \t]+$/g, "");
       if (!out.endsWith("\n")) pushNewline();
-      // remove extra indent added by pushNewline above, then add correct one
       out = out.replace(/\n[ \t]*$/g, "\n" + indentUnit.repeat(indent));
       out += "}";
-      // if next is ; or , keep same line
       if (n !== ";" && n !== "," && n !== ")" && n !== "]") pushNewline();
       continue;
     }
@@ -264,7 +275,6 @@ function formatBraceLanguage(code: string, tabWidth: number): string {
     }
   }
 
-  // cleanup: remove trailing spaces and extra newlines
   out = out
     .split("\n")
     .map((l) => l.replace(/[ \t]+$/g, ""))
@@ -285,16 +295,13 @@ function formatPython(code: string): string {
 
   const out: string[] = [];
   for (const raw of lines) {
-    // keep empty lines
     if (!raw.trim()) {
       out.push("");
       continue;
     }
 
-    // normalize tabs to 4 spaces, remove trailing spaces
     const line = raw.replace(/\t/g, "    ").replace(/[ \t]+$/g, "");
 
-    // keep existing leading indentation (but normalize multiple-of-4)
     const m = /^([ ]+)(.*)$/.exec(line);
     if (!m) {
       out.push(line.trimEnd());
@@ -312,20 +319,21 @@ function formatPython(code: string): string {
 async function run(req: WorkerRequest): Promise<string> {
   const { code, options } = req;
 
-  const lang = options.language;
-  const mode = options.mode;
+  const lang = (options as any).language as BeautifierLang;
+  const mode = (options as any).mode as "format" | "minify";
 
   // FORMAT
   if (mode === "format") {
     if (lang === "sql") return await formatWithSqlFormatter(code, options);
+
     if (lang === "javascript" || lang === "typescript" || lang === "html" || lang === "css") {
       return await formatWithPrettier(code, lang, options);
     }
 
-    // ✅ Now supported locally (no stub)
     if (lang === "csharp" || lang === "java") {
       return formatBraceLanguage(code, options.prettier?.tabWidth ?? 2);
     }
+
     if (lang === "python") {
       return formatPython(code);
     }
@@ -337,7 +345,10 @@ async function run(req: WorkerRequest): Promise<string> {
   if (mode === "minify") {
     if (lang === "javascript" || lang === "typescript") return await minifyJsTs(code, options);
     if (lang === "css") return await minifyCss(code, options);
-    if (lang === "html") return await minifyHtml(code, options);
+
+    // ✅ FIX: use safe HTML minifier (no dependency required)
+    if (lang === "html") return await minifyHtmlSafe(code);
+
     throw new Error(`Minify not supported for: ${lang}`);
   }
 
