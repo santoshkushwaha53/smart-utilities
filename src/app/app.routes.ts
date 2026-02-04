@@ -213,6 +213,13 @@ export const routes: Routes = [
       (m) => m.ImagesToPdfPage
     ),
 },
+{
+  path: "tools/image-tools/passport-photo",
+  title: "Passport & ID Photo Maker — SmartUtilities",
+  loadComponent: () =>
+    import("./pages/image-tools/passport-photo/passport-photo.page")
+      .then(m => m.PassportPhotoPage),
+},
 
       { path: "**", redirectTo: "" },
     ],

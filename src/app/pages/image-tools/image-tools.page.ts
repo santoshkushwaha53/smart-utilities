@@ -60,6 +60,17 @@ export class ImageToolsPage {
       icon: 'image',
       category: 'Edit',
     },
+    {
+  title: 'Passport & ID Photo',
+  desc: 'Make passport/registry photos with ready presets (35×45mm, 2×2) — no uploads.',
+  cta: 'Open Passport Tool  ›',
+  path: '/tools/image-tools/passport-photo',
+  accent: 'green',
+  icon: 'image',
+  badge: 'New',
+  category: 'Edit',
+},
+
     // {
     //   title: 'Watermark / Add Text',
     //   desc: 'Add text or logo watermark with opacity and position.',
