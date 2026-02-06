@@ -119,32 +119,20 @@ async function minifyCss(code: string, opts: BeautifierOptions): Promise<string>
 }
 
 // --- HTML minify (optional) ---
-// html-minifier-terser removed (Node built-ins break browser bundling)
-// Keep HTML minify working with a safe fallback.
+// ✅ IMPORTANT: do NOT import html-minifier-terser here.
+// Vite will try to resolve it and fail if not installed.
+// Keep HTML minify working with a safe browser-only fallback.
 async function minifyHtmlSafe(html: string): Promise<string> {
-  try {
-    const mod: any = await import("html-minifier-terser");
-    const minify = mod?.minify ?? mod?.default?.minify ?? mod?.default ?? mod;
-    if (typeof minify === "function") {
-      return await minify(html, {
-        collapseWhitespace: true,
-        removeComments: true,
-        removeRedundantAttributes: true,
-        removeEmptyAttributes: true,
-        minifyCSS: true,
-        minifyJS: true,
-      });
-    }
-  } catch {
-    // ignore -> fallback
-  }
-
   return (html ?? "")
+    // remove HTML comments
     .replace(/<!--[\s\S]*?-->/g, "")
+    // collapse extra whitespace
     .replace(/\s{2,}/g, " ")
+    // remove whitespace between tags
     .replace(/>\s+</g, "><")
     .trim();
 }
+
 
 /**
  * Deterministic brace/semicolon formatter for C#/Java.

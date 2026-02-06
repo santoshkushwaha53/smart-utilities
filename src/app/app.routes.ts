@@ -220,7 +220,24 @@ export const routes: Routes = [
     import("./pages/image-tools/passport-photo/passport-photo.page")
       .then(m => m.PassportPhotoPage),
 },
+{
+  path: "tools/qr-code",
+  title: "QR Code Generator — SmartUtilities",
+  loadComponent: () =>
+    import("./pages/qr/qr.page").then((m) => m.QrHubPage),
+},
+{
+  path: "tools/qr/:slug",
+  title: "QR Code — SmartUtilities",
+  loadComponent: () =>
+    import("./pages/qr/qr-detail.page").then((m) => m.QrDetailPage),
+},
 
+{
+    path: "learn-more",
+    loadComponent: () =>
+      import("./pages/learn-more/learn-more.page").then((m) => m.LearnMorePage),
+  },
       { path: "**", redirectTo: "" },
     ],
   },

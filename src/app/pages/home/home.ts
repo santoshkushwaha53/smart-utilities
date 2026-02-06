@@ -10,7 +10,7 @@ type Card = {
   cta: string;
   path: string;
   accent: Accent;
-  icon: 'lock'|'image'|'repeat'|'search'|'folder'|'code';
+  icon: 'lock'|'image'|'repeat'|'search'|'folder'|'code'|'qr';
 };
 @Component({
   standalone: true,
@@ -37,30 +37,32 @@ export class HomeComponent {
       accent:'pink',
       icon:'image',
     },
+
+    // ✅ NEW: QR Code
+    // {
+    //   title:'QR Code Generator',
+    //   desc:'Create trending QR codes: Wi-Fi, Contact Card, Payment, Location, URL, Text, Email and Phone. Download PNG/SVG.',
+    //   cta:'Generate QR  ›',
+    //   path:'/tools/qr-code',
+    //   accent:'cyan',
+    //   icon:'qr',
+    // },
+{
+  title:'QR Code Generator',
+  desc:'Create trending QR codes: Wi-Fi, Contact Card, Payment, Location, URL, Text, Email and Phone. Download PNG/SVG.',
+  cta:'Generate QR  ›',
+  path:'/tools/qr-code',
+  accent:'cyan',
+  icon:'qr',
+},
     {
       title:'File Conversion',
       desc:'Convert between image formats, create PDFs, and work with office documents — all in your browser.',
       cta:'View Converters  ›',
-     path:'/tools/file-conversion',
+      path:'/tools/file-conversion',
       accent:'orange',
       icon:'repeat',
     },
-    // {
-    //   title:'OCR & Scanning',
-    //   desc:'Extract text from images, scan receipts, documents, and ID cards with guidance on best OCR tools.',
-    //   cta:'Open OCR Tools  ›',
-    //   path:'/tools/ocr',
-    //   accent:'cyan',
-    //   icon:'search',
-    // },
-    // {
-    //   title:'File Management',
-    //   desc:'Share files, batch rename, prepare downloads, and organize your files efficiently with expert guides.',
-    //   cta:'Organize Files  ›',
-    //   path:'/tools/file-tools',
-    //   accent:'purple',
-    //   icon:'folder',
-    // },
     {
       title:'Developer Utilities',
       desc:'UUID generator, JWT decoder, regex tester, URL encoder, code minifier, and 15+ code formatters.',
@@ -70,6 +72,7 @@ export class HomeComponent {
       icon:'code',
     },
   ];
+
    theme: 'dark' | 'light' = (localStorage.getItem('theme') as any) || 'light';
 
 

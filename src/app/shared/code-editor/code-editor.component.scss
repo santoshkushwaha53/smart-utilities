@@ -1,42 +1,136 @@
-:host{
-  display:block;
-  height:100%;
-  width:100%;
-  min-height:240px;
+:host {
+  display: block;
+
+  /* ✅ IMPORTANT: let parent control height */
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+
+  /* Optional: parent can set this if it wants a minimum height */
+  --cmMinH: 240px;
 
   /* Dark defaults (driven by your .theme tokens) */
-  --cmBg: rgba(0,0,0,0.18);
+  --cmBg: rgba(0, 0, 0, 0.18);
   --cmText: var(--text);
   --cmBorder: var(--borderSoft);
   --cmGutterText: var(--muted);
-  --cmActiveLine: rgba(255,255,255,0.05);
-  --cmSelection: rgba(92,255,178,0.18);
-  --cmCursor: rgba(92,255,178,0.95);
+  --cmActiveLine: rgba(255, 255, 255, 0.05);
+  --cmSelection: rgba(92, 255, 178, 0.18);
+  --cmCursor: rgba(92, 255, 178, 0.95);
   --cmPlaceholder: var(--muted2);
+
+  /* Wrap toggle button tokens */
+  --cmBtnBg: rgba(255, 255, 255, 0.06);
+  --cmBtnBgHover: rgba(255, 255, 255, 0.10);
+  --cmBtnBorder: rgba(255, 255, 255, 0.14);
+  --cmBtnText: var(--text);
+  --cmBtnActiveBorder: rgba(92, 255, 178, 0.70);
+  --cmBtnActiveBg: rgba(92, 255, 178, 0.12);
 }
 
 /* Light theme override */
-:host-context(.theme.theme-light){
-  --cmBg: rgba(15,23,42,0.04);
+:host-context(.theme.theme-light) {
+  --cmBg: rgba(15, 23, 42, 0.04);
   --cmText: var(--text);
   --cmBorder: var(--borderSoft);
   --cmGutterText: var(--muted);
-  --cmActiveLine: rgba(15,23,42,0.06);
-  --cmSelection: rgba(16,185,129,0.22);
-  --cmCursor: rgba(16,185,129,0.95);
+  --cmActiveLine: rgba(15, 23, 42, 0.06);
+  --cmSelection: rgba(16, 185, 129, 0.22);
+  --cmCursor: rgba(16, 185, 129, 0.95);
   --cmPlaceholder: var(--muted2);
+
+  --cmBtnBg: rgba(15, 23, 42, 0.05);
+  --cmBtnBgHover: rgba(15, 23, 42, 0.08);
+  --cmBtnBorder: rgba(15, 23, 42, 0.14);
+  --cmBtnText: var(--text);
+  --cmBtnActiveBorder: rgba(16, 185, 129, 0.75);
+  --cmBtnActiveBg: rgba(16, 185, 129, 0.12);
 }
 
-.cmHost{
-  height:100%;
-  width:100%;
-  min-height:240px;
+/* Wrapper so we can place the wrap button */
+.wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
 }
 
-.cmHost .cm-editor{
-  height:100%;
+/* Host element for CodeMirror */
+.cmHost {
+  height: 100%;
+  width: 100%;
+  min-height: var(--cmMinH);
 }
 
-.cmHost .cm-scroller{
-  overflow:auto;
+/* Make sure CodeMirror actually fills */
+.cmHost :global(.cm-editor) {
+  height: 100%;
+  width: 100%;
+}
+.cmHost :global(.cm-scroller) {
+  height: 100%;
+  overflow: auto;
+}
+
+/* Wrap toggle button */
+.wrapBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+
+  border: 1px solid var(--cmBtnBorder);
+  background: var(--cmBtnBg);
+  color: var(--cmBtnText);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+
+  backdrop-filter: blur(10px);
+}
+
+.wrapBtn:hover {
+  background: var(--cmBtnBgHover);
+  border-color: var(--border);
+}
+
+.wrapBtn--on {
+  border-color: var(--cmBtnActiveBorder);
+  background: var(--cmBtnActiveBg);
+}
+
+.wrapIco {
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+}
+.wrapIco svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  stroke: currentColor;
+}
+
+/* Mobile: smaller */
+@media (max-width: 760px) {
+  .wrapBtn {
+    top: 8px;
+    right: 8px;
+    height: 28px;
+    padding: 0 9px;
+  }
 }

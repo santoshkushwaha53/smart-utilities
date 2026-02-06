@@ -49,11 +49,18 @@ export class DataFormattersPage implements AfterViewInit, OnDestroy {
     private zone: NgZone
   ) {}
 
- private readonly router = inject(Router);
-
+  private readonly router = inject(Router);
 
   activeId: FormatterId = 'json';
+  toolKey = 0; // ✅ forces tool remount when changed
+
   q = '';
+private forceToolReload(): void {
+  this.toolKey++;
+  this.zone.runOutsideAngular(() => {
+    setTimeout(() => this.zone.run(() => this.toolKey++), 0);
+  });
+}
 
   nav: ToolNav[] = [
     { id: 'json',  title: 'JSON Formatter / Beautifier', desc: 'Pretty print + minify + auto-fix common issues.', badge: 'Popular', accent: 'violet' },
@@ -162,6 +169,9 @@ export class DataFormattersPage implements AfterViewInit, OnDestroy {
 
     try { if (this.stackFixTimer) clearTimeout(this.stackFixTimer); } catch {}
     this.stackFixTimer = null;
+
+    try { if (this.copyResetTimer) clearTimeout(this.copyResetTimer); } catch {}
+    this.copyResetTimer = null;
   }
 
   private initStackObserver(): void {
@@ -258,19 +268,18 @@ export class DataFormattersPage implements AfterViewInit, OnDestroy {
     }
     return null;
   }
+
   // ===========================
-  // Copy Output (no document usage)
+  // Copy Output (robust + fallback)
   // ===========================
   copyLabel = 'Copy';
   copyHint = ''; // optional: show why it failed (bind it in HTML if you want)
   private copyResetTimer: any = null;
 
   async copyCurrentOutput(): Promise<void> {
-    // 1) Pull from shared store (same source used by Download current)
     const out = this.store.get(this.activeId);
     const text = String(out?.content || '').trim();
 
-    // If store has nothing, user thinks "copy not working"
     if (!text) {
       this.copyLabel = 'No output';
       this.copyHint = 'Generate output first (Format/Convert), then Copy.';
@@ -278,62 +287,15 @@ export class DataFormattersPage implements AfterViewInit, OnDestroy {
       return;
     }
 
-    // 2) Must be secure context for navigator.clipboard in most browsers
-    // Works on https:// or http://localhost
-    if (!(globalThis as any).isSecureContext) {
-      this.copyLabel = 'Blocked';
-      this.copyHint = 'Clipboard needs HTTPS or localhost (not file:// or plain http).';
-      this.resetCopyLabelSoon(2200);
-      return;
-    }
-
-    const nav = (globalThis as any).navigator as Navigator | undefined;
-
-    try {
-      // 3) Permissions check (optional but helps debugging)
-      const perms: any = (nav as any)?.permissions;
-      if (perms?.query) {
-        try {
-          const res = await perms.query({ name: 'clipboard-write' as any });
-          // states: 'granted' | 'prompt' | 'denied'
-          if (res?.state === 'denied') {
-            this.copyLabel = 'Denied';
-            this.copyHint = 'Clipboard permission denied in browser settings.';
-            this.resetCopyLabelSoon(2200);
-            return;
-          }
-        } catch {
-          // ignore permissions API errors
-        }
-      }
-
-      // 4) Clipboard API
-      const cb: any = (nav as any)?.clipboard;
-      if (!cb?.writeText) {
-        this.copyLabel = 'Unsupported';
-        this.copyHint = 'Clipboard API not available in this browser/environment.';
-        this.resetCopyLabelSoon(2200);
-        return;
-      }
-
-      await cb.writeText(text);
-
+    const ok = await this.copyText(text);
+    if (ok) {
       this.copyLabel = 'Copied ✓';
       this.copyHint = '';
       this.resetCopyLabelSoon(1200);
-    } catch (e: any) {
-      // Common errors:
-      // - NotAllowedError (permission / not user gesture / blocked)
-      // - SecurityError (not secure context)
-      // - UnknownError (browser quirk)
-      const msg = String(e?.name || e?.message || 'Copy failed');
-
+    } else {
       this.copyLabel = 'Copy failed';
-      this.copyHint = msg.includes('NotAllowed')
-        ? 'Browser blocked clipboard. Try HTTPS/localhost and allow permission.'
-        : msg;
-
-      this.resetCopyLabelSoon(2400);
+      this.copyHint = 'Browser blocked clipboard. Try HTTPS/localhost.';
+      this.resetCopyLabelSoon(2200);
     }
   }
 
@@ -369,11 +331,6 @@ export class DataFormattersPage implements AfterViewInit, OnDestroy {
       const el: any = all[i];
       const txt = String((el as any).textContent || '').trim().toLowerCase();
 
-      // match:
-      // "preview"
-      // "Preview"
-      // "Table Preview"
-      // "Preview:"
       if (txt === want || txt.startsWith(want) || txt.startsWith(want + ':') || txt.startsWith(want + ' ')) {
         const childCount = ((el as any).children && (el as any).children.length) ? (el as any).children.length : 0;
         if (childCount > 12) continue;
@@ -417,5 +374,149 @@ export class DataFormattersPage implements AfterViewInit, OnDestroy {
 
     return null;
   }
-  
+
+  // =========================================================
+  // ✅ APPENDED: Robust Copy util (fallback included)
+  // =========================================================
+  async copyText(text: string): Promise<boolean> {
+    const value = (text ?? "").toString();
+    if (!value.trim()) return false;
+
+    // Modern API
+    try {
+      if ((navigator as any).clipboard && (window as any).isSecureContext) {
+        await (navigator as any).clipboard.writeText(value);
+        return true;
+      }
+    } catch {}
+
+    // Fallback
+    try {
+      const ta = this.doc.createElement("textarea");
+      ta.value = value;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      ta.style.top = "-9999px";
+      ta.setAttribute("readonly", "true");
+      this.doc.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      const ok = this.doc.execCommand("copy");
+      this.doc.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  // =========================================================
+  // ✅ APPENDED: Browse/Load input from file (JSON/XML/YAML/CSV/INI/MD/TXT)
+  // =========================================================
+  fileLabel = 'Browse File';
+  fileHint = '';
+  private fileResetTimer: any = null;
+
+  openFilePicker(fileInput: HTMLInputElement): void {
+    try { fileInput?.click?.(); } catch {}
+  }
+
+  onFilePicked(evt: Event): void {
+  const input = evt.target as HTMLInputElement;
+  const file = input?.files?.[0];
+  if (!file) return;
+
+  // size guard
+  if (file.size > 2 * 1024 * 1024) {
+    this.fileLabel = 'Too large';
+    this.fileHint = 'Max 2MB file allowed.';
+    this.resetFileLabelSoon(1800);
+    input.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const text = String(reader.result ?? '');
+    const id = this.activeId;
+
+    // ✅ 1) Put text into store input (try multiple method names)
+    let written = false;
+    try {
+      if ((this.store as any).setInput) {
+        (this.store as any).setInput(id, text);
+        written = true;
+      } else if ((this.store as any).setRaw) {
+        (this.store as any).setRaw(id, text);
+        written = true;
+      } else if ((this.store as any).setSource) {
+        (this.store as any).setSource(id, text);
+        written = true;
+      } else if ((this.store as any).setText) {
+        (this.store as any).setText(id, text);
+        written = true;
+      } else if ((this.store as any).update) {
+        (this.store as any).update(id, { input: text });
+        written = true;
+      } else {
+        const cur = (this.store as any).get?.(id) || { id };
+        cur.input = text; // ✅ important key
+        if ((this.store as any).set) {
+          (this.store as any).set(id, cur);
+          written = true;
+        }
+      }
+    } catch {}
+
+    // ✅ 1b) Broadcast to active tool (so textarea/editor updates immediately)
+    try {
+      const win: any = this.doc?.defaultView || window;
+      win?.dispatchEvent?.(
+        new CustomEvent('su:df:loadInput', { detail: { id, text } })
+      );
+    } catch {}
+
+    // ✅ 2) FORCE tool reload (only if you truly need it)
+    // NOTE: remounting can clear output store if tool doesn't publish
+    this.forceToolReload();
+
+    // UI feedback
+    this.fileLabel = written ? 'Loaded ✓' : 'Loaded (check store)';
+    this.fileHint = file.name;
+    this.resetFileLabelSoon(1400);
+
+    // reset input so same file can be picked again
+    input.value = '';
+  };
+
+  reader.onerror = () => {
+    this.fileLabel = 'Read failed';
+    this.fileHint = 'Could not read file.';
+    this.resetFileLabelSoon(2000);
+    input.value = '';
+  };
+
+  reader.readAsText(file);
+}
+
+
+  private resetFileLabelSoon(ms: number = 1200): void {
+    try { if (this.fileResetTimer) clearTimeout(this.fileResetTimer); } catch {}
+    this.fileResetTimer = setTimeout(() => {
+      this.fileLabel = 'Browse File';
+      this.fileHint = '';
+    }, ms);
+  }
+  private publish(content: string) {
+  try {
+    this.store.set({
+      id: 'csv',
+      title: 'CSV Viewer / Formatter',
+      ext: 'csv',
+      mime: 'text/csv',
+      content: content || ''
+    });
+  } catch {}
+}
+
 }

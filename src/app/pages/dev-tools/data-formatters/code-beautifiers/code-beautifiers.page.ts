@@ -58,10 +58,7 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
 
   private worker?: Worker;
   private sub?: Subscription;
-  private readonly pending = new Map<
-    string,
-    { timeoutId: ReturnType<typeof setTimeout> }
-  >();
+  private readonly pending = new Map<string, { timeoutId: ReturnType<typeof setTimeout> }>();
 
   // ✅ Copy/link visual state (NO alerts)
   outputCopied = false;
@@ -77,6 +74,12 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
   // "globals" (kept as any so DOM typings aren't required)
   private readonly g: AnyGlobals = globalThis as AnyGlobals;
 
+  // ✅ SEO: allow template to show tool details blocks (indexable content)
+  get toolSeoContent(): { h2: string; bullets: string[]; paragraph: string } {
+    const st = this.store.snapshot;
+    return this.getSeoContentForTool(st.activeTool?.id ?? "", st.activeTool?.language as any, st.activeTool?.mode as any);
+  }
+
   ngOnInit(): void {
     this.initWorker();
 
@@ -85,7 +88,7 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
       if (toolId) this.store.setActiveTool(toolId);
 
       this.resetCopyStates();
-      this.applySeo();
+      this.applySeo(); // ✅ uses current active tool
     });
   }
 
@@ -126,8 +129,7 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
         }
       };
 
-      this.worker.onmessageerror = () =>
-        this.failAllPending("Worker message error.");
+      this.worker.onmessageerror = () => this.failAllPending("Worker message error.");
       this.worker.onerror = (e: any) => {
         this.failAllPending(`Worker failed: ${e?.message || "unknown error"}`);
       };
@@ -187,8 +189,7 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
   }
 
   onDialectChange(v: string): void {
-    if (v === "mysql" || v === "postgresql" || v === "sqlserver")
-      this.store.setSqlDialect(v as any);
+    if (v === "mysql" || v === "postgresql" || v === "sqlserver") this.store.setSqlDialect(v as any);
     this.onInputChanged();
   }
 
@@ -234,8 +235,7 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
       this.store.setBusy(false);
       this.store.setResult({
         output: "",
-        error:
-          "Timed out waiting for formatter worker. (Worker import/runtime error likely.)",
+        error: "Timed out waiting for formatter worker. (Worker import/runtime error likely.)",
       });
       this.onOutputChanged("");
     }, 15000);
@@ -274,21 +274,16 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
 
   private async copyToClipboard(text: string): Promise<boolean> {
     try {
-      // 1) Clipboard API
       const writeText = this.g?.navigator?.clipboard?.writeText;
       if (writeText) {
         await writeText.call(this.g.navigator.clipboard, text);
         return true;
       }
-    } catch {
-      // continue to fallback
-    }
+    } catch {}
 
-    // 2) Fallback: textarea + execCommand('copy')
     try {
       const doc = this.g?.document;
-      if (!doc?.createElement || !doc?.body?.appendChild || !doc?.body?.removeChild)
-        return false;
+      if (!doc?.createElement || !doc?.body?.appendChild || !doc?.body?.removeChild) return false;
 
       const ta = doc.createElement("textarea");
       ta.value = text;
@@ -313,20 +308,16 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
   async copyOutput(): Promise<void> {
     const st = this.store.snapshot;
     if (!st.output) return;
-
     const ok = await this.copyToClipboard(st.output);
     if (!ok) return;
-
     this.outputCopied = true;
   }
 
   async copyShareLink(): Promise<void> {
     const url = this.buildShareUrl();
     if (!url) return;
-
     const ok = await this.copyToClipboard(url);
     if (!ok) return;
-
     this.linkCopied = true;
   }
 
@@ -370,8 +361,7 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
       const BlobCtor = this.g?.Blob;
       const URLApi = this.g?.URL;
       const doc = this.g?.document;
-      if (!BlobCtor || !URLApi?.createObjectURL || !URLApi?.revokeObjectURL || !doc?.createElement)
-        return;
+      if (!BlobCtor || !URLApi?.createObjectURL || !URLApi?.revokeObjectURL || !doc?.createElement) return;
 
       const blob = new BlobCtor([text], { type: "text/plain;charset=utf-8" });
       const url = URLApi.createObjectURL(blob);
@@ -387,29 +377,19 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
       doc.body?.removeChild?.(a);
 
       URLApi.revokeObjectURL(url);
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 
   private extForLanguage(lang: Lang): string {
     switch (lang) {
-      case "javascript":
-        return "js";
-      case "typescript":
-        return "ts";
-      case "html":
-        return "html";
-      case "css":
-        return "css";
-      case "sql":
-        return "sql";
-      case "python":
-        return "py";
-      case "java":
-        return "java";
-      case "csharp":
-        return "cs";
+      case "javascript": return "js";
+      case "typescript": return "ts";
+      case "html": return "html";
+      case "css": return "css";
+      case "sql": return "sql";
+      case "python": return "py";
+      case "java": return "java";
+      case "csharp": return "cs";
     }
   }
 
@@ -455,22 +435,14 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
 
   langLabel(lang: Lang): string {
     switch (lang) {
-      case "javascript":
-        return "JavaScript";
-      case "typescript":
-        return "TypeScript";
-      case "html":
-        return "HTML";
-      case "css":
-        return "CSS";
-      case "sql":
-        return "SQL";
-      case "python":
-        return "Python";
-      case "java":
-        return "Java";
-      case "csharp":
-        return "C#";
+      case "javascript": return "JavaScript";
+      case "typescript": return "TypeScript";
+      case "html": return "HTML";
+      case "css": return "CSS";
+      case "sql": return "SQL";
+      case "python": return "Python";
+      case "java": return "Java";
+      case "csharp": return "C#";
     }
   }
 
@@ -541,30 +513,258 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
     return this.sanitizer.bypassSecurityTrustHtml(svg);
   }
 
-  // ---------------- SEO ----------------
+  // ---------------- SEO (PRODUCTION READY) ----------------
 
   private applySeo(): void {
     const st = this.store.snapshot;
     const tool = st.activeTool;
 
-    const title = `${tool.title} | Smart Utilities`;
-    const description = tool.description + " Fast, private formatting/minifying. No data leaves your browser.";
+    const origin = this.g?.location?.origin ?? "";
+    const baseTitle = "SmartUtilities";
+    const toolTitle = tool?.title ?? "Code Beautifiers";
+    const canonicalPath = `/dev-tools/code-beautifiers/${tool?.id ?? "code-beautifiers"}`;
+    const canonicalUrl = origin ? `${origin}${canonicalPath}` : canonicalPath;
+
+    const langLabel = this.langLabel(tool.language as any);
+    const modeLabel = tool.mode === "minify" ? "Minify" : "Format";
+
+    // ✅ Long, real, SEO-friendly description (AdSense reviewers also like this)
+    const seoText = this.getSeoTextForTool(tool.id, tool.language as any, tool.mode as any);
+
+    // ✅ Strong keyword set per tool + generic variants
+    const keywords = this.buildKeywords(tool.id, tool.language as any, tool.mode as any, tool.keywords ?? []);
+
+    // ✅ FAQ must match visible FAQ on page (keep stable)
+    const faq = this.buildFaqForTool(tool.language as any, tool.mode as any);
 
     this.seo.setPage({
-      title,
-      description,
-      canonicalPath: `/dev-tools/code-beautifiers/${tool.id}`,
-      keywords: tool.keywords,
+      title: seoText.title,
+      description: seoText.description,
+      canonicalPath,
+      keywords,
       jsonLd: {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        name: tool.title,
-        applicationCategory: "DeveloperApplication",
-        operatingSystem: "Web",
-        description,
-        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        "@graph": [
+          // Website entity + SearchAction
+          {
+            "@type": "WebSite",
+            name: baseTitle,
+            url: origin || "/",
+            potentialAction: {
+              "@type": "SearchAction",
+              target: `${origin || ""}/tools?query={search_term_string}`,
+              "query-input": "required name=search_term_string",
+            },
+          },
+
+          // Breadcrumbs
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: origin ? `${origin}/` : "/" },
+              { "@type": "ListItem", position: 2, name: "Dev Tools", item: origin ? `${origin}/dev-tools` : "/dev-tools" },
+              { "@type": "ListItem", position: 3, name: "Code Beautifiers", item: origin ? `${origin}/dev-tools/code-beautifiers` : "/dev-tools/code-beautifiers" },
+              { "@type": "ListItem", position: 4, name: toolTitle, item: canonicalUrl },
+            ],
+          },
+
+          // Tool application schema
+          {
+            "@type": "SoftwareApplication",
+            name: seoText.appName,
+            applicationCategory: "DeveloperApplication",
+            operatingSystem: "Web",
+            description: seoText.description,
+            isAccessibleForFree: true,
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+            url: canonicalUrl,
+            featureList: seoText.features,
+          },
+
+          // List all tools on this page so crawlers see them
+          {
+            "@type": "ItemList",
+            name: "Code Beautifier Tools",
+            itemListElement: (st.tools ?? []).map((t, idx) => ({
+              "@type": "ListItem",
+              position: idx + 1,
+              name: t.title,
+              url: origin ? `${origin}/dev-tools/code-beautifiers/${t.id}` : `/dev-tools/code-beautifiers/${t.id}`,
+            })),
+          },
+
+          // FAQ schema
+          {
+            "@type": "FAQPage",
+            mainEntity: faq.map((x) => ({
+              "@type": "Question",
+              name: x.q,
+              acceptedAnswer: { "@type": "Answer", text: x.a },
+            })),
+          },
+        ],
       },
     });
+  }
+
+  private buildKeywords(toolId: string, language: Lang, mode: "format" | "minify", toolKeywords: string[]): string[] {
+    const lang = this.langLabel(language);
+    const isMin = mode === "minify";
+
+    const base = [
+      "SmartUtilities",
+      "developer tools",
+      "online tools",
+      "code beautifier",
+      "code formatter",
+      "code minifier",
+      "format code online",
+      "minify code online",
+      "beautify code online",
+      "privacy first",
+      "no upload",
+      "runs locally",
+      "in browser",
+      "web worker",
+      `${lang} tool`,
+      `${lang} online`,
+      `${lang} formatter`,
+      `${lang} beautifier`,
+      `${lang} minifier`,
+      isMin ? `${lang} minify` : `${lang} format`,
+      toolId,
+    ];
+
+    // Add common intent variants (helps SEO)
+    const variants =
+      language === "sql"
+        ? ["SQL formatter online", "format SQL online", "SQL beautifier", "PostgreSQL formatter", "MySQL formatter", "SQL Server formatter"]
+        : language === "html"
+        ? ["HTML formatter online", "beautify HTML", "minify HTML", "HTML minifier online"]
+        : language === "css"
+        ? ["CSS formatter online", "beautify CSS", "minify CSS", "CSS minifier online"]
+        : language === "typescript"
+        ? ["TypeScript formatter online", "TS formatter", "minify TypeScript", "beautify TypeScript"]
+        : language === "javascript"
+        ? ["JavaScript formatter online", "JS formatter", "minify JavaScript", "beautify JavaScript"]
+        : language === "python"
+        ? ["Python formatter online", "beautify Python", "Python code formatter"]
+        : language === "java"
+        ? ["Java formatter online", "beautify Java", "Java code formatter"]
+        : ["C# formatter online", "beautify C#", "C# code formatter"];
+
+    return Array.from(new Set([...(toolKeywords ?? []), ...base, ...variants]));
+  }
+
+  private getSeoTextForTool(toolId: string, language: Lang, mode: "format" | "minify"): {
+    title: string;
+    description: string;
+    appName: string;
+    features: string[];
+  } {
+    const baseTitle = "SmartUtilities";
+    const lang = this.langLabel(language);
+    const isMin = mode === "minify";
+
+    // Highly SEO-friendly page titles (55–65 chars style)
+    const title = isMin
+      ? `${lang} Minifier Online — Fast, Private | ${baseTitle}`
+      : `${lang} Formatter / Beautifier — Fast, Private | ${baseTitle}`;
+
+    // Long description (AdSense + SEO)
+    const description =
+      isMin
+        ? `Minify ${lang} code instantly in your browser. This ${lang} minifier removes extra whitespace and produces compact output for quick size checks and sharing. No uploads — your code stays on your device. Copy results, download files, or share a reproducible link.`
+        : `Format and beautify ${lang} code instantly in your browser. This ${lang} formatter applies clean indentation and readable structure for reviews, debugging, and reuse. No uploads — privacy-first. Copy output, download as a file, or share a reproducible link that opens the same input.`;
+
+    const features = [
+      ` ${isMin ? "Minify" : "Format"} ${lang} locally in the browser`,
+      "No uploads (privacy-first)",
+      "Fast Web Worker processing",
+      "Copy output to clipboard",
+      "Download input/output as files",
+      "Share link with encoded input",
+      "Fullscreen editor mode",
+    ];
+
+    // Tool-specific improvement
+    if (language === "sql") features.push("Choose SQL dialect: PostgreSQL, MySQL, SQL Server");
+    if (language === "html" && isMin) features.push("Safe HTML minify without Node-only dependencies");
+
+    return { title, description, appName: `${lang} ${isMin ? "Minifier" : "Formatter"}`, features };
+  }
+
+  private getSeoContentForTool(toolId: string, language: Lang, mode: "format" | "minify"): {
+    h2: string;
+    paragraph: string;
+    bullets: string[];
+  } {
+    const lang = this.langLabel(language);
+    const isMin = mode === "minify";
+
+    const h2 = isMin ? `${lang} Minifier (Browser-based)` : `${lang} Formatter / Beautifier (Browser-based)`;
+
+    const paragraph =
+      isMin
+        ? `Use this ${lang} minifier to create compact output for faster sharing and quick size checks. Everything runs locally in your browser — your code never gets uploaded.`
+        : `Use this ${lang} formatter to beautify code with consistent indentation and structure. It’s ideal for cleaning pasted snippets, code reviews, and debugging — and it runs locally in your browser.`;
+
+    const bullets: string[] = [
+      isMin ? `Minify ${lang} to reduce whitespace and size.` : `Beautify ${lang} for clean, readable formatting.`,
+      "Runs locally (privacy-first) — no uploads.",
+      "Copy output instantly or download as a file.",
+      "Share a link that opens the same input again.",
+    ];
+
+    if (language === "sql") bullets.push("Choose PostgreSQL / MySQL / SQL Server dialect formatting.");
+    if (language === "html" && isMin) bullets.push("HTML minify uses a browser-safe fallback (no Node-only libs).");
+
+    return { h2, paragraph, bullets };
+  }
+
+  private buildFaqForTool(language: Lang, mode: "format" | "minify"): Array<{ q: string; a: string }> {
+    const lang = this.langLabel(language);
+    const isMin = mode === "minify";
+
+    const faq: Array<{ q: string; a: string }> = [
+      {
+        q: `Is my ${lang} code uploaded to a server?`,
+        a: `No. This tool runs locally in your browser using a Web Worker. Your code is not uploaded.`,
+      },
+      {
+        q: `What does ${isMin ? "Minify" : "Format"} do?`,
+        a: isMin
+          ? `Minify removes extra whitespace and produces compact output. It’s useful for quick size checks and compact snippets.`
+          : `Format beautifies code by applying consistent indentation and readable structure.`,
+      },
+      {
+        q: `Can I download the output?`,
+        a: `Yes. Use the Save button to download Input or Output as a file.`,
+      },
+      {
+        q: `How does the share link work?`,
+        a: `The Link button encodes your input into the URL so the same tool opens with the same input. This helps share reproducible examples.`,
+      },
+      {
+        q: `Is this tool free to use?`,
+        a: `Yes. SmartUtilities tools are free to use.`,
+      },
+    ];
+
+    if (language === "sql") {
+      faq.push({
+        q: "Which SQL dialects are supported?",
+        a: "You can choose PostgreSQL, MySQL, or SQL Server from the Dialect dropdown.",
+      });
+    }
+    if (language === "html" && isMin) {
+      faq.push({
+        q: "Is HTML minify safe in the browser?",
+        a: "Yes. HTML minify runs using a browser-safe minifier approach (no Node-only dependencies required).",
+      });
+    }
+
+    return faq;
   }
 
   goDevToolsHome(): void {

@@ -14,7 +14,12 @@ import {
 } from "@angular/core";
 
 import { Compartment, EditorState } from "@codemirror/state";
-import { EditorView, keymap, placeholder as cmPlaceholder } from "@codemirror/view";
+import {
+  EditorView,
+  keymap,
+  placeholder as cmPlaceholder,
+  lineNumbers,
+} from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { indentOnInput, syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
@@ -34,7 +39,24 @@ type Lang = "javascript" | "typescript" | "html" | "css" | "sql" | "python" | "j
   selector: "app-code-editor",
   standalone: true,
   imports: [CommonModule],
-  template: `<div #host class="cmHost"></div>`,
+  template: `
+    <div class="wrap">
+      <button
+        *ngIf="showWrapToggle"
+        type="button"
+        class="wrapBtn"
+        [class.wrapBtn--on]="wordWrap"
+        (click)="toggleWrap()"
+        [attr.aria-pressed]="wordWrap"
+        title="Toggle word wrap"
+      >
+        <span class="wrapIco" aria-hidden="true" [innerHTML]="wrapIconSvg"></span>
+        <span>Wrap</span>
+      </button>
+
+      <div #host class="cmHost"></div>
+    </div>
+  `,
   styleUrl: "./code-editor.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -47,7 +69,14 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
   @Input() tabSize = 2;
   @Input() placeholderText = "";
 
+  /** ✅ NEW: word wrap */
+  @Input() wordWrap = false;
+
+  /** ✅ NEW: show/hide wrap button (default true) */
+  @Input() showWrapToggle = true;
+
   @Output() valueChange = new EventEmitter<string>();
+  @Output() wordWrapChange = new EventEmitter<boolean>();
 
   private view?: EditorView;
   private suppressEmit = false;
@@ -62,7 +91,21 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
   private readonly themeCompartment = new Compartment();
   private readonly highlightCompartment = new Compartment();
 
+  // ✅ NEW: wrap compartment
+  private readonly wrapCompartment = new Compartment();
+
   private themeObserver?: MutationObserver;
+
+  // small icon for wrap button
+  wrapIconSvg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="2" d="M4 7h12"/>
+      <path stroke-width="2" d="M4 12h10a3 3 0 0 1 0 6H12"/>
+      <path stroke-width="2" d="M4 17h4"/>
+      <path stroke-width="2" d="M12 18l-2-2 2-2"/>
+    </svg>
+  `;
 
   ngAfterViewInit(): void {
     this.createEditor();
@@ -72,7 +115,13 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.view) return;
 
-    if (changes["lang"] || changes["readonly"] || changes["tabSize"] || changes["placeholderText"]) {
+    if (
+      changes["lang"] ||
+      changes["readonly"] ||
+      changes["tabSize"] ||
+      changes["placeholderText"] ||
+      changes["wordWrap"]
+    ) {
       this.reconfigure();
     }
 
@@ -91,6 +140,12 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
 
     this.view?.destroy();
     this.view = undefined;
+  }
+
+  toggleWrap(): void {
+    this.wordWrap = !this.wordWrap;
+    this.wordWrapChange.emit(this.wordWrap);
+    this.reconfigure();
   }
 
   private createEditor(): void {
@@ -120,6 +175,9 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
         this.readOnlyCompartment.reconfigure(EditorState.readOnly.of(!!this.readonly)),
         this.tabSizeCompartment.reconfigure(EditorState.tabSize.of(this.safeTabSize(this.tabSize))),
         this.placeholderCompartment.reconfigure(cmPlaceholder(this.placeholderText || "")),
+
+        // ✅ wrap on/off
+        this.wrapCompartment.reconfigure(this.wordWrap ? EditorView.lineWrapping : []),
       ],
     });
   }
@@ -140,6 +198,9 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
       this.themeCompartment.of(this.cmTheme(isLight)),
       this.highlightCompartment.of(this.cmHighlight()),
 
+      // optional line numbers (nice for code)
+      lineNumbers(),
+
       indentOnInput(),
       history(),
       highlightSelectionMatches(),
@@ -152,6 +213,9 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
       this.readOnlyCompartment.of(EditorState.readOnly.of(!!this.readonly)),
       this.tabSizeCompartment.of(EditorState.tabSize.of(this.safeTabSize(this.tabSize))),
       this.placeholderCompartment.of(cmPlaceholder(this.placeholderText || "")),
+
+      // ✅ default wrap state
+      this.wrapCompartment.of(this.wordWrap ? EditorView.lineWrapping : []),
     ];
   }
 
@@ -187,20 +251,27 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
           backgroundColor: "transparent",
           fontSize: "13px",
           outline: "none",
+          minWidth: "0",
         },
 
-        ".cm-editor": { height: "100%" },
+        ".cm-editor": {
+          height: "100%",
+          width: "100%",
+          minWidth: "0",
+        },
 
         ".cm-scroller": {
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
           lineHeight: "1.55",
           backgroundColor: "var(--cmBg)",
+          height: "100%",
+          minWidth: "0",
         },
 
         ".cm-content": { padding: "12px" },
 
-        /* ✅ Force ALL normal text visible (fixes your “too black / missing text”) */
+        /* ✅ Force ALL normal text visible */
         ".cm-line": { color: "var(--cmText)" },
 
         ".cm-gutters": {
@@ -220,7 +291,7 @@ export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy 
     );
   }
 
-  /** ✅ Highlighting: uses built-in default style (no @codemirror/highlight needed) */
+  /** ✅ Highlighting: uses built-in default style */
   private cmHighlight() {
     return syntaxHighlighting(defaultHighlightStyle, { fallback: true });
   }

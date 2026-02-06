@@ -1,0 +1,391 @@
+<div class="qrDetailPage">
+  <!-- HERO -->
+  <header class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      Tools • QR Codes • {{ item?.title || 'QR Generator' }}
+    </div>
+
+    <h1>{{ item?.title || 'QR Code Generator' }}</h1>
+    <p class="sub">
+      {{ item?.desc || 'Create a QR code locally in your browser. Download PNG/SVG and share instantly.' }}
+    </p>
+
+    <div class="heroActions">
+      <a class="btn ghost" routerLink="/tools/qr-code">← Back to QR Hub</a>
+      <a class="btn ghost" routerLink="/tools">All Tools</a>
+      <a class="btn primary" routerLink="/tools/qr/url">Try URL QR</a>
+    </div>
+  </header>
+
+  <!-- CARD -->
+  <section class="card">
+    <div class="cardHead">
+      <div>
+        <div class="title">Generate {{ item?.title || 'QR Code' }}</div>
+        <div class="hint">
+          Fill the details and click <b>Generate</b>. Download <b>PNG</b> or <b>SVG</b>.
+          Everything runs locally (privacy-first).
+        </div>
+      </div>
+
+      <div class="rightActions">
+        <button class="btn ghost sm" type="button" (click)="copyValue()" [disabled]="!qrValue()">
+          Copy content
+        </button>
+        <button class="btn ghost sm" type="button" (click)="generate()" [disabled]="busy || !canGenerate()">
+          Generate
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="grid">
+      <!-- LEFT: QUICK NAV -->
+      <aside class="types">
+  <div class="panelTitle">More QR types</div>
+
+  <!-- ✅ Segment selector -->
+  <div class="segSelect">
+    <label class="lblSm">Category</label>
+    <select class="select" [ngModel]="activeSeg" (ngModelChange)="setSegment($event)">
+      <option *ngFor="let s of segments" [ngValue]="s.id">
+        {{ s.title }}
+      </option>
+    </select>
+  </div>
+
+  <!-- ✅ Filtered nav list -->
+  <a
+    class="navBtn"
+    *ngFor="let x of navItems"
+    [routerLink]="['/tools/qr', x.slug]"
+    [queryParams]="{ seg: activeSeg }"
+    [class.active]="x.slug === item?.slug"
+  >
+    {{ x.icon }} {{ x.title }}
+  </a>
+
+  <div class="adBox" aria-label="Advertisement">
+    <div class="adTitle">Sponsored</div>
+    <div class="adHint">Ad space</div>
+  </div>
+</aside>
+
+
+      <!-- MIDDLE: FORM -->
+      <div class="form">
+        <div class="formTop">
+          <div class="panelTitle">Details</div>
+
+          <label class="toggle">
+            <input type="checkbox" [(ngModel)]="advanced" />
+            <span>Advanced options</span>
+          </label>
+        </div>
+
+        <div class="fields">
+          <!-- WIFI -->
+          <ng-container *ngIf="item?.slug === 'wifi'">
+            <label class="lbl">Wi-Fi Name (SSID)</label>
+            <input class="input" placeholder="e.g., MyHomeWiFi"
+                   [(ngModel)]="m.wifiSsid" (ngModelChange)="onInputChange()" />
+
+            <div class="row2">
+              <div>
+                <label class="lbl">Security</label>
+                <select class="select" [(ngModel)]="m.wifiSecurity" (ngModelChange)="onInputChange()">
+                  <option [ngValue]="'WPA'">WPA/WPA2</option>
+                  <option [ngValue]="'WEP'">WEP</option>
+                  <option [ngValue]="'nopass'">Open</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="lbl">Password</label>
+                <input class="input" placeholder="Wi-Fi password"
+                       [disabled]="m.wifiSecurity === 'nopass'"
+                       [(ngModel)]="m.wifiPassword" (ngModelChange)="onInputChange()" />
+              </div>
+            </div>
+
+            <div class="microHint">Scan on phone → “Join Wi-Fi” appears automatically.</div>
+          </ng-container>
+
+          <!-- CONTACT (vCard) -->
+          <ng-container *ngIf="item?.slug === 'contact'">
+            <div class="row2">
+              <div>
+                <label class="lbl">Full Name</label>
+                <input class="input" placeholder="Your name"
+                       [(ngModel)]="m.name" (ngModelChange)="onInputChange()" />
+              </div>
+              <div>
+                <label class="lbl">Phone</label>
+                <input class="input" placeholder="+91… / +60…"
+                       [(ngModel)]="m.phone" (ngModelChange)="onInputChange()" />
+              </div>
+            </div>
+
+            <div class="row2">
+              <div>
+                <label class="lbl">Email</label>
+                <input class="input" placeholder="you@email.com"
+                       [(ngModel)]="m.email" (ngModelChange)="onInputChange()" />
+              </div>
+              <div>
+                <label class="lbl">Company</label>
+                <input class="input" placeholder="Company (optional)"
+                       [(ngModel)]="m.company" (ngModelChange)="onInputChange()" />
+              </div>
+            </div>
+
+            <label class="lbl">Website</label>
+            <input class="input" placeholder="https://"
+                   [(ngModel)]="m.website" (ngModelChange)="onInputChange()" />
+
+            <div class="microHint">Scan → “Add contact”. Perfect for visiting cards.</div>
+          </ng-container>
+
+          <!-- UPI / PAYMENT -->
+          <ng-container *ngIf="item?.slug === 'upi'">
+            <label class="lbl">Payee Name</label>
+            <input class="input" placeholder="Name"
+                   [(ngModel)]="m.payName" (ngModelChange)="onInputChange()" />
+
+            <label class="lbl">UPI ID</label>
+            <input class="input" placeholder="example@upi"
+                   [(ngModel)]="m.upi" (ngModelChange)="onInputChange()" />
+
+            <div class="row2" *ngIf="advanced">
+              <div>
+                <label class="lbl">Amount (optional)</label>
+                <input class="input" placeholder="e.g., 99"
+                       [(ngModel)]="m.amount" (ngModelChange)="onInputChange()" />
+              </div>
+              <div>
+                <label class="lbl">Note (optional)</label>
+                <input class="input" placeholder="e.g., Thanks!"
+                       [(ngModel)]="m.note" (ngModelChange)="onInputChange()" />
+              </div>
+            </div>
+
+            <div class="microHint">Works with most UPI apps. Use SVG for printing.</div>
+          </ng-container>
+
+          <!-- WHATSAPP -->
+          <ng-container *ngIf="item?.slug === 'whatsapp'">
+            <label class="lbl">WhatsApp Number (with country code)</label>
+            <input class="input" placeholder="91XXXXXXXXXX"
+                   [(ngModel)]="m.waPhone" (ngModelChange)="onInputChange()" />
+
+            <label class="lbl">Prefilled Message (optional)</label>
+            <textarea class="textarea" placeholder="Hi, I want to know more…"
+                      [(ngModel)]="m.waText" (ngModelChange)="onInputChange()"></textarea>
+
+            <div class="microHint">Scan → opens WhatsApp chat instantly. Very popular in India.</div>
+          </ng-container>
+
+          <!-- LOCATION -->
+          <ng-container *ngIf="item?.slug === 'location'">
+            <label class="lbl">Address / Place</label>
+            <textarea class="textarea" placeholder="Full address or place name"
+                      [(ngModel)]="m.address" (ngModelChange)="onInputChange()"></textarea>
+
+            <div class="microHint">Scan → opens Google Maps search. Great for weddings & events.</div>
+          </ng-container>
+
+          <!-- URL -->
+          <ng-container *ngIf="item?.slug === 'url'">
+            <label class="lbl">Website URL</label>
+            <input class="input" placeholder="https://example.com"
+                   [(ngModel)]="m.url" (ngModelChange)="onInputChange()" />
+            <div class="microHint">Tip: include https:// for correct opening on mobile.</div>
+          </ng-container>
+
+          <!-- TEXT -->
+          <ng-container *ngIf="item?.slug === 'text'">
+            <label class="lbl">Text</label>
+            <textarea class="textarea" placeholder="Write anything…"
+                      [(ngModel)]="m.text" (ngModelChange)="onInputChange()"></textarea>
+          </ng-container>
+
+          <!-- EMAIL -->
+          <ng-container *ngIf="item?.slug === 'email'">
+            <label class="lbl">Email</label>
+            <input class="input" placeholder="to@example.com"
+                   [(ngModel)]="m.toEmail" (ngModelChange)="onInputChange()" />
+
+            <label class="lbl">Subject (optional)</label>
+            <input class="input" placeholder="Subject"
+                   [(ngModel)]="m.subject" (ngModelChange)="onInputChange()" />
+
+            <label class="lbl">Message (optional)</label>
+            <textarea class="textarea" placeholder="Message"
+                      [(ngModel)]="m.message" (ngModelChange)="onInputChange()"></textarea>
+          </ng-container>
+
+          <!-- PHONE -->
+          <ng-container *ngIf="item?.slug === 'phone'">
+            <label class="lbl">Phone Number</label>
+            <input class="input" placeholder="+91… / +60…"
+                   [(ngModel)]="m.callPhone" (ngModelChange)="onInputChange()" />
+          </ng-container>
+
+          <!-- EVENT -->
+          <ng-container *ngIf="item?.slug === 'event'">
+  <label class="lbl">Event Title</label>
+  <input class="input" placeholder="e.g., Wedding / Birthday"
+         [(ngModel)]="m.eventTitle" (ngModelChange)="onInputChange()" />
+
+  <div class="row2">
+    <div>
+      <label class="lbl">Start (required)</label>
+      <input class="input" type="datetime-local"
+             [(ngModel)]="m.eventStart" (ngModelChange)="onInputChange()" />
+    </div>
+    <div>
+      <label class="lbl">End (optional)</label>
+      <input class="input" type="datetime-local"
+             [(ngModel)]="m.eventEnd" (ngModelChange)="onInputChange()" />
+    </div>
+  </div>
+
+  <label class="lbl">Event Details (optional)</label>
+  <textarea class="textarea" placeholder="Short message / instructions"
+            [(ngModel)]="m.eventNote" (ngModelChange)="onInputChange()"></textarea>
+
+  <label class="lbl">Location (optional)</label>
+  <input class="input" placeholder="Full address OR paste Google Maps link"
+         [(ngModel)]="m.eventLocation" (ngModelChange)="onInputChange()" />
+
+  <div class="row2" *ngIf="advanced">
+    <div>
+      <label class="lbl">Timezone</label>
+      <input class="input" placeholder="Asia/Kuala_Lumpur"
+             [(ngModel)]="m.eventTz" (ngModelChange)="onInputChange()" />
+    </div>
+    <div>
+      <label class="lbl">Event link (optional)</label>
+      <input class="input" placeholder="https://..."
+             [(ngModel)]="m.eventUrl" (ngModelChange)="onInputChange()" />
+    </div>
+  </div>
+
+  <label class="lbl" *ngIf="advanced">WhatsApp group link (optional)</label>
+  <input class="input" *ngIf="advanced" placeholder="https://chat.whatsapp.com/..."
+         [(ngModel)]="m.eventGroup" (ngModelChange)="onInputChange()" />
+
+  <div class="microHint">
+    Generates a real Calendar Event QR (iCalendar/VEVENT). Works great for invites.
+  </div>
+</ng-container>
+
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" type="button"
+                  (click)="generate()"
+                  [disabled]="busy || !canGenerate()">
+            Generate QR
+          </button>
+
+          <button class="btn ghost" type="button"
+                  (click)="downloadPng()"
+                  [disabled]="busy || !qrPngUrl">
+            Download PNG
+          </button>
+
+          <button class="btn ghost" type="button"
+                  (click)="downloadSvg()"
+                  [disabled]="busy || !qrSvg">
+            Download SVG
+          </button>
+        </div>
+
+        <div class="status" *ngIf="busy">Working…</div>
+        <div class="status ok" *ngIf="toast">{{ toast }}</div>
+        <div class="status err" *ngIf="error">{{ error }}</div>
+      </div>
+
+      <!-- RIGHT: PREVIEW -->
+      <aside class="preview">
+        <div class="panelTitle">Preview</div>
+
+        <div class="previewBox" [class.empty]="!qrPngUrl">
+          <ng-container *ngIf="qrPngUrl; else emptyPv">
+            <img [src]="qrPngUrl" alt="Generated QR code preview" />
+          </ng-container>
+
+          <ng-template #emptyPv>
+            <div class="emptyState">
+              <div class="emptyTitle">No QR yet</div>
+              <div class="emptySub">Enter details and click Generate.</div>
+            </div>
+          </ng-template>
+        </div>
+
+        <div class="meta" *ngIf="qrValue()">
+          <div class="metaLbl">QR Content</div>
+          <div class="metaVal mono">{{ qrValue() }}</div>
+        </div>
+
+        <div class="helpCard">
+          <div class="helpTitle">How to use</div>
+          <ol class="helpList">
+            <li>Fill the details for this QR type.</li>
+            <li>Click <b>Generate</b>.</li>
+            <li>Download PNG/SVG or share.</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- SEO / CONTENT + FAQ -->
+  <section class="seoBlock" aria-label="QR generator info">
+    <div class="seoCard">
+      <h2>{{ item?.title || 'QR Code Generator' }} — Free & Privacy-First</h2>
+
+      <p>
+        This QR code generator runs locally in your browser. It’s designed for fast, reliable scanning
+        and supports download as <b>PNG</b> and <b>SVG</b>. Use this page to generate and print QR codes
+        for daily use and business needs.
+      </p>
+
+      <h3>Tips for best scanning</h3>
+      <ul>
+        <li>Keep QR size large enough (avoid tiny prints).</li>
+        <li>Use good contrast and avoid busy backgrounds.</li>
+        <li>Use SVG for printing and PNG for sharing.</li>
+      </ul>
+
+      <h3>Frequently asked questions</h3>
+      <div class="faq">
+        <div class="faqItem" *ngFor="let f of item?.faq; let i = index">
+          <button class="faqQ" type="button" (click)="toggleFaq(i)">
+            {{ f.q }}
+            <span class="faqIcon">{{ faqOpen[i] ? '−' : '+' }}</span>
+          </button>
+          <div class="faqA" *ngIf="faqOpen[i]">
+            {{ f.a }}
+          </div>
+        </div>
+      </div>
+
+      <div class="seoLinks">
+        <a class="linkChip" routerLink="/tools/qr">QR Hub</a>
+        <a class="linkChip" routerLink="/tools/qr/upi">UPI QR</a>
+        <a class="linkChip" routerLink="/tools/qr/whatsapp">WhatsApp QR</a>
+        <a class="linkChip" routerLink="/tools/qr/wifi">Wi-Fi QR</a>
+        <a class="linkChip" routerLink="/tools/image-tools">Image Tools</a>
+        <a class="linkChip" routerLink="/dev-tools">Developer Utilities</a>
+      </div>
+
+      <div class="adWide" aria-label="Advertisement">
+        <div class="adTitle">Sponsored</div>
+        <div class="adHint">Horizontal ad slot</div>
+      </div>
+    </div>
+  </section>
+</div>

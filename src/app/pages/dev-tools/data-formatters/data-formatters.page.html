@@ -1,18 +1,9 @@
 <!-- =========================================================
      FILE: src/app/pages/dev-tools/data-formatters/data-formatters.page.html
-     (FULL REPLACE)
+     (FULL REPLACE) — NO ADS, SMOOTHER, BIGGER IO
      ========================================================= -->
 
 <div class="page">
-  <!-- Left ad rail -->
-  <aside class="adRail adRail--left" aria-label="Advertisement left">
-    <div class="adCard">
-      <div class="adLabel">AD</div>
-      <div class="adSlot">Vertical Ad Slot</div>
-    </div>
-  </aside>
-
-  <!-- Center content -->
   <div class="content">
     <!-- HERO -->
     <section class="hero">
@@ -102,93 +93,103 @@
           </div>
 
           <div class="headActions">
+            <input #filePick type="file"
+  accept=".json,application/json,.xml,text/xml,.yml,.yaml,.csv,.ini,.properties,.md,text/markdown,.txt,text/plain"
+  hidden
+  (change)="onFilePicked($event)" />
+
+<button class="btn ghost" type="button" (click)="openFilePicker(filePick)">{{ fileLabel }}</button>
+
+<button class="btn" type="button" (click)="copyCurrentOutput()">{{ copyLabel }}</button>
+
             <button class="btn ghost" type="button" (click)="downloadAllZip()">
               Download all (ZIP)
             </button>
           </div>
+          
         </header>
 
         <!-- TOOL PANEL -->
-        <section class="toolPanel">
-          <!-- TOOL PANEL HEADER -->
-          <div class="toolPanelHead">
-            <div class="toolPanelHead__left">
-              <div class="toolPanelTitle">Formatter</div>
-              <div class="toolPanelNote">Input + output are shown inside the selected tool</div>
-            </div>
+        <!-- TOOL PANEL -->
+<section class="toolPanel">
+  <!-- TOOL BODY (Editors first) -->
+  <div class="toolPanelBody" id="tool-body">
+  <div class="toolMount" [attr.data-key]="toolKey">
+  @if (activeId === 'json')  { <app-json-formatter-tool /> }
+  @if (activeId === 'xml')   { <app-xml-formatter-tool /> }
+  @if (activeId === 'yaml')  { <app-yaml-formatter-tool /> }
+  @if (activeId === 'csv')   { <app-csv-viewer-tool /> }
+  @if (activeId === 'ini')   { <app-ini-formatter-tool /> }
+  @if (activeId === 'md')    { <app-markdown-preview-tool /> }
+  @if (activeId === 'clean') { <app-text-cleaner-tool /> }
+</div>
 
-            <div class="toolPanelHead__right">
-              <span class="pill">Client-side</span>
-            </div>
-          </div>
+    
+  </div>
 
-          <!-- ✅ OUTPUT HEADER ACTION BAR -->
-          <div class="outputBar" aria-label="Output actions">
-            <div class="outputBar__left">
-              <div class="outputBar__title">Output</div>
-              <div class="outputBar__sub">Generate output inside the tool. Actions use the shared store.</div>
-            </div>
+  <!-- ✅ FOOTER INFO (goes AFTER output window) -->
+  <div class="toolFooter">
+    <!-- Selected tool title/desc -->
+    <div class="toolFooterTop">
+      <div class="toolFooterTool">
+        <div class="toolFooterTool__title">
+          @for (t of nav; track t.id) { @if (t.id === activeId) { {{ t.title }} } }
+        </div>
+        <div class="toolFooterTool__desc">
+          @for (t of nav; track t.id) { @if (t.id === activeId) { {{ t.desc }} } }
+        </div>
+      </div>
 
-            <div class="outputBar__actions">
-              <!-- ✅ COPY (wire it to your TS function; uses pointerup for gesture reliability) -->
-              <button  style="display: none;"
-                class="btn ghost"
-                type="button"
-                (pointerup)="copyCurrentOutput()"
-                [disabled]="!canDownloadCurrent"
-              >
-                <!-- {{ copyLabel || 'Copy' }} -->
-              </button>
+      <!-- Formatter + client-side -->
+      <div class="toolFooterMeta">
+        <div class="toolFooterMeta__title">Formatter</div>
+        <div class="toolFooterMeta__desc">Input (top) + Output (bottom) inside the selected tool</div>
+        <span class="pill">Client-side</span>
+      </div>
+    </div>
 
-              <!-- ✅ DOWNLOAD current -->
-              <button class="btn" type="button" (click)="downloadCurrent()" [disabled]="!canDownloadCurrent">
-                Download current
-              </button>
+    <!-- Output actions (moved to bottom) -->
+    <div class="outputBar" aria-label="Output actions">
+      <div class="outputBar__left">
+        <div class="outputBar__title">Output</div>
+        <div class="outputBar__sub">Generate output inside the tool, then download.</div>
+      </div>
 
-              <!-- ✅ ZIP -->
-              <button class="btn ghost" type="button" (click)="downloadAllZip()">
-                ZIP
-              </button>
-            </div>
-          </div>
+      <div class="outputBar__actions">
+        <button class="btn" type="button" (click)="downloadCurrent()" [disabled]="!canDownloadCurrent">
+          Download current
+        </button>
+        <button class="btn ghost" type="button" (click)="downloadAllZip()">
+          ZIP
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
 
-          <!-- TOOL BODY -->
-          <div class="toolPanelBody" id="tool-body">
-            <div class="toolMount">
-              @if (activeId === 'json')  { <app-json-formatter-tool /> }
-              @if (activeId === 'xml')   { <app-xml-formatter-tool /> }
-              @if (activeId === 'yaml')  { <app-yaml-formatter-tool /> }
-              @if (activeId === 'csv')   { <app-csv-viewer-tool /> }
-              @if (activeId === 'ini')   { <app-ini-formatter-tool /> }
-              @if (activeId === 'md')    { <app-markdown-preview-tool /> }
-              @if (activeId === 'clean') { <app-text-cleaner-tool /> }
-            </div>
-          </div>
-        </section>
 
         <!-- ABOUT -->
         <section class="aboutTools">
           <div class="aboutTools__card">
             <div class="aboutTools__title">About</div>
             <div class="aboutTools__desc">
-              Everything runs locally in your browser (privacy-first). Paste input, generate output, then copy or download.
+              Everything runs locally in your browser (privacy-first). Paste input, generate output, then download.
               The “Download current / ZIP” buttons export what each tool writes into the shared store.
             </div>
           </div>
         </section>
 
-        <!-- ✅ TOOLS GUIDE (Bottom Documentation for users) -->
+        <!-- TOOLS GUIDE -->
         <section class="toolsGuide" aria-label="Tools guide">
           <div class="toolsGuide__card">
             <div class="toolsGuide__head">
               <div class="toolsGuide__title">Tools Guide</div>
               <div class="toolsGuide__sub">
-                What each tool does, how it works, and why you’d use it. Everything runs locally in your browser.
+                What each tool does and why you’d use it. Everything runs locally in your browser.
               </div>
             </div>
 
             <div class="toolsGuide__grid">
-
               <!-- JSON -->
               <article class="guideItem">
                 <div class="guideItem__top">
@@ -201,11 +202,11 @@
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">How</div>
-                  <div class="guideText">Parses JSON in your browser and outputs either indented or compact JSON.</div>
+                  <div class="guideText">Parses JSON in your browser and outputs indented or compact JSON.</div>
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">Purpose</div>
-                  <div class="guideText">Read API responses, debug JSON issues, prepare JSON for sharing or production.</div>
+                  <div class="guideText">Read API responses, debug JSON issues, prepare JSON for sharing.</div>
                 </div>
               </article>
 
@@ -221,11 +222,11 @@
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">How</div>
-                  <div class="guideText">Parses XML client-side, normalizes spacing and nesting for readability.</div>
+                  <div class="guideText">Parses XML client-side, normalizes spacing and nesting.</div>
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">Purpose</div>
-                  <div class="guideText">Inspect SOAP/XML configs, debug logs, compare hierarchical XML quickly.</div>
+                  <div class="guideText">Inspect SOAP/XML configs, debug logs, compare XML quickly.</div>
                 </div>
               </article>
 
@@ -241,11 +242,11 @@
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">How</div>
-                  <div class="guideText">Reads YAML, validates structure, reprints it in consistent formatting.</div>
+                  <div class="guideText">Reads YAML, validates structure, reprints consistently.</div>
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">Purpose</div>
-                  <div class="guideText">Fix CI/CD files, Kubernetes configs, GitHub Actions workflows, etc.</div>
+                  <div class="guideText">Fix CI/CD files, Kubernetes configs, GitHub Actions workflows.</div>
                 </div>
               </article>
 
@@ -261,11 +262,11 @@
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">How</div>
-                  <div class="guideText">Splits rows/columns using your delimiter and renders a table preview.</div>
+                  <div class="guideText">Splits rows/columns using your delimiter and renders a preview.</div>
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">Purpose</div>
-                  <div class="guideText">Inspect exported data fast, validate CSV before upload, debug datasets.</div>
+                  <div class="guideText">Inspect exported data fast, validate CSV before upload.</div>
                 </div>
               </article>
 
@@ -281,11 +282,11 @@
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">How</div>
-                  <div class="guideText">Cleans whitespace, aligns key/value lines, keeps section headers intact.</div>
+                  <div class="guideText">Cleans whitespace, aligns key/value lines, keeps headers intact.</div>
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">Purpose</div>
-                  <div class="guideText">Make config files easier to read, review, and share without mistakes.</div>
+                  <div class="guideText">Make config files easier to read, review, and share.</div>
                 </div>
               </article>
 
@@ -301,7 +302,7 @@
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">How</div>
-                  <div class="guideText">Renders Markdown client-side and escapes unsafe HTML for safety.</div>
+                  <div class="guideText">Renders Markdown client-side and escapes unsafe HTML.</div>
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">Purpose</div>
@@ -321,41 +322,140 @@
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">How</div>
-                  <div class="guideText">Normalizes whitespace and removes repeated empty lines for clean output.</div>
+                  <div class="guideText">Normalizes whitespace and removes repeated empty lines.</div>
                 </div>
                 <div class="guideItem__row">
                   <div class="guideLabel">Purpose</div>
-                  <div class="guideText">Fix messy pasted text from emails/PDFs, prepare clean content for sharing.</div>
+                  <div class="guideText">Fix messy pasted text from emails/PDFs, prepare clean output.</div>
                 </div>
               </article>
-
             </div>
 
             <div class="toolsGuide__foot">
               <div class="toolsGuide__noteTitle">Privacy-first</div>
-              <div class="toolsGuide__note">
-                Your input stays in your browser. No server upload.
-              </div>
+              <div class="toolsGuide__note">Your input stays in your browser. No server upload.</div>
             </div>
           </div>
         </section>
+        <!-- =========================================================
+     PRODUCTION SEO + ADSENSE READY CONTENT
+     Purpose: Add helpful, original text so Google understands the page.
+     Also improves AdSense approval (clear value, privacy, usage guidance).
+     ========================================================= -->
 
-        <!-- Bottom banner ad -->
-        <section class="adBanner" aria-label="Advertisement banner">
-          <div class="adBanner__card">
-            <div class="adBanner__label">AD</div>
-            <div class="adBanner__slot">Leaderboard / Banner Ad Slot</div>
-          </div>
-        </section>
+<section class="seoBlock" aria-label="Data Formatters: SEO and usage details">
+  <div class="seoBlock__card">
+    <h2 class="seoBlock__title">Online Data Formatters (JSON, XML, YAML, CSV, INI &amp; Markdown)</h2>
+
+    <p class="seoBlock__p">
+      SmartUtilities Data Formatters is a collection of developer-friendly tools to clean, format, validate, and preview
+      common data formats used in APIs, configuration files, documentation, and data exports.
+      This page is built for developers, QA engineers, analysts, students, and anyone who needs to quickly make data readable,
+      consistent, and shareable.
+    </p>
+
+    <h3 class="seoBlock__h3">What this page is for</h3>
+    <ul class="seoBlock__list">
+      <li><b>Debugging APIs:</b> paste JSON responses or request payloads and beautify/minify them.</li>
+      <li><b>Working with configs:</b> format YAML/INI/Properties files for CI/CD, app settings, and environments.</li>
+      <li><b>Reading exports:</b> preview CSV as a table and validate delimiters before importing.</li>
+      <li><b>Writing documentation:</b> preview Markdown and keep documents readable.</li>
+      <li><b>Cleaning text:</b> remove extra spaces/blank lines from copied content.</li>
+    </ul>
+
+    <h3 class="seoBlock__h3">How it works</h3>
+    <p class="seoBlock__p">
+      All processing happens <b>locally in your browser</b>. You can paste content or load a file from your device,
+      then generate formatted output inside the selected tool. Download options export the generated output (current tool or ZIP).
+      This page does not require sign-in.
+    </p>
+
+    <h3 class="seoBlock__h3">Privacy and security</h3>
+    <p class="seoBlock__p">
+      <b>No uploads:</b> Your input stays on your device. We do not send your content to a server for formatting.
+      This is useful when working with sensitive logs, configuration files, or data extracts. Always review your content before sharing.
+    </p>
+
+    <h3 class="seoBlock__h3">Supported tools on this page</h3>
+    <div class="seoBlock__grid">
+      <div class="seoItem">
+        <div class="seoItem__t">JSON Formatter / Beautifier</div>
+        <div class="seoItem__d">Pretty print, minify, and validate JSON for APIs and app configs.</div>
+      </div>
+      <div class="seoItem">
+        <div class="seoItem__t">XML Formatter / Beautifier</div>
+        <div class="seoItem__d">Indent and clean XML for SOAP, legacy integrations, and config files.</div>
+      </div>
+      <div class="seoItem">
+        <div class="seoItem__t">YAML Formatter</div>
+        <div class="seoItem__d">Format YAML consistently and help spot indentation issues in DevOps files.</div>
+      </div>
+      <div class="seoItem">
+        <div class="seoItem__t">CSV Viewer / Formatter</div>
+        <div class="seoItem__d">Preview CSV as a table and validate delimiter/structure before import.</div>
+      </div>
+      <div class="seoItem">
+        <div class="seoItem__t">INI / Properties Formatter</div>
+        <div class="seoItem__d">Normalize key=value files for readability and easier review.</div>
+      </div>
+      <div class="seoItem">
+        <div class="seoItem__t">Markdown Preview + Formatter</div>
+        <div class="seoItem__d">Preview Markdown output and keep README/docs clean and consistent.</div>
+      </div>
+      <div class="seoItem">
+        <div class="seoItem__t">Text Cleaner</div>
+        <div class="seoItem__d">Clean up whitespace, remove repeated blank lines, and normalize text.</div>
+      </div>
+    </div>
+
+    <h3 class="seoBlock__h3">Frequently asked questions</h3>
+    <div class="seoFaq">
+      <details class="seoFaq__q">
+        <summary>Do you store my data?</summary>
+        <p>No. Formatting and previewing runs in your browser. Your content is not uploaded to a server for processing.</p>
+      </details>
+
+      <details class="seoFaq__q">
+        <summary>Why is copy sometimes blocked?</summary>
+        <p>
+          Some browsers restrict clipboard access unless the site is running on HTTPS and the user clicks the copy button.
+          SmartUtilities uses a fallback method for better compatibility.
+        </p>
+      </details>
+
+      <details class="seoFaq__q">
+        <summary>Can I format files instead of pasting text?</summary>
+        <p>
+          Yes. Use the “Browse File” button to load a local file (JSON, XML, YAML, CSV, INI, MD, or TXT) into the active tool.
+        </p>
+      </details>
+
+      <details class="seoFaq__q">
+        <summary>What should I do if my content contains secrets?</summary>
+        <p>
+          Avoid sharing secrets publicly. Even though the tools run locally, always remove passwords/tokens before copying and sharing.
+        </p>
+      </details>
+    </div>
+
+    <hr class="seoBlock__hr" />
+
+    <h3 class="seoBlock__h3">AdSense and content policy notes</h3>
+    <p class="seoBlock__p">
+      This page provides original, helpful functionality and guidance for formatting common data types.
+      Ads (if enabled) should be placed in a way that does not interrupt the editor workflow. Recommended placements are:
+      <b>(1)</b> below the hero section, <b>(2)</b> between “About” and “Tools Guide”, or <b>(3)</b> at the end of the page,
+      keeping a clear separation between ads and tool controls.
+    </p>
+
+    <p class="seoBlock__p seoBlock__muted">
+      Tip for production: ensure your site has a Privacy Policy, Terms, and Contact page linked in the footer.
+      These help AdSense review and improve trust for users.
+    </p>
+  </div>
+</section>
+
       </main>
     </div>
   </div>
-
-  <!-- Right ad rail -->
-  <aside class="adRail adRail--right" aria-label="Advertisement right">
-    <div class="adCard">
-      <div class="adLabel">AD</div>
-      <div class="adSlot">Vertical Ad Slot</div>
-    </div>
-  </aside>
 </div>

@@ -1,11 +1,6 @@
-/* =========================================================
-   FILE: src/app/pages/dev-tools/code-beautifiers/code-beautifiers.page.scss
-   (FULL REPLACE) - GLOBAL THEME COMPATIBLE
-   ========================================================= */
-
 :host { display: block; }
 
-/* ✅ reusable accent (same as your other dev-tools pages) */
+/* ✅ reusable accent */
 .page{
   --accent: rgba(92, 255, 178, 0.78);
   --accentBg: rgba(92, 255, 178, 0.16);
@@ -14,33 +9,19 @@
   color: var(--text);
   min-height: calc(100vh - 64px);
 
-  display: grid;
-  grid-template-columns: 160px minmax(0, 1fr) 160px;
-  gap: 14px;
+  /* ✅ removed 3-column ads layout */
+  display: block;
   padding: 14px;
 
-  /* background stays subtle + theme-safe */
   background:
     radial-gradient(900px 500px at 20% 15%, var(--heroGlow2), transparent 55%),
     radial-gradient(900px 520px at 55% 95%, rgba(92,255,178,.08), transparent 55%);
 }
 
-.content { min-width: 0; }
-
-/* ===========================
-   ADS (theme-based)
-   =========================== */
-.adRail {
-  border: 1px dashed var(--borderSoft);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-/* --- responsive rails --- */
-@media (max-width: 1200px) {
-  .page { grid-template-columns: 1fr; }
-  .adRail { display: none; }
+/* ✅ keep content centered like other pages */
+.content{
+  width: min(1120px, 100%);
+  margin: 0 auto;
 }
 
 /* ===========================
@@ -146,25 +127,6 @@
 }
 
 /* ===========================
-   CTA button (if used)
-   =========================== */
-.cta {
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px solid var(--border);
-  background: linear-gradient(135deg, var(--heroGlow2), var(--heroGlow1));
-  color: var(--text);
-  cursor: pointer;
-
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-
-  box-shadow: var(--shadow);
-}
-.cta:disabled { opacity: 0.6; cursor: not-allowed; }
-
-/* ===========================
    LAYOUT
    =========================== */
 .layout {
@@ -174,7 +136,7 @@
   gap: 14px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .hero { flex-direction: column; }
   .layout { grid-template-columns: 1fr; }
 }
@@ -307,7 +269,6 @@
 .h { font-size: 18px; font-weight: 950; color: var(--text); }
 .sub { margin-top: 2px; color: var(--muted2); }
 
-/* ✅ Tool header actions */
 .head {
   display: flex;
   align-items: center;
@@ -315,11 +276,7 @@
   gap: 12px;
 }
 
-.headActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+.headActions { display: flex; align-items: center; gap: 10px; }
 
 .headRunBtn {
   padding: 10px 14px;
@@ -342,11 +299,6 @@
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.2px;
-}
-
-/* Mobile: compact */
-@media (max-width: 760px) {
-  .headRunBtn { padding: 9px 12px; }
 }
 
 /* ===========================
@@ -401,14 +353,6 @@
 /* ===========================
    EDITORS
    =========================== */
-.editors {
-  margin-top: 12px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-/* ✅ stacked editors mode */
 .editors.stack{
   margin-top: 12px;
   display: grid;
@@ -423,33 +367,22 @@
   background: var(--surface);
   display: grid;
   grid-template-rows: auto 1fr;
-  min-height: 520px;
+  min-height: 420px;
   box-shadow: var(--shadow);
 }
-
-/* stacked: lower height so both fit */
-.panel{ min-height: 420px; }
 
 .panel__title {
   padding: 12px;
   font-weight: 950;
   border-bottom: 1px solid var(--borderSoft);
-  display: flex;
-  gap: 10px;
-  align-items: center;
   color: var(--text);
-}
 
-.panel__spacer { flex: 1; }
-.err { color: #ff8080; font-weight: 700; }
-
-/* Title row layout helpers (if you use these classes) */
-.panel__title{
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
+
 .panelTitle__left{
   min-width: 0;
   display: flex;
@@ -463,6 +396,8 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+
+.err { color: #ff8080; font-weight: 700; }
 
 /* ===========================
    BUTTONS
@@ -497,19 +432,13 @@
 .iconBtn__icon svg { width: 16px; height: 16px; display: block; stroke: currentColor; }
 .iconBtn__text { font-size: 12px; font-weight: 900; letter-spacing: 0.2px; }
 
-/* ✅ "Copied" turns green */
 .iconBtn--success {
   border-color: rgba(92, 255, 178, 0.70) !important;
   background: rgba(92, 255, 178, 0.12) !important;
   color: var(--accentText) !important;
 }
 
-/* codemirror fill */
-.cmFill {
-  display: block;
-  height: 100%;
-  min-height: 360px;
-}
+.cmFill { display: block; height: 100%; min-height: 360px; }
 
 /* ===========================
    FULLSCREEN OVERLAY
@@ -558,15 +487,12 @@
 
 .fsLang { color: var(--muted); font-weight: 900; }
 .fsSpacer { flex: 1; }
-
 .fsEditor { min-height: 0; }
 
 /* ===========================
-   ABOUT SECTION
+   ABOUT
    =========================== */
-.aboutTools{
-  margin-top: 14px;
-}
+.aboutTools{ margin-top: 14px; }
 
 .aboutTools__card{
   border: 1px solid var(--borderSoft);
@@ -631,11 +557,77 @@
 }
 
 /* ===========================
-   RESPONSIVE
+   MOBILE TWEAKS
    =========================== */
 @media (max-width: 760px) {
-  .editors { grid-template-columns: 1fr; }
   .panel { min-height: 360px; }
   .iconBtn__text { display: none; }
   .iconBtn { padding: 8px; }
 }
+/* ===========================
+   FAQ
+   =========================== */
+.faq{ margin-top: 14px; }
+
+.faq__card{
+  border: 1px solid var(--borderSoft);
+  border-radius: 18px;
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+
+.faq__title{
+  font-size: 14px;
+  font-weight: 950;
+  letter-spacing: 0.2px;
+  color: var(--text);
+}
+
+.faq__sub{
+  margin-top: 6px;
+  color: var(--muted2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.faqItem{
+  margin-top: 10px;
+  border: 1px solid var(--borderSoft);
+  border-radius: 14px;
+  background: var(--tileBg);
+  overflow: hidden;
+}
+
+.faqItem__q{
+  cursor: pointer;
+  padding: 12px;
+  font-weight: 900;
+  color: var(--text);
+  list-style: none;
+}
+
+.faqItem__q::-webkit-details-marker{ display:none; }
+
+.faqItem__a{
+  padding: 0 12px 12px;
+  color: var(--muted2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+/* ===========================
+   SEO TOOL BLOCK (indexable)
+   =========================== */
+.seoToolBlock{
+  margin-top: 14px;
+  border: 1px solid var(--borderSoft);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+.seoToolBlock__h{ margin: 0; font-size: 14px; font-weight: 950; color: var(--text); }
+.seoToolBlock__p{ margin: 8px 0 0; color: var(--muted2); font-size: 13px; line-height: 1.55; }
+.seoToolBlock__ul{ margin: 10px 0 0; padding-left: 18px; color: var(--muted2); }
+.seoToolBlock__li{ margin: 6px 0; }

@@ -1,13 +1,14 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DataFormattersStore } from '../data-formatters.store';
 
 type Row = string[];
 
 @Component({
   selector: 'app-csv-viewer-tool',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule,],
   template: `
   <div class="toolCard">
     <div class="toolHead">
@@ -293,10 +294,98 @@ type Row = string[];
     border-radius: 14px;
     white-space: pre-wrap;
   }
-`]
+  /* ===========================
+   LIGHT THEME FIX
+   If your app uses .theme-light wrapper, this will apply automatically.
+   =========================== */
+:host-context(.theme-light) .toolCard{
+  background: rgba(255,255,255,.75);
+  border-color: rgba(0,0,0,.10);
+}
 
+:host-context(.theme-light) .toolTitle{
+  color: rgba(15,23,42,.96);
+}
+:host-context(.theme-light) .toolDesc{
+  color: rgba(15,23,42,.70);
+}
+
+:host-context(.theme-light) .pane{
+  background: rgba(255,255,255,.92);
+  border-color: rgba(0,0,0,.10);
+}
+
+:host-context(.theme-light) .paneTitle{
+  color: rgba(15,23,42,.88);
+}
+
+:host-context(.theme-light) .ta{
+  background: rgba(255,255,255,.98);
+  border-color: rgba(0,0,0,.12);
+  color: rgba(15,23,42,.95);       /* ✅ text visible */
+}
+
+:host-context(.theme-light) .ta::placeholder{
+  color: rgba(15,23,42,.45);
+}
+
+:host-context(.theme-light) .tableWrap{
+  background: rgba(255,255,255,.98);
+  border-color: rgba(0,0,0,.10);
+}
+
+:host-context(.theme-light) th{
+  background: rgba(248,250,252,.98);
+  color: rgba(15,23,42,.92);
+  border-bottom-color: rgba(0,0,0,.10);
+}
+
+:host-context(.theme-light) td{
+  color: rgba(15,23,42,.82);
+  border-bottom-color: rgba(0,0,0,.06);
+}
+
+:host-context(.theme-light) .sel{
+  background: rgba(255,255,255,.98);
+  border-color: rgba(0,0,0,.12);
+  color: rgba(15,23,42,.92);
+}
+
+:host-context(.theme-light) .btn{
+  border-color: rgba(0,0,0,.12);
+  background: rgba(0,0,0,.03);
+  color: rgba(15,23,42,.92);
+}
+
+:host-context(.theme-light) .btn:not(.danger){
+  border-color: rgba(16,185,129,.45);
+  background: rgba(16,185,129,.10);
+  color: rgba(15,23,42,.92);
+}
+
+:host-context(.theme-light) .btn.danger{
+  border-color: rgba(239,68,68,.35);
+  background: rgba(239,68,68,.08);
+  color: rgba(127,29,29,.92);
+}
+
+:host-context(.theme-light) .empty{
+  background: rgba(255,255,255,.98);
+  border-color: rgba(0,0,0,.14);
+  color: rgba(15,23,42,.70);
+}
+
+:host-context(.theme-light) .error{
+  background: rgba(253,186,116,.16);
+  border-color: rgba(253,186,116,.40);
+  color: rgba(124,45,18,.92);
+}
+
+`]
 })
-export class CsvViewerToolComponent {
+export class CsvViewerToolComponent implements OnInit, OnDestroy {
+  constructor(@Inject(DOCUMENT) private doc: any, private store: DataFormattersStore) {}
+
   input = '';
   delimiter: ',' | ';' | '\\t' | '|' = ',';
 
@@ -304,13 +393,55 @@ export class CsvViewerToolComponent {
   rows: Row[] = [];
   error = '';
 
+  private off: any = null;
+
+  ngOnInit(): void {
+    // ✅ Listen for browse-file load event from DataFormattersPage
+    const win: any = this.doc?.defaultView || window;
+
+    const handler = (ev: any) => {
+      const d = ev?.detail;
+      if (!d || d.id !== 'csv') return;
+
+      this.input = String(d.text ?? '');
+      this.error = '';
+
+      // Optional: auto render when file loaded
+      this.parse();
+    };
+
+    try {
+      win?.addEventListener?.('su:df:loadInput', handler);
+      this.off = () => win?.removeEventListener?.('su:df:loadInput', handler);
+    } catch {
+      this.off = null;
+    }
+  }
+
+  ngOnDestroy(): void {
+    try { this.off?.(); } catch {}
+    this.off = null;
+  }
+
   clear(){
     this.input = '';
     this.headers = [];
     this.rows = [];
-    this.error = '';
+     this.error = '';
+    this.publish(''); // ✅ so "Download current" disables correctly
+   
   }
-
+private publish(content: string) {
+  try {
+    this.store.set({
+      id: 'csv',
+      title: 'CSV Viewer / Formatter',
+      ext: 'csv',
+      mime: 'text/csv',
+      content: content || ''
+    });
+  } catch {}
+}
   private splitCsvLine(line: string, delim: string): string[] {
     // minimal CSV parser supporting quotes
     const out: string[] = [];
@@ -341,7 +472,10 @@ export class CsvViewerToolComponent {
     this.rows = [];
 
     const txt = (this.input || '').trim();
-    if (!txt) return;
+   if (!txt) {
+    this.publish('');
+    return;
+  }
 
     try {
       const delim = this.delimiter === '\\t' ? '\t' : this.delimiter;
@@ -349,7 +483,7 @@ export class CsvViewerToolComponent {
 
       const data = lines.map(l => this.splitCsvLine(l, delim));
 
-      // first line headers if it looks like headers (always use it as header for now)
+      // first line headers (keep as-is)
       this.headers = data[0] || [];
       this.rows = data.slice(1);
     } catch (e: any) {

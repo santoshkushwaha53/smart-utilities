@@ -1,0 +1,429 @@
+<div class="qrPage">
+  <!-- HERO -->
+  <header class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      Tools • QR Code Generator
+    </div>
+
+    <h1>QR Code Generator</h1>
+    <p class="sub">
+      Create trending QR codes — Wi-Fi, Contact Card, Payment, Location, URL, Text and more.
+      Runs locally in your browser (privacy-first). Download PNG/SVG and share instantly.
+    </p>
+
+    <div class="heroActions">
+      <a class="btn ghost" routerLink="/tools">← Back to All Tools</a>
+      <button class="btn ghost" type="button" (click)="resetAll()" [disabled]="busy">Reset</button>
+      <button class="btn ghost" type="button" (click)="openHelp()" aria-label="Open help">Help</button>
+    </div>
+  </header>
+
+  <!-- CARD -->
+  <section class="card">
+    <div class="cardHead">
+      <div>
+        <div class="title">Create your QR</div>
+        <div class="hint">
+          Pick a QR type, enter details, then click “Generate”. You can download PNG or SVG.
+        </div>
+      </div>
+
+      <div class="rightActions">
+        <button class="btn ghost sm" type="button" (click)="copyValue()" [disabled]="!qrValue()">
+          Copy content
+        </button>
+
+        <button class="btn ghost sm" type="button" (click)="generate()" [disabled]="busy || !canGenerate()">
+          Generate
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="grid">
+      <!-- LEFT: TYPES -->
+      <aside class="types">
+        <div class="panelTitle">Popular QR Types</div>
+
+        <button
+          class="typeBtn"
+          *ngFor="let t of types"
+          type="button"
+          (click)="setType(t.id)"
+          [class.active]="type() === t.id"
+        >
+          <span class="ic">{{ t.icon }}</span>
+          <span class="tx">
+            <span class="txTop">{{ t.label }}</span>
+            <span class="txSub">{{ t.sub }}</span>
+          </span>
+        </button>
+
+        <!-- AdSense placeholder (safe to keep) -->
+        <div class="adBox" aria-label="Advertisement">
+          <div class="adTitle">Sponsored</div>
+          <div class="adHint">Ad space</div>
+          <!-- Place your AdSense code here later -->
+        </div>
+      </aside>
+
+      <!-- MIDDLE: FORM -->
+      <div class="form">
+        <div class="formTop">
+          <div class="panelTitle">Details</div>
+
+          <label class="toggle">
+            <input type="checkbox" [(ngModel)]="advanced" />
+            <span>Advanced options</span>
+          </label>
+        </div>
+
+        <div class="fields">
+          <!-- URL -->
+          <ng-container *ngIf="type() === 'url'">
+            <label class="lbl">Website URL</label>
+            <input class="input" placeholder="https://example.com"
+                   [(ngModel)]="m.url" (ngModelChange)="onInputChange()" />
+
+            <div class="microHint">Tip: include https:// for correct opening on mobile.</div>
+          </ng-container>
+
+          <!-- WIFI -->
+          <ng-container *ngIf="type() === 'wifi'">
+            <label class="lbl">Wi-Fi Name (SSID)</label>
+            <input class="input" placeholder="e.g., MyHomeWiFi"
+                   [(ngModel)]="m.wifiSsid" (ngModelChange)="onInputChange()" />
+
+            <div class="row2">
+              <div>
+                <label class="lbl">Security</label>
+                <select class="select" [(ngModel)]="m.wifiSecurity" (ngModelChange)="onInputChange()">
+                  <option [ngValue]="'WPA'">WPA/WPA2</option>
+                  <option [ngValue]="'WEP'">WEP</option>
+                  <option [ngValue]="'nopass'">Open</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="lbl">Password</label>
+                <input class="input" placeholder="Wi-Fi password"
+                       [disabled]="m.wifiSecurity === 'nopass'"
+                       [(ngModel)]="m.wifiPassword" (ngModelChange)="onInputChange()" />
+              </div>
+            </div>
+
+            <div class="microHint">Scan on phone → “Join Wi-Fi” will appear automatically.</div>
+          </ng-container>
+
+          <!-- CONTACT (vCard) -->
+          <ng-container *ngIf="type() === 'contact'">
+            <div class="row2">
+              <div>
+                <label class="lbl">Full Name</label>
+                <input class="input" placeholder="Your name"
+                       [(ngModel)]="m.name" (ngModelChange)="onInputChange()" />
+              </div>
+              <div>
+                <label class="lbl">Phone</label>
+                <input class="input" placeholder="+60…"
+                       [(ngModel)]="m.phone" (ngModelChange)="onInputChange()" />
+              </div>
+            </div>
+
+            <div class="row2">
+              <div>
+                <label class="lbl">Email</label>
+                <input class="input" placeholder="you@email.com"
+                       [(ngModel)]="m.email" (ngModelChange)="onInputChange()" />
+              </div>
+              <div>
+                <label class="lbl">Company</label>
+                <input class="input" placeholder="Company (optional)"
+                       [(ngModel)]="m.company" (ngModelChange)="onInputChange()" />
+              </div>
+            </div>
+
+            <label class="lbl">Website</label>
+            <input class="input" placeholder="https://"
+                   [(ngModel)]="m.website" (ngModelChange)="onInputChange()" />
+
+            <div class="microHint">Scan → your phone shows “Add contact”. Perfect for visiting cards.</div>
+          </ng-container>
+
+          <!-- LOCATION / ADDRESS -->
+          <ng-container *ngIf="type() === 'location'">
+            <label class="lbl">Address / Place</label>
+            <textarea class="textarea" placeholder="Full address or place name"
+                      [(ngModel)]="m.address" (ngModelChange)="onInputChange()"></textarea>
+            <div class="microHint">Scan → opens Google Maps with your location.</div>
+          </ng-container>
+
+          <!-- PAYMENT (UPI style) -->
+          <ng-container *ngIf="type() === 'payment'">
+            <label class="lbl">Payee Name</label>
+            <input class="input" placeholder="Name"
+                   [(ngModel)]="m.payName" (ngModelChange)="onInputChange()" />
+
+            <label class="lbl">UPI ID / Payment ID</label>
+            <input class="input" placeholder="example@upi"
+                   [(ngModel)]="m.upi" (ngModelChange)="onInputChange()" />
+
+            <div class="row2" *ngIf="advanced">
+              <div>
+                <label class="lbl">Amount (optional)</label>
+                <input class="input" placeholder="e.g., 10"
+                       [(ngModel)]="m.amount" (ngModelChange)="onInputChange()" />
+              </div>
+              <div>
+                <label class="lbl">Note (optional)</label>
+                <input class="input" placeholder="e.g., Thanks!"
+                       [(ngModel)]="m.note" (ngModelChange)="onInputChange()" />
+              </div>
+            </div>
+
+            <div class="microHint">For UPI apps. If you need bank-account QR, we can add next.</div>
+          </ng-container>
+
+          <!-- EMAIL -->
+          <ng-container *ngIf="type() === 'email'">
+            <label class="lbl">Email</label>
+            <input class="input" placeholder="to@example.com"
+                   [(ngModel)]="m.toEmail" (ngModelChange)="onInputChange()" />
+
+            <label class="lbl">Subject (optional)</label>
+            <input class="input" placeholder="Subject"
+                   [(ngModel)]="m.subject" (ngModelChange)="onInputChange()" />
+
+            <label class="lbl">Message (optional)</label>
+            <textarea class="textarea" placeholder="Message"
+                      [(ngModel)]="m.message" (ngModelChange)="onInputChange()"></textarea>
+          </ng-container>
+
+          <!-- PHONE -->
+          <ng-container *ngIf="type() === 'phone'">
+            <label class="lbl">Phone Number</label>
+            <input class="input" placeholder="+60…"
+                   [(ngModel)]="m.callPhone" (ngModelChange)="onInputChange()" />
+          </ng-container>
+
+          <!-- TEXT -->
+          <ng-container *ngIf="type() === 'text'">
+            <label class="lbl">Text</label>
+            <textarea class="textarea" placeholder="Write anything…"
+                      [(ngModel)]="m.text" (ngModelChange)="onInputChange()"></textarea>
+          </ng-container>
+
+          <!-- SOCIAL -->
+          <ng-container *ngIf="type() === 'social'">
+            <label class="lbl">Profile URL</label>
+            <input class="input" placeholder="https://instagram.com/…"
+                   [(ngModel)]="m.socialUrl" (ngModelChange)="onInputChange()" />
+            <div class="microHint">Tip: paste full link so it opens correctly everywhere.</div>
+          </ng-container>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" type="button"
+                  (click)="generate()"
+                  [disabled]="busy || !canGenerate()">
+            Generate QR
+          </button>
+
+          <button class="btn ghost" type="button"
+                  (click)="downloadPng()"
+                  [disabled]="busy || !qrPngUrl">
+            Download PNG
+          </button>
+
+          <button class="btn ghost" type="button"
+                  (click)="downloadSvg()"
+                  [disabled]="busy || !qrSvg">
+            Download SVG
+          </button>
+
+          <!-- optional share (if you already have share widget) -->
+          <app-share-widget
+            [compact]="true"
+            [enabled]="!!shareFile"
+            [payload]="sharePayload">
+          </app-share-widget>
+        </div>
+
+        <div class="status" *ngIf="busy">Working…</div>
+        <div class="status ok" *ngIf="toast">{{ toast }}</div>
+        <div class="status err" *ngIf="error">{{ error }}</div>
+      </div>
+
+      <!-- RIGHT: PREVIEW -->
+      <aside class="preview">
+        <div class="panelTitle">Preview</div>
+
+        <div class="previewBox" [class.empty]="!qrPngUrl">
+          <ng-container *ngIf="qrPngUrl; else emptyPv">
+            <img [src]="qrPngUrl" alt="Generated QR code preview" />
+          </ng-container>
+
+          <ng-template #emptyPv>
+            <div class="emptyState">
+              <div class="emptyTitle">No QR yet</div>
+              <div class="emptySub">Enter details and click Generate.</div>
+            </div>
+          </ng-template>
+        </div>
+
+        <div class="meta" *ngIf="qrValue()">
+          <div class="metaRow">
+            <div class="metaLbl">QR Content</div>
+            <div class="metaVal mono">{{ qrValue() }}</div>
+          </div>
+        </div>
+
+        <!-- small help for SEO + UX -->
+        <div class="helpCard">
+          <div class="helpTitle">How to use</div>
+          <ol class="helpList">
+            <li>Select a QR type (Wi-Fi / Contact / Payment / URL).</li>
+            <li>Fill the fields and click <b>Generate</b>.</li>
+            <li>Download PNG/SVG or share.</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Help Modal -->
+    <div class="modalBack" *ngIf="helpOpen" (click)="closeHelp()"></div>
+    <div class="modal" *ngIf="helpOpen" role="dialog" aria-modal="true" aria-label="QR Help">
+      <div class="modalHead">
+        <div class="modalTitle">QR Tips</div>
+        <button class="btn ghost sm" type="button" (click)="closeHelp()">Close</button>
+      </div>
+
+      <div class="modalBody">
+        <ul class="tips">
+          <li><b>Wi-Fi QR</b>: lets users connect without typing password.</li>
+          <li><b>Contact QR</b>: best for visiting cards (opens “Add Contact”).</li>
+          <li><b>Location QR</b>: opens directly in Google Maps.</li>
+          <li><b>Payment QR</b>: works for UPI apps (optional amount/note).</li>
+          <li><b>SVG</b> is best for printing (sharp at any size).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <!-- =========================================================
+     SEO / AdSense Friendly Content Block
+     Append at the bottom of qr-code.page.html
+     ========================================================= -->
+<section class="seoBlock" aria-label="About QR Code Generator">
+  <div class="seoCard">
+    <h2>Free QR Code Generator (Wi-Fi, Contact, Payment, URL)</h2>
+    <p>
+      SmartUtilities QR Code Generator helps you create trending QR codes in seconds.
+      You can generate QR codes for <b>Wi-Fi</b>, <b>Contact Cards (vCard)</b>, <b>Payments</b>, <b>Locations</b>,
+      <b>Web links</b>, <b>Email</b>, <b>Phone calls</b>, and <b>Text</b>.
+      Everything runs <b>locally in your browser</b> — your input data is not uploaded to any server.
+    </p>
+
+    <h3>What can you use this for?</h3>
+    <ul>
+      <li><b>Wi-Fi QR</b> for home, office, cafés, Airbnb (scan → join network).</li>
+      <li><b>Visiting card QR</b> (vCard) for business cards and networking (scan → add contact).</li>
+      <li><b>Scan-to-pay QR</b> for freelancers and small businesses (UPI-style payload).</li>
+      <li><b>Google Maps QR</b> for shop addresses, events, delivery locations.</li>
+      <li><b>Website QR</b> for portfolio, YouTube, product pages, and landing pages.</li>
+    </ul>
+
+    <h3>Key features</h3>
+    <ul>
+      <li>Generate QR codes instantly with live preview.</li>
+      <li>Download in <b>PNG</b> for sharing and <b>SVG</b> for printing.</li>
+      <li>Privacy-first: runs locally in your browser.</li>
+      <li>Works on desktop and mobile browsers.</li>
+    </ul>
+
+    <h3>Privacy & Security</h3>
+    <p>
+      This tool generates QR codes on-device. We do not store your Wi-Fi password, payment IDs,
+      phone numbers, or personal information. For best safety, always verify your QR content before sharing.
+    </p>
+
+    <div class="seoGrid">
+      <div class="seoMini">
+        <h4>Best format to download?</h4>
+        <p><b>SVG</b> is best for printing (sharp at any size). <b>PNG</b> is best for quick sharing.</p>
+      </div>
+
+      <div class="seoMini">
+        <h4>Does it work offline?</h4>
+        <p>Once the page is loaded, QR generation runs locally. You can use it even with limited connectivity.</p>
+      </div>
+
+      <div class="seoMini">
+        <h4>Can I add logo in the QR?</h4>
+        <p>Logo QR is a popular premium feature. You can add it later as a Pro option without changing the core logic.</p>
+      </div>
+    </div>
+
+    <h3>Frequently asked questions</h3>
+
+    <div class="faq">
+      <div class="faqItem">
+        <button class="faqQ" type="button" (click)="toggleFaq(0)">
+          Is this QR generator free to use?
+          <span class="faqIcon">{{ faqOpen[0] ? '−' : '+' }}</span>
+        </button>
+        <div class="faqA" *ngIf="faqOpen[0]">
+          Yes. SmartUtilities QR Code Generator is free and works directly in your browser.
+        </div>
+      </div>
+
+      <div class="faqItem">
+        <button class="faqQ" type="button" (click)="toggleFaq(1)">
+          Will my data be uploaded or saved?
+          <span class="faqIcon">{{ faqOpen[1] ? '−' : '+' }}</span>
+        </button>
+        <div class="faqA" *ngIf="faqOpen[1]">
+          No. QR codes are generated locally. Your input data is not uploaded to a server by this tool.
+        </div>
+      </div>
+
+      <div class="faqItem">
+        <button class="faqQ" type="button" (click)="toggleFaq(2)">
+          Why does my Contact QR show company name first?
+          <span class="faqIcon">{{ faqOpen[2] ? '−' : '+' }}</span>
+        </button>
+        <div class="faqA" *ngIf="faqOpen[2]">
+          Some scanners prioritize vCard fields differently. We include both <b>N</b> and <b>FN</b> fields
+          so your name is shown correctly, while company stays in <b>ORG</b>.
+        </div>
+      </div>
+
+      <div class="faqItem">
+        <button class="faqQ" type="button" (click)="toggleFaq(3)">
+          Which QR type is most popular?
+          <span class="faqIcon">{{ faqOpen[3] ? '−' : '+' }}</span>
+        </button>
+        <div class="faqA" *ngIf="faqOpen[3]">
+          Wi-Fi QR and Contact (vCard) QR are the most used today, followed by payment and location QR codes.
+        </div>
+      </div>
+    </div>
+
+    <!-- Internal links help SEO crawling -->
+    <div class="seoLinks">
+      <a class="linkChip" routerLink="/tools/image-tools">Image Tools</a>
+      <a class="linkChip" routerLink="/tools/hash-generator">Hash Generator</a>
+      <a class="linkChip" routerLink="/dev-tools">Developer Utilities</a>
+      <a class="linkChip" routerLink="/tools/file-conversion">File Conversion</a>
+    </div>
+
+    <!-- AdSense-friendly extra container -->
+    <div class="adWide" aria-label="Advertisement">
+      <div class="adTitle">Sponsored</div>
+      <div class="adHint">Horizontal ad slot</div>
+      <!-- Put Google AdSense responsive unit here -->
+    </div>
+  </div>
+</section>
+
+</div>

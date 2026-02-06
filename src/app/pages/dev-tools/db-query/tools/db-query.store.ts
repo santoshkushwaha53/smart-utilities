@@ -29,6 +29,24 @@ function initialState(): State {
       sqlDialect: "postgresql",
       tableName: "my_table",
       schemaName: "public",
+
+      // defaults for advanced formatting UI
+      keywordCase: "uppercase",
+      tableNameCase: "unchanged",
+      columnNameCase: "unchanged",
+      functionCase: "unchanged",
+      datatypeCase: "uppercase",
+      variableCase: "unchanged",
+      aliasCase: "unchanged",
+      quotedIdentifierCase: "unchanged",
+      otherIdentifierCase: "unchanged",
+
+      linebreakWithComma: "after",
+      listAndParamsStyle: "stacked",
+      stackedAlign: "left",
+
+      andOrUnderWhere: false,
+      removeLinebreakBeforeBeautify: false,
     },
   };
 }
@@ -85,6 +103,18 @@ export class DbQueryStore {
   setSchemaName(v: string): void {
     const st = this.snapshot;
     this._state.next({ ...st, options: { ...st.options, schemaName: v } });
+  }
+
+  /** ✅ generic setter used by setOpt() from component + template */
+  setOption<K extends keyof DbQueryOptions>(key: K, value: DbQueryOptions[K]): void {
+    const st = this.snapshot;
+    this._state.next({
+      ...st,
+      options: {
+        ...st.options,
+        [key]: value,
+      },
+    });
   }
 
   setBusy(busy: boolean): void {

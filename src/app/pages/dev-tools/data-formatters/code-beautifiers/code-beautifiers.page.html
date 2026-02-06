@@ -1,10 +1,4 @@
-<!-- =========================================================
-     FILE: src/app/pages/dev-tools/code-beautifiers/code-beautifiers.page.html
-     (FULL REPLACE)
-     ========================================================= -->
 <div class="page" *ngIf="state$ | async as s">
-  <aside class="adRail adRail--left" aria-label="Advertisement space"></aside>
-
   <div class="content">
     <div class="hero">
       <div class="hero__left">
@@ -13,8 +7,12 @@
         <div class="heroTitle">
           <span class="heroTitle__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                d="M12 2l1.4 4.2L18 8l-4.6 1.8L12 14l-1.4-4.2L6 8l4.6-1.8L12 2z"/>
+              <path
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 2l1.4 4.2L18 8l-4.6 1.8L12 14l-1.4-4.2L6 8l4.6-1.8L12 2z"
+              />
             </svg>
           </span>
           <h1 class="heroTitle__text">Code Beautifiers</h1>
@@ -82,7 +80,6 @@
             </div>
           </div>
 
-          <!-- ✅ Keep Format/Minify on header -->
           <div class="headActions">
             <button class="headRunBtn" type="button" (click)="run()" [disabled]="s.busy">
               <span class="headRunBtn__text">
@@ -96,7 +93,11 @@
           <div class="controls__top">
             <div class="field" *ngIf="s.activeTool.language === 'sql'">
               <div class="field__label">Dialect</div>
-              <select class="select" [value]="s.options.sqlDialect" (change)="onDialectChange(($any($event.target)).value)">
+              <select
+                class="select"
+                [value]="s.options.sqlDialect"
+                (change)="onDialectChange(($any($event.target)).value)"
+              >
                 <option value="postgresql">PostgreSQL</option>
                 <option value="mysql">MySQL</option>
                 <option value="sqlserver">SQL Server</option>
@@ -106,22 +107,32 @@
             <ng-container *ngIf="s.activeTool.mode === 'format' && s.activeTool.language !== 'sql'">
               <div class="field">
                 <div class="field__label">Print width</div>
-                <input class="num" type="number" min="40" max="300"
+                <input
+                  class="num"
+                  type="number"
+                  min="40"
+                  max="300"
                   [value]="s.options.prettier?.printWidth ?? 100"
-                  (input)="onPrettierNumber('printWidth', ($any($event.target)).value)" />
+                  (input)="onPrettierNumber('printWidth', ($any($event.target)).value)"
+                />
               </div>
 
               <div class="field">
                 <div class="field__label">Tab width</div>
-                <input class="num" type="number" min="1" max="16"
+                <input
+                  class="num"
+                  type="number"
+                  min="1"
+                  max="16"
                   [value]="s.options.prettier?.tabWidth ?? 2"
-                  (input)="onPrettierNumber('tabWidth', ($any($event.target)).value)" />
+                  (input)="onPrettierNumber('tabWidth', ($any($event.target)).value)"
+                />
               </div>
             </ng-container>
           </div>
         </section>
 
-        <!-- ✅ STACKED Editors: Input row 1, Output row 2 -->
+        <!-- ✅ STACKED Editors -->
         <section class="editors stack">
           <!-- INPUT -->
           <div class="panel">
@@ -170,7 +181,11 @@
                   [disabled]="!s.output"
                   title="Copy output"
                 >
-                  <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="outputCopied ? uiIcon('check') : uiIcon('copy')"></span>
+                  <span
+                    class="iconBtn__icon"
+                    aria-hidden="true"
+                    [innerHTML]="outputCopied ? uiIcon('check') : uiIcon('copy')"
+                  ></span>
                   <span class="iconBtn__text">{{ outputCopied ? 'Copied' : 'Copy' }}</span>
                 </button>
 
@@ -182,7 +197,11 @@
                   [disabled]="!s.input"
                   title="Copy share link"
                 >
-                  <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="linkCopied ? uiIcon('check') : uiIcon('link')"></span>
+                  <span
+                    class="iconBtn__icon"
+                    aria-hidden="true"
+                    [innerHTML]="linkCopied ? uiIcon('check') : uiIcon('link')"
+                  ></span>
                   <span class="iconBtn__text">{{ linkCopied ? 'Copied' : 'Link' }}</span>
                 </button>
 
@@ -205,129 +224,113 @@
               [value]="s.output"
               [readonly]="true"
             ></app-code-editor>
+            <section class="seoToolBlock">
+  <h2 class="seoToolBlock__h">{{ toolSeoContent.h2 }}</h2>
+  <p class="seoToolBlock__p">{{ toolSeoContent.paragraph }}</p>
+  <ul class="seoToolBlock__ul">
+    <li class="seoToolBlock__li" *ngFor="let b of toolSeoContent.bullets">{{ b }}</li>
+  </ul>
+</section>
+
           </div>
         </section>
 
-        <!-- ✅ About the tools (bottom) -->
+        <!-- ✅ About -->
         <section class="aboutTools">
-  <div class="aboutTools__card">
-    <div class="aboutTools__title">About these beautifiers</div>
-    <div class="aboutTools__desc">
-      This page provides browser-based code beautifiers and minifiers. Paste code (or load a file),
-      click <b>Format</b> or <b>Minify</b>, and get clean output instantly. Your content stays local
-      in your browser (privacy-first).
-    </div>
+          <div class="aboutTools__card">
+            <div class="aboutTools__title">About these beautifiers</div>
+            <div class="aboutTools__desc">
+              This page provides browser-based code beautifiers and minifiers. Paste code, click <b>Format</b> or
+              <b>Minify</b>, and get clean output instantly. Your content stays local in your browser (privacy-first).
+            </div>
 
-    <div class="aboutTools__grid">
-      <!-- What actions do -->
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">Format</div>
-        <div class="aboutTools__p">
-          Normalizes indentation, spacing, and style rules based on the selected language and settings
-          (for example: tab width, print width, and SQL dialect).
-        </div>
+            <div class="aboutTools__grid">
+              <div class="aboutTools__item">
+                <div class="aboutTools__h">Format</div>
+                <div class="aboutTools__p">
+                  Normalizes indentation, spacing, and style rules based on language + settings (tab width, print width,
+                  SQL dialect).
+                </div>
+              </div>
+
+              <div class="aboutTools__item">
+                <div class="aboutTools__h">Minify</div>
+                <div class="aboutTools__p">
+                  Removes unnecessary whitespace and formatting. Useful for quick size checks and compact snippets.
+                </div>
+              </div>
+
+              <div class="aboutTools__item">
+                <div class="aboutTools__h">Copy + Share Link</div>
+                <div class="aboutTools__p">
+                  <b>Copy</b> copies Output. <b>Link</b> generates a URL that opens the same tool with the same Input.
+                </div>
+              </div>
+
+              <div class="aboutTools__item">
+                <div class="aboutTools__h">Fullscreen</div>
+                <div class="aboutTools__p">Expand Input/Output for long code. Minimize to compare both together.</div>
+              </div>
+            </div>
+
+            <div class="aboutTools__note">
+              Tip: Click <b>Format/Minify</b>, then compare Input and Output. Use <b>Link</b> to share reproducible examples.
+            </div>
+          </div>
+          
+        </section>
+        <!-- ✅ FAQ -->
+<section class="faq">
+  <div class="faq__card">
+    <div class="faq__title">FAQ</div>
+    <div class="faq__sub">Quick answers about formatting, minifying, privacy, and sharing.</div>
+
+    <details class="faqItem" open>
+      <summary class="faqItem__q">Is my code uploaded?</summary>
+      <div class="faqItem__a">
+        No. This tool runs locally in your browser using a Web Worker. Your code is not sent to a server.
       </div>
+    </details>
 
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">Minify</div>
-        <div class="aboutTools__p">
-          Compresses code by removing unnecessary whitespace and formatting. Useful for quick size checks,
-          sharing compact snippets, and testing minified output.
-        </div>
+    <details class="faqItem">
+      <summary class="faqItem__q">What does Format do?</summary>
+      <div class="faqItem__a">
+        Format improves readability by applying consistent indentation and layout rules for the selected language and settings.
       </div>
+    </details>
 
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">Copy + Share Link</div>
-        <div class="aboutTools__p">
-          <b>Copy</b> copies the Output to clipboard. <b>Link</b> generates a shareable URL that opens the
-          same tool with the same Input (great for sending examples to teammates).
-        </div>
+    <details class="faqItem">
+      <summary class="faqItem__q">What does Minify do?</summary>
+      <div class="faqItem__a">
+        Minify removes extra whitespace and simplifies output to reduce size. Useful for compact snippets and quick size checks.
       </div>
+    </details>
 
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">Fullscreen</div>
-        <div class="aboutTools__p">
-          Expand Input or Output for long code. Minimize to compare both together.
-        </div>
+    <details class="faqItem">
+      <summary class="faqItem__q">How does the Share Link work?</summary>
+      <div class="faqItem__a">
+        Link encodes your input into the URL so the same tool opens with the same input. It helps teammates reproduce the exact example.
       </div>
+    </details>
 
-      <!-- What each tool does (all tools on this page) -->
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">JavaScript Beautifier</div>
-        <div class="aboutTools__p">
-          Formats or minifies JavaScript while keeping common syntax readable (functions, objects, arrays).
-          Helpful for reviews, debugging, and cleaning pasted code.
-        </div>
+    <details class="faqItem">
+      <summary class="faqItem__q">Can I download the result?</summary>
+      <div class="faqItem__a">
+        Yes. Use “Save” to download Input or Output as a file.
       </div>
+    </details>
 
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">TypeScript Beautifier</div>
-        <div class="aboutTools__p">
-          Same workflow as JavaScript, but supports TypeScript patterns (types, interfaces, generics),
-          keeping code consistent and easier to maintain.
-        </div>
+    <details class="faqItem">
+      <summary class="faqItem__q">Do you support SQL dialects?</summary>
+      <div class="faqItem__a">
+        Yes. Select PostgreSQL, MySQL, or SQL Server in the Dialect dropdown for SQL formatting.
       </div>
-
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">HTML Beautifier</div>
-        <div class="aboutTools__p">
-          Cleans up tag indentation and nested structure so markup becomes easy to scan and edit
-          (especially useful for long templates).
-        </div>
-      </div>
-
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">CSS Beautifier</div>
-        <div class="aboutTools__p">
-          Formats or minifies styles by aligning blocks and properties. Great for cleanup after copying
-          styles from multiple sources.
-        </div>
-      </div>
-
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">SQL Formatter</div>
-        <div class="aboutTools__p">
-          Formats SQL into readable blocks (SELECT/JOIN/WHERE/GROUP BY). Choose a dialect like PostgreSQL,
-          MySQL, or SQL Server to match common formatting rules.
-        </div>
-      </div>
-
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">Python Beautifier</div>
-        <div class="aboutTools__p">
-          Helps standardize spacing and structure for Python code so it stays readable and consistent,
-          especially when sharing snippets or preparing for review.
-        </div>
-      </div>
-
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">Java Beautifier</div>
-        <div class="aboutTools__p">
-          Formats Java code into a clean, consistent structure (classes, methods, blocks), making it
-          easier to read, debug, and review.
-        </div>
-      </div>
-
-      <div class="aboutTools__item">
-        <div class="aboutTools__h">C# Beautifier</div>
-        <div class="aboutTools__p">
-          Formats or minifies C# code while preserving structure for readability (methods, classes, LINQ blocks),
-          useful for review and sharing clean code.
-        </div>
-      </div>
-    </div>
-
-    <div class="aboutTools__note">
-      Tip: Click <b>Format/Minify</b>, then compare Input and Output together. Use <b>Link</b> to share reproducible examples.
-    </div>
+    </details>
   </div>
 </section>
-
       </main>
     </div>
   </div>
-
-  <aside class="adRail adRail--right" aria-label="Advertisement space"></aside>
 
   <!-- ✅ Fullscreen overlay -->
   <div class="fsOverlay" *ngIf="fullscreen as fs">
@@ -378,6 +381,8 @@
           [placeholderText]="fs==='input' ? placeholderFor(s.activeTool.language) : ''"
         ></app-code-editor>
       </div>
+      
+
     </div>
   </div>
 </div>
