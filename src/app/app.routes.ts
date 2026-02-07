@@ -255,6 +255,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./pages/tools/tools.page").then((m) => m.ToolsDirectoryPage),
   },
+{
+  path: "tools/image-tools/convert",
+  title: "Image Converter — SmartUtilities",
+  loadComponent: () =>
+    import("./pages/image-tools/convert/image-convert.page").then(
+      (m) => m.ImageConvertPage
+    ),
+},
 
       { path: "**", redirectTo: "" },
     ],

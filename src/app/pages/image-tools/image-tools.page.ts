@@ -70,6 +70,16 @@ export class ImageToolsPage {
   badge: 'New',
   category: 'Edit',
 },
+{
+  title: 'Format Converter',
+  desc: 'Convert PNG/JPG/WEBP (HEIC later).',
+  cta: 'Open Converter  ›',
+  path: '/tools/image-tools/convert',
+  accent: 'orange',
+  icon: 'repeat',
+  badge: 'Popular',
+  category: 'Convert',
+},
 
     // {
     //   title: 'Watermark / Add Text',
