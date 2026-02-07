@@ -1,10 +1,11 @@
 import { Component, OnInit, inject } from "@angular/core";
 import { SeoService } from "../../shared/seo/seo.service";
-
+import { RouterLink } from '@angular/router';
 @Component({
   selector: "app-learn-more-page",
   standalone: true,
   templateUrl: "./learn-more.page.html",
+    imports: [ RouterLink],
   styleUrls: ["./learn-more.page.scss"],
 })
 export class LearnMorePage implements OnInit {

@@ -1,3 +1,8 @@
+<!-- =========================================================
+     FILE: src/app/pages/qr/qr.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
 <div class="qrHubPage">
   <!-- HERO -->
   <header class="hero">
@@ -15,7 +20,9 @@
 
     <div class="heroActions">
       <a class="btn ghost" routerLink="/tools">← Back to All Tools</a>
-      <a class="btn primary" routerLink="/tools/qr/url">Start Generating</a>
+      <!-- ✅ Keep slug-based detail route -->
+  <a class="btn primary" routerLink="/tools/qr/url">Start Generating</a>
+
     </div>
   </header>
 
@@ -24,7 +31,7 @@
     <div class="cardHead">
       <div>
         <div class="title">Choose a QR Category</div>
-        <div class="hint">Pick a segment to see related QR tools (filtered list on left panel).</div>
+        <div class="hint">Pick a category to see related QR tools.</div>
       </div>
     </div>
 
@@ -64,6 +71,8 @@
         *ngFor="let s of filteredSegments"
         (click)="openSegment(s.id)"
         [class.disabled]="!s.slugs?.length"
+        [attr.aria-label]="s.title"
+        [attr.title]="s.title"
       >
         <div class="segIcon">{{ s.icon }}</div>
         <div class="segTitle">{{ s.title }}</div>
@@ -90,6 +99,7 @@
       </div>
 
       <div class="rightActions">
+        <!-- ✅ slug routes (no query params) -->
         <a class="btn ghost sm" routerLink="/tools/qr/wifi">Wi-Fi</a>
         <a class="btn ghost sm" routerLink="/tools/qr/contact">vCard</a>
         <a class="btn ghost sm" routerLink="/tools/qr/upi">UPI</a>
@@ -101,8 +111,9 @@
       <a
         class="hubCard uCard"
         *ngFor="let it of filteredItems"
-        [routerLink]="'/tools/qr/' + it.slug"
+        [routerLink]="['/tools/qr', it.slug]"
         [attr.aria-label]="it.title"
+        [attr.title]="it.title"
       >
         <div class="hubTop">
           <div class="hubIcon" aria-hidden="true">{{ it.icon }}</div>

@@ -1,45 +1,54 @@
+/* =========================================================
+   FILE: src/app/pages/tools/qr/qr-detail.page.ts
+   (FULL REPLACE)
+   ========================================================= */
+
 import { CommonModule } from "@angular/common";
-import { Component, ViewEncapsulation, inject, signal, OnDestroy } from "@angular/core";
-import { ActivatedRoute, RouterModule } from "@angular/router";
+import {
+  Component,
+  ViewEncapsulation,
+  inject,
+  signal,
+  OnDestroy,
+  AfterViewInit,
+  ElementRef,
+  ViewChild,
+} from "@angular/core";
+import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
-import QRCode from "qrcode";
-import { Subscription } from "rxjs";
+import * as L from "leaflet";
 
 import { QR_CATALOG, QrCatalogItem, QrSlug } from "./qr-catalog";
 import { QrService } from "../../shared/seo/qr.service";
-import { Router } from "@angular/router";
 import { QR_SEGMENTS, QrSegmentId, segmentNavItems, inferSegmentFromSlug } from "./qr-segments";
+import { Subscription, take } from "rxjs";
+import { NgZone } from "@angular/core";
+
+import QRCodeStyling from "qr-code-styling";
+import { ShareWidgetComponent, SharePayload } from "../../shared/share-widget.component";
 
 type WorkerFriendly = string;
 
 @Component({
   standalone: true,
   selector: "app-qr-detail",
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule, FormsModule, ShareWidgetComponent],
   templateUrl: "./qr-detail.page.html",
-  styleUrl: "./qr-detail.page.scss",
+  styleUrls: ["./qr-detail.page.scss"],
   encapsulation: ViewEncapsulation.None,
 })
-export class QrDetailPage implements OnDestroy {
+export class QrDetailPage implements OnDestroy, AfterViewInit {
   private route = inject(ActivatedRoute);
   private seo = inject(QrService);
+  private router = inject(Router);
   private sub = new Subscription();
+  private zone = inject(NgZone);
 
   item!: QrCatalogItem;
-private router = inject(Router);
 
-segments = QR_SEGMENTS;
-activeSeg: QrSegmentId = "basic";
-navItems: QrCatalogItem[] = [];
-
-private updateLeftNav(seg: QrSegmentId) {
-  const items = segmentNavItems(seg);
-
-  // If segment has no tools, fallback to ALL catalog
-  this.navItems = items.length ? items : QR_CATALOG;
-
-  this.activeSeg = seg;
-}
+  segments = QR_SEGMENTS;
+  activeSeg: QrSegmentId = "basic";
+  navItems: QrCatalogItem[] = [];
 
   // UI state
   busy = false;
@@ -47,32 +56,222 @@ private updateLeftNav(seg: QrSegmentId) {
   error = "";
   advanced = false;
 
-  // Output
-  qrPngUrl: string | null = null;
-  qrSvg: string | null = null;
+  showDesign = false; // Design toggle
+  private readonly previewSample = "https://example.com"; // preview before generate
 
-  // if user edits after generate -> auto clear output
+  // Output (kept for your existing buttons)
+  qrPngUrl: string | null = null; // object URL of PNG blob
+  qrSvg: string | null = null; // SVG string
+
   private hasGenerated = false;
 
   // raw payload used to generate QR (shown in UI)
   private _qrValue = signal<string>("");
   qrValue = this._qrValue.asReadonly();
 
-  // FAQ open states (dynamic size based on item.faq)
+  // FAQ open states
   faqOpen: boolean[] = [];
 
-  // Model (must match HTML fields)
+  // ------- Styled QR -------
+  @ViewChild("qrCanvas", { static: false }) qrCanvas!: ElementRef<HTMLElement>;
+  private viewReady = false;
+
+  openDesign = { frame: false, pattern: true, corners: false, logo: false };
+
+  design = {
+    fg: "#111827",
+    bg: "#ffffff",
+    dots: "rounded" as any,
+    cornerSquare: "extra-rounded" as any,
+    cornerDot: "dot" as any,
+    ecc: "H" as "L" | "M" | "Q" | "H",
+    frame: "soft" as "none" | "soft" | "glow" | "bold",
+    framePad: 14,
+    logoDataUrl: "",
+    logoSize: 22, // %
+    logoMargin: 4,
+    labelText: "Scan me",
+    labelPos: "below" as "below" | "none",
+    captionText: "", // optional caption under QR (poster only)
+  };
+
+  qrShareFile: File | null = null;
+
+  sharePayload: SharePayload = {
+    title: "QR Code",
+    text: "Generated QR from SmartUtilities.",
+    url: location.href,
+    file: null,
+  };
+
+  private async syncShareFromPngUrl(): Promise<void> {
+    // If PNG not ready, disable share
+    if (!this.qrPngUrl) {
+      this.qrShareFile = null;
+      this.sharePayload = {
+        title: this.item?.title || "QR Code",
+        text: "Generated QR from SmartUtilities.",
+        url: location.href,
+        file: null,
+      };
+      return;
+    }
+
+    try {
+      const res = await fetch(this.qrPngUrl);
+      const blob = await res.blob();
+
+      const slug = this.item?.slug || "qr";
+      const safeSlug = String(slug).replace(/[^a-z0-9\-]/gi, "-").toLowerCase();
+      const filename = `smartutilities-${safeSlug}-qr.png`;
+
+      this.qrShareFile = new File([blob], filename, { type: "image/png" });
+
+      this.sharePayload = {
+        title: this.item?.title || "QR Code",
+        text: `QR ready: ${this.item?.title || "QR Code"}`,
+        url: location.href,
+        file: this.qrShareFile,
+      };
+    } catch {
+      // If fetch fails, keep share disabled (no crash)
+      this.qrShareFile = null;
+      this.sharePayload = {
+        title: this.item?.title || "QR Code",
+        text: "Generated QR from SmartUtilities.",
+        url: location.href,
+        file: null,
+      };
+    }
+  }
+
+  presets = [
+    { id: "classic", name: "Classic", fg: "#111827", bg: "#ffffff", dots: "rounded", cornerSquare: "extra-rounded", cornerDot: "dot", frame: "soft" },
+    { id: "night", name: "Night", fg: "#E5E7EB", bg: "#0B1220", dots: "rounded", cornerSquare: "extra-rounded", cornerDot: "dot", frame: "glow" },
+    { id: "violet", name: "Violet", fg: "#7C3AED", bg: "#ffffff", dots: "classy-rounded", cornerSquare: "extra-rounded", cornerDot: "dot", frame: "soft" },
+    { id: "teal", name: "Teal", fg: "#14B8A6", bg: "#081018", dots: "rounded", cornerSquare: "dot", cornerDot: "dot", frame: "glow" },
+  ];
+
+  applyPreset(p: any) {
+    this.design.fg = p.fg;
+    this.design.bg = p.bg;
+    this.design.dots = p.dots;
+    this.design.cornerSquare = p.cornerSquare;
+    this.design.cornerDot = p.cornerDot;
+    this.design.frame = p.frame;
+    this.refreshStyledQr(true);
+  }
+
+  private qrStyled = new QRCodeStyling({
+    width: 320,
+    height: 320,
+    type: "svg",
+    data: "",
+    margin: 8,
+    qrOptions: { errorCorrectionLevel: "H" },
+    dotsOptions: { type: "rounded", color: "#111827" },
+    backgroundOptions: { color: "#ffffff" },
+    cornersSquareOptions: { type: "extra-rounded", color: "#111827" },
+    cornersDotOptions: { type: "dot", color: "#111827" },
+  });
+// ✅ UPI provider detection (trust)
+upiProviderHandle = "";
+upiProviderName = "";
+// ✅ Minimal, clean UPI logo (inline SVG) — no network calls, privacy-safe
+private readonly UPI_LOGO_DATA_URL = this.svgToDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="44" fill="#ffffff"/>
+  <g transform="translate(34,88)">
+    <path d="M0 0h26v22c0 14 7 22 20 22s20-8 20-22V0h26v23c0 28-18 47-46 47S0 51 0 23V0z" fill="#111827"/>
+    <path d="M118 0h26v66h-26V0z" fill="#111827"/>
+    <path d="M160 0h24l18 28 18-28h24l-30 46v20h-24V46L160 0z" fill="#111827"/>
+    <path d="M94 54h76" stroke="#F97316" stroke-width="10" stroke-linecap="round"/>
+    <path d="M94 54h46" stroke="#22C55E" stroke-width="10" stroke-linecap="round"/>
+  </g>
+</svg>
+`);
+
+private svgToDataUrl(svg: string): string {
+  const s = svg.trim().replace(/\s{2,}/g, " ");
+  return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(s)));
+}
+
+private updateUpiProviderFromId(upiId: string) {
+  const raw = String(upiId || "").trim().toLowerCase();
+  const handle = raw.includes("@") ? raw.split("@").pop()!.trim() : "";
+  this.upiProviderHandle = handle || "";
+  this.upiProviderName = this.inferUpiProviderName(handle);
+}
+
+private inferUpiProviderName(handle: string): string {
+  const h = (handle || "").toLowerCase();
+  if (!h) return "";
+
+  // Common India UPI PSP handles (best-effort mapping)
+  const map: Record<string, string> = {
+    // PhonePe
+    ybl: "PhonePe",
+    axl: "PhonePe",
+    // Google Pay
+    okhdfcbank: "Google Pay",
+    okicici: "Google Pay",
+    oksbi: "Google Pay",
+    okaxis: "Google Pay",
+    okyesbank: "Google Pay",
+    okbizaxis: "Google Pay",
+    // Paytm
+    paytm: "Paytm",
+    ptsbi: "Paytm",
+    pnb: "Paytm",
+    // Amazon Pay
+    apl: "Amazon Pay",
+    // BHIM / NPCI style (generic)
+    upi: "UPI",
+    // Banks (generic display)
+    icici: "ICICI Bank",
+    hdfcbank: "HDFC Bank",
+    sbi: "State Bank of India",
+    axisbank: "Axis Bank",
+    yesbank: "YES Bank",
+    kotak: "Kotak Bank",
+    indus: "IndusInd Bank",
+  };
+
+  if (map[h]) return map[h];
+
+  // If unknown, show as a nice readable provider label
+  // Example: "okxyzbank" -> "Okxyzbank"
+  return h.length <= 2 ? h.toUpperCase() : h.charAt(0).toUpperCase() + h.slice(1);
+}
+private applyDefaultLogoIfNeeded() {
+  // Only auto-logo for UPI
+  if (this.item?.slug !== "upi") return;
+
+  // If user already uploaded a logo, do not override
+  if ((this.design.logoDataUrl || "").trim()) return;
+
+  // Apply UPI logo
+  this.design.logoDataUrl = this.UPI_LOGO_DATA_URL;
+  this.design.ecc = "H";
+  // good defaults for logo scannability
+  this.design.logoSize = Math.min(Math.max(this.design.logoSize || 22, 18), 26);
+  this.design.logoMargin = Math.min(Math.max(this.design.logoMargin || 4, 2), 6);
+}
+
+  private _pngObjectUrl: string | null = null;
+
+  // ------- Model (must match HTML fields) -------
   m: any = {
-    // common
+    // shared URL/text
     url: "",
     text: "",
 
     // wifi
     wifiSsid: "",
     wifiPassword: "",
-    wifiSecurity: "WPA", // "WPA" | "WEP" | "nopass"
+    wifiSecurity: "WPA",
 
-    // vCard
+    // contact
     name: "",
     phone: "",
     email: "",
@@ -100,37 +299,53 @@ private updateLeftNav(seg: QrSegmentId) {
     waPhone: "",
     waText: "",
 
-    // event (REAL iCalendar)
+    // event
     eventTitle: "",
     eventNote: "",
     eventLocation: "",
     eventGroup: "",
-    eventStart: "", // datetime-local: "YYYY-MM-DDTHH:mm"
-    eventEnd: "",   // optional
+    eventStart: "",
+    eventEnd: "",
     eventTz: "Asia/Kuala_Lumpur",
-    eventUrl: "",   // optional
+    eventUrl: "",
+
+    // ✅ SMS (smart)
+    smsPhone: "",
+    smsBody: "",
+
+    // ✅ UTM (smart)
+    utmBaseUrl: "",
+    utmSource: "",
+    utmMedium: "",
+    utmCampaign: "",
+    utmTerm: "",
+    utmContent: "",
   };
 
   constructor() {
-    // react to slug changes without reload
     this.sub.add(
       this.route.paramMap.subscribe((pm) => {
         const slug = (pm.get("slug") || "wifi") as QrSlug;
         this.item = QR_CATALOG.find((x) => x.slug === slug) || QR_CATALOG[0];
 
-        // clear output per page switch
+        // clear outputs when switching tools
         this.clearOutput();
+// ✅ UPI trust: detect provider + set default UPI logo
+if (this.item?.slug === "upi") {
+  this.updateUpiProviderFromId(this.m.upi);
+  this.applyDefaultLogoIfNeeded();
+}
 
-        // FAQ open states per page
+        // FAQ open states
         const faqLen = (this.item.faq || []).length;
         this.faqOpen = Array.from({ length: faqLen }, (_, i) => i === 0);
 
-        // SEO per detail page
+        // SEO
         this.seo.setTitle(this.item.seoTitle || this.item.title);
         this.seo.setDescription(this.item.desc || "");
         this.seo.setCanonical(location.origin + "/tools/qr/" + this.item.slug);
 
-        // JSON-LD
+        // JSON-LD (FAQ if available; otherwise app schema)
         if (this.item.faq?.length) {
           this.seo.setJsonLd({
             "@context": "https://schema.org",
@@ -152,32 +367,68 @@ private updateLeftNav(seg: QrSegmentId) {
             offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
           });
         }
-        const qpSeg = (this.route.snapshot.queryParamMap.get("seg") || "") as QrSegmentId;
-    const seg = (qpSeg && this.segments.some(s => s.id === qpSeg))
-      ? qpSeg
-      : inferSegmentFromSlug(this.item.slug);
 
-    this.updateLeftNav(seg);
+        // left nav segment
+        const seg = inferSegmentFromSlug(this.item.slug);
+        this.updateLeftNav(seg);
+
+        // if page changes after view init, ensure canvas is empty
+        this.safeClearCanvas();
+
+        // ✅ When tool changes, initialize the correct map (location/event)
+        queueMicrotask(() => {
+          this.initLocationMapIfNeeded(true);
+          this.initEventLocationMapIfNeeded(true);
+        });
       })
     );
   }
-  setSegment(segId: QrSegmentId) {
-  const seg = this.segments.find(s => s.id === segId);
-  if (!seg) return;
 
-  // if current slug not in segment, go to first slug in segment
-  const shouldMove = seg.slugs?.length && !seg.slugs.includes(this.item.slug);
-  const targetSlug = shouldMove ? seg.slugs[0] : this.item.slug;
+  ngAfterViewInit(): void {
+    this.viewReady = true;
 
-  this.router.navigate(["/tools/qr", targetSlug], {
-    queryParams: { seg: segId },
-    queryParamsHandling: "merge",
-  });
-}
+    queueMicrotask(() => {
+      this.refreshStyledQr();
+      this.initLocationMapIfNeeded();
+      this.initEventLocationMapIfNeeded();
+    });
 
+    this.renderAfterDom();
+  }
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
+    this.revokePngUrl();
+
+    if (this._map) {
+      this._map.remove();
+      this._map = null;
+      this._marker = null;
+    }
+    if (this._eventMap) {
+      this._eventMap.remove();
+      this._eventMap = null;
+      this._eventMarker = null;
+    }
+  }
+
+  private updateLeftNav(seg: QrSegmentId) {
+    const items = segmentNavItems(seg);
+    this.navItems = items.length ? items : QR_CATALOG;
+    this.activeSeg = seg;
+  }
+
+  setSegment(segId: QrSegmentId) {
+    const seg = this.segments.find((s) => s.id === segId);
+    if (!seg) return;
+
+    this.activeSeg = segId;
+    this.navItems = segmentNavItems(segId);
+
+    const shouldMove = !!seg.slugs?.length && !seg.slugs.includes(this.item.slug);
+    const targetSlug = shouldMove ? seg.slugs[0] : this.item.slug;
+
+    this.router.navigate(["/tools/qr", targetSlug]);
   }
 
   // ---------- FAQ ----------
@@ -186,9 +437,91 @@ private updateLeftNav(seg: QrSegmentId) {
     this.faqOpen[i] = !this.faqOpen[i];
   }
 
+  // ---------- Design UI ----------
+  toggleDesign(key: keyof typeof this.openDesign) {
+    this.openDesign[key] = !this.openDesign[key];
+  }
+
+  onLogoPick(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.design.logoDataUrl = String(reader.result || "");
+      this.design.ecc = "H";
+      this.refreshStyledQr();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /**
+   * IMPORTANT:
+   * - If user hasn't generated yet, we show preview only if showDesign=true
+   * - After generate(), we always show real data
+   */
+  async refreshStyledQr(forcePreview = false) {
+    const hasReal = !!this.qrValue();
+    const canPreview = this.showDesign || forcePreview;
+this.applyDefaultLogoIfNeeded();
+    const value = hasReal ? this.qrValue() : (canPreview ? this.previewSample : "");
+    if (!value) return;
+
+    if (!this.viewReady) return;
+    if (!this.qrCanvas?.nativeElement) return;
+
+    this.qrStyled.update({
+      data: value,
+      margin: 8,
+      qrOptions: { errorCorrectionLevel: this.design.ecc },
+      dotsOptions: { type: this.design.dots, color: this.design.fg },
+      backgroundOptions: { color: this.design.bg },
+      cornersSquareOptions: { type: this.design.cornerSquare, color: this.design.fg },
+      cornersDotOptions: { type: this.design.cornerDot, color: this.design.fg },
+      image: this.design.logoDataUrl || undefined,
+      imageOptions: {
+        margin: this.design.logoMargin,
+        imageSize: this.design.logoSize / 100,
+        crossOrigin: "anonymous",
+      },
+    });
+
+    const host = this.qrCanvas.nativeElement;
+    host.innerHTML = "";
+    this.qrStyled.append(host);
+
+    // Keep share state in sync (safe)
+    this.syncShareFromPngUrl().catch(() => {});
+  }
+
+  private renderAfterDom() {
+    this.zone.onStable.pipe(take(1)).subscribe(() => {
+      requestAnimationFrame(() => this.refreshStyledQr());
+    });
+  }
+
+  // ✅ NEW: wait until DOM settles, then render the REAL QR (prevents empty exports)
+  private async ensureQrRendered(): Promise<void> {
+    if (!this.viewReady) return;
+
+    await new Promise<void>((resolve) => {
+      this.zone.onStable.pipe(take(1)).subscribe(() => resolve());
+    });
+
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+    await this.refreshStyledQr(true);
+  }
+
   // ---------- Input ----------
   onInputChange() {
-    // ✅ only clear if there was a generated QR already
+    if (this.item?.slug === "upi") {
+  this.updateUpiProviderFromId(this.m.upi);
+  // keep the logo unless user uploaded something else
+  this.applyDefaultLogoIfNeeded();
+}
+
     if (this.hasGenerated) {
       this.clearOutput();
       this.toastMsg("Edited — generate again ✅");
@@ -218,24 +551,58 @@ private updateLeftNav(seg: QrSegmentId) {
       case "location":
         return !!this.m.address?.trim();
 
+      // ✅ URL-style tools
       case "url":
+      case "google-review":
+      case "menu":
+      case "brochure":
+      case "business-website":
+      case "attendance":
+      case "assignment":
+      case "appointment":
+      case "report":
+      case "app-link":
         return !!this.m.url?.trim();
 
+      // ✅ Text-style tools
       case "text":
+      case "class-notes":
         return !!this.m.text?.trim();
 
       case "email":
         return !!this.m.toEmail?.trim();
 
       case "phone":
+      case "emergency":
         return !!this.normalizePhone(this.m.callPhone);
 
       case "event":
-        // ✅ real event must have title + start time
         return !!this.m.eventTitle?.trim() && !!this.m.eventStart?.trim();
 
-      default:
-        return false;
+      // ✅ SMS
+      case "sms":
+        return !!this.normalizePhone(this.m.smsPhone);
+
+      // ✅ UTM
+      case "utm":
+        return (
+          !!this.m.utmBaseUrl?.trim() &&
+          !!this.m.utmSource?.trim() &&
+          !!this.m.utmMedium?.trim() &&
+          !!this.m.utmCampaign?.trim()
+        );
+
+      default: {
+        // ✅ SAFE fallback so new slugs don't break your button
+        // (does NOT enable for empty tel:/sms:/mailto:)
+        const v = (this.buildValue() || "").trim();
+        if (!v) return false;
+        if (v === "tel:" || v === "sms:" || v === "mailto:") return false;
+        if (/^mailto:\s*$/i.test(v)) return false;
+        if (/^tel:\s*$/i.test(v)) return false;
+        if (/^sms:\s*$/i.test(v)) return false;
+        return true;
+      }
     }
   }
 
@@ -248,8 +615,6 @@ private updateLeftNav(seg: QrSegmentId) {
       const ssid = (this.m.wifiSsid || "").trim();
       const pass = (this.m.wifiPassword || "").trim();
 
-      // WIFI:T:WPA;S:MySSID;P:pass;;
-      // For open networks, omit P: completely.
       const base = `WIFI:T:${sec};S:${this.escapeWifi(ssid)};`;
       if (sec === "nopass") return `${base};;`;
       return `${base}P:${this.escapeWifi(pass)};;`;
@@ -285,22 +650,16 @@ private updateLeftNav(seg: QrSegmentId) {
       const am = this.cleanText(this.m.amount);
       const tn = this.cleanText(this.m.note);
 
-      // Standard UPI deep link
-      const parts = [
-        `upi://pay?pa=${encodeURIComponent(pa)}`,
-        `pn=${encodeURIComponent(pn)}`,
-      ];
+      const parts = [`upi://pay?pa=${encodeURIComponent(pa)}`, `pn=${encodeURIComponent(pn)}`];
       if (this.advanced && am) parts.push(`am=${encodeURIComponent(am)}`);
       if (this.advanced && tn) parts.push(`tn=${encodeURIComponent(tn)}`);
-      parts.push("cu=INR"); // ✅ India-friendly
+      parts.push("cu=INR");
       return parts.join("&");
     }
 
     if (s === "whatsapp") {
       const phone = this.normalizePhone(this.m.waPhone);
       const msg = this.cleanText(this.m.waText);
-
-      // wa.me format expects digits only, no '+'
       return `https://wa.me/${encodeURIComponent(phone)}${msg ? `?text=${encodeURIComponent(msg)}` : ""}`;
     }
 
@@ -309,13 +668,22 @@ private updateLeftNav(seg: QrSegmentId) {
       return `https://www.google.com/maps?q=${encodeURIComponent(addr)}`;
     }
 
-    if (s === "url") {
+    if (
+      s === "url" ||
+      s === "google-review" ||
+      s === "menu" ||
+      s === "brochure" ||
+      s === "business-website" ||
+      s === "attendance" ||
+      s === "assignment" ||
+      s === "appointment" ||
+      s === "report" ||
+      s === "app-link"
+    ) {
       return this.normalizeUrl(this.m.url);
     }
 
-    if (s === "text") {
-      return this.cleanText(this.m.text);
-    }
+    if (s === "text" || s === "class-notes") return this.cleanText(this.m.text);
 
     if (s === "email") {
       const to = this.cleanText(this.m.toEmail);
@@ -327,88 +695,107 @@ private updateLeftNav(seg: QrSegmentId) {
       return `mailto:${to}${qs.length ? "?" + qs.join("&") : ""}`;
     }
 
-    if (s === "phone") {
+    if (s === "phone" || s === "emergency") {
       const phone = this.normalizePhone(this.m.callPhone);
       return `tel:${phone}`;
     }
 
+    if (s === "sms") {
+      const phone = this.normalizePhone(this.m.smsPhone);
+      const body = this.cleanText(this.m.smsBody);
+      return body ? `sms:${phone}?&body=${encodeURIComponent(body)}` : `sms:${phone}`;
+    }
+
+    if (s === "utm") {
+      const base = this.normalizeUrl(this.m.utmBaseUrl);
+      if (!base) return "";
+
+      const u = new URL(base);
+      const set = (k: string, v: any) => {
+        const vv = this.cleanText(v);
+        if (vv) u.searchParams.set(k, vv);
+      };
+
+      set("utm_source", this.m.utmSource);
+      set("utm_medium", this.m.utmMedium);
+      set("utm_campaign", this.m.utmCampaign);
+      set("utm_term", this.m.utmTerm);
+      set("utm_content", this.m.utmContent);
+
+      return u.toString();
+    }
+
     if (s === "event") {
-  const title = this.cleanText(this.m.eventTitle);
-  const note = this.cleanText(this.m.eventNote);
-  const loc = this.cleanText(this.m.eventLocation);
-  const group = this.cleanText(this.m.eventGroup);
-  const url = this.normalizeUrl(this.m.eventUrl);
+      const title = this.cleanText(this.m.eventTitle);
+      const note = this.cleanText(this.m.eventNote);
+      const loc = this.cleanText(this.m.eventLocation);
+      const group = this.cleanText(this.m.eventGroup);
+      const url = this.normalizeUrl(this.m.eventUrl);
 
-  // Parse datetime-local in local timezone
-  const start = this.parseLocalDateTime(this.m.eventStart);
-  let end = this.parseLocalDateTime(this.m.eventEnd);
+      const start = this.parseLocalDateTime(this.m.eventStart);
+      let end = this.parseLocalDateTime(this.m.eventEnd);
+      if (!start) return "";
 
-  if (!start) return "";
+      if (!end || end.getTime() <= start.getTime()) {
+        end = new Date(start.getTime() + 60 * 60 * 1000);
+      }
 
-  // If end missing or earlier than start -> set end = start + 1 hour
-  if (!end || end.getTime() <= start.getTime()) {
-    end = new Date(start.getTime() + 60 * 60 * 1000);
-  }
+      const dtStartUtc = this.toIcsUtcZ(start);
+      const dtEndUtc = this.toIcsUtcZ(end);
 
-  const dtStartUtc = this.toIcsUtcZ(start);
-  const dtEndUtc = this.toIcsUtcZ(end);
+      const uid = `${crypto?.randomUUID?.() || this.fallbackUid()}@smartutilities`;
+      const dtStamp = this.toIcsUtcZ(new Date());
 
-  const uid = `${crypto?.randomUUID?.() || this.fallbackUid()}@smartutilities`;
-  const dtStamp = this.toIcsUtcZ(new Date());
+      const descParts = [
+        note ? note : "",
+        url ? `Link: ${url}` : "",
+        group ? `WhatsApp: ${group}` : "",
+      ].filter(Boolean);
 
-  const descParts = [
-    note ? note : "",
-    url ? `Link: ${url}` : "",
-    group ? `WhatsApp: ${group}` : "",
-  ].filter(Boolean);
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//SmartUtilities//QR Event//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        `UID:${uid}`,
+        `DTSTAMP:${dtStamp}`,
+        `SUMMARY:${this.icsEscape(title)}`,
+        `DTSTART:${dtStartUtc}`,
+        `DTEND:${dtEndUtc}`,
+        loc ? `LOCATION:${this.icsEscape(loc)}` : "",
+        descParts.length ? `DESCRIPTION:${this.icsEscape(descParts.join("\\n"))}` : "",
+        "END:VEVENT",
+        "END:VCALENDAR",
+      ].filter(Boolean);
 
-  // IMPORTANT: use CRLF (\r\n) for maximum scanner compatibility
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//SmartUtilities//QR Event//EN",
-    "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
-    "BEGIN:VEVENT",
-    `UID:${uid}`,
-    `DTSTAMP:${dtStamp}`,
-    `SUMMARY:${this.icsEscape(title)}`,
-    `DTSTART:${dtStartUtc}`,
-    `DTEND:${dtEndUtc}`,
-    loc ? `LOCATION:${this.icsEscape(loc)}` : "",
-    descParts.length ? `DESCRIPTION:${this.icsEscape(descParts.join("\\n"))}` : "",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].filter(Boolean);
-
-  return lines.join("\r\n");
-}
-
+      return lines.join("\r\n");
+    }
 
     return "";
   }
-private parseLocalDateTime(v: any): Date | null {
-  const s = this.cleanText(v);
-  if (!s) return null;
 
-  // expected: "YYYY-MM-DDTHH:mm"
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? null : d;
-}
+  private parseLocalDateTime(v: any): Date | null {
+    const s = this.cleanText(v);
+    if (!s) return null;
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
 
-private toIcsUtcZ(d: Date): string {
-  const Y = d.getUTCFullYear();
-  const M = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const D = String(d.getUTCDate()).padStart(2, "0");
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mm = String(d.getUTCMinutes()).padStart(2, "0");
-  const ss = String(d.getUTCSeconds()).padStart(2, "0");
-  return `${Y}${M}${D}T${hh}${mm}${ss}Z`;
-}
+  private toIcsUtcZ(d: Date): string {
+    const Y = d.getUTCFullYear();
+    const M = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const D = String(d.getUTCDate()).padStart(2, "0");
+    const hh = String(d.getUTCHours()).padStart(2, "0");
+    const mm = String(d.getUTCMinutes()).padStart(2, "0");
+    const ss = String(d.getUTCSeconds()).padStart(2, "0");
+    return `${Y}${M}${D}T${hh}${mm}${ss}Z`;
+  }
 
-private fallbackUid(): string {
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
+  private fallbackUid(): string {
+    return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
 
   // ---------- Generate ----------
   async generate() {
@@ -423,28 +810,97 @@ private fallbackUid(): string {
     this.busy = true;
     try {
       const value = this.buildValue();
+      if (!String(value || "").trim()) {
+        this.error = "Please fill the required fields first.";
+        return;
+      }
+
       this._qrValue.set(value);
+// ✅ ensure default logo applied before exporting (UPI only)
+this.applyDefaultLogoIfNeeded();
+        // refresh styled QR with real data
+      // ✅ CRITICAL FIX: wait for qrStyled to be updated with latest data before exports
+      await this.ensureQrRendered();
 
-     this.qrPngUrl = await QRCode.toDataURL(value, {
-  width: 360,
-  margin: 1,
-  errorCorrectionLevel: "L", // less dense, scans easier
-});
-
-
-     this.qrSvg = await QRCode.toString(value, {
-  type: "svg",
-  margin: 1,
-  errorCorrectionLevel: "L",
-});
+      // ✅ export PNG/SVG for download + share
+      await this.buildExportsForDownloadAndShare();
 
       this.hasGenerated = true;
+
+      // ensure share widget gets a real file (even if browser blocks blob fetch, it won’t crash)
+      this.syncShareFromPngUrl().catch(() => {});
+
       this.toastMsg("QR generated ✅");
     } catch (e: any) {
       this.error = e?.message ? String(e.message) : "Failed to generate QR.";
+      this.qrPngUrl = null;
+      this.qrSvg = null;
+      this.sharePayload = { ...this.sharePayload, file: null };
     } finally {
       this.busy = false;
     }
+  }
+
+  // ✅ FIXED: Convert Blob|Buffer -> real browser Blob before using
+  private async buildExportsForDownloadAndShare() {
+    this.revokePngUrl();
+
+    // PNG
+    const rawPng = await this.qrStyled.getRawData("png");
+    const pngBlob = await this.toBrowserBlob(rawPng, "image/png");
+
+    if (pngBlob) {
+      const posterBlob = await this.buildPosterPng(pngBlob);
+
+      const file = new File([posterBlob], `qr-${this.item?.slug || "code"}-poster.png`, { type: "image/png" });
+const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avoids localhost in shared msg
+
+      this.sharePayload = {
+        title: `${this.item?.title || "QR Code"} • SmartUtilitiesAI`,
+        text:
+            `✅ Your QR code is ready!\n` +
+            `Type: ${this.item?.title || "QR Code"}\n\n` +
+            `Tip: Open the image and scan using your phone camera.\n\n` +
+            `— Made with SmartUtilitiesAI`,
+        url: pageUrl,
+        file,
+        };
+
+      this.revokePngUrl();
+      this._pngObjectUrl = URL.createObjectURL(posterBlob);
+      this.qrPngUrl = this._pngObjectUrl;
+    } else {
+      this.sharePayload = { ...this.sharePayload, file: null };
+      this.qrPngUrl = null;
+    }
+
+    // SVG
+    const svgRaw = await this.qrStyled.getRawData("svg");
+    const svgBlob = await this.toBrowserBlob(svgRaw, "image/svg+xml");
+
+    if (svgBlob) {
+      this.qrSvg = await svgBlob.text();
+    } else {
+      this.qrSvg = null;
+    }
+  }
+
+  private isBlob(x: any): x is Blob {
+    return typeof Blob !== "undefined" && x instanceof Blob;
+  }
+
+  private async toBrowserBlob(x: any, mime: string): Promise<Blob | null> {
+    if (!x) return null;
+    if (this.isBlob(x)) return x;
+
+    const u8 =
+      x instanceof ArrayBuffer ? new Uint8Array(x)
+      : x instanceof Uint8Array ? x
+      : (typeof x?.buffer !== "undefined") ? new Uint8Array(x.buffer)
+      : null;
+
+    if (!u8) return null;
+    return new Blob([u8], { type: mime });
   }
 
   // ---------- Downloads ----------
@@ -491,14 +947,43 @@ private fallbackUid(): string {
     this.m.wifiSecurity = "WPA";
     this.m.eventTz = "Asia/Kuala_Lumpur";
 
+    this.design.logoDataUrl = "";
     this.clearOutput();
   }
 
   private clearOutput() {
+    this.revokePngUrl();
     this.qrPngUrl = null;
     this.qrSvg = null;
     this._qrValue.set("");
     this.hasGenerated = false;
+
+    this.qrShareFile = null;
+    this.sharePayload = {
+      title: "SmartUtilities QR Code",
+      text: "Here is my QR code generated using SmartUtilities.",
+      url: location.href,
+      file: null,
+    };
+
+    this.safeClearCanvas();
+
+    queueMicrotask(() => {
+      this.initLocationMapIfNeeded(true);
+      this.initEventLocationMapIfNeeded(true);
+    });
+  }
+
+  private safeClearCanvas() {
+    if (!this.qrCanvas?.nativeElement) return;
+    this.qrCanvas.nativeElement.innerHTML = "";
+  }
+
+  private revokePngUrl() {
+    if (this._pngObjectUrl) {
+      URL.revokeObjectURL(this._pngObjectUrl);
+      this._pngObjectUrl = null;
+    }
   }
 
   // ---------- Helpers ----------
@@ -515,24 +1000,18 @@ private fallbackUid(): string {
   private normalizeUrl(v: any): string {
     const s = this.cleanText(v);
     if (!s) return "";
-    // if already has scheme
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(s)) return s;
-    // allow mailto/tel/upi already
-    if (/^(mailto:|tel:|upi:)/i.test(s)) return s;
+    if (/^(mailto:|tel:|upi:|sms:)/i.test(s)) return s;
     return `https://${s}`;
   }
 
   private normalizePhone(v: any): string {
     const s = this.cleanText(v);
     if (!s) return "";
-    // keep digits only
-    const digits = s.replace(/[^\d]/g, "");
-    // If user entered like 91XXXXXXXXXX (India) or 60... (MY), accept as-is.
-    return digits;
+    return s.replace(/[^\d]/g, "");
   }
 
   private cleanPhoneForVCard(v: any): string {
-    // vCard accepts + and digits; keep + if starts with + else just digits
     const s = this.cleanText(v);
     if (!s) return "";
     if (s.startsWith("+")) return "+" + s.slice(1).replace(/[^\d]/g, "");
@@ -544,7 +1023,6 @@ private fallbackUid(): string {
   }
 
   private vcardEscape(s: string): string {
-    // vCard escape: \n , ; \
     return String(s || "")
       .replace(/\\/g, "\\\\")
       .replace(/\n/g, "\\n")
@@ -553,34 +1031,585 @@ private fallbackUid(): string {
   }
 
   private vcardNFromFullName(full: string): string {
-    // N:Family;Given;Additional;Prefix;Suffix
     const clean = String(full || "").trim();
     if (!clean) return ";;;;";
     const parts = clean.split(/\s+/).filter(Boolean);
     if (parts.length === 1) return `${parts[0]};;;;`;
-
     const family = parts[parts.length - 1];
     const given = parts.slice(0, parts.length - 1).join(" ");
     return `${family};${given};;;`;
   }
 
-  private toIcsLocal(dt: string): string {
-    // expects "YYYY-MM-DDTHH:mm"
-    if (!dt) return "";
-    const [d, t] = dt.split("T");
-    if (!d || !t) return "";
-    const [Y, M, D] = d.split("-");
-    const [hh, mm] = t.split(":");
-    if (!Y || !M || !D || !hh || !mm) return "";
-    return `${Y}${M}${D}T${hh}${mm}00`;
-  }
-
   private icsEscape(s: string): string {
-    // iCal escaping: backslash, newline, comma, semicolon
     return String(s || "")
       .replace(/\\/g, "\\\\")
       .replace(/\n/g, "\\n")
       .replace(/,/g, "\\,")
       .replace(/;/g, "\\;");
+  }
+
+  // ---------- Poster PNG (your existing logic, kept) ----------
+  private async blobToImageBitmap(blob: Blob): Promise<ImageBitmap> {
+    if ("createImageBitmap" in window) {
+      return await createImageBitmap(blob);
+    }
+
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.src = url;
+      await new Promise<void>((res, rej) => {
+        img.onload = () => res();
+        img.onerror = () => rej(new Error("Failed to load image"));
+      });
+      // @ts-ignore
+      return await createImageBitmap(img);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  private roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  private async buildPosterPng(qrPngBlob: Blob): Promise<Blob> {
+    const label = (this.design?.labelPos === "below" ? (this.design?.labelText || "") : "").trim();
+    const caption = (this.design?.captionText || "").trim();
+
+    const qrBmp = await this.blobToImageBitmap(qrPngBlob);
+
+    const pad = 24;
+    const cardPad = 18;
+    const gap = 10;
+
+    const qrW = qrBmp.width;
+    const qrH = qrBmp.height;
+
+    const labelH = label ? 22 : 0;
+    const captionH = caption ? 22 : 0;
+
+    const cardW = Math.max(qrW + cardPad * 2, 360);
+    const cardH = cardPad * 2 + qrH + (labelH ? gap + labelH : 0) + (captionH ? 6 + captionH : 0);
+
+    const outW = cardW + pad * 2;
+    const outH = cardH + pad * 2;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = outW;
+    canvas.height = outH;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas not supported");
+
+    ctx.fillStyle = "#0B1220";
+    ctx.fillRect(0, 0, outW, outH);
+
+    const cardX = pad;
+    const cardY = pad;
+
+    ctx.save();
+   const baseLabel = (this.item?.title || "QR Code").trim();
+const typeLabel =
+  this.item?.slug === "upi" && this.upiProviderName
+    ? `${baseLabel} • ${this.upiProviderName}`
+    : baseLabel;
+
+    ctx.font = "700 14px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillStyle = "rgba(148,163,184,.9)";
+    ctx.textAlign = "center";
+    ctx.fillText(typeLabel, outW / 2, 18);
+
+    ctx.shadowColor = "rgba(0,0,0,.35)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = this.design?.frame === "glow" ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.06)";
+    this.roundRect(ctx, cardX, cardY, cardW, cardH, 18);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = this.design?.bg || "#ffffff";
+    this.roundRect(ctx, cardX + 10, cardY + 10, cardW - 20, cardH - 20, 14);
+    ctx.fill();
+
+    const qrX = cardX + (cardW - qrW) / 2;
+    let y = cardY + 10 + cardPad;
+
+    ctx.drawImage(qrBmp, qrX, y);
+
+    y += qrH + gap;
+
+    ctx.fillStyle = this.design?.fg || "#111827";
+    ctx.textAlign = "center";
+
+    if (label) {
+      ctx.font = "700 16px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillText(label, cardX + cardW / 2, y + 16);
+      y += labelH;
+    }
+
+    if (caption) {
+     // ---------- Footer brand bar ----------
+const footerH = 34;
+
+// subtle footer background
+ctx.save();
+ctx.globalAlpha = 0.9;
+ctx.fillStyle = "rgba(2,6,23,.55)";
+this.roundRect(ctx, 12, outH - footerH - 10, outW - 24, footerH, 12);
+ctx.fill();
+ctx.restore();
+
+// thin top separator
+ctx.save();
+ctx.globalAlpha = 0.25;
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(22, outH - footerH - 10, outW - 44, 1);
+ctx.restore();
+
+// Brand text (center)
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.font = "700 12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+ctx.fillStyle = "rgba(226,232,240,.95)";
+ctx.fillText("SmartUtilitiesAI", outW / 2, outH - footerH / 2 - 10);
+
+// Small tagline (below brand)
+ctx.font = "600 11px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+ctx.fillStyle = "rgba(148,163,184,.95)";
+ctx.fillText("Fast • Privacy-first • Runs in your browser", outW / 2, outH - 11);
+
+    }
+
+  // ---------- Footer brand bar ----------
+const footerH = 34;
+
+// subtle footer background
+ctx.save();
+ctx.globalAlpha = 0.9;
+ctx.fillStyle = "rgba(2,6,23,.55)";
+this.roundRect(ctx, 12, outH - footerH - 10, outW - 24, footerH, 12);
+ctx.fill();
+ctx.restore();
+
+// thin top separator
+ctx.save();
+ctx.globalAlpha = 0.25;
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(22, outH - footerH - 10, outW - 44, 1);
+ctx.restore();
+
+// Brand text (center)
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.font = "700 12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+ctx.fillStyle = "rgba(226,232,240,.95)";
+ctx.fillText("SmartUtilitiesAI", outW / 2, outH - footerH / 2 - 10);
+
+// Small tagline (below brand)
+ctx.font = "600 11px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+ctx.fillStyle = "rgba(148,163,184,.95)";
+ctx.fillText("Fast • Privacy-first • Runs in your browser", outW / 2, outH - 11);
+
+
+    const outBlob: Blob = await new Promise((resolve, reject) => {
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Failed to export PNG"))), "image/png");
+    });
+
+    return outBlob;
+  }
+
+  // =====================================================================
+  // ✅ LOCATION MAP (your existing code) + EVENT MAP (your existing code)
+  // =====================================================================
+
+  @ViewChild("locMap", { static: false }) locMap!: ElementRef<HTMLDivElement>;
+
+  locQuery = "";
+  locBusy = false;
+  locSuggestions: Array<{ display_name: string; lat: string; lon: string }> = [];
+
+  private _locTimer: any = null;
+  private _map: L.Map | null = null;
+  private _marker: L.Marker | null = null;
+
+  private initLocationMapIfNeeded(force = false) {
+    if (!this.viewReady) return;
+    if (this.item?.slug !== "location") return;
+    if (!this.locMap?.nativeElement) return;
+
+    if (this._map && !force) return;
+
+    if (this._map && force) {
+      this._map.remove();
+      this._map = null;
+      this._marker = null;
+    }
+
+    const center: L.LatLngExpression = [3.139, 101.6869];
+    this.locMap.nativeElement.innerHTML = "";
+
+    this._map = L.map(this.locMap.nativeElement, {
+      zoomControl: true,
+      attributionControl: true,
+    }).setView(center, 13);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(this._map);
+
+    setTimeout(() => this._map?.invalidateSize(), 0);
+    setTimeout(() => this._map?.invalidateSize(), 250);
+    requestAnimationFrame(() => this._map?.invalidateSize());
+
+    this._marker = L.marker(center, { draggable: true }).addTo(this._map);
+
+    this._map.on("click", (e: any) => {
+      const lat = e?.latlng?.lat;
+      const lon = e?.latlng?.lng;
+      if (typeof lat === "number" && typeof lon === "number") {
+        this.setMarker(lat, lon);
+        this.reverseGeocode(lat, lon);
+      }
+    });
+
+    this._marker.on("dragend", () => {
+      const p = this._marker?.getLatLng();
+      if (p) this.reverseGeocode(p.lat, p.lng);
+    });
+
+    if ((this.m.address || "").trim()) {
+      this.locQuery = this.m.address;
+      this.geocode(this.locQuery, true);
+    }
+  }
+
+  private setMarker(lat: number, lon: number) {
+    if (!this._map || !this._marker) return;
+    this._marker.setLatLng([lat, lon]);
+    this._map.setView([lat, lon], Math.max(this._map.getZoom(), 15));
+  }
+
+  onLocQueryChange(v: string) {
+    this.locQuery = v;
+
+    window.clearTimeout(this._locTimer);
+    this._locTimer = window.setTimeout(() => {
+      const q = (this.locQuery || "").trim();
+      if (q.length < 3) {
+        this.locSuggestions = [];
+        return;
+      }
+      this.geocode(q);
+    }, 450);
+  }
+
+  onAddressManualChange(v: string) {
+    this.m.address = v;
+    this.onInputChange();
+
+    const q = (v || "").trim();
+    if (q.length >= 4) {
+      window.clearTimeout(this._locTimer);
+      this._locTimer = window.setTimeout(() => this.geocode(q, false), 550);
+    }
+  }
+
+  private async geocode(q: string, pickFirst = false) {
+    try {
+      this.locBusy = true;
+
+      const url =
+        "https://nominatim.openstreetmap.org/search?format=json&limit=5&q=" +
+        encodeURIComponent(q);
+
+      const res = await fetch(url, {
+        headers: { Accept: "application/json", "Accept-Language": "en" },
+      });
+
+      const arr = (await res.json()) as Array<any>;
+      this.locSuggestions = (arr || []).map((x) => ({
+        display_name: String(x.display_name || ""),
+        lat: String(x.lat || ""),
+        lon: String(x.lon || ""),
+      }));
+
+      if (pickFirst && this.locSuggestions.length) {
+        this.selectLocSuggestion(this.locSuggestions[0]);
+      }
+    } catch {
+      this.locSuggestions = [];
+    } finally {
+      this.locBusy = false;
+    }
+  }
+
+  selectLocSuggestion(s: { display_name: string; lat: string; lon: string }) {
+    const lat = Number(s.lat);
+    const lon = Number(s.lon);
+
+    this.m.address = s.display_name;
+    this.onInputChange();
+
+    if (!isNaN(lat) && !isNaN(lon)) {
+      this.setMarker(lat, lon);
+    }
+
+    this.locQuery = s.display_name;
+    this.locSuggestions = [];
+  }
+
+  private async reverseGeocode(lat: number, lon: number) {
+    try {
+      this.locBusy = true;
+
+      const url =
+        "https://nominatim.openstreetmap.org/reverse?format=json&lat=" +
+        encodeURIComponent(String(lat)) +
+        "&lon=" +
+        encodeURIComponent(String(lon));
+
+      const res = await fetch(url, {
+        headers: { Accept: "application/json", "Accept-Language": "en" },
+      });
+
+      const data = await res.json();
+      const name = String(data?.display_name || "").trim();
+
+      if (name) {
+        this.m.address = name;
+        this.locQuery = name;
+        this.onInputChange();
+      }
+    } catch {
+      // ok
+    } finally {
+      this.locBusy = false;
+    }
+  }
+
+  async useMyLocation() {
+    if (!("geolocation" in navigator)) {
+      this.toastMsg("Location not supported on this device.");
+      return;
+    }
+
+    this.locBusy = true;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        this.locBusy = false;
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        this.setMarker(lat, lon);
+        this.reverseGeocode(lat, lon);
+      },
+      () => {
+        this.locBusy = false;
+        this.toastMsg("Permission denied or unable to fetch location.");
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  // =====================================================================
+  // ✅ EVENT LOCATION MAP (your existing code)
+  // =====================================================================
+
+  @ViewChild("eventLocMap", { static: false }) eventLocMap!: ElementRef<HTMLDivElement>;
+
+  eventLocQuery = "";
+  eventLocBusy = false;
+  eventLocSuggestions: Array<{ display_name: string; lat: string; lon: string }> = [];
+
+  private _eventLocTimer: any = null;
+  private _eventMap: L.Map | null = null;
+  private _eventMarker: L.Marker | null = null;
+
+  private initEventLocationMapIfNeeded(force = false) {
+    if (!this.viewReady) return;
+    if (this.item?.slug !== "event") return;
+    if (!this.eventLocMap?.nativeElement) return;
+
+    if (this._eventMap && !force) return;
+
+    if (this._eventMap && force) {
+      this._eventMap.remove();
+      this._eventMap = null;
+      this._eventMarker = null;
+    }
+
+    const center: L.LatLngExpression = [3.139, 101.6869];
+    this.eventLocMap.nativeElement.innerHTML = "";
+
+    this._eventMap = L.map(this.eventLocMap.nativeElement, {
+      zoomControl: true,
+      attributionControl: true,
+    }).setView(center, 13);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(this._eventMap);
+
+    setTimeout(() => this._eventMap?.invalidateSize(), 0);
+    setTimeout(() => this._eventMap?.invalidateSize(), 250);
+    requestAnimationFrame(() => this._eventMap?.invalidateSize());
+
+    this._eventMarker = L.marker(center, { draggable: true }).addTo(this._eventMap);
+
+    this._eventMap.on("click", (e: any) => {
+      const lat = e?.latlng?.lat;
+      const lon = e?.latlng?.lng;
+      if (typeof lat === "number" && typeof lon === "number") {
+        this.setEventMarker(lat, lon);
+        this.reverseGeocodeEvent(lat, lon);
+      }
+    });
+
+    this._eventMarker.on("dragend", () => {
+      const p = this._eventMarker?.getLatLng();
+      if (p) this.reverseGeocodeEvent(p.lat, p.lng);
+    });
+
+    if ((this.m.eventLocation || "").trim()) {
+      this.eventLocQuery = this.m.eventLocation;
+      this.geocodeEvent(this.eventLocQuery, true);
+    }
+  }
+
+  private setEventMarker(lat: number, lon: number) {
+    if (!this._eventMap || !this._eventMarker) return;
+    this._eventMarker.setLatLng([lat, lon]);
+    this._eventMap.setView([lat, lon], Math.max(this._eventMap.getZoom(), 15));
+  }
+
+  onEventLocQueryChange(v: string) {
+    this.eventLocQuery = v;
+
+    window.clearTimeout(this._eventLocTimer);
+    this._eventLocTimer = window.setTimeout(() => {
+      const q = (this.eventLocQuery || "").trim();
+      if (q.length < 3) {
+        this.eventLocSuggestions = [];
+        return;
+      }
+      this.geocodeEvent(q);
+    }, 450);
+  }
+
+  onEventAddressManualChange(v: string) {
+    this.m.eventLocation = v;
+    this.onInputChange();
+
+    const q = (v || "").trim();
+    if (q.length >= 4) {
+      window.clearTimeout(this._eventLocTimer);
+      this._eventLocTimer = window.setTimeout(() => this.geocodeEvent(q, false), 550);
+    }
+  }
+
+  private async geocodeEvent(q: string, pickFirst = false) {
+    try {
+      this.eventLocBusy = true;
+
+      const url =
+        "https://nominatim.openstreetmap.org/search?format=json&limit=5&q=" +
+        encodeURIComponent(q);
+
+      const res = await fetch(url, {
+        headers: { Accept: "application/json", "Accept-Language": "en" },
+      });
+
+      const arr = (await res.json()) as Array<any>;
+      this.eventLocSuggestions = (arr || []).map((x) => ({
+        display_name: String(x.display_name || ""),
+        lat: String(x.lat || ""),
+        lon: String(x.lon || ""),
+      }));
+
+      if (pickFirst && this.eventLocSuggestions.length) {
+        this.selectEventLocSuggestion(this.eventLocSuggestions[0]);
+      }
+    } catch {
+      this.eventLocSuggestions = [];
+    } finally {
+      this.eventLocBusy = false;
+    }
+  }
+
+  selectEventLocSuggestion(s: { display_name: string; lat: string; lon: string }) {
+    const lat = Number(s.lat);
+    const lon = Number(s.lon);
+
+    this.m.eventLocation = s.display_name;
+    this.onInputChange();
+
+    if (!isNaN(lat) && !isNaN(lon)) {
+      this.setEventMarker(lat, lon);
+    }
+
+    this.eventLocQuery = s.display_name;
+    this.eventLocSuggestions = [];
+  }
+
+  private async reverseGeocodeEvent(lat: number, lon: number) {
+    try {
+      this.eventLocBusy = true;
+
+      const url =
+        "https://nominatim.openstreetmap.org/reverse?format=json&lat=" +
+        encodeURIComponent(String(lat)) +
+        "&lon=" +
+        encodeURIComponent(String(lon));
+
+      const res = await fetch(url, {
+        headers: { Accept: "application/json", "Accept-Language": "en" },
+      });
+
+      const data = await res.json();
+      const name = String(data?.display_name || "").trim();
+
+      if (name) {
+        this.m.eventLocation = name;
+        this.eventLocQuery = name;
+        this.onInputChange();
+      }
+    } catch {
+      // ok
+    } finally {
+      this.eventLocBusy = false;
+    }
+  }
+
+  async useMyLocationForEvent() {
+    if (!("geolocation" in navigator)) {
+      this.toastMsg("Location not supported on this device.");
+      return;
+    }
+
+    this.eventLocBusy = true;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        this.eventLocBusy = false;
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        this.setEventMarker(lat, lon);
+        this.reverseGeocodeEvent(lat, lon);
+      },
+      () => {
+        this.eventLocBusy = false;
+        this.toastMsg("Permission denied or unable to fetch location.");
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
   }
 }

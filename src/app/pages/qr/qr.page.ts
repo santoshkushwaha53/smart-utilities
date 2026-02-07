@@ -1,3 +1,8 @@
+/* =========================================================
+   FILE: src/app/pages/qr/qr.page.ts
+   (FULL REPLACE)
+   ========================================================= */
+
 import { CommonModule } from "@angular/common";
 import { Component, ViewEncapsulation, inject } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
@@ -29,7 +34,9 @@ export class QrHubPage {
     this.seo.setDescription(
       "Generate trending QR codes for India: UPI payment, WhatsApp chat, Wi-Fi, vCard visiting card, Google Maps, URL and more. Free and privacy-first."
     );
-    this.seo.setCanonical(location.origin + "/tools/qr");
+
+    // ✅ Hub canonical (clean)
+    this.seo.setCanonical(location.origin + "/tools/qr-code");
   }
 
   /** Filtered lists for UI */
@@ -54,22 +61,19 @@ export class QrHubPage {
   }
 
   onSearchChange() {
-    // optional: later you can sync query param here
+    // keep simple (no query params)
   }
 
   clearSearch() {
     this.search = "";
   }
 
-  openSegment(segId: QrSegmentId) {
-    const seg = this.segments.find((s) => s.id === segId);
+ openSegment(segId: QrSegmentId) {
+  const seg = this.segments.find((s) => s.id === segId);
+  if (!seg?.slugs?.length) return;
 
-    // coming soon
-    if (!seg?.slugs?.length) return;
+  const firstSlug = seg.slugs[0];
+  this.router.navigate(["/tools/qr", firstSlug]); // ✅ no query params
+}
 
-    const firstSlug = seg.slugs[0];
-    this.router.navigate(["/tools/qr", firstSlug], {
-      queryParams: { seg: segId },
-    });
-  }
 }

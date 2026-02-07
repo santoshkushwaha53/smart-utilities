@@ -13,11 +13,7 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/home/home").then((m) => m.HomeComponent),
       },
 
-      {
-        path: "tools",
-        title: "All Tools — SmartUtilities",
-        loadComponent: () => import("./pages/home/home").then((m) => m.HomeComponent),
-      },
+    
 
       {
         path: "tools/hash-generator",
@@ -220,12 +216,15 @@ export const routes: Routes = [
     import("./pages/image-tools/passport-photo/passport-photo.page")
       .then(m => m.PassportPhotoPage),
 },
+// ✅ QR Hub (canonical)
 {
-  path: "tools/qr-code",
+  path: "tools/qr",
   title: "QR Code Generator — SmartUtilities",
   loadComponent: () =>
     import("./pages/qr/qr.page").then((m) => m.QrHubPage),
 },
+
+// ✅ QR Detail (canonical)
 {
   path: "tools/qr/:slug",
   title: "QR Code — SmartUtilities",
@@ -233,11 +232,30 @@ export const routes: Routes = [
     import("./pages/qr/qr-detail.page").then((m) => m.QrDetailPage),
 },
 
+// ✅ Legacy redirects (SEO-safe)
+{
+  path: "tools/qr-code",
+  pathMatch: "full",
+  redirectTo: "tools/qr",
+},
+{
+  path: "tools/qr-code/:slug",
+  redirectTo: "tools/qr/:slug",
+},
+
+
 {
     path: "learn-more",
     loadComponent: () =>
       import("./pages/learn-more/learn-more.page").then((m) => m.LearnMorePage),
   },
+  // ✅ add this route
+{
+    path: "tools",
+    loadComponent: () =>
+      import("./pages/tools/tools.page").then((m) => m.ToolsDirectoryPage),
+  },
+
       { path: "**", redirectTo: "" },
     ],
   },

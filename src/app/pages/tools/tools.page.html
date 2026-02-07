@@ -1,0 +1,160 @@
+<div class="page">
+  <section class="hero">
+    <div class="pill">
+      <span class="dot" aria-hidden="true"></span>
+      Tools Directory • Search + Filters • Runs locally
+    </div>
+
+    <h1>All SmartUtilities Tools</h1>
+    <p class="sub">
+      Find the right tool in seconds. Everything runs locally in your browser — privacy-first by design.
+    </p>
+
+    <div class="searchBar" role="search" aria-label="Search tools">
+      <input
+        class="searchInput"
+        [ngModel]="q()"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="q.set($event)"
+        type="text"
+        placeholder="Search: pdf merge, qr, json formatter, hash, sql..."
+        autocomplete="off"
+        inputmode="search"
+        aria-label="Search tools"
+      />
+      <button class="btn ghost" type="button" (click)="clear()">Clear</button>
+    </div>
+
+    <div class="filters" aria-label="Tool categories">
+      <button
+        class="chip"
+        *ngFor="let c of categories; trackBy: trackByCategory"
+        type="button"
+        [class.active]="cat() === c"
+        (click)="cat.set(c)"
+      >
+        {{ c }}
+      </button>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <!-- ✅ TOP SEARCH RESULTS -->
+    <section class="results" *ngIf="isSearching()">
+      <div class="resultsHead">
+        <h2 class="h2">Top Results</h2>
+        <div class="resultsMeta">{{ searchResults().length }} matches</div>
+      </div>
+
+      <div class="resultsList" *ngIf="searchResults().length > 0; else noRes">
+        <a class="resultRow" *ngFor="let r of searchResults(); trackBy: trackById" [routerLink]="r.path">
+          <div class="resultLeft">
+            <div class="badge" [attr.data-accent]="r.accent || 'purple'"></div>
+
+            <div class="resultMeta">
+              <div class="resultTitle">
+                {{ r.title }}
+                <span class="resultKind" *ngIf="r.kind === 'subtool'">Sub-tool</span>
+              </div>
+
+              <div class="resultDesc">{{ r.desc }}</div>
+
+              <div class="resultTrail">
+                <span class="trailChip">{{ r.category }}</span>
+                <span class="trailSep">•</span>
+                <span class="trailText">Module: {{ r.moduleTitle }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="resultRight">
+            <div class="go">Open</div>
+          </div>
+        </a>
+      </div>
+
+      <ng-template #noRes>
+        <div class="empty">
+          No tools found for “{{ q() }}”. Try: “pdf”, “merge”, “qr”, “json”, “ini”, “sql”.
+        </div>
+      </ng-template>
+    </section>
+
+    <!-- ✅ POPULAR (only when not searching) -->
+    <section *ngIf="!isSearching()">
+      <h2 class="h2">Popular Tools</h2>
+      <div class="grid">
+        <a class="toolCard" *ngFor="let t of popular(); trackBy: trackById" [routerLink]="t.path">
+          <div class="toolTop">
+            <div class="badge" [attr.data-accent]="t.accent || 'purple'"></div>
+            <div class="toolTitle">{{ t.title }}</div>
+          </div>
+          <div class="toolDesc">{{ t.desc }}</div>
+          <div class="toolLink">Open →</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- ✅ ALL MODULES + SUBMODULE LINKS -->
+    <h2 class="h2">All Tools</h2>
+    <div class="list">
+      <div class="module" *ngFor="let t of filteredModules(); trackBy: trackById">
+        <a class="row" [routerLink]="t.path">
+          <div class="rowLeft">
+            <div class="badge" [attr.data-accent]="t.accent || 'purple'"></div>
+            <div class="meta">
+              <div class="rowTitle">{{ t.title }}</div>
+              <div class="rowDesc">{{ t.desc }}</div>
+            </div>
+          </div>
+          <div class="rowRight">
+            <div class="cat">{{ t.category }}</div>
+            <div class="go">Open</div>
+          </div>
+        </a>
+
+        <!-- ✅ Submodules quick links (searchable by user via top search) -->
+        <div class="subLinks" *ngIf="t.children?.length">
+          <a class="subLink" *ngFor="let c of t.children; trackBy: trackById" [routerLink]="c.path">
+            <span class="subDot"></span>
+            <span class="subTitle">{{ c.title }}</span>
+            <span class="subGo">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEO text + FAQ -->
+    <section class="seo">
+      <h2 class="h2">About SmartUtilities Tools</h2>
+      <p>
+        SmartUtilitiesAI is a privacy-first toolbox for developers and everyday users. Use formatters, converters, QR tools,
+        and PDF utilities directly in your browser.
+      </p>
+      <p>
+        No uploads by default, no accounts required — quick tools that work on desktop and mobile. Most tools run fully
+        client-side so your content stays on your device.
+      </p>
+
+      <h2 class="h2">FAQs</h2>
+      <div class="faq">
+        <details>
+          <summary>Do these tools upload my files to a server?</summary>
+          <p>
+            By default, tools run locally in your browser. If any tool requires a server feature, it should be clearly shown inside that tool page.
+          </p>
+        </details>
+        <details>
+          <summary>Can I search sub-tools like “Merge PDF” or “INI Formatter”?</summary>
+          <p>
+            Yes. This directory searches both modules and sub-tools, and results appear at the top while you type.
+          </p>
+        </details>
+        <details>
+          <summary>Will this work on mobile?</summary>
+          <p>Yes — it’s responsive and works on modern mobile browsers.</p>
+        </details>
+      </div>
+    </section>
+  </section>
+</div>

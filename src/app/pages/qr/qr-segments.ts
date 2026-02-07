@@ -1,3 +1,8 @@
+/* =========================================================
+   FILE: src/app/pages/tools/qr/qr-segments.ts
+   (FULL REPLACE)
+   ========================================================= */
+
 import { QrSlug, QR_CATALOG, QrCatalogItem } from "./qr-catalog";
 
 export type QrSegmentId =
@@ -64,21 +69,45 @@ export const QR_SEGMENTS: QrSegment[] = [
     slugs: ["wifi"],
   },
 
-  // ✅ show these segments in landing page (coming soon)
-  { id: "business", icon: "🏢", title: "Business & Marketing", desc: "Reviews, menu, coupons, brochures (coming soon).", slugs: [] },
-  { id: "education", icon: "🎓", title: "Education", desc: "Notes, attendance, assignments (coming soon).", slugs: [] },
-  { id: "healthcare", icon: "🏥", title: "Healthcare", desc: "Reports, appointments, emergency (coming soon).", slugs: [] },
-  { id: "advanced", icon: "🧠", title: "Advanced / Smart QR", desc: "Dynamic, analytics, expiry (coming soon).", slugs: [] },
+  // ✅ NOW ENABLED
+  {
+    id: "business",
+    icon: "🏢",
+    title: "Business & Marketing",
+    desc: "Reviews, menu, brochures and business links.",
+    slugs: ["google-review", "menu", "brochure", "business-website"],
+  },
+  {
+    id: "education",
+    icon: "🎓",
+    title: "Education",
+    desc: "Attendance, assignments, class notes.",
+    slugs: ["attendance", "assignment", "class-notes"],
+  },
+  {
+    id: "healthcare",
+    icon: "🏥",
+    title: "Healthcare",
+    desc: "Reports, appointments, emergency.",
+    slugs: ["emergency", "appointment", "report"],
+  },
+  {
+    id: "advanced",
+    icon: "🧠",
+    title: "Advanced / Smart QR",
+    desc: "UTM tracking, SMS, app/deep links.",
+    slugs: ["utm", "sms", "app-link"],
+  },
 ];
 
 export function segmentNavItems(segId: QrSegmentId): QrCatalogItem[] {
-  const seg = QR_SEGMENTS.find(s => s.id === segId);
+  const seg = QR_SEGMENTS.find((s) => s.id === segId);
   if (!seg || !seg.slugs?.length) return [];
   const set = new Set(seg.slugs);
-  return QR_CATALOG.filter(x => set.has(x.slug));
+  return QR_CATALOG.filter((x) => set.has(x.slug));
 }
 
 export function inferSegmentFromSlug(slug: QrSlug): QrSegmentId {
-  const found = QR_SEGMENTS.find(s => s.slugs.includes(slug));
+  const found = QR_SEGMENTS.find((s) => s.slugs.includes(slug));
   return (found?.id || "basic") as QrSegmentId;
 }
