@@ -13,6 +13,12 @@ export interface SeoConfig {
   ogImage?: string;               // absolute URL recommended
   twitterCard?: "summary" | "summary_large_image";
   jsonLd?: Record<string, any>;   // structured data
+
+  // ✅ OPTIONAL extras (won't break existing callers)
+  ogSiteName?: string;            // default: "SmartUtilitiesAI"
+  ogImageWidth?: number;          // e.g., 1200
+  ogImageHeight?: number;         // e.g., 630
+  twitterSite?: string;           // e.g., "@SmartUtilitiesAI" (optional)
 }
 
 @Injectable({ providedIn: "root" })
@@ -37,23 +43,54 @@ export class SeoService {
     // Canonical
     if (config.canonicalPath) this.setCanonical(config.canonicalPath);
 
-    // OpenGraph (optional)
-    if (config.title) this.setMetaTag("property", "og:title", config.title);
-    if (config.description) this.setMetaTag("property", "og:description", config.description);
+    // ✅ Determine best URL for sharing
+    // Prefer canonicalPath if given, else current page URL.
+    const absoluteUrl =
+      this.getAbsoluteUrl(config.canonicalPath) || this.getCurrentAbsoluteUrl();
+
+    // OpenGraph
     this.setMetaTag("property", "og:type", config.ogType ?? "website");
 
-    const url = this.getAbsoluteUrl(config.canonicalPath);
-    if (url) this.setMetaTag("property", "og:url", url);
+    const siteName = config.ogSiteName ?? "SmartUtilitiesAI";
+    this.setMetaTag("property", "og:site_name", siteName);
 
-    if (config.ogImage) this.setMetaTag("property", "og:image", config.ogImage);
+    if (config.title) this.setMetaTag("property", "og:title", config.title);
+    if (config.description) this.setMetaTag("property", "og:description", config.description);
 
-    // Twitter (optional)
+    if (absoluteUrl) this.setMetaTag("property", "og:url", absoluteUrl);
+
+    if (config.ogImage) {
+      // og:image should be absolute URL for FB
+      const absImg = this.getAbsoluteUrl(config.ogImage) ?? config.ogImage;
+      this.setMetaTag("property", "og:image", absImg);
+
+      // ✅ Helps FB in some cases
+      this.setMetaTag("property", "og:image:secure_url", absImg);
+
+      // ✅ Recommended dimensions (if you provide them)
+      if (config.ogImageWidth) {
+        this.setMetaTag("property", "og:image:width", String(config.ogImageWidth));
+      }
+      if (config.ogImageHeight) {
+        this.setMetaTag("property", "og:image:height", String(config.ogImageHeight));
+      }
+    }
+
+    // Twitter
     this.setMetaTag("name", "twitter:card", config.twitterCard ?? "summary");
     if (config.title) this.setMetaTag("name", "twitter:title", config.title);
     if (config.description) this.setMetaTag("name", "twitter:description", config.description);
-    if (config.ogImage) this.setMetaTag("name", "twitter:image", config.ogImage);
 
-    // JSON-LD (optional)
+    if (config.ogImage) {
+      const absImg = this.getAbsoluteUrl(config.ogImage) ?? config.ogImage;
+      this.setMetaTag("name", "twitter:image", absImg);
+    }
+
+    if (config.twitterSite) {
+      this.setMetaTag("name", "twitter:site", config.twitterSite);
+    }
+
+    // JSON-LD
     if (config.jsonLd) this.setJsonLd(config.jsonLd);
   }
 
@@ -91,8 +128,6 @@ export class SeoService {
    */
   private setMetaTag(attr: "name" | "property", key: string, content: string): void {
     if (!content) return;
-
-    // Update if exists
     this.meta.updateTag({ [attr]: key, content });
   }
 
@@ -101,8 +136,6 @@ export class SeoService {
    */
   setJsonLd(schema: Record<string, any>): void {
     if (!schema) return;
-
-    // SSR-safe: Only manipulate DOM in browser
     if (!isPlatformBrowser(this.platformId)) return;
 
     const id = "seo-jsonld";
@@ -117,7 +150,7 @@ export class SeoService {
   }
 
   /**
-   * Convert path to absolute URL based on window/document location.
+   * Convert path to absolute URL based on document baseURI.
    * Works with full URLs too.
    */
   private getAbsoluteUrl(pathOrUrl?: string): string | null {
@@ -126,7 +159,6 @@ export class SeoService {
     // already absolute
     if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
 
-    // SSR-safe fallback: build from document baseURI
     const base = this.doc?.baseURI || "";
     if (!base) return pathOrUrl;
 
@@ -135,5 +167,13 @@ export class SeoService {
     } catch {
       return pathOrUrl;
     }
+  }
+
+  /**
+   * Current page absolute URL (browser only-ish, but safe via document)
+   */
+  private getCurrentAbsoluteUrl(): string | null {
+    const href = this.doc?.location?.href;
+    return href ? href.toString() : null;
   }
 }

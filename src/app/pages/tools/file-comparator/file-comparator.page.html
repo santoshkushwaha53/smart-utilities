@@ -1,0 +1,324 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/file-comparator/file-comparator.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+<div class="theme theme-dark">
+  <!-- HERO -->
+  <section class="heroLite">
+    <div class="heroGlow" aria-hidden="true"></div>
+
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Runs locally • No uploads • Privacy-first</span>
+    </div>
+
+    <h1>File Comparator</h1>
+    <p class="sub">
+      Compare two files side-by-side and view a GitHub-style diff. Works for TXT &amp; JSON (and any text-based files).
+    </p>
+
+    <!-- Edit mode actions -->
+    <div class="heroActions" *ngIf="!isCompareMode()">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+
+      <!-- ✅ Swap button shows “swapped” state -->
+      <button
+        class="btn ghost"
+        type="button"
+        (click)="swap()"
+        [class.btnSwapOn]="isSwapped()"
+        [attr.aria-pressed]="isSwapped()"
+        title="Swap left/right"
+      >
+        ⇄ Swap
+      </button>
+
+      <button class="btn ghost" type="button" (click)="clearAll()">Clear</button>
+      <button class="btn primary" type="button" (click)="compare()">Compare</button>
+    </div>
+
+    <!-- Compare mode actions -->
+    <div class="heroActions" *ngIf="isCompareMode()">
+      <button class="btn ghost" type="button" (click)="resetCompare()">Reset</button>
+
+      <button class="btn ghost" type="button" (click)="mergeTo('left')">Merge → Left</button>
+      <button class="btn ghost" type="button" (click)="mergeTo('right')">Merge → Right</button>
+
+      <button class="btn primary" type="button" (click)="downloadDiff()">Download diff</button>
+      <button class="btn primary" type="button" (click)="downloadMerged()">Download merged</button>
+    </div>
+  </section>
+
+  <section class="shell">
+    <!-- OPTIONS -->
+    <div class="card opts" *ngIf="!isCompareMode()">
+      <div class="row">
+        <div class="field">
+          <div class="label">Comparator</div>
+          <select class="select" [ngModel]="compareType()" (ngModelChange)="onTypeChange($event)">
+            <option *ngFor="let t of TYPES" [value]="t.slug">{{ t.label }}</option>
+          </select>
+        </div>
+
+        <label class="chk">
+          <input
+            type="checkbox"
+            [checked]="ignoreWhitespace()"
+            (change)="ignoreWhitespace.set(($any($event.target)).checked)"
+          />
+          Ignore whitespace
+        </label>
+
+        <label class="chk">
+          <input
+            type="checkbox"
+            [checked]="ignoreCase()"
+            (change)="ignoreCase.set(($any($event.target)).checked)"
+          />
+          Ignore case
+        </label>
+
+        <label class="chk">
+          <input
+            type="checkbox"
+            [checked]="ignoreEmptyLines()"
+            (change)="ignoreEmptyLines.set(($any($event.target)).checked)"
+          />
+          Ignore empty lines
+        </label>
+
+        <label class="chk">
+          <input
+            type="checkbox"
+            [checked]="jsonSortKeys()"
+            (change)="jsonSortKeys.set(($any($event.target)).checked)"
+          />
+          JSON: sort keys
+        </label>
+      </div>
+
+      <div class="mini">
+        <div class="stat"><span class="k">Added</span><span class="v">{{ stats().adds }}</span></div>
+        <div class="stat"><span class="k">Removed</span><span class="v">{{ stats().dels }}</span></div>
+        <div class="stat"><span class="k">Changed</span><span class="v">{{ stats().chg }}</span></div>
+        <div class="stat"><span class="k">Lines</span><span class="v">{{ stats().total }}</span></div>
+      </div>
+    </div>
+
+    <!-- EDIT MODE: Two input panes with browse -->
+    <div class="grid2" *ngIf="!isCompareMode()">
+      <!-- LEFT -->
+      <div class="card">
+        <div class="head">
+          <div class="title">
+            <span class="badge">LEFT</span>
+            <span class="name">{{ leftName() }}</span>
+          </div>
+          <div class="actions">
+            <label class="btn ghost fileBtn">
+              Browse
+              <input type="file" (change)="onPickFile('left', $event)" />
+            </label>
+            <button class="btn ghost" type="button" (click)="copy('left')">Copy</button>
+          </div>
+        </div>
+
+        <textarea
+          class="ta"
+          [value]="leftText()"
+          (input)="leftText.set(($any($event.target)).value)"
+          placeholder="Paste left file content here..."
+          spellcheck="false"
+        ></textarea>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="card">
+        <div class="head">
+          <div class="title">
+            <span class="badge">RIGHT</span>
+            <span class="name">{{ rightName() }}</span>
+          </div>
+          <div class="actions">
+            <label class="btn ghost fileBtn">
+              Browse
+              <input type="file" (change)="onPickFile('right', $event)" />
+            </label>
+            <button class="btn ghost" type="button" (click)="copy('right')">Copy</button>
+          </div>
+        </div>
+
+        <textarea
+          class="ta"
+          [value]="rightText()"
+          (input)="rightText.set(($any($event.target)).value)"
+          placeholder="Paste right file content here..."
+          spellcheck="false"
+        ></textarea>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         ✅ COMPARE MODE (GitHub-style) + ✅ Inline line actions
+         ========================================================= -->
+    <div class="diffOnly" *ngIf="isCompareMode()">
+      <div class="diffTopBar">
+        <div class="count leftCount">
+          <span class="dotMinus">−</span>
+          <span class="num">{{ removals() }}</span>
+          <span>removals</span>
+        </div>
+
+        <div class="mid">
+          <div class="midMeta">
+            <span>{{ leftName() }}</span>
+            <span class="sep">⇄</span>
+            <span>{{ rightName() }}</span>
+          </div>
+
+          <button class="btn ghost sm" type="button" (click)="copy('diff')">Copy</button>
+        </div>
+
+        <div class="count rightCount">
+          <span class="dotPlus">+</span>
+          <span class="num">{{ additions() }}</span>
+          <span>additions</span>
+        </div>
+      </div>
+
+      <!-- ✅ Change navigator -->
+      <div class="changeNav" *ngIf="changeCount() > 0">
+        <div class="changeLabel">
+          Change
+          <strong>{{ (selectedChangePos() < 0 ? 1 : (selectedChangePos() + 1)) }}</strong>
+          of
+          <strong>{{ changeCount() }}</strong>
+        </div>
+
+        <div class="changeBtns">
+          <button class="btn ghost sm" type="button" (click)="prevChange()">↑ Previous change</button>
+          <button class="btn ghost sm" type="button" (click)="nextChange()">↓ Next change</button>
+        </div>
+      </div>
+
+      <!-- 2 diff panes -->
+      <div class="diffPaneGrid">
+        <!-- LEFT -->
+        <div class="diffPane">
+          <div class="paneHead">
+            <div class="paneTitle">Removals / Changes</div>
+            <div class="paneMeta">{{ leftName() }}</div>
+          </div>
+
+        <div class="paneBody">
+            <div
+              class="row"
+              *ngFor="let d of diffLines(); trackBy: trackByIdx"
+              [attr.data-diff-idx]="d.idx"
+              [class.rm]="d.kind==='del'"
+              [class.chg]="d.kind==='chg'"
+              [class.isSel]="selectedIdx()===d.idx"
+              [class.isPickable]="d.kind!=='same'"
+              (click)="d.kind!=='same' && selectLine(d.idx)"
+              title="Click to select this change"
+            >
+              <div class="ln">{{ d.leftNo ?? "" }}</div>
+              <div class="tx">{{ d.leftText }}</div>
+
+              <!-- ✅ Inline action toolbar on the selected row -->
+              <div
+                class="inlineActions"
+                *ngIf="selectedIdx() === d.idx"
+                (click)="$event.stopPropagation()"
+              >
+                <button class="btn ghost xs" type="button" (click)="applySelectedToLeft()">
+                  Move → Left
+                </button>
+                <button class="btn ghost xs" type="button" (click)="applySelectedToRight()">
+                  Move → Right
+                </button>
+                <button class="btn ghost xs" type="button" (click)="removeSelectedChange()">
+                  Remove
+                </button>
+                <button class="btn ghost xs" type="button" (click)="clearSelection()">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="diffPane">
+          <div class="paneHead">
+            <div class="paneTitle">Additions / Changes</div>
+            <div class="paneMeta">{{ rightName() }}</div>
+          </div>
+
+          <div class="paneBody">
+        <div
+  class="row"
+  *ngFor="let d of diffLines(); trackBy: trackByIdx"
+  [attr.data-diff-idx]="d.idx"
+  [class.add]="d.kind==='add'"
+  [class.chg]="d.kind==='chg'"
+  [class.isSel]="selectedIdx()===d.idx"
+  [class.isPickable]="d.kind!=='same'"
+  [class.isHidden]="!showRightRow(d)"
+  [class.isResolved]="rowDecision(d)==='applyRight' || rowDecision(d)==='applyLeft' || rowDecision(d)==='remove'"
+  (click)="d.kind!=='same' && selectLine(d.idx)"
+  title="Click to select this change"
+>
+  <ng-container *ngIf="showRightRow(d)">
+    <div class="ln">{{ d.rightNo ?? "" }}</div>
+    <div class="tx">{{ rightViewText(d) }}</div>
+
+    <!-- ✅ Inline action toolbar (stop bubbling) -->
+    <div class="inlineActions" *ngIf="selectedIdx() === d.idx">
+      <button class="btn ghost xs" type="button" (click)="$event.stopPropagation(); applySelectedToLeft()">
+        Move → Left
+      </button>
+      <button class="btn ghost xs" type="button" (click)="$event.stopPropagation(); applySelectedToRight()">
+        Move → Right
+      </button>
+      <button class="btn ghost xs" type="button" (click)="$event.stopPropagation(); removeSelectedChange()">
+        Remove
+      </button>
+      <button class="btn ghost xs" type="button" (click)="$event.stopPropagation(); clearSelection()">
+        ✕
+      </button>
+    </div>
+  </ng-container>
+</div>
+
+
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        Tip: Click any highlighted line to select it. Actions appear on the same line (Move → Left / Move → Right / Remove).
+      </div>
+    </div>
+
+    <!-- SEO WINNER: About (<= 500 chars) -->
+    <div class="card seoBlock">
+      <h2>About this File Comparator</h2>
+      <p class="seoText">{{ aboutText }}</p>
+    </div>
+
+    <!-- FAQ (SEO) -->
+    <div class="card faq">
+      <h2>FAQ</h2>
+
+      <ng-container *ngFor="let f of faqItems; let i = index">
+        <button class="faqItem" type="button" (click)="toggleFaq(i)" [class.open]="openFaq()===i">
+          <span class="q">{{ f.q }}</span>
+          <span class="chev">{{ openFaq()===i ? '−' : '+' }}</span>
+        </button>
+
+        <div class="faqAns" *ngIf="openFaq()===i">
+          {{ f.a }}
+        </div>
+      </ng-container>
+    </div>
+  </section>
+</div>

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component,ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
+import { ThemeService, AppTheme } from "../../core/theme.service";
 
 type Accent = 'blue'|'pink'|'orange'|'cyan'|'purple'|'green';
 
@@ -26,6 +27,13 @@ type ImgTool = {
 })
 export class ImageToolsPage {
   theme: 'dark' | 'light' = (localStorage.getItem('theme') as any) || 'light';
+constructor(
+  private themeService: ThemeService,
+  // ... your other injections
+) {
+  // SSR-safe: ThemeService already guards localStorage
+  this.theme = this.themeService.current;
+}
 
   q = '';
   selected: ImgTool['category'] | 'All' = 'All';
@@ -164,8 +172,7 @@ export class ImageToolsPage {
     this.selected = 'All';
   }
 
-  toggleTheme() {
-    this.theme = this.theme === 'light' ? 'dark' : 'light';
-    localStorage.setItem('theme', this.theme);
+
+
   }
-}
+

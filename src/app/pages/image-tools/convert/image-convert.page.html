@@ -1,237 +1,262 @@
 <!-- =========================================================
      FILE: src/app/pages/image-tools/convert/image-convert.page.html
-     (NEW FILE)
+     (FULL REPLACE)
      ========================================================= -->
 
-<div class="cvPage">
-  <header class="hero">
+<div class="theme theme-dark" (click)="closePicker()">
+  <section class="hero">
     <div class="pill">
       <span class="dot"></span>
-      Image Tools • Converter
+      <span>Runs locally • No uploads • Privacy-first</span>
     </div>
 
-    <h1>Image Converter (PNG, JPG, WEBP, SVG, ICO)</h1>
-
+    <h1>Image Converter</h1>
     <p class="sub">
-      Convert images instantly in your browser — including <b>SVG</b> and real <b>ICO</b> favicons.
-      <b>No uploads.</b> Everything runs on your device.
+      Convert PNG/JPG/WEBP/SVG/ICO in your browser. Batch convert + download ZIP + share files.
     </p>
 
     <div class="heroActions">
-      <a class="btn ghost" routerLink="/tools/image-tools">← Back to Image Tools</a>
-      <button class="btn ghost" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
-      <button class="btn primary" type="button" (click)="convertAll()" [disabled]="busy() || !hasItems()">
-        Convert
-      </button>
-      <button class="btn ghost" type="button" (click)="downloadZip()" [disabled]="busy() || convertedCount()===0">
-        Download ZIP
-      </button>
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/image">Image Hub</a>
     </div>
-  </header>
+  </section>
 
-  <section class="card">
-    <div class="cardHead">
-      <div>
-        <div class="title">Converter</div>
-        <div class="hint">Upload images → choose output → optional resize → convert → download.</div>
-      </div>
-
-      <div class="rightActions">
-        <div class="badgeMini" *ngIf="hasItems()">
-          {{ convertedCount() }} / {{ items().length }} ready
-        </div>
-      </div>
-    </div>
-
-    <!-- Controls -->
-    <div class="controls">
-      <div class="control">
-        <div class="controlTop">
-          <div class="lbl">Output Format</div>
-          <div class="val">{{ outFormat() }}</div>
-        </div>
-
-        <select class="select" [(ngModel)]="outFormat">
-          <option [ngValue]="'image/png'">PNG</option>
-          <option [ngValue]="'image/jpeg'">JPG</option>
-          <option [ngValue]="'image/webp'">WEBP</option>
-          <option [ngValue]="'image/svg+xml'">SVG (wrap image)</option>
-          <option [ngValue]="'image/x-icon'">ICO (favicon)</option>
-        </select>
-
-        <div class="microHint">
-          SVG output wraps your image inside an SVG file. ICO output creates a favicon with multiple sizes.
-        </div>
-      </div>
-
-      <div class="control">
-        <div class="controlTop">
-          <div class="lbl">Quality</div>
-          <div class="val">JPG/WEBP</div>
-        </div>
-
-        <div class="controlTop" style="margin-top:10px;">
-          <div class="lbl">JPG Quality</div>
-          <div class="val">{{ jpegQuality() }}</div>
-        </div>
-        <input class="range" type="range" min="0.5" max="1" step="0.05" [(ngModel)]="jpegQuality" [disabled]="outFormat()!=='image/jpeg'"/>
-
-        <div class="controlTop" style="margin-top:10px;">
-          <div class="lbl">WEBP Quality</div>
-          <div class="val">{{ webpQuality() }}</div>
-        </div>
-        <input class="range" type="range" min="0.5" max="1" step="0.05" [(ngModel)]="webpQuality" [disabled]="outFormat()!=='image/webp'"/>
-
-        <div class="microHint">
-          Quality applies only to JPG/WEBP.
-        </div>
-      </div>
-
-      <div class="control">
-        <div class="controlTop">
-          <div class="lbl">Resize (optional)</div>
-          <div class="val">{{ resizeEnabled() ? "On" : "Off" }}</div>
-        </div>
-
-        <label class="toggle">
-          <input type="checkbox" [(ngModel)]="resizeEnabled">
-          <span>Limit longest side</span>
-        </label>
-
-        <div class="row">
-          <input class="select" type="number" min="64" max="8192" [(ngModel)]="maxSide" [disabled]="!resizeEnabled()" placeholder="Max side (px)"/>
-        </div>
-
-        <div class="microHint">
-          Keeps aspect ratio. Great for web performance.
-        </div>
-      </div>
-
-      <!-- Ad placeholder (plug your AdSense component/slot here) -->
-      <div class="control adBox" aria-label="Advertisement">
-        <div class="controlTop">
-          <div class="lbl">Sponsored</div>
-          <div class="val">Ad</div>
-        </div>
-
-        <!-- Replace this with your AdSense slot/component -->
-        <div class="adSlot">
-          <div class="adMini">Google AdSense Slot</div>
-          <div class="adHint">Place your responsive ad unit here.</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Drop zone -->
+  <section class="shell">
+    <!-- Dropzone -->
     <div
-      class="drop"
-      [class.active]="isDrag()"
-      [class.hasItems]="hasItems()"
+      class="dropzone"
+      [class.dropzone--drag]="isDrag()"
       tabindex="0"
       role="button"
-      aria-label="Drop images here or click to choose"
-      (click)="openFilePicker()"
       (keydown)="onDropKey($event)"
       (dragover)="onDragOver($event)"
       (dragleave)="onDragLeave($event)"
       (drop)="onDrop($event)"
+      (click)="openFilePicker()"
     >
-      <input
-        #fileInput
-        class="fileInput"
-        type="file"
-        multiple
-        accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg"
-        (change)="pick($event)"
-      />
+      <div class="dropInner" (click)="$event.stopPropagation()">
+        <!-- =====================================================
+             FILE PICKER (hover opens menu, real icons, same width)
+             ===================================================== -->
+        <div
+          class="chooseWrap"
+          (mouseenter)="onHoverOpen()"
+          (mouseleave)="onHoverClose()"
+          (click)="$event.stopPropagation()"
+        >
+          <!-- Left visual area (looks like button) -->
+          <div class="chooseBtnVisual" aria-hidden="true">
+            <span class="ico" aria-hidden="true" [innerHTML]="iconFilePlus"></span>
+            <span class="txt">Choose Files</span>
+          </div>
 
-      <div class="dropEmpty" *ngIf="!hasItems()">
-        <div class="dropTitle">Drop images here</div>
-        <div class="dropSub">or click to browse (PNG/JPG/WEBP/GIF/BMP/SVG)</div>
-        <div class="dropCta">Browse Images</div>
-      </div>
+          <!-- Caret area -->
+          <button
+            class="chooseCaret"
+            type="button"
+            (click)="togglePicker()"
+            [disabled]="busy()"
+            aria-label="More"
+          >
+            <span class="caret" [class.caretUp]="pickerOpen()">⌄</span>
+          </button>
 
-      <div class="list" *ngIf="hasItems()">
-        <div class="listHead">
-          <div class="lhTitle">Files</div>
-          <div class="lhHint">You can convert many files and download as ZIP.</div>
+          <!-- ✅ REAL file input overlays ONLY left area -->
+          <input
+            #fileInput
+            class="chooseInput"
+            type="file"
+            multiple
+            accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.ico,.heic,.heif"
+            (change)="pick($event)"
+            [disabled]="busy()"
+            aria-label="Choose files from device"
+          />
+
+          <!-- Dropdown menu (same width as button) -->
+          <div class="chooseMenu" *ngIf="pickerOpen()">
+            <button type="button" class="menuItem" (click)="openFilePicker()">
+              <span class="mi" aria-hidden="true" [innerHTML]="iconFolder"></span>
+              <span class="mt">From Device</span>
+            </button>
+
+            <button type="button" class="menuItem disabled" disabled>
+              <span class="mi" aria-hidden="true" [innerHTML]="iconDropbox"></span>
+              <span class="mt">From Dropbox</span>
+            </button>
+
+            <button type="button" class="menuItem disabled" disabled>
+              <span class="mi" aria-hidden="true" [innerHTML]="iconGDrive"></span>
+              <span class="mt">From Google Drive</span>
+            </button>
+
+            <button type="button" class="menuItem disabled" disabled>
+              <span class="mi" aria-hidden="true" [innerHTML]="iconOneDrive"></span>
+              <span class="mt">From OneDrive</span>
+            </button>
+
+            <div class="menuSep"></div>
+
+            <button type="button" class="menuItem" (click)="openUrlModal()">
+              <span class="mi" aria-hidden="true" [innerHTML]="iconLink"></span>
+              <span class="mt">From URL</span>
+            </button>
+          </div>
         </div>
 
-        <div class="rows">
-          <div class="rowItem" *ngFor="let it of items()">
-            <div class="thumb">
-              <img [src]="it.srcUrl" alt="Preview" />
-            </div>
+        <div class="hint">
+          <div class="hTitle">Drop images here</div>
+          <div class="hSub">or click “Choose Files” • Max file size depends on your browser</div>
+        </div>
+      </div>
+    </div>
 
-            <div class="meta">
-              <div class="name">{{ it.name }}</div>
-              <div class="subMeta">
-                <span class="chipMini">{{ it.type || 'image' }}</span>
-                <span class="dotSep">•</span>
-                <span class="dim" *ngIf="it.w && it.h">{{ it.w }}×{{ it.h }}</span>
-                <span class="dim" *ngIf="!(it.w && it.h)">—</span>
-              </div>
+    <!-- Toast / Error -->
+    <div class="msgRow" *ngIf="toast() || error()">
+      <div class="msg ok" *ngIf="toast()">{{ toast() }}</div>
+      <div class="msg err" *ngIf="error()">{{ error() }}</div>
+    </div>
 
-              <div class="outMeta" *ngIf="it.outBlob">
-                <span class="ok">Ready</span>
-                <span class="dotSep">•</span>
-                <span class="chipMini">{{ it.outName }}</span>
-              </div>
-            </div>
+    <!-- Controls -->
+    <div class="panel">
+      <div class="row">
+        <div class="field">
+          <label>Output format</label>
+          <select [ngModel]="outFormat()" (ngModelChange)="outFormat.set($event)">
+            <option value="image/png">PNG</option>
+            <option value="image/jpeg">JPG</option>
+            <option value="image/webp">WEBP</option>
+            <option value="image/svg+xml">SVG (wrap raster)</option>
+            <option value="image/x-icon">ICO (favicon)</option>
+          </select>
+        </div>
 
-            <div class="actions">
-              <button class="btn ghost sm" type="button" (click)="downloadOne(it)" [disabled]="!it.outUrl">
-                Download
-              </button>
-              <button class="btn ghost sm" type="button" (click)="removeItem(it.id)" [disabled]="busy()">
-                Remove
-              </button>
-            </div>
+        <div class="field" *ngIf="outFormat() === 'image/jpeg'">
+          <label>JPG quality</label>
+          <input
+            type="range"
+            min="0.4"
+            max="1"
+            step="0.01"
+            [ngModel]="jpegQuality()"
+            (ngModelChange)="jpegQuality.set($event)"
+          />
+          <div class="mini">{{ (jpegQuality() * 100) | number:'1.0-0' }}%</div>
+        </div>
+
+        <div class="field" *ngIf="outFormat() === 'image/webp'">
+          <label>WEBP quality</label>
+          <input
+            type="range"
+            min="0.4"
+            max="1"
+            step="0.01"
+            [ngModel]="webpQuality()"
+            (ngModelChange)="webpQuality.set($event)"
+          />
+          <div class="mini">{{ (webpQuality() * 100) | number:'1.0-0' }}%</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="check">
+          <input
+            type="checkbox"
+            [ngModel]="resizeEnabled()"
+            (ngModelChange)="resizeEnabled.set($event)"
+          />
+          Resize (max longest side)
+        </label>
+
+        <div class="field small" [class.disabled]="!resizeEnabled()">
+          <input
+            type="number"
+            min="64"
+            max="8192"
+            [disabled]="!resizeEnabled()"
+            [ngModel]="maxSide()"
+            (ngModelChange)="maxSide.set($event)"
+          />
+          <div class="mini">px</div>
+        </div>
+
+        <div class="spacer"></div>
+
+        <button class="btn primary" type="button" (click)="convertAll()" [disabled]="busy() || !hasItems()">
+          {{ busy() ? 'Working…' : 'Convert' }}
+        </button>
+
+        <button class="btn ghost" type="button" (click)="downloadZip()" [disabled]="busy() || convertedCount() === 0">
+          Download ZIP
+        </button>
+
+        <button class="btn ghost" type="button" (click)="shareZipAll()" [disabled]="busy() || convertedCount() === 0">
+          Share ZIP
+        </button>
+
+        <button class="btn danger" type="button" (click)="resetAll()" [disabled]="busy()">
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Items -->
+    <div class="grid" *ngIf="hasItems()">
+      <div class="card" *ngFor="let it of items()">
+        <div class="thumb">
+          <img [src]="it.srcUrl" [alt]="it.name" />
+        </div>
+
+        <div class="meta">
+          <div class="name" [title]="it.name">{{ it.name }}</div>
+          <div class="submeta">
+            <span *ngIf="it.w && it.h">{{ it.w }}×{{ it.h }}</span>
+            <span>•</span>
+            <span>{{ (it.size / 1024) | number:'1.0-0' }} KB</span>
+          </div>
+
+          <div class="out" *ngIf="it.outBlob">
+            <div class="tag">Ready: {{ it.outName }}</div>
+          </div>
+
+          <div class="actions">
+            <button class="btn tiny ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">
+              Remove
+            </button>
+
+            <div class="spacer"></div>
+
+            <button class="btn tiny" type="button" (click)="downloadOne(it)" [disabled]="busy() || !it.outBlob">
+              Download
+            </button>
+
+            <button class="btn tiny" type="button" (click)="shareOne(it)" [disabled]="busy() || !it.outBlob">
+              Share
+            </button>
           </div>
         </div>
       </div>
     </div>
+  </section>
 
-    <div class="status" *ngIf="busy()">Working…</div>
-    <div class="status ok" *ngIf="toast()">{{ toast() }}</div>
-    <div class="status err" *ngIf="error()">{{ error() }}</div>
+  <!-- URL Modal -->
+  <div class="modalBack" *ngIf="urlOpen()" (click)="closeUrlModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="mTitle">Add image from URL</div>
+      <div class="mSub">Note: Some sites block downloads via CORS — use a direct image link.</div>
 
-    <!-- SEO friendly content -->
-    <div class="seoCard">
-      <h2>Fast, private image conversion</h2>
-      <p>
-        SmartUtilities converts your images directly in the browser. That means your files are not uploaded,
-        not stored, and not shared — perfect for sensitive documents, personal photos, and work assets.
-      </p>
+      <input
+        class="mInput"
+        type="url"
+        placeholder="https://example.com/image.png"
+        [ngModel]="urlValue()"
+        (ngModelChange)="urlValue.set($event)"
+      />
 
-      <div class="seoGrid">
-        <div class="seoBox">
-          <div class="seoTitle">Popular conversions</div>
-          <ul>
-            <li>PNG → JPG (smaller size)</li>
-            <li>JPG → PNG (transparent-ready workflow)</li>
-            <li>Any → WEBP (best for websites)</li>
-            <li>Any → ICO (favicon for websites)</li>
-            <li>Raster → SVG (wrapped image inside SVG)</li>
-          </ul>
-        </div>
-
-        <div class="seoBox">
-          <div class="seoTitle">FAQ</div>
-          <details>
-            <summary>Does this upload my images?</summary>
-            <p>No. Everything runs locally on your device.</p>
-          </details>
-          <details>
-            <summary>Is ICO a real favicon file?</summary>
-            <p>Yes. This tool creates a .ico that contains multiple PNG icon sizes (16–256px).</p>
-          </details>
-          <details>
-            <summary>Can raster images be truly converted to vector SVG?</summary>
-            <p>This tool wraps the image inside an SVG file. True vector tracing requires a separate vectorization tool.</p>
-          </details>
-        </div>
+      <div class="mActions">
+        <button class="btn ghost" type="button" (click)="closeUrlModal()" [disabled]="busy()">Cancel</button>
+        <button class="btn primary" type="button" (click)="addFromUrl()" [disabled]="busy()">Add</button>
       </div>
     </div>
-  </section>
+  </div>
 </div>

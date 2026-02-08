@@ -1,5 +1,5 @@
 // FILE: src/main.ts
-import { bootstrapApplication } from "@angular/platform-browser";
+import { bootstrapApplication, provideClientHydration, withEventReplay } from "@angular/platform-browser";
 import { provideRouter, TitleStrategy } from "@angular/router";
 import { App } from "./app/app"; // <-- your root component is App
 import { routes } from "./app/app.routes";
@@ -8,6 +8,6 @@ import { AppTitleStrategy } from "./app/pages/dev-tools/shared/seo/app-title-str
 bootstrapApplication(App, {
   providers: [
     provideRouter(routes),
-    { provide: TitleStrategy, useClass: AppTitleStrategy },
+    { provide: TitleStrategy, useClass: AppTitleStrategy }, provideClientHydration(withEventReplay()),
   ],
 }).catch((err) => console.error(err));

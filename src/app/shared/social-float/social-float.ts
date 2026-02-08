@@ -1,59 +1,61 @@
-import { Component, OnInit, Inject } from '@angular/core';
-import { CommonModule, DOCUMENT } from '@angular/common';
-import { Router, NavigationEnd } from '@angular/router';
+import { Component, OnInit, Inject } from "@angular/core";
+import { CommonModule, DOCUMENT } from "@angular/common";
+import { Router, NavigationEnd } from "@angular/router";
+import { filter } from "rxjs/operators";
 
 @Component({
   standalone: true,
-  selector: 'app-social-float',
+  selector: "app-social-float",
   imports: [CommonModule],
-  templateUrl: './social-float.html',
-  styleUrl: './social-float.scss',
+  templateUrl: "./social-float.html",
+  styleUrl: "./social-float.scss",
 })
 export class SocialFloatComponent implements OnInit {
+  rawUrl = "";
+  rawText = "";
 
-  shareUrl = '';
-  shareText = '';
+  encUrl = "";
+  encText = "";
 
-  constructor(
-    private router: Router,
-    @Inject(DOCUMENT) private doc: any
-  ) {}
+  constructor(private router: Router, @Inject(DOCUMENT) private doc: Document) {}
 
   ngOnInit(): void {
     this.buildShareMessage();
 
-    this.router.events.subscribe(e => {
-      if (e instanceof NavigationEnd) {
-        this.buildShareMessage();
-      }
-    });
+    this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe(() => this.buildShareMessage());
   }
 
-  /** Build a high-quality share message from top content */
   private buildShareMessage(): void {
-    const url = this.doc?.location?.href || '';
-    this.shareUrl = encodeURIComponent(url);
+    this.rawUrl = this.doc.location.href;
 
-    // 1️⃣ Meta description (best)
-    const metaDesc =
-      this.doc.querySelector('meta[name="description"]')?.getAttribute('content');
+    const metaDesc = this.doc
+      .querySelector('meta[name="description"]')
+      ?.getAttribute("content")
+      ?.trim();
 
-    // 2️⃣ Page H1
-    const h1 =
-      this.doc.querySelector('h1')?.innerText?.trim();
+    const ogTitle = this.doc
+      .querySelector('meta[property="og:title"]')
+      ?.getAttribute("content")
+      ?.trim();
 
-    // 3️⃣ Fallback brand message
+    const h1 = this.doc.querySelector("h1")?.textContent?.trim();
+
     const message =
       metaDesc ||
-      (h1 ? `${h1} — SmartUtilities` : 'SmartUtilities — Free online developer & productivity tools');
+      ogTitle ||
+      (h1 ? `${h1} — SmartUtilitiesAI` : "SmartUtilitiesAI — Privacy-first online tools");
 
-    this.shareText = encodeURIComponent(`✨ ${message}`);
+    this.rawText = `✨ ${message}`;
+
+    this.encUrl = encodeURIComponent(this.rawUrl);
+    this.encText = encodeURIComponent(this.rawText);
   }
 
   copyLink(): void {
-    const text = `${decodeURIComponent(this.shareText)}\n${decodeURIComponent(this.shareUrl)}`;
-
-    const win = this.doc?.defaultView;
+    const text = `${this.rawText}\n${this.rawUrl}`;
+    const win = this.doc.defaultView;
     const clipboard = win?.navigator?.clipboard;
 
     if (clipboard?.writeText) {
@@ -61,14 +63,13 @@ export class SocialFloatComponent implements OnInit {
       return;
     }
 
-    // Fallback
-    const ta = this.doc.createElement('textarea');
+    const ta = this.doc.createElement("textarea");
     ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
     this.doc.body.appendChild(ta);
     ta.select();
-    this.doc.execCommand('copy');
+    this.doc.execCommand("copy");
     this.doc.body.removeChild(ta);
   }
 }

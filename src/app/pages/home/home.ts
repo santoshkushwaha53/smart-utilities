@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { ThemeService } from "../../core/theme.service";
 
 type Accent = 'blue'|'pink'|'orange'|'cyan'|'purple'|'green';
 
@@ -10,8 +11,9 @@ type Card = {
   cta: string;
   path: string;
   accent: Accent;
-  icon: 'lock'|'image'|'repeat'|'search'|'folder'|'code'|'qr';
+  icon: 'lock'|'image'|'repeat'|'search'|'folder'|'code'|'qr'|'contact'; // ✅ added 'contact'
 };
+
 @Component({
   standalone: true,
   selector: 'app-home',
@@ -20,6 +22,14 @@ type Card = {
   styleUrl: './home.scss',
 })
 export class HomeComponent {
+  constructor(
+  private themeService: ThemeService,
+  // ... your other injections
+) {
+  // SSR-safe: ThemeService already guards localStorage
+  this.theme = this.themeService.current;
+}
+
   cards: Card[] = [
     {
       title:'Hashing & Security',
@@ -37,24 +47,25 @@ export class HomeComponent {
       accent:'pink',
       icon:'image',
     },
+    {
+      title:'QR Code Generator',
+      desc:'Create trending QR codes: Wi-Fi, Contact Card, Payment, Location, URL, Text, Email and Phone. Download PNG/SVG.',
+      cta:'Generate QR  ›',
+      path:'/tools/qr-code',
+      accent:'cyan',
+      icon:'qr',
+    },
 
-    // ✅ NEW: QR Code
-    // {
-    //   title:'QR Code Generator',
-    //   desc:'Create trending QR codes: Wi-Fi, Contact Card, Payment, Location, URL, Text, Email and Phone. Download PNG/SVG.',
-    //   cta:'Generate QR  ›',
-    //   path:'/tools/qr-code',
-    //   accent:'cyan',
-    //   icon:'qr',
-    // },
-{
-  title:'QR Code Generator',
-  desc:'Create trending QR codes: Wi-Fi, Contact Card, Payment, Location, URL, Text, Email and Phone. Download PNG/SVG.',
-  cta:'Generate QR  ›',
-  path:'/tools/qr-code',
-  accent:'cyan',
-  icon:'qr',
+    {
+  title:'File Comparator',
+  desc:'Compare text & JSON files locally. Highlight changes, ignore whitespace/case, and export diff.',
+  cta:'Compare Files  ›',
+  path:'/tools/file-comparator',
+  accent:'purple',
+  icon:'search',
 },
+
+
     {
       title:'File Conversion',
       desc:'Convert between image formats, create PDFs, and work with office documents — all in your browser.',
@@ -73,8 +84,6 @@ export class HomeComponent {
     },
   ];
 
-   theme: 'dark' | 'light' = (localStorage.getItem('theme') as any) || 'light';
-
-
+ theme: 'dark' | 'light' = 'light';
 
 }

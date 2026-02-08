@@ -263,6 +263,20 @@ export const routes: Routes = [
       (m) => m.ImageConvertPage
     ),
 },
+// ✅ File Comparator (SEO: type-specific URLs)
+{
+  path: "tools/file-comparator",
+  pathMatch: "full",
+  redirectTo: "tools/file-comparator/text",
+},
+{
+  path: "tools/file-comparator/:type",
+  title: "File Comparator — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/file-comparator/file-comparator.page").then(
+      (m) => m.FileComparatorPage
+    ),
+},
 
       { path: "**", redirectTo: "" },
     ],
