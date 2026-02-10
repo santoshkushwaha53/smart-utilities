@@ -165,16 +165,16 @@
           <!-- UPI -->
           <ng-container *ngIf="item?.slug === 'upi'">
             <!-- Detected Provider (trust) -->
-<div class="upiProv" *ngIf="upiProviderName">
-  <div class="upiProv__left">
-    <span class="upiProv__badge">UPI</span>
-    <span class="upiProv__text">
-      Provider: <b>{{ upiProviderName }}</b>
-      <span class="upiProv__muted" *ngIf="upiProviderHandle">({{ upiProviderHandle }})</span>
-    </span>
-  </div>
-  <div class="upiProv__right">✓ Trusted format</div>
-</div>
+            <div class="upiProv" *ngIf="upiProviderName">
+              <div class="upiProv__left">
+                <span class="upiProv__badge">UPI</span>
+                <span class="upiProv__text">
+                  Provider: <b>{{ upiProviderName }}</b>
+                  <span class="upiProv__muted" *ngIf="upiProviderHandle">({{ upiProviderHandle }})</span>
+                </span>
+              </div>
+              <div class="upiProv__right">✓ Trusted format</div>
+            </div>
 
             <label class="lbl">Payee Name</label>
             <input class="input" placeholder="Name" [(ngModel)]="m.payName" (ngModelChange)="onInputChange()" />
@@ -490,42 +490,64 @@
           <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
             Download SVG
           </button>
-          <!-- ✅ ADD THIS: Share widget -->
-  <app-share-widget
-    [compact]="true"
-    [enabled]="!!qrShareFile"
-    [payload]="sharePayload">
-  </app-share-widget>
+
+          <!-- ✅ Share widget -->
+          <app-share-widget
+            [compact]="true"
+            [enabled]="!!qrShareFile"
+            [payload]="sharePayload">
+          </app-share-widget>
         </div>
 
-        <!-- ✅ MOBILE PREVIEW (AFTER GENERATE BUTTONS) — uses qrPngUrl to avoid duplicating #qrCanvas -->
-        <div class="mPreview" *ngIf="!showDesign">
-          <div class="panelTitle" style="margin-top: 12px">Preview</div>
+        <!-- ✅ MOBILE PREVIEW (ONLY ONE BLOCK, ONLY ONE QR) -->
+        <!-- ✅ MOBILE PREVIEW -->
+<div class="mPreview">
+  <div class="panelTitle" style="margin-top: 12px">Preview</div>
 
-          <div class="previewBox" [class.empty]="!qrPngUrl">
-            <ng-container *ngIf="qrPngUrl; else emptyMobA">
-              <img class="qrImg" [src]="qrPngUrl" alt="QR code preview" loading="lazy" />
-              <div class="qrLabel" *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()">
-                {{ design.labelText }}
-              </div>
-              <div class="qrCaption" *ngIf="design?.captionText?.trim()">
-                {{ design.captionText }}
-              </div>
-            </ng-container>
+  <div class="previewBox" [class.empty]="!qrPngUrl && !showDesign">
+    <!-- 1) DESIGN OFF: show normal PNG QR -->
+    <ng-container *ngIf="!showDesign">
+      <ng-container *ngIf="qrPngUrl; else emptyMobNormal">
+        <img class="qrImg" [src]="qrPngUrl" alt="QR code preview" loading="lazy" />
+      </ng-container>
 
-            <ng-template #emptyMobA>
-              <div class="emptyState">
-                <div class="emptyTitle">No QR yet</div>
-                <div class="emptySub">Enter details and click Generate.</div>
-              </div>
-            </ng-template>
-          </div>
-
-          <div class="meta" *ngIf="qrValue()">
-            <div class="metaLbl">QR Content</div>
-            <div class="metaVal mono">{{ qrValue() }}</div>
-          </div>
+      <ng-template #emptyMobNormal>
+        <div class="emptyState">
+          <div class="emptyTitle">No QR yet</div>
+          <div class="emptySub">Enter details and click Generate.</div>
         </div>
+      </ng-template>
+    </ng-container>
+
+    <!-- 2) DESIGN ON: show styled QR canvas -->
+    <ng-container *ngIf="showDesign">
+      <ng-container *ngIf="qrPngUrl; else emptyMobDesign">
+        <!-- ✅ Styled QR host for MOBILE -->
+        <div class="qrCanvasMobile" #qrCanvasMobile></div>
+
+        <div class="qrLabel" *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()">
+          {{ design.labelText }}
+        </div>
+        <div class="qrCaption" *ngIf="design?.captionText?.trim()">
+          {{ design.captionText }}
+        </div>
+      </ng-container>
+
+      <ng-template #emptyMobDesign>
+        <div class="emptyState">
+          <div class="emptyTitle">No QR yet</div>
+          <div class="emptySub">Click Generate to preview the QR.</div>
+        </div>
+      </ng-template>
+    </ng-container>
+  </div>
+
+  <div class="meta" *ngIf="qrValue()">
+    <div class="metaLbl">QR Content</div>
+    <div class="metaVal mono">{{ qrValue() }}</div>
+  </div>
+</div>
+
 
         <!-- Caption under QR (Preview Poster) -->
         <div class="captionBox">
@@ -546,35 +568,6 @@
             <input type="checkbox" [(ngModel)]="showDesign" (ngModelChange)="refreshStyledQr(true)" />
             <span>Design the QR</span>
           </label>
-        </div>
-
-        <!-- ✅ MOBILE PREVIEW (AFTER CUSTOMIZE TOGGLE) -->
-        <div class="mPreview" *ngIf="showDesign">
-          <div class="panelTitle" style="margin-top: 10px">Preview</div>
-
-          <div class="previewBox" [class.empty]="!qrPngUrl">
-            <ng-container *ngIf="qrPngUrl; else emptyMobB">
-              <img class="qrImg" [src]="qrPngUrl" alt="QR code preview" loading="lazy" />
-              <div class="qrLabel" *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()">
-                {{ design.labelText }}
-              </div>
-              <div class="qrCaption" *ngIf="design?.captionText?.trim()">
-                {{ design.captionText }}
-              </div>
-            </ng-container>
-
-            <ng-template #emptyMobB>
-              <div class="emptyState">
-                <div class="emptyTitle">No QR yet</div>
-                <div class="emptySub">Click Generate to preview the QR.</div>
-              </div>
-            </ng-template>
-          </div>
-
-          <div class="meta" *ngIf="qrValue()">
-            <div class="metaLbl">QR Content</div>
-            <div class="metaVal mono">{{ qrValue() }}</div>
-          </div>
         </div>
 
         <!-- DESIGN PANEL -->

@@ -5,30 +5,38 @@ import { Meta, Title } from "@angular/platform-browser";
 type RobotsValue = "index,follow" | "noindex,nofollow" | "index,nofollow" | "noindex,follow";
 
 export interface SeoConfig {
-  title?: string;                 // Page title
-  description?: string;           // Meta description
-  canonicalPath?: string;         // "/learn-more" or full URL
-  robots?: RobotsValue;           // default: "index,follow"
-  ogType?: string;                // "website" | "article"
-  ogImage?: string;               // absolute URL recommended
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  robots?: RobotsValue;
+  ogType?: string;
+  ogImage?: string;
   twitterCard?: "summary" | "summary_large_image";
-  jsonLd?: Record<string, any>;   // structured data
+  jsonLd?: Record<string, any>;
 
-  // ✅ OPTIONAL extras (won't break existing callers)
-  ogSiteName?: string;            // default: "SmartUtilitiesAI"
-  ogImageWidth?: number;          // e.g., 1200
-  ogImageHeight?: number;         // e.g., 630
-  twitterSite?: string;           // e.g., "@SmartUtilitiesAI" (optional)
+  ogSiteName?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  twitterSite?: string;
 }
 
 @Injectable({ providedIn: "root" })
 export class SeoService {
+  /** ✅ Set your real production origin here (or from environment) */
+  private readonly SITE_ORIGIN = "https://smartutilitiesai.com";
+
   constructor(
     private titleSrv: Title,
     private meta: Meta,
     @Inject(DOCUMENT) private doc: Document,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
+
+  /** ✅ origin that works in browser + SSR */
+  private getOrigin(): string {
+    if (isPlatformBrowser(this.platformId)) return window.location.origin;
+    return this.SITE_ORIGIN;
+  }
 
   /** Set basic SEO quickly */
   apply(config: SeoConfig): void {
@@ -37,18 +45,13 @@ export class SeoService {
     if (config.title) this.setTitle(config.title);
     if (config.description) this.setDescription(config.description);
 
-    // Robots
     this.setRobots(config.robots ?? "index,follow");
 
-    // Canonical
     if (config.canonicalPath) this.setCanonical(config.canonicalPath);
 
-    // ✅ Determine best URL for sharing
-    // Prefer canonicalPath if given, else current page URL.
     const absoluteUrl =
       this.getAbsoluteUrl(config.canonicalPath) || this.getCurrentAbsoluteUrl();
 
-    // OpenGraph
     this.setMetaTag("property", "og:type", config.ogType ?? "website");
 
     const siteName = config.ogSiteName ?? "SmartUtilitiesAI";
@@ -56,18 +59,13 @@ export class SeoService {
 
     if (config.title) this.setMetaTag("property", "og:title", config.title);
     if (config.description) this.setMetaTag("property", "og:description", config.description);
-
     if (absoluteUrl) this.setMetaTag("property", "og:url", absoluteUrl);
 
     if (config.ogImage) {
-      // og:image should be absolute URL for FB
       const absImg = this.getAbsoluteUrl(config.ogImage) ?? config.ogImage;
       this.setMetaTag("property", "og:image", absImg);
-
-      // ✅ Helps FB in some cases
       this.setMetaTag("property", "og:image:secure_url", absImg);
 
-      // ✅ Recommended dimensions (if you provide them)
       if (config.ogImageWidth) {
         this.setMetaTag("property", "og:image:width", String(config.ogImageWidth));
       }
@@ -76,7 +74,6 @@ export class SeoService {
       }
     }
 
-    // Twitter
     this.setMetaTag("name", "twitter:card", config.twitterCard ?? "summary");
     if (config.title) this.setMetaTag("name", "twitter:title", config.title);
     if (config.description) this.setMetaTag("name", "twitter:description", config.description);
@@ -90,7 +87,6 @@ export class SeoService {
       this.setMetaTag("name", "twitter:site", config.twitterSite);
     }
 
-    // JSON-LD
     if (config.jsonLd) this.setJsonLd(config.jsonLd);
   }
 
@@ -106,10 +102,6 @@ export class SeoService {
     this.setMetaTag("name", "robots", value);
   }
 
-  /**
-   * Set canonical using a path ("/learn-more") or full URL.
-   * If you pass a relative path, it becomes absolute based on current origin.
-   */
   setCanonical(pathOrUrl: string): void {
     const href = this.getAbsoluteUrl(pathOrUrl);
     if (!href) return;
@@ -123,17 +115,11 @@ export class SeoService {
     link.setAttribute("href", href);
   }
 
-  /**
-   * Create/update a meta tag (name or property)
-   */
   private setMetaTag(attr: "name" | "property", key: string, content: string): void {
     if (!content) return;
     this.meta.updateTag({ [attr]: key, content });
   }
 
-  /**
-   * JSON-LD injection (replaces previous seo-jsonld script)
-   */
   setJsonLd(schema: Record<string, any>): void {
     if (!schema) return;
     if (!isPlatformBrowser(this.platformId)) return;
@@ -150,8 +136,10 @@ export class SeoService {
   }
 
   /**
-   * Convert path to absolute URL based on document baseURI.
-   * Works with full URLs too.
+   * ✅ SSR-safe:
+   * - No doc.baseURI
+   * - No doc.location
+   * - Uses window.location.origin (browser) or SITE_ORIGIN (SSR)
    */
   private getAbsoluteUrl(pathOrUrl?: string): string | null {
     if (!pathOrUrl) return null;
@@ -159,21 +147,23 @@ export class SeoService {
     // already absolute
     if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
 
-    const base = this.doc?.baseURI || "";
-    if (!base) return pathOrUrl;
+    const origin = this.getOrigin();
+    const path = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
 
     try {
-      return new URL(pathOrUrl, base).toString();
+      return new URL(path, origin).toString();
     } catch {
-      return pathOrUrl;
+      return origin.replace(/\/+$/, "") + path;
     }
   }
 
   /**
-   * Current page absolute URL (browser only-ish, but safe via document)
+   * ✅ SSR-safe current URL:
+   * - Browser: uses real window location
+   * - SSR: fall back to SITE_ORIGIN only
    */
   private getCurrentAbsoluteUrl(): string | null {
-    const href = this.doc?.location?.href;
-    return href ? href.toString() : null;
+    if (isPlatformBrowser(this.platformId)) return window.location.href;
+    return this.SITE_ORIGIN;
   }
 }

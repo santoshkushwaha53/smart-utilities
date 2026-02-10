@@ -73,7 +73,7 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
   faqOpen: boolean[] = [];
 
   // ------- Styled QR -------
-  @ViewChild("qrCanvas", { static: false }) qrCanvas!: ElementRef<HTMLElement>;
+ @ViewChild("qrCanvas", { read: ElementRef }) qrCanvas?: ElementRef<HTMLElement>;
   private viewReady = false;
 
   openDesign = { frame: false, pattern: true, corners: false, logo: false };
@@ -201,6 +201,17 @@ private updateUpiProviderFromId(upiId: string) {
   const handle = raw.includes("@") ? raw.split("@").pop()!.trim() : "";
   this.upiProviderHandle = handle || "";
   this.upiProviderName = this.inferUpiProviderName(handle);
+}
+private mountStyledQr() {
+  const hosts: HTMLElement[] = [];
+
+  if (this.qrCanvas?.nativeElement) hosts.push(this.qrCanvas.nativeElement);
+  if (this.qrCanvasMobile?.nativeElement) hosts.push(this.qrCanvasMobile.nativeElement);
+
+  for (const host of hosts) {
+    host.innerHTML = "";               // clear old
+    this.qrStyled.append(host);        // ✅ append styled QR here
+  }
 }
 
 private inferUpiProviderName(handle: string): string {
@@ -383,9 +394,14 @@ if (this.item?.slug === "upi") {
       })
     );
   }
+private _onResize = () => {
+  // when user rotates phone, host switches & sizes change
+  this.refreshStyledQr(true);
+};
 
   ngAfterViewInit(): void {
     this.viewReady = true;
+window.addEventListener("resize", this._onResize, { passive: true });
 
     queueMicrotask(() => {
       this.refreshStyledQr();
@@ -410,6 +426,8 @@ if (this.item?.slug === "upi") {
       this._eventMap = null;
       this._eventMarker = null;
     }
+    window.removeEventListener("resize", this._onResize);
+
   }
 
   private updateLeftNav(seg: QrSegmentId) {
@@ -486,10 +504,13 @@ this.applyDefaultLogoIfNeeded();
         crossOrigin: "anonymous",
       },
     });
+  this.mountStyledQr();
+   const host = this.getActiveQrHost();
+if (!host) return;
 
-    const host = this.qrCanvas.nativeElement;
-    host.innerHTML = "";
-    this.qrStyled.append(host);
+host.innerHTML = "";
+this.qrStyled.append(host);
+
 
     // Keep share state in sync (safe)
     this.syncShareFromPngUrl().catch(() => {});
@@ -1231,7 +1252,8 @@ ctx.fillText("Fast • Privacy-first • Runs in your browser", outW / 2, outH -
   // ✅ LOCATION MAP (your existing code) + EVENT MAP (your existing code)
   // =====================================================================
 
-  @ViewChild("locMap", { static: false }) locMap!: ElementRef<HTMLDivElement>;
+@ViewChild("qrCanvasMobile", { read: ElementRef }) qrCanvasMobile?: ElementRef<HTMLElement>;
+
 
   locQuery = "";
   locBusy = false;
@@ -1298,6 +1320,15 @@ ctx.fillText("Fast • Privacy-first • Runs in your browser", outW / 2, outH -
     this._marker.setLatLng([lat, lon]);
     this._map.setView([lat, lon], Math.max(this._map.getZoom(), 15));
   }
+private getActiveQrHost(): HTMLElement | null {
+  // On mobile, .preview is display:none and .mPreview is visible
+  const isMobile = window.matchMedia("(max-width: 860px)").matches;
+
+  if (isMobile && this.qrCanvasMobile?.nativeElement) return this.qrCanvasMobile.nativeElement;
+  if (this.qrCanvas?.nativeElement) return this.qrCanvas.nativeElement;
+
+  return null;
+}
 
   onLocQueryChange(v: string) {
     this.locQuery = v;
@@ -1425,6 +1456,7 @@ ctx.fillText("Fast • Privacy-first • Runs in your browser", outW / 2, outH -
   // =====================================================================
 
   @ViewChild("eventLocMap", { static: false }) eventLocMap!: ElementRef<HTMLDivElement>;
+@ViewChild("locMap", { static: false }) locMap?: ElementRef<HTMLDivElement>;
 
   eventLocQuery = "";
   eventLocBusy = false;

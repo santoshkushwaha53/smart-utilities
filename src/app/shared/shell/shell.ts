@@ -74,36 +74,31 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   /** Central SEO apply based on current pathname */
   private applySeoForCurrentUrl(): void {
-    const path = this.doc.location.pathname || "/";
+  // ✅ Router URL is SSR-safe; remove query/hash
+  const path = (this.router.url || "/").split("?")[0].split("#")[0] || "/";
 
-    // Try exact match
-    const exact = SEO_REGISTRY[path];
+  const exact = SEO_REGISTRY[path];
+  const cleanPath = path.length > 1 ? path.replace(/\/$/, "") : path;
+  const cleaned = exact ?? SEO_REGISTRY[cleanPath];
 
-    // Fallbacks:
-    // - remove trailing slash
-    const cleanPath = path.length > 1 ? path.replace(/\/$/, "") : path;
-    const cleaned = exact ?? SEO_REGISTRY[cleanPath];
+  const fallback =
+    SEO_REGISTRY["/"] ?? {
+      title: "SmartUtilitiesAI — Privacy-first online tools",
+      description:
+        "Compress, convert, QR tools, and developer helpers — runs locally in your browser.",
+      canonicalPath: "/",
+      ogType: "website",
+      ogImage: "https://smartutilitiesai.com/assets/og/default.png",
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      twitterCard: "summary_large_image",
+      ogSiteName: "SmartUtilitiesAI",
+    };
 
-    // Final fallback: home config or safe default
-    const fallback =
-      SEO_REGISTRY["/"] ?? {
-        title: "SmartUtilitiesAI — Privacy-first online tools",
-        description:
-          "Compress, convert, QR tools, and developer helpers — runs locally in your browser.",
-        canonicalPath: "/",
-        ogType: "website",
-        ogImage: "https://smartutilitiesai.com/assets/og/default.png",
-        ogImageWidth: 1200,
-        ogImageHeight: 630,
-        twitterCard: "summary_large_image",
-        ogSiteName: "SmartUtilitiesAI",
-      };
+  const configToApply = cleaned ? { ...fallback, ...cleaned } : fallback;
+  this.seo.apply(configToApply);
+}
 
-    // Merge: fallback ensures missing fields still exist
-    const configToApply = cleaned ? { ...fallback, ...cleaned } : fallback;
-
-    this.seo.apply(configToApply);
-  }
 
   get hasSideAds(): boolean {
     return this.adsEnabled && this.showSideAds && !!this.leftSlot && !!this.rightSlot;
