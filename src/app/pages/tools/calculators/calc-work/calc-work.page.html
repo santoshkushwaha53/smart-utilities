@@ -1,0 +1,247 @@
+<div class="workPage">
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Calculators • Work &amp; Tax • Runs locally</span>
+    </div>
+
+    <h1>Work &amp; Tax Calculators</h1>
+    <p class="sub">Salary, income, tax and office utilities — instant results, privacy-first.</p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/calculators">← All Calculators</a>
+      <a class="btn ghost" routerLink="/tools/calculators/finance/emi">🏦 Banking &amp; Loans</a>
+      <a class="btn ghost" routerLink="/tools/calculators/shopping/discount">🛒 Shopping</a>
+    </div>
+  </section>
+
+  <section class="shell">
+    <div class="topBar">
+      <div>
+        <div class="title">{{ cfg()?.title || "Calculator" }}</div>
+        <div class="hint">{{ cfg()?.desc || "Enter values to calculate." }}</div>
+      </div>
+
+      <div class="switcher">
+        <input
+          class="search"
+          type="text"
+          [ngModel]="query()"
+          (ngModelChange)="setQuery($event)"
+          placeholder="Search salary / tax / pf / hra..."
+          aria-label="Search calculators"
+        />
+
+        <select class="select" [ngModel]="activeSlug()" (ngModelChange)="load($event)">
+          <option *ngFor="let x of filteredWorkItems()" [ngValue]="x.slug">{{ x.title }}</option>
+        </select>
+
+        <button class="btn ghost" type="button" (click)="reset()">Reset</button>
+      </div>
+    </div>
+
+    <ng-template #noMatch>
+      <div class="noMatch">
+        No calculators found for "<b>{{ query() }}</b>".
+        <button class="btn ghost sm" type="button" (click)="setQuery('')">Clear</button>
+      </div>
+    </ng-template>
+
+    <!-- ✅ Chips -->
+    <div class="chipRow" role="list" *ngIf="filteredWorkItems().length > 0; else noMatch">
+      <a
+        class="chip"
+        role="listitem"
+        *ngFor="let x of filteredWorkItems()"
+        [routerLink]="['/tools/calculators/work', x.slug]"
+        [class.active]="x.slug === activeSlug()"
+      >
+        {{ x.title }}
+      </a>
+    </div>
+
+    <div class="grid">
+      <!-- INPUTS -->
+      <div class="panel">
+        <div class="panelTitle">Inputs</div>
+
+        <div class="fields">
+          <ng-container *ngFor="let f of (cfg()?.fields || [])">
+            <div class="field">
+              <label class="lbl">{{ f.label }}</label>
+
+              <input
+                *ngIf="f.type !== 'select'"
+                class="input"
+                [type]="f.type"
+                [attr.min]="f.min"
+                [attr.max]="f.max"
+                [attr.step]="f.step"
+                [placeholder]="f.placeholder || ''"
+                [ngModel]="val(f.key)"
+                (ngModelChange)="update(f.key, $event)"
+              />
+
+              <select
+                *ngIf="f.type === 'select'"
+                class="select"
+                [ngModel]="val(f.key)"
+                (ngModelChange)="update(f.key, $event)"
+              >
+                <option *ngFor="let o of (f.options || [])" [ngValue]="o.value">{{ o.label }}</option>
+              </select>
+
+              <div class="suffix" *ngIf="f.suffix">{{ f.suffix }}</div>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="panel">
+        <div class="panelTitle">Results</div>
+
+        <div class="empty" *ngIf="(results()?.length || 0) === 0">Enter values to see results.</div>
+
+        <div class="resGrid" *ngIf="(results()?.length || 0) > 0">
+          <div class="rRow" *ngFor="let r of results()">
+            <div class="rK">{{ r.label }}</div>
+            <div class="rV">{{ r.value }}</div>
+            <div class="rH" *ngIf="r.hint">{{ r.hint }}</div>
+          </div>
+        </div>
+
+        <!-- ✅ CHART (only when breakdown exists) -->
+        <div class="chartWrap" *ngIf="(parts()?.length || 0) > 0">
+          <div class="chartTitle">Where your money goes</div>
+
+          <div class="chartRow">
+            <div class="donut" [style.background]="donutBg()">
+              <div class="donutHole">
+                <div class="donutLbl">100%</div>
+                <div class="donutHint">Split</div>
+              </div>
+            </div>
+
+            <div class="legend">
+              <div class="legItem" *ngFor="let p of parts(); let i = index">
+                <span class="swatch" [class]="'s' + ((i % 8) + 1)"></span>
+                <div class="legText">
+                  <div class="legTop">
+                    <div class="legName">{{ p.label }}</div>
+                    <div class="legPct">{{ pctOf(p) }}</div>
+                  </div>
+                  <div class="legVal">{{ p.value | number:'1.0-2' }}</div>
+                </div>
+              </div>
+
+              <div class="legNote">
+                Tip: Change any input to update the chart instantly. Runs locally — no uploads.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✅ Adsense-friendly long content -->
+    <section class="detailsPanel">
+      <div class="detailsTitle">Calculation details &amp; formulas used</div>
+
+      <div class="detailsGrid">
+        <div class="detailsCard">
+          <div class="detailsH">How these Work &amp; Tax calculators help</div>
+          <ul class="detailsList">
+            <li><b>Plan take-home</b> by adjusting salary components, deductions and tax settings.</li>
+            <li><b>Compare scenarios</b> (PF%, HRA rent, regime, bonus, overtime) quickly.</li>
+            <li><b>Instant results</b> for decisions like hikes, buyouts, WFH costs, commute costs.</li>
+            <li><b>Privacy-first</b>: runs locally in your browser (no uploads).</li>
+          </ul>
+        </div>
+
+        <div class="detailsCard">
+          <div class="detailsH">Example JSON slabs format (if your calculator supports it)</div>
+          <p class="detailsP">
+            Paste a JSON array of slabs. Each slab must have: <b>upTo</b> and <b>rate</b>.
+          </p>
+
+          <pre class="codeBox">[
+  &#123;"upTo":300000,"rate":0&#125;,
+  &#123;"upTo":700000,"rate":0.05&#125;,
+  &#123;"upTo":1000000,"rate":0.10&#125;,
+  &#123;"upTo":1500000,"rate":0.20&#125;,
+  &#123;"upTo":999999999,"rate":0.30&#125;
+]</pre>
+
+          <p class="detailsP">
+            Notes:
+            <br>• <b>rate</b> is decimal (0.05 = 5%)
+            <br>• Slabs must be increasing by <b>upTo</b>
+            <br>• Invalid JSON → automatic fallback to default settings (if enabled in your calc).
+          </p>
+        </div>
+
+        <div class="detailsCard">
+          <div class="detailsH">Important notes</div>
+          <ul class="detailsList">
+            <li>This is a practical estimate for planning and comparison.</li>
+            <li>Exact tax depends on official rules, payroll setup, exemptions, and filing.</li>
+            <li>Your payslip may include employer contributions and special allowances.</li>
+            <li>Nothing is uploaded — all calculations run locally in your browser.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="detailsFoot">
+        This tool is informational only and not financial or legal advice.
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ✅ SEO / ADSENSE CONTENT (BOTTOM) — WORK CALCULATORS
+         ========================================================= -->
+    <section class="seoBlock" *ngIf="cfg() as c">
+      <div class="seoCard">
+        <h2 class="seoH">{{ seoTitle() }}</h2>
+
+        <p class="seoP">{{ seoDescription() }}</p>
+
+        <p class="seoP" *ngIf="seoKeywordsText()">
+          <strong>Related:</strong> {{ seoKeywordsText() }}
+        </p>
+
+        <div class="seoMini" *ngIf="seoFormula()">
+          <h3 class="seoH3">Formula</h3>
+          <p class="seoP mono">{{ seoFormula() }}</p>
+        </div>
+
+        <h3 class="seoH3" *ngIf="seoAdsenseQuestions().length">Popular questions</h3>
+        <ul class="seoList" *ngIf="seoAdsenseQuestions().length">
+          <li *ngFor="let q of seoAdsenseQuestions()">{{ q }}</li>
+        </ul>
+
+        <h3 class="seoH3">FAQ</h3>
+        <div class="faq" *ngIf="seoFaq().length; else defaultFaq">
+          <details class="faqItem" *ngFor="let f of seoFaq(); let i = index" [open]="i === 0">
+            <summary>{{ f.q }}</summary>
+            <p>{{ f.a }}</p>
+          </details>
+        </div>
+
+        <ng-template #defaultFaq>
+          <details class="faqItem" open>
+            <summary>Does this calculator upload my data?</summary>
+            <p>No. It runs locally in your browser. Your inputs never leave your device.</p>
+          </details>
+          <details class="faqItem">
+            <summary>Why can results differ from payroll / employer?</summary>
+            <p>Payroll rules, rounding, exemptions, and company policies may differ. Use this for planning.</p>
+          </details>
+        </ng-template>
+
+        <p class="seoNote" *ngIf="seoAdsenseSafeNote()">{{ seoAdsenseSafeNote() }}</p>
+        <p class="seoNote"><strong>{{ seoDisclaimer() }}</strong></p>
+      </div>
+    </section>
+  </section>
+</div>

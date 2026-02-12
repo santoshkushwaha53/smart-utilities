@@ -11,7 +11,8 @@ type Card = {
   cta: string;
   path: string;
   accent: Accent;
-  icon: 'lock'|'image'|'repeat'|'search'|'folder'|'code'|'qr'|'contact'; // ✅ added 'contact'
+ icon: 'lock'|'image'|'repeat'|'search'|'folder'|'code'|'qr'|'calc'|'contact';
+
 };
 
 @Component({
@@ -65,6 +66,14 @@ export class HomeComponent {
   icon:'search',
 },
 
+{
+  title:'Daily Calculators',
+  desc:'Most-used Indian utilities: EMI, GST, Discount, Fuel cost, Salary, Currency, Price Compare & Grocery budget.',
+  cta:'Open Calculators  ›',
+  path:'/tools/calculators',
+  accent:'orange',
+  icon:'calc',
+},
 
     {
       title:'File Conversion',

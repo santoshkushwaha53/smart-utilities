@@ -277,6 +277,53 @@ export const routes: Routes = [
       (m) => m.FileComparatorPage
     ),
 },
+// =========================================================
+// =========================================================
+// ✅ Daily Life Calculators (Hub)
+{
+  path: "tools/calculators",
+  title: "Daily Calculators — EMI, GST, Discount, Fuel, Salary | SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/calculators/calc-home.page").then((m) => m.CalcHomePage),
+},
+
+// ✅ Segment pages with slug
+{
+  path: "tools/calculators/finance",
+  pathMatch: "full",
+  redirectTo: "tools/calculators/finance/emi",
+},
+{
+  path: "tools/calculators/finance/:slug",
+  loadComponent: () =>
+    import("./pages/tools/calculators/calc-finance/calc-finance.page").then((m) => m.CalcFinancePage),
+},
+
+{
+  path: "tools/calculators/work",
+  pathMatch: "full",
+  redirectTo: "tools/calculators/work/salary",
+},
+{
+  path: "tools/calculators/work/:slug",
+  loadComponent: () =>
+    import("./pages/tools/calculators/calc-work/calc-work.page").then((m) => m.CalcWorkPage),
+},
+
+{
+  path: "tools/calculators/shopping",
+  pathMatch: "full",
+  redirectTo: "tools/calculators/shopping/discount",
+},
+{
+  path: "tools/calculators/shopping/:slug",
+  loadComponent: () =>
+    import("./pages/tools/calculators/calc-shopping/calc-shopping.page").then((m) => m.CalcShoppingPage),
+},
+
+// (optional) keep old detail route only if you still need it
+// { path: "tools/calculators/:slug", loadComponent: ... },
+
 
       { path: "**", redirectTo: "" },
     ],

@@ -1,0 +1,354 @@
+<div class="segPage">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Calculators • Banking &amp; Loans • Runs locally</span>
+    </div>
+
+    <h1>Banking &amp; Loan Calculators</h1>
+    <p class="sub">EMI, interest, loan planning and finance maths — privacy-first, instant results.</p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/calculators">All Calculators</a>
+      <a class="btn ghost" routerLink="/tools/calculators/work">💼 Work &amp; Tax</a>
+      <a class="btn ghost" routerLink="/tools/calculators/shopping">🛒 Shopping</a>
+    </div>
+  </section>
+
+  <!-- SHELL -->
+  <section class="shell">
+    <div class="topBar">
+      <div>
+        <div class="title">{{ cfg()?.title || "Calculator" }}</div>
+        <div class="hint">{{ cfg()?.desc || "Enter values to calculate." }}</div>
+      </div>
+
+      <div class="right">
+        <input
+          class="input"
+          placeholder="Search EMI / loan / interest…"
+          [ngModel]="q()"
+          (ngModelChange)="q.set($event)"
+        />
+
+        <select class="select" [ngModel]="activeSlug()" (ngModelChange)="navTo($event)">
+          <option *ngFor="let x of financeItems()" [ngValue]="x.slug">{{ x.title }}</option>
+        </select>
+
+        <button class="btn ghost" type="button" (click)="reset()">Reset</button>
+      </div>
+    </div>
+
+    <!-- chips -->
+    <div class="chipRow" role="list">
+      <button
+        class="chip"
+        role="listitem"
+        type="button"
+        *ngFor="let x of financeItems()"
+        (click)="navTo(x.slug)"
+        [class.active]="x.slug === activeSlug()"
+      >
+        {{ x.title }}
+      </button>
+    </div>
+
+    <div class="grid">
+      <!-- Inputs -->
+      <div class="panel">
+        <div class="panelTitle">Inputs</div>
+
+        <div class="fields">
+          <ng-container *ngFor="let f of (cfg()?.fields || [])">
+            <div class="field">
+              <label class="lbl">{{ f.label }}</label>
+
+              <input
+                *ngIf="f.type !== 'select'"
+                class="input"
+                [type]="f.type"
+                [attr.min]="f.min"
+                [attr.max]="f.max"
+                [attr.step]="f.step"
+                [placeholder]="f.placeholder || ''"
+                [ngModel]="val(f.key)"
+                (ngModelChange)="update(f.key, $event)"
+              />
+
+              <select
+                *ngIf="f.type === 'select'"
+                class="select"
+                [ngModel]="val(f.key)"
+                (ngModelChange)="update(f.key, $event)"
+              >
+                <option *ngFor="let o of (f.options || [])" [ngValue]="o.value">{{ o.label }}</option>
+              </select>
+
+              <div class="suffix" *ngIf="f.suffix">{{ f.suffix }}</div>
+            </div>
+          </ng-container>
+
+          <!-- ✅ EMI ADVANCED -->
+          <ng-container *ngIf="isEmi()">
+            <div class="divider"></div>
+
+            <div class="panelTitle small">Advanced costs &amp; options</div>
+            <div class="muted">
+              Optional: add processing fee / monthly hidden cost / GST on EMI or interest. (All calculated locally.)
+            </div>
+
+            <div class="fields two">
+              <div class="field">
+                <label class="lbl">Processing fee (one-time)</label>
+                <input class="input" type="number" min="0" step="1"
+                       [ngModel]="val('processingFee')"
+                       (ngModelChange)="update('processingFee', $event)" />
+                <div class="suffix">₹</div>
+              </div>
+
+              <div class="field">
+                <label class="lbl">Monthly hidden cost</label>
+                <input class="input" type="number" min="0" step="1"
+                       [ngModel]="val('monthlyFee')"
+                       (ngModelChange)="update('monthlyFee', $event)" />
+                <div class="suffix">₹</div>
+              </div>
+
+              <div class="field">
+                <label class="lbl">GST % (optional)</label>
+                <input class="input" type="number" min="0" max="28" step="0.1"
+                       [ngModel]="val('gstPct')"
+                       (ngModelChange)="update('gstPct', $event)" />
+                <div class="suffix">%</div>
+              </div>
+
+              <div class="field">
+                <label class="lbl">GST applies on</label>
+                <select class="select"
+                        [ngModel]="val('gstOn')"
+                        (ngModelChange)="update('gstOn', $event)">
+                  <option [ngValue]="'none'">No GST</option>
+                  <option [ngValue]="'emi'">EMI amount</option>
+                  <option [ngValue]="'interest'">Interest part</option>
+                  <option [ngValue]="'fees'">Fees only</option>
+                  <option [ngValue]="'emi+fees'">EMI + Fees</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="checkRow">
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="showSchedule()"
+                  (change)="showSchedule.set($any($event.target).checked)"
+                />
+                <span>Show amortization schedule</span>
+              </label>
+
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="showCharts()"
+                  (change)="showCharts.set($any($event.target).checked)"
+                />
+                <span>Show charts</span>
+              </label>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="panel">
+        <div class="panelTitle">Results</div>
+
+        <div class="empty" *ngIf="(results()?.length || 0) === 0">
+          Enter values to see results.
+        </div>
+
+        <div class="resGrid" *ngIf="(results()?.length || 0) > 0">
+          <div class="rRow" *ngFor="let r of results()">
+            <div class="rK">{{ r.label }}</div>
+            <div class="rV mono">{{ r.value }}</div>
+            <div class="rH" *ngIf="r.hint">{{ r.hint }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✅ EMI CHARTS -->
+    <ng-container *ngIf="isEmiNow() && showChartsNow()">
+      <div class="chartGrid" *ngIf="emiSummary() as s">
+        <!-- PIE -->
+        <div class="panel chartPanel">
+          <div class="panelTitle">Cost split</div>
+          <div class="hint2">Shows where your money goes overall.</div>
+
+          <div class="pieRow">
+            <svg class="pie" viewBox="0 0 120 120" aria-label="Cost split pie chart">
+              <g transform="translate(60,60)">
+                <ng-container *ngFor="let sl of pieSlices()">
+                  <path [attr.d]="sl.d" class="slice" [attr.data-i]="sl.i"></path>
+                </ng-container>
+                <circle r="22" class="pieHole"></circle>
+              </g>
+            </svg>
+
+            <div class="legend">
+              <div class="lgRow">
+                <span class="dot d0"></span>
+                <span>Principal</span>
+                <span class="mono">{{ s.principalFmt }}</span>
+              </div>
+              <div class="lgRow">
+                <span class="dot d1"></span>
+                <span>Total interest</span>
+                <span class="mono">{{ s.totalInterestFmt }}</span>
+              </div>
+              <div class="lgRow">
+                <span class="dot d2"></span>
+                <span>Fees + GST</span>
+                <span class="mono">{{ s.feesGstTotalFmt }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LINE -->
+        <div class="panel chartPanel">
+          <div class="panelTitle">Balance &amp; interest trend</div>
+          <div class="hint2">Balance goes down, cumulative interest grows with time.</div>
+
+          <svg class="line" viewBox="0 0 520 180" aria-label="Balance and interest trend">
+            <path class="axis" d="M40,20 L40,150 L500,150"></path>
+
+            <path class="ln0" [attr.d]="linePaths().balance"></path>
+            <path class="ln1" [attr.d]="linePaths().cumInterest"></path>
+
+            <g class="lg">
+              <circle cx="285" cy="55" r="6" class="lgDot d0"></circle>
+              <text x="300" y="60">Balance</text>
+              <circle cx="365" cy="55" r="6" class="lgDot d1"></circle>
+              <text x="380" y="60">Cumulative Interest</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ✅ EMI SCHEDULE -->
+    <ng-container *ngIf="isEmiNow() && showScheduleNow() && scheduleAll().length">
+      <div class="scheduleHead">
+        <div>
+          <div class="panelTitle">Month-wise EMI schedule</div>
+          <div class="hint2">Select a year to view month-by-month principal &amp; interest breakup.</div>
+        </div>
+
+        <div class="scheduleRight">
+          <select class="select"
+                  [ngModel]="selectedYear()"
+                  (ngModelChange)="selectedYear.set($event)">
+            <option *ngFor="let y of yearOptions()" [ngValue]="y.value">{{ y.label }}</option>
+          </select>
+
+          <button class="btn ghost" type="button" (click)="downloadCsv('year')">Download CSV (Year)</button>
+          <button class="btn ghost" type="button" (click)="downloadCsv('all')">Download CSV (All)</button>
+        </div>
+      </div>
+
+      <div class="tableWrap">
+        <table class="tbl">
+          <thead>
+          <tr>
+            <th>Month</th>
+            <th>EMI</th>
+            <th>Principal</th>
+            <th>Interest</th>
+            <th>GST</th>
+            <th>Fees</th>
+            <th>Total Outflow</th>
+            <th>Balance</th>
+          </tr>
+          </thead>
+
+          <tbody>
+          <tr *ngFor="let r of scheduleYear()">
+            <td class="mono">{{ r.label }}</td>
+            <td class="mono">{{ r.emiFmt }}</td>
+            <td class="mono">{{ r.principalFmt }}</td>
+            <td class="mono">{{ r.interestFmt }}</td>
+            <td class="mono">{{ r.gstFmt }}</td>
+            <td class="mono">{{ r.feesFmt }}</td>
+            <td class="mono">{{ r.outflowFmt }}</td>
+            <td class="mono">{{ r.balanceFmt }}</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+
+    <!-- bottom info -->
+    <div class="bottomInfo">
+      <div class="infoCard">
+        <div class="infoTitle">Why these tools work well</div>
+        <ul class="infoList">
+          <li>Runs locally in your browser (fast + privacy-first).</li>
+          <li>Each calculator has a dedicated URL (better SEO + sharing).</li>
+          <li>Simple UX: pick a calculator → enter values → instant results.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         SEO / ADSENSE CONTENT (BOTTOM) — ALL CALCULATORS
+         ========================================================= -->
+    <section class="seoBlock" *ngIf="cfg() as c">
+      <div class="seoCard">
+        <h2 class="seoH">{{ seoTitle() }}</h2>
+
+        <p class="seoP">
+          {{ seoDescription() }}
+        </p>
+
+        <p class="seoP" *ngIf="seoKeywordsText()">
+          <strong>Related:</strong> {{ seoKeywordsText() }}
+        </p>
+
+        <div class="seoMini" *ngIf="seoFormula()">
+          <h3 class="seoH3">Formula</h3>
+          <p class="seoP mono">{{ seoFormula() }}</p>
+        </div>
+
+        <h3 class="seoH3" *ngIf="seoAdsenseQuestions().length">Popular questions</h3>
+        <ul class="seoList" *ngIf="seoAdsenseQuestions().length">
+          <li *ngFor="let q of seoAdsenseQuestions()">{{ q }}</li>
+        </ul>
+
+        <h3 class="seoH3">FAQ</h3>
+        <div class="faq" *ngIf="seoFaq().length; else defaultFaq">
+          <details class="faqItem" *ngFor="let f of seoFaq(); let i = index" [open]="i === 0">
+            <summary>{{ f.q }}</summary>
+            <p>{{ f.a }}</p>
+          </details>
+        </div>
+
+        <ng-template #defaultFaq>
+          <details class="faqItem" open>
+            <summary>Does this calculator upload my data?</summary>
+            <p>No. It runs locally in your browser. Your inputs never leave your device.</p>
+          </details>
+          <details class="faqItem">
+            <summary>Why can results differ from my bank/app?</summary>
+            <p>Different rounding, fees, GST rules, and lender-specific terms can change totals. Use this as an estimate.</p>
+          </details>
+        </ng-template>
+
+        <p class="seoNote" *ngIf="seoAdsenseSafeNote()">{{ seoAdsenseSafeNote() }}</p>
+        <p class="seoNote"><strong>{{ seoDisclaimer() }}</strong></p>
+      </div>
+    </section>
+  </section>
+</div>

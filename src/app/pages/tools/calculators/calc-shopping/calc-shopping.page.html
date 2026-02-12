@@ -1,0 +1,166 @@
+<div class="segPage">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Calculators • Shopping • Runs locally</span>
+    </div>
+
+    <h1>Shopping Calculators</h1>
+    <p class="sub">Discounts, price comparison, grocery budgets — quick and privacy-first.</p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/calculators">All Calculators</a>
+      <a class="btn ghost" routerLink="/tools/calculators/finance">🏦 Banking &amp; Loans</a>
+      <a class="btn ghost" routerLink="/tools/calculators/work">💼 Work &amp; Tax</a>
+    </div>
+  </section>
+
+  <!-- SHELL -->
+  <section class="shell">
+    <!-- TOP BAR -->
+    <div class="topBar">
+      <div class="topLeft">
+        <div class="title">{{ cfg()?.title || "Calculator" }}</div>
+        <div class="hint">{{ cfg()?.desc || "Enter values to calculate." }}</div>
+      </div>
+
+      <div class="topRight">
+        <input
+          class="input"
+          placeholder="Search discount / compare / grocery…"
+          [ngModel]="q()"
+          (ngModelChange)="q.set($event)"
+        />
+
+        <select class="select" [ngModel]="activeSlug()" (ngModelChange)="navTo($event)">
+          <option *ngFor="let x of allItems()" [ngValue]="x.slug">{{ x.title }}</option>
+        </select>
+
+        <button class="btn ghost" type="button" (click)="reset()">Reset</button>
+      </div>
+    </div>
+
+    <!-- CHIPS -->
+    <div class="chipRow" role="list">
+      <button
+        class="chip"
+        type="button"
+        role="listitem"
+        *ngFor="let x of items()"
+        (click)="navTo(x.slug)"
+        [class.active]="x.slug === activeSlug()"
+      >
+        {{ x.title }}
+      </button>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="grid">
+      <!-- INPUTS -->
+      <div class="panel">
+        <div class="panelTitle">Inputs</div>
+
+        <div class="fields">
+          <ng-container *ngFor="let f of (cfg()?.fields || [])">
+            <div class="field">
+              <label class="lbl">{{ f.label }}</label>
+
+              <div class="control" [class.hasSuffix]="!!f.suffix">
+                <input
+                  *ngIf="f.type !== 'select'"
+                  class="input"
+                  [type]="f.type"
+                  [attr.min]="f.min"
+                  [attr.max]="f.max"
+                  [attr.step]="f.step"
+                  [placeholder]="f.placeholder || ''"
+                  [ngModel]="val(f.key)"
+                  (ngModelChange)="update(f.key, $event)"
+                />
+
+                <select
+                  *ngIf="f.type === 'select'"
+                  class="select"
+                  [ngModel]="val(f.key)"
+                  (ngModelChange)="update(f.key, $event)"
+                >
+                  <option *ngFor="let o of (f.options || [])" [ngValue]="o.value">
+                    {{ o.label }}
+                  </option>
+                </select>
+
+                <div class="suffix" *ngIf="f.suffix">{{ f.suffix }}</div>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="panel">
+        <div class="panelTitle">Results</div>
+
+        <div class="empty" *ngIf="(results()?.length || 0) === 0">
+          Enter values to see results.
+        </div>
+
+        <div class="resGrid" *ngIf="(results()?.length || 0) > 0">
+          <div class="rRow" *ngFor="let r of results()">
+            <div class="rK">{{ r.label }}</div>
+            <div class="rV mono">{{ r.value }}</div>
+            <div class="rH" *ngIf="r.hint">{{ r.hint }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         ✅ SEO / ADSENSE CONTENT (BOTTOM) — SHOPPING CALCULATORS
+         ========================================================= -->
+    <section class="seoBlock" *ngIf="cfg() as c">
+      <div class="seoCard">
+        <h2 class="seoH">{{ seoTitle() }}</h2>
+
+        <p class="seoP">{{ seoDescription() }}</p>
+
+        <p class="seoP" *ngIf="seoKeywordsText()">
+          <strong>Related:</strong> {{ seoKeywordsText() }}
+        </p>
+
+        <div class="seoMini" *ngIf="seoFormula()">
+          <h3 class="seoH3">Formula</h3>
+          <p class="seoP mono">{{ seoFormula() }}</p>
+        </div>
+
+        <h3 class="seoH3" *ngIf="seoAdsenseQuestions().length">Popular questions</h3>
+        <ul class="seoList" *ngIf="seoAdsenseQuestions().length">
+          <li *ngFor="let q of seoAdsenseQuestions()">{{ q }}</li>
+        </ul>
+
+        <h3 class="seoH3">FAQ</h3>
+        <div class="faq" *ngIf="seoFaq().length; else defaultFaq">
+          <details class="faqItem" *ngFor="let f of seoFaq(); let i = index" [open]="i === 0">
+            <summary>{{ f.q }}</summary>
+            <p>{{ f.a }}</p>
+          </details>
+        </div>
+
+        <ng-template #defaultFaq>
+          <details class="faqItem" open>
+            <summary>Does this calculator upload my data?</summary>
+            <p>No. It runs locally in your browser. Your inputs never leave your device.</p>
+          </details>
+          <details class="faqItem">
+            <summary>Why can results differ from store bills?</summary>
+            <p>Stores may apply rounding, bundle rules, extra fees, and regional tax handling. Use this as an estimate.</p>
+          </details>
+        </ng-template>
+
+        <p class="seoNote" *ngIf="seoAdsenseSafeNote()">{{ seoAdsenseSafeNote() }}</p>
+        <p class="seoNote"><strong>{{ seoDisclaimer() }}</strong></p>
+      </div>
+    </section>
+  </section>
+</div>

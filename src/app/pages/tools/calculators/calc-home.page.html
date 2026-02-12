@@ -1,0 +1,181 @@
+<div class="calcHome">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Tools • Daily Calculators • Runs locally</span>
+    </div>
+
+    <h1>Daily Calculators</h1>
+
+    <p class="sub">
+      High-traffic Indian utilities: <b>EMI</b>, <b>GST</b>, <b>Discount</b>, <b>Salary</b>, <b>Currency</b>,
+      <b>Price Comparison</b> — all runs locally (privacy-first).
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/learn-more">Privacy &amp; Trust</a>
+
+      <button class="btn ghost" type="button" (click)="setSegment('finance')" [class.active]="activeSeg()==='finance'">
+        🏦 Banking &amp; Loans
+      </button>
+
+      <button class="btn ghost" type="button" (click)="setSegment('work')" [class.active]="activeSeg()==='work'">
+        💼 Work &amp; Tax
+      </button>
+
+      <button class="btn ghost" type="button" (click)="setSegment('shopping')" [class.active]="activeSeg()==='shopping'">
+        🛒 Shopping
+      </button>
+    </div>
+  </section>
+
+  <!-- MAIN SHELL -->
+  <section class="cardShell">
+    <div class="cardHead">
+      <div>
+        <div class="title">Choose a calculator</div>
+        <div class="hint">Select a quick page, then open a calculator. No upload, no login.</div>
+      </div>
+
+      <div class="rightActions">
+        <select class="select" [ngModel]="activeCat()" (ngModelChange)="setCat($event)">
+          <option [ngValue]="'All'">All categories</option>
+          <option *ngFor="let c of cats" [ngValue]="c.id">{{ c.title }}</option>
+        </select>
+
+        <input
+          class="input"
+          style="min-width: 260px"
+          placeholder="Search EMI / GST / discount / salary…"
+          [ngModel]="q()"
+          (ngModelChange)="q.set($event)"
+        />
+      </div>
+    </div>
+
+    <div class="grid2">
+      <!-- LEFT -->
+      <aside class="leftPanel">
+        <div class="panelTitle">Quick pages</div>
+
+        <button class="segBtn" type="button" (click)="setSegment('finance')" [class.active]="activeSeg()==='finance'">
+          <span class="segLeft">
+            <span class="segIcon">🏦</span>
+            <span>
+              <div class="segTitle">Banking &amp; Loans</div>
+              <div class="segDesc">EMI, loan, interest &amp; money tools</div>
+            </span>
+          </span>
+          <span class="segRight">›</span>
+        </button>
+
+        <button class="segBtn" type="button" (click)="setSegment('work')" [class.active]="activeSeg()==='work'">
+          <span class="segLeft">
+            <span class="segIcon">💼</span>
+            <span>
+              <div class="segTitle">Work &amp; Tax</div>
+              <div class="segDesc">Salary, income, tax &amp; office utilities</div>
+            </span>
+          </span>
+          <span class="segRight">›</span>
+        </button>
+
+        <button class="segBtn" type="button" (click)="setSegment('shopping')" [class.active]="activeSeg()==='shopping'">
+          <span class="segLeft">
+            <span class="segIcon">🛒</span>
+            <span>
+              <div class="segTitle">Shopping</div>
+              <div class="segDesc">Discount, compare, grocery budgeting</div>
+            </span>
+          </span>
+          <span class="segRight">›</span>
+        </button>
+
+        <div class="panelTitle" style="margin-top: 12px;">Categories</div>
+
+        <button class="navBtn" type="button" (click)="setCat('All')" [class.active]="activeCat()==='All'">
+          <span class="navLeft">✨ All calculators</span>
+          <span class="navRight">›</span>
+        </button>
+
+        <button
+          class="navBtn"
+          type="button"
+          *ngFor="let c of cats"
+          (click)="setCat(c.id)"
+          [class.active]="activeCat()===c.id"
+        >
+          <span class="navLeft">{{ c.title }}</span>
+          <span class="navRight">›</span>
+        </button>
+      </aside>
+
+      <!-- MIDDLE (FULL WIDTH NOW) -->
+      <div class="midPanel">
+        <!-- Finance -->
+        <div class="catBlock" *ngIf="(activeCat()==='All' || activeCat()==='Finance') && groups().Finance?.length">
+          <div class="catTitle">Finance</div>
+          <div class="cardsGrid">
+            <a class="calcCard" *ngFor="let x of groups().Finance" [routerLink]="linkFor(x)">
+              <div class="cardTop">
+                <div class="iconTile" [attr.data-accent]="x.accent"><span class="emoji">{{ x.icon }}</span></div>
+                <div class="cardTitle">{{ x.title }}</div>
+              </div>
+              <div class="cardDesc">{{ x.desc }}</div>
+              <div class="link" [attr.data-accent]="x.accent">Open ›</div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Work -->
+        <div class="catBlock" *ngIf="(activeCat()==='All' || activeCat()==='Work') && groups().Work?.length">
+          <div class="catTitle">Work &amp; Tax</div>
+          <div class="cardsGrid">
+            <a class="calcCard" *ngFor="let x of groups().Work" [routerLink]="linkFor(x)">
+              <div class="cardTop">
+                <div class="iconTile" [attr.data-accent]="x.accent"><span class="emoji">{{ x.icon }}</span></div>
+                <div class="cardTitle">{{ x.title }}</div>
+              </div>
+              <div class="cardDesc">{{ x.desc }}</div>
+              <div class="link" [attr.data-accent]="x.accent">Open ›</div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Shopping -->
+        <div class="catBlock" *ngIf="(activeCat()==='All' || activeCat()==='Shopping') && groups().Shopping?.length">
+          <div class="catTitle">Shopping</div>
+          <div class="cardsGrid">
+            <a class="calcCard" *ngFor="let x of groups().Shopping" [routerLink]="linkFor(x)">
+              <div class="cardTop">
+                <div class="iconTile" [attr.data-accent]="x.accent"><span class="emoji">{{ x.icon }}</span></div>
+                <div class="cardTitle">{{ x.title }}</div>
+              </div>
+              <div class="cardDesc">{{ x.desc }}</div>
+              <div class="link" [attr.data-accent]="x.accent">Open ›</div>
+            </a>
+          </div>
+        </div>
+
+        <div class="emptyState" *ngIf="filtered().length === 0">
+          <div class="emptyTitle">No match</div>
+          <div class="emptySub">Try searching “emi”, “gst”, “discount”.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- bottom rank block -->
+    <div class="rankBottom">
+      <div class="panelTitle">Why these tools rank</div>
+      <div class="helpCard">
+        <ul class="helpList">
+          <li>Each calculator has its own URL (indexable pages).</li>
+          <li>Fast + no login → better UX signals.</li>
+          <li>Segment pages contain full content + FAQs.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
