@@ -320,7 +320,38 @@ export const routes: Routes = [
   loadComponent: () =>
     import("./pages/tools/calculators/calc-shopping/calc-shopping.page").then((m) => m.CalcShoppingPage),
 },
-
+{
+  path: "tools/dev-tools/favicon",
+  loadComponent: () => import("./pages/dev-tools/favicon/favicon.page").then(m => m.FaviconGeneratorPage),
+},
+{
+  path: "tools/dev-tools/logo-maker",
+  loadComponent: () =>
+    import("./pages/dev-tools/logo-maker/logo-maker.page").then((m) => m.LogoMakerPage),
+},
+{
+  path: "tools/dev-tools/color-lab",
+  loadComponent: () =>
+    import("./pages/dev-tools/colors/color-lab.page").then((m) => m.ColorLabPage),
+}
+,
+ {
+    path: "tools/social",
+    loadComponent: () =>
+      import("./pages/tools/social/social-hub.page").then(m => m.SocialHubPage),
+  },
+  {
+    path: "tools/social/:slug",
+    loadComponent: () =>
+      import("./pages/tools/social/social-detail.page").then(m => m.SocialDetailPage),
+  },
+// in your dev-tools routes
+{
+  path: 'dev-tools/sitemap-generator',
+  loadComponent: () =>
+    import('./pages/dev-tools/sitemap-generator/sitemap-generator.page').then(m => m.SitemapGeneratorPage),
+}
+,
 // (optional) keep old detail route only if you still need it
 // { path: "tools/calculators/:slug", loadComponent: ... },
 

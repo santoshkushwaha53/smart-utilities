@@ -7,6 +7,7 @@ import { Component, Inject, OnDestroy, OnInit } from "@angular/core";
 import { Router, NavigationEnd, RouterOutlet } from "@angular/router";
 import { filter } from "rxjs/operators";
 import { Subscription } from "rxjs";
+import { ScrollProgressComponent } from "../scroll-progress/scroll-progress.component";
 
 import { HeaderComponent } from "../header/header";
 import { FooterComponent } from "../footer/footer";
@@ -26,6 +27,7 @@ import { SEO_REGISTRY } from "../../shared/seo/seo-registry";
     FooterComponent,
     SocialFloatComponent,
     AdsenseComponent,
+    ScrollProgressComponent,
   ],
   templateUrl: "./shell.html",
   styleUrl: "./shell.scss",

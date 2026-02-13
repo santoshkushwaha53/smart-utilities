@@ -1,22 +1,28 @@
-:host { display:block; }
+:host { display: block; }
 
 /* ===========================
    FLOAT WRAPPER
    =========================== */
 .socialFloat{
   position: fixed;
-  right: 14px;
-  top: 50%;
+
+  /* Use logical props + safe-area so it doesn't clash with notches */
+  inset-inline-end: max(12px, env(safe-area-inset-right));
+  inset-block-start: 50%;
   transform: translateY(-50%);
-  z-index: 90;
+
+  z-index: 9999;
 
   display: flex;
   flex-direction: column;
   gap: 12px;
+
+  /* Make sure it stays clickable even if parent has weird stacking */
+  pointer-events: auto;
 }
 
 /* ===========================
-   BUTTON BASE (matches cards / iconTile)
+   BUTTON BASE
    =========================== */
 .socialBtn{
   width: 46px;
@@ -27,8 +33,7 @@
   place-items: center;
 
   border: 1px solid var(--tileBorder);
-  background:
-    radial-gradient(circle at 30% 30%, var(--tint), var(--tileBg));
+  background: radial-gradient(circle at 30% 30%, var(--tint), var(--tileBg));
   color: var(--text);
 
   box-shadow: var(--shadow);
@@ -51,7 +56,6 @@
   z-index: 1;
 }
 
-/* glow ring (same logic as .orb) */
 .socialBtn::before{
   content:"";
   position:absolute;
@@ -63,9 +67,6 @@
   pointer-events:none;
 }
 
-/* ===========================
-   HOVER
-   =========================== */
 .socialBtn:hover{
   transform: translateY(-2px);
   border-color: var(--border);
@@ -73,31 +74,23 @@
 }
 
 /* ===========================
-   THEME ACCENTS (NOT BRAND LOUD)
+   ACCENTS
    =========================== */
-
-/* WhatsApp → green accent like success */
 .wa{
   --tint: rgba(34,197,94,.22);
   --glow: rgba(34,197,94,.45);
   color: rgba(34,197,94,.95);
 }
-
-/* Facebook → blue accent like info */
 .fb{
   --tint: rgba(59,130,246,.22);
   --glow: rgba(59,130,246,.45);
   color: rgba(96,165,250,.95);
 }
-
-/* X / Twitter → neutral text */
 .x{
   --tint: rgba(255,255,255,.06);
   --glow: rgba(255,255,255,.18);
   color: var(--text);
 }
-
-/* Copy → primary purple (matches CTA / links) */
 .copy{
   --tint: rgba(139,92,246,.28);
   --glow: rgba(139,92,246,.55);
@@ -105,13 +98,25 @@
 }
 
 /* ===========================
-   MOBILE BEHAVIOR
+   MOBILE: KEEP RIGHT-SIDE (like desktop), just slightly smaller
    =========================== */
 @media (max-width: 640px){
   .socialFloat{
-    right: 8px;
-    top: auto;
-    bottom: 18px;
-    flex-direction: row;
+    inset-inline-end: max(8px, env(safe-area-inset-right));
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    flex-direction: column; /* ✅ keep vertical */
+    gap: 10px;
+  }
+
+  .socialBtn{
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .socialBtn svg{
+    width: 20px;
+    height: 20px;
   }
 }

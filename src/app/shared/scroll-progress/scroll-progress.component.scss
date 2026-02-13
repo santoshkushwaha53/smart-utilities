@@ -1,0 +1,98 @@
+:host {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.spWrap {
+  pointer-events: auto;
+  transform: translateY(14px);
+  opacity: 0;
+  transition: transform 180ms ease, opacity 180ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.spWrap.show {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+/* Theme-friendly tokens (works with your .theme-dark/.theme-light) */
+:host {
+  --sp-bg: rgba(15, 23, 42, 0.72);
+  --sp-border: rgba(255, 255, 255, 0.12);
+  --sp-text: rgba(255, 255, 255, 0.92);
+  --sp-muted: rgba(255, 255, 255, 0.65);
+  --sp-accent: #7c3aed; /* fallback accent */
+}
+
+:host-context(.theme-light) {
+  --sp-bg: rgba(255, 255, 255, 0.85);
+  --sp-border: rgba(2, 6, 23, 0.12);
+  --sp-text: rgba(2, 6, 23, 0.92);
+  --sp-muted: rgba(2, 6, 23, 0.60);
+  --sp-accent: #6d28d9;
+}
+
+.ring {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: var(--sp-bg);
+  border: 1px solid var(--sp-border);
+  box-shadow: 0 14px 34px rgba(0,0,0,0.25);
+  backdrop-filter: blur(10px);
+
+  display: grid;
+  place-items: center;
+  position: relative;
+
+  /* Circular progress via conic-gradient */
+  --p: 0;
+  background:
+    conic-gradient(var(--sp-accent) calc(var(--p) * 1%), rgba(255,255,255,0.10) 0%),
+    var(--sp-bg);
+}
+
+.center {
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.18);
+  border: 1px solid rgba(255,255,255,0.10);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 6px;
+}
+
+:host-context(.theme-light) .center {
+  background: rgba(255,255,255,0.55);
+  border: 1px solid rgba(2,6,23,0.10);
+}
+
+.pct {
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--sp-text);
+}
+
+.left {
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.1;
+  color: var(--sp-muted);
+  white-space: nowrap;
+}
+
+/* Mobile: slightly bigger tap target */
+@media (max-width: 480px) {
+  :host { right: 12px; bottom: 12px; }
+  .ring { width: 70px; height: 70px; }
+  .center { width: 60px; height: 60px; }
+  .pct { font-size: 15px; }
+}

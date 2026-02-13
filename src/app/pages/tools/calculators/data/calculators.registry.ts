@@ -2,16 +2,196 @@
 
 import type { CalcConfig } from "./calculators.types";
 import { n, round2, fmtINR, fmtNum, clamp, fmtCurrency } from "./calculators.types";
+
 type CalcInput = Record<string, any>;
 
 function pct(x: number): number {
   return x / 100;
 }
 
+// ----------------------------
+// Shared helpers (Finance)
+// ----------------------------
+
+function flatInterestTotal(
+  P: number,
+  ratePct: number,
+  months: number,
+  rateBasis: "perYear" | "perMonth"
+) {
+  const r = ratePct / 100;
+  if (rateBasis === "perMonth") return P * r * months;
+  return P * r * (months / 12); // perYear
+}
+
+/** Estimate effective APR that would produce given EMI for P and N months (reducing balance). */
+function effectiveAprFromEmi(P: number, N: number, emi: number): number {
+  if (P <= 0 || N <= 0 || emi <= 0) return 0;
+
+  // Binary search annual rate [0..200%]
+  let lo = 0;
+  let hi = 200;
+
+  for (let iter = 0; iter < 40; iter++) {
+    const mid = (lo + hi) / 2;
+    const i = mid / 12 / 100;
+    const calcEmi =
+      i === 0 ? P / N : (P * i * Math.pow(1 + i, N)) / (Math.pow(1 + i, N) - 1);
+
+    if (calcEmi > emi) hi = mid;
+    else lo = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function emiFrom(
+  P: number,
+  annualPct: number,
+  months: number
+): { emi: number; total: number; interest: number } {
+  const i = annualPct / 12 / 100;
+  const emi = i === 0 ? P / months : (P * i * Math.pow(1 + i, months)) / (Math.pow(1 + i, months) - 1);
+  const total = emi * months;
+  const interest = total - P;
+  return { emi, total, interest };
+}
+
+function resolveAnnualRate(v: Record<string, any>): { annual: number; note: string } {
+  const nominal = Math.max(0, n(v["r"]));
+  const mode = String(v["rateMode"] || "nominal"); // nominal | addon | effective
+  const add = Math.max(0, n(v["effAddPct"]));
+  const eff = Math.max(0, n(v["effApr"]));
+
+  if (mode === "effective" && eff > 0) return { annual: eff, note: `Using Effective APR ${eff}%` };
+  if (mode === "addon" && add > 0) return { annual: nominal + add, note: `Nominal ${nominal}% + add-on ${add}% = ${nominal + add}%` };
+  return { annual: nominal, note: `Nominal rate ${nominal}%` };
+}
+
+function makeEmiSegmentCalc(args: {
+  slug: any;
+  title: string;
+  desc: string;
+  keywords: string[];
+  defaults: { p: number; r: number; n: number };
+}): CalcConfig {
+  return {
+    slug: args.slug,
+    title: args.title,
+    desc: args.desc,
+    category: "Finance",
+    keywords: args.keywords,
+    fields: [
+      { key: "p", label: "Loan amount", type: "number", placeholder: "e.g., 500000", min: 0, step: 1000, suffix: "₹" },
+      { key: "r", label: "Interest rate (Nominal, per year)", type: "number", placeholder: "e.g., 10.5", min: 0, step: 0.01, suffix: "%" },
+      { key: "n", label: "Tenure (months)", type: "number", placeholder: "e.g., 60", min: 1, step: 1 },
+
+      // ✅ Effective rate handling
+      {
+        key: "rateMode",
+        label: "Rate mode",
+        type: "select",
+        options: [
+          { label: "Use Nominal rate only", value: "nominal" },
+          { label: "Nominal + Effective add-on (%)", value: "addon" },
+          { label: "Use Effective APR directly", value: "effective" },
+        ],
+      },
+      { key: "effAddPct", label: "Effective add-on (%)", type: "number", min: 0, step: 0.01, suffix: "%" },
+      { key: "effApr", label: "Effective APR (%)", type: "number", min: 0, step: 0.01, suffix: "%" },
+
+      // ✅ Early settlement / prepayment
+      { key: "paidMonths", label: "Months already paid", type: "number", min: 0, step: 1 },
+      { key: "prepayAmount", label: "Extra prepayment now (optional)", type: "number", min: 0, step: 1000, suffix: "₹" },
+      { key: "foreclosureFeePct", label: "Foreclosure / closure fee (%)", type: "number", min: 0, max: 10, step: 0.01, suffix: "%" },
+      { key: "foreclosureFeeFlat", label: "Foreclosure fee (flat)", type: "number", min: 0, step: 100, suffix: "₹" },
+    ],
+    defaults: {
+      ...args.defaults,
+      rateMode: "nominal",
+      effAddPct: 0,
+      effApr: 0,
+      paidMonths: 0,
+      prepayAmount: 0,
+      foreclosureFeePct: 0,
+      foreclosureFeeFlat: 0,
+    },
+    compute: (v: Record<string, any>) => {
+      const P = Math.max(0, n(v["p"]));
+      const N = Math.max(1, Math.floor(n(v["n"], 1)));
+      const rr = resolveAnnualRate(v);
+
+      const base = emiFrom(P, rr.annual, N);
+
+      // Early settlement (estimate using amortization)
+      const paid = Math.max(0, Math.floor(n(v["paidMonths"], 0)));
+      const prepay = Math.max(0, n(v["prepayAmount"], 0));
+      const feePct = Math.max(0, n(v["foreclosureFeePct"], 0));
+      const feeFlat = Math.max(0, n(v["foreclosureFeeFlat"], 0));
+
+      // Build balance after 'paid' months (simple amortization loop)
+      const i = rr.annual / 12 / 100;
+      let bal = P;
+      let interestPaid = 0;
+
+      const upto = Math.min(paid, N);
+      for (let k = 1; k <= upto; k++) {
+        const interest = i === 0 ? 0 : bal * i;
+        const principal = Math.max(0, base.emi - interest);
+        bal = Math.max(0, bal - principal);
+        interestPaid += interest;
+      }
+
+      const balAfterPrepay = Math.max(0, bal - prepay);
+      const closeFee = balAfterPrepay * (feePct / 100) + feeFlat;
+
+      const remainingMonths = Math.max(0, N - upto);
+      const cont = remainingMonths > 0 ? emiFrom(bal, rr.annual, remainingMonths) : { emi: 0, total: 0, interest: 0 };
+
+      const contAfterPrepay =
+        remainingMonths > 0 ? emiFrom(balAfterPrepay, rr.annual, remainingMonths) : { emi: 0, total: 0, interest: 0 };
+
+      const interestSaved = Math.max(0, cont.interest - contAfterPrepay.interest);
+      const netSaved = Math.max(0, interestSaved - closeFee);
+
+      return [
+        { label: "Monthly EMI", value: fmtINR(base.emi), hint: rr.note },
+        { label: "Total interest", value: fmtINR(base.interest) },
+        { label: "Total payable", value: fmtINR(base.total) },
+
+        {
+          label: "Outstanding balance (after paid months)",
+          value: fmtINR(bal),
+          hint: paid > 0 ? `After ${upto} month(s)` : "Set 'Months already paid' to see this",
+        },
+
+        {
+          label: "Balance after prepayment",
+          value: fmtINR(balAfterPrepay),
+          hint: prepay > 0 ? `Prepay ${fmtINR(prepay)}` : "No prepayment applied",
+        },
+
+        {
+          label: "Foreclosure / closure fee",
+          value: fmtINR(closeFee),
+          hint: feePct > 0 || feeFlat > 0 ? `${feePct}% + flat` : "Set fee %/flat if your bank charges it",
+        },
+
+        { label: "Interest saved (approx)", value: fmtINR(interestSaved), hint: "Compare remaining interest before vs after prepayment" },
+        { label: "Net savings after fees (approx)", value: fmtINR(netSaved) },
+      ];
+    },
+  };
+}
+
+// ----------------------------
+// ALL CALCULATORS (single source of truth)
+// ----------------------------
+
 export const ALL_CALCS: CalcConfig[] = [
   // =========================
   // FINANCE
   // =========================
+
   {
     slug: "emi",
     title: "EMI Calculator",
@@ -40,7 +220,8 @@ export const ALL_CALCS: CalcConfig[] = [
     },
     seo: {
       title: "EMI Calculator (India) – Monthly EMI, Interest & Total Payable",
-      description: "Free EMI calculator for India. Calculate monthly EMI, total interest, and total amount payable. Runs locally in your browser.",
+      description:
+        "Free EMI calculator for India. Calculate monthly EMI, total interest, and total amount payable. Runs locally in your browser.",
       faq: [
         { q: "Does this work offline?", a: "Yes. The calculation runs locally in your browser." },
         { q: "Is my data uploaded?", a: "No. Nothing is uploaded." },
@@ -152,10 +333,9 @@ export const ALL_CALCS: CalcConfig[] = [
       const nMonths = Y * 12;
       const i = annual / 12 / 100;
 
-      const fv =
-        i === 0 ? M * nMonths : M * ((Math.pow(1 + i, nMonths) - 1) / i) * (1 + i);
-
+      const fv = i === 0 ? M * nMonths : M * ((Math.pow(1 + i, nMonths) - 1) / i) * (1 + i);
       const invested = M * nMonths;
+
       return [
         { label: "Total invested", value: fmtINR(invested) },
         { label: "Estimated returns", value: fmtINR(fv - invested) },
@@ -219,12 +399,151 @@ export const ALL_CALCS: CalcConfig[] = [
     },
   },
 
-  // =========================
-  // WORK & TAX (✅ Expanded Office Utilities Suite)
-  // =========================
+  // ✅ NEW segmented EMI calculators (reuses same compute + fields)
+  makeEmiSegmentCalc({
+    slug: "emi-car-loan",
+    title: "Car Loan EMI Calculator",
+    desc: "Car loan EMI with effective rate option + early settlement estimate.",
+    keywords: ["car loan", "emi", "auto loan", "effective rate", "prepayment", "foreclosure"],
+    defaults: { p: 800000, r: 9.25, n: 60 },
+  }),
+  makeEmiSegmentCalc({
+    slug: "emi-home-loan",
+    title: "Home Loan EMI Calculator",
+    desc: "Home loan EMI with effective APR option + early settlement estimate.",
+    keywords: ["home loan", "emi", "housing loan", "effective apr", "prepayment", "foreclosure"],
+    defaults: { p: 5000000, r: 8.75, n: 240 },
+  }),
+  makeEmiSegmentCalc({
+    slug: "emi-personal-loan",
+    title: "Personal Loan EMI Calculator (Effective Rate + Early Settlement)",
+    desc: "Personal loan EMI with effective rate add-on/APR and early settlement savings estimate.",
+    keywords: ["personal loan", "emi", "effective rate", "apr", "foreclosure", "prepayment"],
+    defaults: { p: 300000, r: 13.5, n: 36 },
+  }),
+  makeEmiSegmentCalc({
+    slug: "emi-credit-card-loan",
+    title: "Credit Card Loan / EMI Calculator",
+    desc: "Card EMI / insta-loan EMI with effective rate option + early settlement estimate.",
+    keywords: ["credit card loan", "card emi", "insta loan", "effective rate", "apr"],
+    defaults: { p: 100000, r: 18, n: 12 },
+  }),
 
-  // ---------- helpers for Work ----------
- ... (() => {
+  // ✅ Credit Card Cash Withdrawal cost calculator
+  {
+    slug: "cc-cash-withdrawal",
+    title: "Credit Card Cash Withdrawal Cost Calculator",
+    desc: "Estimate fees + interest for credit card cash withdrawal (cash advance).",
+    category: "Finance",
+    keywords: ["credit card", "cash withdrawal", "cash advance", "interest", "fees"],
+    fields: [
+      { key: "amount", label: "Cash withdrawn", type: "number", min: 0, step: 500, suffix: "₹" },
+      { key: "feePct", label: "Cash advance fee (%)", type: "number", min: 0, max: 10, step: 0.01, suffix: "%" },
+      { key: "feeMin", label: "Minimum fee (flat)", type: "number", min: 0, step: 10, suffix: "₹" },
+      { key: "apr", label: "Interest APR (per year)", type: "number", min: 0, step: 0.01, suffix: "%" },
+      { key: "days", label: "Days until you repay", type: "number", min: 0, step: 1 },
+    ],
+    defaults: { amount: 20000, feePct: 2.5, feeMin: 500, apr: 36, days: 30 },
+    compute: (v: Record<string, any>) => {
+      const amt = Math.max(0, n(v["amount"]));
+      const feePct = Math.max(0, n(v["feePct"]));
+      const feeMin = Math.max(0, n(v["feeMin"]));
+      const apr = Math.max(0, n(v["apr"]));
+      const days = Math.max(0, Math.floor(n(v["days"], 0)));
+
+      const fee = Math.max(feeMin, amt * (feePct / 100));
+      const daily = apr / 365 / 100;
+      const interest = amt * daily * days;
+      const total = amt + fee + interest;
+
+      return [
+        { label: "Cash advance fee", value: fmtINR(fee), hint: `Max(min fee, ${feePct}% of amount)` },
+        { label: "Interest (approx)", value: fmtINR(interest), hint: `APR ${apr}% → daily rate × ${days} day(s)` },
+        { label: "Total repayment (approx)", value: fmtINR(total) },
+        { label: "Effective cost %", value: amt <= 0 ? "0%" : `${round2(((fee + interest) / amt) * 100)}%`, hint: "Fees+interest as % of withdrawn amount" },
+      ];
+    },
+  },
+
+  // ✅ Balance Transfer (promo rate + processing fee)
+  {
+    slug: "cc-balance-transfer",
+    title: "Credit Card Balance Transfer Calculator",
+    desc: "Estimate cost of transferring card balance to promo interest rate with processing fee.",
+    category: "Finance",
+    keywords: ["balance transfer", "credit card", "promo rate", "processing fee", "emi"],
+    fields: [
+      { key: "amount", label: "Amount transferred", type: "number", min: 0, step: 500, suffix: "₹" },
+      { key: "feePct", label: "Processing fee (%)", type: "number", min: 0, max: 10, step: 0.01, suffix: "%" },
+      { key: "promoApr", label: "Promo APR (per year)", type: "number", min: 0, step: 0.01, suffix: "%" },
+      { key: "months", label: "Tenure (months)", type: "number", min: 1, step: 1 },
+    ],
+    defaults: { amount: 75000, feePct: 1.5, promoApr: 12, months: 12 },
+    compute: (v: Record<string, any>) => {
+      const amt = Math.max(0, n(v["amount"]));
+      const feePct = Math.max(0, n(v["feePct"]));
+      const apr = Math.max(0, n(v["promoApr"]));
+      const months = Math.max(1, Math.floor(n(v["months"], 12)));
+
+      const fee = amt * (feePct / 100);
+      const base = emiFrom(amt, apr, months);
+
+      return [
+        { label: "Monthly payment (EMI-style)", value: fmtINR(base.emi), hint: `APR ${apr}% for ${months} months` },
+        { label: "Total interest (approx)", value: fmtINR(base.interest) },
+        { label: "Processing fee", value: fmtINR(fee) },
+        { label: "Total cost (interest + fee)", value: fmtINR(base.interest + fee) },
+        { label: "Total payable", value: fmtINR(base.total + fee), hint: "EMI total + processing fee" },
+      ];
+    },
+  },
+
+  // ✅ Loan Transfer / Refinance (compare old vs new EMI)
+  {
+    slug: "loan-transfer",
+    title: "Loan Transfer / Refinance Calculator",
+    desc: "Compare current loan vs new loan rate + processing fee to estimate savings.",
+    category: "Finance",
+    keywords: ["loan transfer", "refinance", "balance transfer loan", "emi compare", "savings"],
+    fields: [
+      { key: "outstanding", label: "Outstanding principal", type: "number", min: 0, step: 1000, suffix: "₹" },
+      { key: "oldRate", label: "Current rate (APR %)", type: "number", min: 0, step: 0.01, suffix: "%" },
+      { key: "remainingMonths", label: "Remaining tenure (months)", type: "number", min: 1, step: 1 },
+      { key: "newRate", label: "New rate (APR %)", type: "number", min: 0, step: 0.01, suffix: "%" },
+      { key: "procFee", label: "New loan processing fee", type: "number", min: 0, step: 100, suffix: "₹" },
+      { key: "closureFeePct", label: "Old loan closure fee (%)", type: "number", min: 0, max: 10, step: 0.01, suffix: "%" },
+    ],
+    defaults: { outstanding: 800000, oldRate: 10.5, remainingMonths: 84, newRate: 9.25, procFee: 5000, closureFeePct: 0 },
+    compute: (v: Record<string, any>) => {
+      const P = Math.max(0, n(v["outstanding"]));
+      const nM = Math.max(1, Math.floor(n(v["remainingMonths"], 1)));
+      const oldR = Math.max(0, n(v["oldRate"]));
+      const newR = Math.max(0, n(v["newRate"]));
+      const procFee = Math.max(0, n(v["procFee"]));
+      const closurePct = Math.max(0, n(v["closureFeePct"]));
+
+      const oldLoan = emiFrom(P, oldR, nM);
+      const newLoan = emiFrom(P, newR, nM);
+
+      const oldTotalCost = oldLoan.interest;
+      const newTotalCost = newLoan.interest + procFee + (P * (closurePct / 100));
+
+      const savings = Math.max(0, oldTotalCost - newTotalCost);
+
+      return [
+        { label: "Current EMI (approx)", value: fmtINR(oldLoan.emi), hint: `APR ${oldR}%` },
+        { label: "New EMI (approx)", value: fmtINR(newLoan.emi), hint: `APR ${newR}%` },
+        { label: "Old remaining interest (approx)", value: fmtINR(oldLoan.interest) },
+        { label: "New interest + fees (approx)", value: fmtINR(newTotalCost), hint: "Interest + processing fee + closure fee" },
+        { label: "Estimated savings", value: fmtINR(savings) },
+      ];
+    },
+  },
+
+  // =========================
+  // WORK & TAX
+  // =========================
+  ...(() => {
     type Slab = { upTo: number; rate: number };
 
     const parseSlabs = (s: string): Slab[] | null => {
@@ -293,12 +612,10 @@ export const ALL_CALCS: CalcConfig[] = [
 
     const fmtMoney = (amt: number, currency: string) => {
       if (currency === "INR") return fmtINR(amt);
-      // MYR or others:
       return fmtCurrency(round2(amt), currency);
     };
 
     const workCalcs: CalcConfig[] = [
-      // ✅ Your existing Salary Pro (kept exactly as logic-friendly; just wrapped here)
       {
         slug: "salary",
         title: "Salary Calculator (Pro – Take-home, Tax Split + Custom Slabs)",
@@ -308,27 +625,20 @@ export const ALL_CALCS: CalcConfig[] = [
         fields: [
           { key: "country", label: "Country", type: "select", options: [{ label: "India", value: "IN" }, { label: "Malaysia (basic)", value: "MY" }] },
           { key: "basis", label: "Salary basis", type: "select", options: [{ label: "Monthly input", value: "monthly" }, { label: "Annual input", value: "annual" }] },
-
           { key: "gross", label: "Gross salary (base)", type: "number", min: 0, step: 1000, suffix: "₹/MYR" },
           { key: "allowances", label: "Allowances", type: "number", min: 0, step: 500, suffix: "₹/MYR" },
           { key: "bonus", label: "Bonus / variable", type: "number", min: 0, step: 1000, suffix: "₹/MYR" },
-
           { key: "pfPct", label: "Employee PF % (India) / EPF % (MY)", type: "number", min: 0, max: 20, step: 0.5, suffix: "%" },
           { key: "profTax", label: "Professional tax / Other payroll tax", type: "number", min: 0, step: 100, suffix: "₹/MYR" },
-
           { key: "medical", label: "Medical insurance (premium)", type: "number", min: 0, step: 100, suffix: "₹/MYR" },
           { key: "otherDed", label: "Other deductions (EMI, canteen, etc.)", type: "number", min: 0, step: 100, suffix: "₹/MYR" },
-
           { key: "regime", label: "Tax regime (India)", type: "select", options: [{ label: "New regime (AY 2025-26 style slabs)", value: "new" }, { label: "Old regime (basic slabs)", value: "old" }] },
           { key: "stdDed", label: "Standard deduction (annual)", type: "number", min: 0, step: 1000, suffix: "₹" },
           { key: "ded80c", label: "80C / investments (annual)", type: "number", min: 0, step: 1000, suffix: "₹" },
           { key: "ded80d", label: "80D / medical (annual)", type: "number", min: 0, step: 1000, suffix: "₹" },
-
           { key: "myRelief", label: "Reliefs/deductions (annual, MY)", type: "number", min: 0, step: 100, suffix: "MYR" },
-
           { key: "companyBenefits", label: "Company benefits value (meal, transport, etc.)", type: "number", min: 0, step: 100, suffix: "₹/MYR" },
           { key: "esopValue", label: "ESOP/RSU value (optional)", type: "number", min: 0, step: 1000, suffix: "₹/MYR" },
-
           {
             key: "customSlabsJson",
             label: "Advanced: Custom slabs JSON (optional)",
@@ -438,7 +748,8 @@ export const ALL_CALCS: CalcConfig[] = [
           const monthlyNet = annualNet / 12;
 
           const benefitsAnnual =
-            (basis === "monthly" ? companyBenefits * 12 : companyBenefits) + (basis === "monthly" ? esopValue * 12 : esopValue);
+            (basis === "monthly" ? companyBenefits * 12 : companyBenefits) +
+            (basis === "monthly" ? esopValue * 12 : esopValue);
 
           const fmt = (x: number) => fmtMoney(x, currency);
 
@@ -531,7 +842,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ Income Tax only (quick)
       {
         slug: "income-tax",
         title: "Income Tax Calculator (Quick)",
@@ -581,7 +891,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ HRA Exemption (India - practical estimate)
       {
         slug: "hra",
         title: "HRA Exemption Calculator (India)",
@@ -611,7 +920,7 @@ export const ALL_CALCS: CalcConfig[] = [
           const pctLimit = metro === "metro" ? 0.5 : 0.4;
 
           const a = hra;
-          const b = Math.max(0, rent - 0.1 * basic); // rent - 10% basic
+          const b = Math.max(0, rent - 0.1 * basic);
           const c = basic * pctLimit;
           const exempt = Math.max(0, Math.min(a, b, c));
           const taxableHra = Math.max(0, hra - exempt);
@@ -624,7 +933,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ PF/EPF
       {
         slug: "pf",
         title: "PF / EPF Calculator (Employee + Employer)",
@@ -662,7 +970,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ Gratuity (India - 15/26 rule)
       {
         slug: "gratuity",
         title: "Gratuity Calculator (India)",
@@ -680,9 +987,7 @@ export const ALL_CALCS: CalcConfig[] = [
           const years = Math.max(0, Math.floor(n(v["years"])));
           const months = clamp(Math.floor(n(v["months"])), 0, 11);
 
-          // common rounding: if months >= 6 count as +1 year (many payrolls do this)
           const effYears = years + (months >= 6 ? 1 : 0);
-
           const gratuity = (basicDa * 15 * effYears) / 26;
 
           return [
@@ -692,7 +997,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ CTC -> In-hand (Office-friendly)
       {
         slug: "ctc-to-inhand",
         title: "CTC → In-hand (Quick Payroll Estimate)",
@@ -714,9 +1018,7 @@ export const ALL_CALCS: CalcConfig[] = [
           const fixedDed = Math.max(0, n(v["fixedDed"]));
           const taxMonthly = Math.max(0, n(v["taxMonthly"]));
 
-          // salary available before employee deductions (CTC minus employer inside-CTC items)
           const grossMonthly = Math.max(0, monthlyCtc - employerPart);
-
           const empPf = grossMonthly * (empPfPct / 100);
           const inhand = Math.max(0, grossMonthly - empPf - fixedDed - taxMonthly);
 
@@ -731,7 +1033,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ In-hand -> CTC (reverse)
       {
         slug: "inhand-to-ctc",
         title: "In-hand → CTC (Reverse Estimate)",
@@ -753,8 +1054,6 @@ export const ALL_CALCS: CalcConfig[] = [
           const taxMonthly = Math.max(0, n(v["taxMonthly"]));
           const employerPart = Math.max(0, n(v["employerPart"]));
 
-          // target = gross - (gross*pf%) - fixed - tax
-          // target + fixed + tax = gross*(1 - pf%)
           const denom = Math.max(0.0001, 1 - empPfPct / 100);
           const grossMonthly = (target + fixedDed + taxMonthly) / denom;
           const ctcMonthly = grossMonthly + employerPart;
@@ -767,7 +1066,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ Salary hike / appraisal
       {
         slug: "salary-hike",
         title: "Salary Hike Calculator (Appraisal)",
@@ -794,7 +1092,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ Hourly Rate (office utilities)
       {
         slug: "hourly-rate",
         title: "Hourly Rate Calculator (Monthly Salary → Hourly)",
@@ -824,7 +1121,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ Overtime Pay
       {
         slug: "overtime-pay",
         title: "Overtime Pay Calculator",
@@ -853,7 +1149,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ Leave Encashment
       {
         slug: "leave-encashment",
         title: "Leave Encashment Calculator",
@@ -883,7 +1178,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ Notice Period Buyout
       {
         slug: "notice-period-buyout",
         title: "Notice Period Buyout Calculator",
@@ -913,7 +1207,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ WFH / Office utilities cost
       {
         slug: "wfh-cost",
         title: "WFH Cost Calculator (Internet + Electricity + Meals)",
@@ -945,7 +1238,6 @@ export const ALL_CALCS: CalcConfig[] = [
         },
       },
 
-      // ✅ Commute cost (office days)
       {
         slug: "commute-cost",
         title: "Commute Cost Calculator (Office Days)",
@@ -985,6 +1277,7 @@ export const ALL_CALCS: CalcConfig[] = [
   // =========================
   // SHOPPING
   // =========================
+
   {
     slug: "discount",
     title: "Discount Calculator",
@@ -1094,6 +1387,7 @@ export const ALL_CALCS: CalcConfig[] = [
   // =========================
   // COMBO / HIGH TRAFFIC
   // =========================
+
   {
     slug: "gst",
     title: "GST Calculator",

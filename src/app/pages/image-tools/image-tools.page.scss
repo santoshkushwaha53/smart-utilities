@@ -15,6 +15,58 @@
   margin: 0 auto;
   padding: 28px 18px 10px;
 }
+/* ===========================
+   TOP MINI HEADER (QR-like)
+   =========================== */
+.topMini{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.miniBack{
+  text-decoration: none;
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  font-weight: 900;
+  font-size: 12px;
+  transition: background .15s ease, transform .15s ease, border-color .15s ease;
+}
+.miniBack:hover{
+  background: rgba(255,255,255,.06);
+  transform: translateY(-1px);
+  border-color: rgba(124,58,237,.35);
+}
+
+.miniPill{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 14px;
+  border-radius:999px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.10);
+  color: var(--muted2);
+  font-weight: 900;
+  font-size: 12px;
+}
+
+.miniDot{
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 6px rgba(34,197,94,.12);
+}
+
+/* Mobile: keep it neat */
+@media (max-width: 720px){
+  .topMini{ justify-content:flex-start; }
+}
 
 .pill{
   display:inline-flex;
@@ -284,4 +336,179 @@
 
 @media (max-width: 720px){
   .grid{ grid-template-columns: 1fr; }
+}
+/* ===========================
+   ADSENSE-FRIENDLY CONTENT
+   =========================== */
+
+.contentBlock,
+.adSenseSection,
+.faq{
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
+}
+
+.cbTitle{
+  margin: 4px 0 10px;
+  font-weight: 950;
+  font-size: 18px;
+}
+
+.cbText{
+  margin: 0 0 12px;
+  color: var(--muted2);
+  line-height: 1.65;
+}
+
+.cbGrid{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cbCard{
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--borderSoft);
+  background: var(--surfaceHover);
+}
+
+.cbCard h3{
+  margin: 0 0 8px;
+  font-weight: 950;
+  font-size: 14px;
+}
+
+.cbCard p,
+.cbCard li{
+  color: var(--muted2);
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+.cbCard ul{
+  margin: 0;
+  padding-left: 18px;
+}
+
+.miniNote{
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Guides cards */
+.adGrid{
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.adCard{
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--borderSoft);
+  background:
+    radial-gradient(900px 260px at 20% 0%, rgba(124,58,237,.12), transparent 55%),
+    var(--surfaceHover);
+}
+
+.adCard h3{
+  margin: 0 0 8px;
+  font-weight: 950;
+  font-size: 14px;
+}
+
+.adCard p{
+  margin: 0;
+  color: var(--muted2);
+  line-height: 1.65;
+  font-size: 13px;
+}
+
+/* Optional Ad slot placeholder */
+.adSlot{
+  margin-top: 14px;
+  border-radius: 18px;
+  border: 1px dashed var(--borderSoft);
+  background: rgba(255,255,255,.03);
+  padding: 12px;
+}
+
+.adLabel{
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.adBox{
+  min-height: 110px;
+  border-radius: 16px;
+  border: 1px solid var(--borderSoft);
+  background: var(--btnGhostBg);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding: 12px;
+}
+
+.adHint{
+  font-size: 12px;
+  color: var(--muted2);
+  font-weight: 800;
+}
+
+/* FAQ */
+.faqList{
+  display:grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.faqItem{
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--borderSoft);
+  background: var(--surfaceHover);
+}
+
+.faqItem summary{
+  cursor: pointer;
+  font-weight: 950;
+  color: var(--text);
+  list-style: none;
+}
+
+.faqItem summary::-webkit-details-marker{
+  display:none;
+}
+
+.faqItem summary::after{
+  content: "+";
+  float: right;
+  color: var(--muted);
+  font-weight: 950;
+}
+
+.faqItem[open] summary::after{
+  content: "–";
+}
+
+.faqItem p{
+  margin: 10px 0 0;
+  color: var(--muted2);
+  line-height: 1.65;
+  font-size: 13px;
+}
+
+/* Responsive */
+@media (max-width: 980px){
+  .cbGrid{ grid-template-columns: 1fr; }
+  .adGrid{ grid-template-columns: 1fr; }
 }

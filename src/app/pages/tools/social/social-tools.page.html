@@ -1,0 +1,591 @@
+<div class="segPage socialPro">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Tools • Social Media • Pro Creator Kit • Runs locally</span>
+    </div>
+
+    <h1>Social Media Tools</h1>
+    <p class="sub">
+      Create bios, captions, hashtags, viral hooks, WhatsApp links, UTM tracking URLs and content plans —
+      fast and privacy-first.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/qr">QR Tools</a>
+      <a class="btn ghost" routerLink="/tools/calculators">Calculators</a>
+      <button class="btn primary" type="button" (click)="setTab('hooks')">Generate Viral Hooks</button>
+    </div>
+  </section>
+
+  <!-- NAV TABS -->
+  <section class="tabsShell">
+    <div class="tabs">
+      <button class="tab" [class.active]="activeTab==='bio'" (click)="setTab('bio')">Bio</button>
+      <button class="tab" [class.active]="activeTab==='hashtags'" (click)="setTab('hashtags')">Hashtags</button>
+      <button class="tab" [class.active]="activeTab==='captions'" (click)="setTab('captions')">Captions</button>
+      <button class="tab" [class.active]="activeTab==='hooks'" (click)="setTab('hooks')">Hooks</button>
+      <button class="tab" [class.active]="activeTab==='fancy'" (click)="setTab('fancy')">Fancy Text</button>
+      <button class="tab" [class.active]="activeTab==='whatsapp'" (click)="setTab('whatsapp')">WhatsApp</button>
+      <button class="tab" [class.active]="activeTab==='utm'" (click)="setTab('utm')">UTM Builder</button>
+      <button class="tab" [class.active]="activeTab==='calendar'" (click)="setTab('calendar')">Content Plan</button>
+      <button class="tab" [class.active]="activeTab==='preview'" (click)="setTab('preview')">Link Preview</button>
+    </div>
+  </section>
+
+  <!-- BODY -->
+  <section class="shell wide">
+    <div class="mainCol">
+
+      <!-- BIO -->
+      <section class="card" *ngIf="activeTab==='bio'">
+        <div class="cardHead">
+          <h2>Instagram Bio Generator</h2>
+          <p>Premium bios with keywords, website line and CTA — ready to paste.</p>
+        </div>
+
+        <div class="grid2">
+          <label class="field">
+            <span>Your name</span>
+            <input class="input" [(ngModel)]="bioName" placeholder="e.g., Santosh" />
+          </label>
+
+          <label class="field">
+            <span>Niche / role</span>
+            <input class="input" [(ngModel)]="bioNiche" placeholder="e.g., Developer • Creator • Builder" />
+          </label>
+
+          <label class="field">
+            <span>Keywords (comma separated)</span>
+            <input class="input" [(ngModel)]="bioKeywords" placeholder="e.g., angular, tools, privacy, productivity" />
+          </label>
+
+          <label class="field">
+            <span>Tone</span>
+            <select class="input" [(ngModel)]="bioTone">
+              <option>Professional</option>
+              <option>Cool</option>
+              <option>Funny</option>
+              <option>Motivational</option>
+              <option>Aesthetic</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Website (optional)</span>
+            <input class="input" [(ngModel)]="bioWebsite" placeholder="e.g., smartutilitiesai.com" />
+          </label>
+
+          <label class="field">
+            <span>CTA line</span>
+            <input class="input" [(ngModel)]="bioCTA" placeholder="e.g., DM for collabs" />
+          </label>
+        </div>
+
+        <div class="rowBtns">
+          <button class="btn primary" (click)="generateBio()">Generate Bio</button>
+          <button class="btn ghost" [disabled]="!bioResult" (click)="copy(bioResult)">Copy</button>
+          <button class="btn ghost" [disabled]="!bioResult" (click)="quickShare(bioResult)">Quick Share</button>
+        </div>
+
+        <div class="result" *ngIf="bioResult">
+          <pre>{{ bioResult }}</pre>
+        </div>
+
+        <div class="shareRow">
+          <app-share-widget [payload]="sharePayload"></app-share-widget>
+        </div>
+      </section>
+
+      <!-- HASHTAGS -->
+      <section class="card" *ngIf="activeTab==='hashtags'">
+        <div class="cardHead">
+          <h2>Hashtag Generator</h2>
+          <p>Platform-wise hashtags + brand hashtag option (great for growth).</p>
+        </div>
+
+        <div class="grid2">
+          <label class="field">
+            <span>Keyword</span>
+            <input class="input" [(ngModel)]="hashtagKeyword" placeholder="e.g., travel, fitness, coding" />
+          </label>
+
+          <label class="field">
+            <span>Platform</span>
+            <select class="input" [(ngModel)]="hashtagPlatform">
+              <option>Instagram</option>
+              <option>Reels</option>
+              <option>YouTube</option>
+              <option>Business</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Count</span>
+            <input class="input" type="number" [(ngModel)]="hashtagCount" min="5" max="30" />
+          </label>
+
+          <label class="field">
+            <span>Brand hashtag</span>
+            <div class="rowInline">
+              <label class="chk">
+                <input type="checkbox" [(ngModel)]="hashtagIncludeBrand" />
+                <span>Include</span>
+              </label>
+              <input class="input" [(ngModel)]="hashtagBrand" placeholder="smartutilitiesai" />
+            </div>
+          </label>
+        </div>
+
+        <div class="rowBtns">
+          <button class="btn primary" (click)="generateHashtags()">Generate Hashtags</button>
+          <button class="btn ghost" [disabled]="!hashtagResult" (click)="copy(hashtagResult)">Copy</button>
+          <button class="btn ghost" [disabled]="!hashtagResult" (click)="quickShare(hashtagResult)">Quick Share</button>
+        </div>
+
+        <div class="result" *ngIf="hashtagResult">
+          <div class="mono">{{ hashtagResult }}</div>
+        </div>
+
+        <div class="shareRow">
+          <app-share-widget [payload]="sharePayload"></app-share-widget>
+        </div>
+      </section>
+
+      <!-- CAPTIONS -->
+      <section class="card" *ngIf="activeTab==='captions'">
+        <div class="cardHead">
+          <h2>Caption Generator</h2>
+          <p>Pro captions with optional CTA to boost comments, saves and follows.</p>
+        </div>
+
+        <div class="grid2">
+          <label class="field">
+            <span>Topic (optional)</span>
+            <input class="input" [(ngModel)]="captionKeyword" placeholder="e.g., new project, gym, travel" />
+          </label>
+
+          <label class="field">
+            <span>Tone</span>
+            <select class="input" [(ngModel)]="captionTone">
+              <option>Professional</option>
+              <option>Cool</option>
+              <option>Funny</option>
+              <option>Motivational</option>
+              <option>Aesthetic</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Count</span>
+            <input class="input" type="number" [(ngModel)]="captionCount" min="3" max="20" />
+          </label>
+
+          <label class="field">
+            <span>Boost engagement</span>
+            <label class="chk">
+              <input type="checkbox" [(ngModel)]="captionIncludeCTA" />
+              <span>Add CTA line</span>
+            </label>
+          </label>
+        </div>
+
+        <div class="rowBtns">
+          <button class="btn primary" (click)="generateCaptions()">Generate Captions</button>
+          <button class="btn ghost" [disabled]="captionResults.length===0" (click)="copy(captionResults.join('\n'))">Copy All</button>
+          <button class="btn ghost" [disabled]="captionResults.length===0" (click)="quickShare(captionResults.slice(0,6).join('\n'))">Quick Share</button>
+        </div>
+
+        <div class="list" *ngIf="captionResults.length">
+          <div class="listItem" *ngFor="let c of captionResults; let i = index">
+            <div class="listText">{{ c }}</div>
+            <button class="mini" (click)="copy(c)">Copy</button>
+          </div>
+        </div>
+
+        <div class="shareRow">
+          <app-share-widget [payload]="sharePayload"></app-share-widget>
+        </div>
+      </section>
+
+      <!-- HOOKS -->
+      <section class="card" *ngIf="activeTab==='hooks'">
+        <div class="cardHead">
+          <h2>Viral Hook Generator</h2>
+          <p>Reels/Shorts hooks that increase watch time (the #1 growth lever).</p>
+        </div>
+
+        <div class="grid2">
+          <label class="field">
+            <span>Topic</span>
+            <input class="input" [(ngModel)]="hookTopic" placeholder="e.g., Angular tips, fitness, money habits" />
+          </label>
+
+          <label class="field">
+            <span>Audience (optional)</span>
+            <input class="input" [(ngModel)]="hookAudience" placeholder="e.g., beginners, small business owners" />
+          </label>
+
+          <label class="field">
+            <span>Platform</span>
+            <select class="input" [(ngModel)]="hookPlatform">
+              <option>Instagram</option>
+              <option>Reels</option>
+              <option>YouTube</option>
+              <option>Business</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Tone</span>
+            <select class="input" [(ngModel)]="hookTone">
+              <option>Professional</option>
+              <option>Cool</option>
+              <option>Funny</option>
+              <option>Motivational</option>
+              <option>Aesthetic</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Count</span>
+            <input class="input" type="number" [(ngModel)]="hookCount" min="5" max="25" />
+          </label>
+        </div>
+
+        <div class="rowBtns">
+          <button class="btn primary" (click)="generateHooks()">Generate Hooks</button>
+          <button class="btn ghost" [disabled]="hookResults.length===0" (click)="copy(hookResults.join('\n'))">Copy All</button>
+          <button class="btn ghost" [disabled]="hookResults.length===0" (click)="quickShare(hookResults.slice(0,8).join('\n'))">Quick Share</button>
+        </div>
+
+        <div class="list" *ngIf="hookResults.length">
+          <div class="listItem" *ngFor="let h of hookResults">
+            <div class="listText">{{ h }}</div>
+            <button class="mini" (click)="copy(h)">Copy</button>
+          </div>
+        </div>
+
+        <div class="shareRow">
+          <app-share-widget [payload]="sharePayload"></app-share-widget>
+        </div>
+      </section>
+
+      <!-- FANCY -->
+      <section class="card" *ngIf="activeTab==='fancy'">
+        <div class="cardHead">
+          <h2>Fancy Text Generator</h2>
+          <p>Premium font styles for Instagram bio, names and titles.</p>
+        </div>
+
+        <div class="grid2">
+          <label class="field full">
+            <span>Text</span>
+            <input class="input" [(ngModel)]="fancyInput" placeholder="Type something… (e.g., SmartUtilitiesAI)" />
+          </label>
+        </div>
+
+        <div class="rowBtns">
+          <button class="btn primary" (click)="generateFancy()">Generate</button>
+          <button class="btn ghost" [disabled]="!fancyInput" (click)="copy(fancyInput)">Copy Original</button>
+          <button class="btn ghost" [disabled]="!fancyInput" (click)="quickShare(fancyInput)">Quick Share</button>
+        </div>
+
+        <div class="list" *ngIf="fancyResults.length">
+          <div class="listItem" *ngFor="let r of fancyResults">
+            <div class="listMeta">
+              <div class="tag">{{ r.label }}</div>
+              <div class="listText mono">{{ r.value }}</div>
+            </div>
+            <button class="mini" (click)="copy(r.value)">Copy</button>
+          </div>
+        </div>
+
+        <div class="shareRow">
+          <app-share-widget [payload]="sharePayload"></app-share-widget>
+        </div>
+      </section>
+
+      <!-- WhatsApp -->
+      <section class="card" *ngIf="activeTab==='whatsapp'">
+        <div class="cardHead">
+          <h2>WhatsApp Link Generator</h2>
+          <p>Create a wa.me link (with message). Perfect for bio, QR codes and business cards.</p>
+        </div>
+
+        <div class="grid3">
+          <label class="field">
+            <span>Country code</span>
+            <input class="input" [(ngModel)]="waCountry" placeholder="e.g., 91" />
+          </label>
+
+          <label class="field">
+            <span>Phone number</span>
+            <input class="input" [(ngModel)]="waNumber" placeholder="e.g., 9999999999" />
+          </label>
+
+          <label class="field full">
+            <span>Message (optional)</span>
+            <input class="input" [(ngModel)]="waMessage" placeholder="e.g., Hi! I found you on SmartUtilitiesAI" />
+          </label>
+        </div>
+
+        <div class="rowBtns">
+          <button class="btn primary" (click)="generateWhatsApp()">Generate Link</button>
+          <a class="btn ghost" *ngIf="waLink" [href]="waLink" target="_blank" rel="noopener">Open</a>
+          <button class="btn ghost" [disabled]="!waLink" (click)="copy(waLink)">Copy</button>
+          <button class="btn ghost" [disabled]="!waLink" (click)="quickShare(waLink)">Quick Share</button>
+        </div>
+
+        <div class="result" *ngIf="waLink">
+          <div class="mono">{{ waLink }}</div>
+        </div>
+
+        <div class="shareRow">
+          <app-share-widget [payload]="sharePayload"></app-share-widget>
+        </div>
+      </section>
+
+      <!-- UTM -->
+      <section class="card" *ngIf="activeTab==='utm'">
+        <div class="cardHead">
+          <h2>UTM Builder</h2>
+          <p>Create tracking links for ads, Instagram bio links and campaigns.</p>
+        </div>
+
+        <div class="grid2">
+          <label class="field full">
+            <span>Base URL</span>
+            <input class="input" [(ngModel)]="utmBaseUrl" placeholder="e.g., https://smartutilitiesai.com/tools/social" />
+          </label>
+
+          <label class="field">
+            <span>utm_source</span>
+            <input class="input" [(ngModel)]="utmSource" placeholder="instagram" />
+          </label>
+
+          <label class="field">
+            <span>utm_medium</span>
+            <input class="input" [(ngModel)]="utmMedium" placeholder="social" />
+          </label>
+
+          <label class="field">
+            <span>utm_campaign</span>
+            <input class="input" [(ngModel)]="utmCampaign" placeholder="launch_feb_2026" />
+          </label>
+
+          <label class="field">
+            <span>utm_content (optional)</span>
+            <input class="input" [(ngModel)]="utmContent" placeholder="reel_01" />
+          </label>
+
+          <label class="field">
+            <span>utm_term (optional)</span>
+            <input class="input" [(ngModel)]="utmTerm" placeholder="keyword" />
+          </label>
+        </div>
+
+        <div class="rowBtns">
+          <button class="btn primary" (click)="buildUtm()">Build UTM Link</button>
+          <button class="btn ghost" [disabled]="!utmUrl" (click)="copy(utmUrl)">Copy</button>
+          <button class="btn ghost" [disabled]="!utmUrl" (click)="quickShare(utmUrl)">Quick Share</button>
+        </div>
+
+        <div class="result" *ngIf="utmUrl">
+          <div class="mono">{{ utmUrl }}</div>
+        </div>
+
+        <div class="shareRow">
+          <app-share-widget [payload]="sharePayload"></app-share-widget>
+        </div>
+      </section>
+
+      <!-- Calendar -->
+      <section class="card" *ngIf="activeTab==='calendar'">
+        <div class="cardHead">
+          <h2>Content Plan Generator</h2>
+          <p>Generate a quick posting plan with ideas, sample captions and hashtags.</p>
+        </div>
+
+        <div class="grid2">
+          <label class="field">
+            <span>Niche</span>
+            <input class="input" [(ngModel)]="calNiche" placeholder="e.g., fitness, tech, study, travel" />
+          </label>
+
+          <label class="field">
+            <span>Goal</span>
+            <select class="input" [(ngModel)]="calGoal">
+              <option>Engagement</option>
+              <option>Growth</option>
+              <option>Sales</option>
+              <option>Brand Awareness</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Days</span>
+            <input class="input" type="number" [(ngModel)]="calDays" min="3" max="30" />
+          </label>
+        </div>
+
+        <div class="rowBtns">
+          <!-- <button class="btn primary" (click)="generateCalendar()">Generate Plan</button>
+        <button class="btn tiny" type="button"
+        (click)="downloadOne(c)"
+        [disabled]="busyAction || !c">
+  Download
+</button>
+
+<button class="btn tiny" type="button"
+        (click)="shareOne(c)"
+        [disabled]="busyAction || !c">
+  Share
+</button> -->
+
+
+        </div>
+
+        <div class="list" *ngIf="calResults.length">
+          <div class="planItem" *ngFor="let r of calResults">
+            <div class="planTop">
+              <div class="tag">{{ r.day }}</div>
+              <button class="mini" (click)="copy(`${r.idea}\n${r.caption}\n${r.hashtags}`)">Copy</button>
+            </div>
+            <div class="planIdea">{{ r.idea }}</div>
+            <div class="planCaption">{{ r.caption }}</div>
+            <div class="planHash mono">{{ r.hashtags }}</div>
+          </div>
+        </div>
+
+        <div class="shareRow">
+          <app-share-widget [payload]="sharePayload"></app-share-widget>
+        </div>
+      </section>
+
+      <!-- Link Preview -->
+      <section class="card" *ngIf="activeTab==='preview'">
+        <div class="cardHead">
+          <h2>Link Preview Copy (OG Helper)</h2>
+          <p>Write title/description for better clicks on WhatsApp, Facebook, X and LinkedIn.</p>
+        </div>
+
+        <div class="grid2">
+          <label class="field full">
+            <span>URL</span>
+            <input class="input" [(ngModel)]="prevUrl" placeholder="e.g., https://smartutilitiesai.com/tools/social" />
+          </label>
+
+          <label class="field full">
+            <span>OG Title</span>
+            <input class="input" [(ngModel)]="prevTitle" placeholder="e.g., Social Media Tools – Bio, Hashtags, Hooks" />
+          </label>
+
+          <label class="field full">
+            <span>OG Description</span>
+            <input class="input" [(ngModel)]="prevDesc" placeholder="e.g., Create captions, hooks and hashtags locally in your browser." />
+          </label>
+
+          <label class="field full">
+            <span>OG Image URL (optional)</span>
+            <input class="input" [(ngModel)]="prevImage" placeholder="e.g., https://smartutilitiesai.com/assets/og/social.png" />
+          </label>
+        </div>
+
+        <div class="rowBtns">
+          <button class="btn primary" (click)="buildPreviewSnippet()">Build Copy</button>
+          <button class="btn ghost" [disabled]="!previewSnippet" (click)="copy(previewSnippet)">Copy</button>
+          <button class="btn ghost" [disabled]="!previewSnippet" (click)="quickShare(previewSnippet)">Quick Share</button>
+        </div>
+
+        <div class="result" *ngIf="previewSnippet">
+          <pre>{{ previewSnippet }}</pre>
+        </div>
+
+        <div class="shareRow">
+          <app-share-widget [payload]="sharePayload"></app-share-widget>
+        </div>
+      </section>
+
+      <!-- FAQ (SEO booster) -->
+      <section class="card faq">
+        <div class="cardHead">
+          <h2>FAQ</h2>
+          <p>Extra content for SEO + helps users trust your tools.</p>
+        </div>
+
+        <details class="qa" open>
+          <summary>Is this page private?</summary>
+          <div class="a">Yes. Everything runs locally in your browser — no uploads, no login required.</div>
+        </details>
+
+        <details class="qa">
+          <summary>What’s the most powerful feature here?</summary>
+          <div class="a">Viral Hooks + Captions + Hashtags together. Hooks increase watch time; captions + CTA increase comments and saves.</div>
+        </details>
+
+        <details class="qa">
+          <summary>Can I use this for business?</summary>
+          <div class="a">Yes. Use UTM Builder + WhatsApp link + branded hashtags to track and improve conversions.</div>
+        </details>
+      </section>
+
+    </div>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="sideCol">
+      <div class="previewCard sticky">
+        <div class="cardHead">
+          <h3>Creator Quick Actions</h3>
+          <p>Best flow: Hooks → Captions → Hashtags → Share.</p>
+        </div>
+
+        <div class="quickList">
+          <button class="quick" (click)="setTab('hooks')">🔥 Hooks</button>
+          <button class="quick" (click)="setTab('captions')">📝 Captions</button>
+          <button class="quick" (click)="setTab('hashtags')"># Hashtags</button>
+          <button class="quick" (click)="setTab('bio')">✨ Bio</button>
+          <button class="quick" (click)="setTab('utm')">🔗 UTM Builder</button>
+          <button class="quick" (click)="setTab('whatsapp')">💬 WhatsApp</button>
+        </div>
+
+        <div class="toast" *ngIf="copiedToast">{{ copiedToast }}</div>
+
+        <!-- Small internal linking for SEO -->
+        <div class="miniLinks">
+          <a routerLink="/tools/qr">Try QR Generator</a>
+          <a routerLink="/tools/image-tools">Try Image Tools</a>
+          <a routerLink="/tools/calculators">Try Calculators</a>
+        </div>
+      </div>
+
+      <!-- Ad slot placeholders (AdSense friendly) -->
+      <section class="adCard" aria-label="Advertisement">
+        <div class="adLabel">AD</div>
+        <div class="adSlot">300 × 250 (Sidebar Ad Slot)</div>
+        <div class="adNote">Ad content is provided by Google AdSense (if enabled).</div>
+      </section>
+
+      <section class="adCard" aria-label="Advertisement">
+        <div class="adLabel">AD</div>
+        <div class="adSlot">300 × 600 (Sidebar Large Slot)</div>
+        <div class="adNote">Best for desktop earnings.</div>
+      </section>
+    </aside>
+  </section>
+
+  <!-- Scroll progress widget (your snippet style) -->
+  <div class="spWrap" [class.show]="visible" (click)="scrollToTop()" role="button" aria-label="Scroll progress">
+    <div class="ring" [style.--p]="progress">
+      <div class="center">
+        <div class="pct">{{ progress }}%</div>
+        <div class="left">
+          <span *ngIf="remainingMins > 0">~{{ remainingMins }} min left</span>
+          <span *ngIf="remainingMins === 0">{{ remainingPct }}% left</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

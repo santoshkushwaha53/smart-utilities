@@ -1,0 +1,491 @@
+<div class="theme theme-dark" [class.theme-light]="theme === 'light'">
+
+  <section class="hero">
+    <div class="topMini">
+      <a class="miniBack" routerLink="/tools">← Back to Tools</a>
+      <div class="miniPill">
+        <span class="miniDot"></span>
+        <span>Tools • Dev Tools • Favicon Generator • Runs locally</span>
+      </div>
+    </div>
+
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Website + Android + iOS icons • One-time setup • Privacy-first</span>
+    </div>
+
+    <h1>Favicon &amp; App Icon Generator</h1>
+    <p class="sub">
+      Upload 1 square logo (recommended: 1024×1024 PNG) and generate a full icon pack:
+      favicon.ico, Apple touch icon, Android icons (including maskable), manifest and copy-paste head code.
+      Everything runs locally in your browser.
+    </p>
+  </section>
+
+  <section class="wrap">
+    <div class="grid2">
+
+      <!-- LEFT -->
+      <div class="card">
+        <div class="cardHead">
+          <h2>1) Choose your logo</h2>
+          <p class="muted">Best source: square PNG (1024×1024). Transparent background is OK.</p>
+        </div>
+
+       <div class="pickRow">
+  <label class="uploadBtn" title="Upload a square logo (PNG/JPG/WebP)">
+    <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onPickFile($event)" />
+    <span class="uIcon" aria-hidden="true">
+      <!-- upload icon -->
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 16V6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M8 9l4-4 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span class="uText">
+      <span class="uTitle">Choose Image</span>
+      <span class="uSub">PNG/JPG/WebP • Best: 1024×1024</span>
+    </span>
+    <span class="uGlow" aria-hidden="true"></span>
+  </label>
+
+  <button class="btn ghost" type="button" (click)="clearAll()">Clear</button>
+</div>
+
+
+        <div class="preview" *ngIf="img; else emptyPrev">
+          <img [src]="srcUrl!" alt="Logo preview" />
+          <div class="meta">
+            <div class="k">Selected</div>
+            <div class="v">{{ srcName }}</div>
+          </div>
+        </div>
+
+        <ng-template #emptyPrev>
+          <div class="emptyPrev">
+            <div class="emptyIcon">🖼️</div>
+            <div class="emptyText">No image selected yet</div>
+          </div>
+        </ng-template>
+
+        <div class="sep"></div>
+
+        <h3 class="secTitle">2) App / PWA details</h3>
+
+        <div class="formGrid">
+          <label class="field">
+            <span>App name</span>
+            <input [(ngModel)]="appName" placeholder="SmartUtilitiesAI" />
+          </label>
+
+          <label class="field">
+            <span>Short name</span>
+            <input [(ngModel)]="appShort" placeholder="SmartUtilitiesAI" />
+          </label>
+
+          <label class="field">
+            <span>Site URL / start_url</span>
+            <input [(ngModel)]="siteUrl" placeholder="https://smartutilitiesai.com" />
+          </label>
+
+          <!-- Theme color -->
+          <label class="field">
+            <span>Theme color</span>
+
+            <div class="colorRow">
+              <input class="hex"
+                     [(ngModel)]="themeColor"
+                     (ngModelChange)="onThemeColorChange($event)"
+                     placeholder="#0b1220" />
+
+             <label class="pickBtn" title="Pick a color">
+  <input class="picker" type="color"
+         [ngModel]="safeHex(themeColor)"
+         (ngModelChange)="onThemeColorChange($event)" />
+  <span class="pickIcon" aria-hidden="true">🎨</span>
+  <span class="pickText">Pick</span>
+</label>
+
+
+
+              <!-- ✅ chip uses safeHex too -->
+              <span class="chip" [style.backgroundColor]="safeHex(themeColor)" title="Preview"></span>
+            </div>
+          </label>
+
+          <!-- Background color (manifest) -->
+          <label class="field">
+            <span>Background color (manifest)</span>
+
+            <div class="colorRow">
+              <input class="hex"
+                     [(ngModel)]="bgColor"
+                     (ngModelChange)="onBgColorChange($event)"
+                     placeholder="#0b1220" />
+
+              <label class="pickBtn" title="Pick a color">
+                <input class="picker" type="color"
+                       [ngModel]="safeHex(bgColor)"
+                       (ngModelChange)="onBgColorChange($event)"
+                       aria-label="Pick background color" />
+                <span class="pickIcon" aria-hidden="true">🎨</span>
+                <span class="pickText">Pick</span>
+              </label>
+
+              <span class="chip" [style.backgroundColor]="safeHex(bgColor)" title="Preview"></span>
+            </div>
+          </label>
+        </div>
+
+        <div class="sep"></div>
+
+        <!-- Preview Toggle -->
+        <div class="secRow">
+          <h3 class="secTitle">Live preview</h3>
+          <button class="btn sm ghost" type="button" (click)="togglePreview()" [disabled]="!img">
+            <span class="pm">{{ showPreview ? "−" : "+" }}</span>
+            <span>{{ showPreview ? "Hide preview" : "Show preview" }}</span>
+          </button>
+        </div>
+
+        <div class="emptyPrev" *ngIf="!img">
+          <div class="emptyIcon">👀</div>
+          <div class="emptyText">Pick an image to enable preview</div>
+        </div>
+
+        <!-- ✅ Preview uses YOUR chosen colors as the stage background -->
+        <div class="previewGrid" *ngIf="img && showPreview">
+          <div class="pCard">
+            <div class="pHead">Android (any) — shown on manifest background</div>
+            <div class="pRow">
+              <div class="pStage" [style.backgroundColor]="safeHex(bgColor)">
+                <img *ngIf="previewAny192" [src]="previewAny192" alt="Android any 192 preview" />
+                <div *ngIf="!previewAny192" class="pSkel"></div>
+              </div>
+
+              <div class="pStage" [style.backgroundColor]="safeHex(bgColor)">
+                <img *ngIf="previewAny512" [src]="previewAny512" alt="Android any 512 preview" />
+                <div *ngIf="!previewAny512" class="pSkel"></div>
+              </div>
+            </div>
+            <div class="pNote">These icons are transparent. We show them on your chosen background so you can judge contrast.</div>
+          </div>
+
+          <div class="pCard">
+            <div class="pHead">Android (maskable) — shown on maskable background</div>
+            <div class="pRow">
+              <div class="pStage" [style.backgroundColor]="safeHex(background)">
+                <img *ngIf="previewMask192" [src]="previewMask192" alt="Maskable 192 preview" />
+                <div *ngIf="!previewMask192" class="pSkel"></div>
+              </div>
+
+              <div class="pStage" [style.backgroundColor]="safeHex(background)">
+                <img *ngIf="previewMask512" [src]="previewMask512" alt="Maskable 512 preview" />
+                <div *ngIf="!previewMask512" class="pSkel"></div>
+              </div>
+            </div>
+            <div class="pNote">Maskable uses your background + padding safe zone.</div>
+          </div>
+
+          <div class="pCard">
+            <div class="pHead">iOS — shown on manifest background</div>
+            <div class="pRow">
+              <div class="pStage big" [style.backgroundColor]="safeHex(bgColor)">
+                <img *ngIf="previewApple180" [src]="previewApple180" alt="Apple touch icon preview" />
+                <div *ngIf="!previewApple180" class="pSkel"></div>
+              </div>
+            </div>
+            <div class="pNote">This simulates “Add to Home Screen” contrast on your chosen background.</div>
+          </div>
+        </div>
+
+        <div class="sep"></div>
+
+        <h3 class="secTitle">3) Maskable icon options (Android)</h3>
+
+        <div class="formGrid">
+          <label class="field">
+            <span>Maskable background</span>
+
+            <div class="colorRow">
+              <input class="hex"
+                     [(ngModel)]="background"
+                     (ngModelChange)="onMaskBgChange($event)"
+                     placeholder="#0b1220" />
+
+              <label class="pickBtn" title="Pick a color">
+                <input class="picker" type="color"
+                       [ngModel]="safeHex(background)"
+                       (ngModelChange)="onMaskBgChange($event)"
+                       aria-label="Pick maskable background color" />
+                <span class="pickIcon" aria-hidden="true">🎨</span>
+                <span class="pickText">Pick</span>
+              </label>
+
+              <span class="chip" [style.backgroundColor]="safeHex(background)" title="Preview"></span>
+            </div>
+          </label>
+
+          <label class="field">
+            <span>Padding % (safe zone)</span>
+            <input type="number" min="0" max="30" [(ngModel)]="paddingPct" (ngModelChange)="onPaddingChange()" />
+          </label>
+
+          <label class="field">
+            <span>Rounded corners (optional)</span>
+            <input type="number" min="0" max="40" [(ngModel)]="roundCorners" (ngModelChange)="onCornerChange()" />
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" type="button" (click)="generate()" [disabled]="busy">
+            {{ busy ? "Generating..." : "Generate Icon Pack" }}
+          </button>
+        </div>
+
+        <div class="sep"></div>
+
+        <!-- AdSense friendly content -->
+        <section class="contentBlock" aria-label="Helpful guide">
+          <h3 class="cbTitle">How this helps you</h3>
+          <p class="cbText">
+            Favicons and app icons improve trust and branding across browser tabs, bookmarks, Android home screen,
+            and iOS “Add to Home Screen”. This generator creates the exact files you need in one go — no extra tools.
+          </p>
+
+          <div class="cbGrid">
+            <div class="cbCard">
+              <h4>Website</h4>
+              <ul>
+                <li>Tab icon (favicon.ico)</li>
+                <li>PNG favicons (16/32)</li>
+                <li>Better bookmark + tab visibility</li>
+              </ul>
+            </div>
+
+            <div class="cbCard">
+              <h4>Android</h4>
+              <ul>
+                <li>192 &amp; 512 icons</li>
+                <li><b>Maskable</b> icons for modern launchers</li>
+                <li>PWA-ready manifest</li>
+              </ul>
+            </div>
+
+            <div class="cbCard">
+              <h4>iOS</h4>
+              <ul>
+                <li>apple-touch-icon (180×180)</li>
+                <li>Clean home screen icon</li>
+                <li>Works with Safari</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="adSlot" aria-label="Advertisement placeholder">
+            <div class="adLabel">Advertisement</div>
+            <div class="adBox">
+              <span class="adHint">Responsive Ad Slot (paste AdSense code here later)</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT -->
+    <div class="card">
+        <div class="cardHead">
+          <h2>Results</h2>
+          <p class="muted">Download ZIP + copy-paste code. Recommended folder: <b>src/assets/favicon/</b></p>
+        </div>
+
+        <div class="outActions" *ngIf="files.length">
+          <button class="btn primary" type="button" (click)="downloadAllZip()">Download ZIP</button>
+          <span class="note">Then paste code into <b>src/index.html</b></span>
+        </div>
+
+        <div class="fileList" *ngIf="files.length; else emptyOut">
+          <div class="fileItem" *ngFor="let f of files">
+            <div class="fname">{{ f.name }}</div>
+            <button class="btn ghost sm" type="button" (click)="downloadFile(f)">Download</button>
+          </div>
+        </div>
+
+        <ng-template #emptyOut>
+          <div class="emptyPrev">
+            <div class="emptyIcon">📦</div>
+            <div class="emptyText">Generate to see files, manifest, and code</div>
+          </div>
+        </ng-template>
+
+        <div class="sep"></div>
+
+        <h3 class="secTitle">Copy-paste: head tags</h3>
+        <div class="codeBox"><pre><code>{{ headSnippet }}</code></pre></div>
+        <div class="copyRow">
+          <button class="btn sm" [class.copied]="copied.head" type="button"
+                  (click)="copyText('head', headSnippet)" [disabled]="!headSnippet">
+            {{ copied.head ? "Copied ✓" : "Copy head tags" }}
+          </button>
+        </div>
+
+        <h3 class="secTitle">Copy-paste: site.webmanifest</h3>
+        <div class="codeBox"><pre><code>{{ manifestText }}</code></pre></div>
+        <div class="copyRow">
+          <button class="btn sm" [class.copied]="copied.manifest" type="button"
+                  (click)="copyText('manifest', manifestText)" [disabled]="!manifestText">
+            {{ copied.manifest ? "Copied ✓" : "Copy manifest" }}
+          </button>
+        </div>
+
+        <h3 class="secTitle">Copy-paste: browserconfig.xml (optional)</h3>
+        <div class="codeBox"><pre><code>{{ browserConfigText }}</code></pre></div>
+        <div class="copyRow">
+          <button class="btn sm" [class.copied]="copied.browserconfig" type="button"
+                  (click)="copyText('browserconfig', browserConfigText)" [disabled]="!browserConfigText">
+            {{ copied.browserconfig ? "Copied ✓" : "Copy browserconfig" }}
+          </button>
+        </div>
+      </div>
+
+    </div>
+    <div class="sep"></div>
+
+<section class="contentBlock" aria-label="Favicon guide">
+  <h3 class="cbTitle">Favicon & App Icon Generator — What it creates</h3>
+  <p class="cbText">
+    This tool converts one square logo into a full, production-ready icon pack for websites and PWAs.
+    You’ll get standard favicons for browser tabs, Apple touch icons for iOS, Android launcher icons,
+    and maskable icons for modern Android launchers. Everything runs locally in your browser — no uploads.
+  </p>
+
+  <div class="cbGrid">
+    <div class="cbCard">
+      <h4>Website (Browsers)</h4>
+      <ul>
+        <li><b>favicon.ico</b> for wide compatibility</li>
+        <li><b>16×16</b> and <b>32×32</b> PNG favicons</li>
+        <li>Head tags snippet for quick setup</li>
+      </ul>
+    </div>
+
+    <div class="cbCard">
+      <h4>Android / PWA</h4>
+      <ul>
+        <li><b>192×192</b> + <b>512×512</b> app icons</li>
+        <li><b>Maskable</b> icons (prevents cropping)</li>
+        <li><b>site.webmanifest</b> with theme/background colors</li>
+      </ul>
+    </div>
+
+    <div class="cbCard">
+      <h4>iOS</h4>
+      <ul>
+        <li><b>apple-touch-icon (180×180)</b></li>
+        <li>Works with “Add to Home Screen”</li>
+        <li>Clean icon appearance on iPhone/iPad</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="cbTitle" style="margin-top:14px;">Best practices for perfect icons</h3>
+  <p class="cbText">
+    For best results use a square 1024×1024 PNG with your logo centered. Avoid tiny text in the logo,
+    because small favicon sizes (16×16) cannot render fine details. If your logo is wide, add padding
+    around it so it doesn’t look cramped after rounding or masking.
+  </p>
+
+  <div class="cbGrid">
+    <div class="cbCard">
+      <h4>Logo tips</h4>
+      <ul>
+        <li>Use high contrast</li>
+        <li>Center the mark</li>
+        <li>Avoid thin lines</li>
+      </ul>
+    </div>
+    <div class="cbCard">
+      <h4>Maskable tips</h4>
+      <ul>
+        <li>Use padding 10–15%</li>
+        <li>Choose a brand background</li>
+        <li>Preview before exporting</li>
+      </ul>
+    </div>
+    <div class="cbCard">
+      <h4>Angular setup</h4>
+      <ul>
+        <li>Put files in <b>src/assets/favicon/</b></li>
+        <li>Paste head tags into <b>src/index.html</b></li>
+        <li>Deploy and verify in browser</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="adSlot" aria-label="Advertisement placeholder">
+    <div class="adLabel">Advertisement</div>
+    <div class="adBox">
+      <span class="adHint">Responsive Ad Slot (AdSense code goes here)</span>
+    </div>
+  </div>
+</section>
+<section class="faq" aria-label="FAQ">
+  <h3 class="secTitle">FAQ</h3>
+
+  <div class="faqList">
+    <details class="faqItem">
+      <summary>Do you upload my image to a server?</summary>
+      <p>No. All processing happens locally in your browser. Your logo is not uploaded or stored.</p>
+    </details>
+
+    <details class="faqItem">
+      <summary>What image size should I upload for best results?</summary>
+      <p>Use a square 1024×1024 PNG. Center the logo and avoid tiny text or thin lines.</p>
+    </details>
+
+    <details class="faqItem">
+      <summary>Why do Android “maskable” icons matter?</summary>
+      <p>
+        Some Android launchers apply shapes (circle/squircle). Maskable icons keep your logo from getting cut off.
+        Use padding around 10–15% for a safe zone.
+      </p>
+    </details>
+
+    <details class="faqItem">
+      <summary>What do Theme color and Background color do?</summary>
+      <p>
+        <b>Theme color</b> is used for the browser UI color and some platform styling.
+        <b>Background color</b> is used by the PWA splash/background in the manifest.
+      </p>
+    </details>
+
+    <details class="faqItem">
+      <summary>Where should I place the generated files in Angular?</summary>
+      <p>Recommended: <b>src/assets/favicon/</b>. Then paste the head snippet into <b>src/index.html</b>.</p>
+    </details>
+
+    <details class="faqItem">
+      <summary>Do I need a manifest for a normal website?</summary>
+      <p>
+        Not required, but recommended. A manifest helps if you plan to support PWA or “Add to Home Screen”.
+      </p>
+    </details>
+
+    <details class="faqItem">
+      <summary>Why does my favicon look blurry?</summary>
+      <p>
+        Small sizes can’t show fine details. Simplify the logo, increase contrast, and avoid thin text.
+      </p>
+    </details>
+
+    <details class="faqItem">
+      <summary>Does this work on Vercel and other hosts?</summary>
+      <p>
+        Yes. As long as the files are in your deployed assets path and the head tags reference them correctly.
+      </p>
+    </details>
+  </div>
+</section>
+
+  </section>
+</div>

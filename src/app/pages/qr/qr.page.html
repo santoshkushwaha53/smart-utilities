@@ -8,201 +8,194 @@
   <header class="hero">
     <div class="pill">
       <span class="dot"></span>
-      Tools • QR Codes • India-friendly
+      <span>Tools • QR Codes • India-friendly • Runs locally</span>
     </div>
 
     <h1>QR Code Generator Hub</h1>
     <p class="sub">
       Choose a QR type and generate instantly — Wi-Fi, vCard visiting card, UPI payments, WhatsApp chat,
-      Google Maps location, URL, text, email, phone and events.
-      Privacy-first: runs locally in your browser.
+      Google Maps location, URL, text, email, phone and events. Privacy-first: runs locally in your browser.
     </p>
 
-    <div class="heroActions">
-      <a class="btn ghost" routerLink="/tools">← Back to All Tools</a>
-      <!-- ✅ Keep slug-based detail route -->
-  <a class="btn primary" routerLink="/tools/qr/url">Start Generating</a>
-
-    </div>
-  </header>
-
-  <!-- CATEGORY -->
-  <section class="card">
-    <div class="cardHead">
-      <div>
-        <div class="title">Choose a QR Category</div>
-        <div class="hint">Pick a category to see related QR tools.</div>
-      </div>
+    <!-- Desktop actions -->
+    <div class="heroTopActions">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
+      <a class="btn primary" routerLink="/tools/qr/url">Start Generating</a>
     </div>
 
-    <!-- SEARCH (shared for segments + generators) -->
-    <div class="searchRow" role="search" aria-label="Search QR generators">
-      <div class="searchBox">
-        <span class="searchIcon" aria-hidden="true">🔎</span>
-        <input
-          class="searchInput"
-          type="search"
-          placeholder="Search: Wi-Fi, UPI, WhatsApp, URL, contact, location…"
-          [(ngModel)]="search"
-          (input)="onSearchChange()"
-          aria-label="Search QR tools"
-        />
-        <button
-          class="searchClear"
-          type="button"
-          *ngIf="search?.length"
-          (click)="clearSearch()"
-          aria-label="Clear search"
-          title="Clear"
-        >
-          ✕
-        </button>
-      </div>
-
-      <div class="searchHint" *ngIf="search?.length">
-        Showing <b>{{ filteredItems.length }}</b> generators • <b>{{ filteredSegments.length }}</b> categories
-      </div>
-    </div>
-
-    <div class="segGrid">
+    <!-- ✅ Mobile-friendly horizontal segment chips -->
+    <nav class="segChips" aria-label="QR Categories">
       <button
-        class="segCard uCard"
+        class="chip"
         type="button"
-        *ngFor="let s of filteredSegments"
-        (click)="openSegment(s.id)"
-        [class.disabled]="!s.slugs?.length"
+        (click)="setSegment('all')"
+        [class.active]="selectedSegId==='all'"
+      >
+        ⚡ All QR
+      </button>
+
+      <button
+        class="chip"
+        type="button"
+        *ngFor="let s of segments"
+        (click)="setSegment(s.id)"
+        [class.active]="selectedSegId===s.id"
         [attr.aria-label]="s.title"
         [attr.title]="s.title"
       >
-        <div class="segIcon">{{ s.icon }}</div>
-        <div class="segTitle">{{ s.title }}</div>
-        <div class="segDesc">{{ s.desc }}</div>
-
-        <div class="segMeta" *ngIf="s.slugs?.length">{{ s.slugs.length }} tools</div>
-        <div class="segMeta muted" *ngIf="!s.slugs?.length">Coming soon</div>
+        <span class="chipIcon">{{ s.icon }}</span>
+        <span class="chipText">{{ s.title }}</span>
       </button>
-    </div>
+    </nav>
+  </header>
 
-    <div class="emptyState" *ngIf="filteredSegments.length === 0">
-      No categories match “{{ search }}”.
-    </div>
-  </section>
+  <!-- SHELL (desktop: sidebar + main) -->
+  <section class="shell">
+    <!-- LEFT SIDEBAR (desktop only) -->
+    <aside class="side">
+      <div class="sideCard">
+        <div class="sideTitle">Quick pages</div>
 
-  <!-- TRENDING -->
-  <section class="card">
-    <div class="cardHead">
-      <div>
-        <div class="title">Trending QR Generators</div>
-        <div class="hint">
-          Pick a generator below. Each page includes detailed steps + SEO-friendly FAQs.
-        </div>
-      </div>
-
-      <div class="rightActions">
-        <!-- ✅ slug routes (no query params) -->
-        <a class="btn ghost sm" routerLink="/tools/qr/wifi">Wi-Fi</a>
-        <a class="btn ghost sm" routerLink="/tools/qr/contact">vCard</a>
-        <a class="btn ghost sm" routerLink="/tools/qr/upi">UPI</a>
-        <a class="btn ghost sm" routerLink="/tools/qr/whatsapp">WhatsApp</a>
-      </div>
-    </div>
-
-    <div class="hubGrid">
-      <a
-        class="hubCard uCard"
-        *ngFor="let it of filteredItems"
-        [routerLink]="['/tools/qr', it.slug]"
-        [attr.aria-label]="it.title"
-        [attr.title]="it.title"
-      >
-        <div class="hubTop">
-          <div class="hubIcon" aria-hidden="true">{{ it.icon }}</div>
-
-          <div class="hubText">
-            <div class="hubTitle">{{ it.title }}</div>
-            <div class="hubSub">{{ it.short }}</div>
+        <button
+          class="sideItem"
+          type="button"
+          *ngFor="let s of quickSegments"
+          (click)="setSegment(s.id)"
+          [class.active]="selectedSegId===s.id"
+        >
+          <div class="sideIcon">{{ s.icon }}</div>
+          <div class="sideText">
+            <div class="sideName">{{ s.title }}</div>
+            <div class="sideDesc">{{ s.desc }}</div>
           </div>
+          <div class="sideGo">›</div>
+        </button>
+      </div>
 
-          <div class="hubGo" aria-hidden="true">›</div>
+      <div class="sideCard">
+        <div class="sideTitle">Categories</div>
+
+        <button class="catItem" type="button" (click)="setSegment('all')" [class.active]="selectedSegId==='all'">
+          ✨ All QR generators
+          <span class="count">{{ items.length }}</span>
+        </button>
+
+        <button
+          class="catItem"
+          type="button"
+          *ngFor="let s of segments"
+          (click)="setSegment(s.id)"
+          [class.active]="selectedSegId===s.id"
+        >
+          {{ s.title }}
+          <span class="count">{{ (s.slugs?.length || 0) }}</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <div class="mainHead">
+        <div>
+          <div class="mainTitle">Choose a QR generator</div>
+          <div class="mainHint">
+            Select a category, then open a generator. No upload, no login.
+          </div>
         </div>
 
-        <div class="hubMeta">
-          <span class="tag">Free</span>
-          <span class="tag">Local</span>
-          <span class="tag">PNG</span>
-          <span class="tag">SVG</span>
-        </div>
-      </a>
-    </div>
+        <div class="mainFilters">
+          <!-- keep dropdown for desktop/tablet -->
+          <select class="select" [(ngModel)]="selectedSegId" (change)="onSegmentChange()">
+            <option value="all">All QR generators</option>
+            <option *ngFor="let s of segments" [value]="s.id">{{ s.title }}</option>
+          </select>
 
-    <div class="emptyState" *ngIf="filteredItems.length === 0">
-      No generators match “{{ search }}”.
-    </div>
-
-    <!-- AdSense placeholder (Hub) -->
-    <div class="adWide" aria-label="Advertisement">
-      <div class="adTitle">Sponsored</div>
-      <div class="adHint">Horizontal ad slot</div>
-    </div>
-  </section>
-
-  <!-- SEO / AdSense CONTENT -->
-  <section class="seoBlock" aria-label="About QR code generators">
-    <div class="seoCard">
-      <h2>Free QR Code Generators for India (Wi-Fi, UPI, WhatsApp, vCard)</h2>
-
-      <p>
-        SmartUtilities offers a complete set of QR generators designed for daily use —
-        especially popular in the India market. Generate QR codes for Wi-Fi sharing,
-        visiting cards (vCard), WhatsApp chat links, UPI scan-to-pay, Google Maps locations,
-        website links, email drafts, phone calls, text notes, and event invites.
-      </p>
-
-      <h3>Most used QR codes in India</h3>
-      <ul>
-        <li><b>UPI Payment QR</b> for shop payments, freelancers, donations.</li>
-        <li><b>WhatsApp QR</b> for click-to-chat businesses and services.</li>
-        <li><b>Wi-Fi QR</b> for cafés, offices, homes and Airbnbs.</li>
-        <li><b>Wedding / Event QR</b> for location, invites, and group links.</li>
-        <li><b>Visiting Card QR</b> to add contact instantly.</li>
-      </ul>
-
-      <h3>Why SmartUtilities is different</h3>
-      <ul>
-        <li><b>Privacy-first</b>: QR codes are generated locally in your browser.</li>
-        <li><b>Print-ready</b>: Download SVG for perfect printing.</li>
-        <li><b>Mobile friendly</b>: Works smoothly on Android and iPhone.</li>
-        <li><b>Fast</b>: Generates in seconds with live preview.</li>
-      </ul>
-
-      <div class="seoGrid">
-        <div class="seoMini">
-          <h4>PNG vs SVG</h4>
-          <p><b>PNG</b> is best for quick sharing. <b>SVG</b> is best for printing.</p>
-        </div>
-        <div class="seoMini">
-          <h4>Safe to use?</h4>
-          <p>Yes. We don’t upload or store your personal details in this tool.</p>
-        </div>
-        <div class="seoMini">
-          <h4>Best scanning</h4>
-          <p>Use higher contrast and avoid tiny sizes for faster scanning.</p>
+          <div class="searchBox" role="search" aria-label="Search QR generators">
+            <span class="searchIcon" aria-hidden="true">🔎</span>
+            <input
+              class="searchInput"
+              type="search"
+              placeholder="Search Wi-Fi / UPI / WhatsApp / URL / contact / map…"
+              [(ngModel)]="search"
+              (input)="onSearchChange()"
+              aria-label="Search QR generators"
+            />
+            <button
+              class="searchClear"
+              type="button"
+              *ngIf="search?.length"
+              (click)="clearSearch()"
+              aria-label="Clear search"
+              title="Clear"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="seoLinks">
-        <a class="linkChip" routerLink="/tools/qr/upi">UPI QR</a>
-        <a class="linkChip" routerLink="/tools/qr/whatsapp">WhatsApp QR</a>
-        <a class="linkChip" routerLink="/tools/qr/wifi">Wi-Fi QR</a>
-        <a class="linkChip" routerLink="/tools/qr/contact">vCard QR</a>
-        <a class="linkChip" routerLink="/tools/image-tools">Image Tools</a>
-        <a class="linkChip" routerLink="/tools/hash-generator">Hash Generator</a>
-      </div>
+      <!-- SECTION -->
+      <section class="bucket">
+        <div class="bucketHead">
+          <div class="bucketName">{{ activeTitle }}</div>
+          <div class="bucketSub">{{ activeDesc }}</div>
+        </div>
 
-      <div class="adWide" aria-label="Advertisement">
-        <div class="adTitle">Sponsored</div>
-        <div class="adHint">Horizontal ad slot</div>
-      </div>
-    </div>
+        <!-- ✅ Cards shown based on chip selection -->
+        <div class="grid">
+          <a
+            class="card uCard"
+            *ngFor="let it of filteredActiveItems"
+            [routerLink]="['/tools/qr', it.slug]"
+            [attr.aria-label]="it.title"
+            [attr.title]="it.title"
+          >
+            <div class="cardTop">
+              <div class="cardIcon" aria-hidden="true">{{ it.icon }}</div>
+              <div class="cardText">
+                <div class="cardTitle">{{ it.title }}</div>
+                <div class="cardSub">{{ it.short }}</div>
+              </div>
+            </div>
+
+            <div class="cardAction">Open ›</div>
+
+            <div class="cardMeta">
+              <span class="tag">Free</span>
+              <span class="tag">Local</span>
+              <span class="tag">PNG</span>
+              <span class="tag">SVG</span>
+            </div>
+          </a>
+        </div>
+
+        <div class="emptyState" *ngIf="filteredActiveItems.length === 0">
+          No generators match “{{ search }}” in {{ activeTitle }}.
+        </div>
+
+        <div class="adWide" aria-label="Advertisement">
+          <div class="adTitle">Sponsored</div>
+          <div class="adHint">Horizontal ad slot</div>
+        </div>
+      </section>
+
+      <!-- SEO -->
+      <section class="seoBlock" aria-label="About QR code generators">
+        <div class="seoCard">
+          <h2>Free QR Code Generators for India (Wi-Fi, UPI, WhatsApp, vCard)</h2>
+          <p>
+            SmartUtilities offers a complete set of QR generators designed for daily use — especially popular in India.
+            Generate QR codes for Wi-Fi sharing, visiting cards (vCard), WhatsApp chat links, UPI scan-to-pay, Google Maps
+            locations, website links, email drafts, phone calls, text notes, and event invites.
+          </p>
+
+          <div class="adWide" aria-label="Advertisement">
+            <div class="adTitle">Sponsored</div>
+            <div class="adHint">Horizontal ad slot</div>
+          </div>
+        </div>
+      </section>
+    </main>
   </section>
 </div>

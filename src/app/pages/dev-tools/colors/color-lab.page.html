@@ -1,0 +1,183 @@
+<div class="segPage">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Tools • Color Lab • Runs locally</span>
+    </div>
+
+    <h1>Color Lab</h1>
+    <p class="sub">
+      Pick colors, extract palettes from images, and export CSS variables — all in your browser (no uploads).
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <button class="btn primary" type="button" (click)="triggerUpload()">Upload Image</button>
+      <button class="btn ghost" type="button" (click)="generatePalette()" [disabled]="!imgLoaded">Re-Generate Palette</button>
+    </div>
+
+    <div class="toast" *ngIf="toast">{{ toast }}</div>
+  </section>
+
+  <!-- GRID -->
+  <section class="grid">
+    <!-- LEFT: PICKER + VALUES -->
+    <div class="card">
+      <div class="cardHead">
+        <h2>Color Picker</h2>
+        <p>Choose a color or pick from your uploaded image.</p>
+      </div>
+
+      <div class="pickerRow">
+        <input class="nativePicker" type="color" [ngModel]="hex" (ngModelChange)="onColorPickerChange($event)" />
+        <div class="swatch" [style.background]="hex">
+          <span class="swatchText" [style.color]="bestTextColor(rgb)">{{ hex }}</span>
+        </div>
+      </div>
+
+      <div class="kv">
+        <div class="row">
+          <label>HEX</label>
+          <div class="val">
+            <input class="in" [(ngModel)]="hex" (ngModelChange)="setFromHex($event)" />
+            <button class="mini" type="button" (click)="copy(hex)">Copy</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>RGB</label>
+          <div class="val">
+            <div class="triple">
+              <input class="in" type="number" [(ngModel)]="rgb.r" (ngModelChange)="onRgbChange()" min="0" max="255" />
+              <input class="in" type="number" [(ngModel)]="rgb.g" (ngModelChange)="onRgbChange()" min="0" max="255" />
+              <input class="in" type="number" [(ngModel)]="rgb.b" (ngModelChange)="onRgbChange()" min="0" max="255" />
+            </div>
+            <button class="mini" type="button" (click)="copy('rgb(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ')')">Copy</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <label>HSL</label>
+          <div class="val">
+            <div class="triple">
+              <input class="in" type="number" [(ngModel)]="hsl.h" (ngModelChange)="onHslChange()" min="0" max="359" />
+              <input class="in" type="number" [(ngModel)]="hsl.s" (ngModelChange)="onHslChange()" min="0" max="100" />
+              <input class="in" type="number" [(ngModel)]="hsl.l" (ngModelChange)="onHslChange()" min="0" max="100" />
+            </div>
+            <button class="mini" type="button" (click)="copy('hsl(' + hsl.h + ' ' + hsl.s + '% ' + hsl.l + '%)')">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="contrastBox">
+        <div class="chip">
+          <span class="dot" [style.background]="hex"></span>
+          <span>Suggested text: <b>{{ bestTextColor(rgb) }}</b></span>
+        </div>
+        <div class="chip">
+          Contrast on White:
+          <b>{{ contrast(rgb, {r:255,g:255,b:255}) | number:'1.2-2' }}</b>
+        </div>
+        <div class="chip">
+          Contrast on Black:
+          <b>{{ contrast(rgb, {r:0,g:0,b:0}) | number:'1.2-2' }}</b>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: IMAGE + EYEDROPPER -->
+    <div class="card">
+      <div class="cardHead">
+        <h2>Image Eyedropper</h2>
+        <p *ngIf="!imgLoaded">Upload an image to pick colors and generate a palette.</p>
+        <p *ngIf="imgLoaded">Hover to preview, click to pick. ({{ imgName }})</p>
+      </div>
+
+      <div class="imgWrap" [class.disabled]="!imgLoaded">
+        <canvas
+          #canvas
+          class="canvas"
+          (mousemove)="onCanvasMove($event)"
+          (click)="onCanvasClick($event)"
+        ></canvas>
+
+        <div class="hoverHud" *ngIf="imgLoaded && hoveredHex">
+          <span class="hudSw" [style.background]="hoveredHex"></span>
+          <span class="hudTxt">{{ hoveredHex }}</span>
+          <span class="hudXY">({{ hoveredXY.x }}, {{ hoveredXY.y }})</span>
+          <button class="mini" type="button" (click)="copy(hoveredHex)">Copy</button>
+        </div>
+      </div>
+
+      <input #fileInput type="file" accept="image/*" (change)="onFilePicked($event)" hidden />
+    </div>
+
+    <!-- FULL WIDTH: PALETTE -->
+    <div class="card wide">
+      <div class="cardHead rowHead">
+        <div>
+          <h2>Extracted Palette</h2>
+          <p>Dominant colors from your image. Click any swatch to set it as active.</p>
+        </div>
+
+        <div class="rightControls">
+          <label class="lbl">Colors</label>
+          <input class="in small" type="number" [(ngModel)]="paletteSize" min="3" max="12" />
+          <button class="btn ghost" type="button" (click)="generatePalette()" [disabled]="!imgLoaded">Generate</button>
+
+          <button class="btn ghost" type="button" (click)="downloadText('smartutilitiesai-palette.css', paletteAsCssVars(), 'text/css')" [disabled]="!palette.length">
+            Export CSS
+          </button>
+          <button class="btn ghost" type="button" (click)="downloadText('smartutilitiesai-palette.json', paletteAsJson(), 'application/json')" [disabled]="!palette.length">
+            Export JSON
+          </button>
+        </div>
+      </div>
+
+      <div class="palGrid" *ngIf="palette.length; else emptyPal">
+        <button
+          class="pal"
+          *ngFor="let p of palette; let i = index"
+          type="button"
+          [style.background]="p.hex"
+          (click)="setFromHex(p.hex)"
+        >
+          <div class="palTop" [style.color]="p.text">
+            <span class="idx">#{{ i + 1 }}</span>
+            <span class="hex">{{ p.hex }}</span>
+          </div>
+          <div class="palMeta" [style.color]="p.text">
+            <span>rgb({{ p.rgb.r }},{{ p.rgb.g }},{{ p.rgb.b }})</span>
+            <span>Text: {{ p.text }}</span>
+          </div>
+          <div class="palMeta" [style.color]="p.text">
+            <span>On White: {{ p.contrastOnWhite }}</span>
+            <span>On Black: {{ p.contrastOnBlack }}</span>
+          </div>
+        </button>
+      </div>
+
+      <ng-template #emptyPal>
+        <div class="empty">
+          <div class="emptyIcon">🎨</div>
+          <div class="emptyText">
+            <b>No palette yet.</b>
+            <div>Upload an image, then click “Generate”.</div>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+  </section>
+
+  <!-- TRUST / SEO SAFE CONTENT -->
+  <section class="adSafe">
+    <h3>Designer & Developer Tips</h3>
+    <ul>
+      <li><b>Accessibility:</b> For normal text, aim for contrast ≥ 4.5:1. For large text, ≥ 3:1.</li>
+      <li><b>UI systems:</b> Export CSS variables and map them to your theme tokens (bg/surface/accent/border).</li>
+      <li><b>Brand palettes:</b> Keep 1–2 primary, 1 accent, plus 5–8 neutrals (light → dark).</li>
+      <li><b>Privacy-first:</b> Your image never leaves the device; extraction runs in the browser.</li>
+    </ul>
+  </section>
+</div>

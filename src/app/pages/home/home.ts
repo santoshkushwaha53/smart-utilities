@@ -11,7 +11,8 @@ type Card = {
   cta: string;
   path: string;
   accent: Accent;
- icon: 'lock'|'image'|'repeat'|'search'|'folder'|'code'|'qr'|'calc'|'contact';
+icon: 'lock'|'image'|'repeat'|'search'|'folder'|'code'|'qr'|'calc'|'social'|'contact';
+
 
 };
 
@@ -91,6 +92,15 @@ export class HomeComponent {
       accent:'green',
       icon:'code',
     },
+    {
+  title:'Social Media Tools',
+  desc:'Create bios, captions, hashtags, fancy text and WhatsApp links. Fast, privacy-first, runs locally.',
+  cta:'Open Social Tools  ›',
+  path:'/tools/social',
+  accent:'pink',
+  icon:'social',
+},
+
   ];
 
  theme: 'dark' | 'light' = 'light';

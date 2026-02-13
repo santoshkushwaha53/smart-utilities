@@ -1,0 +1,386 @@
+<div class="segPage logoPage">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Dev Tools • Logo Designer • Runs locally</span>
+    </div>
+
+    <h1>Logo Designer</h1>
+    <p class="sub">
+      Create a logo like a pro: upload an image or build a custom icon, add brand + domain, and export.
+      <b>Drag</b> Icon / Brand / Domain in preview. <b>Scroll</b> on icon to resize. No uploads.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/dev-tools">Dev Tools Home</a>
+
+      <button class="btn primary" type="button" (click)="downloadPng()">⬇️ Download PNG</button>
+      <button class="btn ghost" type="button" (click)="downloadSvgWrapper()">⬇️ SVG (wrapper)</button>
+      <button class="btn ghost" type="button" (click)="resetAll()">↺ Reset</button>
+    </div>
+  </section>
+
+  <!-- MAIN -->
+  <section class="shell wide">
+    <!-- LEFT: SETTINGS -->
+    <main class="settingsCol">
+      <div class="controlsCard">
+        <div class="cardHead stickyHead">
+          <div class="title">
+            <h2>Design Settings</h2>
+            <p class="muted">Everything updates instantly • drag elements in preview • export clean PNG/SVG</p>
+          </div>
+
+          <div class="headChips">
+            <button class="chip" type="button" [class.on]="previewBg()==='checker'" (click)="previewBg.set('checker')">Checker</button>
+            <button class="chip" type="button" [class.on]="previewBg()==='dark'" (click)="previewBg.set('dark')">Dark</button>
+            <button class="chip" type="button" [class.on]="previewBg()==='light'" (click)="previewBg.set('light')">Light</button>
+
+            <label class="inline compact">
+              <input type="checkbox" [ngModel]="showSafeArea()" (ngModelChange)="showSafeArea.set($event)" />
+              Safe-area
+            </label>
+          </div>
+        </div>
+
+        <div class="formGrid twoCol">
+          <!-- MODE -->
+          <div class="field">
+            <label>Design mode</label>
+            <div class="seg">
+              <button class="chip" type="button" [class.on]="mode()==='image'" (click)="mode.set('image')">Image only</button>
+              <button class="chip" type="button" [class.on]="mode()==='custom'" (click)="mode.set('custom')">Custom icon</button>
+              <button class="chip" type="button" [class.on]="mode()==='imageText'" (click)="mode.set('imageText')">Image + text</button>
+            </div>
+            <small>Tip: Use <b>Custom icon</b> for favicon/app icons. Use <b>Image + text</b> for banners.</small>
+          </div>
+
+          <!-- UPLOAD -->
+          <div class="field">
+            <label>Upload image</label>
+            <div class="row">
+              <label class="fileBtn" [class.disabled]="mode()==='custom'" title="Upload image">
+                <input type="file" accept="image/*" (change)="onPickFile($event)" [disabled]="mode()==='custom'" />
+                <span>Choose file</span>
+              </label>
+
+              <button class="btn danger sm" type="button" (click)="clearImage()" [disabled]="!hasImage()">Clear</button>
+            </div>
+            <small *ngIf="hasImage()">Using: <b>{{ imgName() }}</b></small>
+            <small *ngIf="!hasImage()">No file selected (custom mode works great without upload).</small>
+          </div>
+
+          <!-- SHAPE MASK -->
+          <div class="field">
+            <label>Icon shape</label>
+            <div class="seg">
+              <button class="chip" type="button" [class.on]="mask()==='square'" (click)="mask.set('square')">Square</button>
+              <button class="chip" type="button" [class.on]="mask()==='rounded'" (click)="mask.set('rounded')">Rounded</button>
+              <button class="chip" type="button" [class.on]="mask()==='circle'" (click)="mask.set('circle')">Circle</button>
+              <button class="chip" type="button" [class.on]="mask()==='squircle'" (click)="mask.set('squircle')">Squircle</button>
+              <button class="chip" type="button" [class.on]="mask()==='hex'" (click)="mask.set('hex')">Hex</button>
+            </div>
+
+            <div class="row" *ngIf="mask()==='rounded' || mask()==='squircle'">
+              <label class="inline">Radius</label>
+              <input type="range" min="0" max="220" [ngModel]="maskRadius()" (ngModelChange)="maskRadius.set($event)" />
+              <span class="muted">{{ maskRadius() }} px</span>
+            </div>
+
+            <small>Shape applies instantly to the icon area.</small>
+          </div>
+
+          <!-- EXPORT SIZE -->
+          <div class="field">
+            <label>Export size</label>
+            <select [ngModel]="size()" (ngModelChange)="size.set($event)">
+              <option [ngValue]="256">256 × 256 (favicon)</option>
+              <option [ngValue]="512">512 × 512 (web)</option>
+              <option [ngValue]="1024">1024 × 1024 (app store)</option>
+              <option [ngValue]="1536">1536 × 1536 (high-res)</option>
+            </select>
+            <small>Recommended: 512 for web, 1024 for app stores.</small>
+          </div>
+
+          <!-- IMAGE FIT -->
+          <div class="field" *ngIf="mode()!=='custom'">
+            <label>Image fit</label>
+            <div class="seg">
+              <button class="chip" type="button" [class.on]="fit()==='contain'" (click)="fit.set('contain')">Contain</button>
+              <button class="chip" type="button" [class.on]="fit()==='cover'" (click)="fit.set('cover')">Cover</button>
+            </div>
+            <small>Contain shows full image; Cover fills the shape (may crop).</small>
+          </div>
+
+          <!-- BACKGROUND -->
+          <div class="field">
+            <label>Background (export)</label>
+            <div class="seg">
+              <button class="chip" type="button" [class.on]="bgMode()==='transparent'" (click)="bgMode.set('transparent')">Transparent</button>
+              <button class="chip" type="button" [class.on]="bgMode()==='solid'" (click)="bgMode.set('solid')">Solid</button>
+              <button class="chip" type="button" [class.on]="bgMode()==='gradient'" (click)="bgMode.set('gradient')">Gradient</button>
+            </div>
+
+            <div class="row" *ngIf="bgMode()==='solid'">
+              <label class="inline">Color</label>
+              <input type="color" [ngModel]="bgSolid()" (ngModelChange)="bgSolid.set($event)" />
+            </div>
+
+            <div class="row" *ngIf="bgMode()==='gradient'">
+              <label class="inline">From</label>
+              <input type="color" [ngModel]="bgGrad1()" (ngModelChange)="bgGrad1.set($event)" />
+              <label class="inline">To</label>
+              <input type="color" [ngModel]="bgGrad2()" (ngModelChange)="bgGrad2.set($event)" />
+            </div>
+
+            <small>Transparent is best for logos used on different backgrounds.</small>
+          </div>
+
+          <!-- SPACING -->
+          <div class="field">
+            <label>Padding</label>
+            <input type="range" min="0" max="180" [ngModel]="padding()" (ngModelChange)="padding.set($event)" />
+            <div class="val">{{ padding() }} px</div>
+            <small>More padding = cleaner logo spacing.</small>
+          </div>
+
+          <div class="field">
+            <label>Background rounding</label>
+            <input type="range" min="0" max="200" [ngModel]="corner()" (ngModelChange)="corner.set($event)" />
+            <div class="val">{{ corner() }} px</div>
+            <small>Applies to solid/gradient only.</small>
+          </div>
+
+          <div class="field">
+            <label>Shadow</label>
+            <label class="inline">
+              <input type="checkbox" [ngModel]="shadow()" (ngModelChange)="shadow.set($event)" />
+              Add depth
+            </label>
+            <small>Gives a premium “app icon” feel.</small>
+          </div>
+
+          <!-- CUSTOM ICON -->
+          <div class="field" *ngIf="mode()==='custom' || (!hasImage() && mode()==='imageText')">
+            <label>Custom icon</label>
+
+            <div class="row">
+              <label class="inline">Icon text</label>
+              <input type="text" [ngModel]="iconText()" (ngModelChange)="iconText.set($event)" placeholder="SU / AI / MK" />
+            </div>
+
+            <div class="two">
+              <div class="mini">
+                <label>Scale</label>
+                <input type="range" min="0.45" max="0.92" step="0.01" [ngModel]="iconScale()" (ngModelChange)="iconScale.set($event)" />
+                <div class="val">{{ iconScale() }}</div>
+              </div>
+
+              <div class="mini">
+                <label>Weight</label>
+                <input type="range" min="500" max="900" step="50" [ngModel]="iconTextWeight()" (ngModelChange)="iconTextWeight.set($event)" />
+                <div class="val">{{ iconTextWeight() }}</div>
+              </div>
+            </div>
+
+            <div class="row">
+              <label class="inline">Icon color</label>
+              <input type="color" [ngModel]="iconTextColor()" (ngModelChange)="iconTextColor.set($event)" />
+            </div>
+
+            <small>Drag the icon in preview. Scroll on icon to resize quickly.</small>
+          </div>
+
+          <!-- BRAND + DOMAIN -->
+          <div class="field full">
+            <div class="rowBetween">
+              <label>Brand text</label>
+              <label class="inline">
+                <input type="checkbox" [ngModel]="showText()" (ngModelChange)="showText.set($event)" />
+                Show
+              </label>
+            </div>
+
+            <input
+              type="text"
+              [ngModel]="brandText()"
+              (ngModelChange)="brandText.set($event)"
+              placeholder="Brand name"
+              [disabled]="!showText()"
+            />
+
+            <div class="two">
+              <div class="mini">
+                <label>Brand size</label>
+                <input type="range" min="18" max="96" [ngModel]="textSize()" (ngModelChange)="textSize.set($event)" [disabled]="!showText()" />
+                <div class="val">{{ textSize() }} px</div>
+              </div>
+
+              <div class="mini">
+                <label>Brand weight</label>
+                <input type="range" min="400" max="900" step="50" [ngModel]="textWeight()" (ngModelChange)="textWeight.set($event)" [disabled]="!showText()" />
+                <div class="val">{{ textWeight() }}</div>
+              </div>
+            </div>
+
+            <div class="two">
+              <div class="mini">
+                <label>Text color</label>
+                <input type="color" [ngModel]="textColor()" (ngModelChange)="textColor.set($event)" [disabled]="!showText()" />
+              </div>
+
+              <div class="mini">
+                <label>Opacity</label>
+                <input type="range" min="0.2" max="1" step="0.02" [ngModel]="textOpacity()" (ngModelChange)="textOpacity.set($event)" [disabled]="!showText()" />
+                <div class="val">{{ textOpacity() }}</div>
+              </div>
+            </div>
+
+            <div class="two">
+              <div class="mini">
+                <label>Stroke</label>
+                <label class="inline">
+                  <input type="checkbox" [ngModel]="textStroke()" (ngModelChange)="textStroke.set($event)" [disabled]="!showText()" />
+                  Outline
+                </label>
+              </div>
+
+              <div class="mini">
+                <label>Letter spacing</label>
+                <input type="range" min="-2" max="6" step="0.2" [ngModel]="letterSpacing()" (ngModelChange)="letterSpacing.set($event)" />
+                <div class="val">{{ letterSpacing() }} px</div>
+              </div>
+            </div>
+
+            <div class="two">
+              <div class="mini">
+                <label>Font family</label>
+                <select [ngModel]="fontFamily()" (ngModelChange)="fontFamily.set($event)">
+                  <option [ngValue]="'system'">System</option>
+                  <option [ngValue]="'inter'">Inter</option>
+                  <option [ngValue]="'poppins'">Poppins</option>
+                  <option [ngValue]="'mono'">Monospace</option>
+                </select>
+              </div>
+
+              <div class="mini">
+                <label>Italic</label>
+                <label class="inline">
+                  <input type="checkbox" [ngModel]="italic()" (ngModelChange)="italic.set($event)" />
+                  Enable
+                </label>
+              </div>
+            </div>
+
+            <div class="rowBetween" style="margin-top:10px;">
+              <label>Domain line</label>
+              <label class="inline">
+                <input type="checkbox" [ngModel]="showDomain()" (ngModelChange)="showDomain.set($event)" />
+                Show
+              </label>
+            </div>
+
+            <input
+              type="text"
+              [ngModel]="domainText()"
+              (ngModelChange)="domainText.set($event)"
+              placeholder="yourdomain.com"
+              [disabled]="!showDomain()"
+            />
+
+            <small>Drag brand & domain inside preview to position perfectly.</small>
+          </div>
+        </div>
+
+        <div class="privacyNote">
+          <b>Privacy-first:</b> all processing happens locally in your browser. Your image never uploads to any server.
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <section class="faq">
+        <h2>FAQ</h2>
+
+        <details>
+          <summary>Does this tool upload my images?</summary>
+          <p>No. Everything runs locally in your browser. Nothing is uploaded.</p>
+        </details>
+
+        <details>
+          <summary>How do I move elements?</summary>
+          <p>Drag on the preview: Icon, Brand and Domain are draggable. Scroll on the icon to resize quickly.</p>
+        </details>
+
+        <details>
+          <summary>Best export size?</summary>
+          <p>Use 512×512 for web, 1024×1024 for app stores. You can export multiple sizes.</p>
+        </details>
+
+        <details>
+          <summary>Why do you show Checker/Dark/Light?</summary>
+          <p>It helps you confirm contrast and readability across backgrounds (export stays the same).</p>
+        </details>
+      </section>
+    </main>
+
+    <!-- RIGHT: PREVIEW -->
+    <aside class="previewCol">
+      <div class="previewCard sticky">
+        <div class="cardHead">
+          <div class="title">
+            <h2>Preview</h2>
+            <p class="muted">{{ exportInfo() }}</p>
+          </div>
+
+          <div class="miniActions">
+            <button class="btn ghost sm" type="button" (click)="resetAll()">Reset</button>
+          </div>
+        </div>
+
+        <div
+          class="canvasWrap tight"
+          [class.bg-checker]="previewBg()==='checker'"
+          [class.bg-dark]="previewBg()==='dark'"
+          [class.bg-light]="previewBg()==='light'"
+        >
+          <canvas
+            #canvas
+            class="logoCanvas"
+            aria-label="Logo preview canvas"
+            (pointerdown)="onCanvasPointerDown($event)"
+            (pointermove)="onCanvasPointerMove($event)"
+            (pointerup)="onCanvasPointerUp()"
+            (pointercancel)="onCanvasPointerUp()"
+            (wheel)="onCanvasWheel($event)"
+          ></canvas>
+
+          <div class="dragHint">
+            Drag: <b>Icon</b> / <b>Brand</b> / <b>Domain</b> • Scroll on icon to resize
+          </div>
+        </div>
+
+        <div class="thumbRow">
+          <canvas #thumb class="thumb" aria-label="preview 64"></canvas>
+          <canvas #thumb class="thumb" aria-label="preview 96"></canvas>
+          <canvas #thumb class="thumb" aria-label="preview 128"></canvas>
+          <canvas #thumb class="thumb" aria-label="preview 160"></canvas>
+        </div>
+
+        <div class="hintRow">
+          <div class="hint">
+            <b>Tip:</b> Squircle looks best for iOS style icons • Hex looks great for dev tools branding.
+          </div>
+        </div>
+      </div>
+
+      <!-- Ad placeholders (safe) -->
+      <section class="adCard" aria-label="Advertisement">
+        <div class="adLabel">AD</div>
+        <div class="adSlot">300 × 250 (Sidebar Ad Slot)</div>
+        <div class="adNote">Ad content will appear only if Google AdSense is enabled.</div>
+      </section>
+    </aside>
+  </section>
+</div>

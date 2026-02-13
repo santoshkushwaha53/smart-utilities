@@ -84,17 +84,36 @@ type EmiSummary = {
   styleUrl: "./calc-finance.page.scss",
 })
 export class CalcFinancePage {
-  private financeSlugs = [
-    "emi",
-    "loan-eligibility",
-    "simple-interest",
-    "compound-interest",
-    "sip",
-    "fd",
-    "rd",
-    "gst",
-    "gst-discount",
-  ];
+// FILE: src/app/pages/tools/calculators/calc-finance.page.ts
+// Update financeSlugs
+
+private financeSlugs = [
+  "emi",
+
+  // ✅ NEW segment EMI calculators
+  "emi-car-loan",
+  "emi-home-loan",
+  "emi-personal-loan",
+  "emi-credit-card-loan",
+
+  // ✅ NEW CC tools
+  "cc-cash-withdrawal",
+  "cc-balance-transfer",
+
+  // ✅ NEW refinance
+  "loan-transfer",
+
+  // existing
+  "loan-eligibility",
+  "simple-interest",
+  "compound-interest",
+  "sip",
+  "fd",
+  "rd",
+  "gst",
+  "gst-discount",
+];
+
 
   activeSlug = signal<string>("emi");
   cfg = signal<CalcConfig | null>(null);
@@ -208,7 +227,17 @@ export class CalcFinancePage {
     return items.filter((x) => `${x.title} ${x.desc}`.toLowerCase().includes(query));
   });
 
-  isEmi = computed(() => this.activeSlug() === "emi");
+// Replace your current isEmi computed with this (same name, so template stays unchanged)
+
+isEmi = computed(() => {
+  const s = this.activeSlug();
+  return s === "emi"
+    || s === "emi-car-loan"
+    || s === "emi-home-loan"
+    || s === "emi-personal-loan"
+    || s === "emi-credit-card-loan";
+});
+
 
   yearOptions = computed(() => {
     const rows = this.scheduleAll();
@@ -230,7 +259,9 @@ export class CalcFinancePage {
     if (!this.isEmi()) return null;
 
     const P = Math.max(0, n(this.model()?.["p"] ?? this.model()?.["principal"]));
-    const annual = Math.max(0, n(this.model()?.["r"] ?? this.model()?.["rate"]));
+   const rr = this.resolveAnnualRate();
+const annual = rr.annual;
+
     const N = Math.max(1, Math.floor(n(this.model()?.["n"] ?? this.model()?.["months"], 1)));
 
     if (!isFinite(P) || !isFinite(annual) || !isFinite(N) || P <= 0 || N <= 0) return null;
@@ -382,7 +413,9 @@ export class CalcFinancePage {
 
   private buildEmiSchedule(): EmiRow[] {
     const P0 = Math.max(0, n(this.model()?.["p"] ?? this.model()?.["principal"]));
-    const annual = Math.max(0, n(this.model()?.["r"] ?? this.model()?.["rate"]));
+    const rr = this.resolveAnnualRate();
+const annual = rr.annual;
+
     const N = Math.max(1, Math.floor(n(this.model()?.["n"] ?? this.model()?.["months"], 1)));
 
     if (!isFinite(P0) || !isFinite(annual) || !isFinite(N) || P0 <= 0 || N <= 0) return [];
@@ -536,7 +569,21 @@ export class CalcFinancePage {
   }
 
   // template helpers
-  isEmiNow(): boolean { return this.activeSlug() === "emi"; }
+isEmiNow(): boolean { return this.isEmi(); }
+
   showChartsNow(): boolean { return this.showCharts(); }
   showScheduleNow(): boolean { return this.showSchedule(); }
+  // Add inside CalcFinancePage class (near other helpers)
+
+private resolveAnnualRate(): { annual: number; note: string } {
+  const nominal = Math.max(0, n(this.model()?.["r"] ?? this.model()?.["rate"]));
+  const mode = String(this.model()?.["rateMode"] || "nominal"); // nominal | addon | effective
+  const add = Math.max(0, n(this.model()?.["effAddPct"], 0));
+  const eff = Math.max(0, n(this.model()?.["effApr"], 0));
+
+  if (mode === "effective" && eff > 0) return { annual: eff, note: `Using Effective APR ${eff}%` };
+  if (mode === "addon" && add > 0) return { annual: nominal + add, note: `Nominal ${nominal}% + add-on ${add}%` };
+  return { annual: nominal, note: `Nominal ${nominal}%` };
+}
+
 }

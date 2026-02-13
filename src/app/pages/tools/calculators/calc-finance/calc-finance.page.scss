@@ -1,1107 +1,563 @@
-/* Works with BOTH themes. Uses your global .theme-dark / .theme-light if present */
-:host {
-  display: block;
-}
+/* =========================================================
+   Calc Finance Page — CLEAN PRODUCTION SCSS (DEDUPLICATED)
+   - Desktop container: 1024 (cap 1100)
+   - Desktop layout: 20% menu | 40% inputs | 40% results
+   - Charts + Table + FAQ: full 80% content area (cols 2-3)
+   - Mobile/tablet: 100% width + responsive
+   ========================================================= */
 
-/* Dark/light aware defaults */
-.segPage {
-  --bg: #0b1220;
-  --bg2: rgba(255, 255, 255, 0.04);
-  --card: rgba(255, 255, 255, 0.06);
-  --card2: rgba(255, 255, 255, 0.08);
-  --border: rgba(255, 255, 255, 0.10);
-  --text: rgba(255, 255, 255, 0.92);
-  --muted: rgba(255, 255, 255, 0.70);
-  --muted2: rgba(255, 255, 255, 0.55);
-  --shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+:host { display: block; }
 
+/* ---------- Theme tokens (dark default, light override) ---------- */
+.segPage{
+  --bg:#0b1220;
+  --bg2:rgba(255,255,255,.04);
+  --card:rgba(255,255,255,.06);
+  --card2:rgba(255,255,255,.08);
+  --border:rgba(255,255,255,.10);
+  --text:rgba(255,255,255,.92);
+  --muted:rgba(255,255,255,.70);
+  --muted2:rgba(255,255,255,.55);
+  --shadow:0 16px 40px rgba(0,0,0,.35);
   color: var(--text);
 }
 
-:host-context(.theme-light) .segPage {
-  --bg: #f6f7fb;
-  --bg2: rgba(15, 23, 42, 0.04);
-  --card: rgba(255, 255, 255, 0.82);
-  --card2: rgba(255, 255, 255, 0.92);
-  --border: rgba(15, 23, 42, 0.10);
-  --text: rgba(15, 23, 42, 0.92);
-  --muted: rgba(15, 23, 42, 0.70);
-  --muted2: rgba(15, 23, 42, 0.55);
-  --shadow: 0 18px 40px rgba(15, 23, 42, 0.10);
+:host-context(.theme-light) .segPage{
+  --bg:#f6f7fb;
+  --bg2:rgba(15,23,42,.04);
+  --card:rgba(255,255,255,.82);
+  --card2:rgba(255,255,255,.92);
+  --border:rgba(15,23,42,.10);
+  --text:rgba(15,23,42,.92);
+  --muted:rgba(15,23,42,.70);
+  --muted2:rgba(15,23,42,.55);
+  --shadow:0 18px 40px rgba(15,23,42,.10);
 }
 
-/* HERO */
-.hero {
-  padding: 28px 18px 10px;
+/* ---------- Global safety: never overflow page ---------- */
+:host, .segPage { width:100%; max-width:100%; overflow-x: clip; }
+.shell, .hero, .grid, .panel, .topBar, .right, .fields, .resGrid,
+.chartGrid, .tableWrap, .seoBlock { min-width:0; }
+
+/* ---------- Container (desktop fixed, mobile full width) ---------- */
+.hero, .shell{
+  width: 100%;
   max-width: 1024px;
   margin: 0 auto;
+  padding-left: 18px;
+  padding-right: 18px;
 }
 
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg2);
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 13px;
+@media (min-width:1100px){
+  .hero, .shell{ max-width:1100px; }
 }
 
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #42d392;
-  box-shadow: 0 0 18px rgba(66, 211, 146, 0.35);
+/* Mobile/tablet = full screen width */
+@media (max-width:980px){
+  .hero, .shell{
+    max-width:100%;
+    width:100%;
+    margin:0;
+    padding-left:12px;
+    padding-right:12px;
+  }
 }
 
-h1 {
-  margin: 14px 0 6px;
+/* ---------- HERO ---------- */
+.hero{ padding-top:28px; padding-bottom:10px; }
+
+.pill{
+  display:inline-flex; align-items:center; gap:10px;
+  padding:8px 12px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  background:var(--bg2);
+  color:var(--muted);
+  font-weight:800;
+  font-size:13px;
+}
+
+.dot{
+  width:10px; height:10px; border-radius:50%;
+  background:#42d392;
+  box-shadow:0 0 18px rgba(66,211,146,.35);
+}
+
+h1{
+  margin:14px 0 6px;
   font-size: clamp(28px, 4vw, 52px);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  line-height:1.05;
+  letter-spacing:-.02em;
 }
 
-.sub {
-  margin: 0 0 16px;
-  color: var(--muted);
-  max-width: 900px;
-}
+.sub{ margin:0 0 16px; color:var(--muted); max-width: 920px; }
 
-.ctaRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 14px 0 0;
-}
+.ctaRow{ display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
 
-/* SHELL */
-.shell {
-  max-width: 1024px;
-  margin: 0 auto;
-  padding: 14px 18px 40px;
-}
+/* ---------- Shell spacing ---------- */
+.shell{ padding-top:14px; padding-bottom:40px; }
 
-.topBar {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
+/* ---------- Topbar ---------- */
+.topBar{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:14px;
   margin: 10px 0 14px;
+  flex-wrap: wrap;
 }
 
-.title {
-  font-size: 18px;
-  font-weight: 800;
-}
+.title{ font-size:18px; font-weight:900; }
+.hint{ color:var(--muted); font-size:13px; margin-top:4px; }
 
-.hint {
-  color: var(--muted);
-  font-size: 13px;
-  margin-top: 4px;
-}
-
-.right {
-  display: grid;
+.right{
+  display:grid;
   grid-template-columns: 1fr 260px auto;
-  gap: 10px;
-  align-items: center;
+  gap:10px;
+  align-items:center;
   min-width: 520px;
 }
 
-@media (max-width: 980px) {
-  .topBar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .right {
+@media (max-width:980px){
+  .right{
     grid-template-columns: 1fr;
-    min-width: 0;
+    min-width:0;
+    width:100%;
   }
 }
 
-/* Inputs */
-.input,
-.select {
-  width: 100%;
-  padding: 12px 12px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
+/* ---------- Inputs/Select/Button ---------- */
+.input, .select{
+  width:100%;
+  padding:12px 12px;
+  border-radius:14px;
+  border:1px solid var(--border);
   background: var(--card);
   color: var(--text);
-  outline: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  outline:none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
 }
 
 :host-context(.theme-light) .input,
-:host-context(.theme-light) .select {
-  background: var(--card2);
-}
+:host-context(.theme-light) .select{ background: var(--card2); }
 
-.input::placeholder {
-  color: var(--muted2);
-}
+.input::placeholder{ color: var(--muted2); }
 
-.btn {
-  border-radius: 14px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
+.btn{
+  border-radius:14px;
+  padding:10px 14px;
+  border:1px solid var(--border);
   background: var(--card);
   color: var(--text);
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.btn.ghost:hover {
-  background: var(--card2);
-}
-
-/* Chips */
-.chipRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 10px 0 18px;
-}
-
-.chip {
-  padding: 10px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--text);   /* ✅ auto white on dark, black on light */
-  font-weight: 800;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.chip:hover {
-  background: var(--card2);
-}
-
-.chip.active {
-  outline: 2px solid rgba(66, 211, 146, 0.35);
-  border-color: rgba(66, 211, 146, 0.55);
-}
-
-/* Grid */
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-@media (max-width: 980px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.panel {
-  border: 1px solid var(--border);
-  background: linear-gradient(180deg, var(--card2), var(--card));
-  border-radius: 18px;
-  padding: 14px;
-  box-shadow: var(--shadow);
-  min-width: 0;
-}
-
-.panelTitle {
-  font-weight: 900;
-  font-size: 16px;
-  margin-bottom: 10px;
-}
-
-.panelTitle.small {
-  font-size: 14px;
-  margin-top: 6px;
-}
-
-.muted {
-  color: var(--muted);
-  font-size: 12px;
-  margin: -6px 0 10px;
-}
-
-.fields {
-  display: grid;
-  gap: 12px;
-}
-
-.fields.two {
-  grid-template-columns: 1fr 1fr;
-}
-
-@media (max-width: 720px) {
-  .fields.two {
-    grid-template-columns: 1fr;
-  }
-}
-
-.field {
-  position: relative;
-}
-
-.lbl {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--muted);
-  font-weight: 800;
-  font-size: 13px;
-}
-
-.suffix {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  color: var(--muted2);
-  font-weight: 900;
-  pointer-events: none;
-}
-
-.divider {
-  height: 1px;
-  background: var(--border);
-  margin: 12px 0;
-}
-
-.checkRow {
-  display: flex;
-  gap: 16px;
-  margin-top: 10px;
-  flex-wrap: wrap;
-}
-
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  font-weight: 800;
-}
-
-.empty {
-  color: var(--muted);
-  padding: 10px 0;
-}
-
-/* Results */
-.resGrid {
-  display: grid;
-  gap: 10px;
-}
-
-.rRow {
-  border: 1px solid var(--border);
-  background: var(--card);
-  border-radius: 16px;
-  padding: 12px;
-}
-
-.rK {
-  color: var(--muted);
-  font-weight: 900;
-  font-size: 13px;
-}
-
-.rV {
-  font-size: 18px;
-  font-weight: 900;
-  margin-top: 4px;
-}
-
-.rH {
-  color: var(--muted2);
-  font-size: 12px;
-  margin-top: 6px;
-}
-
-.mono {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Charts */
-.chartGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-top: 14px;
-}
-
-@media (max-width: 980px) {
-  .chartGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.chartPanel {
-  min-height: 230px;
-}
-
-.hint2 {
-  color: var(--muted);
-  font-size: 12px;
-  margin-top: -6px;
-  margin-bottom: 10px;
-}
-
-.pieRow {
-  display: grid;
-  grid-template-columns: 160px 1fr;
-  gap: 14px;
-  align-items: center;
-}
-
-@media (max-width: 520px) {
-  .pieRow {
-    grid-template-columns: 1fr;
-  }
-}
-
-.pie {
-  width: 150px;
-  height: 150px;
-  margin: 4px auto;
-}
-
-.slice[data-i="0"] { fill: rgba(96, 165, 250, 0.95); }   /* principal */
-.slice[data-i="1"] { fill: rgba(52, 211, 153, 0.95); }   /* interest */
-.slice[data-i="2"] { fill: rgba(251, 191, 36, 0.95); }   /* fees+gst */
-.pieHole {
-  fill: var(--card);
-  stroke: var(--border);
-  stroke-width: 2;
-}
-
-.legend {
-  display: grid;
-  gap: 10px;
-}
-
-.lgRow {
-  display: grid;
-  grid-template-columns: 14px 1fr auto;
-  gap: 10px;
-  align-items: center;
-  color: var(--text);
-  font-weight: 800;
-}
-
-.dot.d0 { background: rgba(96,165,250,0.95); width: 10px; height: 10px; border-radius: 50%; }
-.dot.d1 { background: rgba(52,211,153,0.95); width: 10px; height: 10px; border-radius: 50%; }
-.dot.d2 { background: rgba(251,191,36,0.95); width: 10px; height: 10px; border-radius: 50%; }
-
-.line {
-  width: 100%;
-  height: 180px;
-  overflow: visible;
-}
-
-.axis {
-  stroke: var(--border);
-  stroke-width: 2;
-  fill: none;
-}
-
-.ln0 {
-  stroke: rgba(96,165,250,0.95);
-  stroke-width: 3;
-  fill: none;
-}
-
-.ln1 {
-  stroke: rgba(52,211,153,0.95);
-  stroke-width: 3;
-  fill: none;
-}
-
-.lg text {
-  fill: var(--muted);
-  font-weight: 900;
-  font-size: 12px;
-}
-
-.lgDot.d0 { fill: rgba(96,165,250,0.95); }
-.lgDot.d1 { fill: rgba(52,211,153,0.95); }
-
-/* Schedule */
-.scheduleHead {
-  margin-top: 14px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.scheduleRight {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.tableWrap {
-  margin-top: 10px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-
-  /* ✅ keep inside page */
-  overflow: auto;
-  max-width: 100%;
-}
-
-.tbl {
-  width: 100%;
-  min-width: 920px; /* forces horizontal scroll INSIDE wrapper on small screens */
-  border-collapse: collapse;
-}
-
-.tbl th,
-.tbl td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-.tbl th {
-  position: sticky;
-  top: 0;
-  background: var(--card2);
-  z-index: 1;
-  text-align: left;
-  font-weight: 900;
-}
-
-/* Bottom info */
-.bottomInfo {
-  margin-top: 16px;
-}
-
-.infoCard {
-  border: 1px solid var(--border);
-  background: var(--card);
-  border-radius: 18px;
-  padding: 14px;
-}
-
-.infoTitle {
-  font-weight: 900;
-  margin-bottom: 8px;
-}
-
-.infoList {
-  margin: 0;
-  padding-left: 16px;
-  color: var(--muted);
-}
-
-.infoList li {
-  margin: 6px 0;
-}
-/* =========================================================
-   SEO / ADSENSE CONTENT BLOCK
-   ========================================================= */
-.seoBlock {
-  margin-top: 18px;
-}
-
-.seoCard {
-  border: 1px solid var(--border, rgba(255,255,255,.10));
-  background: var(--surface, rgba(255,255,255,.06));
-  border-radius: 16px;
-  padding: 16px;
-}
-
-.seoH {
-  margin: 0 0 10px;
-  font-size: 18px;
-  line-height: 1.25;
-  color: var(--text, #eaf0ff);
-}
-
-.seoH3 {
-  margin: 14px 0 8px;
-  font-size: 14px;
-  color: var(--text, #eaf0ff);
-}
-
-.seoP {
-  margin: 0 0 10px;
-  color: var(--muted, rgba(255,255,255,.72));
-  line-height: 1.55;
-}
-
-.seoGrid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.seoMini {
-  border: 1px solid var(--border, rgba(255,255,255,.10));
-  background: rgba(0,0,0,.12);
-  border-radius: 14px;
-  padding: 12px;
-}
-
-.seoList {
-  margin: 0;
-  padding-left: 18px;
-  color: var(--muted, rgba(255,255,255,.72));
-  line-height: 1.6;
-}
-
-.faq {
-  display: grid;
-  gap: 8px;
-}
-
-.faqItem {
-  border: 1px solid var(--border, rgba(255,255,255,.10));
-  background: rgba(0,0,0,.10);
-  border-radius: 12px;
-  padding: 10px 12px;
-}
-
-.faqItem summary {
-  cursor: pointer;
-  color: var(--text, #eaf0ff);
-  font-weight: 600;
-}
-
-.faqItem p {
-  margin: 8px 0 0;
-  color: var(--muted, rgba(255,255,255,.72));
-  line-height: 1.55;
-}
-
-.seoNote {
-  margin: 12px 0 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--border, rgba(255,255,255,.10));
-  color: var(--muted, rgba(255,255,255,.72));
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-/* Responsive */
-@media (max-width: 920px) {
-  .seoGrid { grid-template-columns: 1fr; }
-}
-/* =========================================================
-   RESPONSIVE PATCH — Calc Finance (ALL slugs)
-   Works for emi, loan-eligibility, sip, fd, rd, gst, etc.
-   ========================================================= */
-
-/* ✅ prevent page overflow on small devices */
-.segPage,
-.shell,
-.grid,
-.panel,
-.topBar,
-.chipRow,
-.bottomInfo,
-.seoBlock {
-  max-width: 100%;
-  min-width: 0;
-}
-
-.grid,
-.panel,
-.resGrid,
-.fields,
-.field {
-  min-width: 0;
-}
-
-/* ✅ Top bar wrap (search + select + reset) */
-.topBar {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.topBar .right {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  width: auto;
-  min-width: 0;
-}
-
-.topBar .right .input,
-.topBar .right .select {
-  min-width: 220px;
-  flex: 1 1 260px;
-}
-
-/* ✅ Chips row: horizontal scroll on mobile */
-.chipRow {
-  display: flex;
-  gap: 10px;
+  font-weight:900;
+  cursor:pointer;
+  text-decoration:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+
+.btn.ghost:hover{ background: var(--card2); }
+
+/* ---------- Chips row (mobile/tablet = horizontal scroll) ---------- */
+.chipRow{
+  display:flex;
+  gap:10px;
   flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 6px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:8px;
+  margin: 10px 0 18px;
   scrollbar-width: thin;
 }
 
-.chipRow::-webkit-scrollbar {
-  height: 8px;
-}
-.chipRow::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.15);
+.chipRow::-webkit-scrollbar{ height:8px; }
+.chipRow::-webkit-scrollbar-thumb{
+  border-radius:999px;
+  background: rgba(255,255,255,.15);
 }
 
-/* chips should never shrink too much */
-.chipRow .chip {
-  flex: 0 0 auto;
-  white-space: nowrap;
+.chip{
+  flex:0 0 auto;
+  white-space:nowrap;
+  padding:10px 12px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-weight:900;
+  font-size:13px;
+  cursor:pointer;
 }
 
-/* ✅ Main grid: 2 columns desktop, 1 column mobile */
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+.chip:hover{ background: var(--card2); }
+
+.chip.active{
+  outline:2px solid rgba(66,211,146,.35);
+  border-color: rgba(66,211,146,.55);
 }
 
-/* ✅ results row cards don’t overflow */
-.resGrid .rRow {
-  min-width: 0;
-}
-.resGrid .rV {
-  overflow-wrap: anywhere;
-}
-
-/* ✅ Chart + Table wrappers (EMI only) */
-.chartGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 16px;
+/* ---------- Panels ---------- */
+.panel{
+  border:1px solid var(--border);
+  background: linear-gradient(180deg, var(--card2), var(--card));
+  border-radius:18px;
+  padding:14px;
+  box-shadow: var(--shadow);
 }
 
-.chartCard {
-  min-width: 0;
+.panelTitle{ font-weight:900; font-size:16px; margin-bottom:10px; }
+.panelTitle.small{ font-size:14px; margin-top:6px; }
+
+.muted{ color:var(--muted); font-size:12px; margin:-6px 0 10px; }
+.divider{ height:1px; background:var(--border); margin:12px 0; }
+
+/* ---------- Fields ---------- */
+.fields{ display:grid; gap:12px; }
+.fields.two{ grid-template-columns:1fr 1fr; }
+@media (max-width:720px){ .fields.two{ grid-template-columns:1fr; } }
+
+.field{ position:relative; }
+.lbl{
+  display:block;
+  margin-bottom:6px;
+  color: var(--muted);
+  font-weight:900;
+  font-size:13px;
+}
+.suffix{
+  position:absolute;
+  right:12px;
+  bottom:12px;
+  color: var(--muted2);
+  font-weight:900;
+  pointer-events:none;
 }
 
-/* make SVG responsive */
-.chartCard svg {
-  max-width: 100%;
-  height: auto;
-  display: block;
+/* ---------- Check row ---------- */
+.checkRow{ display:flex; gap:16px; margin-top:10px; flex-wrap:wrap; }
+.check{ display:inline-flex; align-items:center; gap:10px; color:var(--muted); font-weight:900; }
+
+/* ---------- Results ---------- */
+.empty{ color: var(--muted); padding:10px 0; }
+.resGrid{ display:grid; gap:10px; }
+
+.rRow{
+  border:1px solid var(--border);
+  background: var(--card);
+  border-radius:16px;
+  padding:12px;
 }
 
-/* ✅ Table should never push page wide */
-.tableWrap {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border-radius: 14px;
+.rK{ color: var(--muted); font-weight:900; font-size:13px; }
+
+.rV{
+  font-size:18px;
+  font-weight:900;
+  margin-top:4px;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 
-/* table min width so it scrolls nicely instead of squishing */
-.tableWrap table {
-  width: 100%;
-  min-width: 820px; /* allows horizontal scroll on mobile */
+.rH{ color: var(--muted2); font-size:12px; margin-top:6px; }
+
+.mono{ font-variant-numeric: tabular-nums; }
+
+/* ---------- Main grid default (mobile/tablet) ---------- */
+.grid{
+  display:grid;
+  grid-template-columns: 1fr;
+  gap:14px;
+}
+
+/* =========================================================
+   DESKTOP LAYOUT (>=1100px)
+   shell becomes 3-col grid:
+   col1 chips (20%), col2 inputs (40%), col3 results (40%)
+   ========================================================= */
+@media (min-width:1100px){
+  .shell{
+    display:grid;
+    grid-template-columns: 20% 40% 40%;
+    column-gap:14px;
+    row-gap:14px;
+    align-items:start;
+  }
+
+  .topBar{ grid-column: 1 / -1; }
+
+  /* chips become vertical sidebar */
+  .chipRow{
+    grid-column: 1 / 2;
+    flex-direction: column;
+    overflow: auto;
+    max-height: calc(100vh - 220px);
+    padding-bottom:0;
+    padding-right:6px;
+    position: sticky;
+    top: 14px;
+  }
+
+  .chip{
+    width:100%;
+    text-align:left;
+    white-space: normal;
+  }
+
+  /* inputs+results in cols 2-3 */
+  .grid{
+    grid-column: 2 / -1;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Anything below results uses same 80% content area (cols 2-3) */
+  .chartGrid,
+  .scheduleHead,
+  .tableWrap,
+  .bottomInfo,
+  .seoBlock{
+    grid-column: 2 / -1;
+    width: 100%;
+  }
+}
+
+/* ---------- Charts ---------- */
+.chartGrid{
+  display:grid;
+  grid-template-columns: 1fr;
+  gap:14px;
+  margin-top:14px;
+}
+
+@media (min-width:1100px){
+  .chartGrid{
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.chartPanel{ min-height:230px; }
+
+.hint2{
+  color:var(--muted);
+  font-size:12px;
+  margin-top:-6px;
+  margin-bottom:10px;
+}
+
+.pieRow{
+  display:grid;
+  grid-template-columns: 160px 1fr;
+  gap:14px;
+  align-items:center;
+}
+
+@media (max-width:520px){ .pieRow{ grid-template-columns:1fr; } }
+
+.pie{ width:150px; height:150px; margin:4px auto; }
+.slice[data-i="0"]{ fill: rgba(96,165,250,.95); }
+.slice[data-i="1"]{ fill: rgba(52,211,153,.95); }
+.slice[data-i="2"]{ fill: rgba(251,191,36,.95); }
+.pieHole{ fill: var(--card); stroke: var(--border); stroke-width:2; }
+
+.legend{ display:grid; gap:10px; }
+.lgRow{
+  display:grid;
+  grid-template-columns: 14px 1fr auto;
+  gap:10px;
+  align-items:center;
+  color: var(--text);
+  font-weight:900;
+}
+
+.dot.d0,.dot.d1,.dot.d2{ width:10px; height:10px; border-radius:50%; }
+.dot.d0{ background: rgba(96,165,250,.95); }
+.dot.d1{ background: rgba(52,211,153,.95); }
+.dot.d2{ background: rgba(251,191,36,.95); }
+
+.line{
+  width:100%;
+  height:180px;
+  overflow: visible;
+  display:block;
+}
+
+.axis{ stroke: var(--border); stroke-width:2; fill:none; }
+.ln0{ stroke: rgba(96,165,250,.95); stroke-width:3; fill:none; }
+.ln1{ stroke: rgba(52,211,153,.95); stroke-width:3; fill:none; }
+.lg text{ fill: var(--muted); font-weight:900; font-size:12px; }
+.lgDot.d0{ fill: rgba(96,165,250,.95); }
+.lgDot.d1{ fill: rgba(52,211,153,.95); }
+
+/* ---------- Schedule ---------- */
+.scheduleHead{
+  margin-top:14px;
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.scheduleRight{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+/* Table wrapper */
+.tableWrap{
+  margin-top:10px;
+  border:1px solid var(--border);
+  border-radius:18px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  overflow:auto;
+  max-width:100%;
+}
+
+.tbl{
+  width:100%;
+  min-width: 920px; /* scroll inside wrapper on small screens */
   border-collapse: collapse;
 }
 
-/* ✅ CTA row wrap on mobile */
-.ctaRow {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  align-items: center;
+.tbl th, .tbl td{
+  padding:12px 14px;
+  border-bottom:1px solid var(--border);
+  white-space:nowrap;
 }
 
-/* =========================================================
-   BREAKPOINTS
-   ========================================================= */
-
-/* Tablet */
-@media (max-width: 980px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
-  .topBar .right {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .topBar .right .input,
-  .topBar .right .select {
-    flex: 1 1 320px;
-    min-width: 240px;
-  }
-
-  .chartGrid {
-    grid-template-columns: 1fr;
-  }
+.tbl th{
+  position: sticky;
+  top:0;
+  background: var(--card2);
+  z-index:1;
+  text-align:left;
+  font-weight:900;
 }
 
-/* Small phones */
-@media (max-width: 560px) {
-  /* tighter paddings */
-  .shell {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
+/* ---------- Bottom info ---------- */
+.bottomInfo{ margin-top:16px; }
 
-  .panel {
-    padding: 12px;
-  }
-
-  /* top bar inputs full width */
-  .topBar .right .input,
-  .topBar .right .select {
-    width: 100%;
-    min-width: 0;
-    flex: 1 1 100%;
-  }
-
-  .topBar .right .btn {
-    width: 100%;
-  }
-
-  /* fields stack better */
-  .fields {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  /* nicer chip scroll area */
-  .chipRow {
-    padding-bottom: 10px;
-  }
-
-  /* schedule controls (year select + download buttons) stack */
-  .scheduleBar {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-items: stretch;
-  }
-
-  .scheduleBar .right {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-items: stretch;
-  }
-
-  .scheduleBar .select,
-  .scheduleBar .btn {
-    width: 100%;
-  }
-
-  /* SEO block spacing */
-  .seoCard {
-    padding: 14px;
-  }
-}
-/* =========================================================
-   DESKTOP WIDTH OVERRIDE (fix: stuck at 1200px)
-   Put at VERY BOTTOM of calc-finance.page.scss
-   ========================================================= */
-
-@media (min-width: 1100px) {
-  .hero,
-  .shell {
-    /* Wider desktop container */
-    max-width: 1440px;                  /* try 1320 / 1440 / 1560 */
-    margin-left: auto;
-    margin-right: auto;
-
-    /* keep nice breathing space */
-    padding-left: 24px;
-    padding-right: 24px;
-  }
-}
-
-/* Super wide monitors */
-@media (min-width: 1600px) {
-  .hero,
-  .shell {
-    max-width: 1560px;
-  }
-}
-/* =========================================================
-   RESPONSIVE + DESKTOP FIT (FINAL OVERRIDES)
-   Put at VERY BOTTOM to win specificity
-   ========================================================= */
-
-:host, .segPage { width: 100%; max-width: 100%; overflow-x: clip; }
-
-/* Better container widths on desktop */
-.hero, .shell {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-@media (min-width: 1100px) {
-  .hero, .shell { max-width: 1440px; padding-left: 24px; padding-right: 24px; }
-}
-@media (min-width: 1600px) {
-  .hero, .shell { max-width: 1560px; }
-}
-
-/* Stop grid children from pushing page wider */
-.grid, .panel, .fields, .resGrid, .topBar, .right { min-width: 0; }
-
-/* Top bar: strong wrap rules */
-.topBar { flex-wrap: wrap; }
-.right {
-  min-width: 0 !important;
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr minmax(220px, 320px) auto;
-  gap: 10px;
-}
-@media (max-width: 980px) {
-  .right { grid-template-columns: 1fr; }
-}
-
-/* Chips row: never overflow page */
-.chipRow {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 8px;
-}
-.chipRow .chip { flex: 0 0 auto; white-space: nowrap; }
-
-/* Main grid responsive */
-.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
-
-/* Results: prevent long value overflow */
-.rV { overflow-wrap: anywhere; word-break: break-word; }
-
-/* Charts: make svg shrink well */
-.line, .pie { max-width: 100%; height: auto; }
-
-/* Schedule table: keep inside wrapper */
-.tableWrap { width: 100%; max-width: 100%; overflow: auto; }
-.tbl { min-width: 920px; }
-
-/* SEO block: 11px requirement + responsive */
-.seoCard {
-  font-size: 11px;          /* ✅ your requirement */
-  line-height: 1.65;
-}
-.seoH { font-size: 16px; }
-.seoH3 { font-size: 13px; }
-.seoP, .seoList, .faqItem p, .seoNote { font-size: 11px; }
-
-.formulaGrid {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-@media (max-width: 920px) { .formulaGrid { grid-template-columns: 1fr; } }
-
-.formulaCard {
-  border: 1px solid var(--border, rgba(255,255,255,.10));
-  background: rgba(0,0,0,.10);
-  border-radius: 14px;
-  padding: 10px 12px;
-  min-width: 0;
-}
-.fName {
-  font-weight: 900;
-  color: var(--text, #eaf0ff);
-  margin-bottom: 6px;
-  font-size: 12px;
-}
-.fFormula {
-  font-weight: 900;
-  overflow-wrap: anywhere;
-  font-size: 11px;
-}
-.fExplain {
-  margin-top: 6px;
-  color: var(--muted, rgba(255,255,255,.72));
-  font-size: 11px;
-}
-.adsNote { opacity: 0.9; }
-/* =========================================================
-   SEO / ADSENSE BLOCK — make text bigger + more visible
-   (Paste into: src/app/pages/tools/calculators/calc-finance/calc-finance.page.scss)
-   ========================================================= */
-
-.seoBlock {
-  margin-top: 18px;
-}
-
-.seoCard {
-  /* keep your card look but improve readability */
-  padding: 18px 18px 14px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
+.infoCard{
+  border:1px solid var(--border);
   background: var(--card);
+  border-radius:18px;
+  padding:14px;
+}
+
+.infoTitle{ font-weight:900; margin-bottom:8px; }
+
+.infoList{
+  margin:0;
+  padding-left:16px;
+  color:var(--muted);
+}
+
+.infoList li{ margin:6px 0; }
+
+/* ---------- SEO / FAQ block (revamped) ---------- */
+.seoBlock{ margin-top:18px; }
+
+.seoCard{
+  border:1px solid var(--border);
+  background: linear-gradient(180deg, var(--card2), var(--card));
+  border-radius:18px;
+  padding:16px;
   box-shadow: var(--shadow);
-
-  /* ✅ bigger base font */
-  font-size: 16px;
-  line-height: 1.7;
-  color: var(--text);
 }
 
-/* Headings */
-.seoH {
-  margin: 0 0 10px;
+.seoH{
+  margin:0 0 10px;
   font-size: clamp(18px, 2.2vw, 24px);
-  line-height: 1.25;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  line-height:1.25;
+  font-weight:900;
+  letter-spacing:-.01em;
 }
 
-.seoH3 {
-  margin: 14px 0 8px;
-  font-size: clamp(15px, 1.8vw, 18px);
-  font-weight: 800;
-  color: var(--text);
+.seoH3{
+  margin:14px 0 8px;
+  font-size: 15px;
+  font-weight:900;
 }
 
-/* Paragraphs */
-.seoP {
-  margin: 8px 0;
-  font-size: 16px;          /* ✅ bigger */
-  line-height: 1.75;        /* ✅ easier to read */
+.seoP{
+  margin:8px 0;
   color: var(--muted);
-}
-
-.seoP strong {
-  color: var(--text);
-  font-weight: 800;
-}
-
-/* Formula mini card */
-.seoMini {
-  margin: 14px 0 12px;
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--bg2);
-}
-
-.seoMini .seoP {
-  margin: 6px 0 0;
-}
-
-/* Mono readability */
-.seoCard .mono {
-  font-size: 15px;          /* ✅ bigger than before */
-  letter-spacing: 0.2px;
-  color: rgba(255, 255, 255, 0.92);
-}
-:host-context(.theme-light) .seoCard .mono {
-  color: rgba(0, 0, 0, 0.86);
-}
-
-/* Popular questions list */
-.seoList {
-  margin: 8px 0 0;
-  padding-left: 18px;
-}
-
-.seoList li {
-  margin: 6px 0;
-  font-size: 16px;          /* ✅ bigger */
-  color: var(--muted);
-}
-
-/* FAQ (details/summary) */
-.faq {
-  margin-top: 10px;
-  display: grid;
-  gap: 10px;
-}
-
-.faqItem {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg2);
-  padding: 0; /* summary controls spacing */
-  overflow: hidden;
-}
-
-.faqItem summary {
-  cursor: pointer;
-  padding: 12px 14px;
-  font-size: 16px;          /* ✅ bigger */
-  font-weight: 800;
-  color: var(--text);
-  list-style: none;
-}
-
-.faqItem summary::-webkit-details-marker {
-  display: none;
-}
-
-.faqItem summary::after {
-  content: "▾";
-  float: right;
-  opacity: 0.8;
-  transform: translateY(1px);
-}
-
-.faqItem[open] summary::after {
-  content: "▴";
-}
-
-.faqItem p {
-  margin: 0;
-  padding: 0 14px 14px;
-  font-size: 16px;          /* ✅ bigger */
+  font-size: 14px;
   line-height: 1.7;
+}
+
+.seoMini{
+  margin:12px 0 10px;
+  border:1px solid var(--border);
+  background: var(--bg2);
+  border-radius:14px;
+  padding:12px;
+}
+
+.seoList{
+  margin:8px 0 0;
+  padding-left:18px;
+  color: var(--muted);
+  line-height:1.7;
+}
+
+.seoList li{ margin:6px 0; }
+
+/* FAQ */
+.faq{ margin-top:10px; display:grid; gap:10px; }
+
+.faqItem{
+  border:1px solid var(--border);
+  border-radius:14px;
+  background: var(--bg2);
+  overflow:hidden;
+}
+
+.faqItem summary{
+  cursor:pointer;
+  padding:12px 14px;
+  font-size:14px;
+  font-weight:900;
+  color: var(--text);
+  list-style:none;
+}
+
+.faqItem summary::-webkit-details-marker{ display:none; }
+
+.faqItem summary::after{
+  content:"▾";
+  float:right;
+  opacity:.8;
+}
+
+.faqItem[open] summary::after{ content:"▴"; }
+
+.faqItem p{
+  margin:0;
+  padding:0 14px 14px;
+  font-size:14px;
+  line-height:1.7;
   color: var(--muted);
 }
 
-/* Notes / disclaimer lines */
-.seoNote {
-  margin: 12px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  font-size: 14px;          /* still smaller but readable */
-  line-height: 1.6;
+.seoNote{
+  margin:12px 0 0;
+  padding-top:12px;
+  border-top:1px solid var(--border);
+  font-size:12px;
+  line-height:1.6;
   color: var(--muted2);
 }
 
-/* Mobile: increase padding + keep readable */
-@media (max-width: 640px) {
-  .seoCard {
-    padding: 16px 14px 12px;
-    font-size: 16px;
-  }
-
-  .seoP,
-  .seoList li,
-  .faqItem summary,
-  .faqItem p {
-    font-size: 16px;
-  }
+/* Extra small phones */
+@media (max-width:560px){
+  .hero, .shell{ padding-left:10px; padding-right:10px; }
+  .panel{ padding:12px; }
+  .right .btn{ width:100%; }
+  .chartGrid{ grid-template-columns:1fr; }
 }

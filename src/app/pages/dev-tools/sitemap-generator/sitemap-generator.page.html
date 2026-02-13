@@ -1,0 +1,563 @@
+<!-- =========================================================
+     FILE: src/app/pages/dev-tools/sitemap-generator/sitemap-generator.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="segPage sitemapPage">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot"></span>
+      <span>Dev Tools • Sitemap Generator • SEO-ready • Runs locally</span>
+    </div>
+
+    <h1>Sitemap Generator</h1>
+    <p class="sub">
+      Generate <b>sitemap.xml</b> and <b>robots.txt</b> for your website in seconds.
+      Everything runs locally in your browser — <b>no uploads</b>.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/dev-tools">Dev Tools Home</a>
+
+      <button class="btn primary" type="button" (click)="downloadSitemap()" [disabled]="!sitemapXml()">
+        ⬇️ Download sitemap.xml
+      </button>
+      <button class="btn ghost" type="button" (click)="downloadRobots()" [disabled]="!robotsTxt()">
+        ⬇️ Download robots.txt
+      </button>
+    </div>
+  </section>
+
+  <!-- CONTENT GRID -->
+  <section class="grid">
+    <!-- LEFT: INPUTS -->
+    <div class="card">
+      <div class="cardHead">
+        <h2>Website settings</h2>
+        <div class="muted">Google-friendly defaults + control for advanced users.</div>
+      </div>
+
+      <div class="form">
+        <!-- Base URL -->
+        <label class="field">
+          <span class="lbl">Base URL</span>
+          <input
+            class="input"
+            type="url"
+            placeholder="https://smartutilitiesai.com"
+            [ngModel]="baseUrl()"
+            (ngModelChange)="baseUrl.set($event)"
+            autocomplete="off"
+          />
+          <span class="hint">Use your canonical domain (HTTPS recommended).</span>
+        </label>
+
+        <div class="divider"></div>
+
+        <!-- CSV IMPORT (kept near "import" features, but visible early) -->
+        <div class="cardHead">
+          <h2>Import from CSV</h2>
+          <div class="muted">Upload routes from Excel/Google Sheets. Runs locally.</div>
+        </div>
+
+        <div class="row2">
+          <label class="field">
+            <span class="lbl">Import from CSV file</span>
+            <input
+              class="input"
+              type="file"
+              accept=".csv,text/csv"
+              (change)="onCsvPicked($event)"
+            />
+
+            <span class="hint" *ngIf="csvFileName()">
+              Selected: <span class="mono">{{ csvFileName() }}</span>
+            </span>
+
+            <span class="hint">
+              CSV columns: <span class="mono">loc,lastmod,changefreq,priority,enabled</span> (header optional).
+               <div class="miniInfo">
+            Tip: Export your routes list from any sheet and upload here.
+          </div>
+            </span>
+          </label>
+
+         
+        </div>
+
+        <div class="btnRow">
+          <button class="btn ghost" type="button" (click)="downloadCsvTemplate()">
+            ⬇️ Download CSV template
+          </button>
+          <button class="btn ghost" type="button" (click)="copyCsvTemplateToClipboard()">
+            Copy sample CSV
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Host toggles -->
+        <div class="cardHead">
+          <h2>Hostname variants</h2>
+          <div class="muted">Prefer one canonical domain; add variants only if you intentionally serve both.</div>
+        </div>
+
+        <div class="row2">
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="includeWww()"
+              (change)="includeWww.set($any($event.target).checked)"
+            />
+            <span>Include www variant</span>
+          </label>
+
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="includeNonWww()"
+              (change)="includeNonWww.set($any($event.target).checked)"
+            />
+            <span>Include non-www variant</span>
+          </label>
+        </div>
+
+        <div class="row2">
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="keepTrailingSlash()"
+              (change)="keepTrailingSlash.set($any($event.target).checked)"
+            />
+            <span>Keep trailing slash URLs</span>
+          </label>
+
+          <div class="miniInfo">
+            URLs in sitemap should match your canonical format.
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Defaults -->
+        <div class="cardHead">
+          <h2>Defaults for URLs</h2>
+          <div class="muted">Applied when you add/import URLs.</div>
+        </div>
+
+        <div class="row3">
+          <label class="field">
+            <span class="lbl">Last modified</span>
+            <input
+              class="input"
+              type="date"
+              [ngModel]="defaultLastmod()"
+              (ngModelChange)="defaultLastmod.set($event)"
+            />
+          </label>
+
+          <label class="field">
+            <span class="lbl">Change frequency</span>
+            <select
+              class="input"
+              [ngModel]="defaultChangefreq()"
+              (ngModelChange)="defaultChangefreq.set($event)"
+            >
+              <option value="daily">daily</option>
+              <option value="weekly">weekly</option>
+              <option value="monthly">monthly</option>
+              <option value="yearly">yearly</option>
+              <option value="never">never</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="lbl">Priority</span>
+            <input
+              class="input"
+              type="number"
+              min="0"
+              max="1"
+              step="0.1"
+              [ngModel]="defaultPriority()"
+              (ngModelChange)="defaultPriority.set(+$event)"
+            />
+          </label>
+        </div>
+
+        <div class="btnRow">
+          <button class="btn ghost" type="button" (click)="applyDefaultsToAll()">Apply defaults to all rows</button>
+          <button class="btn ghost" type="button" (click)="toggleAll(true)">Enable all</button>
+          <button class="btn ghost" type="button" (click)="toggleAll(false)">Disable all</button>
+          <button class="btn primary" type="button" (click)="addRow()">+ Add URL</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Quick add -->
+        <div class="cardHead">
+          <h2>Quick add common paths</h2>
+          <div class="muted">Paste paths (one per line). Example: /tools/qr/url</div>
+        </div>
+
+        <label class="field">
+          <textarea
+            class="textarea"
+            rows="5"
+            [ngModel]="quickAddText()"
+            (ngModelChange)="quickAddText.set($event)"
+            placeholder="/&#10;/tools&#10;/tools/qr&#10;/tools/calculators"
+          ></textarea>
+
+          <div class="btnRow">
+            <button class="btn primary" type="button" (click)="quickAdd()">Add paths</button>
+          </div>
+        </label>
+
+        <div class="divider"></div>
+
+        <!-- Import (paste) -->
+        <div class="cardHead">
+          <h2>Import URLs / Paths</h2>
+          <div class="muted">Paste a list to import into the table.</div>
+        </div>
+
+        <div class="row2">
+          <label class="field">
+            <span class="lbl">Import type</span>
+            <select
+              class="input"
+              [ngModel]="importMode()"
+              (ngModelChange)="importMode.set($event)"
+            >
+              <option value="paths">Paths ( /tools/qr )</option>
+              <option value="fullUrls">Full URLs ( https://... )</option>
+            </select>
+          </label>
+
+          <div class="miniInfo">Tip: Prefer paths to keep sitemaps clean.</div>
+        </div>
+
+        <label class="field">
+          <textarea
+            class="textarea"
+            rows="6"
+            [ngModel]="importText()"
+            (ngModelChange)="importText.set($event)"
+            placeholder="/tools&#10;/tools/qr&#10;/tools/qr/url&#10;/dev-tools/sitemap-generator"
+          ></textarea>
+
+          <div class="btnRow">
+            <button class="btn primary" type="button" (click)="importFromText()">Import</button>
+            <button class="btn ghost" type="button" (click)="importText.set('')">Clear</button>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- RIGHT: TABLE + OUTPUTS -->
+    <div class="rightCol">
+      <!-- WARNINGS -->
+      <div class="card warn" *ngIf="warnings().length">
+        <div class="cardHead">
+          <h2>Checks</h2>
+          <div class="muted">Fix these for best results.</div>
+        </div>
+        <ul class="bullets">
+          <li *ngFor="let w of warnings()">{{ w }}</li>
+        </ul>
+      </div>
+
+      <!-- URL TABLE -->
+      <div class="card">
+        <div class="cardHead">
+          <h2>URLs included in sitemap</h2>
+          <div class="muted">
+            Enabled URLs: <b>{{ enabledRows().length }}</b>
+            <span class="sep">•</span>
+            Hostnames: <b>{{ altHostnames().length }}</b>
+          </div>
+        </div>
+
+        <div class="tableWrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th class="colOn">On</th>
+                <th>Path / URL</th>
+                <th class="colSmall">Lastmod</th>
+                <th class="colSmall">Freq</th>
+                <th class="colSmall">Pri</th>
+                <th class="colX"></th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let r of rows(); let i = index">
+                <!-- ON -->
+                <td class="colOn">
+                  <input
+                    type="checkbox"
+                    [checked]="r.enabled"
+                    (change)="setRowEnabled(i, $any($event.target).checked)"
+                  />
+                </td>
+
+                <!-- LOC -->
+                <td>
+                  <input
+                    class="input tableInput"
+                    [value]="r.loc"
+                    (input)="setRowLoc(i, $any($event.target).value)"
+                    placeholder="/tools/qr"
+                    autocomplete="off"
+                  />
+
+                  <div class="tiny">
+                    Output:
+                    <span class="mono">
+                      {{
+                        baseNormalized()
+                          ? (r.loc.startsWith('http')
+                              ? r.loc
+                              : (baseNormalized() + (r.loc.startsWith('/') ? r.loc : '/' + r.loc)))
+                          : '—'
+                      }}
+                    </span>
+                  </div>
+                </td>
+
+                <!-- LASTMOD -->
+                <td class="colSmall">
+                  <input
+                    class="input tableInput"
+                    type="date"
+                    [value]="r.lastmod || ''"
+                    (input)="setRowLastmod(i, $any($event.target).value)"
+                  />
+                </td>
+
+                <!-- FREQ -->
+                <td class="colSmall">
+                  <select
+                    class="input tableInput"
+                    [value]="r.changefreq || ''"
+                    (change)="setRowChangefreq(i, $any($event.target).value)"
+                  >
+                    <option value="">—</option>
+                    <option value="daily">daily</option>
+                    <option value="weekly">weekly</option>
+                    <option value="monthly">monthly</option>
+                    <option value="yearly">yearly</option>
+                    <option value="never">never</option>
+                  </select>
+                </td>
+
+                <!-- PRI -->
+                <td class="colSmall">
+                  <input
+                    class="input tableInput"
+                    type="number"
+                    min="0"
+                    max="1"
+                    step="0.1"
+                    [value]="r.priority ?? ''"
+                    (input)="setRowPriority(i, $any($event.target).value)"
+                  />
+                </td>
+
+                <!-- REMOVE -->
+                <td class="colX">
+                  <button class="iconBtn" type="button" (click)="removeRow(i)" aria-label="Remove row">✕</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="miniFoot">
+          Keep sitemaps clean. Avoid tracking URLs and “temporary” pages.
+        </div>
+      </div>
+
+      <!-- OUTPUT: SITEMAP -->
+      <div class="card">
+        <div class="cardHead">
+          <h2>sitemap.xml output</h2>
+          <div class="muted">Copy or download. Host at your site root.</div>
+        </div>
+
+        <div class="codeBox">
+          <textarea class="code" rows="10" [value]="sitemapXml()" readonly></textarea>
+        </div>
+
+        <div class="btnRow">
+          <button class="btn primary" type="button" (click)="downloadSitemap()" [disabled]="!sitemapXml()">
+            ⬇️ Download sitemap.xml
+          </button>
+          <button class="btn ghost" type="button" (click)="copyToClipboard(sitemapXml())" [disabled]="!sitemapXml()">
+            Copy
+          </button>
+        </div>
+      </div>
+
+      <!-- OUTPUT: ROBOTS -->
+      <div class="card">
+        <div class="cardHead">
+          <h2>robots.txt output</h2>
+          <div class="muted">Include sitemap link for faster discovery.</div>
+        </div>
+
+        <div class="codeBox">
+          <textarea class="code" rows="8" [value]="robotsTxt()" readonly></textarea>
+        </div>
+
+        <div class="btnRow">
+          <button class="btn ghost" type="button" (click)="downloadRobots()" [disabled]="!robotsTxt()">
+            ⬇️ Download robots.txt
+          </button>
+          <button class="btn ghost" type="button" (click)="copyToClipboard(robotsTxt())" [disabled]="!robotsTxt()">
+            Copy
+          </button>
+        </div>
+      </div>
+
+      <!-- GUIDE -->
+      <div class="card prose">
+        <div class="cardHead">
+          <h2>How to use this sitemap (SEO guide)</h2>
+          <div class="muted">Clear instructions = better user trust (and AdSense-safe).</div>
+        </div>
+
+        <ol class="steps">
+          <li><b>Generate</b> sitemap.xml here and download it.</li>
+          <li><b>Upload</b> sitemap.xml to your site root (example: /sitemap.xml).</li>
+          <li>
+            Open <b>Google Search Console</b> → <b>Indexing → Sitemaps</b> → submit
+            <span class="mono">sitemap.xml</span>.
+          </li>
+          <li>
+            Use the robots.txt output to include a sitemap line. Upload it to <span class="mono">/robots.txt</span>.
+          </li>
+          <li>Keep your sitemap updated when you add new tools/pages. (Weekly is a good default.)</li>
+        </ol>
+
+        <div class="tips">
+          <h3>Pro SEO tips</h3>
+          <ul class="bullets">
+            <li *ngFor="let tip of seoTips">{{ tip }}</li>
+          </ul>
+        </div>
+
+        <div class="note">
+          <b>Privacy-first:</b> This tool does not send your URLs anywhere. Everything runs in your browser.
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="card prose">
+        <div class="cardHead">
+          <h2>FAQ</h2>
+          <div class="muted">Common questions about sitemaps and indexing.</div>
+        </div>
+
+        <details class="faq">
+          <summary>Do I need a sitemap if my site is small?</summary>
+          <p>
+            It helps Google discover and understand your pages faster, especially if you have many tool pages,
+            or if some pages aren’t linked strongly from your homepage.
+          </p>
+        </details>
+
+        <details class="faq">
+          <summary>Should I include both www and non-www in the sitemap?</summary>
+          <p>
+            Usually you should choose one canonical domain (recommended). Only include both if you intentionally serve both
+            and handle canonical tags correctly. Otherwise, keep one to avoid duplicates.
+          </p>
+        </details>
+
+        <details class="faq">
+          <summary>What is a good changefreq and priority?</summary>
+          <p>
+            For frequently updated tool hubs, use <b>weekly</b>. For stable pages, use <b>monthly</b> or <b>yearly</b>.
+            Priority is a hint only; use 1.0 for home, 0.8–0.9 for key hubs, and 0.5–0.7 for deeper pages.
+          </p>
+        </details>
+
+        <details class="faq">
+          <summary>Where do I upload sitemap.xml on Vercel?</summary>
+          <p>
+            Place <span class="mono">sitemap.xml</span> and <span class="mono">robots.txt</span> in your build output so they are served from
+            the site root. In Angular, that’s typically the assets/public setup (depends on your config).
+          </p>
+        </details>
+
+        <details class="faq">
+          <summary>Will this tool submit my sitemap to Google automatically?</summary>
+          <p>
+            No. For security and privacy, it only generates files. You submit the sitemap in Google Search Console.
+          </p>
+        </details>
+      </div>
+
+      <!-- Adsense placeholder (optional) -->
+      <div class="adSlot" aria-label="Ad slot">
+        <div class="adMock">AdSense Slot (responsive)</div>
+      </div>
+
+      <!-- JSON-LD SEO (FAQ Schema) -->
+      <!-- Note: Using a plain <script> avoids Angular expression parsing issues -->
+      <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Do I need a sitemap if my site is small?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A sitemap helps search engines discover and understand pages faster, especially on tool-heavy websites with deep routes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should I include both www and non-www in the sitemap?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Prefer one canonical domain to avoid duplicates. Include both only if you intentionally support both and use canonical tags correctly."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is a good changefreq and priority?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Weekly for frequently updated hubs, monthly or yearly for stable pages. Use 1.0 for homepage, 0.8–0.9 for key hubs, 0.5–0.7 for deeper pages."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where do I upload sitemap.xml on Vercel?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ensure sitemap.xml and robots.txt are served from the site root. In Angular, add them to the public/assets pipeline so Vercel serves them at /sitemap.xml and /robots.txt."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will this tool submit my sitemap to Google automatically?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. This tool only generates files locally in your browser. Submit your sitemap in Google Search Console."
+      }
+    }
+  ]
+}
+      </script>
+    </div>
+  </section>
+</div>

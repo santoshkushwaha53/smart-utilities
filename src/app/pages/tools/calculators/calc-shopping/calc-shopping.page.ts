@@ -66,7 +66,7 @@ export class CalcShoppingPage {
   private http = inject(HttpClient);
 
   // ✅ NEW JSON FILE (shopping only)
-  private seoAll$ = this.http.get<CalcSeoAll>("/assets/seo/calcs-shopping.seo.json") as Observable<CalcSeoAll>;
+  private seoAll$ = this.http.get<CalcSeoAll>("/assets/data/calcs-shopping.seo.json") as Observable<CalcSeoAll>;
   seoAll = toSignal<CalcSeoAll | null>(this.seoAll$, { initialValue: null });
 
   seoEntry = computed<CalcSeoEntry | null>(() => {

@@ -1,5 +1,8 @@
 // FILE: src/app/pages/tools/calculators/data/calculators.types.ts
 
+// FILE: src/app/pages/tools/calculators/data/calculators.types.ts
+// (ONLY ADD these slugs inside CalcSlug union. Do not remove anything.)
+
 export type CalcSlug =
   // Finance
   | "emi"
@@ -12,6 +15,20 @@ export type CalcSlug =
   | "rd"
   | "currency"
   | "gst-emi-combo"
+
+  // ✅ NEW Finance segments (EMI-like)
+  | "emi-car-loan"
+  | "emi-home-loan"
+  | "emi-personal-loan"
+  | "emi-credit-card-loan"
+
+  // ✅ NEW Credit Card tools
+  | "cc-cash-withdrawal"
+  | "cc-balance-transfer"
+
+  // ✅ NEW Refinance / Loan transfer
+  | "loan-transfer"
+
   // Work & Tax
   | "salary"
   | "income-tax"
@@ -40,6 +57,7 @@ export type CalcSlug =
   | "gst-discount"
   | "discount-tax"
   | "profit-margin";
+
 
 export type CalcFieldType = "number" | "text" | "select";
 
