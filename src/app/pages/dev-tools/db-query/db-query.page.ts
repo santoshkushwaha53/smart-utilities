@@ -8,7 +8,8 @@ import { SeoService } from "../shared/seo/seo.service";
 import { DbQueryStore } from "./tools/db-query.store";
 import { CodeEditorComponent } from "../../../shared/code-editor/code-editor.component";
 import type { DbQueryOptions, SqlDialect } from "./types";
-
+import { TrustHeroService } from "../../../shared/trust-hero/trust-hero.service";
+import { effect } from "@angular/core";
 type WorkerResponse =
   | { id: string; ok: true; code: string }
   | { id: string; ok: false; error: string };
@@ -34,7 +35,8 @@ export class DbQueryPage implements OnInit, OnDestroy {
 
   /** ✅ Global safe ref */
   private readonly G: any = globalThis as any;
-
+// Update financeSlugs
+private trustHero = inject(TrustHeroService);
   // Wrap toggles
   inputWrap = false;
   outputWrap = true;
@@ -149,6 +151,7 @@ export class DbQueryPage implements OnInit, OnDestroy {
     this.sub?.unsubscribe();
     this.disposeWorker();
     this.clearPending();
+   
   }
 
   // =========================

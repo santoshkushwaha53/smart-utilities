@@ -1,0 +1,57 @@
+<ng-container *ngIf="cfg().enabled">
+
+  <section class="trustHero" aria-label="Page highlights">
+    <div class="trustHeroInner">
+
+      <!-- ✅ SEO-safe: visual heading, not a real H1 -->
+      <div class="trustTitle" role="heading" aria-level="2">
+        {{ cfg().title }}
+      </div>
+
+      <p class="trustSub">{{ cfg().subtitle }}</p>
+
+      <div class="trustStrip" *ngIf="cfg().showFeatures">
+        <div class="trustItem"
+             *ngFor="let f of cfg().features"
+             [attr.data-accent]="f.accent">
+
+          <span class="trustIcon" aria-hidden="true">
+            <!-- shield -->
+            <svg *ngIf="f.icon === 'shield'" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2l7 4v6c0 5-3 9-7 10-4-1-7-5-7-10V6l7-4Z"
+                    stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M9 12l2 2 4-4"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+
+            <!-- wand/edit -->
+            <svg *ngIf="f.icon === 'wand'" viewBox="0 0 24 24" fill="none">
+              <path d="M12 20h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z"
+                    stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+
+            <!-- clock -->
+            <svg *ngIf="f.icon === 'clock'" viewBox="0 0 24 24" fill="none">
+              <path d="M12 8v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20Z"
+                    stroke="currentColor" stroke-width="2"/>
+            </svg>
+          </span>
+
+          <div class="trustText">
+            <div class="trustMiniTitle">{{ f.title }}</div>
+
+            <!-- desktop-only line -->
+            <div class="trustMiniSub trustMiniSub--desktop" *ngIf="f.desc">
+              {{ f.desc }}
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</ng-container>

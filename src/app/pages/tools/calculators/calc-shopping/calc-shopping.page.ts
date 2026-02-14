@@ -9,7 +9,8 @@ import type { CalcConfig, CalcResult } from "../data/calculators.types";
 import { toSignal } from "@angular/core/rxjs-interop";
 import type { Observable } from "rxjs";
 import { HttpClient } from "@angular/common/http";
-
+import { TrustHeroService } from "../../../../shared/trust-hero/trust-hero.service";
+import { effect } from "@angular/core";
 type NavItem = { slug: string; title: string; desc: string };
 
 type SeoFormula = { name?: string; formula?: string; explain?: string };
@@ -53,6 +54,8 @@ export class CalcShoppingPage {
     "grocery-budget",
     "gst",
   ];
+// Update financeSlugs
+private trustHero = inject(TrustHeroService);
 
   activeSlug = signal<string>("discount");
   cfg = signal<CalcConfig | null>(null);
@@ -163,8 +166,29 @@ export class CalcShoppingPage {
       const slug = pm.get("slug") || "discount";
       this.load(slug);
     });
+    // ⭐ HERO TITLE AUTO UPDATE
+      effect(() => {
+        const title =
+          this.seoTitle() ||
+          this.cfg()?.title ||
+          "Calculator";
+    
+        const desc =
+          this.seoDescription() ||
+          this.cfg()?.desc ||
+          "Free online calculator";
+    
+        this.trustHero.set({
+          title,
+          subtitle: desc,
+          enabled: true
+        });
+      });
   }
-
+ ngOnDestroy(): void 
+  {
+    this.trustHero.clear();
+  }
   load(slug: string): void {
     const s = this.shoppingSlugs.includes(slug) ? slug : "discount";
     this.activeSlug.set(s);

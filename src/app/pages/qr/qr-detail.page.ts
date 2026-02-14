@@ -26,6 +26,7 @@ import { NgZone } from "@angular/core";
 
 import QRCodeStyling from "qr-code-styling";
 import { ShareWidgetComponent, SharePayload } from "../../shared/share-widget.component";
+import { TrustHeroService } from "../../shared/trust-hero/trust-hero.service";
 
 type WorkerFriendly = string;
 
@@ -43,6 +44,7 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
   private router = inject(Router);
   private sub = new Subscription();
   private zone = inject(NgZone);
+private trustHero = inject(TrustHeroService);
 
   item!: QrCatalogItem;
 
@@ -338,6 +340,13 @@ private applyDefaultLogoIfNeeded() {
       this.route.paramMap.subscribe((pm) => {
         const slug = (pm.get("slug") || "wifi") as QrSlug;
         this.item = QR_CATALOG.find((x) => x.slug === slug) || QR_CATALOG[0];
+// ✅ Update global TrustHero for this QR tool page
+this.trustHero.set({
+  enabled: true,
+  title: this.item?.title || "QR Code Generator",
+  subtitle: this.item?.desc || "Create a QR code locally in your browser. Download PNG/SVG and share instantly.",
+  showFeatures: true,
+});
 
         // clear outputs when switching tools
         this.clearOutput();
@@ -415,6 +424,7 @@ window.addEventListener("resize", this._onResize, { passive: true });
   ngOnDestroy(): void {
     this.sub.unsubscribe();
     this.revokePngUrl();
+this.trustHero.clear();
 
     if (this._map) {
       this._map.remove();

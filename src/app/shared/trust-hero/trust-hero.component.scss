@@ -1,0 +1,204 @@
+:host{ display:block; }
+:host, :host *{ box-sizing: border-box; }
+
+/* =========================================
+   TRUST HERO — matches "heroLite + card" UI
+   Uses the same tokens: --heroGlow1/2, --surface, --borderSoft, --shadow, --text, --muted
+   ========================================= */
+
+.trustHero{
+  width: 100%;
+  overflow-x: hidden;
+  padding: 18px 0 14px;
+  text-align: center;
+
+  background:
+    radial-gradient(950px 460px at 50% 12%, var(--heroGlow1), transparent 60%),
+    radial-gradient(950px 460px at 50% 12%, var(--heroGlow2), transparent 62%);
+
+  /* subtle separation like your pages */
+  border-bottom: 1px solid var(--borderSoft);
+}
+
+.trustHeroInner{
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 0 12px;
+}
+
+/* Title + subtitle (same look as heroLite) */
+.trustTitle{
+  margin: 0;
+  font-size: clamp(28px, 4.6vw, 54px);
+  font-weight: 950;
+  color: var(--text);
+  letter-spacing: .2px;
+  line-height: 1.08;
+  text-align: center;
+}
+
+.trustSub{
+  max-width: 920px;
+  margin: 12px auto 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* 3-card row */
+.trustStrip{
+  margin: 18px auto 0;
+  width: min(980px, 100%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+/* Card matches your .card */
+.trustItem{
+  padding: 14px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
+
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+
+  transition: transform .12s ease, border-color .12s ease;
+}
+
+.trustItem:hover{
+  transform: translateY(-1px);
+  border-color: rgba(139,92,246,.22);
+}
+
+/* Icon tile — darker, more premium */
+.trustIcon{
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.04);
+  box-shadow: 0 10px 28px rgba(0,0,0,.18);
+}
+
+/* make icons a bit bolder */
+.trustIcon svg{
+  width: 24px;
+  height: 24px;
+  color: var(--text);
+  opacity: .92;
+  filter: saturate(1.12) contrast(1.06);
+}
+
+/* Accent “protection glow” */
+.trustIcon::before{
+  content:"";
+  position:absolute;
+  inset:-22px;
+  border-radius: 999px;
+  opacity: .9;
+  pointer-events:none;
+  filter: blur(2px);
+}
+
+.trustItem[data-accent="green"]  .trustIcon::before{ background: radial-gradient(circle at 30% 30%, rgba(34,197,94,.30), transparent 60%); }
+.trustItem[data-accent="cyan"]   .trustIcon::before{ background: radial-gradient(circle at 30% 30%, rgba(34,211,238,.28), transparent 60%); }
+.trustItem[data-accent="purple"] .trustIcon::before{ background: radial-gradient(circle at 30% 30%, rgba(139,92,246,.34), transparent 60%); }
+
+/* Text */
+.trustMiniTitle{
+  font-weight: 950;
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.trustMiniSub{
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted2, var(--muted));
+  line-height: 1.45;
+}
+
+/* ===========================
+   RESPONSIVE
+   =========================== */
+
+/* Tablet: stack into 1 column */
+@media (max-width: 980px){
+  .trustStrip{
+    grid-template-columns: 1fr;
+    width: min(720px, 100%);
+  }
+}
+
+/* Mobile: 3 in one row, only show titles */
+@media (max-width: 560px){
+  .trustSub{
+    font-size: 13.5px;
+    margin-top: 10px;
+  }
+
+  .trustStrip{
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+
+  .trustItem{
+    grid-template-columns: 1fr;
+    text-align: center;
+    padding: 12px 10px;
+    gap: 8px;
+  }
+
+  .trustIcon{
+    margin: 0 auto;
+    width: 46px;
+    height: 46px;
+    border-radius: 16px;
+  }
+
+  .trustMiniTitle{
+    font-size: 12.5px;
+  }
+
+  /* hide desktop-only line on mobile */
+  .trustMiniSub--desktop{ display:none; }
+}
+
+/* ===========================
+   LIGHT THEME FIX (important)
+   Your light theme likely uses darker text.
+   We also adjust the icon tile border/background so it doesn’t look washed.
+   =========================== */
+
+:host-context(.theme-light) .trustHero{
+  border-bottom-color: rgba(15,23,42,.10);
+}
+
+:host-context(.theme-light) .trustItem{
+  border-color: rgba(15,23,42,.10);
+}
+
+:host-context(.theme-light) .trustIcon{
+  border-color: rgba(15,23,42,.10);
+  background: rgba(15,23,42,.03);
+  box-shadow: 0 12px 26px rgba(15,23,42,.10);
+}
+
+:host-context(.theme-light) .trustIcon svg{
+  color: rgba(15,23,42,.92);
+}

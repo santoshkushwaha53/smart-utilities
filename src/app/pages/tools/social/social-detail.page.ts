@@ -1,5 +1,13 @@
+/* =========================================================
+   FILE: src/app/pages/tools/social/social-detail/social-detail.page.ts
+   (FULL REPLACE) — production-safe, no breaking
+   - Fixes TrustHero effect (no missing seoTitle/cfg funcs)
+   - Makes tool reactive using signal()
+   - Updates all tool reads to this.tool()
+   ========================================================= */
+
 import { CommonModule, DOCUMENT, isPlatformBrowser } from "@angular/common";
-import { Component, Inject, PLATFORM_ID } from "@angular/core";
+import { Component, Inject, PLATFORM_ID, inject, signal, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Meta, Title } from "@angular/platform-browser";
 import { ActivatedRoute, RouterModule } from "@angular/router";
@@ -8,6 +16,7 @@ import { findSocialTool } from "./social.registry";
 
 /* ✅ If you have your share widget already, enable it */
 import { ShareWidgetComponent, SharePayload } from "../../../shared/share-widget.component";
+import { TrustHeroService } from "../../../shared/trust-hero/trust-hero.service";
 
 type Tone = "Professional" | "Cool" | "Funny" | "Motivational" | "Aesthetic";
 type Platform = "Instagram" | "Reels" | "YouTube" | "Business";
@@ -29,10 +38,15 @@ type SeoDetail = {
 })
 export class SocialDetailPage {
   slug = "";
-  tool = findSocialTool("instagram-bio-generator");
+
+  /** ✅ tool is now reactive (signal) */
+  tool = signal(findSocialTool("instagram-bio-generator"));
 
   copiedToast = "";
   currentUrl = "https://smartutilitiesai.com/tools/social/instagram-bio-generator";
+
+  /** ✅ TrustHeroService injected */
+  private trustHero = inject(TrustHeroService);
 
   /* Share widget */
   shareWidgetEnabled = true;
@@ -44,9 +58,11 @@ export class SocialDetailPage {
   };
 
   /* SEO content for AdSense + Google */
-detail!: SeoDetail;
-
-
+  detail!: SeoDetail;
+ngOnDestroy(): void 
+  {
+    this.trustHero.clear();
+  }
   // bio
   bioName = "";
   bioNiche = "";
@@ -111,43 +127,67 @@ detail!: SeoDetail;
     private route: ActivatedRoute,
     @Inject(PLATFORM_ID) private platformId: Object,
     @Inject(DOCUMENT) private doc: Document
-  ) {}
+  ) {
+    /** ✅ HERO TITLE AUTO UPDATE (reacts when tool signal changes) */
+    effect(() => {
+      const t = this.tool();
+
+      const heroTitle = t?.seoTitle || t?.title || "Social Tool";
+      const heroDesc =
+        t?.seoDesc || "Privacy-first social tools that run locally in your browser.";
+
+      this.trustHero.set({
+        title: heroTitle,
+        subtitle: heroDesc,
+        enabled: true,
+      });
+    });
+  }
 
   ngOnInit() {
     const slug = this.route.snapshot.paramMap.get("slug") || "instagram-bio-generator";
     this.slug = slug;
 
     const found = findSocialTool(slug);
-    this.tool = found || findSocialTool("instagram-bio-generator");
+    this.tool.set(found || findSocialTool("instagram-bio-generator"));
 
     this.currentUrl = `https://smartutilitiesai.com/tools/social/${this.slug}`;
 
-    this.prevTitle = this.tool?.seoTitle || "SmartUtilitiesAI";
-    this.prevDesc = this.tool?.seoDesc || "Privacy-first tools that run locally in your browser. No uploads.";
+    const t = this.tool();
+
+    this.prevTitle = t?.seoTitle || "SmartUtilitiesAI";
+    this.prevDesc =
+      t?.seoDesc || "Privacy-first tools that run locally in your browser. No uploads.";
     this.prevUrl = this.currentUrl;
 
     this.detail = this.buildDetails(this.slug);
 
     // SEO meta + canonical + JSON-LD FAQ
     this.applySeo(
-      this.tool?.seoTitle || "Social Tool",
-      this.tool?.seoDesc || "",
+      t?.seoTitle || "Social Tool",
+      t?.seoDesc || "",
       this.currentUrl,
-      this.tool?.keywords || [],
+      t?.keywords || [],
       this.detail?.faq || []
     );
 
     // Share payload
     this.sharePayload = {
-      title: this.tool?.title || "SmartUtilitiesAI",
-      text: this.tool?.seoDesc || "Privacy-first social tools that run locally in your browser.",
+      title: t?.title || "SmartUtilitiesAI",
+      text: t?.seoDesc || "Privacy-first social tools that run locally in your browser.",
       url: this.currentUrl,
       file: null,
     };
   }
 
   /* ===== SEO ===== */
-  private applySeo(pageTitle: string, desc: string, url: string, keywords: string[], faq: Array<{q:string;a:string}>) {
+  private applySeo(
+    pageTitle: string,
+    desc: string,
+    url: string,
+    keywords: string[],
+    faq: Array<{ q: string; a: string }>
+  ) {
     this.title.setTitle(pageTitle);
 
     this.meta.updateTag({ name: "description", content: desc });
@@ -181,10 +221,10 @@ detail!: SeoDetail;
       ? {
           "@context": "https://schema.org",
           "@type": "FAQPage",
-          "mainEntity": faq.map(x => ({
+          mainEntity: faq.map((x) => ({
             "@type": "Question",
-            "name": x.q,
-            "acceptedAnswer": { "@type": "Answer", "text": x.a }
+            name: x.q,
+            acceptedAnswer: { "@type": "Answer", text: x.a },
           })),
         }
       : null;
@@ -220,7 +260,7 @@ detail!: SeoDetail;
 
   /* ===== Sharing plugin ===== */
   async sharePage() {
-    await this.shareNative(`${this.tool?.title || "SmartUtilitiesAI"}\n${this.currentUrl}`);
+    await this.shareNative(`${this.tool()?.title || "SmartUtilitiesAI"}\n${this.currentUrl}`);
   }
 
   async shareNative(text: string) {
@@ -232,7 +272,7 @@ detail!: SeoDetail;
       if (isPlatformBrowser(this.platformId) && navigator?.share) {
         // @ts-ignore
         await navigator.share({
-          title: this.tool?.title || "SmartUtilitiesAI",
+          title: this.tool()?.title || "SmartUtilitiesAI",
           text: t,
           url: this.currentUrl,
         });
@@ -260,8 +300,12 @@ detail!: SeoDetail;
       this.doc.body.appendChild(ta);
       ta.focus();
       ta.select();
-      try { this.doc.execCommand("copy"); this.toast("Copied ✅"); }
-      finally { this.doc.body.removeChild(ta); }
+      try {
+        this.doc.execCommand("copy");
+        this.toast("Copied ✅");
+      } finally {
+        this.doc.body.removeChild(ta);
+      }
     }
   }
 
@@ -270,14 +314,14 @@ detail!: SeoDetail;
     setTimeout(() => (this.copiedToast = ""), 1400);
   }
 
-  /* ===== Tool logic (same as before; shortened but functional) ===== */
+  /* ===== Tool logic ===== */
   generateBio() {
     const name = (this.bioName || "").trim() || "Your Name";
     const niche = (this.bioNiche || "").trim() || "Creator • Builder • Learner";
     const website = (this.bioWebsite || "").trim();
     const cta = (this.bioCTA || "").trim();
 
-    const kws = (this.bioKeywords || "").split(",").map(s => s.trim()).filter(Boolean);
+    const kws = (this.bioKeywords || "").split(",").map((s) => s.trim()).filter(Boolean);
     const kwLine = kws.length ? `• ${kws.slice(0, 5).join(" • ")}` : "";
     const webLine = website ? `🔗 ${website}` : "";
     const ctaLine = cta ? `💬 ${cta}` : "";
@@ -304,7 +348,7 @@ detail!: SeoDetail;
     }
 
     uniq = uniq.slice(0, this.clamp(this.hashtagCount, 5, 30));
-    this.hashtagResult = uniq.map(h => (h.startsWith("#") ? h : `#${h}`)).join(" ");
+    this.hashtagResult = uniq.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ");
     this.toast("Generated ✅");
   }
 
@@ -313,9 +357,15 @@ detail!: SeoDetail;
     const n = this.clamp(this.captionCount, 3, 20);
 
     const packs: Record<Tone, string[]> = {
-      Professional: [`Working on ${key || "something useful"} — clarity, speed, results.`, "Progress over perfection."],
+      Professional: [
+        `Working on ${key || "something useful"} — clarity, speed, results.`,
+        "Progress over perfection.",
+      ],
       Cool: [`${key || "New drop"} 🔥 keep it moving.`, "Less talk, more ship 🚀"],
-      Funny: [`${key || "Today"}: 10% work, 90% “why is this not working?” 😅`, "Posting this so I look productive."],
+      Funny: [
+        `${key || "Today"}: 10% work, 90% “why is this not working?” 😅`,
+        "Posting this so I look productive.",
+      ],
       Motivational: ["No shortcuts. Just work. 💪", "Small steps. Big change."],
       Aesthetic: ["quiet mornings, loud dreams 🌙", "soft glow, strong goals ✨"],
     };
@@ -372,7 +422,10 @@ detail!: SeoDetail;
     const cc = (this.waCountry || "").replace(/\D+/g, "");
     const num = (this.waNumber || "").replace(/\D+/g, "");
     const msg = (this.waMessage || "").trim();
-    if (!cc || !num) { this.waLink = ""; return; }
+    if (!cc || !num) {
+      this.waLink = "";
+      return;
+    }
     const text = msg ? `?text=${encodeURIComponent(msg)}` : "";
     this.waLink = `https://wa.me/${cc}${num}${text}`;
     this.toast("Generated ✅");
@@ -380,10 +433,16 @@ detail!: SeoDetail;
 
   buildUtm() {
     const base = (this.utmBaseUrl || "").trim();
-    if (!base) { this.utmUrl = ""; return; }
+    if (!base) {
+      this.utmUrl = "";
+      return;
+    }
 
     const url = new URL(base, "https://smartutilitiesai.com");
-    const setIf = (k: string, v: string) => { const val = (v || "").trim(); if (val) url.searchParams.set(k, val); };
+    const setIf = (k: string, v: string) => {
+      const val = (v || "").trim();
+      if (val) url.searchParams.set(k, val);
+    };
 
     setIf("utm_source", this.utmSource);
     setIf("utm_medium", this.utmMedium);
@@ -410,7 +469,10 @@ URL: ${url}${img ? `\nOG Image: ${img}` : ""}`;
   }
 
   /* ===== helpers ===== */
-  private pick<T>(arr: T[]) { return arr[Math.floor(Math.random() * arr.length)]; }
+  private pick<T>(arr: T[]) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
   private clamp(n: number, a: number, b: number) {
     const x = Number.isFinite(n) ? n : a;
     return Math.max(a, Math.min(b, x));
@@ -419,13 +481,17 @@ URL: ${url}${img ? `\nOG Image: ${img}` : ""}`;
   private seedHashtags(keyword: string, platform: Platform): string[] {
     const k = (keyword || "").replace(/\s+/g, "").toLowerCase();
     const common = [k, `${k}tips`, `${k}daily`, "trending", "viral", "creator", "reels", "shorts", "privacyfirst", "smartutilitiesai"].filter(Boolean);
+
     const byPlatform: Record<Platform, string[]> = {
       Instagram: ["instagram", "instagood", "explore", "reelsinstagram"],
       Reels: ["reels", "reelsdaily", "viralreels"],
       YouTube: ["youtube", "shorts", "ytshorts"],
       Business: ["business", "startup", "marketing", "branding"],
     };
-    return [...common, ...(byPlatform[platform] || [])].map(x => x.replace(/^#/, "")).filter(Boolean);
+
+    return [...common, ...(byPlatform[platform] || [])]
+      .map((x) => x.replace(/^#/, ""))
+      .filter(Boolean);
   }
 
   private fullWidth(s: string) {
@@ -450,7 +516,8 @@ URL: ${url}${img ? `\nOG Image: ${img}` : ""}`;
     const map: Record<string, SeoDetail> = {
       "instagram-bio-generator": {
         title: "Instagram Bio Generator",
-        intro: "Create a clean, keyword-rich Instagram bio with niche keywords, a CTA line, and an optional website line — ready to paste.",
+        intro:
+          "Create a clean, keyword-rich Instagram bio with niche keywords, a CTA line, and an optional website line — ready to paste.",
         useCases: [
           "Creator and personal brand bios (clear niche + value)",
           "Small business profile bios (offer + CTA)",
@@ -469,7 +536,8 @@ URL: ${url}${img ? `\nOG Image: ${img}` : ""}`;
 
       "hashtag-generator": {
         title: "Hashtag Generator",
-        intro: "Generate platform-specific hashtags for Instagram/Reels/YouTube or business posts, including an optional brand hashtag.",
+        intro:
+          "Generate platform-specific hashtags for Instagram/Reels/YouTube or business posts, including an optional brand hashtag.",
         useCases: [
           "Instagram posts and Reels discovery",
           "YouTube Shorts hashtags",
@@ -488,7 +556,8 @@ URL: ${url}${img ? `\nOG Image: ${img}` : ""}`;
 
       "caption-generator": {
         title: "Caption Generator",
-        intro: "Generate captions in different tones with optional CTA lines to boost comments, saves, and follows.",
+        intro:
+          "Generate captions in different tones with optional CTA lines to boost comments, saves, and follows.",
         useCases: [
           "Daily posts, reels captions, carousel captions",
           "Product launch posts and announcements",
@@ -507,7 +576,8 @@ URL: ${url}${img ? `\nOG Image: ${img}` : ""}`;
 
       "viral-hook-generator": {
         title: "Viral Hook Generator",
-        intro: "Generate hooks that increase watch time for Reels and Shorts — the first 1–2 seconds matter most.",
+        intro:
+          "Generate hooks that increase watch time for Reels and Shorts — the first 1–2 seconds matter most.",
         useCases: [
           "Reels / Shorts openings",
           "Carousel post headlines",
@@ -534,7 +604,8 @@ URL: ${url}${img ? `\nOG Image: ${img}` : ""}`;
 
       "whatsapp-link-generator": {
         title: "WhatsApp Link Generator",
-        intro: "Create a wa.me click-to-chat link with an optional prefilled message — perfect for bio links or QR codes.",
+        intro:
+          "Create a wa.me click-to-chat link with an optional prefilled message — perfect for bio links or QR codes.",
         useCases: ["Business inquiries from Instagram bio", "Customer support link", "Event/booking inquiries"],
         tips: ["Use a short prefilled message for faster replies.", "Add your WhatsApp link to bio + website footer."],
         faq: [...baseFaq],
@@ -542,7 +613,8 @@ URL: ${url}${img ? `\nOG Image: ${img}` : ""}`;
 
       "utm-builder": {
         title: "UTM Builder",
-        intro: "Build UTM tracking links to understand which campaign, reel, or bio link drives clicks in analytics tools.",
+        intro:
+          "Build UTM tracking links to understand which campaign, reel, or bio link drives clicks in analytics tools.",
         useCases: ["Instagram bio link tracking", "Paid ads tracking", "Campaign tracking for launches"],
         tips: ["Keep naming consistent (e.g., utm_campaign=launch_feb_2026).", "Use utm_content to track specific reels/posts."],
         faq: [
@@ -553,7 +625,8 @@ URL: ${url}${img ? `\nOG Image: ${img}` : ""}`;
 
       "link-preview-helper": {
         title: "Link Preview Helper",
-        intro: "Generate Open Graph title/description copy for better clicks on WhatsApp, Facebook, X, and LinkedIn.",
+        intro:
+          "Generate Open Graph title/description copy for better clicks on WhatsApp, Facebook, X, and LinkedIn.",
         useCases: ["Share links with better previews", "Write OG copy for landing pages", "Campaign link sharing"],
         tips: ["Keep OG title under ~60 chars.", "Keep OG description under ~160 chars.", "Use a clear benefit + keyword."],
         faq: [

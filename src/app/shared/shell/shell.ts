@@ -24,7 +24,7 @@ import { AdsenseComponent } from "../../shared/adsense/adsense.component";
 
 import { SeoService } from "../../shared/seo/seo.service";
 import { SEO_REGISTRY } from "../../shared/seo/seo-registry";
-
+import { TrustHeroComponent } from '../trust-hero/trust-hero.component';
 import { SUBHOME_LINKS, iconEmoji } from "../../shared/nav/subhome-links";
 
 @Component({
@@ -42,7 +42,7 @@ import { SUBHOME_LINKS, iconEmoji } from "../../shared/nav/subhome-links";
     FooterComponent,
     SocialFloatComponent,
     AdsenseComponent,
-    ScrollProgressComponent,ToolWidgetsComponent
+    ScrollProgressComponent,ToolWidgetsComponent,TrustHeroComponent
   ],
   templateUrl: "./shell.html",
   styleUrl: "./shell.scss",

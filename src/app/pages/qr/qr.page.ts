@@ -4,13 +4,16 @@
    ========================================================= */
 
 import { CommonModule, isPlatformBrowser } from "@angular/common";
-import { Component, ViewEncapsulation, inject, PLATFORM_ID } from "@angular/core";
+import { Component, ViewEncapsulation, inject, PLATFORM_ID, OnDestroy } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 
 import { QR_CATALOG } from "./qr-catalog";
 import { QrService } from "../../shared/seo/qr.service";
 import { QR_SEGMENTS, QrSegmentId } from "./qr-segments";
+
+// ✅ add this import (adjust path if your trust-hero folder differs)
+import { TrustHeroService } from "../../shared/trust-hero/trust-hero.service";
 
 type HubSegId = QrSegmentId | "all";
 
@@ -22,10 +25,13 @@ type HubSegId = QrSegmentId | "all";
   styleUrl: "./qr.page.scss",
   encapsulation: ViewEncapsulation.None,
 })
-export class QrHubPage {
+export class QrHubPage implements OnDestroy {
   private seo = inject(QrService);
   private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
+
+  // ✅ TrustHero dynamic override
+  private trustHero = inject(TrustHeroService);
 
   items = QR_CATALOG;
   segments = QR_SEGMENTS;
@@ -36,7 +42,6 @@ export class QrHubPage {
 
   // “Quick pages” (top 3 like your screenshot)
   get quickSegments() {
-    // pick first 3; or adjust ordering in QR_SEGMENTS itself
     return this.segments.slice(0, 3);
   }
 
@@ -51,19 +56,26 @@ export class QrHubPage {
     if (isBrowser) {
       this.seo.setCanonical(window.location.origin + "/tools/qr-code");
     } else {
-      // fallback: keep path-based canonical safe for SSR
       this.seo.setCanonical("/tools/qr-code");
     }
+
+    // ✅ Set initial TrustHero (global top hero)
+    queueMicrotask(() => this.updateTrustHero());
+  }
+
+  ngOnDestroy(): void {
+    // Optional safety: trust hero also clears on route change, but this is fine.
+    this.trustHero.clear();
   }
 
   setSegment(seg: HubSegId) {
     this.selectedSegId = seg;
-    // optional: scroll to main list nicely
-    // window?.scrollTo?.({ top: 0, behavior: "smooth" });
+    this.updateTrustHero();
   }
 
   onSegmentChange() {
-    // called from <select>, nothing else needed
+    // called from <select>
+    this.updateTrustHero();
   }
 
   onSearchChange() {
@@ -85,6 +97,27 @@ export class QrHubPage {
       return "Browse all QR types — UPI, WhatsApp, Wi-Fi, vCard, maps, URL and more.";
     }
     return this.segments.find((s) => s.id === this.selectedSegId)?.desc || "Pick a QR type and start generating.";
+  }
+
+  /** ✅ Update global TrustHero title/subtitle based on category selection */
+  private updateTrustHero() {
+    const seg =
+      this.selectedSegId === "all"
+        ? null
+        : this.segments.find((s) => s.id === this.selectedSegId);
+
+    const title = seg ? `${seg.title} QR Codes` : "QR Code Tool";
+    const subtitle = seg
+      ? (seg.desc || "Pick a QR type and start generating — runs locally, no uploads.")
+      : "Generate and download QR codes locally — your data stays in your browser.";
+
+    this.trustHero.set({
+      enabled: true,
+      title,
+      subtitle,
+      showFeatures: true,
+      // (features stay default unless you override)
+    });
   }
 
   /** ✅ Items filtered by selected segment + search */

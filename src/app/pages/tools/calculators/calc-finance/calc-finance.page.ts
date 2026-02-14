@@ -9,7 +9,8 @@ import { n, round2, clamp, fmtINR } from "../data/calculators.types";
 
 import { toSignal } from "@angular/core/rxjs-interop";
 import { CalcSeoService, CalcSeoEntry } from "../data/calc-seo.service";
-
+import { TrustHeroService } from "../../../../shared/trust-hero/trust-hero.service";
+import { effect } from "@angular/core";
 // ✅ Needed for hard-typing the service observable
 import type { Observable } from "rxjs";
 
@@ -86,6 +87,7 @@ type EmiSummary = {
 export class CalcFinancePage {
 // FILE: src/app/pages/tools/calculators/calc-finance.page.ts
 // Update financeSlugs
+private trustHero = inject(TrustHeroService);
 
 private financeSlugs = [
   "emi",
@@ -320,8 +322,29 @@ const annual = rr.annual;
       const slug = pm.get("slug") || "emi";
       this.load(slug);
     });
-  }
+    // ⭐ HERO TITLE AUTO UPDATE
+  effect(() => {
+    const title =
+      this.seoTitle() ||
+      this.cfg()?.title ||
+      "Calculator";
 
+    const desc =
+      this.seoDescription() ||
+      this.cfg()?.desc ||
+      "Free online calculator";
+
+    this.trustHero.set({
+      title,
+      subtitle: desc,
+      enabled: true
+    });
+  });
+  }
+ ngOnDestroy(): void 
+  {
+    this.trustHero.clear();
+  }
   load(slug: string): void {
     const s = this.financeSlugs.includes(slug) ? slug : "emi";
     this.activeSlug.set(s);

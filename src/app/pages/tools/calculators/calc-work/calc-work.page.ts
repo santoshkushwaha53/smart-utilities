@@ -1,28 +1,23 @@
+// FILE: src/app/pages/tools/calculators/work/calc-work.page.ts
 import { CommonModule } from "@angular/common";
 import { Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, RouterLink } from "@angular/router";
-
+import { TrustHeroService } from "../../../../shared/trust-hero/trust-hero.service";
 import { CALC_BY_SLUG } from "../data/calculators.registry";
 import type { CalcConfig, CalcResult } from "../data/calculators.types";
-
+import { effect } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import type { Observable } from "rxjs";
-import { HttpClient } from "@angular/common/http";
+
+// ✅ Use your existing SEO service (single cached JSON)
+import { CalcSeoService, CalcSeoEntry } from "../data/calc-seo.service";
 
 type Part = { key: string; label: string; value: number };
 
 type SeoFormula = { name?: string; formula?: string; explain?: string };
 
-type CalcSeoEntry = {
-  seoTitle?: string;
-  seoDescription?: string;
-  keywords?: string[];
-  adsenseQuestions?: string[];
-  formulas?: SeoFormula[];
-  faq?: { q: string; a: string }[];
-};
-
+// ✅ Strong type (prevents seoAll() becoming {} and breaking templates)
 type CalcSeoAll = {
   global?: {
     brand?: string;
@@ -30,12 +25,7 @@ type CalcSeoAll = {
     disclaimer?: string;
     adsenseSafeNote?: string;
   };
-  pages?: {
-    work?: {
-      heroSeo?: { title?: string; description?: string };
-      adSections?: Array<{ heading: string; body: string }>;
-    };
-  };
+  pages?: Record<string, any>;
   calcs?: Record<string, CalcSeoEntry>;
 };
 
@@ -51,16 +41,19 @@ export class CalcWorkPage {
   results = signal<CalcResult[]>([]);
   activeSlug = signal<string>("salary");
 
-  // ✅ Search query (like finance page)
+  // ✅ Search query
   query = signal<string>("");
 
   // =========================
-  // ✅ SEO JSON (Work)
+  // ✅ SEO JSON (from service)
   // =========================
-  private http = inject(HttpClient);
+  private seoSvc = inject(CalcSeoService);
 
-  // ✅ NEW JSON FILE (work only)
-  private seoAll$ = this.http.get<CalcSeoAll>("/assets/data/calcs-work.seo.json") as Observable<CalcSeoAll>;
+  // ✅ Force typing so Angular template never gets {}
+  private seoAll$ = this.seoSvc.getAll() as unknown as Observable<CalcSeoAll>;
+// Update financeSlugs
+private trustHero = inject(TrustHeroService);
+  // ✅ typed signal
   seoAll = toSignal<CalcSeoAll | null>(this.seoAll$, { initialValue: null });
 
   seoEntry = computed<CalcSeoEntry | null>(() => {
@@ -73,11 +66,13 @@ export class CalcWorkPage {
   private privacyLine = computed(
     () => this.seoAll()?.global?.privacyLine || "Runs locally in your browser — no uploads."
   );
+
   seoDisclaimer = computed(
     () =>
       this.seoAll()?.global?.disclaimer ||
       "Disclaimer: Results are estimates for planning and education. Actual rules can vary."
   );
+
   seoAdsenseSafeNote = computed(() => this.seoAll()?.global?.adsenseSafeNote || "");
 
   // Title/description shown in the bottom SEO card
@@ -101,9 +96,9 @@ export class CalcWorkPage {
     return keys.length ? keys.join(", ") : "";
   });
 
-  // ✅ IMPORTANT: FAQ should come from JSON first (fixes “FAQ not loading”)
+  // ✅ FAQ from JSON first (fixes “FAQ not loading”)
   seoFaq = computed(() => {
-    const e = this.seoEntry();
+    const e = this.seoEntry() as any;
     const jsonFaq = (e?.faq || []) as { q: string; a: string }[];
     if (jsonFaq.length) return jsonFaq;
 
@@ -113,7 +108,7 @@ export class CalcWorkPage {
 
   // Display 1 formula line (first formula)
   seoFormulaText = computed(() => {
-    const e = this.seoEntry();
+    const e: any = this.seoEntry();
     const list = (e?.formulas || []) as SeoFormula[];
     if (!list.length) return "";
     const first = list[0];
@@ -123,7 +118,7 @@ export class CalcWorkPage {
   seoFormula = computed(() => this.seoFormulaText() || "");
 
   seoAdsenseQuestions = computed(() => {
-    const e = this.seoEntry();
+    const e: any = this.seoEntry();
     const list = (e?.adsenseQuestions || []) as string[];
     if (list.length) return list.slice(0, 8);
 
@@ -138,14 +133,15 @@ export class CalcWorkPage {
     ];
   });
 
-  // list only Work category
+  // =========================
+  // Work list + filtering
+  // =========================
   workItems = computed(() =>
     Object.values(CALC_BY_SLUG)
       .filter((c): c is CalcConfig => !!c && c.category === "Work")
       .sort((a, b) => a.title.localeCompare(b.title))
   );
 
-  // ✅ Filter chips + dropdown by query
   filteredWorkItems = computed(() => {
     const q = (this.query() || "").trim().toLowerCase();
     const items = this.workItems();
@@ -162,6 +158,24 @@ export class CalcWorkPage {
       const slug = pm.get("slug") || "salary";
       this.load(slug);
     });
+    // ⭐ HERO TITLE AUTO UPDATE
+      effect(() => {
+        const title =
+          this.seoTitle() ||
+          this.cfg()?.title ||
+          "Calculator";
+    
+        const desc =
+          this.seoDescription() ||
+          this.cfg()?.desc ||
+          "Free online calculator";
+    
+        this.trustHero.set({
+          title,
+          subtitle: desc,
+          enabled: true
+        });
+      });
   }
 
   setQuery(v: string): void {
@@ -173,7 +187,10 @@ export class CalcWorkPage {
       this.load(list[0].slug);
     }
   }
-
+  ngOnDestroy(): void 
+  {
+    this.trustHero.clear();
+  }
   load(slug: string): void {
     const found = CALC_BY_SLUG[slug];
     const fallback = CALC_BY_SLUG["salary"];

@@ -5,15 +5,27 @@ export const routes: Routes = [
   {
     path: "",
     loadComponent: () => import("./shared/shell/shell").then((m) => m.ShellComponent),
+
+    // ✅ GLOBAL DEFAULT (applies to ALL routes + subroutes)
+    data: {
+      trustHero: {
+        enabled: true,
+        title: "SmartUtilitiesAI",
+        subtitle: "Privacy-first tools that run locally in your browser — no uploads.",
+        showFeatures: true,
+      },
+    },
+
     children: [
       {
         path: "",
         pathMatch: "full",
         title: "SmartUtilities — Free Online Tools",
         loadComponent: () => import("./pages/home/home").then((m) => m.HomeComponent),
+        data: {
+          trustHero: { enabled: false },
+        },
       },
-
-    
 
       {
         path: "tools/hash-generator",
@@ -22,6 +34,16 @@ export const routes: Routes = [
           import("./pages/hash-generator/hash-generator.page").then(
             (m) => m.HashGeneratorPage
           ),
+
+        // ✅ page-level override (content local)
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Hash Generator — Popular Hashing Algorithms",
+            subtitle:
+              "Generate SHA-256, SHA-512 and more locally in your browser — nothing is uploaded or stored.",
+          },
+        },
       },
 
       // ✅ Dev Tools
@@ -32,6 +54,14 @@ export const routes: Routes = [
           import("./pages/dev-tools/dev-tools-home/dev-tools-home.page").then(
             (m) => m.DevToolsHomePage
           ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Dev Tools — Developer Utilities",
+            subtitle:
+              "Format, beautify, validate and generate files locally — no uploads, privacy-first.",
+          },
+        },
       },
 
       {
@@ -41,9 +71,17 @@ export const routes: Routes = [
           import("./pages/dev-tools/data-formatters/data-formatters.page").then(
             (m) => m.DataFormattersPage
           ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Data Formatters — JSON, XML, YAML, CSV",
+            subtitle:
+              "Beautify and preview data instantly in your browser — nothing leaves your device.",
+          },
+        },
       },
 
-      // ✅ Code Beautifiers (ADD THESE)
+      // ✅ Code Beautifiers
       {
         path: "dev-tools/code-beautifiers",
         pathMatch: "full",
@@ -53,333 +91,723 @@ export const routes: Routes = [
         path: "dev-tools/code-beautifiers/:toolId",
         title: "Code Beautifiers — JS, TS, HTML, CSS, SQL | SmartUtilities",
         loadComponent: () =>
-          import("./pages/dev-tools/data-formatters/code-beautifiers/code-beautifiers.page").then(
-            (m) => m.CodeBeautifiersPage
-          ),
+          import(
+            "./pages/dev-tools/data-formatters/code-beautifiers/code-beautifiers.page"
+          ).then((m) => m.CodeBeautifiersPage),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Code Beautifiers",
+            subtitle:
+              "Format JS/TS/HTML/CSS/SQL locally — clean output, no uploads, privacy-first.",
+          },
+        },
       },
-// ✅ Database & Query Tools (ADD THESE)
-{
-  path: "dev-tools/db-query",
-  pathMatch: "full",
-  redirectTo: "dev-tools/db-query/sql-beautifier",
-},
-{
-  path: "dev-tools/db-query/:toolId",
-  // optional: keep a generic route title; page SEO can override using SeoService
-  title: "Database & Query Tools — SQL Formatter, PostgreSQL, SQL Server | SmartUtilities",
-  loadComponent: () =>
-    import("./pages/dev-tools/db-query/db-query.page").then((m) => m.DbQueryPage),
-},
-      // ✅ SEO / Trust Pages (AdSense)
+
+      // ✅ Database & Query Tools
+      {
+        path: "dev-tools/db-query",
+        pathMatch: "full",
+        redirectTo: "dev-tools/db-query/sql-beautifier",
+      },
+      {
+        path: "dev-tools/db-query/:toolId",
+        title:
+          "Database & Query Tools — SQL Formatter, PostgreSQL, SQL Server | SmartUtilities",
+        loadComponent: () =>
+          import("./pages/dev-tools/db-query/db-query.page").then(
+            (m) => m.DbQueryPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Database & Query Tools",
+            subtitle:
+              "SQL formatting and query helpers locally — no uploads, work-ready, private.",
+          },
+        },
+      },
+
+      // ✅ SEO / Trust Pages
       {
         path: "contact",
         title: "Contact — SmartUtilities",
-        loadComponent: () => import("./pages/contact/contact").then((m) => m.ContactPage),
+        loadComponent: () =>
+          import("./pages/contact/contact").then((m) => m.ContactPage),
+        data: {
+          trustHero: { enabled: false },
+        },
       },
       {
         path: "about",
         title: "About — SmartUtilities",
-        loadComponent: () => import("./pages/about/about").then((m) => m.AboutPage),
+        loadComponent: () =>
+          import("./pages/about/about").then((m) => m.AboutPage),
+        data: {
+          trustHero: { enabled: false },
+        },
       },
       {
         path: "pricing",
         title: "Pricing — SmartUtilities",
-        loadComponent: () => import("./pages/pricing/pricing").then((m) => m.PricingPage),
+        loadComponent: () =>
+          import("./pages/pricing/pricing").then((m) => m.PricingPage),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Pricing",
+            subtitle:
+              "Simple plans for power users — keep using tools locally with privacy-first design.",
+          },
+        },
       },
       {
         path: "privacy-policy",
         title: "Privacy Policy — SmartUtilities",
         loadComponent: () =>
-          import("./pages/privacy-policy/privacy-policy").then((m) => m.PrivacyPolicyPage),
+          import("./pages/privacy-policy/privacy-policy").then(
+            (m) => m.PrivacyPolicyPage
+          ),
+        data: {
+          trustHero: { enabled: false },
+        },
       },
       {
         path: "terms",
         title: "Terms & Conditions — SmartUtilities",
-        loadComponent: () => import("./pages/terms/terms").then((m) => m.TermsPage),
+        loadComponent: () =>
+          import("./pages/terms/terms").then((m) => m.TermsPage),
+        data: {
+          trustHero: {
+            enabled: false,
+            title: "Terms & Conditions",
+            subtitle:
+              "Clear rules for using SmartUtilitiesAI — built for safe, privacy-first local tools.",
+          },
+        },
       },
- {
-    path: 'tools/image-tools',
-    loadComponent: () =>
-      import('./pages/image-tools/image-tools.page').then(m => m.ImageToolsPage),
-  },
-{
-  path: 'tools/image-tools/compress',
-  loadComponent: () =>
-    import('./pages/image-tools/compress/image-compress.page')
-      .then(m => m.ImageCompressPage),
-},
-// Image Tools - Resize ✅
-  {
-    path: 'tools/image-tools/resize',
-    loadComponent: () =>
-      import('./pages/image-tools/resize/image-resize.page').then(m => m.ImageResizePage),
-  },
 
-  {
-    path: 'tools/image-tools/crop',
-    loadComponent: () =>
-      import('./pages/image-tools/crop/image-crop.page').then(m => m.ImageCropPage),
-  },
-{
-  path: 'tools/file-conversion',
-  title: 'File Conversion — SmartUtilities',
-  loadComponent: () =>
-    import('./pages/tools/file-conversion/file-conversion-home.page')
-      .then(m => m.FileConversionHomePage),
-},
-// ✅ PDF Tools Hub (single page list)
-{
-  path: 'tools/file-conversion/pdf',
-  title: 'PDF Tools — SmartUtilities',
-  loadComponent: () =>
-    import('./pages/tools/file-conversion/pdf/pdf-tools.page')
-      .then(m => m.PdfToolsPage),
-},
+      // ✅ Image Tools
+      {
+        path: "tools/image-tools",
+        loadComponent: () =>
+          import("./pages/image-tools/image-tools.page").then(
+            (m) => m.ImageToolsPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Image Tools",
+            subtitle:
+              "Compress, resize, crop and convert images locally — nothing is uploaded or stored.",
+          },
+        },
+      },
+      {
+        path: "tools/image-tools/compress",
+        loadComponent: () =>
+          import("./pages/image-tools/compress/image-compress.page").then(
+            (m) => m.ImageCompressPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Image Compressor",
+            subtitle:
+              "Reduce image size locally with quality control — no uploads, privacy-first.",
+          },
+        },
+      },
+      {
+        path: "tools/image-tools/resize",
+        loadComponent: () =>
+          import("./pages/image-tools/resize/image-resize.page").then(
+            (m) => m.ImageResizePage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Image Resizer",
+            subtitle:
+              "Resize images locally for web and social — fast, private, no uploads.",
+          },
+        },
+      },
+      {
+        path: "tools/image-tools/crop",
+        loadComponent: () =>
+          import("./pages/image-tools/crop/image-crop.page").then(
+            (m) => m.ImageCropPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Image Cropper",
+            subtitle:
+              "Crop images locally with precise control — nothing leaves your browser.",
+          },
+        },
+      },
+      {
+        path: "tools/image-tools/convert",
+        title: "Image Converter — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/image-tools/convert/image-convert.page").then(
+            (m) => m.ImageConvertPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Image Converter",
+            subtitle:
+              "Convert PNG/JPG/WebP and more locally — quick exports, no uploads.",
+          },
+        },
+      },
+      {
+        path: "tools/image-tools/passport-photo",
+        title: "Passport & ID Photo Maker — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/image-tools/passport-photo/passport-photo.page").then(
+            (m) => m.PassportPhotoPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Passport & ID Photo Maker",
+            subtitle:
+              "Create ID/passport photos locally with correct sizing — private, no uploads.",
+          },
+        },
+      },
 
-// ✅ Unlock
-// ✅ Unlock (inside /pdf-tools/unlock/)
-{
-  path: 'tools/file-conversion/pdf/unlock',
-  title: 'Unlock PDF — SmartUtilities',
-  loadComponent: () =>
-    import('./pages/tools/file-conversion/pdf/unlock/pdf-unlock.page')
-      .then(m => m.PdfUnlockPage),
-},
-{
-  path: 'tools/file-conversion/pdf/merge',
-  title: 'Merge PDFs — SmartUtilities',
-  loadComponent: () =>
-    import('./pages/tools/file-conversion/pdf/merge/pdf-merge.page')
-      .then(m => m.PdfMergePage),
-},
-{
-  path: 'tools/file-conversion/pdf/protect',
-  title: 'Protect PDF — SmartUtilities',
-  loadComponent: () =>
-    import('./pages/tools/file-conversion/pdf/protect/pdf-protect.page')
-      .then(m => m.PdfProtectPage),
-},
-{
-  path: 'tools/file-conversion/pdf/split',
-  title: 'Split PDF — SmartUtilities',
-  loadComponent: () =>
-    import('./pages/tools/file-conversion/pdf/split/pdf-split.page')
-      .then(m => m.PdfSplitPage),
-},
-{
-  path: 'tools/file-conversion/pdf/reorder',
-  title: 'Reorder PDF Pages — SmartUtilities',
-  loadComponent: () =>
-    import('./pages/tools/file-conversion/pdf/reorder/pdf-reorder.page')
-      .then(m => m.PdfReorderPage),
-},
-{
-  path: 'tools/file-conversion/pdf/delete-pages',
-  title: 'Delete PDF Pages — SmartUtilities',
-  loadComponent: () =>
-    import('./pages/tools/file-conversion/pdf/delete-pages/pdf-delete-pages.page')
-      .then(m => m.PdfDeletePagesPage),
-},
-{
-  path: 'tools/file-conversion/pdf/to-images',
-  title: 'PDF to Images — SmartUtilities',
-  loadComponent: () =>
-    import('./pages/tools/file-conversion/pdf/to-images/pdf-to-images.page')
-      .then(m => m.PdfToImagesPage),
-},
-{
-  path: "tools/file-conversion/pdf/rotate",
-  title: "Rotate PDF — SmartUtilities",
-  loadComponent: () =>
-    import("./pages/tools/file-conversion/pdf/rotate/pdf-rotate.page")
-      .then((m) => m.PdfRotatePage),
-},
-{
-  path: "tools/file-conversion/pdf/highlight",
-  title: "Highlight PDF — SmartUtilities",
-  loadComponent: () =>
-    import("./pages/tools/file-conversion/pdf/highlight/pdf-highlight.page")
-      .then((m) => m.PdfHighlightPage),
-},
-{
-  path: "tools/file-conversion/pdf/from-images",
-  title: "Images → PDF | SmartUtilities",
-  loadComponent: () =>
-    import("./pages/tools/file-conversion/pdf/from-images/images-to-pdf.page").then(
-      (m) => m.ImagesToPdfPage
-    ),
-},
-{
-  path: "tools/image-tools/passport-photo",
-  title: "Passport & ID Photo Maker — SmartUtilities",
-  loadComponent: () =>
-    import("./pages/image-tools/passport-photo/passport-photo.page")
-      .then(m => m.PassportPhotoPage),
-},
-// ✅ QR Hub (canonical)
-{
-  path: "tools/qr",
-  title: "QR Code Generator — SmartUtilities",
-  loadComponent: () =>
-    import("./pages/qr/qr.page").then((m) => m.QrHubPage),
-},
+      // ✅ File Conversion
+      {
+        path: "tools/file-conversion",
+        title: "File Conversion — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/file-conversion/file-conversion-home.page").then(
+            (m) => m.FileConversionHomePage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "File Conversion Tools",
+            subtitle:
+              "Convert common files locally — fast, private, and work-ready (no uploads).",
+          },
+        },
+      },
 
-// ✅ QR Detail (canonical)
-{
-  path: "tools/qr/:slug",
-  title: "QR Code — SmartUtilities",
-  loadComponent: () =>
-    import("./pages/qr/qr-detail.page").then((m) => m.QrDetailPage),
-},
+      // ✅ PDF Tools Hub
+      {
+        path: "tools/file-conversion/pdf",
+        title: "PDF Tools — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/file-conversion/pdf/pdf-tools.page").then(
+            (m) => m.PdfToolsPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "PDF Tools",
+            subtitle:
+              "Merge, split, rotate and more — process PDFs locally in your browser (no uploads).",
+          },
+        },
+      },
+      {
+        path: "tools/file-conversion/pdf/unlock",
+        title: "Unlock PDF — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/file-conversion/pdf/unlock/pdf-unlock.page").then(
+            (m) => m.PdfUnlockPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Unlock PDF",
+            subtitle:
+              "Remove PDF password restrictions locally — private processing, no uploads.",
+          },
+        },
+      },
+      {
+        path: "tools/file-conversion/pdf/merge",
+        title: "Merge PDFs — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/file-conversion/pdf/merge/pdf-merge.page").then(
+            (m) => m.PdfMergePage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Merge PDFs",
+            subtitle:
+              "Combine multiple PDFs locally into one — fast, private, no uploads.",
+          },
+        },
+      },
+      {
+        path: "tools/file-conversion/pdf/protect",
+        title: "Protect PDF — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/file-conversion/pdf/protect/pdf-protect.page").then(
+            (m) => m.PdfProtectPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Protect PDF",
+            subtitle:
+              "Add password protection locally — your file stays on your device.",
+          },
+        },
+      },
+      {
+        path: "tools/file-conversion/pdf/split",
+        title: "Split PDF — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/file-conversion/pdf/split/pdf-split.page").then(
+            (m) => m.PdfSplitPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Split PDF",
+            subtitle:
+              "Split pages locally into separate PDFs — quick and private (no uploads).",
+          },
+        },
+      },
+      {
+        path: "tools/file-conversion/pdf/reorder",
+        title: "Reorder PDF Pages — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/file-conversion/pdf/reorder/pdf-reorder.page").then(
+            (m) => m.PdfReorderPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Reorder PDF Pages",
+            subtitle:
+              "Rearrange PDF pages locally with drag-and-drop — no uploads, privacy-first.",
+          },
+        },
+      },
+      {
+        path: "tools/file-conversion/pdf/delete-pages",
+        title: "Delete PDF Pages — SmartUtilities",
+        loadComponent: () =>
+          import(
+            "./pages/tools/file-conversion/pdf/delete-pages/pdf-delete-pages.page"
+          ).then((m) => m.PdfDeletePagesPage),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Delete PDF Pages",
+            subtitle:
+              "Remove unwanted pages locally — clean your PDF privately in-browser.",
+          },
+        },
+      },
+      {
+        path: "tools/file-conversion/pdf/to-images",
+        title: "PDF to Images — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/file-conversion/pdf/to-images/pdf-to-images.page").then(
+            (m) => m.PdfToImagesPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "PDF to Images",
+            subtitle:
+              "Convert PDF pages to PNG/JPG locally — fast exports, no uploads.",
+          },
+        },
+      },
+      {
+        path: "tools/file-conversion/pdf/rotate",
+        title: "Rotate PDF — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/file-conversion/pdf/rotate/pdf-rotate.page").then(
+            (m) => m.PdfRotatePage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Rotate PDF",
+            subtitle:
+              "Rotate pages locally and export instantly — private, no uploads.",
+          },
+        },
+      },
+      {
+        path: "tools/file-conversion/pdf/highlight",
+        title: "Highlight PDF — SmartUtilities",
+        loadComponent: () =>
+          import(
+            "./pages/tools/file-conversion/pdf/highlight/pdf-highlight.page"
+          ).then((m) => m.PdfHighlightPage),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Highlight PDF",
+            subtitle:
+              "Highlight text locally in your PDF — quick markup, no uploads.",
+          },
+        },
+      },
+      {
+        path: "tools/file-conversion/pdf/from-images",
+        title: "Images → PDF | SmartUtilities",
+        loadComponent: () =>
+          import(
+            "./pages/tools/file-conversion/pdf/from-images/images-to-pdf.page"
+          ).then((m) => m.ImagesToPdfPage),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Images to PDF",
+            subtitle:
+              "Convert images into a single PDF locally — fast, private, no uploads.",
+          },
+        },
+      },
 
-// ✅ Legacy redirects (SEO-safe)
-{
-  path: "tools/qr-code",
-  pathMatch: "full",
-  redirectTo: "tools/qr",
-},
-{
-  path: "tools/qr-code/:slug",
-  redirectTo: "tools/qr/:slug",
-},
+      // ✅ QR
+      {
+        path: "tools/qr",
+        title: "QR Code Generator — SmartUtilities",
+        loadComponent: () => import("./pages/qr/qr.page").then((m) => m.QrHubPage),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "QR Code Generator",
+            subtitle:
+              "Create QR codes locally and download PNG/SVG — no uploads, privacy-first.",
+          },
+        },
+      },
+      {
+        path: "tools/qr/:slug",
+        title: "QR Code — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/qr/qr-detail.page").then((m) => m.QrDetailPage),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "QR Code Tool",
+            subtitle:
+              "Generate and download QR codes locally — your data stays in your browser.",
+          },
+        },
+      },
+      {
+        path: "tools/qr-code",
+        pathMatch: "full",
+        redirectTo: "tools/qr",
+      },
+      {
+        path: "tools/qr-code/:slug",
+        redirectTo: "tools/qr/:slug",
+      },
 
+      // ✅ Learn more + Tools Directory
+      {
+        path: "learn-more",
+        loadComponent: () =>
+          import("./pages/learn-more/learn-more.page").then((m) => m.LearnMorePage),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Learn More",
+            subtitle:
+              "Understand how SmartUtilitiesAI works — privacy-first tools that run locally.",
+          },
+        },
+      },
+      {
+        path: "tools",
+        loadComponent: () =>
+          import("./pages/tools/tools.page").then((m) => m.ToolsDirectoryPage),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "All Tools",
+            subtitle:
+              "Browse all utilities — fast, free, and privacy-first (runs locally, no uploads).",
+          },
+        },
+      },
 
-{
-    path: "learn-more",
-    loadComponent: () =>
-      import("./pages/learn-more/learn-more.page").then((m) => m.LearnMorePage),
-  },
-  // ✅ add this route
-{
-    path: "tools",
-    loadComponent: () =>
-      import("./pages/tools/tools.page").then((m) => m.ToolsDirectoryPage),
-  },
-{
-  path: "tools/image-tools/convert",
-  title: "Image Converter — SmartUtilities",
-  loadComponent: () =>
-    import("./pages/image-tools/convert/image-convert.page").then(
-      (m) => m.ImageConvertPage
-    ),
-},
-// ✅ File Comparator (SEO: type-specific URLs)
-{
-  path: "tools/file-comparator",
-  pathMatch: "full",
-  redirectTo: "tools/file-comparator/text",
-},
-{
-  path: "tools/file-comparator/:type",
-  title: "File Comparator — SmartUtilitiesAI",
-  loadComponent: () =>
-    import("./pages/tools/file-comparator/file-comparator.page").then(
-      (m) => m.FileComparatorPage
-    ),
-},
-// =========================================================
-// =========================================================
-// ✅ Daily Life Calculators (Hub)
-{
-  path: "tools/calculators",
-  title: "Daily Calculators — EMI, GST, Discount, Fuel, Salary | SmartUtilitiesAI",
-  loadComponent: () =>
-    import("./pages/tools/calculators/calc-home.page").then((m) => m.CalcHomePage),
-},
+      // ✅ File Comparator
+      {
+        path: "tools/file-comparator",
+        pathMatch: "full",
+        redirectTo: "tools/file-comparator/text",
+      },
+      {
+        path: "tools/file-comparator/:type",
+        title: "File Comparator — SmartUtilitiesAI",
+        loadComponent: () =>
+          import("./pages/tools/file-comparator/file-comparator.page").then(
+            (m) => m.FileComparatorPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "File Comparator",
+            subtitle:
+              "Compare text/files locally with clear diffs — no uploads, privacy-first.",
+          },
+        },
+      },
 
-// ✅ Segment pages with slug
-{
-  path: "tools/calculators/finance",
-  pathMatch: "full",
-  redirectTo: "tools/calculators/finance/emi",
-},
-{
-  path: "tools/calculators/finance/:slug",
-  loadComponent: () =>
-    import("./pages/tools/calculators/calc-finance/calc-finance.page").then((m) => m.CalcFinancePage),
-},
+      // ✅ Daily Life Calculators
+      {
+        path: "tools/calculators",
+        title:
+          "Daily Calculators — EMI, GST, Discount, Fuel, Salary | SmartUtilitiesAI",
+        loadComponent: () =>
+          import("./pages/tools/calculators/calc-home.page").then(
+            (m) => m.CalcHomePage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Daily Calculators",
+            subtitle:
+              "EMI, GST, salary, discount and more — calculate locally (no uploads).",
+          },
+        },
+      },
 
-{
-  path: "tools/calculators/work",
-  pathMatch: "full",
-  redirectTo: "tools/calculators/work/salary",
-},
-{
-  path: "tools/calculators/work/:slug",
-  loadComponent: () =>
-    import("./pages/tools/calculators/calc-work/calc-work.page").then((m) => m.CalcWorkPage),
-},
+      {
+        path: "tools/calculators/finance",
+        pathMatch: "full",
+        redirectTo: "tools/calculators/finance/emi",
+      },
+      {
+        path: "tools/calculators/finance/:slug",
+        loadComponent: () =>
+          import("./pages/tools/calculators/calc-finance/calc-finance.page").then(
+            (m) => m.CalcFinancePage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Finance Calculators",
+            subtitle:
+              "EMI, SIP and finance planning tools — local calculations, privacy-first.",
+          },
+        },
+      },
 
-{
-  path: "tools/calculators/shopping",
-  pathMatch: "full",
-  redirectTo: "tools/calculators/shopping/discount",
-},
-{
-  path: "tools/calculators/shopping/:slug",
-  loadComponent: () =>
-    import("./pages/tools/calculators/calc-shopping/calc-shopping.page").then((m) => m.CalcShoppingPage),
-},
-{
-  path: "tools/dev-tools/favicon",
-  loadComponent: () => import("./pages/dev-tools/favicon/favicon.page").then(m => m.FaviconGeneratorPage),
-},
-{
-  path: "tools/dev-tools/logo-maker",
-  loadComponent: () =>
-    import("./pages/dev-tools/logo-maker/logo-maker.page").then((m) => m.LogoMakerPage),
-},
-{
-  path: "tools/dev-tools/color-lab",
-  loadComponent: () =>
-    import("./pages/dev-tools/colors/color-lab.page").then((m) => m.ColorLabPage),
-}
-,
- {
-    path: "tools/social",
-    loadComponent: () =>
-      import("./pages/tools/social/social-hub.page").then(m => m.SocialHubPage),
-  },
-  {
-    path: "tools/social/:slug",
-    loadComponent: () =>
-      import("./pages/tools/social/social-detail.page").then(m => m.SocialDetailPage),
-  },
-// in your dev-tools routes
-{
-  path: 'dev-tools/sitemap-generator',
-  loadComponent: () =>
-    import('./pages/dev-tools/sitemap-generator/sitemap-generator.page').then(m => m.SitemapGeneratorPage),
-}
-,
-// FILE: src/app/app.routes.ts (or tools.routes.ts where you register tool pages)
+      {
+        path: "tools/calculators/work",
+        pathMatch: "full",
+        redirectTo: "tools/calculators/work/salary",
+      },
+      {
+        path: "tools/calculators/work/:slug",
+        loadComponent: () =>
+          import("./pages/tools/calculators/calc-work/calc-work.page").then(
+            (m) => m.CalcWorkPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Work & Salary Calculators",
+            subtitle:
+              "Salary, taxes and work calculators locally — quick results, no uploads.",
+          },
+        },
+      },
 
-{
-  path: 'tools/office-tools',
-  title: 'Office & Productivity Conversions – SmartUtilitiesAI',
-  children: [
-    {
-      path: '',
-      loadComponent: () =>
-        import('./pages/tools/office-tools/office-tools.page').then(m => m.OfficeToolsPage),
-    },
-    {
-      path: 'csv-to-excel',
-      loadComponent: () =>
-        import('./pages/tools/office-tools/csv-to-excel/csv-to-excel.page').then(m => m.CsvToExcelPage),
-    },
+      {
+        path: "tools/calculators/shopping",
+        pathMatch: "full",
+        redirectTo: "tools/calculators/shopping/discount",
+      },
+      {
+        path: "tools/calculators/shopping/:slug",
+        loadComponent: () =>
+          import("./pages/tools/calculators/calc-shopping/calc-shopping.page").then(
+            (m) => m.CalcShoppingPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Shopping Calculators",
+            subtitle:
+              "Discounts, budgets and smart shopping tools — runs locally, no uploads.",
+          },
+        },
+      },
 
-    // later: excel-to-csv, json-to-csv...
-    // { path: 'excel-to-csv', loadComponent: () => import(...).then(m => m.ExcelToCsvPage) },
+      // ✅ Dev tools (tools/*)
+      {
+        path: "tools/dev-tools/favicon",
+        loadComponent: () =>
+          import("./pages/dev-tools/favicon/favicon.page").then(
+            (m) => m.FaviconGeneratorPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Favicon Generator",
+            subtitle:
+              "Generate favicons locally from your image — no uploads, instant download.",
+          },
+        },
+      },
+      {
+        path: "tools/dev-tools/logo-maker",
+        loadComponent: () =>
+          import("./pages/dev-tools/logo-maker/logo-maker.page").then(
+            (m) => m.LogoMakerPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Logo Maker",
+            subtitle:
+              "Design a logo locally with drag-and-drop — export fast, privacy-first.",
+          },
+        },
+      },
+      {
+        path: "tools/dev-tools/color-lab",
+        loadComponent: () =>
+          import("./pages/dev-tools/colors/color-lab.page").then(
+            (m) => m.ColorLabPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Color Lab",
+            subtitle:
+              "Pick, convert and test colors locally — perfect for UI/branding (no uploads).",
+          },
+        },
+      },
 
-    { path: '**', redirectTo: '' },
-  ],
-},
+      // ✅ Social
+      {
+        path: "tools/social",
+        loadComponent: () =>
+          import("./pages/tools/social/social-hub.page").then(
+            (m) => m.SocialHubPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Social Media Tools",
+            subtitle:
+              "Creator kit for captions, hashtags and links — runs locally, privacy-first.",
+          },
+        },
+      },
+      {
+        path: "tools/social/:slug",
+        loadComponent: () =>
+          import("./pages/tools/social/social-detail.page").then(
+            (m) => m.SocialDetailPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Social Tool",
+            subtitle:
+              "Create social content locally — fast, clean output, no uploads.",
+          },
+        },
+      },
 
+      // ✅ Sitemap generator
+      {
+        path: "dev-tools/sitemap-generator",
+        loadComponent: () =>
+          import("./pages/dev-tools/sitemap-generator/sitemap-generator.page").then(
+            (m) => m.SitemapGeneratorPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Sitemap Generator",
+            subtitle:
+              "Generate sitemap.xml and robots.txt locally — SEO-ready, no uploads.",
+          },
+        },
+      },
 
-// (optional) keep old detail route only if you still need it
-// { path: "tools/calculators/:slug", loadComponent: ... },
+      // ✅ Office Tools (nested)
+      {
+        path: "tools/office-tools",
+        title: "Office & Productivity Conversions – SmartUtilitiesAI",
 
+        // ✅ Parent override applies automatically to all subroutes (csv-to-excel, excel-to-csv, etc.)
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Office & Productivity Tools",
+            subtitle: "Convert spreadsheets and documents locally — fast, private, and work-ready.",
+          },
+        },
+
+        children: [
+          {
+            path: "",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/office-tools.page").then(
+                (m) => m.OfficeToolsPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Office & Productivity Conversions",
+                subtitle:
+                  "Convert common office formats locally — quick, private, and work-ready.",
+              },
+            },
+          },
+          {
+            path: "csv-to-excel",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/csv-to-excel/csv-to-excel.page").then(
+                (m) => m.CsvToExcelPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "CSV to Excel",
+                subtitle:
+                  "Convert CSV to XLSX locally — fast conversion, no uploads, privacy-first.",
+              },
+            },
+          },
+          {
+            path: "excel-to-csv",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/excel-to-csv/excel-to-csv.page").then(
+                (m) => m.ExcelToCsvPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Excel to CSV",
+                subtitle:
+                  "Export XLSX to CSV locally — quick, private, and office-ready.",
+              },
+            },
+          },
+
+          { path: "**", redirectTo: "" },
+        ],
+      },
 
       { path: "**", redirectTo: "" },
     ],

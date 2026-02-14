@@ -1,0 +1,231 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/excel-to-csv/excel-to-csv.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="segPage excelCsvPage">
+
+  <!-- HERO -->
+  <header class="hero">
+   
+
+<!-- TRUST STRIP (Responsive + Colorful) -->
+
+
+
+    <div class="ctaRow">
+        
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools</a>
+
+      <button class="btn primary" type="button" (click)="downloadCsv()" [disabled]="!canConvert()">
+        ⬇️ Download CSV
+      </button>
+
+      <button class="btn ghost" type="button" (click)="reset()" [disabled]="!fileName()">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- GRID -->
+  <section class="grid">
+
+    <!-- LEFT: Upload + Options -->
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Upload Excel</div>
+        <div class="miniTag">No uploads</div>
+      </div>
+
+      <div class="drop"
+           [class.drop--drag]="isDragging()"
+           (drop)="onDrop($event)"
+           (dragover)="onDragOver($event)"
+           (dragleave)="onDragLeave($event)">
+        <div class="dropInner">
+          <div class="dropIcon" aria-hidden="true">📄</div>
+          <div class="dropText">
+            <b>Drag &amp; drop</b> your Excel here<br/>
+            <span class="muted">or choose a file</span>
+          </div>
+
+          <label class="fileBtn">
+            Choose Excel
+            <input type="file"
+                   accept=".xlsx,.xls,.xlsm,.xlsb"
+                   (change)="onPickFile($event)"/>
+          </label>
+
+          <div class="fileMeta" *ngIf="fileName()">
+            <div class="fmRow">
+              <span class="fmKey">File</span>
+              <span class="fmVal">{{ fileName() }}</span>
+            </div>
+            <div class="fmRow">
+              <span class="fmKey">Size</span>
+              <span class="fmVal">{{ prettySize() }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="err" *ngIf="lastError()">
+        <span class="errDot" aria-hidden="true"></span>
+        <span>{{ lastError() }}</span>
+      </div>
+
+      <div class="sectionTitle">Sheet</div>
+      <div class="field">
+        <label class="lbl">Select sheet</label>
+        <select class="select" [disabled]="!sheets().length"
+                [ngModel]="activeSheet()"
+                (ngModelChange)="onSheetChange($event)">
+          <option value="" disabled>Select…</option>
+          <option *ngFor="let s of sheets()" [value]="s.name">
+            {{ s.name }} ({{ s.rows }}×{{ s.cols }})
+          </option>
+        </select>
+        <div class="hint" *ngIf="activeSheetInfo() as si">
+          Exporting: <b>{{ si.name }}</b> • approx <b>{{ si.rows }}</b> rows
+        </div>
+      </div>
+
+      <div class="sectionTitle">CSV Options</div>
+
+      <div class="field">
+        <label class="lbl">Delimiter</label>
+        <div class="seg">
+          <button type="button" class="segBtn" [class.active]="delimiter()==='comma'" (click)="delimiter.set('comma'); refreshPreview()">Comma</button>
+          <button type="button" class="segBtn" [class.active]="delimiter()==='semicolon'" (click)="delimiter.set('semicolon'); refreshPreview()">Semicolon</button>
+          <button type="button" class="segBtn" [class.active]="delimiter()==='tab'" (click)="delimiter.set('tab'); refreshPreview()">Tab</button>
+          <button type="button" class="segBtn" [class.active]="delimiter()==='pipe'" (click)="delimiter.set('pipe'); refreshPreview()">Pipe</button>
+        </div>
+      </div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [ngModel]="includeBom()" (ngModelChange)="includeBom.set($event)" />
+          <span>Include UTF-8 BOM (helps Excel open CSV correctly)</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="quoteAll()" (ngModelChange)="quoteAll.set($event); refreshPreview()" />
+          <span>Quote all cells</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="trimCells()" (ngModelChange)="trimCells.set($event); refreshPreview()" />
+          <span>Trim whitespace</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="skipBlankRows()" (ngModelChange)="skipBlankRows.set($event); refreshPreview()" />
+          <span>Skip blank rows</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Output file name</label>
+        <input class="input"
+               [disabled]="!fileName()"
+               [ngModel]="outputName()"
+               (ngModelChange)="outputName.set($event)"
+               placeholder="export-name" />
+        <div class="hint">Will download as <b>{{ (outputName() || 'export') }}.csv</b></div>
+      </div>
+
+      <div class="note">
+        <div class="noteTop">
+          <span class="spark" aria-hidden="true"></span>
+          <b>{{ privacyLine }}</b>
+        </div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT: Preview + Actions -->
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Preview</div>
+        <div class="miniTag">First {{ previewLimit }} lines</div>
+      </div>
+
+      <div class="previewEmpty" *ngIf="!previewLines().length">
+        <div class="peIcon" aria-hidden="true">🧾</div>
+        <div class="peTitle">No preview yet</div>
+        <div class="peText">
+          Upload an Excel file and choose a sheet to preview the CSV output.
+        </div>
+      </div>
+
+      <div class="previewBox" *ngIf="previewLines().length">
+        <div class="previewHead">
+          <div class="phLeft">
+            <span class="chip">Delimiter: <b>{{ delimChar()==='\t' ? 'TAB' : delimChar() }}</b></span>
+            <span class="chip" *ngIf="quoteAll()">Quote all</span>
+            <span class="chip" *ngIf="trimCells()">Trim</span>
+            <span class="chip" *ngIf="skipBlankRows()">Skip blanks</span>
+          </div>
+
+          <button class="btn mini" type="button" (click)="refreshPreview()" [disabled]="!canConvert()">
+            ↻ Refresh
+          </button>
+        </div>
+
+        <pre class="preview"><code>{{ previewLines().join('\n') }}</code></pre>
+
+        <div class="previewActions">
+          <button class="btn primary" type="button" (click)="downloadCsv()" [disabled]="!canConvert()">
+            ⬇️ Download CSV
+          </button>
+          <button class="btn ghost" type="button" (click)="reset()" [disabled]="!fileName()">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- SEO content (AdSense-safe, helpful) -->
+      <div class="contentBlock">
+        <h2 class="cbTitle">About Excel to CSV</h2>
+        <p class="cbText">
+          CSV is the most compatible spreadsheet format for importing into systems like databases, CRMs,
+          analytics tools, and other apps. This converter extracts your selected Excel sheet and exports a clean,
+          standards-friendly CSV — right inside your browser.
+        </p>
+
+        <ul class="seoBullets">
+          <li><b>Works offline</b> after page load</li>
+          <li><b>Pick any sheet</b> from your workbook</li>
+          <li>Supports <b>comma</b>, <b>semicolon</b>, <b>tab</b>, and <b>pipe</b> delimiters</li>
+          <li>Options for <b>BOM</b>, <b>quoting</b>, <b>trimming</b>, and <b>skipping blank rows</b></li>
+        </ul>
+      </div>
+
+      <div class="faq">
+        <h2 class="cbTitle">FAQ</h2>
+
+        <details class="qa">
+          <summary>Will my Excel file be uploaded anywhere?</summary>
+          <p>No. Your file is processed locally in your browser. Nothing is sent to a server.</p>
+        </details>
+
+        <details class="qa">
+          <summary>Why enable “UTF-8 BOM”?</summary>
+          <p>Some versions of Excel open CSV files with incorrect characters unless a UTF-8 BOM is present.</p>
+        </details>
+
+        <details class="qa">
+          <summary>How do I export a specific sheet?</summary>
+          <p>Upload your workbook, then choose the sheet from the “Select sheet” dropdown.</p>
+        </details>
+
+        <details class="qa">
+          <summary>My CSV looks misaligned. What should I try?</summary>
+          <p>Try “Quote all cells” or switch delimiter (comma ↔ semicolon). Also check for merged cells in Excel.</p>
+        </details>
+      </div>
+    </section>
+
+  </section>
+</div>
