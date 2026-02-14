@@ -1,6 +1,9 @@
+/* =========================================================
+   FILE: src/app/pages/tools/office-tools/file-conversion-home/file-conversion-home.page.ts
+   ========================================================= */
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterModule } from '@angular/router';
 
 type Badge = 'Client-side' | 'Needs backend' | 'New';
 
@@ -16,59 +19,98 @@ type ToolCard = {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterModule],
   templateUrl: './file-conversion-home.page.html',
   styleUrls: ['./file-conversion-home.page.scss'],
 })
 export class FileConversionHomePage {
   tools: ToolCard[] = [
-    {
-      title: 'PDF Tools',
-      desc: 'Merge, split, protect, unlock (with password), reorder, rotate, and export to images.',
-      link: '/tools/file-conversion/pdf', // ✅ hub page
-      badge: 'Client-side',
-      accent: 'orange',
-      icon: 'pdf',
-    },
-    // {
-    //   title: 'XLSX → CSV',
-    //   desc: 'Convert Excel (.xlsx) to CSV instantly in your browser.',
-    //   link: '/tools/file-conversion/data/xlsx-to-csv',
-    //   badge: 'Client-side',
-    //   accent: 'green',
-    //   icon: 'table',
-    // },
-    // {
-    //   title: 'TXT → CSV',
-    //   desc: 'Turn text into CSV with delimiter + quote controls.',
-    //   link: '/tools/file-conversion/data/txt-to-csv',
-    //   badge: 'Client-side',
-    //   accent: 'cyan',
-    //   icon: 'swap',
-    // },
+  {
+    title: 'PDF Tools',
+    desc: 'Merge, split, protect, unlock (with password), reorder, rotate, and export to images.',
+    link: '/tools/file-conversion/pdf',
+    badge: 'Client-side',
+    accent: 'orange',
+    icon: 'pdf',
+  },
 
-    // // Needs backend (keep visible, but disable navigation for now)
-    // {
-    //   title: 'DOC/DOCX ↔ PDF',
-    //   desc: 'Accurate conversion usually requires a server/office engine. Coming soon.',
-    //   badge: 'Needs backend',
-    //   accent: 'blue',
-    //   icon: 'doc',
-    //   disabled: true,
-    // },
-    // {
-    //   title: 'ODF → DOCX',
-    //   desc: 'Reliable ODF conversion typically needs backend processing. Coming soon.',
-    //   badge: 'Needs backend',
-    //   accent: 'purple',
-    //   icon: 'doc',
-    //   disabled: true,
-    // },
-  ];
+  {
+    title: 'Office Tools',
+    desc: 'Convert CSV to XLSX with clean headers and sheet name — perfect for sharing.',
+    link: '/tools/office-tools',
+    badge: 'New',
+    accent: 'green',
+    icon: 'table',
+  },
+  // {
+  //   title: 'Excel → CSV',
+  //   desc: 'Export XLSX sheet to CSV (comma/semicolon) for uploads and pipelines.',
+  //   link: '/tools/office-tools/excel-to-csv',
+  //   badge: 'New',
+  //   accent: 'green',
+  //   icon: 'table',
+  // },
+  // {
+  //   title: 'JSON → CSV',
+  //   desc: 'Flatten JSON arrays/objects into table columns for Excel and BI tools.',
+  //   link: '/tools/office-tools/json-to-csv',
+  //   badge: 'New',
+  //   accent: 'cyan',
+  //   icon: 'swap',
+  // },
+  // {
+  //   title: 'CSV → JSON',
+  //   desc: 'Convert CSV rows into JSON objects using the header row as keys.',
+  //   link: '/tools/office-tools/csv-to-json',
+  //   badge: 'New',
+  //   accent: 'cyan',
+  //   icon: 'swap',
+  // },
+  // {
+  //   title: 'XML → JSON',
+  //   desc: 'Convert XML to JSON for modern apps and legacy integration data.',
+  //   link: '/tools/office-tools/xml-to-json',
+  //   badge: 'New',
+  //   accent: 'purple',
+  //   icon: 'swap',
+  // },
+  // {
+  //   title: 'JSON → XML',
+  //   desc: 'Convert JSON to XML with a root node for integrations and exports.',
+  //   link: '/tools/office-tools/json-to-xml',
+  //   badge: 'New',
+  //   accent: 'purple',
+  //   icon: 'swap',
+  // },
+  // {
+  //   title: 'Markdown → HTML',
+  //   desc: 'Convert Markdown into clean HTML for docs, blogs, and emails.',
+  //   link: '/tools/office-tools/markdown-to-html',
+  //   badge: 'New',
+  //   accent: 'blue',
+  //   icon: 'doc',
+  // },
+  // {
+  //   title: 'HTML → PDF',
+  //   desc: 'Export HTML into a shareable PDF for offline viewing and archiving.',
+  //   link: '/tools/office-tools/html-to-pdf',
+  //   badge: 'New',
+  //   accent: 'blue',
+  //   icon: 'pdf',
+  // },
+];
+
+
+
+  onCardClick(e: MouseEvent, t: ToolCard) {
+    if (t.disabled || !t.link) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
 
   iconSvg(kind: ToolCard['icon']) {
-    const common =
-      `fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
+    const common = `fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
 
     if (kind === 'pdf') {
       return `<svg viewBox="0 0 24 24" ${common}>
@@ -98,7 +140,6 @@ export class FileConversionHomePage {
       </svg>`;
     }
 
-    // swap / generic
     return `<svg viewBox="0 0 24 24" ${common}>
       <path d="M17 1l4 4-4 4"/>
       <path d="M3 11V9a4 4 0 0 1 4-4h14"/>

@@ -1,8 +1,9 @@
 /* =========================================================
-   Calc Finance Page — CLEAN PRODUCTION SCSS (DEDUPLICATED)
+   Calc Finance Page — CLEAN PRODUCTION SCSS (FULL)
    - Desktop container: 1024 (cap 1100)
    - Desktop layout: 20% menu | 40% inputs | 40% results
-   - Charts + Table + FAQ: full 80% content area (cols 2-3)
+   - Charts + Table + SEO/FAQ: same 80% content area (cols 2-3)
+   - FAQ section auto-fits available height (desktop) + scrolls inside card
    - Mobile/tablet: 100% width + responsive
    ========================================================= */
 
@@ -36,8 +37,10 @@
 
 /* ---------- Global safety: never overflow page ---------- */
 :host, .segPage { width:100%; max-width:100%; overflow-x: clip; }
+
+/* allow grid/flex children to shrink properly */
 .shell, .hero, .grid, .panel, .topBar, .right, .fields, .resGrid,
-.chartGrid, .tableWrap, .seoBlock { min-width:0; }
+.chartGrid, .tableWrap, .seoBlock, .seoCard, .faq { min-width:0; }
 
 /* ---------- Container (desktop fixed, mobile full width) ---------- */
 .hero, .shell{
@@ -293,7 +296,7 @@ h1{
     grid-column: 1 / 2;
     flex-direction: column;
     overflow: auto;
-    max-height: calc(100vh - 220px);
+    max-height: calc(100dvh - 180px);
     padding-bottom:0;
     padding-right:6px;
     position: sticky;
@@ -459,17 +462,23 @@ h1{
 
 .infoList li{ margin:6px 0; }
 
-/* ---------- SEO / FAQ block (revamped) ---------- */
+/* ---------- SEO / FAQ block ---------- */
 .seoBlock{ margin-top:18px; }
 
+/* ✅ seoCard is a flex column so FAQ can expand */
 .seoCard{
   border:1px solid var(--border);
   background: linear-gradient(180deg, var(--card2), var(--card));
   border-radius:18px;
   padding:16px;
   box-shadow: var(--shadow);
+
+  display:flex;
+  flex-direction:column;
+  min-height:0; /* important */
 }
 
+/* Title / copy */
 .seoH{
   margin:0 0 10px;
   font-size: clamp(18px, 2.2vw, 24px);
@@ -509,7 +518,17 @@ h1{
 .seoList li{ margin:6px 0; }
 
 /* FAQ */
-.faq{ margin-top:10px; display:grid; gap:10px; }
+.faq{
+  margin-top:10px;
+  display:grid;
+  gap:10px;
+
+  /* ✅ allow it to take leftover height + scroll when needed */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 4px;
+}
 
 .faqItem{
   border:1px solid var(--border);
@@ -552,6 +571,27 @@ h1{
   font-size:12px;
   line-height:1.6;
   color: var(--muted2);
+}
+
+/* ✅ smoother scrollbar */
+.faq::-webkit-scrollbar{ width:10px; }
+.faq::-webkit-scrollbar-thumb{
+  border-radius:999px;
+  background: rgba(255,255,255,.16);
+}
+
+/* ✅ Auto-fit height begins from 900px (covers 1024px layout too) */
+@media (min-width:900px){
+  .seoBlock{ align-self: stretch; }
+  .seoCard{
+    max-height: calc(100dvh - 200px); /* adjust 200px if your header is taller/shorter */
+  }
+}
+
+/* Mobile/tablet: normal flow (no forced height) */
+@media (max-width:899px){
+  .seoCard{ max-height: none; }
+  .faq{ overflow: visible; }
 }
 
 /* Extra small phones */

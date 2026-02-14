@@ -352,6 +352,31 @@ export const routes: Routes = [
     import('./pages/dev-tools/sitemap-generator/sitemap-generator.page').then(m => m.SitemapGeneratorPage),
 }
 ,
+// FILE: src/app/app.routes.ts (or tools.routes.ts where you register tool pages)
+
+{
+  path: 'tools/office-tools',
+  title: 'Office & Productivity Conversions – SmartUtilitiesAI',
+  children: [
+    {
+      path: '',
+      loadComponent: () =>
+        import('./pages/tools/office-tools/office-tools.page').then(m => m.OfficeToolsPage),
+    },
+    {
+      path: 'csv-to-excel',
+      loadComponent: () =>
+        import('./pages/tools/office-tools/csv-to-excel/csv-to-excel.page').then(m => m.CsvToExcelPage),
+    },
+
+    // later: excel-to-csv, json-to-csv...
+    // { path: 'excel-to-csv', loadComponent: () => import(...).then(m => m.ExcelToCsvPage) },
+
+    { path: '**', redirectTo: '' },
+  ],
+},
+
+
 // (optional) keep old detail route only if you still need it
 // { path: "tools/calculators/:slug", loadComponent: ... },
 

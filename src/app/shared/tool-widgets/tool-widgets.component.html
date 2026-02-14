@@ -1,0 +1,145 @@
+<ng-container *ngIf="vm$ | async as vm">
+
+  <!-- ABOUT -->
+  <section class="toolSeo contentBlock" aria-label="About this tool">
+    <div class="cbWrap">
+      <header class="cbHead">
+        <div class="cbHeadLeft">
+          <div class="cbIcon" aria-hidden="true">
+            <!-- info icon -->
+            <svg viewBox="0 0 24 24">
+              <path fill="currentColor"
+                d="M12 2a10 10 0 1 0 .001 20.001A10 10 0 0 0 12 2Zm0 4.8a1.2 1.2 0 1 1 0 2.4a1.2 1.2 0 0 1 0-2.4ZM13.4 18h-2.8v-1.8h.8V11.2h-.8V9.4h2.8v6.8h.8V18Z"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="cbTitle">About {{ vm.tool.title }}</h2>
+            <p class="cbText">{{ vm.tool.about?.intro || vm.global.privacyLine }}</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="miniNote">
+        <span class="miniBadge">
+          <span class="miniDot"></span>
+          <b>{{ vm.global.privacyLine }}</b>
+        </span>
+
+        <span class="dotSep">•</span>
+        <span>{{ vm.global.adsenseSafeNote }}</span>
+
+        <span class="dotSep" *ngIf="vm.global.lastUpdated">•</span>
+        <span *ngIf="vm.global.lastUpdated">Updated: {{ vm.global.lastUpdated }}</span>
+      </div>
+
+      <ul class="seoBullets" *ngIf="vm.tool.about?.bullets?.length">
+        <li *ngFor="let b of vm.tool.about?.bullets">{{ b }}</li>
+      </ul>
+
+      <!-- Adsense review cards -->
+      <div class="cbGrid" *ngIf="vm.tool.adsenseReview">
+
+        <div class="cbCard" *ngIf="vm.tool.adsenseReview.purpose">
+          <div class="cardTop">
+            <span class="cardIcon" aria-hidden="true">
+              <!-- target icon -->
+              <svg viewBox="0 0 24 24">
+                <path fill="currentColor"
+                  d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 2.2a7.8 7.8 0 1 1-7.8 7.8A7.8 7.8 0 0 1 12 4.2Zm0 3.2a4.6 4.6 0 1 0 4.6 4.6A4.6 4.6 0 0 0 12 7.4Zm0 2.2a2.4 2.4 0 1 1-2.4 2.4A2.4 2.4 0 0 1 12 9.6Z"/>
+              </svg>
+            </span>
+            <h3>Purpose</h3>
+          </div>
+          <p>{{ vm.tool.adsenseReview.purpose }}</p>
+        </div>
+
+        <div class="cbCard" *ngIf="vm.tool.adsenseReview.audience?.length">
+          <div class="cardTop">
+            <span class="cardIcon" aria-hidden="true">
+              <!-- users icon -->
+              <svg viewBox="0 0 24 24">
+                <path fill="currentColor"
+                  d="M16 11a4 4 0 1 0-4-4a4 4 0 0 0 4 4ZM8 11a3 3 0 1 0-3-3a3 3 0 0 0 3 3Zm8 2c-3.33 0-6 1.34-6 3v2h12v-2c0-1.66-2.67-3-6-3ZM8 13c-2.76 0-5 1.12-5 2.5V18h6v-2c0-1.48.7-2.64 1.82-3.44A7.3 7.3 0 0 0 8 13Z"/>
+              </svg>
+            </span>
+            <h3>Who it helps</h3>
+          </div>
+          <ul>
+            <li *ngFor="let a of vm.tool.adsenseReview.audience">{{ a }}</li>
+          </ul>
+        </div>
+
+        <div class="cbCard" *ngIf="vm.tool.adsenseReview.valuePoints?.length">
+          <div class="cardTop">
+            <span class="cardIcon" aria-hidden="true">
+              <!-- sparkle/check icon -->
+              <svg viewBox="0 0 24 24">
+                <path fill="currentColor"
+                  d="M9.2 16.6 4.8 12.2l1.6-1.6 2.8 2.8 8-8 1.6 1.6-9.6 9.6ZM18 2l.7 2.2L21 5l-2.3.8L18 8l-.7-2.2L15 5l2.3-.8L18 2Z"/>
+              </svg>
+            </span>
+            <h3>Why it’s useful</h3>
+          </div>
+          <ul>
+            <li *ngFor="let v of vm.tool.adsenseReview.valuePoints">{{ v }}</li>
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- Guides -->
+      <section class="guides" *ngIf="vm.tool.guides?.length">
+        <h3 class="miniHead">
+          <span class="miniHeadIcon" aria-hidden="true">
+            <!-- book icon -->
+            <svg viewBox="0 0 24 24">
+              <path fill="currentColor"
+                d="M6 2h10a2 2 0 0 1 2 2v16a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2V4a2 2 0 0 1 2-2Zm0 2v12h10a3.6 3.6 0 0 1 1.2.2V4H6Z"/>
+            </svg>
+          </span>
+          Guides
+        </h3>
+
+        <div class="guide" *ngFor="let g of vm.tool.guides">
+          <div class="gTitle">{{ g.title }}</div>
+          <div class="gText">{{ g.text }}</div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="toolSeo faq" aria-label="Frequently asked questions" *ngIf="vm.tool.faqs?.length">
+    <div class="cbWrap">
+      <header class="cbHead">
+        <div class="cbHeadLeft">
+          <div class="cbIcon" aria-hidden="true">
+            <!-- chat/question icon -->
+            <svg viewBox="0 0 24 24">
+              <path fill="currentColor"
+                d="M12 2a10 10 0 0 0-8 16l-2 4 4-2a10 10 0 1 0 6-18Zm.1 15.2h-2v-2h2v2ZM14.6 10.5c-.3.6-.8 1-1.5 1.4-.6.3-.9.6-.9 1.3v.5h-2v-.7c0-1.2.6-2 1.7-2.6.7-.4 1.1-.7 1.2-1.1.2-.5-.1-1.2-1.2-1.2-1 0-1.5.5-1.7 1.4l-2-.4C8.6 7 10 6 12.2 6c2.5 0 4 1.5 3.3 4.5Z"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="cbTitle">FAQ</h2>
+            <p class="cbText">Quick answers about this tool, privacy, accuracy and usage.</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="faqList">
+        <details class="faqItem" *ngFor="let f of (vm.tool.faqs || [])">
+          <summary>
+            <span class="qText">{{ f.q }}</span>
+          </summary>
+          <p>{{ f.a }}</p>
+        </details>
+      </div>
+
+      <script type="application/ld+json" *ngIf="vm.faqJsonLd">
+        {{ vm.faqJsonLd | json }}
+      </script>
+    </div>
+  </section>
+
+</ng-container>

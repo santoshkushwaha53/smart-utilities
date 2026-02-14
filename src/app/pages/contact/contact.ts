@@ -12,7 +12,7 @@ import { RouterLink } from '@angular/router';
 })
 export class ContactPage {
   // change this later to your real email
-  supportEmail = 'support@sohumastroai.com';
+  supportEmail = 'support@smartutilitiesai.com';
 
   name = '';
   email = '';

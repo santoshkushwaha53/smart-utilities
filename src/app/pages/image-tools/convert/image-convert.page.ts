@@ -4,6 +4,7 @@
    ========================================================= */
 
 import { CommonModule, DOCUMENT } from "@angular/common";
+import { ImageToolsQuicknavComponent } from '../../../shared/image-tools-quicknav/image-tools-quicknav.component';
 import {
   Component,
   ElementRef,
@@ -44,7 +45,7 @@ type Item = {
 @Component({
   standalone: true,
   selector: "app-image-convert",
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ImageToolsQuicknavComponent],
   templateUrl: "./image-convert.page.html",
   styleUrls: ["./image-convert.page.scss"],
 })

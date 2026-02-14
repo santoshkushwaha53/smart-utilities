@@ -1,31 +1,24 @@
 <header class="nav">
-<a class="brand" routerLink="/">
-  <span class="logoWrap" aria-hidden="true">
-   <img class="logoImg"
-     src="assets/brand/logo.png"
-     alt="SmartUtilities logo"
-     width="56"
-     height="56"
-     decoding="async"
-     loading="eager" />
-  </span>
-
-  <span class="brandText">SmartUtilitesAI</span>
-</a>
-
+  <a class="brand" routerLink="/">
+    <span class="logoWrap" aria-hidden="true">
+      <img class="logoImg"
+           src="assets/brand/logo.png"
+           alt="SmartUtilities logo"
+           width="56"
+           height="56"
+           decoding="async"
+           loading="eager" />
+    </span>
+    <span class="brandText">SmartUtilitesAI</span>
+  </a>
 
   <nav class="links" aria-label="Primary">
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
     <a routerLink="/about" routerLinkActive="active">About</a>
     <a routerLink="/contact" routerLinkActive="active">Contact</a>
-    <!-- <a routerLink="/tools" routerLinkActive="active">Compare</a>
-    <a routerLink="/tools" routerLinkActive="active">Reference</a> -->
   </nav>
 
-   
-
   <div class="actions">
-    <!-- Theme toggle -->
     <button class="themeBtn" type="button" (click)="theme.toggle()" aria-label="Toggle theme">
       <span class="themeDot" aria-hidden="true"></span>
       <span class="themeText">{{ (theme$ | async) === 'dark' ? 'Light' : 'Dark' }}</span>
@@ -41,25 +34,55 @@
 <div class="backdrop" *ngIf="menuOpen" (click)="closeMenu()"></div>
 
 <!-- Right drawer -->
-<aside class="drawer" [class.open]="menuOpen" role="dialog" aria-modal="true" aria-label="Developer Tools">
+<aside class="drawer" [class.open]="menuOpen" role="dialog" aria-modal="true" aria-label="Tools">
   <div class="drawerHead">
-    <div class="drawerTitle">Developer Tools</div>
+    <div class="drawerTitle">Tools</div>
     <button class="closeBtn" type="button" (click)="closeMenu()" aria-label="Close">✕</button>
   </div>
 
   <div class="drawerBody">
-    <section class="group" *ngFor="let g of groups">
-      <div class="groupTitle">{{ g.title }}</div>
+    <!-- Expandable groups -->
+    <section class="group" *ngFor="let g of toolGroups()">
+      <button class="groupBtn"
+              type="button"
+              (click)="toggleGroup(g.id)"
+              [attr.aria-expanded]="isExpanded(g.id)">
+        <span class="gIcon" aria-hidden="true">{{ g.icon }}</span>
+        <span class="gTitle">{{ g.title }}</span>
+        <span class="gCount">{{ g.items.length }}</span>
+        <span class="chev" [class.open]="isExpanded(g.id)" aria-hidden="true">▾</span>
+      </button>
 
-      <a class="item"
-         *ngFor="let it of g.items"
-         [routerLink]="it.path"
-         (click)="closeMenu()">
-        <span class="miniIcon" [attr.data-accent]="it.accent"></span>
-        <span class="itemLabel">{{ it.label }}</span>
-      </a>
+      <div class="items" *ngIf="isExpanded(g.id)">
+        <a class="item"
+           *ngFor="let it of g.items"
+           [routerLink]="it.path"
+           (click)="goClose()">
+          <span class="miniIcon" [attr.data-accent]="it.accent || g.accent"></span>
+          <span class="itemLabel">{{ it.title }}</span>
+          <span class="itemArrow" aria-hidden="true">→</span>
+        </a>
+      </div>
     </section>
   </div>
 
-  <div class="drawerFooter">All tools run locally in your browser</div>
+<div class="drawerFooter">
+  <div class="footTop">
+    <div class="footLine">All tools run locally in your browser</div>
+    <button class="refreshBtn" type="button" (click)="refreshApp()">
+      ⟳ Refresh &amp; clear app cache
+    </button>
+  </div>
+
+  <div class="footMeta">
+    <span class="pillMeta">Version: {{ appVersion }}</span>
+    <span class="sep">•</span>
+    <span class="pillMeta">Updated: {{ lastUpdated }}</span>
+  </div>
+
+  <div class="footNote">
+    Clears this website’s saved temp data (cache/storage) on this device, then reloads.
+  </div>
+</div>
+
 </aside>

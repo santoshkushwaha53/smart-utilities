@@ -5,7 +5,7 @@ import { Component, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import JSZip from 'jszip';
-
+import { ImageToolsQuicknavComponent } from '../../../shared/image-tools-quicknav/image-tools-quicknav.component';
 type OutFormat = 'image/webp' | 'image/jpeg' | 'image/png';
 type BatchStatus = 'queued' | 'work' | 'done' | 'error';
 
@@ -43,7 +43,7 @@ type BatchItem = {
 @Component({
   standalone: true,
   selector: 'app-image-compress',
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, ImageToolsQuicknavComponent],
   templateUrl: './image-compress.page.html',
   styleUrl: './image-compress.page.scss',
 })

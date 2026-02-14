@@ -1,15 +1,18 @@
 :host { display: block; }
 
 /* ===========================
-   FLOAT WRAPPER
+   FLOAT WRAPPER (default: right middle)
+   Now supports drag offsets via CSS vars.
    =========================== */
 .socialFloat{
   position: fixed;
 
-  /* Use logical props + safe-area so it doesn't clash with notches */
   inset-inline-end: max(12px, env(safe-area-inset-right));
   inset-block-start: 50%;
-  transform: translateY(-50%);
+
+  /* Default is middle-right:
+     drag just adds offsets (x/y) without changing your base layout */
+  transform: translate3d(var(--drag-x, 0px), calc(-50% + var(--drag-y, 0px)), 0);
 
   z-index: 9999;
 
@@ -17,8 +20,57 @@
   flex-direction: column;
   gap: 12px;
 
-  /* Make sure it stays clickable even if parent has weird stacking */
   pointer-events: auto;
+}
+
+/* Drag handle (small grip) */
+.dragHandle{
+  width: 46px;
+  height: 26px;
+  border-radius: 14px;
+
+  display: grid;
+  place-items: center;
+
+  border: 1px solid var(--tileBorder);
+  background: radial-gradient(circle at 30% 30%, rgba(148,163,184,.14), var(--tileBg));
+  color: var(--text);
+
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+
+  cursor: grab;
+  user-select: none;
+
+  /* Key for mobile drag: prevents page scrolling while dragging this handle */
+  touch-action: none;
+
+  transition:
+    transform .15s ease,
+    box-shadow .15s ease,
+    border-color .15s ease;
+}
+
+.dragHandle:active{ cursor: grabbing; }
+
+.dragHandle:hover{
+  transform: translateY(-1px);
+  border-color: var(--border);
+  box-shadow: 0 16px 42px rgba(0,0,0,.40);
+}
+
+.grip{
+  display: grid;
+  grid-template-columns: repeat(3, 4px);
+  gap: 4px 6px;
+  opacity: .9;
+}
+.grip i{
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: .75;
 }
 
 /* ===========================
@@ -98,14 +150,13 @@
 }
 
 /* ===========================
-   MOBILE: KEEP RIGHT-SIDE (like desktop), just slightly smaller
+   MOBILE: keep right-middle, slightly smaller
    =========================== */
 @media (max-width: 640px){
   .socialFloat{
     inset-inline-end: max(8px, env(safe-area-inset-right));
     inset-block-start: 50%;
-    transform: translateY(-50%);
-    flex-direction: column; /* ✅ keep vertical */
+    flex-direction: column;
     gap: 10px;
   }
 
@@ -118,5 +169,11 @@
   .socialBtn svg{
     width: 20px;
     height: 20px;
+  }
+
+  .dragHandle{
+    width: 42px;
+    height: 24px;
+    border-radius: 12px;
   }
 }

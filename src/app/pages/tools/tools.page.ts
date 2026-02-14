@@ -1,9 +1,20 @@
+// =========================================================
+// FILE: src/app/pages/tools/tools.page.ts
+// (FULL REPLACE) - Auto Directory from Router + Registries
+// Works EVEN if you have ZERO route.data.dir tags.
+// =========================================================
+
 import { CommonModule, DOCUMENT } from "@angular/common";
 import { Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { RouterLink } from "@angular/router";
+import { Router, RouterLink, Route } from "@angular/router";
 import { SeoService } from "../../shared/seo/seo.service";
 
+// ✅ registries (FIXED relative paths for your structure)
+import { SOCIAL_TOOLS } from "./social/social.registry";
+import { CALC_CARDS } from "./calculators/calc-catalog";
+
+// ------------------- TYPES -------------------
 type ToolCategory =
   | "Popular"
   | "PDF"
@@ -34,25 +45,28 @@ type ToolItem = {
   category: ToolCategory;
   keywords: string[];
   accent?: ToolAccent;
-
-  // ✅ sub-modules / sub-tools (optional)
   children?: SubTool[];
 };
 
-// A flattened row for search results (module or subtool)
 type SearchRow = {
-  key: string; // unique key for trackBy
+  key: string;
   kind: "module" | "subtool";
   category: ToolCategory;
   moduleId: string;
   moduleTitle: string;
   modulePath: string;
   accent?: ToolAccent;
-
   title: string;
   desc: string;
   path: string;
+  keywords: string[];
   score: number;
+};
+
+type FlatRoute = {
+  path: string;          // full absolute path like "/tools/qr"
+  title?: string;        // from route.title if present
+  raw: Route;
 };
 
 @Component({
@@ -65,6 +79,7 @@ type SearchRow = {
 export class ToolsDirectoryPage {
   private seo = inject(SeoService, { optional: true });
   private doc = inject(DOCUMENT);
+  private router = inject(Router);
 
   q = signal<string>("");
   cat = signal<ToolCategory | "All">("All");
@@ -83,122 +98,184 @@ export class ToolsDirectoryPage {
     "Other",
   ];
 
-  // ✅ Tools + sub-tools
-  tools: ToolItem[] = [
-    {
-      id: "pdf-tools",
-      title: "PDF Tools",
-      desc: "Merge, split, reorder, rotate, protect, unlock — 100% client-side.",
-      path: "/tools/file-conversion/pdf",
-      category: "PDF",
-      keywords: ["pdf", "merge", "split", "rotate", "reorder", "unlock", "protect"],
-      accent: "purple",
-      children: [
-        { id: "pdf-merge", title: "Merge PDF", desc: "Combine multiple PDFs into one.", path: "/tools/file-conversion/pdf/merge", keywords: ["merge", "combine"] },
-        { id: "pdf-split", title: "Split PDF", desc: "Split pages into separate PDFs.", path: "/tools/file-conversion/pdf/split", keywords: ["split", "pages"] },
-        { id: "pdf-rotate", title: "Rotate PDF", desc: "Rotate pages and export.", path: "/tools/file-conversion/pdf/rotate", keywords: ["rotate", "pages"] },
-        { id: "pdf-unlock", title: "Unlock PDF", desc: "Remove password restrictions (if allowed).", path: "/tools/file-conversion/pdf/unlock", keywords: ["unlock", "password"] },
-        { id: "pdf-protect", title: "Protect PDF", desc: "Add password protection.", path: "/tools/file-conversion/pdf/protect", keywords: ["protect", "encrypt"] },
-      ],
-    },
-    {
-      id: "qr",
-      title: "QR Code Generator",
-      desc: "Create Wi-Fi, URL, text, email, phone QR codes. Download PNG/SVG.",
-      path: "/qr",
-      category: "QR",
-      keywords: ["qr", "qrcode", "wifi", "url", "vcard", "png", "svg"],
-      accent: "cyan",
-      children: [
-        { id: "qr-wifi", title: "Wi-Fi QR", desc: "Generate Wi-Fi connect QR.", path: "/qr#wifi", keywords: ["wifi", "ssid"] },
-        { id: "qr-url", title: "URL QR", desc: "Generate link QR.", path: "/qr#url", keywords: ["url", "link"] },
-        { id: "qr-text", title: "Text QR", desc: "Generate plain text QR.", path: "/qr#text", keywords: ["text"] },
-      ],
-    },
-    {
-      id: "hash",
-      title: "Hash Generator",
-      desc: "Generate hashes like MD5, SHA-256, SHA-512, bcrypt, HMAC.",
-      path: "/hash-generator",
-      category: "Security",
-      keywords: ["hash", "md5", "sha256", "sha-256", "sha512", "bcrypt", "hmac", "checksum"],
-      accent: "blue",
-      children: [
-        { id: "hash-md5", title: "MD5", desc: "Generate MD5 hash.", path: "/hash-generator#md5", keywords: ["md5"] },
-        { id: "hash-sha256", title: "SHA-256", desc: "Generate SHA-256 hash.", path: "/hash-generator#sha256", keywords: ["sha256"] },
-        { id: "hash-bcrypt", title: "bcrypt", desc: "Generate bcrypt hash.", path: "/hash-generator#bcrypt", keywords: ["bcrypt"] },
-      ],
-    },
-    {
-      id: "data-formatters",
-      title: "Data Formatters",
-      desc: "JSON, XML, YAML, CSV, INI formatters and converters.",
-      path: "/dev-tools/data-formatters",
-      category: "Data Formatters",
-      keywords: ["json", "xml", "yaml", "csv", "ini", "formatter", "prettify", "beautify"],
-      accent: "green",
-      children: [
-        { id: "fmt-json", title: "JSON Formatter", desc: "Prettify + validate JSON.", path: "/dev-tools/data-formatters#json", keywords: ["json", "prettify", "validate"] },
-        { id: "fmt-xml", title: "XML Formatter", desc: "Format + minify XML.", path: "/dev-tools/data-formatters#xml", keywords: ["xml"] },
-        { id: "fmt-yaml", title: "YAML Formatter", desc: "Format YAML.", path: "/dev-tools/data-formatters#yaml", keywords: ["yaml"] },
-        { id: "fmt-csv", title: "CSV Viewer", desc: "View CSV as a table.", path: "/dev-tools/data-formatters#csv", keywords: ["csv"] },
-        { id: "fmt-ini", title: "INI / Properties Formatter", desc: "Normalize key=value format.", path: "/dev-tools/data-formatters#ini", keywords: ["ini", "properties"] },
-      ],
-    },
-    {
-      id: "code-beautifiers",
-      title: "Code Beautifiers",
-      desc: "Beautify JS/TS/HTML/CSS/SQL and more — locally in browser.",
-      path: "/dev-tools/data-formatters/code-beautifiers",
-      category: "Dev Tools",
-      keywords: ["beautify", "formatter", "javascript", "typescript", "html", "css", "sql", "code"],
-      accent: "pink",
-      children: [
-        { id: "beaut-js", title: "JavaScript Beautifier", desc: "Format JS code.", path: "/dev-tools/data-formatters/code-beautifiers#javascript", keywords: ["js", "javascript"] },
-        { id: "beaut-sql", title: "SQL Beautifier", desc: "Format SQL queries.", path: "/dev-tools/data-formatters/code-beautifiers#sql", keywords: ["sql"] },
-      ],
-    },
-    {
-      id: "db-query",
-      title: "DB Query Utilities",
-      desc: "SQL formatter, EXPLAIN helper, JSON → SQL converter.",
-      path: "/dev-tools/db-query",
-      category: "Dev Tools",
-      keywords: ["sql", "query", "db", "explain", "json to sql", "formatter"],
-      accent: "orange",
-      children: [
-        { id: "db-explain", title: "EXPLAIN Helper", desc: "Understand query plans.", path: "/dev-tools/db-query#explain", keywords: ["explain", "plan"] },
-        { id: "db-json2sql", title: "JSON → SQL", desc: "Convert JSON to SQL insert.", path: "/dev-tools/db-query#json2sql", keywords: ["json", "sql", "insert"] },
-      ],
-    },
-    {
-      id: "passport-photo",
-      title: "Passport Photo Tool",
-      desc: "Crop, resize, background, export passport photos.",
-      path: "/image-tools/passport-photo",
-      category: "Image",
-      keywords: ["passport", "photo", "image", "crop", "resize", "background"],
-      accent: "purple",
-    },
-    {
-      id: "file-conversion",
-      title: "File Conversion",
-      desc: "Convert files locally in your browser (PDF + more).",
-      path: "/tools/file-conversion",
-      category: "Converters",
-      keywords: ["convert", "conversion", "file", "pdf"],
-      accent: "blue",
-    },
-  ];
+  // =========================================================
+  // ✅ AUTO DIRECTORY (NO ROUTE TAGS NEEDED)
+  // =========================================================
 
-  // show “Top Results” once user types something
+  private flatRoutes = computed<FlatRoute[]>(() => this.flattenRoutes(this.router.config));
+
+  // expand dynamic subtools from registries (Social + Calculators)
+  private dynamicSubtools = computed(() => {
+    const social: SubTool[] = (SOCIAL_TOOLS ?? []).map((t: any) => ({
+      id: String(t.slug || ""),
+      title: String(t.title || "Social Tool"),
+      desc: String(t.shortDesc || t.desc || ""),
+      path: `/tools/social/${String(t.slug || "").trim()}`,
+      keywords: Array.isArray(t.keywords) ? t.keywords : [],
+    }));
+
+    const calcs: SubTool[] = (CALC_CARDS ?? []).map((c: any) => {
+      const cat = String(c.category || "").toLowerCase();
+      const seg = cat === "work" ? "work" : cat === "shopping" ? "shopping" : "finance";
+      return {
+        id: String(c.slug || ""),
+        title: String(c.title || "Calculator"),
+        desc: String(c.desc || ""),
+        path: `/tools/calculators/${seg}/${String(c.slug || "").trim()}`,
+        keywords: Array.isArray(c.keywords) ? c.keywords : [],
+      };
+    });
+
+    return {
+      socialParent: "/tools/social",
+      calcParent: "/tools/calculators",
+      social,
+      calcs,
+    };
+  });
+
+  // ✅ Build modules + children from router (auto)
+  tools = computed<ToolItem[]>(() => {
+    const fr = this.flatRoutes();
+    const dyn = this.dynamicSubtools();
+
+    // 1) filter only tool routes (ignore About/Contact/Terms/etc)
+    const toolRoutes = fr
+      .map((x) => x.path)
+      .filter((p) => this.isToolPath(p))
+      .filter((p) => !p.includes("/:")) // ignore param routes here
+      .filter((p) => p !== "/");        // ignore root
+
+    // 2) known hub modules (what you want as main modules)
+    const hubs = new Set<string>([
+      "/tools/file-conversion",
+      "/tools/file-conversion/pdf",
+      "/tools/image-tools",
+      "/tools/qr",
+      "/tools/social",
+      "/tools/calculators",
+      "/dev-tools",
+      "/dev-tools/data-formatters",
+      "/dev-tools/code-beautifiers",
+      "/dev-tools/db-query",
+      "/dev-tools/sitemap-generator",
+      "/tools/hash-generator",
+      "/tools/dev-tools/favicon",
+      "/tools/dev-tools/logo-maker",
+      "/tools/dev-tools/color-lab",
+    ]);
+
+    // also include any tool route that is exactly one level under /tools as module
+    // eg "/tools/file-comparator" (your app has this)
+    for (const p of toolRoutes) {
+      if (p.startsWith("/tools/")) {
+        const parts = p.split("/").filter(Boolean);
+        if (parts.length === 2) hubs.add(p); // "/tools/<something>"
+      }
+    }
+
+    // 3) create module map
+    const modMap = new Map<string, ToolItem>();
+
+    const ensureModule = (modulePath: string) => {
+      if (modMap.has(modulePath)) return modMap.get(modulePath)!;
+
+      const title = this.inferTitle(modulePath);
+      const category = this.inferCategory(modulePath);
+      const accent = this.inferAccent(category);
+
+      const mod: ToolItem = {
+        id: this.slugId(modulePath),
+        title,
+        desc: this.inferDesc(modulePath, title),
+        path: modulePath,
+        category,
+        keywords: this.inferKeywords(modulePath, title),
+        accent,
+        children: [],
+      };
+      modMap.set(modulePath, mod);
+      return mod;
+    };
+
+    // build modules from hubs that actually exist in routes OR are dynamic parents
+    const hubCandidates = Array.from(hubs);
+    for (const hub of hubCandidates) {
+      const existsInRoutes = toolRoutes.includes(hub);
+      const isDynamicParent = hub === dyn.socialParent || hub === dyn.calcParent;
+      if (existsInRoutes || isDynamicParent) ensureModule(hub);
+    }
+
+    // 4) attach children: any route that starts with a module and is deeper
+    const modules = Array.from(modMap.values());
+
+    const bestParentFor = (path: string): ToolItem | null => {
+      // choose the longest matching module path (most specific)
+      let best: ToolItem | null = null;
+      for (const m of modules) {
+        if (path === m.path) continue;
+        if (path.startsWith(m.path + "/")) {
+          if (!best || m.path.length > best.path.length) best = m;
+        }
+      }
+      return best;
+    };
+
+    for (const p of toolRoutes) {
+      const parent = bestParentFor(p);
+      if (!parent) continue;
+
+      // child title/desc inferred from path
+      const cTitle = this.inferTitle(p);
+      parent.children!.push({
+        id: this.slugId(p),
+        title: cTitle,
+        desc: this.inferDesc(p, cTitle),
+        path: p,
+        keywords: this.inferKeywords(p, cTitle),
+      });
+    }
+
+    // 5) attach dynamic registries
+    const attachPack = (parentPath: string, items: SubTool[]) => {
+      const parent = ensureModule(parentPath);
+      for (const it of items) {
+        if (!it?.path) continue;
+        if (!parent.children!.some((x) => x.path === it.path)) parent.children!.push(it);
+      }
+    };
+
+    attachPack(dyn.socialParent, dyn.social);
+    attachPack(dyn.calcParent, dyn.calcs);
+
+    // 6) clean + sort
+    const finalModules = Array.from(modMap.values());
+
+    for (const m of finalModules) {
+      // remove “module-looking” duplicates: if a child equals another module path, keep as module only
+      const modulePaths = new Set(finalModules.map((x) => x.path));
+      m.children = (m.children ?? [])
+        .filter((c) => !modulePaths.has(c.path))
+        .sort((a, b) => a.title.localeCompare(b.title));
+
+      if (!m.children.length) delete m.children;
+    }
+
+    finalModules.sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
+    return finalModules;
+  });
+
+  // =========================================================
+  // SEARCH + FILTERS
+  // =========================================================
+
   isSearching = computed(() => this.q().trim().length > 0);
 
-  // Flatten tools + children into one searchable list with scoring
   private searchIndex = computed((): SearchRow[] => {
     const rows: SearchRow[] = [];
+    const tools = this.tools();
 
-    for (const t of this.tools) {
+    for (const t of tools) {
       rows.push({
         key: `m:${t.id}`,
         kind: "module",
@@ -210,6 +287,7 @@ export class ToolsDirectoryPage {
         title: t.title,
         desc: t.desc,
         path: t.path,
+        keywords: t.keywords ?? [],
         score: 0,
       });
 
@@ -226,6 +304,7 @@ export class ToolsDirectoryPage {
             title: c.title,
             desc: c.desc,
             path: c.path,
+            keywords: c.keywords ?? [],
             score: 0,
           });
         }
@@ -235,39 +314,46 @@ export class ToolsDirectoryPage {
     return rows;
   });
 
-  // Category filter for the main “All Tools” section
   filteredModules = computed(() => {
     const cat = this.cat();
-    return this.tools.filter((t) => (cat === "All" ? true : t.category === cat));
+    const tools = this.tools();
+
+    if (cat === "Popular") return this.popular();
+    return tools.filter((t) => (cat === "All" ? true : t.category === cat));
   });
 
-  // ✅ SEARCH RESULTS (top) — includes modules + subtools
   searchResults = computed(() => {
     const qRaw = this.q().trim().toLowerCase();
     const cat = this.cat();
-
     if (!qRaw) return [];
 
     const tokens = qRaw.split(/\s+/g).filter(Boolean);
 
-    const rows = this.searchIndex()
-      .filter((r) => (cat === "All" ? true : r.category === cat))
-      .map((r) => {
-        const score = this.scoreRow(r, tokens);
-        return { ...r, score };
-      })
+    return this.searchIndex()
+      .filter((r) => (cat === "All" || cat === "Popular" ? true : r.category === cat))
+      .map((r) => ({ ...r, score: this.scoreRow(r, tokens) }))
       .filter((r) => r.score > 0)
       .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
-      .slice(0, 30); // keep top 30
-
-    return rows;
+      .slice(0, 40);
   });
 
-  // Popular cards (only shown when not searching)
+  // Popular (simple heuristic)
   popular = computed(() => {
-    const ids = ["pdf-tools", "qr", "hash", "data-formatters", "code-beautifiers", "db-query", "passport-photo", "file-conversion"];
-    const map = new Map(this.tools.map((t) => [t.id, t]));
-    return ids.map((id) => map.get(id)).filter(Boolean) as ToolItem[];
+    const tools = this.tools();
+    const prefer = new Set([
+      "/tools/file-conversion/pdf",
+      "/tools/qr",
+      "/tools/hash-generator",
+      "/dev-tools/data-formatters",
+      "/dev-tools/code-beautifiers",
+      "/dev-tools/db-query",
+      "/tools/image-tools",
+      "/tools/calculators",
+      "/tools/social",
+    ]);
+
+    const top = tools.filter((t) => prefer.has(t.path));
+    return top.length ? top : tools.slice(0, 10);
   });
 
   constructor() {
@@ -279,49 +365,202 @@ export class ToolsDirectoryPage {
     this.cat.set("All");
   }
 
-  // ✅ MUST return a stable key
   trackById = (_: number, item: { id?: string; key?: string }) => item.key ?? item.id ?? _;
   trackByCategory = (_: number, c: ToolCategory | "All") => c;
 
-  // ranking function: title match > keyword > desc
   private scoreRow(r: SearchRow, tokens: string[]): number {
     const title = r.title.toLowerCase();
     const desc = r.desc.toLowerCase();
     const mod = r.moduleTitle.toLowerCase();
-
-    // collect keywords from module
-    const modItem = this.tools.find((t) => t.id === r.moduleId);
-    const kw = [
-      ...(modItem?.keywords ?? []),
-      ...(modItem?.children?.find((c) => r.kind === "subtool" && r.path === c.path)?.keywords ?? []),
-    ].join(" ").toLowerCase();
+    const kw = (r.keywords ?? []).join(" ").toLowerCase();
 
     let s = 0;
-
     for (const tok of tokens) {
       if (title.includes(tok)) s += title.startsWith(tok) ? 60 : 40;
       else if (mod.includes(tok)) s += 25;
       else if (kw.includes(tok)) s += 18;
       else if (desc.includes(tok)) s += 10;
-      else return 0; // require all tokens to match somewhere
+      else return 0;
     }
-
-    // boost subtools slightly when searching (so user can jump directly)
     if (r.kind === "subtool") s += 8;
-
     return s;
   }
+
+  // =========================================================
+  // ROUTE FLATTENER (supports children)
+  // =========================================================
+
+  private flattenRoutes(routes: Route[], base = ""): FlatRoute[] {
+    const out: FlatRoute[] = [];
+
+    for (const r of routes) {
+      if (r.redirectTo) continue;
+
+      const seg = String(r.path ?? "").trim();
+      if (seg === "**") continue;
+
+      const full = this.joinPath(base, seg);
+
+      // read title if it is a string (Route.title can also be resolver/function)
+      const title = typeof (r as any).title === "string" ? String((r as any).title) : undefined;
+
+      // include this route itself
+      if (full) out.push({ path: full, title, raw: r });
+
+      // recurse into children
+      if (r.children?.length) out.push(...this.flattenRoutes(r.children, full));
+    }
+
+    return out;
+  }
+
+  private joinPath(base: string, seg: string): string {
+    const b = String(base || "").replace(/^\/+|\/+$/g, "");
+    const s = String(seg || "").replace(/^\/+|\/+$/g, "");
+    const combined = [b, s].filter(Boolean).join("/");
+    return combined ? "/" + combined : "";
+  }
+
+  private slugId(path: string): string {
+    return String(path || "")
+      .replace(/[^\w]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .toLowerCase() || "item";
+  }
+
+  // =========================================================
+  // FILTER: What counts as a "tool" route
+  // =========================================================
+
+  private isToolPath(p: string): boolean {
+    const path = String(p || "");
+
+    // include tools + dev-tools
+    const isTool =
+      path === "/tools" ||
+      path.startsWith("/tools/") ||
+      path.startsWith("/dev-tools/") ||
+      path === "/dev-tools";
+
+    if (!isTool) return false;
+
+    // exclude trust/marketing pages under /tools if any
+    const exclude = new Set([
+      "/tools", // tools directory itself should not appear inside listing
+      "/tools/qr-code", // legacy redirect target; you already redirect
+    ]);
+
+    if (exclude.has(path)) return false;
+
+    return true;
+  }
+
+  // =========================================================
+  // INFERENCE: category / title / desc / keywords / accent
+  // =========================================================
+
+  private inferCategory(path: string): ToolCategory {
+    const p = path.toLowerCase();
+
+    if (p.includes("/file-conversion/pdf")) return "PDF";
+    if (p.includes("/tools/qr")) return "QR";
+    if (p.includes("/image-tools")) return "Image";
+    if (p.includes("/hash")) return "Security";
+    if (p.startsWith("/dev-tools") || p.includes("/tools/dev-tools")) return "Dev Tools";
+    if (p.includes("/data-formatters")) return "Data Formatters";
+    if (p.includes("/file-conversion")) return "Converters";
+    if (p.includes("/calculators")) return "Other";
+    if (p.includes("/social")) return "Other";
+
+    return "Other";
+  }
+
+  private inferAccent(cat: ToolCategory): ToolAccent {
+    switch (cat) {
+      case "PDF": return "orange";
+      case "QR": return "cyan";
+      case "Image": return "purple";
+      case "Security": return "blue";
+      case "Data Formatters": return "green";
+      case "Dev Tools": return "pink";
+      case "Converters": return "orange";
+      default: return "purple";
+    }
+  }
+
+  private inferTitle(path: string): string {
+    // make a human title from last segment
+    const seg = String(path || "").split("/").filter(Boolean).pop() || "Tool";
+    const pretty = seg
+      .replace(/[-_]+/g, " ")
+      .replace(/\bpdf\b/gi, "PDF")
+      .replace(/\bqr\b/gi, "QR")
+      .replace(/\bdb\b/gi, "DB")
+      .replace(/\bjson\b/gi, "JSON")
+      .replace(/\bxml\b/gi, "XML")
+      .replace(/\byaml\b/gi, "YAML")
+      .replace(/\bcsv\b/gi, "CSV")
+      .replace(/\bini\b/gi, "INI");
+
+    // special known hubs
+    if (path === "/tools/file-conversion/pdf") return "PDF Tools";
+    if (path === "/tools/file-conversion") return "File Conversion";
+    if (path === "/tools/image-tools") return "Image Tools";
+    if (path === "/tools/qr") return "QR Code Generator";
+    if (path === "/tools/social") return "Social Media Tools";
+    if (path === "/tools/calculators") return "Calculators";
+    if (path === "/dev-tools") return "Dev Tools";
+
+    return pretty.replace(/\b\w/g, (m) => m.toUpperCase());
+  }
+
+  private inferDesc(path: string, title: string): string {
+    const p = path.toLowerCase();
+
+    if (p.includes("/file-conversion/pdf/merge")) return "Combine multiple PDFs into one file — runs locally.";
+    if (p.includes("/file-conversion/pdf/split")) return "Split a PDF into separate files by pages — runs locally.";
+    if (p.includes("/file-conversion/pdf/rotate")) return "Rotate PDF pages and export — runs locally.";
+    if (p.includes("/file-conversion/pdf/protect")) return "Add password protection to a PDF — runs locally.";
+    if (p.includes("/file-conversion/pdf/unlock")) return "Remove PDF restrictions (when allowed) — runs locally.";
+    if (p.includes("/tools/hash-generator")) return "Generate MD5/SHA hashes and HMAC in your browser.";
+    if (p.includes("/tools/qr")) return "Generate QR codes locally and download PNG/SVG.";
+    if (p.includes("/image-tools")) return "Fast image utilities (compress, resize, crop, convert) — runs locally.";
+    if (p.includes("/dev-tools/sitemap-generator")) return "Generate sitemap.xml + robots.txt locally for SEO.";
+
+    // generic fallback
+    return `${title} — runs locally in your browser (privacy-first).`;
+  }
+
+  private inferKeywords(path: string, title: string): string[] {
+    const base = title.toLowerCase().split(/\s+/g).filter(Boolean);
+    const p = path.toLowerCase();
+
+    const extra: string[] = [];
+    if (p.includes("/pdf")) extra.push("pdf");
+    if (p.includes("/qr")) extra.push("qr", "qrcode");
+    if (p.includes("json")) extra.push("json");
+    if (p.includes("xml")) extra.push("xml");
+    if (p.includes("yaml")) extra.push("yaml");
+    if (p.includes("csv")) extra.push("csv");
+    if (p.includes("ini")) extra.push("ini");
+    if (p.includes("hash")) extra.push("sha256", "md5", "checksum");
+    if (p.includes("image")) extra.push("image", "compress", "resize");
+
+    return Array.from(new Set([...base, ...extra]));
+  }
+
+  // =========================================================
+  // SEO
+  // =========================================================
 
   private setupSeo() {
     const title = "All SmartUtilities Tools | Fast, Privacy-First Tools in Your Browser";
     const description =
-      "Browse SmartUtilities tools: PDF utilities, QR generator, hash generator, JSON/XML/YAML/CSV/INI formatters, code beautifiers, DB query helpers, and more — runs locally in your browser.";
+      "Browse SmartUtilities tools: PDF utilities, QR generator, hash generator, formatters, code tools, calculators, social tools and more — runs locally in your browser.";
 
     if (this.seo) {
       this.seo.setTitle?.(title);
       this.seo.setDescription?.(description);
-
-      // your service method name
       this.seo.setCanonical?.(this.safeCanonicalUrl());
     } else {
       this.doc.title = title;

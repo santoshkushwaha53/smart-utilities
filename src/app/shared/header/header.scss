@@ -1,28 +1,23 @@
 :host { display: block; }
 
 /* ===========================
-   NAVBAR
+   NAVBAR (your existing)
    =========================== */
 .nav{
-  /* allow a slightly taller header so logo can be big */
   min-height: 76px;
   height: auto;
-
   display:flex;
   align-items:center;
   justify-content:space-between;
   padding: 10px 18px;
-
   position: sticky;
   top: 0;
   z-index: 50;
-
   background: color-mix(in srgb, var(--bg) 72%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--borderSoft);
 }
 
-/* Brand row */
 .brand{
   display:flex;
   align-items:center;
@@ -32,35 +27,27 @@
   min-width: 0;
 }
 
-/* BIG, responsive logo that NEVER overflows */
 .logoWrap{
   width: clamp(54px, 5vw, 72px);
   height: clamp(54px, 5vw, 72px);
-
   display:grid;
   place-items:center;
-
   border-radius: 18px;
   overflow: hidden;
-
-  /* subtle glass tile (not too thick) */
   background: radial-gradient(circle at 30% 30%, rgba(139,92,246,.18), rgba(59,130,246,.08));
   border: 1px solid color-mix(in srgb, var(--borderSoft) 80%, transparent);
   box-shadow: 0 12px 26px rgba(0,0,0,.18);
 }
 
-/* make logo image fill the box */
 .logoImg{
   width: 100%;
   height: 100%;
   object-fit: contain;
   display:block;
-
-  padding: 0;          /* ✅ IMPORTANT: remove padding so logo looks bigger */
-  transform: scale(1.06); /* ✅ tiny boost */
+  padding: 0;
+  transform: scale(1.06);
 }
 
-/* Brand text */
 .brandText{
   font-weight: 950;
   letter-spacing: .2px;
@@ -73,9 +60,6 @@
   .brandText{ font-size: 16px; }
 }
 
-/* ===========================
-   LINKS (desktop)
-   =========================== */
 .links{
   display:flex;
   gap: 10px;
@@ -86,14 +70,11 @@
   text-decoration:none;
   font-weight: 950;
   font-size: 14px;
-
   padding: 10px 14px;
   border-radius: 16px;
   border: 1px solid transparent;
-
   transition: transform .12s ease, background .12s ease, border-color .12s ease, color .12s ease, box-shadow .12s ease;
 }
-
 .links a:hover{
   transform: translateY(-1px);
   background: var(--surfaceHover);
@@ -101,7 +82,6 @@
   color: var(--text);
   box-shadow: 0 0 0 6px rgba(139,92,246,.08);
 }
-
 .links a.active{
   background: color-mix(in srgb, var(--surfaceHover) 70%, transparent);
   border-color: rgba(139,92,246,.35);
@@ -109,16 +89,12 @@
   box-shadow: 0 0 0 6px rgba(139,92,246,.10);
 }
 
-/* ===========================
-   ACTIONS
-   =========================== */
 .actions{
   display:flex;
   align-items:center;
   gap: 10px;
 }
 
-/* Bigger, premium theme button */
 .themeBtn{
   height: 44px;
   padding: 0 14px;
@@ -126,22 +102,18 @@
   border: 1px solid var(--btnBorder);
   background: color-mix(in srgb, var(--btnGhostBg) 70%, transparent);
   color: var(--text);
-
   display:inline-flex;
   align-items:center;
   gap: 10px;
   cursor: pointer;
   font-weight: 950;
-
   transition: transform .12s ease, background .12s ease, border-color .12s ease, box-shadow .12s ease;
 }
-
 .themeBtn:hover{
   transform: translateY(-1px);
   border-color: rgba(139,92,246,.35);
   box-shadow: 0 0 0 6px rgba(139,92,246,.10);
 }
-
 .themeDot{
   width: 12px;
   height: 12px;
@@ -149,10 +121,8 @@
   background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
   box-shadow: 0 0 0 6px rgba(139,92,246,.12);
 }
-
 .themeText{ font-size: 13px; opacity: .95; }
 
-/* ✅ Bigger, creative burger */
 .burger{
   width: 52px;
   height: 44px;
@@ -160,21 +130,16 @@
   border: 1px solid var(--btnBorder);
   background: color-mix(in srgb, var(--btnGhostBg) 70%, transparent);
   color: var(--text);
-
   display:none;
   cursor:pointer;
   position: relative;
-
   transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
 }
-
 .burger:hover{
   transform: translateY(-1px);
   border-color: rgba(59,130,246,.35);
   box-shadow: 0 0 0 6px rgba(59,130,246,.10);
 }
-
-/* burger lines */
 .burger span{
   position:absolute;
   left: 14px;
@@ -189,7 +154,7 @@
 .burger span:nth-child(3){ top: 28px; opacity:.95; }
 
 /* ===========================
-   DRAWER + BACKDROP
+   DRAWER + BACKDROP (UPGRADED)
    =========================== */
 .backdrop{
   position: fixed;
@@ -203,7 +168,7 @@
   position: fixed;
   top: 0;
   right: 0;
-  width: min(400px, 92vw);
+  width: min(420px, 92vw);
   height: 100vh;
   z-index: 70;
 
@@ -245,18 +210,74 @@
 }
 
 .drawerBody{
-  padding: 14px 14px 6px;
+  padding: 10px 12px 6px;
   overflow:auto;
 }
 
-.group{ margin-bottom: 14px; }
+/* group header button */
+.group{ margin-bottom: 10px; }
 
-.groupTitle{
+.groupBtn{
+  width: 100%;
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  padding: 12px 12px;
+  border-radius: 16px;
+
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--surfaceHover) 70%, transparent);
+  color: var(--text);
+
+  cursor:pointer;
+  font-weight: 950;
+  text-align:left;
+
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+.groupBtn:hover{
+  transform: translateY(-1px);
+  border-color: rgba(139,92,246,.35);
+  box-shadow: 0 0 0 6px rgba(139,92,246,.08);
+}
+
+.gIcon{
+  width: 34px;
+  height: 34px;
+  display:grid;
+  place-items:center;
+  border-radius: 14px;
+  background: color-mix(in srgb, rgba(139,92,246,.14) 100%, transparent);
+  border: 1px solid color-mix(in srgb, var(--borderSoft) 75%, transparent);
+}
+
+.gTitle{ flex: 1; }
+.gCount{
   font-size: 12px;
   font-weight: 950;
-  color: var(--muted);
-  letter-spacing: .6px;
-  margin: 12px 8px 8px;
+  opacity: .75;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.chev{
+  width: 26px;
+  height: 26px;
+  display:grid;
+  place-items:center;
+  border-radius: 12px;
+  opacity: .75;
+  transform: rotate(0deg);
+  transition: transform .15s ease;
+}
+.chev.open{ transform: rotate(180deg); }
+
+.items{
+  padding: 8px 6px 2px;
+  display:flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .item{
@@ -265,8 +286,10 @@
   gap: 12px;
   padding: 12px 12px;
   border-radius: 16px;
+
   text-decoration:none;
   color: var(--text);
+
   border: 1px solid transparent;
   background: transparent;
   transition: transform .12s ease, background .12s ease, border-color .12s ease;
@@ -284,10 +307,21 @@
   background: rgba(139,92,246,.7);
   box-shadow: 0 0 0 6px rgba(139,92,246,.10);
 }
+.miniIcon[data-accent="blue"]{ background: rgba(96,165,250,.92); box-shadow: 0 0 0 6px rgba(96,165,250,.12); }
+.miniIcon[data-accent="green"]{ background: rgba(52,211,153,.92); box-shadow: 0 0 0 6px rgba(52,211,153,.12); }
+.miniIcon[data-accent="pink"]{ background: rgba(244,114,182,.92); box-shadow: 0 0 0 6px rgba(244,114,182,.12); }
+.miniIcon[data-accent="orange"]{ background: rgba(251,146,60,.92); box-shadow: 0 0 0 6px rgba(251,146,60,.12); }
+.miniIcon[data-accent="cyan"]{ background: rgba(34,211,238,.92); box-shadow: 0 0 0 6px rgba(34,211,238,.12); }
+.miniIcon[data-accent="purple"]{ background: rgba(167,139,250,.92); box-shadow: 0 0 0 6px rgba(167,139,250,.12); }
 
 .itemLabel{
   font-weight: 900;
   opacity: .95;
+  flex: 1;
+}
+.itemArrow{
+  opacity: .7;
+  font-weight: 950;
 }
 
 .drawerFooter{
@@ -313,4 +347,62 @@
     height: 52px;
     border-radius: 16px;
   }
+}
+.drawerFooter{
+  padding: 14px 16px;
+  border-top: 1px solid var(--borderSoft);
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 12.5px;
+}
+
+.footTop{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap: 10px;
+}
+
+.refreshBtn{
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid var(--btnBorder);
+  background: color-mix(in srgb, var(--btnGhostBg) 70%, transparent);
+  color: var(--text);
+  font-weight: 950;
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+.refreshBtn:hover{
+  transform: translateY(-1px);
+  border-color: rgba(59,130,246,.35);
+  box-shadow: 0 0 0 6px rgba(59,130,246,.10);
+}
+
+.footMeta{
+  margin-top: 10px;
+  display:flex;
+  align-items:center;
+  gap: 8px;
+  opacity: .9;
+  flex-wrap: wrap;
+}
+
+.pillMeta{
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--muted);
+  font-weight: 900;
+}
+
+.sep{ opacity: .6; }
+
+.footNote{
+  margin-top: 8px;
+  line-height: 1.4;
+  font-weight: 750;
+  opacity: .85;
 }

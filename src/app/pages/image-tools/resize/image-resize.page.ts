@@ -3,6 +3,7 @@ import { Component, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ShareWidgetComponent, SharePayload } from '../../../shared/share-widget.component';
+import { ImageToolsQuicknavComponent } from '../../../shared/image-tools-quicknav/image-tools-quicknav.component';
 
 type OutFormat = 'image/png' | 'image/jpeg' | 'image/webp';
 type Mode = 'single' | 'batch';
@@ -30,7 +31,7 @@ type BatchItem = {
   standalone: true,
   selector: 'app-image-resize',
   imports: [CommonModule, FormsModule
-, RouterModule,ShareWidgetComponent
+, RouterModule,ShareWidgetComponent,ImageToolsQuicknavComponent
   ],
   templateUrl: './image-resize.page.html',
   styleUrl: './image-resize.page.scss',

@@ -64,3 +64,169 @@
   .shellLayout--withRails{ grid-template-columns: 1fr; }
   .adRail{ display: none; }
 }
+/* =========================================================
+   FILE: src/app/shared/shell/shell.scss
+   (APPEND at bottom)
+   ========================================================= */
+/* =========================================================
+   QUICK JUMP STRIP — THEMED (LIGHT + DARK)
+   FULL REPLACE of your .subhomeStrip block
+   ========================================================= */
+
+.subhomeStrip{
+  margin: 14px auto 0;
+  padding: 14px 10px;
+}
+
+.subhomeInner{
+  max-width: 1100px;
+  margin: 0 auto;
+
+  border-radius: 20px;
+  padding: 14px 14px 12px;
+
+  border: 1px solid var(--borderSoft);
+  background:
+    radial-gradient(900px 240px at 15% 0%,
+      color-mix(in srgb, var(--primaryA) 18%, transparent), transparent 62%),
+    radial-gradient(900px 240px at 85% 0%,
+      color-mix(in srgb, var(--primaryB) 14%, transparent), transparent 64%),
+    color-mix(in srgb, var(--surface) 85%, transparent);
+
+  backdrop-filter: blur(10px);
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px color-mix(in srgb, var(--primaryA) 8%, transparent);
+}
+
+.subhomeTitle{
+  display:flex;
+  align-items:center;
+  gap:10px;
+
+  font-weight: 950;
+  color: var(--text);
+  margin-bottom: 10px;
+  letter-spacing: .2px;
+}
+
+.spark{
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #22c55e;
+  box-shadow: 0 0 0 6px color-mix(in srgb, #22c55e 16%, transparent);
+}
+
+/* Chips row */
+.subhomeChips{
+  display:flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Chip base */
+.chip{
+  --chip-accent: color-mix(in srgb, var(--primaryA) 92%, white 8%);
+
+  display:inline-flex;
+  align-items:center;
+  gap: 8px;
+
+  padding: 10px 12px;
+  border-radius: 999px;
+
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--surfaceHover) 72%, transparent);
+  color: var(--text);
+
+  text-decoration:none;
+  max-width: 100%;
+
+  transition: transform .14s ease, background .14s ease, border-color .14s ease, box-shadow .14s ease;
+}
+
+.chip:hover{
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--chip-accent) 38%, var(--borderSoft));
+  background: color-mix(in srgb, var(--surfaceHover) 88%, transparent);
+  box-shadow: 0 10px 26px rgba(0,0,0,.12);
+}
+
+.chip.active{
+  border-color: color-mix(in srgb, var(--chip-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--chip-accent) 12%, var(--surfaceHover));
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--chip-accent) 12%, transparent);
+}
+
+/* Home chip slightly calmer */
+.chip.home{
+  background: color-mix(in srgb, var(--surfaceHover) 62%, transparent);
+}
+
+/* Emoji / icon */
+.chip .ico{
+  width: 18px;
+  height: 18px;
+  display:inline-grid;
+  place-items:center;
+  filter: saturate(1.05);
+}
+
+/* Text */
+.chip .txt{
+  font-weight: 950;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow:hidden;
+  text-overflow: ellipsis;
+}
+
+/* Badge */
+.badge{
+  margin-left: 2px;
+  font-size: 11px;
+  font-weight: 950;
+
+  padding: 2px 8px;
+  border-radius: 999px;
+
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  color: var(--muted);
+}
+
+/* Hint line */
+.subhomeHint{
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+/* -----------------------------------------
+   Accents from [data-accent]
+   ----------------------------------------- */
+.chip[data-accent="purple"]{ --chip-accent: rgba(139,92,246,.98); }
+.chip[data-accent="blue"]  { --chip-accent: rgba(59,130,246,.98); }
+.chip[data-accent="cyan"]  { --chip-accent: rgba(34,211,238,.98); }
+.chip[data-accent="green"] { --chip-accent: rgba(34,197,94,.98); }
+.chip[data-accent="orange"]{ --chip-accent: rgba(251,146,60,.98); }
+.chip[data-accent="pink"]  { --chip-accent: rgba(244,114,182,.98); }
+
+/* =========================================================
+   MOBILE: horizontal scroll chips
+   ========================================================= */
+@media (max-width: 640px){
+  .subhomeChips{
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+  .subhomeChips::-webkit-scrollbar{ display:none; }
+
+  .chip{ flex: 0 0 auto; }
+}

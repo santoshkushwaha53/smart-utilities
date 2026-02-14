@@ -5,7 +5,7 @@ import { RouterLink } from "@angular/router";
 import Cropper from "cropperjs";
 
 import { ShareWidgetComponent, SharePayload } from "../../../shared/share-widget.component";
-
+import { ImageToolsQuicknavComponent } from '../../../shared/image-tools-quicknav/image-tools-quicknav.component';
 type BgMode = "keep" | "white" | "blue" | "color" | "image";
 
 type Preset = {
@@ -47,7 +47,7 @@ type CountrySpecV1 = {
 @Component({
   standalone: true,
   selector: "app-passport-photo",
-  imports: [CommonModule, FormsModule, RouterLink, ShareWidgetComponent],
+  imports: [CommonModule, FormsModule, RouterLink, ShareWidgetComponent,ImageToolsQuicknavComponent],
   templateUrl: "./passport-photo.page.html",
   styleUrls: ["./passport-photo.page.scss"],
 })

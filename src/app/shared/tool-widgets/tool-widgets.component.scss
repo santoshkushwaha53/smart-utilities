@@ -1,0 +1,426 @@
+/* =========================================================
+   TOOL SEO + FAQ WIDGET — THEMED PRO VERSION
+   Uses global tokens: --bg --surface --text --muted --primaryA etc
+   ========================================================= */
+
+.toolSeo.contentBlock,
+.toolSeo.faq{
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 22px;
+
+  background:
+    radial-gradient(1200px 500px at 10% -20%, rgba(139,92,246,.10), transparent 60%),
+    radial-gradient(900px 400px at 100% 0%, rgba(59,130,246,.08), transparent 60%),
+    var(--surface);
+
+  border: 1px solid var(--borderSoft);
+  box-shadow:
+    0 10px 30px rgba(0,0,0,.18),
+    0 0 0 1px rgba(139,92,246,.06);
+
+  backdrop-filter: blur(10px);
+}
+
+/* =========================================================
+   TITLES
+   ========================================================= */
+.cbTitle{
+  margin: 4px 0 12px;
+  font-weight: 950;
+  font-size: 20px;
+  letter-spacing:.2px;
+  color: var(--text);
+}
+
+.cbText{
+  margin: 0 0 12px;
+  color: var(--muted2);
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+/* =========================================================
+   MINI INFO NOTE
+   ========================================================= */
+.miniNote{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+
+  background: color-mix(in srgb, var(--surfaceHover) 70%, transparent);
+  border: 1px dashed var(--borderSoft);
+
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.dotSep{
+  margin: 0 6px;
+  opacity: .7;
+}
+
+/* =========================================================
+   BULLETS
+   ========================================================= */
+.seoBullets{
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+.seoBullets li{
+  color: var(--muted2);
+  line-height: 1.65;
+  font-size: 13px;
+  margin: 6px 0;
+}
+
+/* =========================================================
+   GOOGLE ADSENSE REVIEW CARDS
+   ========================================================= */
+.cbGrid{
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+@media (max-width:900px){
+  .cbGrid{ grid-template-columns:1fr; }
+}
+
+.cbCard{
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--borderSoft);
+
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--surfaceHover) 75%, transparent),
+      color-mix(in srgb, var(--surfaceHover) 55%, transparent)
+    );
+
+  position:relative;
+  overflow:hidden;
+}
+
+/* glow accent */
+.cbCard::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background: radial-gradient(circle at 10% 10%, rgba(139,92,246,.18), transparent 60%);
+  opacity:.35;
+  pointer-events:none;
+}
+
+.cbCard h3{
+  margin: 0 0 8px;
+  font-weight: 950;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.cbCard p,
+.cbCard li{
+  color: var(--muted2);
+  line-height: 1.65;
+  font-size: 13px;
+}
+
+.cbCard ul{
+  margin:0;
+  padding-left:18px;
+}
+
+/* =========================================================
+   GUIDES
+   ========================================================= */
+.guides{
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--borderSoft);
+}
+
+.miniHead{
+  margin: 0 0 10px;
+  font-weight: 950;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.guide{
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surfaceHover) 60%, transparent);
+  border: 1px solid var(--borderSoft);
+}
+
+.gTitle{
+  font-weight: 950;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.gText{
+  color: var(--muted2);
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 4px;
+}
+
+/* =========================================================
+   FAQ SECTION
+   ========================================================= */
+.faqList{
+  display:grid;
+  gap:12px;
+  margin-top: 12px;
+}
+
+.faqItem{
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--borderSoft);
+
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--surfaceHover) 80%, transparent),
+      color-mix(in srgb, var(--surfaceHover) 60%, transparent)
+    );
+
+  transition: all .18s ease;
+}
+
+.faqItem:hover{
+  border-color: rgba(139,92,246,.35);
+  box-shadow: 0 6px 18px rgba(0,0,0,.15);
+}
+
+.faqItem summary{
+  cursor:pointer;
+  font-weight:950;
+  color: var(--text);
+  list-style:none;
+  position:relative;
+}
+
+.faqItem summary::-webkit-details-marker{ display:none; }
+
+.faqItem summary::after{
+  content:"+";
+  position:absolute;
+  right:0;
+  top:0;
+  color: var(--primaryA);
+  font-weight:950;
+  font-size:18px;
+}
+
+.faqItem[open] summary::after{
+  content:"–";
+}
+
+.faqItem p{
+  margin: 10px 0 0;
+  color: var(--muted2);
+  line-height: 1.7;
+  font-size: 13px;
+}
+/* --- WIDTH CONTROL (1024 target, max 1100) --- */
+.toolSeo.contentBlock,
+.toolSeo.faq{
+  /* keep your background/border/shadow */
+  width: 100%;
+}
+
+/* This wrapper ensures your desired page width */
+.cbWrap{
+  width: min(1100px, 100%);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* For that “nice” centered 1024 feel on large screens */
+@media (min-width: 1200px){
+  .cbWrap{
+    width: min(1024px, 100%);
+    max-width: 1100px;
+  }
+}
+
+/* padding responsive */
+.toolSeo.contentBlock,
+.toolSeo.faq{
+  padding: 18px;
+}
+@media (max-width: 520px){
+  .toolSeo.contentBlock,
+  .toolSeo.faq{
+    padding: 14px;
+    border-radius: 18px;
+  }
+}
+
+/* --- HEADER + ICONS --- */
+.cbHead{
+  display:flex;
+  align-items:flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cbHeadLeft{
+  display:flex;
+  gap: 12px;
+  align-items:flex-start;
+}
+
+.cbIcon{
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  display:grid;
+  place-items:center;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--surfaceHover) 68%, transparent);
+  box-shadow: 0 10px 22px rgba(0,0,0,.18);
+}
+
+.cbIcon svg{
+  width: 22px;
+  height: 22px;
+  color: var(--primaryA);
+}
+
+/* mini badge polish */
+.miniBadge{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--surfaceHover) 60%, transparent);
+}
+.miniDot{
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primaryA);
+  box-shadow: 0 0 0 4px rgba(139,92,246,.16);
+}
+
+/* --- CARD TOP ICONS --- */
+.cardTop{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom: 6px;
+}
+.cardIcon{
+  width: 30px;
+  height: 30px;
+  border-radius: 12px;
+  display:grid;
+  place-items:center;
+  border: 1px solid var(--borderSoft);
+  background: rgba(0,0,0,.08);
+}
+.cardIcon svg{
+  width: 18px;
+  height: 18px;
+  color: var(--primaryA);
+}
+
+/* --- GRID BREAKPOINTS (better for 1024/1100) --- */
+.cbGrid{
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+@media (max-width: 1100px){
+  .cbGrid{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 760px){
+  .cbGrid{ grid-template-columns: 1fr; }
+}
+
+/* --- GUIDES HEADER ICON --- */
+.miniHead{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.miniHeadIcon{
+  width: 28px;
+  height: 28px;
+  border-radius: 12px;
+  display:grid;
+  place-items:center;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--surfaceHover) 60%, transparent);
+}
+.miniHeadIcon svg{
+  width: 16px;
+  height: 16px;
+  color: var(--primaryA);
+}
+
+/* --- FAQ summary layout --- */
+.faqItem summary{
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 22px; /* space for +/– */
+}
+
+.faqItem summary .qText{
+  flex: 1 1 auto;
+}
+
+/* Your existing +/– stays, just ensure it aligns */
+.faqItem summary::after{
+  top: 2px;
+}
+/* =========================================================
+   HARD WIDTH CAP (fix "still very big")
+   Target: 1024px, allow up to 1100px only if you want
+   ========================================================= */
+
+/* 1) Center + cap the whole widget blocks */
+.toolSeo.contentBlock,
+.toolSeo.faq{
+  width: 100%;
+  max-width: 1100px;        /* change to 1024px if you want strict */
+  margin: 18px auto 0;      /* centers on big screens */
+}
+
+/* 2) Inner wrapper should NOT exceed the block */
+.cbWrap{
+  width: 100%;
+  max-width: 1024px;        /* ✅ this makes it feel tight like your target */
+  margin: 0 auto;
+}
+
+/* 3) Responsive padding so it doesn’t look huge on desktop */
+.toolSeo.contentBlock,
+.toolSeo.faq{
+  padding: clamp(12px, 1.6vw, 18px);
+}
+
+/* 4) If your parent layout stretches, ensure no accidental full-width */
+:host{
+  display:block;
+  width: 100%;
+}

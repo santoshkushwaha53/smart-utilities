@@ -1,0 +1,166 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/csv-to-excel/csv-to-excel.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="csvXlsxPage">
+  <header class="hero">
+    <div class="pill">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Office Tools • CSV → Excel • Runs locally</span>
+    </div>
+
+    <h1>CSV to Excel Converter</h1>
+    <p class="sub">
+      Convert <b>.csv</b> into <b>.xlsx</b> with headers and clean columns.
+      Everything runs locally in your browser — <b>no uploads</b>.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools Home</a>
+      <button class="btn primary" type="button" (click)="downloadXlsx()" [disabled]="!canDownload()">
+        ⬇️ Download XLSX
+      </button>
+    </div>
+
+    <div class="miniNote">
+      <b>{{ privacyLine }}</b>
+      <span class="dotSep">•</span>
+      <span>{{ adsenseSafeNote }}</span>
+      <span class="dotSep" *ngIf="lastUpdated">•</span>
+      <span *ngIf="lastUpdated">Updated: {{ lastUpdated }}</span>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="cardHead">
+      <div class="cardTitle">
+        <h2>Upload CSV</h2>
+        <p>Drag &amp; drop or choose a file. Preview appears instantly.</p>
+      </div>
+
+      <button class="btn tiny ghost" type="button" (click)="clearAll()" [disabled]="!csvText()">
+        Clear
+      </button>
+    </div>
+
+    <div
+      class="drop"
+      [class.drop--active]="dragging()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      aria-label="Drop CSV file here"
+    >
+      <div class="dropInner">
+        <div class="dropIcon" aria-hidden="true">⤓</div>
+
+        <div class="dropText">
+          <div class="dropTitle">Drop your CSV here</div>
+          <div class="dropSub">or</div>
+
+          <input
+            #fileInput
+            type="file"
+            accept=".csv,text/csv"
+            (change)="onFileChange($event)"
+            hidden
+          />
+
+          <button class="fileBtn" type="button" (click)="openPicker()">
+            Choose CSV
+          </button>
+
+          <div class="fileName" *ngIf="fileName()">
+            <b>Selected:</b> {{ fileName() }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opts">
+      <div class="opt">
+        <label class="lbl">Separator</label>
+        <select class="sel" [value]="sepMode()" (change)="sepMode.set($any($event.target).value)">
+          <option value="auto">Auto detect</option>
+          <option value="comma">Comma (,)</option>
+          <option value="semicolon">Semicolon (;)</option>
+          <option value="tab">Tab (↹)</option>
+          <option value="pipe">Pipe (|)</option>
+        </select>
+        <div class="hint">Detected: <b>{{ sepChar() === '\t' ? 'TAB' : sepChar() }}</b></div>
+      </div>
+
+      <div class="opt">
+        <label class="lbl">First row is header</label>
+        <button class="toggle" type="button" [class.on]="hasHeader()" (click)="hasHeader.set(!hasHeader())">
+          <span class="knob" aria-hidden="true"></span>
+          <span class="txt">{{ hasHeader() ? 'Yes' : 'No' }}</span>
+        </button>
+        <div class="hint">If off, columns will be named Column 1, Column 2…</div>
+      </div>
+
+      <div class="opt">
+        <label class="lbl">Sheet name</label>
+        <input
+          class="inp"
+          type="text"
+          [value]="sheetName()"
+          maxlength="31"
+          (input)="sheetName.set($any($event.target).value)"
+          placeholder="Sheet1"
+        />
+        <div class="hint">Excel sheet name max 31 chars. Invalid chars are removed automatically.</div>
+      </div>
+    </div>
+
+    <div class="err" *ngIf="parseError()">{{ parseError() }}</div>
+  </section>
+
+  <section class="card" *ngIf="csvText()">
+    <div class="cardHead">
+      <div class="cardTitle">
+        <h2>Preview</h2>
+        <p>
+          Showing first <b>{{ preview().rows.length }}</b> rows
+          <span *ngIf="preview().totalRows > preview().rows.length">
+            of <b>{{ preview().totalRows }}</b>
+          </span>
+          .
+        </p>
+      </div>
+
+      <button class="btn tiny primary" type="button" (click)="downloadXlsx()" [disabled]="!canDownload()">
+        Download XLSX →
+      </button>
+    </div>
+
+    <div class="tableWrap" *ngIf="preview().headers.length; else emptyPreview">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th *ngFor="let h of preview().headers">{{ h }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of preview().rows">
+            <td *ngFor="let c of r">{{ c }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #emptyPreview>
+      <div class="empty">No rows to preview. Check separator/header options.</div>
+    </ng-template>
+  </section>
+
+  <section class="seo contentBlock" aria-label="About CSV to Excel conversion">
+    <h2 class="cbTitle">About CSV → Excel</h2>
+    <p class="cbText">
+      CSV is perfect for exports and pipelines. Excel (XLSX) is better for sharing, filtering, and working with data in teams.
+      This converter helps you move from CSV to a clean spreadsheet in seconds.
+    </p>
+  </section>
+</div>

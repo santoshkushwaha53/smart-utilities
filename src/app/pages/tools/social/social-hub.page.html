@@ -1,119 +1,127 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/social/social-hub.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
 <div class="segPage socialHub">
+  <div class="pageWrap">
 
-  <!-- TOP CHIPS -->
-  <section class="topChips">
-    <a class="chip" *ngFor="let ch of chips"
-       [routerLink]="ch.path"
-       [class.active]="ch.active">
-      {{ ch.label }}
-    </a>
-  </section>
+    <!-- TOP CHIPS -->
+    <section class="topChips">
+      <a class="chip" *ngFor="let ch of chips"
+         [routerLink]="ch.path"
+         [class.active]="ch.active">
+        {{ ch.label }}
+      </a>
+    </section>
 
-  <!-- HEADER -->
-  <section class="head">
-    <div class="headLeft">
-      <h1>Social Media Tools</h1>
-      <p class="sub">
-        Creator kit, growth tools, hashtags, hooks, captions, WhatsApp links and UTM tracking — all run locally.
-      </p>
-    </div>
+    <!-- HEADER -->
+    <section class="head">
+      <div class="headLeft">
+        <h1>Social Media Tools</h1>
+        <p class="sub">
+          Creator kit, growth tools, hashtags, hooks, captions, WhatsApp links and UTM tracking — all run locally.
+        </p>
+      </div>
 
-    <div class="headRight">
-      <select class="select" [(ngModel)]="activeCategory">
-        <option *ngFor="let c of dropdownCats" [ngValue]="c">
-          {{ c === 'All' ? 'All categories' : c }}
-        </option>
-      </select>
+      <div class="headRight">
+        <select class="select" [(ngModel)]="activeCategory">
+          <option *ngFor="let c of dropdownCats" [ngValue]="c">
+            {{ c === 'All' ? 'All categories' : c }}
+          </option>
+        </select>
 
-      <input class="search"
-             [(ngModel)]="search"
-             placeholder="Search bio / hashtags / hooks / utm ..."
-             aria-label="Search tools"/>
-    </div>
-  </section>
+        <input class="search"
+               [(ngModel)]="search"
+               placeholder="Search bio / hashtags / hooks / utm ..."
+               aria-label="Search tools"/>
+      </div>
+    </section>
 
-  <!-- SHELL -->
-  <section class="shell">
+    <!-- SHELL -->
+    <section class="shell">
 
-    <!-- LEFT SIDEBAR -->
-    <aside class="left">
-      <div class="panel">
-        <div class="panelHead">
-          <div class="panelTitle">Quick pages</div>
-          <div class="panelSub">Open a tool instantly. No login.</div>
-        </div>
-
-        <a class="quickItem"
-           *ngFor="let q of quickPages"
-           [routerLink]="q.path">
-          <div class="qIcon">{{ q.icon }}</div>
-          <div class="qMeta">
-            <div class="qTitle">{{ q.title }}</div>
-            <div class="qDesc">{{ q.desc }}</div>
+      <!-- LEFT SIDEBAR -->
+      <aside class="left">
+        <div class="panel">
+          <div class="panelHead">
+            <div class="panelTitle">Quick pages</div>
+            <div class="panelSub">Open a tool instantly. No login.</div>
           </div>
-          <div class="qArrow">›</div>
-        </a>
-      </div>
 
-      <div class="panel">
-        <div class="panelHead">
-          <div class="panelTitle">Categories</div>
-        </div>
-
-        <button class="catItem"
-                *ngFor="let c of categories"
-                (click)="setCategory(c.key)"
-                [class.active]="activeCategory===c.key">
-          <span class="catDot"></span>
-          <span class="catLabel">{{ c.label }}</span>
-          <span class="catArrow">›</span>
-        </button>
-
-        <div class="miniNote">
-          Tip: Use <b>Hooks</b> → <b>Captions</b> → <b>Hashtags</b> for best growth.
-        </div>
-      </div>
-    </aside>
-
-    <!-- RIGHT CONTENT -->
-    <main class="right">
-      <div class="groupHead">
-        <div class="groupTitle">{{ activeCategory === 'All' ? 'All Social Tools' : activeCategory }}</div>
-        <div class="groupSub">
-          {{ filteredTools.length }} tools found
-        </div>
-      </div>
-
-      <div class="grid">
-        <a class="toolCard"
-           *ngFor="let t of filteredTools; trackBy: trackBySlug"
-           [routerLink]="['/tools/social', t.slug]">
-          <div class="cardTop">
-            <div class="icon">{{ t.icon }}</div>
-            <div class="meta">
-              <div class="titleRow">
-                <div class="title">{{ t.title }}</div>
-                <div class="badge" *ngIf="t.badge">{{ t.badge }}</div>
-              </div>
-              <div class="desc">{{ t.desc }}</div>
+          <a class="quickItem"
+             *ngFor="let q of quickPages"
+             [routerLink]="q.path">
+            <div class="qIcon">{{ q.icon }}</div>
+            <div class="qMeta">
+              <div class="qTitle">{{ q.title }}</div>
+              <div class="qDesc">{{ q.desc }}</div>
             </div>
+            <div class="qArrow">›</div>
+          </a>
+        </div>
+
+        <div class="panel">
+          <div class="panelHead">
+            <div class="panelTitle">Categories</div>
           </div>
 
-          <div class="openRow">
-            <span class="open">Open ›</span>
+          <button class="catItem"
+                  *ngFor="let c of categories"
+                  (click)="setCategory(c.key)"
+                  [class.active]="activeCategory===c.key">
+            <span class="catDot"></span>
+            <span class="catLabel">{{ c.label }}</span>
+            <span class="catArrow">›</span>
+          </button>
+
+          <div class="miniNote">
+            Tip: Use <b>Hooks</b> → <b>Captions</b> → <b>Hashtags</b> for best growth.
           </div>
-        </a>
-      </div>
+        </div>
+      </aside>
 
-      <section class="seoCard">
-        <h2>Why SmartUtilitiesAI Social Tools?</h2>
-        <ul>
-          <li><b>Privacy-first:</b> everything runs locally in your browser.</li>
-          <li><b>Fast:</b> instant content ideas for creators and businesses.</li>
-          <li><b>SEO-friendly:</b> each tool has its own URL (slug) for Google.</li>
-        </ul>
-      </section>
-    </main>
+      <!-- RIGHT CONTENT -->
+      <main class="right">
+        <div class="groupHead">
+          <div class="groupTitle">{{ activeCategory === 'All' ? 'All Social Tools' : activeCategory }}</div>
+          <div class="groupSub">
+            {{ filteredTools.length }} tools found
+          </div>
+        </div>
 
-  </section>
+        <div class="grid">
+          <a class="toolCard"
+             *ngFor="let t of filteredTools; trackBy: trackBySlug"
+             [routerLink]="['/tools/social', t.slug]">
+            <div class="cardTop">
+              <div class="icon">{{ t.icon }}</div>
+              <div class="meta">
+                <div class="titleRow">
+                  <div class="title">{{ t.title }}</div>
+                  <div class="badge" *ngIf="t.badge">{{ t.badge }}</div>
+                </div>
+                <div class="desc">{{ t.desc }}</div>
+              </div>
+            </div>
+
+            <div class="openRow">
+              <span class="open">Open ›</span>
+            </div>
+          </a>
+        </div>
+
+        <section class="seoCard">
+          <h2>Why SmartUtilitiesAI Social Tools?</h2>
+          <ul>
+            <li><b>Privacy-first:</b> everything runs locally in your browser.</li>
+            <li><b>Fast:</b> instant content ideas for creators and businesses.</li>
+            <li><b>SEO-friendly:</b> each tool has its own URL (slug) for Google.</li>
+          </ul>
+        </section>
+      </main>
+
+    </section>
+
+  </div>
 </div>

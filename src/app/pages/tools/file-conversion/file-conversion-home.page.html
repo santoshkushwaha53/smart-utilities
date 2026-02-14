@@ -1,8 +1,12 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/file-conversion-home/file-conversion-home.page.html
+     ========================================================= -->
+
 <div class="theme">
   <!-- HERO -->
   <section class="hero">
     <div class="pill">
-      <span class="dot"></span>
+      <span class="dot" aria-hidden="true"></span>
       <span>Free • Private • Runs on your device</span>
     </div>
 
@@ -14,7 +18,8 @@
     </p>
 
     <div class="ctaRow">
-      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">← Back to Office Tools</a>
+      <a class="btn ghost" routerLink="/tools">All Tools</a>
     </div>
   </section>
 
@@ -26,7 +31,15 @@
     </p>
 
     <div class="grid">
-      <a class="card" *ngFor="let t of tools" [routerLink]="t.link">
+  <a
+  class="card"
+  *ngFor="let t of tools"
+  [routerLink]="t.link"
+  [class.cardDisabled]="t.disabled || !t.link"
+  (click)="onCardClick($event, t)"
+  [attr.aria-disabled]="t.disabled || !t.link ? 'true' : null"
+>
+
         <div class="cardTop">
           <div class="iconTile" [attr.data-accent]="t.accent" [innerHTML]="iconSvg(t.icon)"></div>
 
@@ -40,7 +53,9 @@
           </div>
         </div>
 
-        <div class="link" [attr.data-accent]="t.accent">Open →</div>
+        <div class="link" [attr.data-accent]="t.accent">
+          {{ (t.disabled || !t.link) ? 'Coming soon' : 'Open →' }}
+        </div>
       </a>
     </div>
   </section>

@@ -1,0 +1,150 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/office-tools.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="officeToolsPage">
+  <!-- HERO -->
+  <header class="hero">
+    <div class="pill">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Office Tools • File Converters • Runs locally</span>
+    </div>
+
+    <h1>Office &amp; Productivity Converters</h1>
+    <p class="sub">
+      Convert <b>CSV</b>, <b>Excel</b>, <b>JSON</b>, <b>XML</b>, <b>Markdown</b>, <b>HTML</b> and <b>PDF</b> —
+      fast, private, and browser-only.
+    </p>
+
+    <div class="ctaRow" role="navigation" aria-label="Office tools navigation">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools Home</a>
+      <a class="btn primary" routerLink="/tools/office-tools/csv-to-excel">Try CSV → Excel</a>
+    </div>
+
+    <div class="miniNote" aria-label="Privacy and usage note">
+      <b>{{ privacyLine }}</b>
+      <span class="dotSep">•</span>
+      <span>{{ adsenseSafeNote }}</span>
+      <span class="dotSep" *ngIf="lastUpdated">•</span>
+      <span *ngIf="lastUpdated">Updated: {{ lastUpdated }}</span>
+    </div>
+  </header>
+
+  <!-- SEGMENT TABS -->
+  <section class="segBar" aria-label="Conversion segments">
+    <div class="segScroller" role="tablist" aria-label="Segments">
+      <button
+        *ngFor="let s of segs"
+        class="segBtn"
+        type="button"
+        role="tab"
+        [class.active]="activeSeg() === s.key"
+        [attr.aria-selected]="activeSeg() === s.key"
+        (click)="activeSeg.set(s.key)"
+      >
+        <span class="segIcon" aria-hidden="true">{{ s.icon }}</span>
+        <span class="segLabel">{{ s.label }}</span>
+      </button>
+    </div>
+
+    <div class="segHint" aria-live="polite">
+      <div class="segTitle">{{ selectedSegLabel() }}</div>
+      <div class="segBlurb">{{ selectedSegBlurb() }}</div>
+    </div>
+  </section>
+
+  <!-- GRID -->
+  <main class="gridWrap" aria-label="Conversion tools">
+    <section class="grid">
+      <a
+        *ngFor="let t of segCards(); trackBy: trackByTitle"
+        class="card"
+        [routerLink]="t.href"
+        [attr.aria-label]="t.title"
+      >
+        <div class="cardTop">
+          <div class="ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path [attr.d]="iconSvg(t.icon)"></path>
+            </svg>
+          </div>
+
+          <div class="cardMeta">
+            <div class="titleRow">
+              <h3 class="title">{{ t.title }}</h3>
+              <span class="badge" *ngIf="t.badge">{{ t.badge }}</span>
+            </div>
+
+            <p class="desc">{{ t.desc }}</p>
+
+            <div class="tags" *ngIf="t.tags?.length">
+              <span class="tag" *ngFor="let tg of t.tags">{{ tg }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cardBottom">
+          <span class="go">Open converter</span>
+          <span class="chev" aria-hidden="true">→</span>
+        </div>
+      </a>
+    </section>
+
+    <!-- SEO / FAQ (lightweight, AdSense-safe copy) -->
+    <section class="seo contentBlock" aria-label="About these converters">
+      <h2 class="cbTitle">About these converters</h2>
+
+      <p class="cbText">
+        Use these tools to quickly switch formats for reporting, sharing, analysis, and integrations.
+        Everything is designed to be <b>privacy-first</b> — where possible, processing happens in your browser.
+      </p>
+
+      <ul class="seoBullets">
+        <li><b>Office-ready:</b> turn rows into spreadsheets and printable documents.</li>
+        <li><b>Analyst-friendly:</b> flatten JSON, clean columns, export for BI tools.</li>
+        <li><b>Developer-ready:</b> prep payloads, transform schemas, and handle legacy XML.</li>
+        <li><b>Clean sharing:</b> export HTML/PDF outputs for offline viewing and archiving.</li>
+      </ul>
+
+      <div class="faq">
+        <h3 class="faqTitle">FAQ</h3>
+
+        <details class="faqItem">
+          <summary>Is my data uploaded anywhere?</summary>
+          <p>
+            No — this hub is built around local processing. If a specific converter uses a browser print/export step,
+            your content still stays on your device (it’s handled by your browser).
+          </p>
+        </details>
+
+        <details class="faqItem">
+          <summary>Which converter should I use for sharing with non-technical users?</summary>
+          <p>
+            Prefer <b>CSV → Excel</b> for easy viewing and filtering, or <b>HTML → PDF</b> for a locked, shareable document.
+          </p>
+        </details>
+
+        <details class="faqItem">
+          <summary>Can nested JSON be converted cleanly to CSV?</summary>
+          <p>
+            Usually it’s flattened into columns. Deep nested arrays may become repeated rows or joined values depending on the converter.
+          </p>
+        </details>
+
+        <details class="faqItem">
+          <summary>Why convert XML to JSON?</summary>
+          <p>
+            JSON is easier to handle in modern apps and APIs, while XML is still common in older integrations and enterprise exports.
+          </p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <!-- JSON-LD -->
+  <script type="application/ld+json">
+    {{ jsonLd() | json }}
+  </script>
+</div>

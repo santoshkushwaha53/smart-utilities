@@ -1,3 +1,8 @@
+<!-- =========================================================
+     FILE: src/app/shared/shell/shell.html
+     (FULL REPLACE)
+     ========================================================= -->
+
 <app-header></app-header>
 
 <div class="shellLayout shellHasHeader" [class.shellLayout--withRails]="hasSideAds">
@@ -5,21 +10,57 @@
 
   <main class="page">
     <router-outlet></router-outlet>
- <!-- ✅ Global floating scroll progress (all pages) -->
+ <!-- ✅ Tool SEO/FAQ widgets (only shows on tool routes) -->
+  <app-tool-widgets></app-tool-widgets>
+    <!-- ✅ Global floating scroll progress (all pages) -->
     <app-scroll-progress></app-scroll-progress>
+
+    <!-- ✅ Global Subhome strip (all pages; can hide via route data) -->
+    <section class="subhomeStrip" *ngIf="showSubhomeLinks" aria-label="Quick navigation">
+      <div class="subhomeInner">
+        <div class="subhomeTitle">
+          <span class="spark" aria-hidden="true"></span>
+          <span>Quick jump</span>
+        </div>
+
+        <div class="subhomeChips">
+          <a class="chip home" routerLink="/" routerLinkActive="active" aria-label="Go to Home">🏠 Home</a>
+
+          <a
+            class="chip"
+            *ngFor="let l of subhomeLinks"
+            [routerLink]="l.path"
+            routerLinkActive="active"
+            [attr.data-accent]="l.accent"
+            [title]="l.desc"
+            [attr.aria-label]="'Open ' + l.title"
+          >
+            <span class="ico" aria-hidden="true">{{ iconEmoji(l.icon) }}</span>
+            <span class="txt">{{ l.title }}</span>
+            <span class="badge" *ngIf="l.badge">{{ l.badge }}</span>
+          </a>
+        </div>
+
+        <div class="subhomeHint">Privacy-first • Runs locally • No uploads</div>
+      </div>
+    </section>
+
     <div class="bottomAd" *ngIf="hasBottomAd && bottomAdFilled">
       <app-adsense
-  *ngIf="hasBottomAd"
-  [adClient]="adClient"
-  [adSlot]="bottomSlot"
-  (filledChange)="bottomAdFilled = $event">
-</app-adsense>
+        *ngIf="hasBottomAd"
+        [adClient]="adClient"
+        [adSlot]="bottomSlot"
+        (filledChange)="bottomAdFilled = $event">
+      </app-adsense>
     </div>
 
     <!-- mount once to detect fill (if your AdsenseComponent needs it) -->
-    <app-adsense *ngIf="hasBottomAd && !bottomAdFilled"
-                 [adClient]="adClient" [adSlot]="bottomSlot"
-                 (filledChange)="bottomAdFilled = $event"></app-adsense>
+    <app-adsense
+      *ngIf="hasBottomAd && !bottomAdFilled"
+      [adClient]="adClient"
+      [adSlot]="bottomSlot"
+      (filledChange)="bottomAdFilled = $event">
+    </app-adsense>
   </main>
 
   <aside class="adRail adRail--right" *ngIf="hasSideAds"></aside>

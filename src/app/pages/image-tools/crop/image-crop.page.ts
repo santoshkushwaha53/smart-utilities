@@ -5,7 +5,7 @@ import { RouterModule } from '@angular/router';
 import Cropper from 'cropperjs';
 
 import { ShareWidgetComponent, SharePayload } from '../../../shared/share-widget.component';
-
+import { ImageToolsQuicknavComponent } from '../../../shared/image-tools-quicknav/image-tools-quicknav.component';
 type OutFormat = 'image/png' | 'image/jpeg' | 'image/webp';
 type AspectKey = 'free' | '1:1' | '4:3' | '16:9' | '3:4' | '9:16';
 type Mode = 'crop' | 'move';
@@ -13,7 +13,7 @@ type Mode = 'crop' | 'move';
 @Component({
   standalone: true,
   selector: 'app-image-crop',
-  imports: [CommonModule, FormsModule, RouterModule, ShareWidgetComponent],
+  imports: [CommonModule, FormsModule, RouterModule, ShareWidgetComponent,ImageToolsQuicknavComponent],
   templateUrl: './image-crop.page.html',
   styleUrl: './image-crop.page.scss',
   encapsulation: ViewEncapsulation.None,
