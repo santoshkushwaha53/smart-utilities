@@ -1,4 +1,127 @@
-:host{ display:block; }
+/* =========================================================
+   ULTRA THEME — Global (SCSS)
+   - Works with .theme.theme-dark / .theme.theme-light wrapper
+   - Includes reusable UI blocks + legacy compatibility
+   - Safe for all pages
+   ========================================================= */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+/* ---------------------------
+   Theme tokens
+   --------------------------- */
+
+.theme{
+  /* typography */
+  --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* radii */
+  --r-md: 14px;
+  --r-lg: 22px;
+
+  /* shadows */
+  --shadow: 0 18px 60px rgba(2,6,23,.18);
+
+  /* accents */
+  --accent-green: #22c55e;
+  --accent-indigo: #6366f1;
+  --accent-purple: #a855f7;
+
+  font-family: var(--font);
+}
+
+/* DARK */
+.theme.theme-dark{
+  --text-main: rgba(226,232,240,.95);
+  --text-soft: rgba(148,163,184,.92);
+
+  --bg: #0b1020;
+  --bg-panel: rgba(18,24,40,.88);
+  --bg-panel-2: rgba(28,36,56,.78);
+
+  --border-soft: rgba(255,255,255,.10);
+  --border-strong: rgba(255,255,255,.16);
+
+  /* your app tokens used by existing pages */
+  --text: var(--text-main);
+  --muted: var(--text-soft);
+  --muted2: rgba(148,163,184,.78);
+
+  --surface: var(--bg-panel);
+  --surfaceHover: rgba(148,163,184,.06);
+
+  --borderSoft: var(--border-soft);
+  --border: var(--border-strong);
+
+  --tileBg: rgba(148,163,184,.06);
+  --tileBorder: rgba(255,255,255,.12);
+
+  --btnBorder: rgba(255,255,255,.14);
+  --btnGhostBg: rgba(148,163,184,.06);
+
+  --pillBg: rgba(148,163,184,.08);
+  --pillBorder: rgba(255,255,255,.14);
+
+  --primaryA: rgba(139,92,246,.95);
+  --primaryB: rgba(59,130,246,.55);
+
+  --heroGlow1: rgba(139,92,246,.18);
+  --heroGlow2: rgba(59,130,246,.12);
+}
+
+/* LIGHT */
+.theme.theme-light{
+  --text-main: rgba(15,23,42,.95);
+  --text-soft: rgba(51,65,85,.85);
+
+  --bg: #f6f7fb;
+  --bg-panel: rgba(255,255,255,.86);
+  --bg-panel-2: rgba(255,255,255,.72);
+
+  --border-soft: rgba(15,23,42,.10);
+  --border-strong: rgba(15,23,42,.14);
+
+  --shadow: 0 18px 50px rgba(15,23,42,.10);
+
+  /* your app tokens used by existing pages */
+  --text: var(--text-main);
+  --muted: var(--text-soft);
+  --muted2: rgba(51,65,85,.72);
+
+  --surface: var(--bg-panel);
+  --surfaceHover: rgba(15,23,42,.03);
+
+  --borderSoft: var(--border-soft);
+  --border: var(--border-strong);
+
+  --tileBg: rgba(15,23,42,.03);
+  --tileBorder: rgba(15,23,42,.10);
+
+  --btnBorder: rgba(15,23,42,.12);
+  --btnGhostBg: rgba(15,23,42,.03);
+
+  --pillBg: rgba(15,23,42,.03);
+  --pillBorder: rgba(15,23,42,.10);
+
+  --primaryA: rgba(99,102,241,.95);
+  --primaryB: rgba(168,85,247,.55);
+
+  --heroGlow1: rgba(99,102,241,.16);
+  --heroGlow2: rgba(168,85,247,.12);
+}
+
+/* apply background + base text globally under theme wrapper */
+.theme{
+  background: var(--bg);
+  color: var(--text-main);
+}
+
+/* =========================================================
+   theme.css (global layout primitives)
+   ========================================================= */
 
 .page{
   padding: 0px;
@@ -6,13 +129,11 @@
   overflow-x: hidden;
 }
 
-/* header glow should match global theme */
 .head{
   max-width: 1100px;
   margin: 0 auto 12px;
   text-align: center;
   padding: 14px 0 10px;
-
   background:
     radial-gradient(900px 360px at 50% 0%, rgba(139,92,246,.16), transparent 60%),
     radial-gradient(900px 360px at 50% 0%, rgba(59,130,246,.10), transparent 64%);
@@ -24,7 +145,6 @@
     padding: 18px 0 12px;
   }
 }
-
 
 .badge{
   display:inline-flex;
@@ -46,9 +166,11 @@
 }
 
 h1{
-  margin: 10px 0 8px;  /* was 16px 0 10px */
+  margin: 10px 0 8px;
   font-size: clamp(28px, 4vw, 46px);
   font-weight: 950;
+  letter-spacing: .2px;
+  color: var(--text-main);
 }
 
 .sub{
@@ -118,24 +240,7 @@ h1{
   box-shadow: 0 0 0 6px rgba(139,92,246,.12);
 }
 
-.btn{
-  border-radius: 14px;
-  padding: 11px 14px;
-  font-weight: 950;
-  border: 1px solid var(--border-strong);
-  background: rgba(148,163,184,.06);
-  color: var(--text-main);
-  cursor:pointer;
-}
-
-.btn.primary{
-  background: linear-gradient(135deg, rgba(139,92,246,.95), rgba(59,130,246,.55));
-  border-color: rgba(139,92,246,.35);
-}
-
-.btn.ghost:hover{ background: rgba(148,163,184,.10); }
-
-/* ✅ keep long outputs inside */
+/* keep long outputs inside */
 textarea, input, button{
   max-width: 100%;
   box-sizing: border-box;
@@ -144,4 +249,297 @@ textarea, input, button{
   overflow: auto;
   word-break: break-word;
   overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   Reusable UI building blocks (use everywhere)
+   ========================================================= */
+
+.ui-shell{
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.ui-card{
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+}
+.ui-card.pad{ padding: 18px; }
+
+.ui-title{
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.ui-sub{
+  color: var(--text-soft);
+  margin: 6px 0 0;
+}
+
+.ui-input, .ui-textarea{
+  width: 100%;
+  background: var(--bg-panel);
+  color: var(--text-main);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 12px 12px;
+  outline: none;
+}
+
+.ui-textarea{
+  font-family: var(--font-mono);
+  min-height: 130px;
+  resize: vertical;
+}
+
+.ui-input:focus, .ui-textarea:focus{
+  border-color: rgba(99,102,241,.65);
+  box-shadow: 0 0 0 1px rgba(99,102,241,.35);
+}
+
+/* ✅ Placeholders */
+%ui-btn-base{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-panel-2);
+  color: var(--text-main);
+  cursor: pointer;
+  user-select: none;
+}
+%ui-btn-primary{
+  border: none;
+  background: linear-gradient(90deg, var(--accent-indigo), var(--accent-purple));
+  color: #fff;
+}
+%ui-btn-ghost{
+  background: transparent;
+  border: 1px solid var(--border-soft);
+}
+
+.ui-btn{ @extend %ui-btn-base; }
+.ui-btn:hover{ border-color: var(--border-strong); }
+.ui-btn.primary{ @extend %ui-btn-primary; }
+.ui-btn.ghost{ @extend %ui-btn-ghost; }
+
+.ui-chip{
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-panel-2);
+  color: var(--text-soft);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ui-chip.active{
+  color: var(--text-main);
+  border-color: rgba(99,102,241,.5);
+  box-shadow: 0 0 0 1px rgba(99,102,241,.25);
+}
+
+.ui-output{
+  width: 100%;
+  max-width: 100%;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 12px;
+  overflow-x: auto;
+  word-break: break-word;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  line-height: 1.35;
+}
+
+.ui-grid{
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 16px;
+}
+.col-6{ grid-column: span 6; }
+.col-4{ grid-column: span 4; }
+.col-12{ grid-column: span 12; }
+@media (max-width: 900px){
+  .col-6, .col-4{ grid-column: span 12; }
+}
+
+/* Layout helpers */
+.ui-page{
+  padding: 0px;
+  color: var(--text-main);
+  overflow-x: hidden;
+}
+.ui-container{
+  width: min(1100px, 100%);
+  margin: 0 auto;
+}
+.ui-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ui-grid-auto{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.ui-safe{
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ui-safeWrap{
+  overflow: auto;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px){
+  .ui-actionsFull{
+    width:100%;
+    justify-content: stretch;
+  }
+  .ui-actionsFull .ui-btn{
+    flex: 1;
+    justify-content:center;
+  }
+}
+
+/* =========================================================
+   Legacy class compatibility (temporary mapping)
+   ========================================================= */
+
+.page { color: var(--text-main); }
+
+.card { @extend .ui-card; }
+.card { padding: 18px; } /* because ui-card.pad is separate */
+
+.textarea { @extend .ui-textarea; }
+.secretInput { @extend .ui-input; }
+.miniInput { @extend .ui-input; }
+
+.btn { @extend %ui-btn-base; }
+.btn.primary { @extend %ui-btn-primary; }
+.btn.ghost { @extend %ui-btn-ghost; }
+
+.outBox,
+.quickBox,
+.resultArea { @extend .ui-output; }
+
+/* ✅ Fix: Ghost button text in LIGHT theme */
+.theme.theme-light .btn.ghost,
+.theme.theme-light .ui-btn.ghost{
+  color: var(--text-main) !important;
+  border-color: var(--border-strong) !important;
+  background: rgba(15,23,42,.03) !important;
+}
+.theme.theme-light .btn.ghost:hover,
+.theme.theme-light .ui-btn.ghost:hover{
+  background: rgba(15,23,42,.06) !important;
+}
+/* Base */
+:root{
+  color-scheme: dark;
+}
+
+/* =========================
+   DARK THEME
+   ========================= */
+.theme.theme-dark{
+  /* Ultra tokens */
+  --text-main: #e8ecff;
+  --text-soft: rgba(232,236,255,.72);
+  --bg-panel: rgba(17,24,39,.72);
+  --bg-panel-2: rgba(17,24,39,.55);
+  --border-soft: rgba(255,255,255,.10);
+  --border-strong: rgba(255,255,255,.16);
+  --shadow: 0 18px 50px rgba(0,0,0,.28);
+
+  --accent-green: #22c55e;
+  --accent-indigo: #6366f1;
+  --accent-purple: #a855f7;
+
+  /* Your existing site tokens (ALIAS -> ultra) */
+  --text: var(--text-main);
+  --muted: var(--text-soft);
+  --muted2: var(--text-soft);
+
+  --surface: var(--bg-panel-2);
+  --surfaceHover: rgba(148,163,184,.06);
+
+  --borderSoft: var(--border-soft);
+  --border: var(--border-strong);
+
+  --tileBg: var(--bg-panel);
+  --tileBorder: var(--border-strong);
+
+  --pillBg: var(--bg-panel-2);
+  --pillBorder: var(--border-strong);
+
+  --btnGhostBg: rgba(148,163,184,.06);
+  --btnBorder: var(--border-strong);
+
+  /* Hero glows */
+  --heroGlow1: rgba(139,92,246,.20);
+  --heroGlow2: rgba(59,130,246,.14);
+
+  /* Primary gradient */
+  --primaryA: rgba(139,92,246,.95);
+  --primaryB: rgba(59,130,246,.55);
+}
+
+/* =========================
+   LIGHT THEME
+   ========================= */
+.theme.theme-light{
+  color-scheme: light;
+
+  /* Ultra tokens */
+  --text-main: #0f172a;
+  --text-soft: rgba(15,23,42,.68);
+  --bg-panel: #ffffff;
+  --bg-panel-2: rgba(255,255,255,.86);
+  --border-soft: rgba(15,23,42,.10);
+  --border-strong: rgba(15,23,42,.16);
+  --shadow: 0 14px 36px rgba(15,23,42,.10);
+
+  --accent-green: #16a34a;
+  --accent-indigo: #4f46e5;
+  --accent-purple: #7c3aed;
+
+  /* Existing site tokens */
+  --text: var(--text-main);
+  --muted: var(--text-soft);
+  --muted2: rgba(15,23,42,.55);
+
+  --surface: var(--bg-panel-2);
+  --surfaceHover: rgba(15,23,42,.03);
+
+  --borderSoft: var(--border-soft);
+  --border: var(--border-strong);
+
+  --tileBg: rgba(15,23,42,.03);
+  --tileBorder: var(--border-soft);
+
+  --pillBg: rgba(15,23,42,.03);
+  --pillBorder: var(--border-soft);
+
+  --btnGhostBg: rgba(15,23,42,.03);
+  --btnBorder: var(--border-strong);
+
+  --heroGlow1: rgba(99,102,241,.12);
+  --heroGlow2: rgba(168,85,247,.10);
+
+  --primaryA: rgba(99,102,241,.95);
+  --primaryB: rgba(168,85,247,.55);
 }

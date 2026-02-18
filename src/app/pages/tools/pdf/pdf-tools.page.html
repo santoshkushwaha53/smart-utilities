@@ -1,0 +1,49 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/pdf/pdf-tools.page.html
+     (FULL REPLACE) — Uses .theme like your pdf-to-images page
+     ========================================================= -->
+
+<div class="theme pdfHub">
+  <!-- HERO -->
+  <section class="hero">
+  
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/file-conversion">← File Conversion</a>
+      <a class="btn ghost" routerLink="/tools">← All Tools</a>
+    </div>
+  </section>
+
+  <!-- CATEGORY TABS -->
+  <nav class="tabs" aria-label="PDF tool categories">
+    <button
+      class="tab"
+      type="button"
+      *ngFor="let t of tabs"
+      [class.active]="activeCategory === t.key"
+      (click)="setCategory(t.key)"
+    >
+      <span class="tEmoji">{{ t.emoji }}</span>
+      <span>{{ t.label }}</span>
+    </button>
+  </nav>
+
+  <!-- GRID -->
+  <section class="wrap">
+    <div class="grid" aria-label="PDF tools grid">
+      <a class="card" *ngFor="let tool of filteredTools()" [routerLink]="tool.link">
+        <div class="iconTile" [style.background]="tool.iconBg" aria-hidden="true">
+          <span class="emoji">{{ tool.emoji }}</span>
+        </div>
+
+        <div class="title">{{ tool.title }}</div>
+        <div class="desc">{{ tool.desc }}</div>
+
+        <div class="use">
+          <span>Use tool</span>
+          <span class="chev" aria-hidden="true">›</span>
+        </div>
+      </a>
+    </div>
+  </section>
+</div>

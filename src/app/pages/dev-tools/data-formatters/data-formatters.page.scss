@@ -1,910 +1,496 @@
 /* =========================================================
    FILE: src/app/pages/dev-tools/data-formatters/data-formatters.page.scss
-   (FULL REPLACE) — NO ADS, SMOOTHER, BIGGER IO, SMALLER CHIPS
+   (FULL REPLACE) — PRO WORKSPACE (More space + Taller Editors)
    ========================================================= */
 
-:host{ display:block; }
+:host { display:block; }
+:host, :host * { box-sizing: border-box; }
+:host a { text-decoration:none; color: inherit; }
 
-/* Page now is single-column (no left/right ad rails) */
-.page{
-  min-height: calc(100vh - 64px);
-  padding: 14px;
+.theme{ position: relative; color: var(--text); }
+
+/* ===== premium backdrop ===== */
+.bgFx{ position: fixed; inset: 0; pointer-events:none; z-index: 0; overflow:hidden; }
+.blob{
+  position:absolute; width:420px; height:420px; border-radius:999px;
+  filter: blur(60px); opacity:.55; animation: float 3.2s ease-in-out infinite;
 }
-
-/* Center container */
-.content{
-  width: min(1240px, 100%);
-  margin: 0 auto;
-  min-width: 0;
+.theme.theme-light .blob{ opacity:.22; }
+.blob.b1{ left:-120px; top:-120px; background: rgba(99,102,241,.75); }
+.blob.b2{ right:-140px; top:35%; width:360px; height:360px; background: rgba(147,51,234,.75); animation-delay: 1s; }
+.blob.b3{ left:30%; bottom:-180px; width:320px; height:320px; background: rgba(236,72,153,.70); animation-delay: 2s; }
+.gridGlow{
+  position:absolute; inset:-20%;
+  background: radial-gradient(60% 40% at 50% 0%, rgba(56,189,248,.10), transparent 55%);
+  opacity: .9;
 }
+@keyframes float{ 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-10px); } }
 
-/* ===========================
-   HERO
-   =========================== */
-.hero{
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:16px;
-  padding:16px;
+/* ===== right safe area (floating share icons) ===== */
+:root{ --rightSafe: 86px; }
 
-  border:1px solid var(--borderSoft);
-  border-radius:18px;
-  background: linear-gradient(135deg, var(--surfaceHover), var(--surface));
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(10px);
-}
-
-.kicker{
-  font-size:12px;
-  letter-spacing:.16em;
-  text-transform:uppercase;
-  color: var(--muted);
-}
-
-.heroTitle{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-top:6px;
-}
-
-.heroTitle__icon{
-  width:34px;height:34px;
-  display:grid;place-items:center;
-  border-radius:14px;
-  border:1px solid var(--border);
-  background: var(--tileBg);
-  color: var(--text);
-}
-.heroTitle__icon svg{ width:18px;height:18px; display:block; stroke:currentColor; }
-
-.heroTitle__text{
-  margin:0;
-  font-size:22px;
-  font-weight:950;
-  letter-spacing:.2px;
-  color: var(--text);
-}
-
-.heroDesc{
-  margin:8px 0 0 0;
-  color: var(--muted2);
-}
-
-.ghostBtn{
-  display:inline-flex;
-  align-items:center;
-  gap:10px;
-  padding:10px 12px;
-  border-radius:999px;
-
-  border:1px solid var(--btnBorder);
-  background: var(--btnGhostBg);
-  color: var(--text);
-  text-decoration:none;
-  cursor: pointer;
-
-  transition: background .12s ease, border-color .12s ease, transform .12s ease;
-}
-.ghostBtn:hover{
-  background: var(--surfaceHover);
-  border-color: var(--border);
-  transform: translateY(-1px);
-}
-
-/* ===========================
-   MAIN LAYOUT
-   =========================== */
-.layout{
-  margin-top: 14px;
-  display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  gap: 14px;
-}
-@media (max-width: 980px){
-  .layout{ grid-template-columns: 1fr; }
-}
-
-/* ===========================
-   SIDEBAR
-   =========================== */
-.sidebar{
-  border: 1px solid var(--borderSoft);
-  border-radius: 18px;
-  background: var(--surface);
-  backdrop-filter: blur(10px);
-  overflow: hidden;
-  box-shadow: var(--shadow);
-}
-
-.sidebarHead{
-  padding: 12px;
-  border-bottom: 1px solid var(--borderSoft);
-  display: grid;
-  gap: 10px;
-}
-
-.sidebarTitle{
-  font-weight: 950;
-  letter-spacing: .2px;
-  color: var(--text);
-}
-
-.sidebarSearch{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  padding:10px 12px;
-  border-radius:16px;
-  border:1px solid var(--borderSoft);
-  background: var(--tileBg);
-}
-
-.sicon{
-  width:18px;height:18px;
-  color: var(--muted);
-  display:grid;
-  place-items:center;
-}
-.sicon svg{ width:18px;height:18px; }
-
-.sidebarSearch input{
-  width:100%;
-  outline:none;
-  border:none;
-  background:transparent;
-  color: var(--text);
-  font-size:14px;
-}
-.sidebarSearch input::placeholder{ color: var(--muted2); }
-
-.toolTabs{
-  padding: 10px;
-  display:grid;
-  gap: 8px;
-}
-
-/* TOOL TAB — slightly smaller + smoother */
-.toolTab{
-  width:100%;
-  text-align:left;
-  padding: 10px 10px;
-  border-radius: 14px;
-
-  border: 1px solid var(--borderSoft);
-  background: var(--surface);
-  color: var(--text);
-  cursor:pointer;
-
-  display:grid;
-  grid-template-columns: 30px minmax(0, 1fr) 16px;
-  gap: 10px;
-  align-items:center;
-
-  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
-}
-
-.toolTab:hover{
-  transform: translateY(-1px);
-  border-color: var(--border);
-  background: var(--surfaceHover);
-}
-
-.toolTab__badge{
-  width: 30px; height: 30px;
-  border-radius: 12px;
-
-  border: 1px solid var(--borderSoft);
-  background: var(--tileBg);
-
-  display:grid;
-  place-items:center;
-  color: var(--text);
-}
-
-.toolTab__badge svg{
-  width:16px;height:16px;
-  display:block;
-  stroke: currentColor;
-}
-
-.toolTab__meta{ min-width:0; display:grid; gap:3px; }
-
-.toolTab__name{
-  font-weight: 950;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.toolTab__desc{
-  color: var(--muted2);
-  font-size: 11px;
-  white-space: nowrap;
-  overflow:hidden;
-  text-overflow: ellipsis;
-}
-
-.toolTab__go{ opacity:.75; color: var(--muted); }
-
-/* Active tab */
-.toolTab--active{
-  border-color: rgba(92,255,178,.70) !important;
-  background: rgba(92,255,178,.10) !important;
+/* ✅ PAGE WIDTH CAP (1024) */
+.pageWrap{
   position: relative;
+  z-index: 1;
+  width: min(1024px, 100%);
+  margin: 0 auto;
+  padding: 14px 12px 26px;
+  padding-right: calc(12px + var(--rightSafe));
 }
-.toolTab--active::after{
-  content:"";
-  position:absolute;
-  left: 8px;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 999px;
-  background: rgba(92,255,178,.75);
+@media (max-width: 820px){
+  .pageWrap{ padding-right: 12px; }
 }
 
-.sidebarHint{
-  padding: 0 12px 12px 12px;
-  color: var(--muted);
-  font-size: 12px;
+/* ===== top mini ===== */
+.topMini{
+  display:flex; gap:12px; flex-wrap: wrap; align-items:center;
+  margin-bottom: 10px;
 }
-
-/* Mobile: make tool list easier to choose (horizontal scroll chips-style tabs) */
-@media (max-width: 980px){
-  .sidebar{ position: relative; }
-  .toolTabs{
-    display:flex;
-    gap: 10px;
-    overflow:auto;
-    padding: 10px;
-    scroll-snap-type: x mandatory;
-  }
-  .toolTab{
-    min-width: 240px;
-    scroll-snap-align: start;
-  }
-}
-
-/* ===========================
-   MAIN PANEL
-   =========================== */
-.main{
-  min-width:0;
-  padding: 0;
-  display: grid;
-  gap: 14px;
-  background: transparent;
-}
-
-.head{
-  padding: 12px 14px;
+.miniBack{
+  padding: 9px 12px; border-radius: 999px;
   border: 1px solid var(--borderSoft);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap: 12px;
+  background: var(--btnGhostBg);
+  font-weight: 900; font-size: 12px;
+  transition: background .15s ease, transform .15s ease, border-color .15s ease;
+  cursor: pointer;
 }
+.miniBack:hover{ background: var(--surfaceHover); transform: translateY(-1px); border-color: rgba(124,58,237,.35); }
 
-.h{ font-size: 18px; font-weight: 950; color: var(--text); }
-.sub{ margin-top: 2px; color: var(--muted2); font-size: 13px; }
+/* ===== hero (compact) ===== */
+.hubHero{ text-align:center; padding: 4px 0 8px; }
 
-.headActions{
+/* heroControls */
+.heroControls{
+  margin: 8px auto 0;
   display:flex;
   gap: 10px;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items:center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
+}
+.search{
+  flex: 1 1 520px;
+  min-width: 240px;
+  display:flex; align-items:center; gap: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--borderSoft);
+  background: var(--btnGhostBg);
+}
+.sicon{ width:18px; height:18px; color: var(--muted); display:grid; place-items:center; }
+.sicon svg{ width:18px; height:18px; display:block; }
+.search input{
+  width:100%; border:0; outline:0; background:transparent;
+  color: var(--text); font-size: 14px;
+}
+.search input::placeholder{ color: var(--muted2); }
+
+.actionsRow{
+  display:flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
 }
 
 /* buttons */
 .btn{
-  border:1px solid var(--btnBorder);
+  border-radius: 12px;
+  padding: 9px 11px;
+  font-weight: 950;
+  font-size: 12px;
+  border: 1px solid var(--borderSoft);
   background: rgba(92,255,178,.10);
   color: var(--text);
-  padding: 9px 12px;
-  border-radius: 14px;
-  font-size: 12px;
-  font-weight: 900;
-  cursor:pointer;
-  transition: background .12s ease, border-color .12s ease, transform .12s ease;
+  cursor: pointer;
+  transition: transform .15s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
+  white-space: nowrap;
 }
-.btn:hover{
-  background: rgba(92,255,178,.14);
-  border-color: rgba(92,255,178,.35);
-  transform: translateY(-1px);
-}
-.btn:disabled{ opacity: .55; cursor:not-allowed; transform:none; }
+.btn:hover{ background: rgba(92,255,178,.14); border-color: rgba(92,255,178,.35); transform: translateY(-1px); }
+.btn:disabled{ opacity:.55; cursor:not-allowed; transform:none; }
+.btn.ghost{ background: var(--btnGhostBg); }
+.btn.ghost:hover{ background: var(--surfaceHover); border-color: rgba(99,102,241,.35); }
 
-.btn.ghost{
+/* options button */
+.optToggle{ display:inline-flex; align-items:center; cursor:pointer; user-select:none; }
+.optToggle input{ display:none; }
+.optBtn{
+  display:inline-flex; align-items:center; gap:10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--borderSoft);
+  background: var(--btnGhostBg);
+  font-weight: 950;
+  transition: transform .15s ease, background .15s ease, border-color .15s ease;
+  white-space: nowrap;
+}
+.optToggle:hover .optBtn{ background: var(--surfaceHover); border-color: rgba(99,102,241,.35); transform: translateY(-1px); }
+.dots{ display:inline-flex; gap:4px; }
+.dots span{ width:5px; height:5px; border-radius:50%; background: color-mix(in oklab, var(--text) 65%, transparent); opacity:.9; }
+.optText{ font-size: 12px; color: var(--muted2); }
+
+/* ===== workspace ===== */
+.workspaceTop{ margin-top: 12px; display: grid; gap: 12px; }
+
+/* top tool nav */
+.toolTopNav{
+  position: sticky;
+  top: 64px;
+  z-index: 10;
+
+  display:flex;
+  gap: 10px;
+  align-items:center;
+
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.toolTopNav__left{
+  display:flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 120px;
+}
+.toolTopNav__title{ font-weight: 950; }
+.toolTopNav__hint{ font-size: 12px; color: var(--muted2); }
+
+/* scroll buttons */
+.scrollBtn{
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  border: 1px solid var(--borderSoft);
   background: var(--btnGhostBg);
   color: var(--text);
+  cursor: pointer;
+  display:grid;
+  place-items:center;
+  font-weight: 950;
+  font-size: 18px;
+  line-height: 1;
+  transition: transform .14s ease, background .14s ease, border-color .14s ease;
 }
-.btn.ghost:hover{
+.scrollBtn:hover{
+  transform: translateY(-1px);
   background: var(--surfaceHover);
-  border-color: var(--border);
+  border-color: rgba(99,102,241,.35);
+}
+@media (max-width: 720px){
+  .scrollBtn{ display:none; } /* mobile uses dropdown */
 }
 
-/* ===========================
-   TOOL PANEL
-   =========================== */
-.toolPanel{
+.toolTopNav__tabs{
+  flex: 1 1 auto;
+  display:flex;
+  gap: 8px;
+  overflow:auto;
+  padding: 2px;
+  scroll-snap-type: x mandatory;
+  min-width: 0;
+  scroll-behavior: smooth;
+}
+.toolTopNav__tabs::-webkit-scrollbar{ height: 8px; }
+.toolTopNav__tabs::-webkit-scrollbar-thumb{ background: rgba(255,255,255,.10); border-radius: 999px; }
+
+.toolChip{
+  scroll-snap-align: start;
+  display:inline-flex;
+  align-items:center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 999px;
   border: 1px solid var(--borderSoft);
-  border-radius: 18px;
-  overflow:hidden;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  background: var(--btnGhostBg);
+  transition: transform .14s ease, background .14s ease, border-color .14s ease;
+  white-space: nowrap;
+}
+.toolChip:hover{ transform: translateY(-1px); background: var(--surfaceHover); border-color: rgba(99,102,241,.25); }
+.toolChip.active{ border-color: rgba(92,255,178,.70); background: rgba(92,255,178,.10); }
+.toolChip__name{ font-weight: 950; font-size: 12px; }
+.toolChip__badge{
+  font-size: 10px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--borderSoft);
+  background: var(--tileBg);
+  color: var(--muted2);
+  font-weight: 900;
 }
 
-.toolPanelHead{
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--borderSoft);
-  background: var(--tileBg);
+.toolTopNav__select{ display:none; }
+.toolTopNav__select select{
+  border-radius: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--borderSoft);
+  background: var(--btnGhostBg);
+  color: var(--text);
+  outline: none;
+}
 
+/* center */
+.centerFull{ min-width: 0; display:grid; gap: 12px; }
+
+/* head */
+.centerHead{
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
   display:flex;
   align-items:flex-start;
   justify-content:space-between;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.centerHead__left{ min-width: 260px; flex: 1 1 520px; }
+.centerHead__right{ display:flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; flex: 0 1 auto; }
+
+.ctitle{ font-weight: 950; font-size: 16px; }
+.csub{ margin-top: 2px; color: var(--muted2); font-size: 12px; line-height: 1.45; }
+
+.statusRow{ margin-top: 6px; display:flex; gap: 8px; align-items:center; flex-wrap: wrap; color: var(--muted2); font-size: 12px; }
+.statusPill{ font-size: 10px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--borderSoft); background: var(--btnGhostBg); font-weight: 900; }
+.statusPill.ok{ border-color: rgba(92,255,178,.35); background: rgba(92,255,178,.10); }
+.statusSep{ opacity:.7; }
+
+/* tool container */
+.centerBody{
+  border: 1px solid color-mix(in oklab, var(--borderSoft) 85%, transparent);
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--surface) 95%, transparent);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+
+  /* ✅ at least 40% of screen height */
+  min-height: 40vh;
+
+  /* (optional) better feel on big screens */
+  height: auto;
 }
 
-.toolPanelHead__left{ display:grid; gap: 2px; }
-.toolPanelHead__right{ display:flex; align-items:center; gap: 10px; }
+.mount{ padding: 8px; } /* ✅ less padding => more editor space */
 
-.toolPanelTitle{ font-weight: 950; color: var(--text); }
-.toolPanelNote{ color: var(--muted2); font-size: 12px; }
+/* info + opts */
+.infoCard{
+  border: 0;
+  background: transparent;
+  padding: 4px 2px 0;
+}
+.infoTitle{ font-weight: 950; }
+.infoText{ margin-top: 4px; color: var(--muted2); font-size: 13px; line-height: 1.55; }
 
-/* ✅ smaller chip */
-.pill{
-  font-size: 10px;
-  padding: 4px 8px;
-  border-radius: 999px;
+.optsCard{
   border: 1px solid var(--borderSoft);
-  background: var(--btnGhostBg);
-  color: var(--muted);
-  white-space: nowrap;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.optsHead{ padding: 10px 12px; border-bottom: 1px solid var(--borderSoft); display:grid; gap: 3px; }
+.optsTitle{ font-weight: 950; }
+.optsSub{ color: var(--muted2); font-size: 12px; }
+.optsGrid{ padding: 12px; display:grid; gap: 10px; }
+.optRow{
+  display:flex; gap: 10px; align-items:center;
+  padding: 10px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--borderSoft);
+  background: var(--tileBg);
+}
+.optRow input{ width: 16px; height: 16px; }
+.optText2{ font-weight: 850; font-size: 12px; }
+.optHint{ color: var(--muted2); font-size: 12px; line-height: 1.45; }
+
+/* =========================================================
+   ✅ MAIN FIX: Taller Input/Output + remove box-in-box
+   ========================================================= */
+
+/* Use a responsive standard height (big on desktop, safe on laptops) */
+:host{
+  --ioMinH: clamp(560px, 72vh, 860px);
 }
 
-.toolPanelBody{
-  padding: 14px;
+/* Split IO into two equal columns */
+:host ::ng-deep #tool-body .su-io{
+  display:grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+  align-items: stretch !important;
+}
+
+/* Flatten inner wrappers (tool shells/cards inside the mount) */
+:host ::ng-deep #tool-body .su-tool,
+:host ::ng-deep #tool-body .toolCard,
+:host ::ng-deep #tool-body .toolShell,
+:host ::ng-deep #tool-body .toolBox,
+:host ::ng-deep #tool-body .card,
+:host ::ng-deep #tool-body .panel,
+:host ::ng-deep #tool-body .box{
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Panels: header + body, and TALL */
+:host ::ng-deep #tool-body .su-panel{
+  display:grid !important;
+  grid-template-rows: auto 1fr !important;
+  min-height: var(--ioMinH) !important;
+  border-radius: 14px !important;
+  border: 1px solid color-mix(in oklab, var(--borderSoft) 80%, transparent) !important;
+  background: color-mix(in oklab, var(--tileBg) 92%, transparent) !important;
+  overflow: hidden !important;
+}
+
+/* Panel head slimmer */
+:host ::ng-deep #tool-body .su-panelHead{
+  padding: 8px 10px !important;
+  border-bottom: 1px solid color-mix(in oklab, var(--borderSoft) 70%, transparent) !important;
+  background: color-mix(in oklab, var(--surface) 92%, transparent) !important;
+}
+
+/* Panel body: minimal padding so editor grows */
+:host ::ng-deep #tool-body .su-body{
+  padding: 8px !important;
+  min-height: 0 !important;
+  display:grid !important;
+}
+
+/* Editors fill full height */
+:host ::ng-deep #tool-body textarea,
+:host ::ng-deep #tool-body .cm-editor,
+:host ::ng-deep #tool-body pre,
+:host ::ng-deep #tool-body .su-editor,
+:host ::ng-deep #tool-body .su-output{
+  height: 100% !important;
+  min-height: 0 !important;
+  border-radius: 12px !important;
+}
+
+/* Optional: soften inner borders if tools add them */
+:host ::ng-deep #tool-body textarea,
+:host ::ng-deep #tool-body pre{
+  border: 1px solid color-mix(in oklab, var(--borderSoft) 55%, transparent) !important;
+  background: color-mix(in oklab, var(--surface) 55%, transparent) !important;
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 980px){
+  :host ::ng-deep #tool-body .su-io{
+    display:flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  :host{ --ioMinH: clamp(440px, 56vh, 620px); }
+}
+
+@media (max-width: 720px){
+  .toolTopNav{ top: 56px; flex-wrap: wrap; }
+  .toolTopNav__left{ display:none; }
+  .toolTopNav__tabs{ display:none; }
+  .toolTopNav__select{ display:block; width:100%; }
+  .toolTopNav__select select{ width:100%; }
+}
+
+/* short laptops */
+@media (max-height: 760px){
+  :host{ --ioMinH: clamp(520px, 68vh, 760px); }
+}
+/* 1) Let the outer tool container become a "height context" */
+.centerBody{
+  min-height: 40vh;
+  display: flex;            /* ✅ important */
+  flex-direction: column;
+}
+
+/* 2) Mount must stretch */
+.mount{
+  flex: 1 1 auto;           /* ✅ fills centerBody */
+  min-height: 0;            /* ✅ allows children to stretch without overflow issues */
+  display: flex;
+  flex-direction: column;
+}
+
+/* 3) IO area should fill remaining height */
+:host ::ng-deep #tool-body .su-io{
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch !important;
+}
+
+/* 4) Panels should stretch (not only min-height) */
+
+
+/* 5) Editor fills the panel body */
+:host ::ng-deep #tool-body .su-body{
+  min-height: 0 !important;
+  height: 100% !important;
+}
+:host ::ng-deep #tool-body textarea,
+:host ::ng-deep #tool-body .cm-editor,
+:host ::ng-deep #tool-body pre{
+  height: 100% !important;
+  min-height: 0 !important;
+}
+/* =========================================================
+   ✅ FINAL HEIGHT OVERRIDE (LAST IN FILE)
+   Makes IO at least 40% viewport height AND big enough on desktop
+   ========================================================= */
+
+.centerBody{
+  min-height: 40vh;          /* ✅ at least 40% of screen */
+  display: flex;
+  flex-direction: column;
+}
+
+.mount{
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* IO grid fills available tool area */
+:host ::ng-deep #tool-body .su-io{
+  flex: 1 1 auto;
   min-height: 0;
 }
 
-.toolMount{ width: 100%; }
-
-/* ===========================
-   OUTPUT HEADER BAR
-   =========================== */
-.outputBar{
-  margin: 12px 14px 0 14px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: var(--surface);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap: 12px;
-  box-shadow: var(--shadow);
+/* ✅ Panels: keep tall min-height (DON'T set min-height:0) */
+:host ::ng-deep #tool-body .su-panel{
+  height: auto !important; /* let min-height control */
+  min-height: max(40vh, var(--ioMinH)) !important; /* ✅ key */
+  display: grid !important;
+  grid-template-rows: auto 1fr !important;
 }
 
-.outputBar__left{ min-width:0; display:grid; gap: 2px; }
-.outputBar__title{ font-weight: 950; color: var(--text); }
-
-.outputBar__sub{
-  font-size: 12px;
-  color: var(--muted2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.outputBar__actions{
-  display:flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-/* ===========================
-   ABOUT
-   =========================== */
-.aboutTools__card{
-  border: 1px solid var(--borderSoft);
-  border-radius: 18px;
-  background: var(--surface);
-  backdrop-filter: blur(10px);
-  padding: 14px;
-  box-shadow: var(--shadow);
-}
-.aboutTools__title{
-  font-size: 14px;
-  font-weight: 950;
-  color: var(--text);
-}
-.aboutTools__desc{
-  margin-top: 6px;
-  color: var(--muted2);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-/* ===========================
-   TOOLS GUIDE
-   =========================== */
-.toolsGuide{ margin-top: 14px; }
-
-.toolsGuide__card{
-  border: 1px solid var(--borderSoft);
-  border-radius: 18px;
-  background: var(--surface);
-  backdrop-filter: blur(10px);
-  padding: 14px;
-  box-shadow: var(--shadow);
-}
-
-.toolsGuide__head{
-  display: grid;
-  gap: 6px;
-  padding: 6px 2px 12px 2px;
-  border-bottom: 1px solid var(--borderSoft);
-  margin-bottom: 12px;
-}
-
-.toolsGuide__title{
-  font-size: 14px;
-  font-weight: 950;
-  color: var(--text);
-  letter-spacing: .2px;
-}
-
-.toolsGuide__sub{
-  font-size: 13px;
-  color: var(--muted2);
-  line-height: 1.55;
-}
-
-.toolsGuide__grid{
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-@media (max-width: 980px){
-  .toolsGuide__grid{ grid-template-columns: 1fr; }
-}
-
-.guideItem{
-  border: 1px solid var(--borderSoft);
-  border-radius: 16px;
-  background: var(--tileBg);
-  overflow: hidden;
-  padding: 12px;
-  display: grid;
-  gap: 10px;
-}
-
-.guideItem__top{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--borderSoft);
-}
-
-.guideItem__name{
-  font-weight: 950;
-  color: var(--text);
-  letter-spacing: .2px;
-  line-height: 1.2;
-}
-
-/* ✅ smaller guide pill */
-.guidePill{
-  font-size: 10px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--borderSoft);
-  background: var(--btnGhostBg);
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.guideItem__row{
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-}
-
-.guideLabel{
-  font-size: 11px;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding-top: 2px;
-}
-
-.guideText{
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--muted2);
-}
-
-.toolsGuide__foot{
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--borderSoft);
-  display: grid;
-  gap: 4px;
-}
-
-.toolsGuide__noteTitle{
-  font-size: 12px;
-  font-weight: 900;
-  color: var(--text);
-}
-
-.toolsGuide__note{
-  font-size: 12px;
-  color: var(--muted2);
-  line-height: 1.55;
-}
-
-/* =========================================================
-   YOUR ::ng-deep TOOL OVERRIDES (KEEP, but smoother + bigger IO)
-   ========================================================= */
-
-:host ::ng-deep .card,
-:host ::ng-deep .panel,
-:host ::ng-deep .box,
-:host ::ng-deep .shell,
-:host ::ng-deep .frame,
-:host ::ng-deep .container,
-:host ::ng-deep .tool,
-:host ::ng-deep .toolWrap{
-  border-color: var(--borderSoft) !important;
-}
-
-:host ::ng-deep .toolInner,
-:host ::ng-deep .inner,
-:host ::ng-deep .innerCard,
-:host ::ng-deep .ioCard{
-  border: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
-}
-
-/* ✅ Bigger input/output editors everywhere */
-:host ::ng-deep textarea,
-:host ::ng-deep .cm-editor,
-:host ::ng-deep .editor,
-:host ::ng-deep pre{
-  min-height: 460px !important;
-}
-
-/* On small screens: still big, but not too tall */
-@media (max-width: 600px){
-  :host ::ng-deep textarea,
-  :host ::ng-deep .cm-editor,
-  :host ::ng-deep .editor,
-  :host ::ng-deep pre{
-    min-height: 360px !important;
-  }
-}
-
-:host ::ng-deep .divider,
-:host ::ng-deep hr{
-  border-color: var(--borderSoft) !important;
-}
-
-/* =========================================================
-   FORCE STACK (CSV + Markdown tools) - NO TS
-   ========================================================= */
-
-:host ::ng-deep app-markdown-preview-tool .su-io,
-:host ::ng-deep app-markdown-preview-tool .io,
-:host ::ng-deep app-markdown-preview-tool .ioRow,
-:host ::ng-deep app-markdown-preview-tool .grid,
-:host ::ng-deep app-markdown-preview-tool .twoCol,
-:host ::ng-deep app-markdown-preview-tool .columns{
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-}
-
-:host ::ng-deep app-csv-viewer-tool .su-io,
-:host ::ng-deep app-csv-viewer-tool .io,
-:host ::ng-deep app-csv-viewer-tool .ioRow,
-:host ::ng-deep app-csv-viewer-tool .grid,
-:host ::ng-deep app-csv-viewer-tool .twoCol,
-:host ::ng-deep app-csv-viewer-tool .columns{
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-}
-
-:host ::ng-deep app-markdown-preview-tool .su-io > *,
-:host ::ng-deep app-csv-viewer-tool .su-io > *,
-:host ::ng-deep app-markdown-preview-tool .io > *,
-:host ::ng-deep app-csv-viewer-tool .io > *,
-:host ::ng-deep app-markdown-preview-tool .grid > *,
-:host ::ng-deep app-csv-viewer-tool .grid > *{
-  width: 100% !important;
-  max-width: 100% !important;
-}
-
-/* =========================================================
-   STANDARD OUTPUT MODULE UI (theme-based)
-   ========================================================= */
-
-:host ::ng-deep .su-io{
-  display:flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-}
-
-:host ::ng-deep .su-panel{
-  border: 1px solid var(--borderSoft);
-  border-radius: 16px;
-  background: var(--tileBg);
-  overflow: hidden;
-}
-
-:host ::ng-deep .su-panelHead{
-  padding: 10px 12px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap: 10px;
-  border-bottom: 1px solid var(--borderSoft);
-  background: var(--surface);
-}
-
-:host ::ng-deep .su-title{
-  font-weight: 950;
-  color: var(--text);
-}
-
-:host ::ng-deep .su-actions{
-  display:flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-/* ✅ smaller action chips */
-:host ::ng-deep .su-act{
-  border: 1px solid var(--btnBorder);
-  background: var(--btnGhostBg);
-  color: var(--text);
-  padding: 6px 9px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 900;
-  cursor: pointer;
-}
-:host ::ng-deep .su-act:hover{ background: var(--surfaceHover); border-color: var(--border); }
-:host ::ng-deep .su-act:disabled{ opacity: .55; cursor:not-allowed; }
-
-:host ::ng-deep .su-body{ padding: 12px; }
-
-/* Editors / outputs — bigger */
-:host ::ng-deep .su-editor,
-:host ::ng-deep .su-output{
-  width: 100%;
-  min-height: 440px;
-  border-radius: 14px;
-  border: 1px solid var(--borderSoft);
-  background: var(--tileBg);
-  color: var(--text);
-  padding: 12px;
-  outline: none;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 13px;
-  line-height: 1.5;
-  resize: vertical;
-}
-
-/* Collapse + Maximize */
-:host ::ng-deep .su-panel--collapsed .su-body{
-  display: none !important;
-}
-
-:host ::ng-deep .su-panel--max{
-  position: fixed !important;
-  inset: 18px !important;
-  z-index: 9999 !important;
-  border-radius: 18px !important;
-  box-shadow: 0 40px 140px rgba(0,0,0,.65) !important;
-  background: var(--bg) !important;
-  backdrop-filter: blur(10px) !important;
-}
-
-/* =========================================================
-   FORCE: Input (row 1) + Output (row 2)
-   ========================================================= */
-
-:host ::ng-deep .su-io-stack{
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-}
-
-:host ::ng-deep #tool-body .su-io,
-:host ::ng-deep #tool-body .io,
-:host ::ng-deep #tool-body .io-grid,
-:host ::ng-deep #tool-body .ioGrid,
-:host ::ng-deep #tool-body .twoCol,
-:host ::ng-deep #tool-body .two-col,
-:host ::ng-deep #tool-body .split,
-:host ::ng-deep #tool-body .splitGrid,
-:host ::ng-deep #tool-body .cols,
-:host ::ng-deep #tool-body .columns{
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-  width: 100% !important;
-}
-
-:host ::ng-deep #tool-body .grid,
-:host ::ng-deep #tool-body .grid2,
-:host ::ng-deep #tool-body .grid-2,
-:host ::ng-deep #tool-body .two-grid,
-:host ::ng-deep #tool-body .twoGrid{
-  grid-template-columns: 1fr !important;
-  grid-auto-flow: row !important;
-  gap: 12px !important;
-}
-
-:host ::ng-deep #tool-body .toolMount > * > .grid{
-  grid-template-columns: 1fr !important;
-  grid-auto-flow: row !important;
-}
-
-:host ::ng-deep #tool-body .su-panel,
-:host ::ng-deep #tool-body .panel,
-:host ::ng-deep #tool-body .card{
-  width: 100% !important;
-  max-width: 100% !important;
-}
-/* ===========================
-   TOOL FOOTER (info moved below editors)
-   =========================== */
-.toolFooter{
-  border-top: 1px solid var(--borderSoft);
-  background: var(--surface);
-  padding: 12px 14px 14px;
-  display: grid;
-  gap: 12px;
-}
-
-.toolFooterTop{
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: start;
-}
-
-@media (max-width: 820px){
-  .toolFooterTop{ grid-template-columns: 1fr; }
-}
-
-.toolFooterTool__title{
-  font-weight: 950;
-  color: var(--text);
-  font-size: 14px;
-}
-
-.toolFooterTool__desc{
-  margin-top: 2px;
-  color: var(--muted2);
-  font-size: 12px;
-}
-
-.toolFooterMeta{
-  justify-self: end;
-  text-align: right;
-  display: grid;
-  gap: 4px;
-}
-
-@media (max-width: 820px){
-  .toolFooterMeta{
-    justify-self: start;
-    text-align: left;
-  }
-}
-
-.toolFooterMeta__title{
-  font-weight: 950;
-  color: var(--text);
-  font-size: 13px;
-}
-
-.toolFooterMeta__desc{
-  color: var(--muted2);
-  font-size: 12px;
-}
-
-/* OutputBar now lives inside footer → remove earlier margin */
-.outputBar{
-  margin: 0 !important;
-}
-/* ==========================================
-   Reduce space between tool title and Input
-   ========================================== */
-
-/* 1) Tighten vertical gap between sections inside tools */
-:host ::ng-deep #tool-body .su-io{
-  gap: 8px !important;   /* was 12px */
-}
-
-/* 2) Tighten header padding where the title/buttons sit */
-:host ::ng-deep #tool-body .su-panelHead{
-  padding: 8px 10px !important;  /* was 10px 12px */
-}
-
-/* 3) Tighten body padding (brings textarea closer) */
+/* Ensure editor area stretches inside */
 :host ::ng-deep #tool-body .su-body{
-  padding: 10px !important; /* was 12px */
+  min-height: 0 !important;
+  display: grid !important;
 }
 
-/* 4) If the tool uses plain headings/paragraphs above input, reduce their margins */
-:host ::ng-deep #tool-body h1,
-:host ::ng-deep #tool-body h2,
-:host ::ng-deep #tool-body h3,
-:host ::ng-deep #tool-body p{
-  margin-block: 4px !important;
+:host ::ng-deep #tool-body textarea,
+:host ::ng-deep #tool-body .cm-editor,
+:host ::ng-deep #tool-body pre,
+:host ::ng-deep #tool-body .su-editor,
+:host ::ng-deep #tool-body .su-output{
+  height: 100% !important;
+  min-height: 0 !important;
 }
-
-/* 5) Reduce space between "Input" label and textarea (common pattern) */
-:host ::ng-deep #tool-body label,
-:host ::ng-deep #tool-body .label,
-:host ::ng-deep #tool-body .su-title{
-  margin-bottom: 4px !important;
-}
-/* SEO / AdSense readiness block */
-.seoBlock{ margin-top: 22px; }
-.seoBlock__card{
-  padding: 18px;
-  border-radius: 18px;
-  border: 1px solid var(--cardBorder, rgba(255,255,255,.08));
-  background: var(--cardBg, rgba(255,255,255,.03));
-}
-.seoBlock__title{ margin: 0 0 10px; font-size: 20px; }
-.seoBlock__h3{ margin: 14px 0 8px; font-size: 15px; }
-.seoBlock__p{ margin: 8px 0; color: var(--muted, rgba(255,255,255,.75)); line-height: 1.55; }
-.seoBlock__list{ margin: 8px 0 0; padding-left: 18px; color: var(--muted, rgba(255,255,255,.75)); }
-.seoBlock__grid{
-  margin-top: 10px;
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-@media (max-width: 820px){
-  .seoBlock__grid{ grid-template-columns: 1fr; }
-}
-.seoItem{
-  padding: 12px;
-  border-radius: 14px;
-  border: 1px solid var(--cardBorder, rgba(255,255,255,.08));
-  background: rgba(0,0,0,.12);
-}
-.seoItem__t{ font-weight: 700; }
-.seoItem__d{ margin-top: 4px; color: var(--muted, rgba(255,255,255,.75)); font-size: 13px; line-height: 1.45; }
-.seoFaq{ margin-top: 8px; }
-.seoFaq__q{
-  border: 1px solid var(--cardBorder, rgba(255,255,255,.08));
-  border-radius: 14px;
-  padding: 10px 12px;
-  background: rgba(0,0,0,.10);
-  margin-top: 10px;
-}
-.seoFaq__q summary{ cursor: pointer; font-weight: 700; }
-.seoBlock__hr{ margin: 14px 0; border: 0; border-top: 1px solid rgba(255,255,255,.08); }
-.seoBlock__muted{ opacity: .9; }

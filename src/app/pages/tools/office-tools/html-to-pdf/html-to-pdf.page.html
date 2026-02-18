@@ -1,0 +1,244 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/html-to-pdf/html-to-pdf.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="segPage htmlPdfPage">
+  <!-- HERO -->
+  <header class="hero">
+   
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools</a>
+
+      <button class="btn primary" type="button" (click)="downloadPdf()" [disabled]="!canExport()">
+        ⬇️ Download PDF
+      </button>
+
+      <button class="btn ghost" type="button" (click)="reset()" [disabled]="!hasContent() || isBusy()">
+        Reset
+      </button>
+    </div>
+
+    <div class="busyBar" *ngIf="isBusy()">
+      <div class="busyDot" aria-hidden="true"></div>
+      <div class="busyText">Building PDF…</div>
+      <div class="busyPct">{{ progress() }}%</div>
+    </div>
+  </header>
+
+  <!-- GRID -->
+  <section class="grid">
+    <!-- LEFT -->
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">HTML Input</div>
+        <div class="miniTag">Local</div>
+      </div>
+
+      <div class="row2">
+        <label class="fileBtn">
+          Upload HTML file
+          <input type="file" accept=".html,.htm,text/html" (change)="onPickFile($event)"/>
+        </label>
+
+        <button class="btn ghost miniWide" type="button" (click)="insertTemplate()" [disabled]="isBusy()">
+          + Insert template
+        </button>
+      </div>
+
+      <div class="err" *ngIf="lastError()">
+        <span class="errDot" aria-hidden="true"></span>
+        <span>{{ lastError() }}</span>
+      </div>
+
+      <div class="field">
+        <label class="lbl">HTML</label>
+        <textarea class="textarea"
+                  [ngModel]="html()"
+                  (ngModelChange)="onHtmlChange($event)"
+                  [disabled]="isBusy()"
+                  placeholder="Paste your HTML here…"></textarea>
+        <div class="hint">
+          Tip: For page breaks use <b>break-before: page</b> (or <b>page-break-before: always</b>).
+        </div>
+      </div>
+
+      <div class="sectionTitle">PDF Settings</div>
+
+      <div class="field">
+        <label class="lbl">PDF file name</label>
+        <input class="input"
+               [disabled]="!hasContent() || isBusy()"
+               [ngModel]="outputName()"
+               (ngModelChange)="outputName.set($event)"
+               placeholder="document" />
+        <div class="hint">Downloads as <b>{{ (outputName() || 'document') }}.pdf</b></div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Page size</label>
+        <select class="select" [disabled]="isBusy()"
+                [ngModel]="pageSize()"
+                (ngModelChange)="pageSize.set($event); refreshPreview()">
+          <option value="A4">A4</option>
+          <option value="Letter">Letter</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Orientation</label>
+        <div class="seg2">
+          <button type="button" class="segBtn"
+                  [class.active]="orientation()==='portrait'"
+                  (click)="orientation.set('portrait'); refreshPreview()" [disabled]="isBusy()">Portrait</button>
+          <button type="button" class="segBtn"
+                  [class.active]="orientation()==='landscape'"
+                  (click)="orientation.set('landscape'); refreshPreview()" [disabled]="isBusy()">Landscape</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Margins</label>
+        <div class="seg4">
+          <button type="button" class="segBtn" [class.active]="marginPreset()==='normal'"
+                  (click)="marginPreset.set('normal'); refreshPreview()" [disabled]="isBusy()">Normal</button>
+          <button type="button" class="segBtn" [class.active]="marginPreset()==='narrow'"
+                  (click)="marginPreset.set('narrow'); refreshPreview()" [disabled]="isBusy()">Narrow</button>
+          <button type="button" class="segBtn" [class.active]="marginPreset()==='wide'"
+                  (click)="marginPreset.set('wide'); refreshPreview()" [disabled]="isBusy()">Wide</button>
+          <button type="button" class="segBtn" [class.active]="marginPreset()==='custom'"
+                  (click)="marginPreset.set('custom'); refreshPreview()" [disabled]="isBusy()">Custom</button>
+        </div>
+      </div>
+
+      <div class="grid2" *ngIf="marginPreset()==='custom'">
+        <label class="field">
+          <span class="lbl">Top (mm)</span>
+          <input class="input" type="number" min="0" [disabled]="isBusy()"
+                 [ngModel]="mTop()" (ngModelChange)="mTop.set($event); refreshPreview()" />
+        </label>
+        <label class="field">
+          <span class="lbl">Right (mm)</span>
+          <input class="input" type="number" min="0" [disabled]="isBusy()"
+                 [ngModel]="mRight()" (ngModelChange)="mRight.set($event); refreshPreview()" />
+        </label>
+        <label class="field">
+          <span class="lbl">Bottom (mm)</span>
+          <input class="input" type="number" min="0" [disabled]="isBusy()"
+                 [ngModel]="mBottom()" (ngModelChange)="mBottom.set($event); refreshPreview()" />
+        </label>
+        <label class="field">
+          <span class="lbl">Left (mm)</span>
+          <input class="input" type="number" min="0" [disabled]="isBusy()"
+                 [ngModel]="mLeft()" (ngModelChange)="mLeft.set($event); refreshPreview()" />
+        </label>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Render quality</label>
+        <select class="select" [disabled]="isBusy()"
+                [ngModel]="quality()"
+                (ngModelChange)="quality.set($event)">
+          <option [ngValue]="1">Normal (fast)</option>
+          <option [ngValue]="2">High (recommended)</option>
+          <option [ngValue]="3">Ultra (slow)</option>
+        </select>
+        <div class="hint">Higher quality makes larger PDFs.</div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Scale</label>
+        <input class="range" type="range" min="70" max="130" step="5"
+               [disabled]="isBusy()"
+               [ngModel]="scale()"
+               (ngModelChange)="scale.set($event); refreshPreview()"/>
+        <div class="hint">Current: <b>{{ scale() }}%</b></div>
+      </div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [disabled]="isBusy()"
+                 [ngModel]="hideLinks()" (ngModelChange)="hideLinks.set($event); refreshPreview()" />
+          <span>Hide link URLs in PDF</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [disabled]="isBusy()"
+                 [ngModel]="monospaceCode()" (ngModelChange)="monospaceCode.set($event); refreshPreview()" />
+          <span>Monospace code blocks</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [disabled]="isBusy()"
+                 [ngModel]="useCORS()" (ngModelChange)="useCORS.set($event)" />
+          <span>Try to load external images (CORS)</span>
+        </label>
+      </div>
+
+      <div class="note">
+        <div class="noteTop">
+          <span class="spark" aria-hidden="true"></span>
+          <b>{{ privacyLine }}</b>
+        </div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT -->
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Preview</div>
+        <div class="miniTag">Render</div>
+      </div>
+
+      <div class="previewEmpty" *ngIf="!hasContent()">
+        <div class="peIcon" aria-hidden="true">🧩</div>
+        <div class="peTitle">No content yet</div>
+        <div class="peText">Paste HTML or upload a file to preview and export.</div>
+      </div>
+
+      <div class="previewBox" *ngIf="hasContent()">
+        <div class="previewHead">
+          <div class="phLeft">
+            <span class="chip">Size: <b>{{ pageSize() }}</b></span>
+            <span class="chip">Orientation: <b>{{ orientation() }}</b></span>
+            <span class="chip">Scale: <b>{{ scale() }}%</b></span>
+            <span class="chip">Quality: <b>{{ quality() }}x</b></span>
+          </div>
+
+          <div class="headBtns">
+            <button class="btn mini" type="button" (click)="copyHtml()" [disabled]="!hasContent() || isBusy()">⧉ Copy</button>
+            <button class="btn mini" type="button" (click)="refreshPreview()" [disabled]="!hasContent() || isBusy()">↻ Refresh</button>
+          </div>
+        </div>
+
+        <div class="iframeWrap">
+          <iframe class="iframe"
+                  title="HTML preview"
+                  sandbox="allow-same-origin"
+                  [srcdoc]="previewDoc()"></iframe>
+        </div>
+
+        <div class="previewActions">
+          <button class="btn primary" type="button" (click)="downloadPdf()" [disabled]="!canExport()">
+            ⬇️ Download PDF
+          </button>
+          <button class="btn ghost" type="button" (click)="reset()" [disabled]="isBusy()">Clear</button>
+        </div>
+
+        <!-- Hidden render container (used for html2canvas) -->
+        <div class="renderHost" aria-hidden="true">
+          <div #renderRoot class="renderRoot" [innerHTML]="renderHtml()"></div>
+        </div>
+      </div>
+
+      <div class="contentBlock">
+        <h2 class="cbTitle">About HTML to PDF</h2>
+        <p class="cbText">
+          This tool renders your HTML in the browser and exports it into a real PDF file (no print dialog).
+          Everything runs locally on your device.
+        </p>
+      </div>
+    </section>
+  </section>
+</div>

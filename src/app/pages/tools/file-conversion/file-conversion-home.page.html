@@ -1,57 +1,180 @@
 <!-- =========================================================
      FILE: src/app/pages/tools/office-tools/file-conversion-home/file-conversion-home.page.html
+     (FULL REPLACE) — Premium hub style + left groups + right tool cards
      ========================================================= -->
 
 <div class="theme">
-  <!-- HERO -->
-  <section class="hero">
- 
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
 
-    <p class="sub">
-      Convert and manage files locally in your browser. For protected PDFs, unlocking is supported
-      only when you know the password.
-    </p>
-
-    <div class="ctaRow">
-      <a class="btn ghost" routerLink="/tools/office-tools">← Back to Office Tools</a>
-      <a class="btn ghost" routerLink="/tools">All Tools</a>
+  <div class="pageWrap">
+    <!-- TOP MINI -->
+    <div class="topMini">
+      <a class="miniBack" routerLink="/tools/office-tools">← Back</a>
+      <div class="miniPill" aria-label="Privacy note">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span>Runs locally • Privacy-first • No uploads</span>
+      </div>
     </div>
-  </section>
 
-  <!-- GRID -->
-  <section class="welcome">
-    <h2>Choose a Converter</h2>
-    <p class="lead">
-      Pick a tool below. Client-side tools run fully in your browser. Some conversions need a server for accuracy.
-    </p>
+    <!-- HERO -->
+    <header class="hubHero">
+      <h1 class="heroTitle">File Conversion Hub</h1>
+      <p class="heroSub">
+        Convert and manage files locally in your browser. For protected PDFs, unlocking is supported only when you know the password.
+      </p>
 
-    <div class="grid">
-  <a
-  class="card"
-  *ngFor="let t of tools"
-  [routerLink]="t.link"
-  [class.cardDisabled]="t.disabled || !t.link"
-  (click)="onCardClick($event, t)"
-  [attr.aria-disabled]="t.disabled || !t.link ? 'true' : null"
->
+      <!-- SEARCH + RESET + CTA -->
+      <div class="heroControls" role="navigation" aria-label="Conversion hub actions">
+        <div class="search" role="search">
+          <span class="sicon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <path
+                d="M21 21l-4.35-4.35"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+          <input
+            [(ngModel)]="q"
+            placeholder="Search converters… (pdf, excel, json, rename, merge)"
+            aria-label="Search file converters"
+          />
+        </div>
 
-        <div class="cardTop">
-          <div class="iconTile" [attr.data-accent]="t.accent" [innerHTML]="iconSvg(t.icon)"></div>
+        <button class="btn ghost" type="button" (click)="reset()" [disabled]="!q && selectedGroup==='all'">
+          Reset
+        </button>
 
-          <div class="meta">
-            <div class="titleRow">
-              <div class="title">{{ t.title }}</div>
-              <span class="badge" [attr.data-badge]="t.badge">{{ t.badge }}</span>
-            </div>
+        <a class="btn primary" routerLink="/tools/office-tools/csv-to-excel">Try CSV → Excel</a>
+      </div>
 
-            <div class="desc">{{ t.desc }}</div>
+      <div class="ctaRow">
+        <a class="btn ghost" routerLink="/tools/office-tools">Office Tools Home</a>
+        <a class="btn ghost" routerLink="/tools">All Tools</a>
+        <span class="metaPill">Tip: pick a group on the left →</span>
+      </div>
+    </header>
+
+    <!-- SHELL -->
+    <section class="shell">
+      <!-- LEFT: GROUPS -->
+      <aside class="side" aria-label="Converter groups">
+        <div class="sideTitle">Groups</div>
+
+        <div class="groupList" role="tablist" aria-label="Converter groups">
+          <button
+            class="groupBtn"
+            *ngFor="let g of groups"
+            type="button"
+            (click)="setGroup(g.key)"
+            [class.active]="selectedGroup === g.key"
+            [attr.data-accent]="g.accent"
+            role="tab"
+            [attr.aria-selected]="selectedGroup === g.key ? 'true' : 'false'"
+          >
+            <span class="gIcon" [attr.data-accent]="g.accent" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  [attr.d]="iconPath(g.icon)"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ></path>
+              </svg>
+            </span>
+
+            <span class="gText">
+              <span class="gName">{{ g.title }}</span>
+              <span class="gCount">{{ groupCount(g.key) }}</span>
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- RIGHT: CARDS -->
+      <main class="main" aria-label="Converters list">
+        <div class="mainHead">
+          <div class="mainTitle">{{ selectedGroupTitle }}</div>
+          <div class="mainHint">
+            Showing {{ filteredTools.length }} tool{{ filteredTools.length === 1 ? "" : "s" }}.
           </div>
         </div>
 
-        <div class="link" [attr.data-accent]="t.accent">
-          {{ (t.disabled || !t.link) ? 'Coming soon' : 'Open →' }}
+        <div class="grid">
+          <a
+            class="toolCard"
+            *ngFor="let t of filteredTools"
+            [routerLink]="t.link"
+            [class.cardDisabled]="t.disabled || !t.link"
+            (click)="onCardClick($event, t)"
+            [attr.aria-disabled]="t.disabled || !t.link ? 'true' : null"
+            [attr.data-accent]="t.accent"
+          >
+            <div class="toolIcon" [attr.data-accent]="t.accent" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  [attr.d]="iconPath(t.icon)"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ></path>
+              </svg>
+            </div>
+
+            <div class="toolBody">
+              <div class="toolTop">
+                <div class="toolTitle">{{ t.title }}</div>
+                <span class="badge" *ngIf="t.badge" [attr.data-badge]="t.badge">{{ t.badge }}</span>
+              </div>
+
+              <div class="toolDesc">{{ t.desc }}</div>
+
+              <!-- tags as chips -->
+              <div class="chipList" *ngIf="t.tags && t.tags.length">
+                <span class="chipMini" *ngFor="let tag of t.tags" [title]="tag">{{ tag }}</span>
+              </div>
+
+              <div class="toolFooter">
+                <span class="toolCat">{{ t.group | uppercase }}</span>
+                <span class="toolCta">
+                  {{ (t.disabled || !t.link) ? "Coming soon" : "Open" }}
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M9 5l7 7-7 7"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </a>
         </div>
-      </a>
-    </div>
-  </section>
+
+        <!-- empty state -->
+        <div class="empty" *ngIf="filteredTools.length === 0">
+          <div class="emptyTitle">No converters found</div>
+          <div class="emptySub">Try a different keyword or switch group.</div>
+          <button class="btn ghost" type="button" (click)="reset()">Reset filters</button>
+        </div>
+      </main>
+    </section>
+  </div>
 </div>

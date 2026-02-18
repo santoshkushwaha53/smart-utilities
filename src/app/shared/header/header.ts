@@ -1,35 +1,42 @@
 // =========================================================
 // FILE: src/app/shared/header/header.ts   (adjust path if needed)
 // (FULL REPLACE) - Mobile Tools Drawer with Expandable Subtools
+// + Pages group (Home/Blog/About/Contact)
 // =========================================================
 
-import { Component, HostBinding, HostListener, computed, inject, signal } from "@angular/core";
-import { CommonModule } from "@angular/common";
-import { Router, RouterLink, RouterLinkActive, Route } from "@angular/router";
+import {
+  Component,
+  HostBinding,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
+import { CommonModule, DOCUMENT } from "@angular/common";
+import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { ThemeService } from "../../core/theme.service";
-import { DOCUMENT } from "@angular/common";
 
 // ✅ tool registries (adjust paths to your project)
 import { SOCIAL_TOOLS } from "../../pages/tools/social/social.registry";
 import { CALC_CARDS } from "../../pages/tools/calculators/calc-catalog";
 
 type Accent = "purple" | "blue" | "pink" | "orange" | "cyan" | "green";
-type ToolCategory =
-  | "Popular"
-  | "PDF"
-  | "Dev Tools"
-  | "Data Formatters"
-  | "QR"
-  | "Image"
-  | "Security"
-  | "Text"
-  | "Converters"
-  | "Other";
 
-type SubTool = { id: string; title: string; desc?: string; path: string; accent?: Accent };
-type ToolGroup = { id: string; title: string; icon: string; accent: Accent; items: SubTool[] };
+type SubTool = {
+  id: string;
+  title: string;
+  desc?: string;
+  path: string;
+  accent?: Accent;
+};
 
-const clean = (s: unknown) => String(s ?? "").trim();
+type ToolGroup = {
+  id: string;
+  title: string;
+  icon: string;
+  accent: Accent;
+  items: SubTool[];
+};
 
 @Component({
   standalone: true,
@@ -43,6 +50,7 @@ export class HeaderComponent {
   theme$ = this.theme.theme$;
 
   private router = inject(Router);
+  private doc = inject(DOCUMENT);
 
   menuOpen = false;
 
@@ -52,8 +60,10 @@ export class HeaderComponent {
   }
 
   // ✅ expanded module ids in drawer
+  // Add "pages" so it opens by default (nice UX)
   expanded = signal<Record<string, boolean>>({
-    security: true, // open first group by default
+    pages: true,
+    security: true, // keep your existing default
   });
 
   // ---------------------------------------------------------
@@ -72,7 +82,8 @@ export class HeaderComponent {
 
     const calcs: SubTool[] = (CALC_CARDS ?? []).map((c: any) => {
       const cat = String(c.category || "").toLowerCase();
-      const seg = cat === "work" ? "work" : cat === "shopping" ? "shopping" : "finance";
+      const seg =
+        cat === "work" ? "work" : cat === "shopping" ? "shopping" : "finance";
       return {
         id: String(c.slug || ""),
         title: String(c.title || "Calculator"),
@@ -85,8 +96,21 @@ export class HeaderComponent {
     return { social, calcs };
   });
 
+  // ✅ Pages group (static)
+  private pageGroup = computed<ToolGroup>(() => ({
+    id: "pages",
+    title: "Pages",
+    icon: "📌",
+    accent: "purple",
+    items: [
+      { id: "home", title: "Home", path: "/", accent: "purple" },
+      { id: "blog", title: "Blog", path: "/blog", accent: "cyan" }, // ✅ NEW
+      { id: "about", title: "About", path: "/about", accent: "blue" },
+      { id: "contact", title: "Contact", path: "/contact", accent: "orange" },
+    ],
+  }));
+
   // 2) Minimal "main tools" (your current drawer links)
-  //    Keep these as modules (top level)
   private staticGroups = computed<ToolGroup[]>(() => {
     return [
       {
@@ -94,7 +118,14 @@ export class HeaderComponent {
         title: "Hashing & Security",
         icon: "🔒",
         accent: "purple",
-        items: [{ id: "hash", title: "Hash Generator", path: "/tools/hash-generator", accent: "purple" }],
+        items: [
+          {
+            id: "hash",
+            title: "Hash Generator",
+            path: "/tools/hash-generator",
+            accent: "purple",
+          },
+        ],
       },
       {
         id: "image",
@@ -154,7 +185,7 @@ export class HeaderComponent {
     ];
   });
 
-  // 3) Merge registries into groups
+  // 3) Merge registries into groups + prepend Pages group
   toolGroups = computed<ToolGroup[]>(() => {
     const groups = this.staticGroups().map((g) => ({ ...g, items: [...g.items] }));
     const reg = this.regTools();
@@ -168,7 +199,7 @@ export class HeaderComponent {
 
     const gCalcs = groups.find((g) => g.id === "calcs");
     if (gCalcs) {
-      // cap to keep drawer fast (still searchable on Tools page)
+      // cap to keep drawer fast
       const list = reg.calcs.slice(0, 30);
       for (const it of list) {
         if (!gCalcs.items.some((x) => x.path === it.path)) gCalcs.items.push(it);
@@ -182,16 +213,17 @@ export class HeaderComponent {
       g.items = [...head, ...rest];
     }
 
-    return groups;
+    // ✅ Pages group always at top
+    return [this.pageGroup(), ...groups];
   });
 
   // ---------------------------------------------------------
   // Drawer controls
   // ---------------------------------------------------------
-
   openMenu() {
     this.menuOpen = true;
   }
+
   closeMenu() {
     this.menuOpen = false;
   }
@@ -215,49 +247,46 @@ export class HeaderComponent {
   onKeydown(e: any) {
     if (e?.key === "Escape" && this.menuOpen) this.closeMenu();
   }
-  private doc = inject(DOCUMENT);
 
-// ✅ update these from your build pipeline later (package.json / env / vercel git sha)
-appVersion = "v1.0.0";
-lastUpdated = "2026-02-14";
+  // ✅ update these from your build pipeline later (package.json / env / vercel git sha)
+  appVersion = "v1.0.0";
+  lastUpdated = "2026-02-14";
 
-// optional: show runtime build stamp if you have it
-// appVersion = (globalThis as any).__APP_VERSION__ ?? "v1.0.0";
+  refreshApp = async () => {
+    try {
+      // 1) Clear local storage
+      try { localStorage.clear(); } catch {}
+      try { sessionStorage.clear(); } catch {}
 
-refreshApp = async () => {
-  try {
-    // 1) Clear local storage
-    try { localStorage.clear(); } catch {}
-    try { sessionStorage.clear(); } catch {}
+      // 2) Clear Cache Storage (PWA caches)
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
 
-    // 2) Clear Cache Storage (PWA caches)
-    if ("caches" in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
+      // 3) Clear IndexedDB databases (best-effort)
+      const anyIDB: any = indexedDB as any;
+      if (anyIDB?.databases) {
+        const dbs = await anyIDB.databases();
+        await Promise.all(
+          (dbs ?? [])
+            .filter((d: any) => d?.name)
+            .map(
+              (d: any) =>
+                new Promise<void>((res) => {
+                  const req = indexedDB.deleteDatabase(d.name);
+                  req.onsuccess = () => res();
+                  req.onerror = () => res();
+                  req.onblocked = () => res();
+                })
+            )
+        );
+      }
+
+      // 4) Reload hard
+      this.doc.defaultView?.location?.reload();
+    } catch {
+      this.doc.defaultView?.location?.reload();
     }
-
-    // 3) Clear IndexedDB databases (best-effort)
-    const anyIDB: any = indexedDB as any;
-    if (anyIDB?.databases) {
-      const dbs = await anyIDB.databases();
-      await Promise.all(
-        (dbs ?? [])
-          .filter((d: any) => d?.name)
-          .map((d: any) => new Promise<void>((res) => {
-            const req = indexedDB.deleteDatabase(d.name);
-            req.onsuccess = () => res();
-            req.onerror = () => res();
-            req.onblocked = () => res();
-          }))
-      );
-    }
-
-    // 4) Reload hard
-    this.doc.defaultView?.location?.reload();
-  } catch {
-    // fallback
-    this.doc.defaultView?.location?.reload();
-  }
-};
-
+  };
 }

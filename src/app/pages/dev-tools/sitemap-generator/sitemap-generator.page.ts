@@ -354,7 +354,7 @@ export class SitemapGeneratorPage {
 
   // Helpful on-page guidance text for SEO (AdSense friendly)
   seoTips = [
-    'Host your sitemap at https://yourdomain.com/sitemap.xml (root).',
+    'Host your sitemap at https://smartutilitiesai.com/sitemap.xml (root).',
     'Submit it in Google Search Console: Indexing → Sitemaps.',
     'Keep URLs clean: avoid query params (?ref=) in sitemaps.',
     'Use canonical tags on pages to prevent duplicates.',

@@ -1,0 +1,171 @@
+<div class="theme postPage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <!-- JSON-LD -->
+  <script type="application/ld+json">{{ articleJsonLd() }}</script>
+  <script type="application/ld+json" *ngIf="faqJsonLd()">{{ faqJsonLd() }}</script>
+
+  <!-- HERO -->
+  <section class="hero" *ngIf="post() as p">
+    <div class="heroInner">
+      <div class="pill">
+        <span class="dot" aria-hidden="true"></span>
+        <span>{{ (topic()?.title || p.topicId) }} • Blog • Privacy-first</span>
+      </div>
+
+      <h1>{{ p.title }}</h1>
+      <p class="sub">{{ p.subtitle }}</p>
+
+      <div class="metaRow">
+        <span class="mPill" [attr.data-accent]="p.accent">{{ topic()?.title || p.topicId }}</span>
+        <span class="mDot">•</span>
+        <span class="mText">{{ formatDate(p.publishedAt) }}</span>
+        <span class="mDot">•</span>
+        <span class="mText">{{ p.readingMinutes }} min read</span>
+      </div>
+
+      <div class="ctaRow">
+        <a class="btn ghost" routerLink="/blog">← Back to Blog</a>
+        <a class="btn ghost" routerLink="/tools">Explore Tools</a>
+        <a class="btn primary" routerLink="/tools/office-tools">Try Office Tools</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENT -->
+  <section class="content" *ngIf="post() as p">
+    <div class="container">
+      <!-- Article -->
+      <article class="article">
+        <!-- Quick summary -->
+        <div class="cover">
+          <div class="coverTile" [attr.data-accent]="p.accent" aria-hidden="true">
+            <div class="coverEmoji">{{ p.coverEmoji }}</div>
+          </div>
+
+          <div class="coverText">
+            <div class="coverTitle">Quick summary</div>
+            <div class="coverSub">
+              {{ p.quickSummary || "Fast, practical tools — privacy-first. Runs locally in your browser for most tasks." }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Ad placeholder -->
+        <div class="adSlot" aria-label="Advertisement placeholder">
+          <div class="adLabel">Ad</div>
+          <div class="adBox">AdSense Slot (Blog post)</div>
+        </div>
+
+        <!-- Sections -->
+        <section class="sec" *ngFor="let s of p.sections">
+          <h2>{{ s.h2 }}</h2>
+
+          <p *ngFor="let para of s.p">{{ para }}</p>
+
+          <ul *ngIf="s.bullets?.length">
+            <li *ngFor="let b of s.bullets">{{ b }}</li>
+          </ul>
+        </section>
+
+        <!-- FAQ -->
+        <section class="faq" *ngIf="p.faq?.length">
+          <h2>FAQ</h2>
+
+          <details class="faqItem" *ngFor="let f of p.faq">
+            <summary>{{ f.q }}</summary>
+            <div class="faqA">{{ f.a }}</div>
+          </details>
+        </section>
+
+        <!-- Feedback CTA -->
+        <section class="feedback" aria-label="Feedback">
+          <div class="fbInner">
+            <div class="fbTitle">Help improve SmartUtilitiesAI</div>
+            <div class="fbSub">
+              Have an idea, bug, or feature request? Drop feedback on social — it directly helps improve the tools and blog.
+            </div>
+
+            <div class="fbRow">
+              <a class="btn ghost" [href]="fbUrl" target="_blank" rel="noopener">Facebook</a>
+              <a class="btn ghost" [href]="igUrl" target="_blank" rel="noopener">Instagram</a>
+              <a class="btn ghost" [href]="xUrl" target="_blank" rel="noopener">X (Twitter)</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Share (END = authentic) -->
+        <section class="shareEnd" aria-label="Share this article">
+          <div class="shareTitle">Share this article</div>
+          <div class="shareRow">
+            <button class="btn primary" type="button" (click)="shareNative()">Share</button>
+            <button class="btn ghost" type="button" (click)="copyLink()">Copy link</button>
+            <button class="btn ghost" type="button" (click)="openShare('x')">X</button>
+            <button class="btn ghost" type="button" (click)="openShare('facebook')">Facebook</button>
+            <button class="btn ghost" type="button" (click)="openShare('whatsapp')">WhatsApp</button>
+          </div>
+        </section>
+
+        <!-- Try tools CTA -->
+        <section class="ctaStrip" aria-label="Try tools">
+          <div class="ctaInner">
+            <div class="ctaLeft">
+              <div class="ctaTitle">Ready to try SmartUtilitiesAI?</div>
+              <div class="ctaSub">Start with PDF, QR or Office tools — everything runs locally for most tasks.</div>
+            </div>
+            <div class="ctaRight">
+              <a class="btn primary" routerLink="/tools">Open Tools</a>
+              <a class="btn ghost" routerLink="/tools/file-conversion/pdf">PDF Tools</a>
+              <a class="btn ghost" routerLink="/tools/qr">QR Studio</a>
+            </div>
+          </div>
+        </section>
+      </article>
+
+      <!-- Right rail -->
+      <aside class="rail" aria-label="More articles">
+        <div class="railCard">
+          <div class="railTitle">More articles</div>
+
+          <div class="railSearch">
+            <input
+              class="railInput"
+              type="search"
+              placeholder="Search articles…"
+              [value]="railQuery()"
+              (input)="railQuery.set(($any($event.target)).value)"
+            />
+          </div>
+
+          <a class="rItem" *ngFor="let r of moreArticles()" [routerLink]="['/blog', r.slug]">
+            <div class="rLeft">
+              <div class="rEmoji">{{ r.coverEmoji }}</div>
+              <div class="rText">
+                <div class="rName">{{ r.title }}</div>
+                <div class="rMeta">{{ r.topicId }} • {{ r.readingMinutes }} min</div>
+              </div>
+            </div>
+            <span class="rArrow" aria-hidden="true">→</span>
+          </a>
+
+          <div class="railHint">
+            Tip: Add more posts anytime by updating <b>blog-posts.json</b>.
+          </div>
+        </div>
+
+        <div class="railCard">
+          <div class="railTitle">Popular tools</div>
+          <a class="rLink" routerLink="/tools/file-conversion/pdf">PDF Tools →</a>
+          <a class="rLink" routerLink="/tools/office-tools">Office Tools →</a>
+          <a class="rLink" routerLink="/tools/qr">QR Studio →</a>
+          <a class="rLink" routerLink="/tools/image-tools">Image Tools →</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</div>

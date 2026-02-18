@@ -299,33 +299,56 @@ export class ShareWidgetComponent {
       return false;
     }
   }
+  // ✅ Only attach/share file if it's an IMAGE (QR use case)
+// ✅ Attach file if browser supports file sharing for this file
+private shouldAttachFile(): boolean {
+  const f = this.payload?.file;
+  if (!f) return false;
+
+  // allow any file type, not only image/*
+  return this.canShareFiles();
+}
+
 
   async shareNative(): Promise<void> {
-    if (!this.enabled) return;
+  if (!this.enabled) return;
 
-    if (!this.canWebShare) {
-      this.toast("Share not supported here");
-      return;
-    }
-
-    const p = this.payload || {};
-    const data: any = {
-      title: p.title || "SmartUtilitiesAI",
-      text: this.buildMessage(p),
-      url: p.url || location.href,
-    };
-
-    if (p.file && this.canShareFiles()) {
-      data.files = [p.file];
-      data.text = this.buildWhatsAppCaption(p);
-    }
-
-    try {
-      await (navigator as any).share(data);
-    } catch {
-      // cancelled
-    }
+  if (!this.canWebShare) {
+    this.toast("Share not supported here");
+    return;
   }
+
+  const p = this.payload || {};
+
+  // ✅ Build base share data
+  const data: any = {
+    title: p.title || "SmartUtilitiesAI",
+    text: (p.text || "").trim() || "Shared from SmartUtilitiesAI",
+    url: p.url || location.href,
+  };
+
+  // ✅ Attach file if supported
+  if (this.shouldAttachFile() && p.file) {
+    data.files = [p.file];
+
+    // keep text SHORT when sending a file (WhatsApp shows caption)
+    data.text = this.buildWhatsAppCaption(p);
+
+    // some apps don’t like url with files; keep it only if you want
+    // delete data.url;
+  } else {
+    // ✅ fallback: share text + link
+    data.text = this.buildMessage(p);
+    data.url = p.url || location.href;
+  }
+
+  try {
+    await (navigator as any).share(data);
+  } catch {
+    // cancelled
+  }
+}
+
 
   async shareWhatsApp(): Promise<void> {
     if (!this.enabled) return;
@@ -341,36 +364,40 @@ export class ShareWidgetComponent {
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
     this.toast("WhatsApp opened (text only). Use Chrome/Android for image sharing.");
   }
+async shareEmail(): Promise<void> {
+  if (!this.enabled) return;
 
-  async shareEmail(): Promise<void> {
+  const p = this.payload || {};
+  const subject = encodeURIComponent(p.title || "Shared from SmartUtilitiesAI");
+
+  // ✅ BODY: only payload.text + url + brand (no title/subject line inside body)
+  const text = (p.text || "").trim();
+  const url = (p.url || location.href).trim();
+  const bodyRaw =
+    `${text}${text ? "\n\n" : ""}🔗 ${url}\n\n— Made with SmartUtilitiesAI`.trim();
+
+  window.location.href = `mailto:?subject=${subject}&body=${encodeURIComponent(bodyRaw)}`;
+}
+
+
+
+    async copyBest(): Promise<void> {
     if (!this.enabled) return;
 
-    if (this.canWebShare && this.payload?.file && this.canShareFiles()) {
-      this.toast("Select Mail to send ✅");
-      await this.shareNative();
-      return;
-    }
-
-    const p = this.payload || {};
-    const subject = encodeURIComponent(p.title || "Shared from SmartUtilitiesAI");
-    const body = encodeURIComponent(this.buildMessage(p));
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
-  }
-
-  async copyBest(): Promise<void> {
-    if (!this.enabled) return;
-
-    const okImg = await this.tryCopyImage();
-    if (okImg) {
-      this.flashCopy(true);
-      this.toast("Copied image ✅");
-      return;
-    }
-
+    // ✅ Always copy TEXT (your output) first
     const okTxt = await this.copyShareText();
-    this.flashCopy(okTxt);
-    this.toast(okTxt ? "Copied text ✅" : "Copy failed ❌ (Use HTTPS/Chrome)");
+    if (okTxt) {
+      this.flashCopy(true);
+      this.toast("Copied text ✅");
+      return;
+    }
+
+    // Optional: if text copy fails AND we have an image file, try copying image
+    const okImg = await this.tryCopyImage();
+    this.flashCopy(okImg);
+    this.toast(okImg ? "Copied image ✅" : "Copy failed ❌ (Use HTTPS/Chrome)");
   }
+
 
   private async tryCopyImage(): Promise<boolean> {
     const f = this.payload?.file;
@@ -425,13 +452,14 @@ export class ShareWidgetComponent {
     }, 1400);
   }
 
-  private buildMessage(p: SharePayload): string {
-    const title = p.title?.trim() ? `✅ ${p.title.trim()}\n` : "✅ QR Code\n";
-    const text = p.text?.trim() ? `${p.text.trim()}\n` : "";
-    const url = p.url?.trim() ? `\n🔗 ${p.url.trim()}` : `\n🔗 ${location.href}`;
-    const brand = `\n\n— Made with SmartUtilitiesAI`;
-    return `${title}${text}${url}${brand}`.trim();
-  }
+private buildMessage(p: SharePayload): string {
+  const title = p.title?.trim() ? `✅ ${p.title.trim()}\n` : "✅ QR Code\n";  // 👈 this becomes first line in BODY
+  const text = p.text?.trim() ? `${p.text.trim()}\n` : "";
+  const url = p.url?.trim() ? `\n🔗 ${p.url.trim()}` : `\n🔗 ${location.href}`;
+  const brand = `\n\n— Made with SmartUtilitiesAI`;
+  return `${title}${text}${url}${brand}`.trim();
+}
+
 
   private buildWhatsAppCaption(p: SharePayload): string {
     const type = p.title?.trim() ? p.title.trim() : "QR Code";

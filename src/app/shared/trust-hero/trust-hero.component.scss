@@ -202,3 +202,84 @@
 :host-context(.theme-light) .trustIcon svg{
   color: rgba(15,23,42,.92);
 }
+/* ================
+   TRUST ICON — match Image Tools Hub icon tile
+   ================ */
+
+.trustIcon{
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display:grid;
+  place-items:center;
+  flex: 0 0 auto;
+  position: relative;
+  overflow: hidden;
+
+  /* same “tile” feeling as your hub cards */
+  border: 1px solid var(--borderSoft);
+  background:
+    radial-gradient(circle at 30% 30%, rgba(124,58,237,.22), var(--tileBg, rgba(255,255,255,.04)));
+  box-shadow: 0 12px 26px rgba(0,0,0,.18);
+
+  transition: transform .20s ease;
+}
+
+/* make it pop on hover (same vibe as hub cards) */
+.trustItem:hover .trustIcon{
+  transform: rotate(4deg) scale(1.06);
+}
+
+/* lock svg size (prevents default oversized svg issue) */
+.trustIcon svg{
+  width: 26px;
+  height: 26px;
+  display:block;
+  color: var(--text);
+  opacity: .95;
+}
+
+/* Accent gradient like hub icon tiles */
+.trustItem[data-accent="green"] .trustIcon{
+  background: linear-gradient(135deg, #22c55e, #10b981);
+  color: #fff;
+}
+.trustItem[data-accent="cyan"] .trustIcon{
+  background: linear-gradient(135deg, #14b8a6, #06b6d4);
+  color: #fff;
+}
+.trustItem[data-accent="purple"] .trustIcon{
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  color: #fff;
+}
+
+/* optional subtle glow ring (premium) */
+.trustIcon::after{
+  content:"";
+  position:absolute;
+  inset:-20px;
+  border-radius:999px;
+  opacity:.55;
+  filter: blur(12px);
+  pointer-events:none;
+}
+
+/* glow color follows accent */
+.trustItem[data-accent="green"] .trustIcon::after{
+  background: radial-gradient(circle at 30% 30%, rgba(34,197,94,.35), transparent 60%);
+}
+.trustItem[data-accent="cyan"] .trustIcon::after{
+  background: radial-gradient(circle at 30% 30%, rgba(34,211,238,.30), transparent 60%);
+}
+.trustItem[data-accent="purple"] .trustIcon::after{
+  background: radial-gradient(circle at 30% 30%, rgba(139,92,246,.35), transparent 60%);
+}
+
+/* ===== Light theme: keep tile clean + readable ===== */
+:host-context(.theme-light) .trustIcon{
+  border-color: rgba(15,23,42,.10);
+  box-shadow: 0 12px 22px rgba(15,23,42,.10);
+}
+:host-context(.theme-light) .trustIcon svg{
+  color: #fff; /* stays white because gradient tile */
+}

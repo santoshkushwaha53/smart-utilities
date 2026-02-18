@@ -1,33 +1,46 @@
 <!-- =========================================================
      FILE: src/app/pages/qr/qr.page.html
-     (FULL REPLACE)
+     (FULL REPLACE) — Image-tools-like hub layout
      ========================================================= -->
 
-<div class="qrHubPage">
+<div class="qrHub theme">
   <!-- HERO -->
   <header class="hero">
-    
-    <p class="sub">
-      Choose a QR type and generate instantly — Wi-Fi, vCard visiting card, UPI payments, WhatsApp chat,
-      Google Maps location, URL, text, email, phone and events. Privacy-first: runs locally in your browser.
-    </p>
+   
 
-    <!-- Desktop actions -->
-    <div class="heroTopActions">
-      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
-      <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
-      <a class="btn primary" routerLink="/tools/qr/url">Start Generating</a>
+    <!-- Search bar (like screenshot) -->
+    <div class="searchBar" role="search" aria-label="Search QR generators">
+      <span class="searchIco" aria-hidden="true">🔎</span>
+
+      <input
+        class="searchInput"
+        type="search"
+        placeholder="Search tools… (Wi-Fi, UPI, WhatsApp, URL)"
+        [(ngModel)]="search"
+        (input)="onSearchChange()"
+      />
+
+      <button
+        class="resetBtn"
+        type="button"
+        (click)="clearSearch()"
+        [disabled]="!search?.length"
+        aria-label="Reset search"
+        title="Reset"
+      >
+        Reset
+      </button>
     </div>
 
-    <!-- ✅ Mobile-friendly horizontal segment chips -->
-    <nav class="segChips" aria-label="QR Categories">
+    <!-- Category chips (match screenshot style) -->
+    <nav class="chips" aria-label="QR Categories">
       <button
         class="chip"
         type="button"
         (click)="setSegment('all')"
         [class.active]="selectedSegId==='all'"
       >
-        ⚡ All QR
+        🎯 <span>All</span>
       </button>
 
       <button
@@ -39,158 +52,86 @@
         [attr.aria-label]="s.title"
         [attr.title]="s.title"
       >
-        <span class="chipIcon">{{ s.icon }}</span>
-        <span class="chipText">{{ s.title }}</span>
+        <span class="chipIco" aria-hidden="true">{{ s.icon }}</span>
+        <span>{{ s.title }}</span>
       </button>
     </nav>
+
+    <!-- Top actions -->
+    <div class="heroActions">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
+      <a class="btn primary" routerLink="/tools/qr/url">Start Generating</a>
+    </div>
   </header>
 
-  <!-- SHELL (desktop: sidebar + main) -->
-  <section class="shell">
-    <!-- LEFT SIDEBAR (desktop only) -->
-    <aside class="side">
-      <div class="sideCard">
-        <div class="sideTitle">Quick pages</div>
+  <!-- CONTENT -->
+  <main class="page">
+    <section class="bucket">
+      <div class="bucketHead">
+        <div class="bucketTitle">{{ activeTitle }}</div>
+        <div class="bucketDesc">{{ activeDesc }}</div>
+      </div>
 
-        <button
-          class="sideItem"
-          type="button"
-          *ngFor="let s of quickSegments"
-          (click)="setSegment(s.id)"
-          [class.active]="selectedSegId===s.id"
+      <!-- GRID (big cards like screenshot) -->
+      <div class="grid" aria-label="QR tools">
+        <a
+          class="toolCard"
+          *ngFor="let it of filteredActiveItems"
+          [routerLink]="['/tools/qr', it.slug]"
+          [attr.aria-label]="it.title"
+          [attr.title]="it.title"
         >
-          <div class="sideIcon">{{ s.icon }}</div>
-          <div class="sideText">
-            <div class="sideName">{{ s.title }}</div>
-            <div class="sideDesc">{{ s.desc }}</div>
-          </div>
-          <div class="sideGo">›</div>
-        </button>
-      </div>
-
-      <div class="sideCard">
-        <div class="sideTitle">Categories</div>
-
-        <button class="catItem" type="button" (click)="setSegment('all')" [class.active]="selectedSegId==='all'">
-          ✨ All QR generators
-          <span class="count">{{ items.length }}</span>
-        </button>
-
-        <button
-          class="catItem"
-          type="button"
-          *ngFor="let s of segments"
-          (click)="setSegment(s.id)"
-          [class.active]="selectedSegId===s.id"
-        >
-          {{ s.title }}
-          <span class="count">{{ (s.slugs?.length || 0) }}</span>
-        </button>
-      </div>
-    </aside>
-
-    <!-- MAIN -->
-    <main class="main">
-      <div class="mainHead">
-        <div>
-          <div class="mainTitle">Choose a QR generator</div>
-          <div class="mainHint">
-            Select a category, then open a generator. No upload, no login.
-          </div>
-        </div>
-
-        <div class="mainFilters">
-          <!-- keep dropdown for desktop/tablet -->
-          <select class="select" [(ngModel)]="selectedSegId" (change)="onSegmentChange()">
-            <option value="all">All QR generators</option>
-            <option *ngFor="let s of segments" [value]="s.id">{{ s.title }}</option>
-          </select>
-
-          <div class="searchBox" role="search" aria-label="Search QR generators">
-            <span class="searchIcon" aria-hidden="true">🔎</span>
-            <input
-              class="searchInput"
-              type="search"
-              placeholder="Search Wi-Fi / UPI / WhatsApp / URL / contact / map…"
-              [(ngModel)]="search"
-              (input)="onSearchChange()"
-              aria-label="Search QR generators"
-            />
-            <button
-              class="searchClear"
-              type="button"
-              *ngIf="search?.length"
-              (click)="clearSearch()"
-              aria-label="Clear search"
-              title="Clear"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- SECTION -->
-      <section class="bucket">
-        <div class="bucketHead">
-          <div class="bucketName">{{ activeTitle }}</div>
-          <div class="bucketSub">{{ activeDesc }}</div>
-        </div>
-
-        <!-- ✅ Cards shown based on chip selection -->
-        <div class="grid">
-          <a
-            class="card uCard"
-            *ngFor="let it of filteredActiveItems"
-            [routerLink]="['/tools/qr', it.slug]"
-            [attr.aria-label]="it.title"
-            [attr.title]="it.title"
-          >
-            <div class="cardTop">
-              <div class="cardIcon" aria-hidden="true">{{ it.icon }}</div>
-              <div class="cardText">
-                <div class="cardTitle">{{ it.title }}</div>
-                <div class="cardSub">{{ it.short }}</div>
-              </div>
+          <div class="toolTop">
+            <div class="toolIcon" [attr.data-accent]="it.accent || 'indigo'" aria-hidden="true">
+              <span class="toolEmoji">{{ it.icon }}</span>
             </div>
 
-            <div class="cardAction">Open ›</div>
-
-            <div class="cardMeta">
-              <span class="tag">Free</span>
-              <span class="tag">Local</span>
-              <span class="tag">PNG</span>
-              <span class="tag">SVG</span>
+            <div class="toolText">
+              <div class="toolTitle">{{ it.title }}</div>
+              <div class="toolSub">{{ it.short }}</div>
             </div>
-          </a>
-        </div>
+          </div>
 
-        <div class="emptyState" *ngIf="filteredActiveItems.length === 0">
-          No generators match “{{ search }}” in {{ activeTitle }}.
-        </div>
+          <div class="toolFooter">
+            <span class="toolCat">{{ selectedSegId === 'all' ? 'QR' : activeTitle }}</span>
+            <span class="toolCta">Use tool <span class="arr">›</span></span>
+          </div>
+        </a>
+      </div>
+
+      <div class="empty" *ngIf="filteredActiveItems.length === 0">
+        <div class="emptyTitle">No results</div>
+        <div class="emptySub">No generators match “{{ search }}” in {{ activeTitle }}.</div>
+        <button class="btn ghost" type="button" (click)="clearSearch()">Clear search</button>
+      </div>
+
+      <!-- Optional ad / promo block (kept) -->
+      <div class="adWide" aria-label="Advertisement">
+        <div class="adTitle">Sponsored</div>
+        <div class="adHint">Horizontal ad slot</div>
+      </div>
+    </section>
+
+    <!-- SEO (kept) -->
+    <section class="seoBlock" aria-label="About QR code generators">
+      <div class="seoCard">
+        <h2>Free QR Code Generators (Wi-Fi, UPI, WhatsApp, vCard)</h2>
+        <p>
+          SmartUtilities offers a complete set of QR generators designed for daily use — especially popular in India.
+          Generate QR codes for Wi-Fi sharing, visiting cards (vCard), WhatsApp chat links, UPI scan-to-pay, Google Maps
+          locations, website links, email drafts, phone calls, text notes, and event invites.
+        </p>
 
         <div class="adWide" aria-label="Advertisement">
           <div class="adTitle">Sponsored</div>
           <div class="adHint">Horizontal ad slot</div>
         </div>
-      </section>
+      </div>
+    </section>
+  </main>
 
-      <!-- SEO -->
-      <section class="seoBlock" aria-label="About QR code generators">
-        <div class="seoCard">
-          <h2>Free QR Code Generators for India (Wi-Fi, UPI, WhatsApp, vCard)</h2>
-          <p>
-            SmartUtilities offers a complete set of QR generators designed for daily use — especially popular in India.
-            Generate QR codes for Wi-Fi sharing, visiting cards (vCard), WhatsApp chat links, UPI scan-to-pay, Google Maps
-            locations, website links, email drafts, phone calls, text notes, and event invites.
-          </p>
-
-          <div class="adWide" aria-label="Advertisement">
-            <div class="adTitle">Sponsored</div>
-            <div class="adHint">Horizontal ad slot</div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </section>
+  <footer class="foot">
+    Generate QR codes instantly. No limits, completely free.
+  </footer>
 </div>

@@ -1,0 +1,321 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/csv-to-json/csv-to-json.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="segPage csvJsonPage">
+
+  <!-- HERO -->
+  <header class="hero">
+   
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools</a>
+
+      <button class="btn primary" type="button" (click)="downloadJson()" [disabled]="!canConvert()">
+        ⬇️ Download JSON
+      </button>
+
+      <button class="btn ghost" type="button" (click)="reset()">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- GRID -->
+  <section class="grid">
+
+    <!-- LEFT -->
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Input CSV</div>
+        <div class="miniTag">No uploads</div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Input mode</label>
+        <div class="seg seg2">
+          <button type="button" class="segBtn" [class.active]="inputMode()==='file'" (click)="setMode('file')">
+            Upload file
+          </button>
+          <button type="button" class="segBtn" [class.active]="inputMode()==='paste'" (click)="setMode('paste')">
+            Paste CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Upload -->
+      <div class="drop"
+           *ngIf="inputMode()==='file'"
+           [class.drop--drag]="isDragging()"
+           (drop)="onDrop($event)"
+           (dragover)="onDragOver($event)"
+           (dragleave)="onDragLeave($event)">
+
+        <div class="dropInner">
+          <div class="dropIcon" aria-hidden="true">📄</div>
+          <div class="dropText">
+            <b>Drag &amp; drop</b> your CSV here<br/>
+            <span class="muted">or choose a file</span>
+          </div>
+
+          <label class="fileBtn">
+            Choose CSV
+            <input type="file"
+                   accept=".csv,text/csv,text/plain"
+                   (change)="onPickFile($event)" />
+          </label>
+
+          <div class="fileMeta" *ngIf="fileName()">
+            <div class="fmRow">
+              <span class="fmKey">File</span>
+              <span class="fmVal">{{ fileName() }}</span>
+            </div>
+            <div class="fmRow">
+              <span class="fmKey">Size</span>
+              <span class="fmVal">{{ prettySize() }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paste -->
+      <div class="field" *ngIf="inputMode()==='paste'">
+        <label class="lbl">Paste CSV</label>
+        <textarea class="textarea"
+                  [ngModel]="csvText()"
+                  (ngModelChange)="csvText.set($event)"
+                  placeholder="name,age&#10;Alice,10&#10;Bob,12"></textarea>
+
+        <div class="rowBtns">
+          <button class="btn mini ghost" type="button" (click)="parseAndPreview()" [disabled]="!canConvert()">
+            Parse CSV
+          </button>
+          <button class="btn mini" type="button" (click)="downloadJson()" [disabled]="!canConvert()">
+            Download
+          </button>
+        </div>
+      </div>
+
+      <div class="err" *ngIf="lastError()">
+        <span class="errDot" aria-hidden="true"></span>
+        <span>{{ lastError() }}</span>
+      </div>
+
+      <div class="sectionTitle">Options</div>
+
+      <div class="field">
+        <label class="lbl">Delimiter</label>
+        <div class="seg">
+          <button type="button" class="segBtn" [class.active]="delimiter()==='auto'" (click)="delimiter.set('auto'); parseAndPreview()">Auto</button>
+          <button type="button" class="segBtn" [class.active]="delimiter()==='comma'" (click)="delimiter.set('comma'); parseAndPreview()">Comma</button>
+          <button type="button" class="segBtn" [class.active]="delimiter()==='semicolon'" (click)="delimiter.set('semicolon'); parseAndPreview()">Semicolon</button>
+          <button type="button" class="segBtn" [class.active]="delimiter()==='tab'" (click)="delimiter.set('tab'); parseAndPreview()">Tab</button>
+          <button type="button" class="segBtn" [class.active]="delimiter()==='pipe'" (click)="delimiter.set('pipe'); parseAndPreview()">Pipe</button>
+        </div>
+      </div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [ngModel]="hasHeader()" (ngModelChange)="hasHeader.set($event); parseAndPreview()" />
+          <span>First row is header</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="trimCells()" (ngModelChange)="trimCells.set($event); parseAndPreview()" />
+          <span>Trim whitespace</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="skipBlankRows()" (ngModelChange)="skipBlankRows.set($event); parseAndPreview()" />
+          <span>Skip blank rows</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="inferTypes()" (ngModelChange)="inferTypes.set($event); parseAndPreview()" />
+          <span>Infer data types (number / boolean / null)</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Treat as null (comma-separated)</label>
+        <input class="input"
+               [ngModel]="nullValues()"
+               (ngModelChange)="nullValues.set($event); parseAndPreview()"
+               placeholder="null,NULL," />
+        <div class="hint">Example: <b>null,NULL,</b> (empty string stays empty)</div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Output format</label>
+        <div class="seg seg3">
+          <button type="button" class="segBtn" [class.active]="outputMode()==='objects'" (click)="outputMode.set('objects'); parseAndPreview()">Objects</button>
+          <button type="button" class="segBtn" [class.active]="outputMode()==='arrays'" (click)="outputMode.set('arrays'); parseAndPreview()">Arrays</button>
+          <button type="button" class="segBtn" [class.active]="outputMode()==='ndjson'" (click)="outputMode.set('ndjson'); parseAndPreview()">NDJSON</button>
+        </div>
+        <div class="hint">
+          Objects = best for APIs • Arrays = compact • NDJSON = 1 JSON per line
+        </div>
+      </div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [ngModel]="prettyJson()" (ngModelChange)="prettyJson.set($event); parseAndPreview()" />
+          <span>Pretty JSON (indent)</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Output file name</label>
+        <input class="input"
+               [ngModel]="outputName()"
+               (ngModelChange)="outputName.set($event)"
+               placeholder="csv-export" />
+      </div>
+
+      <div class="note">
+        <div class="noteTop">
+          <span class="spark" aria-hidden="true"></span>
+          <b>{{ privacyLine }}</b>
+        </div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT -->
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Preview</div>
+        <div class="miniTag" *ngIf="rowCount()">Rows: {{ rowCount() }}</div>
+      </div>
+
+      <div class="previewEmpty" *ngIf="!previewTable().length">
+        <div class="peIcon" aria-hidden="true">🧾</div>
+        <div class="peTitle">No preview yet</div>
+        <div class="peText">
+          Upload or paste CSV, then click <b>Parse CSV</b>.
+        </div>
+      </div>
+
+      <div class="tableWrap" *ngIf="previewTable().length">
+        <div class="tableHead">
+          <div class="phLeft">
+            <span class="chip">Cols: <b>{{ columns().length }}</b></span>
+            <span class="chip">Mode: <b>{{ outputMode() }}</b></span>
+          </div>
+
+          <div class="phRight">
+            <button class="btn mini ghost" type="button" (click)="copyJson()" [disabled]="!jsonPreview()">
+              Copy JSON
+            </button>
+            <button class="btn mini" type="button" (click)="parseAndPreview()" [disabled]="!canConvert()">
+              ↻ Refresh
+            </button>
+          </div>
+        </div>
+
+        <div class="tableScroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th *ngFor="let c of columns()">{{ c }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of previewTable().slice(1)">
+                <td *ngFor="let cell of r">{{ cell }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="previewBox" *ngIf="jsonPreview()">
+          <div class="previewHead">
+            <div class="phLeft">
+              <span class="chip">JSON preview</span>
+              <span class="chip">First {{ previewLimit }} rows</span>
+            </div>
+          </div>
+
+          <pre class="preview"><code>{{ jsonPreview() }}</code></pre>
+
+          <div class="previewActions">
+            <button class="btn primary" type="button" (click)="downloadJson()" [disabled]="!canConvert()">
+              ⬇️ Download JSON
+            </button>
+            <button class="btn ghost" type="button" (click)="reset()">
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+<!-- ✅ Column editor (pro) -->
+<div class="colsPanel" *ngIf="colEdits().length">
+  <div class="colsHead">
+    <div class="colsTitle">Columns (rename / reorder)</div>
+    <div class="colsActions">
+      <button class="btn mini ghost" type="button" (click)="enableAllCols(true)">Enable all</button>
+      <button class="btn mini ghost" type="button" (click)="enableAllCols(false)">Disable all</button>
+    </div>
+  </div>
+
+  <div class="colsList">
+    <div class="colRow" *ngFor="let c of colEdits(); let i = index">
+      <label class="colCheck">
+        <input type="checkbox" [checked]="c.enabled" (change)="toggleCol(i, $any($event.target).checked)" />
+        <span class="colKey">{{ c.key }}</span>
+      </label>
+
+      <input class="input colRename"
+             [ngModel]="c.label"
+             (ngModelChange)="renameCol(i, $event)"
+             placeholder="Column name" />
+
+      <div class="colBtns">
+        <button class="btn mini ghost" type="button" (click)="moveCol(i, -1)">↑</button>
+        <button class="btn mini ghost" type="button" (click)="moveCol(i, 1)">↓</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+      <!-- SEO content -->
+      <div class="contentBlock">
+        <h2 class="cbTitle">About CSV to JSON</h2>
+        <p class="cbText">
+          CSV is common for spreadsheets, but JSON is better for APIs and data pipelines.
+          This converter turns CSV into JSON locally with auto delimiter detection, headers, type inference, and NDJSON export.
+        </p>
+
+        <ul class="seoBullets">
+          <li><b>No uploads</b> — runs locally in your browser</li>
+          <li><b>Auto delimiter</b> detection</li>
+          <li><b>Header row</b> support + stable columns</li>
+          <li><b>Type inference</b> for numbers/booleans/null</li>
+          <li><b>NDJSON</b> for pipelines and logs</li>
+        </ul>
+      </div>
+
+      <div class="faq">
+        <h2 class="cbTitle">FAQ</h2>
+
+        <details class="qa">
+          <summary>Does this upload my CSV?</summary>
+          <p>No. Everything runs locally in your browser — nothing is sent to a server.</p>
+        </details>
+
+        <details class="qa">
+          <summary>My delimiter is semicolon/tab. Will auto detect work?</summary>
+          <p>Usually yes. If not, select the delimiter manually and refresh.</p>
+        </details>
+
+        <details class="qa">
+          <summary>What is NDJSON?</summary>
+          <p>Newline-delimited JSON: one JSON object per line. Great for streaming and logs.</p>
+        </details>
+      </div>
+    </section>
+
+  </section>
+</div>

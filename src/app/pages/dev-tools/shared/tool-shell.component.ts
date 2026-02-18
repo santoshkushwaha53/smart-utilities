@@ -103,10 +103,10 @@ export class ToolShellComponent implements OnInit {
     }
     if (t) this.meta.updateTag({ property: 'og:title', content: t });
 
-    // Canonical
+    // 
     // Canonical (SSR-safe)
 if (this.canonicalPath && isPlatformBrowser(this.platformId)) {
-  const href = `https://smartutilities.yourdomain.com${this.canonicalPath}`;
+  const href = `https://smartutilities.com${this.canonicalPath}`;
 
   let link = this.doc?.querySelector?.("link[rel='canonical']");
   if (!link) {

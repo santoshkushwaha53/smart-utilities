@@ -1,8 +1,34 @@
 :host { display: block; }
+:host, :host * { box-sizing: border-box; }
 
-/* ===========================
-   NAVBAR (your existing)
-   =========================== */
+/* =========================================================
+   ✅ ULTRA THEME TOKEN BRIDGE (component-safe)
+   Your navbar uses --bg/--text/... but Ultra defines --text-main/--bg-panel/...
+   This maps them so dark/light works everywhere.
+   ========================================================= */
+:host-context(.theme.theme-dark),
+:host-context(.theme.theme-light){
+  --text: var(--text-main, var(--text));
+  --muted: var(--text-soft, var(--muted));
+  --muted2: var(--text-soft, var(--muted2));
+
+  --surface: var(--bg-panel-2, var(--surface));
+  --surfaceHover: rgba(148,163,184,.06);
+
+  --bg: var(--bg-panel, var(--bg));
+
+  --borderSoft: var(--border-soft, var(--borderSoft));
+  --btnBorder: var(--border-strong, var(--btnBorder));
+
+  --btnGhostBg: rgba(148,163,184,.06);
+
+  --primaryA: var(--accent-indigo, rgba(99,102,241,.95));
+  --primaryB: var(--accent-purple, rgba(168,85,247,.80));
+}
+
+/* =========================================================
+   NAVBAR
+   ========================================================= */
 .nav{
   min-height: 76px;
   height: auto;
@@ -13,11 +39,16 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  backdrop-filter: blur(10px);
+
+  /* ✅ Ultra: glass panel */
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
   border-bottom: 1px solid var(--borderSoft);
 }
 
+/* Brand */
 .brand{
   display:flex;
   align-items:center;
@@ -34,8 +65,10 @@
   place-items:center;
   border-radius: 18px;
   overflow: hidden;
-  background: radial-gradient(circle at 30% 30%, rgba(139,92,246,.18), rgba(59,130,246,.08));
-  border: 1px solid color-mix(in srgb, var(--borderSoft) 80%, transparent);
+
+  background:
+    radial-gradient(circle at 30% 30%, rgba(99,102,241,.20), rgba(168,85,247,.10));
+  border: 1px solid color-mix(in srgb, var(--borderSoft) 78%, transparent);
   box-shadow: 0 12px 26px rgba(0,0,0,.18);
 }
 
@@ -54,12 +87,13 @@
   font-size: 18px;
   line-height: 1;
   white-space: nowrap;
+  color: var(--text);
 }
-
 @media (max-width: 520px){
   .brandText{ font-size: 16px; }
 }
 
+/* Links */
 .links{
   display:flex;
   gap: 10px;
@@ -80,27 +114,29 @@
   background: var(--surfaceHover);
   border-color: var(--borderSoft);
   color: var(--text);
-  box-shadow: 0 0 0 6px rgba(139,92,246,.08);
+  box-shadow: 0 0 0 6px rgba(99,102,241,.10);
 }
 .links a.active{
-  background: color-mix(in srgb, var(--surfaceHover) 70%, transparent);
-  border-color: rgba(139,92,246,.35);
+  background: color-mix(in srgb, var(--surfaceHover) 75%, transparent);
+  border-color: rgba(99,102,241,.38);
   color: var(--text);
-  box-shadow: 0 0 0 6px rgba(139,92,246,.10);
+  box-shadow: 0 0 0 6px rgba(99,102,241,.12);
 }
 
+/* Actions */
 .actions{
   display:flex;
   align-items:center;
   gap: 10px;
 }
 
+/* Theme button */
 .themeBtn{
   height: 44px;
   padding: 0 14px;
   border-radius: 16px;
   border: 1px solid var(--btnBorder);
-  background: color-mix(in srgb, var(--btnGhostBg) 70%, transparent);
+  background: color-mix(in srgb, var(--btnGhostBg) 78%, transparent);
   color: var(--text);
   display:inline-flex;
   align-items:center;
@@ -111,24 +147,25 @@
 }
 .themeBtn:hover{
   transform: translateY(-1px);
-  border-color: rgba(139,92,246,.35);
-  box-shadow: 0 0 0 6px rgba(139,92,246,.10);
+  border-color: rgba(99,102,241,.40);
+  box-shadow: 0 0 0 6px rgba(99,102,241,.12);
 }
 .themeDot{
   width: 12px;
   height: 12px;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
-  box-shadow: 0 0 0 6px rgba(139,92,246,.12);
+  box-shadow: 0 0 0 6px rgba(99,102,241,.12);
 }
 .themeText{ font-size: 13px; opacity: .95; }
 
+/* Burger */
 .burger{
   width: 52px;
   height: 44px;
   border-radius: 16px;
   border: 1px solid var(--btnBorder);
-  background: color-mix(in srgb, var(--btnGhostBg) 70%, transparent);
+  background: color-mix(in srgb, var(--btnGhostBg) 78%, transparent);
   color: var(--text);
   display:none;
   cursor:pointer;
@@ -137,8 +174,8 @@
 }
 .burger:hover{
   transform: translateY(-1px);
-  border-color: rgba(59,130,246,.35);
-  box-shadow: 0 0 0 6px rgba(59,130,246,.10);
+  border-color: rgba(99,102,241,.40);
+  box-shadow: 0 0 0 6px rgba(99,102,241,.12);
 }
 .burger span{
   position:absolute;
@@ -153,14 +190,15 @@
 .burger span:nth-child(2){ top: 21px; opacity:.75; }
 .burger span:nth-child(3){ top: 28px; opacity:.95; }
 
-/* ===========================
-   DRAWER + BACKDROP (UPGRADED)
-   =========================== */
+/* =========================================================
+   DRAWER + BACKDROP
+   ========================================================= */
 .backdrop{
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,.38);
-  backdrop-filter: blur(4px);
+  background: rgba(2,6,23,.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   z-index: 60;
 }
 
@@ -175,7 +213,8 @@
   transform: translateX(104%);
   transition: transform .18s ease;
 
-  background: color-mix(in srgb, var(--bg) 88%, white 12%);
+  /* ✅ Ultra panel */
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
   border-left: 1px solid var(--borderSoft);
   box-shadow: 0 30px 90px rgba(0,0,0,.35);
 
@@ -203,7 +242,7 @@
   height: 44px;
   border-radius: 16px;
   border: 1px solid var(--btnBorder);
-  background: color-mix(in srgb, var(--btnGhostBg) 70%, transparent);
+  background: color-mix(in srgb, var(--btnGhostBg) 78%, transparent);
   color: var(--text);
   cursor:pointer;
   font-weight: 950;
@@ -226,19 +265,19 @@
   border-radius: 16px;
 
   border: 1px solid var(--borderSoft);
-  background: color-mix(in srgb, var(--surfaceHover) 70%, transparent);
+  background: color-mix(in srgb, var(--surfaceHover) 85%, transparent);
   color: var(--text);
 
   cursor:pointer;
   font-weight: 950;
   text-align:left;
 
-  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background .12s ease;
 }
 .groupBtn:hover{
   transform: translateY(-1px);
-  border-color: rgba(139,92,246,.35);
-  box-shadow: 0 0 0 6px rgba(139,92,246,.08);
+  border-color: rgba(99,102,241,.40);
+  box-shadow: 0 0 0 6px rgba(99,102,241,.10);
 }
 
 .gIcon{
@@ -247,20 +286,25 @@
   display:grid;
   place-items:center;
   border-radius: 14px;
-  background: color-mix(in srgb, rgba(139,92,246,.14) 100%, transparent);
+
+  background: rgba(99,102,241,.14);
   border: 1px solid color-mix(in srgb, var(--borderSoft) 75%, transparent);
+  color: var(--text);
 }
 
 .gTitle{ flex: 1; }
+
 .gCount{
   font-size: 12px;
   font-weight: 950;
-  opacity: .75;
+  opacity: .80;
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--borderSoft);
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  background: color-mix(in srgb, var(--bg) 74%, transparent);
+  color: var(--muted);
 }
+
 .chev{
   width: 26px;
   height: 26px;
@@ -304,8 +348,8 @@
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  background: rgba(139,92,246,.7);
-  box-shadow: 0 0 0 6px rgba(139,92,246,.10);
+  background: rgba(168,85,247,.75);
+  box-shadow: 0 0 0 6px rgba(168,85,247,.12);
 }
 .miniIcon[data-accent="blue"]{ background: rgba(96,165,250,.92); box-shadow: 0 0 0 6px rgba(96,165,250,.12); }
 .miniIcon[data-accent="green"]{ background: rgba(52,211,153,.92); box-shadow: 0 0 0 6px rgba(52,211,153,.12); }
@@ -324,30 +368,7 @@
   font-weight: 950;
 }
 
-.drawerFooter{
-  padding: 14px 16px;
-  border-top: 1px solid var(--borderSoft);
-  color: var(--muted);
-  font-weight: 800;
-  font-size: 12.5px;
-}
-
-/* Responsive */
-@media (max-width: 980px){
-  .links{ display:none; }
-  .burger{ display:inline-flex; }
-}
-@media (max-width: 560px){
-  .nav{
-    min-height: 66px;
-    padding: 8px 14px;
-  }
-  .logoWrap{
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
-  }
-}
+/* Footer */
 .drawerFooter{
   padding: 14px 16px;
   border-top: 1px solid var(--borderSoft);
@@ -368,7 +389,7 @@
   padding: 0 12px;
   border-radius: 14px;
   border: 1px solid var(--btnBorder);
-  background: color-mix(in srgb, var(--btnGhostBg) 70%, transparent);
+  background: color-mix(in srgb, var(--btnGhostBg) 78%, transparent);
   color: var(--text);
   font-weight: 950;
   cursor: pointer;
@@ -376,8 +397,8 @@
 }
 .refreshBtn:hover{
   transform: translateY(-1px);
-  border-color: rgba(59,130,246,.35);
-  box-shadow: 0 0 0 6px rgba(59,130,246,.10);
+  border-color: rgba(99,102,241,.40);
+  box-shadow: 0 0 0 6px rgba(99,102,241,.10);
 }
 
 .footMeta{
@@ -393,7 +414,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--borderSoft);
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  background: color-mix(in srgb, var(--bg) 74%, transparent);
   color: var(--muted);
   font-weight: 900;
 }
@@ -405,4 +426,21 @@
   line-height: 1.4;
   font-weight: 750;
   opacity: .85;
+}
+
+/* Responsive */
+@media (max-width: 980px){
+  .links{ display:none; }
+  .burger{ display:inline-flex; }
+}
+@media (max-width: 560px){
+  .nav{
+    min-height: 66px;
+    padding: 8px 12px; /* ✅ slightly tighter for small phones */
+  }
+  .logoWrap{
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+  }
 }

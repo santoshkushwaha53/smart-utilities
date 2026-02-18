@@ -3,166 +3,286 @@
      (FULL REPLACE)
      ========================================================= -->
 
-<div class="csvXlsxPage">
+<div class="segPage csvXlsxPage">
+  <!-- HERO -->
   <header class="hero">
-    <div class="pill">
-      <span class="dot" aria-hidden="true"></span>
-      <span>Office Tools • CSV → Excel • Runs locally</span>
-    </div>
-
-    <h1>CSV to Excel Converter</h1>
-    <p class="sub">
-      Convert <b>.csv</b> into <b>.xlsx</b> with headers and clean columns.
-      Everything runs locally in your browser — <b>no uploads</b>.
-    </p>
-
-    <div class="ctaRow">
-      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
-      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools Home</a>
-      <button class="btn primary" type="button" (click)="downloadXlsx()" [disabled]="!canDownload()">
-        ⬇️ Download XLSX
-      </button>
-    </div>
-
-    <div class="miniNote">
-      <b>{{ privacyLine }}</b>
-      <span class="dotSep">•</span>
-      <span>{{ adsenseSafeNote }}</span>
-      <span class="dotSep" *ngIf="lastUpdated">•</span>
-      <span *ngIf="lastUpdated">Updated: {{ lastUpdated }}</span>
-    </div>
-  </header>
-
-  <section class="card">
-    <div class="cardHead">
-      <div class="cardTitle">
-        <h2>Upload CSV</h2>
-        <p>Drag &amp; drop or choose a file. Preview appears instantly.</p>
+   
+    <!-- TRUST STRIP -->
+    <div class="trustStrip" aria-label="Trust features">
+      <div class="trustItem" data-accent="green">
+        <div class="trustIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2l7 4v6c0 5-3 9-7 10C8 21 5 17 5 12V6l7-4z" stroke="currentColor" stroke-width="2" />
+            <path d="M9.5 12l1.7 1.7L14.8 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="trustText">
+          <div class="trustTitle">Private</div>
+          <div class="trustSub trustSub--desktop">No uploads. Runs locally.</div>
+        </div>
       </div>
 
-      <button class="btn tiny ghost" type="button" (click)="clearAll()" [disabled]="!csvText()">
-        Clear
-      </button>
-    </div>
+      <div class="trustItem" data-accent="cyan">
+        <div class="trustIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="trustText">
+          <div class="trustTitle">Smart Parse</div>
+          <div class="trustSub trustSub--desktop">Auto delimiter detect</div>
+        </div>
+      </div>
 
-    <div
-      class="drop"
-      [class.drop--active]="dragging()"
-      (dragover)="onDragOver($event)"
-      (dragleave)="onDragLeave($event)"
-      (drop)="onDrop($event)"
-      aria-label="Drop CSV file here"
-    >
-      <div class="dropInner">
-        <div class="dropIcon" aria-hidden="true">⤓</div>
-
-        <div class="dropText">
-          <div class="dropTitle">Drop your CSV here</div>
-          <div class="dropSub">or</div>
-
-          <!-- REAL file input (not display:none) -->
-<input
-  #fileInput
-  class="fileInput"
-  type="file"
-  accept=".csv,text/csv"
-  (change)="onFileChange($event)"
-/>
-
-<button class="fileBtn" type="button" (click)="openPicker()">
-  Choose CSV
-</button>
-
-
-          <div class="fileName" *ngIf="fileName()">
-            <b>Selected:</b> {{ fileName() }}
-          </div>
+      <div class="trustItem" data-accent="purple">
+        <div class="trustIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-6z" stroke="currentColor" stroke-width="2"/>
+            <path d="M14 2v6h6" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="trustText">
+          <div class="trustTitle">Pro Export</div>
+          <div class="trustSub trustSub--desktop">Multi-CSV → multi-sheet XLSX</div>
         </div>
       </div>
     </div>
 
-    <div class="opts">
-      <div class="opt">
-        <label class="lbl">Separator</label>
-        <select class="sel" [value]="sepMode()" (change)="sepMode.set($any($event.target).value)">
-          <option value="auto">Auto detect</option>
-          <option value="comma">Comma (,)</option>
-          <option value="semicolon">Semicolon (;)</option>
-          <option value="tab">Tab (↹)</option>
-          <option value="pipe">Pipe (|)</option>
-        </select>
-        <div class="hint">Detected: <b>{{ sepChar() === '\t' ? 'TAB' : sepChar() }}</b></div>
-      </div>
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools</a>
 
-      <div class="opt">
-        <label class="lbl">First row is header</label>
-        <button class="toggle" type="button" [class.on]="hasHeader()" (click)="hasHeader.set(!hasHeader())">
-          <span class="knob" aria-hidden="true"></span>
-          <span class="txt">{{ hasHeader() ? 'Yes' : 'No' }}</span>
-        </button>
-        <div class="hint">If off, columns will be named Column 1, Column 2…</div>
-      </div>
+      <button class="btn primary" type="button" (click)="downloadXlsx()" [disabled]="!canConvert()">
+        ⬇️ Download Excel (.xlsx)
+      </button>
 
-      <div class="opt">
-        <label class="lbl">Sheet name</label>
-        <input
-          class="inp"
-          type="text"
-          [value]="sheetName()"
-          maxlength="31"
-          (input)="sheetName.set($any($event.target).value)"
-          placeholder="Sheet1"
-        />
-        <div class="hint">Excel sheet name max 31 chars. Invalid chars are removed automatically.</div>
-      </div>
-    </div>
-
-    <div class="err" *ngIf="parseError()">{{ parseError() }}</div>
-  </section>
-
-  <section class="card" *ngIf="csvText()">
-    <div class="cardHead">
-      <div class="cardTitle">
-        <h2>Preview</h2>
-        <p>
-          Showing first <b>{{ preview().rows.length }}</b> rows
-          <span *ngIf="preview().totalRows > preview().rows.length">
-            of <b>{{ preview().totalRows }}</b>
-          </span>
-          .
-        </p>
-      </div>
-
-      <button class="btn tiny primary" type="button" (click)="downloadXlsx()" [disabled]="!canDownload()">
-        Download XLSX →
+      <button class="btn ghost" type="button" (click)="reset()" [disabled]="!files().length">
+        Reset
       </button>
     </div>
+  </header>
 
-    <div class="tableWrap" *ngIf="preview().headers.length; else emptyPreview">
-      <table class="tbl">
-        <thead>
-          <tr>
-            <th *ngFor="let h of preview().headers">{{ h }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let r of preview().rows">
-            <td *ngFor="let c of r">{{ c }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+  <!-- GRID -->
+  <section class="grid">
+    <!-- LEFT: Upload + Options -->
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Upload CSV</div>
+        <div class="miniTag">No uploads</div>
+      </div>
 
-    <ng-template #emptyPreview>
-      <div class="empty">No rows to preview. Check separator/header options.</div>
-    </ng-template>
-  </section>
+      <div class="drop"
+           [class.drop--drag]="isDragging()"
+           (drop)="onDrop($event)"
+           (dragover)="onDragOver($event)"
+           (dragleave)="onDragLeave($event)">
+        <div class="dropInner">
+          <div class="dropIcon" aria-hidden="true">🧾</div>
+          <div class="dropText">
+            <b>Drag &amp; drop</b> CSV file(s)<br/>
+            <span class="muted">or choose files</span>
+          </div>
 
-  <section class="seo contentBlock" aria-label="About CSV to Excel conversion">
-    <h2 class="cbTitle">About CSV → Excel</h2>
-    <p class="cbText">
-      CSV is perfect for exports and pipelines. Excel (XLSX) is better for sharing, filtering, and working with data in teams.
-      This converter helps you move from CSV to a clean spreadsheet in seconds.
-    </p>
+          <label class="fileBtn">
+            Choose CSV
+            <input type="file" accept=".csv,text/csv" multiple (change)="onPickFiles($event)"/>
+          </label>
+
+          <div class="fileMeta" *ngIf="files().length">
+            <div class="fmRow" *ngFor="let f of files(); let i = index">
+              <span class="fmKey">File {{ i+1 }}</span>
+              <span class="fmVal">{{ f.name }} • {{ formatBytes(f.size) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="err" *ngIf="lastError()">
+        <span class="errDot" aria-hidden="true"></span>
+        <span>{{ lastError() }}</span>
+      </div>
+
+      <div class="sectionTitle">Parsing</div>
+
+      <div class="field">
+        <label class="lbl">Delimiter</label>
+        <div class="seg">
+          <button type="button" class="segBtn"
+                  [class.active]="delimiterMode()==='auto'"
+                  (click)="delimiterMode.set('auto'); refreshPreview()">Auto</button>
+
+          <button type="button" class="segBtn"
+                  [class.active]="delimiterMode()==='comma'"
+                  (click)="delimiterMode.set('comma'); refreshPreview()">Comma</button>
+
+          <button type="button" class="segBtn"
+                  [class.active]="delimiterMode()==='semicolon'"
+                  (click)="delimiterMode.set('semicolon'); refreshPreview()">Semicolon</button>
+
+          <button type="button" class="segBtn"
+                  [class.active]="delimiterMode()==='tab'"
+                  (click)="delimiterMode.set('tab'); refreshPreview()">Tab</button>
+
+          <button type="button" class="segBtn"
+                  [class.active]="delimiterMode()==='pipe'"
+                  (click)="delimiterMode.set('pipe'); refreshPreview()">Pipe</button>
+        </div>
+
+        <div class="hint" *ngIf="delimiterMode()==='auto' && detectedDelimiter()">
+          Detected delimiter: <b>{{ detectedDelimiterLabel() }}</b>
+        </div>
+      </div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [ngModel]="firstRowHeader()" (ngModelChange)="firstRowHeader.set($event); refreshPreview()" />
+          <span>First row is header</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="trimCells()" (ngModelChange)="trimCells.set($event); refreshPreview()" />
+          <span>Trim whitespace</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="skipBlankRows()" (ngModelChange)="skipBlankRows.set($event); refreshPreview()" />
+          <span>Skip blank rows</span>
+        </label>
+      </div>
+
+      <div class="sectionTitle">Excel Output</div>
+
+      <div class="field">
+        <label class="lbl">Excel file name</label>
+        <input class="input"
+               [disabled]="!files().length"
+               [ngModel]="outputName()"
+               (ngModelChange)="outputName.set($event)"
+               placeholder="export-name" />
+        <div class="hint">Will download as <b>{{ (outputName() || 'export') }}.xlsx</b></div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Sheet name mode</label>
+        <select class="select" [disabled]="!files().length"
+                [ngModel]="sheetMode()"
+                (ngModelChange)="sheetMode.set($event); refreshPreview()">
+          <option value="filename">Use file name as sheet name</option>
+          <option value="single">Use one sheet name for first CSV</option>
+        </select>
+        <div class="hint">If you upload multiple CSVs, each becomes a sheet (filename mode).</div>
+      </div>
+
+      <div class="field" *ngIf="sheetMode()==='single'">
+        <label class="lbl">Sheet name</label>
+        <input class="input"
+               [disabled]="!files().length"
+               [ngModel]="singleSheetName()"
+               (ngModelChange)="singleSheetName.set($event)"
+               placeholder="Sheet1" />
+      </div>
+
+      <div class="note">
+        <div class="noteTop">
+          <span class="spark" aria-hidden="true"></span>
+          <b>{{ privacyLine }}</b>
+        </div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT: Preview -->
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Preview</div>
+        <div class="miniTag">First {{ previewRows }} rows</div>
+      </div>
+
+      <div class="previewEmpty" *ngIf="!previewTable().length">
+        <div class="peIcon" aria-hidden="true">📊</div>
+        <div class="peTitle">No preview yet</div>
+        <div class="peText">Upload CSV file(s) to preview the table and export to Excel.</div>
+      </div>
+
+      <div class="previewBox" *ngIf="previewTable().length">
+        <div class="previewHead">
+          <div class="phLeft">
+            <span class="chip">Delimiter: <b>{{ activeDelimiterLabel() }}</b></span>
+            <span class="chip" *ngIf="firstRowHeader()">Header row</span>
+            <span class="chip" *ngIf="trimCells()">Trim</span>
+            <span class="chip" *ngIf="skipBlankRows()">Skip blanks</span>
+            <span class="chip" *ngIf="files().length">Files: <b>{{ files().length }}</b></span>
+          </div>
+
+          <div class="headBtns">
+            <button class="btn mini" type="button" (click)="copyPreviewTsv()" [disabled]="!previewTable().length">
+              ⧉ Copy
+            </button>
+            <button class="btn mini" type="button" (click)="refreshPreview()" [disabled]="!files().length">
+              ↻ Refresh
+            </button>
+          </div>
+        </div>
+
+        <div class="tableWrap" role="region" aria-label="CSV preview table">
+          <table class="tbl">
+            <thead *ngIf="previewHeader().length">
+              <tr>
+                <th *ngFor="let h of previewHeader()">{{ h }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of previewBody()">
+                <td *ngFor="let cell of row">{{ cell }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="previewActions">
+          <button class="btn primary" type="button" (click)="downloadXlsx()" [disabled]="!canConvert()">
+            ⬇️ Download Excel (.xlsx)
+          </button>
+          <button class="btn ghost" type="button" (click)="reset()" [disabled]="!files().length">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- SEO content -->
+      <div class="contentBlock">
+        <h2 class="cbTitle">About CSV to Excel</h2>
+        <p class="cbText">
+          CSV is great for data exchange, but Excel is better for sharing, printing, and working with large tables.
+          This tool converts CSV into a true <b>.xlsx</b> workbook with one or multiple sheets — directly in your browser.
+        </p>
+
+        <ul class="seoBullets">
+          <li><b>Auto-detect delimiter</b> or manually choose one</li>
+          <li><b>Multiple CSV files</b> become multiple Excel sheets</li>
+          <li>Options for <b>headers</b>, <b>trimming</b>, and <b>skipping blank rows</b></li>
+          <li><b>Works offline</b> after page load</li>
+        </ul>
+      </div>
+
+      <div class="faq">
+        <h2 class="cbTitle">FAQ</h2>
+
+        <details class="qa">
+          <summary>Will my CSV be uploaded anywhere?</summary>
+          <p>No. Everything runs locally in your browser. No uploads, no server processing.</p>
+        </details>
+
+        <details class="qa">
+          <summary>Why does delimiter matter?</summary>
+          <p>CSV files may use commas, semicolons, tabs, or pipes. Auto mode detects it, or you can pick manually.</p>
+        </details>
+
+        <details class="qa">
+          <summary>Can I convert multiple CSV files at once?</summary>
+          <p>Yes — upload multiple CSVs and each one will be exported as a separate sheet in the same XLSX file.</p>
+        </details>
+      </div>
+    </section>
   </section>
 </div>

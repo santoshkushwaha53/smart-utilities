@@ -2,7 +2,17 @@
 import { Routes } from "@angular/router";
 
 export const routes: Routes = [
+  // ✅ PRINT OUTSIDE SHELL (standalone)
   {
+    path: "tools/office-tools/invoice-generator/print",
+    title: "Invoice Print — SmartUtilitiesAI",
+    loadComponent: () =>
+      import("./pages/tools/office-tools/invoice-generator/invoice-generator.print.page")
+        .then((m) => m.InvoiceGeneratorPrintPage),
+    data: { trustHero: { enabled: false } },
+  },
+  {
+    
     path: "",
     loadComponent: () => import("./shared/shell/shell").then((m) => m.ShellComponent),
 
@@ -64,22 +74,28 @@ export const routes: Routes = [
         },
       },
 
-      {
-        path: "dev-tools/data-formatters",
-        title: "Data Formatters — JSON, XML, YAML, CSV, Markdown | SmartUtilities",
-        loadComponent: () =>
-          import("./pages/dev-tools/data-formatters/data-formatters.page").then(
-            (m) => m.DataFormattersPage
-          ),
-        data: {
-          trustHero: {
-            enabled: true,
-            title: "Data Formatters — JSON, XML, YAML, CSV",
-            subtitle:
-              "Beautify and preview data instantly in your browser — nothing leaves your device.",
-          },
-        },
-      },
+      // ✅ Data Formatters (SEO-friendly tool URLs)
+{
+  path: "dev-tools/data-formatters",
+  pathMatch: "full",
+  redirectTo: "dev-tools/data-formatters/json",
+},
+{
+  path: "dev-tools/data-formatters/:tool",
+  loadComponent: () =>
+    import("./pages/dev-tools/data-formatters/data-formatters.page").then(
+      (m) => m.DataFormattersPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Data Formatters",
+      subtitle:
+        "Format JSON, XML, YAML, CSV, INI, Markdown and clean text — 100% private, runs locally in your browser.",
+    },
+  },
+},
+
 
       // ✅ Code Beautifiers
       {
@@ -219,6 +235,66 @@ export const routes: Routes = [
         },
       },
       {
+        path: "tools/image-tools/image-compressor",
+        loadComponent: () =>
+          import("./pages/image-tools/image-compressor/image-compressor.page").then(
+            (m) => m.ImageCompressorPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Image Compressor",
+            subtitle:
+              "RCompress multiple photos in one go for WhatsApp, Instagram, Facebook, X, LinkedIn or Email. No server upload — everything stays on your device.",
+          },
+        },
+      },
+      {
+  path: "tools/image-tools/:type",
+  loadComponent: () =>
+    import("./pages/image-tools/image-converter/image-converter.page").then(
+      (m) => m.ImageConverterPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Image Converter",
+      subtitle:
+        "Convert between JPG, PNG, WebP, AVIF and more. 100% private. Runs locally in your browser.",
+    },
+  },
+},
+{
+  path: "tools/image-tools/remove-background/:type",
+  loadComponent: () =>
+    import("./pages/image-tools/remove-background/remove-background.page").then(m => m.RemoveBackgroundPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Image Converter",
+      subtitle:
+        "Convert between JPG, PNG, WebP, AVIF and more. 100% private. Runs locally in your browser.",
+    },
+  },
+}
+,
+{
+  path: "tools/image-tools/resize-image/:type",
+  loadComponent: () =>
+    import("./pages/image-tools/image-resizer/image-resizer.page").then(
+      (m) => m.ImageResizerPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Resize Image",
+      subtitle:
+        "Resize to exact width/height with aspect lock, presets, and batch export. 100% private — runs locally in your browser.",
+    },
+  },
+},
+
+      {
         path: "tools/image-tools/resize",
         loadComponent: () =>
           import("./pages/image-tools/resize/image-resize.page").then(
@@ -301,10 +377,10 @@ export const routes: Routes = [
 
       // ✅ PDF Tools Hub
       {
-        path: "tools/file-conversion/pdf",
+        path: "tools/pdf",
         title: "PDF Tools — SmartUtilities",
         loadComponent: () =>
-          import("./pages/tools/file-conversion/pdf/pdf-tools.page").then(
+          import("./pages/tools/pdf/pdf-tools.page").then(
             (m) => m.PdfToolsPage
           ),
         data: {
@@ -317,10 +393,10 @@ export const routes: Routes = [
         },
       },
       {
-        path: "tools/file-conversion/pdf/unlock",
+        path: "tools/pdf/unlock",
         title: "Unlock PDF — SmartUtilities",
         loadComponent: () =>
-          import("./pages/tools/file-conversion/pdf/unlock/pdf-unlock.page").then(
+          import("./pages/tools/pdf/unlock/pdf-unlock.page").then(
             (m) => m.PdfUnlockPage
           ),
         data: {
@@ -333,10 +409,10 @@ export const routes: Routes = [
         },
       },
       {
-        path: "tools/file-conversion/pdf/merge",
+        path: "tools/pdf/merge",
         title: "Merge PDFs — SmartUtilities",
         loadComponent: () =>
-          import("./pages/tools/file-conversion/pdf/merge/pdf-merge.page").then(
+          import("./pages/tools/pdf/merge/pdf-merge.page").then(
             (m) => m.PdfMergePage
           ),
         data: {
@@ -349,10 +425,10 @@ export const routes: Routes = [
         },
       },
       {
-        path: "tools/file-conversion/pdf/protect",
+        path: "tools/pdf/protect",
         title: "Protect PDF — SmartUtilities",
         loadComponent: () =>
-          import("./pages/tools/file-conversion/pdf/protect/pdf-protect.page").then(
+          import("./pages/tools/pdf/protect/pdf-protect.page").then(
             (m) => m.PdfProtectPage
           ),
         data: {
@@ -365,10 +441,10 @@ export const routes: Routes = [
         },
       },
       {
-        path: "tools/file-conversion/pdf/split",
+        path: "tools/pdf/split",
         title: "Split PDF — SmartUtilities",
         loadComponent: () =>
-          import("./pages/tools/file-conversion/pdf/split/pdf-split.page").then(
+          import("./pages/tools/pdf/split/pdf-split.page").then(
             (m) => m.PdfSplitPage
           ),
         data: {
@@ -381,10 +457,10 @@ export const routes: Routes = [
         },
       },
       {
-        path: "tools/file-conversion/pdf/reorder",
+        path: "tools/pdf/reorder",
         title: "Reorder PDF Pages — SmartUtilities",
         loadComponent: () =>
-          import("./pages/tools/file-conversion/pdf/reorder/pdf-reorder.page").then(
+          import("./pages/tools/pdf/reorder/pdf-reorder.page").then(
             (m) => m.PdfReorderPage
           ),
         data: {
@@ -397,11 +473,11 @@ export const routes: Routes = [
         },
       },
       {
-        path: "tools/file-conversion/pdf/delete-pages",
+        path: "tools/pdf/delete-pages",
         title: "Delete PDF Pages — SmartUtilities",
         loadComponent: () =>
           import(
-            "./pages/tools/file-conversion/pdf/delete-pages/pdf-delete-pages.page"
+            "./pages/tools/pdf/delete-pages/pdf-delete-pages.page"
           ).then((m) => m.PdfDeletePagesPage),
         data: {
           trustHero: {
@@ -413,10 +489,10 @@ export const routes: Routes = [
         },
       },
       {
-        path: "tools/file-conversion/pdf/to-images",
+        path: "tools/pdf/to-images",
         title: "PDF to Images — SmartUtilities",
         loadComponent: () =>
-          import("./pages/tools/file-conversion/pdf/to-images/pdf-to-images.page").then(
+          import("./pages/tools/pdf/to-images/pdf-to-images.page").then(
             (m) => m.PdfToImagesPage
           ),
         data: {
@@ -428,11 +504,12 @@ export const routes: Routes = [
           },
         },
       },
+      
       {
-        path: "tools/file-conversion/pdf/rotate",
+        path: "tools/pdf/rotate",
         title: "Rotate PDF — SmartUtilities",
         loadComponent: () =>
-          import("./pages/tools/file-conversion/pdf/rotate/pdf-rotate.page").then(
+          import("./pages/tools/pdf/rotate/pdf-rotate.page").then(
             (m) => m.PdfRotatePage
           ),
         data: {
@@ -445,11 +522,11 @@ export const routes: Routes = [
         },
       },
       {
-        path: "tools/file-conversion/pdf/highlight",
+        path: "tools/pdf/highlight",
         title: "Highlight PDF — SmartUtilities",
         loadComponent: () =>
           import(
-            "./pages/tools/file-conversion/pdf/highlight/pdf-highlight.page"
+            "./pages/tools/pdf/highlight/pdf-highlight.page"
           ).then((m) => m.PdfHighlightPage),
         data: {
           trustHero: {
@@ -461,11 +538,11 @@ export const routes: Routes = [
         },
       },
       {
-        path: "tools/file-conversion/pdf/from-images",
+        path: "tools/pdf/from-images",
         title: "Images → PDF | SmartUtilities",
         loadComponent: () =>
           import(
-            "./pages/tools/file-conversion/pdf/from-images/images-to-pdf.page"
+            "./pages/tools/pdf/from-images/images-to-pdf.page"
           ).then((m) => m.ImagesToPdfPage),
         data: {
           trustHero: {
@@ -754,7 +831,7 @@ export const routes: Routes = [
           trustHero: {
             enabled: true,
             title: "Office & Productivity Tools",
-            subtitle: "Convert spreadsheets and documents locally — fast, private, and work-ready.",
+            subtitle: "Convert spreadsheets and documents locally — fast, private, and work-readyConvert CSV, Excel, JSON, XML, Markdown and PDF — fast, local, and privacy-first. Great for reporting, sharing, analysis, and integrations..",
           },
         },
 
@@ -790,6 +867,20 @@ export const routes: Routes = [
             },
           },
           {
+  path: "json-to-csv",
+  loadComponent: () =>
+    import("./pages/tools/office-tools/json-to-csv/json-to-csv.page").then(m => m.JsonToCsvPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "JSON to CSV Converter",
+      subtitle: "Convert JSON to CSV locally — flatten nested keys, choose columns, export safely.",
+      showFeatures: true,
+    },
+  },
+}
+,
+          {
             path: "excel-to-csv",
             loadComponent: () =>
               import("./pages/tools/office-tools/excel-to-csv/excel-to-csv.page").then(
@@ -804,10 +895,144 @@ export const routes: Routes = [
               },
             },
           },
+          {
+  path: "csv-to-json",
+  loadComponent: () =>
+    import("./pages/tools/office-tools/csv-to-json/csv-to-json.page").then(m => m.CsvToJsonPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "CSV to JSON Converter",
+      subtitle: "Convert CSV to JSON locally — auto delimiter, headers, type inference, and NDJSON export.",
+      showFeatures: true,
+    },
+  },
+}
+,{
+  path: "html-to-pdf",
+  loadComponent: () => import("./pages/tools/office-tools/html-to-pdf/html-to-pdf.page")
+    .then(m => m.HtmlToPdfPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "HTML to PDF — Print-ready in your browser",
+      subtitle: "Convert HTML to PDF locally (no uploads). Choose page size, margins, and scale.",
+      showFeatures: true,
+    },
+  },
+},
+{
+  path: "xml-to-json",
+  loadComponent: () =>
+    import("./pages/tools/office-tools/xml-to-json/xml-to-json.page").then(m => m.XmlToJsonPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "XML to JSON — Converter",
+      subtitle: "Convert XML to JSON locally in your browser — no uploads.",
+      showFeatures: true,
+    },
+  },
+},
+{
+  path: "markdown-to-html",
+  loadComponent: () => import("./pages/tools/office-tools/markdown-to-html/markdown-to-html.page")
+    .then(m => m.MarkdownToHtmlPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Markdown to HTML — Clean, local conversion",
+      subtitle: "Convert Markdown to HTML locally in your browser (no uploads).",
+      showFeatures: true,
+    },
+  },
+},
+{
+  path: "json-to-xml",
+  loadComponent: () =>
+    import("./pages/tools/office-tools/json-to-xml/json-to-xml.page").then(m => m.JsonToXmlPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "JSON to XML — Converter",
+      subtitle: "Convert JSON to XML locally in your browser — no uploads.",
+      showFeatures: true,
+    },
+  },
+},
+{
+  path: "file-renaming",
+  loadComponent: () =>
+    import("./pages/tools/office-tools/file-renaming/file-renaming.page")
+      .then(m => m.FileRenamingPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "File Renaming — Batch rename locally",
+      subtitle: "Rename multiple files in your browser (no uploads) and download as ZIP.",
+      showFeatures: true,
+    },
+  },
+},
+{
+  path: "invoice-generator",
+  loadComponent: () =>
+    import("./pages/tools/office-tools/invoice-generator/invoice-generator.page")
+      .then(m => m.InvoiceGeneratorPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Invoice Generator",
+      subtitle: "Create professional invoices in seconds — edit, preview, export JSON backup, and print / save as PDF.",
+      showFeatures: true,
+    },
+  },
+},
 
-          { path: "**", redirectTo: "" },
+            
+    
+      {
+  path: "email-text-utils",
+  loadComponent: () =>
+    import("./pages/tools/office-tools/email-text-utils/email-text-utils.page")
+      .then(m => m.EmailTextUtilsPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Email & Text Utilities — Templates, signatures, formatting",
+      subtitle: "Copy-ready outputs, runs locally in your browser (no uploads).",
+      showFeatures: true,
+    },
+  },
+},
+
+   {
+  path: "excel-append",
+  loadComponent: () => import("./pages/tools/office-tools/excel-append/excel-append.page").then(m => m.ExcelAppendPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Excel Sheet Appending",
+      subtitle: "Append multiple Excel files into one combined sheet — runs locally (no uploads).",
+      showFeatures: true,
+    },
+  },
+}
+,       { path: "**", redirectTo: "" },
         ],
       },
+{
+  path: "blog",
+  loadComponent: () =>
+    import("./pages/blog/blog.page").then((m) => m.BlogPage),
+  data: { trustHero: { enabled: false } },
+},
+{
+  path: "blog/:slug",
+  loadComponent: () =>
+    import("./pages/blog/blog-post.page").then((m) => m.BlogPostPage),
+  data: { trustHero: { enabled: false } },
+},
 
       { path: "**", redirectTo: "" },
     ],

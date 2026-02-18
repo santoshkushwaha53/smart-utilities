@@ -1,186 +1,276 @@
 <!-- THEME WRAPPER -->
-<div class="theme theme-dark" [class.theme-light]="theme === 'light'">
+<div class="theme">
+
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
 
   <!-- HERO -->
   <section class="hero">
-    <div class="pill">
-      <span class="dot"></span>
-     <span>Free • 100% Private • Runs on your device</span>
-    </div>
+    <div class="heroInner">
 
-    <h1>SmartUtilitesAI</h1>
+      <div class="pill">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Free • Trusted • Privacy-first • Runs locally</span>
+      </div>
 
-    <p class="sub">
-  Easy-to-use tools for everyone. Your text and files are processed on your device,
-  not on a server, so nothing is saved or shared.
-</p>
+      <h1>SmartUtilitiesAI</h1>
 
+      <p class="sub">
+        Fast, practical tools for everyday work. Everything runs in your browser —
+        your files stay on your device, not on a server.
+      </p>
 
-    <div class="ctaRow">
-      <a class="btn primary" routerLink="/tools">Explore Tools</a>
-      <a class="btn ghost" routerLink="/learn-more">Learn More</a>
+      <div class="ctaRow">
+        <a class="btn primary" routerLink="/tools">Explore Tools</a>
+        <a class="btn ghost" routerLink="/learn-more">Learn More</a>
+      </div>
 
-      <!-- Optional theme toggle (remove if you don't want here) -->
-     
+      <!-- SEARCH -->
+      <div class="heroSearch" role="search" aria-label="Search tools" (keydown)="onKeydown($event)">
+        <div class="searchIcon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2"/>
+            <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <input
+          class="searchInput"
+          type="search"
+          [(ngModel)]="q"
+          (ngModelChange)="onQueryChange($event)"
+          placeholder="Search PDF, QR, Images, Excel, Hashing..."
+          autocomplete="off"
+          (focus)="openSuggest()"
+          (blur)="closeSuggestSoon()"
+          aria-label="Search tools"
+        />
+
+        <button class="searchBtn isClear" type="button" (click)="clearSearch()" *ngIf="q?.length">
+          Clear
+        </button>
+
+        <!-- Suggestions dropdown -->
+        <div class="suggest" *ngIf="suggestOpen && suggestions.length">
+          <button
+            type="button"
+            class="sItem"
+            *ngFor="let s of suggestions; let i = index; trackBy: trackBySug"
+            [class.active]="i === activeIdx"
+            (mousedown)="pickSuggestion(s)"
+          >
+            <div class="sTop">
+              <span class="sBadge" [attr.data-accent]="s.accent">{{ s.badge || 'Tool' }}</span>
+              <span class="sIcon" aria-hidden="true">{{ glyph(s.icon) }}</span>
+            </div>
+
+            <div class="sTitle">{{ s.title }}</div>
+            <div class="sDesc">{{ s.desc }}</div>
+            <div class="sPath">{{ s.path }}</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- QUICK CHIPS -->
+      <div class="chips" aria-label="Quick shortcuts">
+        <a class="chip chipHot" routerLink="/tools/pdf">PDF</a>
+        <a class="chip" routerLink="/tools/image-tools">Images</a>
+        <a class="chip" routerLink="/tools/qr-code">QR</a>
+        <a class="chip" routerLink="/tools/office-tools">Office</a>
+        <a class="chip" routerLink="/dev-tools">Dev</a>
+      </div>
+
+      <!-- TRUST CARDS -->
+      <div class="trustCards" aria-label="Privacy and trust details">
+
+        <div class="tCard">
+          <div class="tIcon tIcon--purple" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2l8 4v6c0 5-3.4 9.4-8 10-4.6-.6-8-5-8-10V6l8-4Z"
+                    stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M9 12l2 2 4-4"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="tTitle">No uploads</div>
+          <div class="tDesc">Your files stay on your device. Most tools run fully client-side.</div>
+        </div>
+
+        <div class="tCard">
+          <div class="tIcon tIcon--blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M7 10V8a5 5 0 0 1 10 0v2"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M6 10h12a2 2 0 0 1 2 2v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a2 2 0 0 1 2-2Z"
+                    stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="tTitle">Privacy-first</div>
+          <div class="tDesc">Built to be simple and respectful — privacy-first by design.</div>
+        </div>
+
+        <div class="tCard">
+          <div class="tIcon tIcon--orange" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8Z"
+                    stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="tTitle">Instant results</div>
+          <div class="tDesc">Fast UI with local processing — works even on slow networks.</div>
+        </div>
+
+      </div>
+
     </div>
   </section>
 
-  <!-- WELCOME -->
+  <!-- CONTENT -->
   <section class="welcome">
- <h2>Welcome to SmartUtilities</h2>
+    <div class="container">
+      <h2>Everything you need — in one private toolkit</h2>
 
-    <p class="lead">
-      A comprehensive suite of free online tools designed to boost your productivity.
-      From hashing and encoding to image editing and file management — all powered by your browser.
-    </p>
+      <p class="lead">
+        PDFs, QR codes, image utilities, converters, calculators, and developer tools —
+        built for speed, privacy, and everyday productivity.
+      </p>
 
-    <!-- CARDS GRID -->
-    <div class="grid">
-      <a class="card" *ngFor="let c of cards" [routerLink]="c.path">
-        <div class="cardTop">
-          <div class="iconTile" [attr.data-accent]="c.accent">
-            <ng-container [ngSwitch]="c.icon">
+      <!-- TOOL CARDS GRID -->
+      <div class="grid">
+        <a class="card"
+           *ngFor="let c of filteredCards()"
+           [routerLink]="c.path"
+           [attr.aria-label]="c.title">
 
-  <!-- lock -->
-  <svg *ngSwitchCase="'lock'" viewBox="0 0 24 24" fill="none">
-    <path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    <path d="M6 10h12a2 2 0 0 1 2 2v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a2 2 0 0 1 2-2Z"
-          stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-  </svg>
+          <div class="cardTop">
+            <div class="iconTile" [attr.data-accent]="c.accent" aria-hidden="true">
+              <ng-container [ngSwitch]="c.icon">
+                <!-- PDF -->
+                <svg *ngSwitchCase="'pdf'" viewBox="0 0 24 24" fill="none">
+                  <path d="M7 2h8l2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"
+                        stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                  <path d="M15 2v3h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M8 12h8M8 16h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
 
-  <!-- image -->
-  <svg *ngSwitchCase="'image'" viewBox="0 0 24 24" fill="none">
-    <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Z"
-          stroke="currentColor" stroke-width="2"/>
-    <path d="M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"
-          stroke="currentColor" stroke-width="2"/>
-    <path d="M21 16l-6-6-5 5-2-2-4 4"
-          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
+                <!-- lock -->
+                <svg *ngSwitchCase="'lock'" viewBox="0 0 24 24" fill="none">
+                  <path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M6 10h12a2 2 0 0 1 2 2v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a2 2 0 0 1 2-2Z"
+                        stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
 
-  <!-- repeat/convert -->
-  <svg *ngSwitchCase="'repeat'" viewBox="0 0 24 24" fill="none">
-    <path d="M17 1l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M3 11V9a4 4 0 0 1 4-4h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    <path d="M7 23l-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M21 13v2a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-  </svg>
+                <!-- image -->
+                <svg *ngSwitchCase="'image'" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Z"
+                        stroke="currentColor" stroke-width="2"/>
+                  <path d="M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"
+                        stroke="currentColor" stroke-width="2"/>
+                  <path d="M21 16l-6-6-5 5-2-2-4 4"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
 
-  <!-- search -->
-  <svg *ngSwitchCase="'search'" viewBox="0 0 24 24" fill="none">
-    <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2"/>
-    <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-  </svg>
+                <!-- repeat -->
+                <svg *ngSwitchCase="'repeat'" viewBox="0 0 24 24" fill="none">
+                  <path d="M17 1l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M7 23l-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
 
-  <!-- folder -->
-  <svg *ngSwitchCase="'folder'" viewBox="0 0 24 24" fill="none">
-    <path d="M3 7a2 2 0 0 1 2-2h5l2 2h8a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7Z"
-          stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-  </svg>
+                <!-- search -->
+                <svg *ngSwitchCase="'search'" viewBox="0 0 24 24" fill="none">
+                  <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2"/>
+                  <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
 
-  <!-- code -->
-  <svg *ngSwitchCase="'code'" viewBox="0 0 24 24" fill="none">
-    <path d="M8 9l-3 3 3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M16 9l3 3-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M10 20l4-16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-  </svg>
+                <!-- code -->
+                <svg *ngSwitchCase="'code'" viewBox="0 0 24 24" fill="none">
+                  <path d="M8 9l-3 3 3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M16 9l3 3-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M10 20l4-16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
 
-  <!-- QR -->
-  <svg *ngSwitchCase="'qr'" viewBox="0 0 24 24" fill="none">
-    <path d="M3 3h7v7H3V3Z" stroke="currentColor" stroke-width="2"/>
-    <path d="M14 3h7v7h-7V3Z" stroke="currentColor" stroke-width="2"/>
-    <path d="M3 14h7v7H3v-7Z" stroke="currentColor" stroke-width="2"/>
-    <path d="M14 14h3v3h-3v-3Z" stroke="currentColor" stroke-width="2"/>
-    <path d="M17 17h4v4h-4v-4Z" stroke="currentColor" stroke-width="2"/>
-    <path d="M14 19h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    <path d="M19 14h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-  </svg>
+                <!-- QR -->
+                <svg *ngSwitchCase="'qr'" viewBox="0 0 24 24" fill="none">
+                  <path d="M3 3h7v7H3V3Z" stroke="currentColor" stroke-width="2"/>
+                  <path d="M14 3h7v7h-7V3Z" stroke="currentColor" stroke-width="2"/>
+                  <path d="M3 14h7v7H3v-7Z" stroke="currentColor" stroke-width="2"/>
+                  <path d="M14 14h3v3h-3v-3Z" stroke="currentColor" stroke-width="2"/>
+                  <path d="M17 17h4v4h-4v-4Z" stroke="currentColor" stroke-width="2"/>
+                  <path d="M14 19h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M19 14h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
 
-  <!-- calculator -->
-  <svg *ngSwitchCase="'calc'" viewBox="0 0 24 24" fill="none">
-    <path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
-          stroke="currentColor" stroke-width="2"/>
-    <path d="M8 7h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    <path d="M8 11h3M13 11h3M8 15h3M13 15h3"
-          stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-  </svg>
+                <!-- calculator -->
+                <svg *ngSwitchCase="'calc'" viewBox="0 0 24 24" fill="none">
+                  <path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
+                        stroke="currentColor" stroke-width="2"/>
+                  <path d="M8 7h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M8 11h3M13 11h3M8 15h3M13 15h3"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
 
-  <!-- social (NEW) -->
-  <svg *ngSwitchCase="'social'" viewBox="0 0 24 24" fill="none">
-    <path d="M7 17c2.5 2 7.5 2 10 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    <path d="M4 10c0-3.5 3.6-6 8-6s8 2.5 8 6-3.6 6-8 6c-.7 0-1.4-.05-2.05-.16L6 19l.75-2.5C5.1 15.4 4 13.9 4 10Z"
-          stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-  </svg>
+                <!-- social -->
+                <svg *ngSwitchCase="'social'" viewBox="0 0 24 24" fill="none">
+                  <path d="M7 17c2.5 2 7.5 2 10 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M4 10c0-3.5 3.6-6 8-6s8 2.5 8 6-3.6 6-8 6c-.7 0-1.4-.05-2.05-.16L6 19l.75-2.5C5.1 15.4 4 13.9 4 10Z"
+                        stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
 
-  <!-- fallback -->
-  <svg *ngSwitchDefault viewBox="0 0 24 24" fill="none">
-    <path d="M12 2v20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    <path d="M2 12h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-  </svg>
+                <!-- office -->
+                <svg *ngSwitchCase="'office'" viewBox="0 0 24 24" fill="none">
+                  <path d="M7 2h8l2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"
+                        stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                  <path d="M15 2v3h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M8 8h8M8 12h8M8 16h6"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
 
-</ng-container>
+                <!-- fallback -->
+                <svg *ngSwitchDefault viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2v20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M2 12h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </ng-container>
+            </div>
 
-          
+            <div class="cardHead">
+              <div class="titleRow">
+                <div class="title">{{ c.title }}</div>
+                <span class="badge" *ngIf="c.badge">{{ c.badge }}</span>
+              </div>
+              <div class="desc">{{ c.desc }}</div>
+            </div>
           </div>
 
-          <div class="title">{{ c.title }}</div>
-        </div>
-
-        <div class="desc">{{ c.desc }}</div>
-        <div class="link" [attr.data-accent]="c.accent">{{ c.cta }}</div>
-      </a>
-    </div>
-
-    <!-- TRIPLE FEATURES -->
-    <div class="triple">
-
-      <div class="mini">
-        <div class="orb orb-purple" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M13 2L4 14h7l-1 8 10-14h-7l0-6Z"
-                  stroke="currentColor" stroke-width="2"
-                  stroke-linejoin="round" stroke-linecap="round"/>
-          </svg>
-        </div>
-
-        <div class="miniTitle">Lightning Fast</div>
-        <div class="miniDesc">
-          All tools run locally in your browser for instant results with zero server delays.
-        </div>
-      </div>
-
-      <div class="mini">
-        <div class="orb orb-green" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M7 10V8a5 5 0 0 1 10 0v2"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M6 10h12a2 2 0 0 1 2 2v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a2 2 0 0 1 2-2Z"
-                  stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          </svg>
-        </div>
-
-        <div class="miniTitle">100% Private</div>
-        <div class="miniDesc">
-          Your data never leaves your device. Everything is processed client-side for maximum privacy.
-        </div>
-      </div>
-
-      <div class="mini">
-        <div class="orb orb-pink" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M12 2v20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M16.5 7.5c0-2-1.9-3.5-4.5-3.5S7.5 5.5 7.5 7.5 9.4 11 12 11s4.5 1.5 4.5 3.5S14.6 18 12 18 7.5 16.5 7.5 14.5"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-
-        <div class="miniTitle">Completely Free</div>
-        <div class="miniDesc">
-          No subscriptions, no hidden fees, no ads. All features available for everyone, forever.
-        </div>
+          <div class="linkRow">
+            <div class="link" [attr.data-accent]="c.accent">{{ c.cta }}</div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </div>
+        </a>
       </div>
 
     </div>
   </section>
-  
+
+  <!-- FOOTER STRIP (optional) -->
+  <section class="footerStrip">
+    <div class="container fsInner">
+      <div class="fsLeft">
+        <div class="fsTitle">Built for speed. Built for privacy.</div>
+        <div class="fsSub">No sign-in. No uploads for most tools. Works on desktop & mobile.</div>
+      </div>
+      <div class="fsRight">
+        <a class="btn ghost" routerLink="/privacy">Privacy</a>
+        <a class="btn ghost" routerLink="/contact">Contact</a>
+      </div>
+    </div>
+  </section>
+
 </div>

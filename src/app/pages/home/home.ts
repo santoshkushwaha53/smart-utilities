@@ -1,9 +1,22 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Component, computed } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { Router, RouterLink } from "@angular/router";
+import { FormsModule } from "@angular/forms";
 import { ThemeService } from "../../core/theme.service";
 
-type Accent = 'blue'|'pink'|'orange'|'cyan'|'purple'|'green';
+type Accent = "blue" | "pink" | "orange" | "cyan" | "purple" | "green";
+
+type Icon =
+  | "pdf"
+  | "lock"
+  | "image"
+  | "repeat"
+  | "search"
+  | "code"
+  | "qr"
+  | "calc"
+  | "social"
+  | "office";
 
 type Card = {
   title: string;
@@ -11,98 +24,237 @@ type Card = {
   cta: string;
   path: string;
   accent: Accent;
-icon: 'lock'|'image'|'repeat'|'search'|'folder'|'code'|'qr'|'calc'|'social'|'contact';
-
-
+  icon: Icon;
+  badge?: string;
+  keywords?: string; // used for search
 };
+
+type Sug = Card & { score: number };
 
 @Component({
   standalone: true,
-  selector: 'app-home',
-  imports: [CommonModule, RouterLink],
-  templateUrl: './home.html',
-  styleUrl: './home.scss',
+  selector: "app-home",
+  imports: [CommonModule, RouterLink, FormsModule],
+  templateUrl: "./home.html",
+  styleUrl: "./home.scss",
 })
 export class HomeComponent {
-  constructor(
-  private themeService: ThemeService,
-  // ... your other injections
-) {
-  // SSR-safe: ThemeService already guards localStorage
-  this.theme = this.themeService.current;
-}
+  theme: "dark" | "light" = "light";
+  q = "";
 
+  // ✅ Typeahead state
+  suggestOpen = false;
+  activeIdx = 0;
+  suggestions: Sug[] = [];
+
+  constructor(private themeService: ThemeService, private router: Router) {
+    this.theme = this.themeService.current;
+  }
+
+  clearSearch() {
+    this.q = "";
+    this.suggestions = [];
+    this.suggestOpen = false;
+    this.activeIdx = 0;
+  }
+
+  // ✅ keep your original filtering for grid
+  filteredCards = computed(() => {
+    const needle = (this.q || "").trim().toLowerCase();
+    if (!needle) return this.cards;
+
+    return this.cards.filter((c) => {
+      const hay = `${c.title} ${c.desc} ${c.keywords || ""}`.toLowerCase();
+      return hay.includes(needle);
+    });
+  });
+
+  // ✅ called on input change: build suggestions from cards[]
+  onQueryChange(v: string) {
+    this.q = v ?? "";
+    this.activeIdx = 0;
+
+    const needle = this.q.trim().toLowerCase();
+    if (!needle) {
+      this.suggestions = [];
+      this.suggestOpen = false;
+      return;
+    }
+
+    const tokens = needle.split(/\s+/g).filter(Boolean);
+
+    const scored = this.cards
+      .map((c) => ({ ...c, score: this.scoreCard(c, tokens) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
+      .slice(0, 10);
+
+    this.suggestions = scored;
+    this.suggestOpen = true;
+  }
+
+  openSuggest() {
+    if (this.q.trim() && this.suggestions.length) this.suggestOpen = true;
+  }
+
+  closeSuggestSoon() {
+    window.setTimeout(() => (this.suggestOpen = false), 120);
+  }
+
+  pickSuggestion(s: Card) {
+    this.suggestOpen = false;
+    this.router.navigateByUrl(s.path);
+  }
+
+  onKeydown(ev: KeyboardEvent) {
+    if (!this.suggestOpen || !this.suggestions.length) return;
+
+    if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      this.activeIdx = Math.min(this.activeIdx + 1, this.suggestions.length - 1);
+    } else if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      this.activeIdx = Math.max(this.activeIdx - 1, 0);
+    } else if (ev.key === "Enter") {
+      ev.preventDefault();
+      const pick = this.suggestions[this.activeIdx] ?? this.suggestions[0];
+      if (pick) this.pickSuggestion(pick);
+    } else if (ev.key === "Escape") {
+      ev.preventDefault();
+      this.suggestOpen = false;
+    }
+  }
+
+  trackBySug = (_: number, s: Sug) => s.path;
+
+  // ✅ premium scoring: title > keywords > desc
+  private scoreCard(c: Card, tokens: string[]): number {
+    const title = (c.title || "").toLowerCase();
+    const desc = (c.desc || "").toLowerCase();
+    const kw = (c.keywords || "").toLowerCase();
+
+    let s = 0;
+    for (const t of tokens) {
+      if (title.includes(t)) s += title.startsWith(t) ? 70 : 45;
+      else if (kw.includes(t)) s += 22;
+      else if (desc.includes(t)) s += 12;
+      else return 0;
+    }
+    // small boost for badged items
+    if (c.badge) s += 6;
+    return s;
+  }
+
+  // ✅ icon glyphs for dropdown
+  glyph(icon: Icon): string {
+    switch (icon) {
+      case "pdf": return "📄";
+      case "lock": return "🔒";
+      case "image": return "🖼️";
+      case "qr": return "🔳";
+      case "office": return "📊";
+      case "code": return "🧩";
+      case "calc": return "🧮";
+      case "repeat": return "🔁";
+      case "search": return "🔎";
+      case "social": return "💬";
+      default: return "✨";
+    }
+  }
+
+  // ✅ your existing cards data (unchanged)
   cards: Card[] = [
     {
-      title:'Hashing & Security',
-      desc:'Generate cryptographic hashes with 50+ algorithms including MD5, SHA-256, SHA-512, BCrypt, and HMAC.',
-      cta:'Try Hash Generator  ›',
-      path:'/tools/hash-generator',
-      accent:'blue',
-      icon:'lock',
+      title: "PDF Tools",
+      desc: "Merge, compress, split, convert and edit PDFs — fast & privacy-first.",
+      cta: "Open PDF Tools",
+      path: "/tools/pdf",
+      accent: "orange",
+      icon: "pdf",
+      badge: "Most Popular",
+      keywords: "pdf merge split compress pdf to word word to pdf image to pdf",
     },
     {
-      title:'Image Processing',
-      desc:'Edit, convert, compress, and optimize images. Apply filters, add text, crop, resize, and more.',
-      cta:'Open Image Editor  ›',
-      path:'/tools/image-tools',
-      accent:'pink',
-      icon:'image',
+      title: "Security & Hash Tools",
+      desc: "Generate cryptographic hashes (MD5, SHA-256, SHA-512), HMAC, and more.",
+      cta: "Try Hash Generator",
+      path: "/tools/hash-generator",
+      accent: "blue",
+      icon: "lock",
+      keywords: "hash sha256 sha512 md5 hmac bcrypt security",
     },
     {
-      title:'QR Code Generator',
-      desc:'Create trending QR codes: Wi-Fi, Contact Card, Payment, Location, URL, Text, Email and Phone. Download PNG/SVG.',
-      cta:'Generate QR  ›',
-      path:'/tools/qr-code',
-      accent:'cyan',
-      icon:'qr',
-    },
-
-    {
-  title:'File Comparator',
-  desc:'Compare text & JSON files locally. Highlight changes, ignore whitespace/case, and export diff.',
-  cta:'Compare Files  ›',
-  path:'/tools/file-comparator',
-  accent:'purple',
-  icon:'search',
-},
-
-{
-  title:'Daily Calculators',
-  desc:'Most-used Indian utilities: EMI, GST, Discount, Fuel cost, Salary, Currency, Price Compare & Grocery budget.',
-  cta:'Open Calculators  ›',
-  path:'/tools/calculators',
-  accent:'orange',
-  icon:'calc',
-},
-
-    {
-      title:'File Conversion',
-      desc:'Convert between image formats, create PDFs, and work with office documents — all in your browser.',
-      cta:'View Converters  ›',
-      path:'/tools/file-conversion',
-      accent:'orange',
-      icon:'repeat',
+      title: "Image Tools Studio",
+      desc: "Edit, convert, compress and optimize images. Resize, crop, watermark and more.",
+      cta: "Open Image Tools",
+      path: "/tools/image-tools",
+      accent: "pink",
+      icon: "image",
+      badge: "Trending",
+      keywords: "image compress resize convert png jpg webp watermark",
     },
     {
-      title:'Developer Utilities',
-      desc:'UUID generator, JWT decoder, regex tester, URL encoder, code minifier, and 15+ code formatters.',
-      cta:'Dev Tools  ›',
-      path:'/dev-tools',
-      accent:'green',
-      icon:'code',
+      title: "QR Code Studio",
+      desc: "Wi-Fi, UPI, vCard, URL, Text, Email & more. Download PNG/SVG instantly.",
+      cta: "Generate QR",
+      path: "/tools/qr-code",
+      accent: "cyan",
+      icon: "qr",
+      keywords: "qr wifi upi vcard url text whatsapp",
     },
     {
-  title:'Social Media Tools',
-  desc:'Create bios, captions, hashtags, fancy text and WhatsApp links. Fast, privacy-first, runs locally.',
-  cta:'Open Social Tools  ›',
-  path:'/tools/social',
-  accent:'pink',
-  icon:'social',
-},
-
+      title: "File Compare Tools",
+      desc: "Compare text & JSON locally. Highlight changes, ignore whitespace/case, export diff.",
+      cta: "Compare Files",
+      path: "/tools/file-comparator",
+      accent: "purple",
+      icon: "search",
+      keywords: "diff compare json text changes",
+    },
+    {
+      title: "Smart Calculators",
+      desc: "EMI, GST, discount, fuel cost, salary, currency, price compare and more.",
+      cta: "Open Calculators",
+      path: "/tools/calculators",
+      accent: "orange",
+      icon: "calc",
+      keywords: "emi gst salary calculator discount fuel",
+    },
+    {
+      title: "Universal File Converter",
+      desc: "Convert between formats (CSV/Excel/JSON/XML/Images) — runs locally in your browser.",
+      cta: "View Converters",
+      path: "/tools/file-conversion",
+      accent: "orange",
+      icon: "repeat",
+      keywords: "converter csv excel json xml image convert",
+    },
+    {
+      title: "Developer Tools Hub",
+      desc: "Formatters, validators, encoders, JWT tools, regex tester, minifier and more.",
+      cta: "Open Dev Tools",
+      path: "/dev-tools",
+      accent: "green",
+      icon: "code",
+      keywords: "dev tools json formatter jwt regex minify encode decode",
+    },
+    {
+      title: "Social Media Studio",
+      desc: "Bios, captions, hashtags, fancy text, WhatsApp links and more — privacy-first.",
+      cta: "Open Social Tools",
+      path: "/tools/social",
+      accent: "pink",
+      icon: "social",
+      keywords: "hashtags captions bio whatsapp link utm",
+    },
+    {
+      title: "Office Productivity Tools",
+      desc: "CSV ⇄ Excel, JSON ⇄ CSV, Markdown tables, and office-friendly utilities.",
+      cta: "Open Office Tools",
+      path: "/tools/office-tools",
+      accent: "cyan",
+      icon: "office",
+      keywords: "office excel csv json markdown table",
+    },
   ];
-
- theme: 'dark' | 'light' = 'light';
-
 }

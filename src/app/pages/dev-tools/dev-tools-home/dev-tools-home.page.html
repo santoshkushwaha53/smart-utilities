@@ -1,195 +1,259 @@
-<div class="page">
-    <!-- ✅ Floating Side Ads (do NOT affect layout width) -->
-  <!-- <aside class="adRail adRail--left" aria-label="Advertisement left">
-    <div class="adCard">
-      <div class="adLabel">AD</div>
-      <div class="adSlot">Vertical Ad Slot</div>
-    </div>
-  </aside>
+<!-- =========================================================
+     FILE: src/app/pages/dev-tools/dev-tools-home/dev-tools-home.page.html
+     (FULL REPLACE) — SmartUtilitiesAI “Pro Hub” style
+     ========================================================= -->
 
-  <aside class="adRail adRail--right" aria-label="Advertisement right">
-    <div class="adCard">
-      <div class="adLabel">AD</div>
-      <div class="adSlot">Vertical Ad Slot</div>
-    </div>
-  </aside> -->
-  <div class="content">
-    <div class="wrap">
-      <!-- HERO -->
-      <div class="hero">
-        <div class="hero__left">
-          <div class="kicker">Dev Tools</div>
+<!-- THEME WRAPPER -->
+<div class="theme">
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
 
-          <div class="heroTitle">
-            <span class="heroTitle__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                  d="M4 6h16M4 12h10M4 18h16"/>
-              </svg>
-            </span>
-            <h1 class="heroTitle__text">Developer Utilities Hub</h1>
-          </div>
-
-          <p class="heroDesc">
-            Choose a category below. All tools run locally (no backend), so your data stays in your browser.
-          </p>
-        </div>
-
-        <div class="hero__right">
-          <a class="ghostBtn" [routerLink]="'/tools'">
-            <span class="ghostBtn__text">Browse all tools</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
+  <div class="pageWrap">
+    <!-- TOP MINI -->
+    <div class="topMini">
+      <a class="miniBack" routerLink="/tools">← Tools</a>
+      <div class="miniPill">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span>Dev Tools • Runs locally • Privacy-first</span>
       </div>
+    </div>
 
-      <!-- SEARCH -->
-      <div class="topbar">
+    <!-- HERO -->
+    <header class="hubHero">
+     
+
+      <!-- SEARCH + RESET -->
+      <div class="heroControls">
         <div class="search">
           <span class="sicon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M21 21l-4.3-4.3m1.8-5.2a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <path
+                d="M21 21l-4.35-4.35"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
             </svg>
           </span>
-          <input [(ngModel)]="q" placeholder="Search categories..." aria-label="Search categories" />
+          <input [(ngModel)]="q" placeholder="Search dev tools… (json, sql, sitemap, color, jwt)" />
         </div>
 
-        <a class="hint" [routerLink]="'/'">Home →</a>
-      </div>
+        <button class="btn ghost" type="button" (click)="reset()" [disabled]="!q && selected==='All'">
+          Reset
+        </button>
 
-      <!-- GRID -->
+        <a class="btn ghost" routerLink="/tools">Browse all tools →</a>
+      </div>
+    </header>
+
+    <!-- TABS -->
+    <nav class="tabs" aria-label="Dev tool groups">
+      <button
+        class="tab"
+        *ngFor="let c of categories"
+        type="button"
+        [class.active]="selected === c"
+        (click)="selected = c"
+      >
+        <span class="tabEmoji" aria-hidden="true">{{ categoryEmoji(c) }}</span>
+        <span>{{ c }}</span>
+      </button>
+    </nav>
+
+    <!-- GRID -->
+    <main class="gridWrap">
       <div class="grid">
-        @for (c of filtered; track c.href) {
-          <a class="card" [routerLink]="c.href" [attr.aria-label]="c.title">
-            <div class="cardTop">
-              <div class="icon" aria-hidden="true">
-                <ng-container [ngSwitch]="c.icon">
-                  <svg *ngSwitchCase="'format'" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M4 6h16M4 12h10M4 18h16"/>
-                  </svg>
+        <a
+          class="toolCard"
+          *ngFor="let g of filtered; trackBy: trackById"
+          [routerLink]="g.href"
+          [attr.data-accent]="g.accent"
+          [attr.aria-label]="g.title"
+        >
+          <div class="toolIcon" [attr.data-accent]="g.accent" aria-hidden="true">
+            <ng-container [ngSwitch]="g.icon">
+              <!-- format -->
+              <svg *ngSwitchCase="'format'" viewBox="0 0 24 24" fill="none">
+                <path d="M4 6h16M4 12h10M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
 
-                  <svg *ngSwitchCase="'beautify'" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
-                  </svg>
+              <!-- beautify -->
+              <svg *ngSwitchCase="'beautify'" viewBox="0 0 24 24" fill="none">
+                <path d="M8 6h13M8 12h13M8 18h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+              </svg>
 
-                  <svg *ngSwitchCase="'db'" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M12 2c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>
-                  </svg>
+              <!-- db -->
+              <svg *ngSwitchCase="'db'" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 2c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5" stroke="currentColor" stroke-width="2" />
+                <path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" stroke="currentColor" stroke-width="2" />
+              </svg>
 
-                  <svg *ngSwitchCase="'convert'" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M7 7h10M7 7l3-3M7 7l3 3M17 17H7m10 0l-3-3m3 3l-3 3"/>
-                  </svg>
+              <!-- convert -->
+              <svg *ngSwitchCase="'convert'" viewBox="0 0 24 24" fill="none">
+                <path d="M7 7h10M7 7l3-3M7 7l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M17 17H7m10 0l-3-3m3 3l-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
 
-                  <svg *ngSwitchCase="'validate'" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M9 12l2 2 4-5"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M12 22c5.5-1.7 9-6.1 9-11V5l-9-3-9 3v6c0 4.9 3.5 9.3 9 11z"/>
-                  </svg>
+              <!-- validate -->
+              <svg *ngSwitchCase="'validate'" viewBox="0 0 24 24" fill="none">
+                <path d="M9 12l2 2 4-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path
+                  d="M12 22c5.5-1.7 9-6.1 9-11V5l-9-3-9 3v6c0 4.9 3.5 9.3 9 11z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+              </svg>
 
-                  <svg *ngSwitchCase="'handy'" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M14.7 6.3a4 4 0 015.7 5.7l-7.8 7.8a5 5 0 01-7.1-7.1l7.8-7.8z"/>
-                  </svg>
-                  <!-- Sitemap / Robots icon -->
-<svg *ngSwitchCase="'sitemap'" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-        d="M6 3h12v6H6V3z"/>
-  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-        d="M6 13h6v8H6v-8z"/>
-  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-        d="M14 13h4v4h-4v-4z"/>
-  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-        d="M9 9v4m0 0h5m-5 0H6"/>
-</svg>
+              <!-- handy -->
+              <svg *ngSwitchCase="'handy'" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M14.7 6.3a4 4 0 0 1 5.7 5.7l-7.8 7.8a5 5 0 0 1-7.1-7.1l7.8-7.8z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
 
-                </ng-container>
-              </div>
+              <!-- sitemap -->
+              <svg *ngSwitchCase="'sitemap'" viewBox="0 0 24 24" fill="none">
+                <path d="M6 3h12v6H6V3z" stroke="currentColor" stroke-width="2" />
+                <path d="M6 13h6v8H6v-8z" stroke="currentColor" stroke-width="2" />
+                <path d="M14 13h4v4h-4v-4z" stroke="currentColor" stroke-width="2" />
+                <path d="M9 9v4m0 0h5m-5 0H6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
 
-              <span class="badge">{{ c.badge }}</span>
+              <!-- favicon -->
+              <svg *ngSwitchCase="'favicon'" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M7 3h10a2 2 0 0 1 2 2v10a6 6 0 0 1-6 6H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+
+              <!-- logo -->
+              <svg *ngSwitchCase="'logo'" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 2l8 4v6c0 5-3.3 9.4-8 10-4.7-.6-8-5-8-10V6l8-4Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <path d="M8.5 12.5l2.2 2.2 4.8-5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+
+              <!-- palette -->
+              <svg *ngSwitchCase="'palette'" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 0-4.6H12a1.8 1.8 0 0 1 0-3.6h3.2A5.8 5.8 0 0 0 21 7a9 9 0 0 0-9-4Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+                <path d="M7.2 10.2h.01M10 8.2h.01M14 8.8h.01" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+              </svg>
+
+              <!-- fallback -->
+              <svg *ngSwitchDefault viewBox="0 0 24 24" fill="none">
+                <path d="M8 9l-3 3 3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M16 9l3 3-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M10 20l4-16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </ng-container>
+          </div>
+
+          <div class="toolBody">
+            <div class="toolTop">
+              <h3 class="toolTitle">{{ g.title }}</h3>
+              <span class="badge" *ngIf="g.badge">{{ g.badge }}</span>
             </div>
 
-            <div class="h">{{ c.title }}</div>
-            <div class="p">{{ c.desc }}</div>
+            <p class="toolDesc">{{ g.desc }}</p>
 
-            <div class="go">
-              <span>Open</span>
-              <span aria-hidden="true">→</span>
+            <div class="toolFooter">
+              <span class="toolCat">{{ g.category }}</span>
+              <span class="toolCta">
+                Open
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M9 5l7 7-7 7"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
             </div>
-
-            <div class="shine" aria-hidden="true"></div>
-          </a>
-        }
+          </div>
+        </a>
       </div>
 
-      <!-- ABOUT -->
-      <section class="aboutTools">
-        <div class="aboutTools__card">
-          <div class="aboutTools__title">About Dev Tools</div>
-          <div class="aboutTools__desc">
-            This hub groups your developer utilities into categories. Everything runs client-side for speed and privacy
-            — great for debugging, sharing snippets, and preparing clean output for commits or tickets.
-          </div>
+      <!-- EMPTY -->
+      <div class="empty" *ngIf="filtered.length === 0">
+        <div class="emptyTitle">No tools found</div>
+        <div class="emptySub">Try a different keyword or switch a group.</div>
+        <button class="btn ghost" type="button" (click)="reset()">Reset filters</button>
+      </div>
+    </main>
 
-          <div class="aboutTools__grid">
-            <div class="aboutTools__item">
-              <div class="aboutTools__h">Data Formatters</div>
-              <div class="aboutTools__p">Format and preview JSON/XML/YAML/CSV/Markdown and clean text quickly.</div>
-            </div>
+    <!-- ABOUT (compact + AdSense-safe) -->
+    <section class="contentBlock" aria-label="About Dev Tools">
+      <h2 class="cbTitle">About SmartUtilitiesAI Dev Tools</h2>
+      <p class="cbText">
+        These developer utilities help you prepare clean snippets, validate payloads, and generate web assets (like
+        sitemap.xml) without sending anything to a server.
+      </p>
 
-            <div class="aboutTools__item">
-              <div class="aboutTools__h">Code Beautifiers</div>
-              <div class="aboutTools__p">Format or minify code with consistent indentation and readable output.</div>
-            </div>
-
-            <div class="aboutTools__item">
-              <div class="aboutTools__h">Database &amp; Query Tools</div>
-              <div class="aboutTools__p">Make SQL readable, prepare EXPLAIN statements, and use query helpers.</div>
-            </div>
-
-            <div class="aboutTools__item">
-              <div class="aboutTools__h">Converters</div>
-              <div class="aboutTools__p">Convert between formats for integrations (JSON↔XML, JSON↔YAML, CSV↔JSON).</div>
-            </div>
-
-            <div class="aboutTools__item">
-              <div class="aboutTools__h">Validation + Lint</div>
-              <div class="aboutTools__p">Validate inputs and show clear errors before using data in other systems.</div>
-            </div>
-
-            <div class="aboutTools__item">
-              <div class="aboutTools__h">Handy Tools</div>
-              <div class="aboutTools__p">Base64, URL encode, JWT decode, UUID, hashing, diff checker, regex tester.</div>
-            </div>
-            <div class="aboutTools__item">
-  <div class="aboutTools__h">Favicon &amp; App Icons</div>
-  <div class="aboutTools__p">Create a full icon pack for web + Android + iOS, including manifest and copy-paste head tags.</div>
-</div>
-
-          </div>
-
-          <div class="aboutTools__note">
-            Tip: Use the search to find a category fast, then bookmark your most-used pages.
-          </div>
+      <div class="cbGrid">
+        <div class="cbCard">
+          <h3>Best for</h3>
+          <ul>
+            <li><strong>Developers</strong> preparing JSON/XML for APIs</li>
+            <li><strong>QA</strong> validating payloads quickly</li>
+            <li><strong>SEO</strong> generating sitemap + robots</li>
+            <li><strong>Design</strong> icons, logos, color palettes</li>
+          </ul>
         </div>
-      </section>
 
-      <!-- ✅ BOTTOM AD BANNER (after page content) -->
-      <section class="adBanner" aria-label="Advertisement banner">
-        <div class="adBanner__card">
-          <div class="adBanner__label">AD</div>
-          <div class="adBanner__slot">Leaderboard / Banner Ad Slot</div>
+        <div class="cbCard">
+          <h3>Privacy-first</h3>
+          <p>
+            Everything runs in your browser (client-side). Your input stays on your device — no uploads.
+          </p>
+          <p class="miniNote">Tip: Bookmark your most-used tools for faster access.</p>
         </div>
-      </section>
-    </div>
+
+        <div class="cbCard">
+          <h3>Fast workflows</h3>
+          <ul>
+            <li>Beautify/minify code with consistent formatting</li>
+            <li>Convert between formats for integrations</li>
+            <li>Generate assets for websites & apps</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="hubFooter">
+      <p>Developer tools that are fast, private, and AdSense-friendly.</p>
+    </footer>
   </div>
 </div>

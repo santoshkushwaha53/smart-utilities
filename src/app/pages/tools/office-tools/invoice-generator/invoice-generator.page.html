@@ -1,0 +1,619 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/invoice-generator/invoice-generator.page.html
+     (FULL REPLACE) — Seller LEFT | Customer RIGHT | Full-width Invoice + Items
+     ========================================================= -->
+
+<div class="segPage invoiceShellPage">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="pill">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Office Tools • Invoice Generator • Single + Bulk • Runs locally</span>
+    </div>
+
+    <h1>Invoice Generator</h1>
+    <p class="sub">
+      Create professional invoices in minutes — single editor or bulk upload (CSV/Excel).
+      <span class="privacy">{{ privacyLine }}</span>
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools</a>
+
+      <button class="btn ghost" type="button" (click)="downloadJson()">⬇️ Export JSON</button>
+
+      <label class="btn ghost filePick">
+        ⬆️ Import JSON
+        <input type="file" accept=".json,application/json,text/plain" (change)="onImportJsonFile($event)" />
+      </label>
+
+      <button class="btn primary" type="button" (click)="goPrint()">🖨️ Print</button>
+      <button class="btn ghost dangerSoft" type="button" (click)="resetAll()">Reset</button>
+    </div>
+  </section>
+
+  <!-- SHELL -->
+  <section class="shell">
+    <!-- TOP BAR -->
+    <div class="topBar">
+      <div class="topLeft">
+        <div class="title">Invoice workspace</div>
+        <div class="hint">
+          Choose mode → fill parties → invoice details → items → preview → print.
+          Everything runs locally.
+        </div>
+
+        <div class="err" *ngIf="lastError()">
+          <span class="errDot" aria-hidden="true"></span>
+          <span>{{ lastError() }}</span>
+        </div>
+      </div>
+
+      <div class="topRight">
+        <div class="modeRow">
+          <button class="btn ghost" type="button" (click)="setMode('single')" [class.active]="mode()==='single'">
+            🧾 Single
+          </button>
+
+          <button class="btn ghost" type="button" (click)="setMode('bulk')" [class.active]="mode()==='bulk'">
+            📦 Bulk (CSV/Excel)
+          </button>
+
+          <label class="check">
+            <input
+              type="checkbox"
+              [ngModel]="qrEnabled()"
+              (ngModelChange)="qrEnabled.set($event); ensureQrForEditor()"
+            />
+            <span>QR on invoice</span>
+          </label>
+
+          <div class="qrSize" *ngIf="qrEnabled()">
+            <span class="lblMini">QR size</span>
+            <select class="selectMini" [ngModel]="qrSize()" (ngModelChange)="qrSize.set($event); ensureQrForEditor()">
+              <option [ngValue]="100">100</option>
+              <option [ngValue]="120">120</option>
+              <option [ngValue]="140">140</option>
+              <option [ngValue]="160">160</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== BULK (FULL WIDTH) ===== -->
+    <section class="panel" *ngIf="mode()==='bulk'">
+      <div class="panelHead">
+        <div>
+          <div class="panelTitle">Bulk Upload</div>
+          <div class="hint2">Upload CSV/Excel. Rows are grouped by invoiceNo.</div>
+        </div>
+        <div class="miniTag">Max {{ maxInvoices }} invoices</div>
+      </div>
+
+      <div class="bulkActions">
+        <button class="btn ghost" type="button" (click)="downloadBulkTemplate('csv')">⬇️ Template (CSV)</button>
+        <button class="btn ghost" type="button" (click)="downloadBulkTemplate('xlsx')">⬇️ Template (Excel)</button>
+        <button class="btn ghost" type="button" (click)="helpOpen.set(!helpOpen())">
+          {{ helpOpen() ? "✖ Close help" : "❓ Help" }}
+        </button>
+        <button class="btn ghost" type="button" (click)="pickBulkFileViaPicker()">📂 Pick file</button>
+        <button class="btn ghost" type="button" [disabled]="!canLoadRememberedFile()" (click)="loadRememberedBulkFile()">
+          🔁 Load remembered
+        </button>
+      </div>
+
+      <div class="helpBox" *ngIf="helpOpen()">
+        <div class="helpTitle">How bulk upload works</div>
+        <ul class="helpList">
+          <li>Each <b>row = 1 item</b></li>
+          <li>Rows grouped by <code>invoiceNo</code></li>
+          <li><b>Required:</b> <code>invoiceNo</code>, <code>itemDesc</code>, <code>qty</code>, <code>rate</code></li>
+          <li>All processing happens locally</li>
+        </ul>
+        <button class="btn ghost" type="button" (click)="helpOpen.set(false)">Close</button>
+      </div>
+
+      <div
+        class="drop"
+        [class.drop--drag]="isDragging()"
+        (drop)="onDrop($event)"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+      >
+        <div class="dropInner">
+          <div class="dropIcon" aria-hidden="true">📄</div>
+          <div class="dropText">
+            <b>Drag &amp; drop</b> CSV/Excel here<br />
+            <span class="muted">or choose a file</span>
+          </div>
+
+          <label class="fileBtn">
+            Choose CSV/Excel
+            <input
+              type="file"
+              accept=".csv,.xlsx,.xls,.xlsm,.xlsb,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              (change)="onPickBulkFile($event)"
+            />
+          </label>
+
+          <div class="fileMeta" *ngIf="fileName()">
+            <div class="fmRow"><span class="fmKey">File</span><span class="fmVal">{{ fileName() }}</span></div>
+            <div class="fmRow"><span class="fmKey">Size</span><span class="fmVal">{{ prettySize() }}</span></div>
+            <div class="fmRow"><span class="fmKey">Mode</span><span class="fmVal">{{ importMode().toUpperCase() }}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="invList" *ngIf="hasBulk()">
+        <div class="invListHead">
+          <div class="ihTitle">Invoices</div>
+          <div class="ihActions">
+            <button class="btnTiny" type="button" (click)="selectAll(true)">Select all</button>
+            <button class="btnTiny" type="button" (click)="selectAll(false)">Clear</button>
+            <button class="btnTiny danger" type="button" (click)="clearBulkButKeepSingle()">Remove bulk</button>
+          </div>
+        </div>
+
+        <div
+          class="invRow"
+          *ngFor="let inv of invoices(); let i = index"
+          [class.active]="i===activeIndex()"
+          (click)="setActive(i)"
+        >
+          <div class="invMain">
+            <div class="invNo">{{ inv.invoice.invoiceNo }}</div>
+            <div class="invSub">
+              {{ inv.client?.name || "Client" }} • {{ inv.invoice.issueDate }} → {{ inv.invoice.dueDate }}
+            </div>
+          </div>
+
+          <div class="invAmt">
+            <b>{{ formatMoney(calcGrandTotalFrom(inv)) }}</b>
+            <label class="miniCheck" (click)="$event.stopPropagation()">
+              <input
+                type="checkbox"
+                [checked]="!!selectedForPrint()[inv.invoice.invoiceNo]"
+                (change)="onPrintCheckChange(inv.invoice.invoiceNo, $event)"
+              />
+              <span>print</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PARTIES (SELLER LEFT | CUSTOMER RIGHT) ===== -->
+    <section class="panel">
+      <div class="sectionHead">
+        <div class="sectionTitle">Parties</div>
+        <div class="sectionHint">Seller + Customer details shown on invoice.</div>
+      </div>
+
+      <div class="partyGrid">
+        <!-- Seller (LEFT) -->
+        <section class="partyCard">
+          <div class="partyHead">
+            <div class="partyTitle">
+              <span class="iconDot" aria-hidden="true">🏢</span>
+              <span>Seller</span>
+              <span class="partyHint">Your business</span>
+            </div>
+
+            <div class="partyActions">
+              <button class="btn ghost" type="button" (click)="downloadPartyTemplate('seller')">⬇️ Template</button>
+              <label class="btn ghost filePick">
+                ⬆️ Import
+                <input
+                  type="file"
+                  accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  (change)="onImportPartyFile($event,'seller')"
+                />
+              </label>
+              <button class="btn ghost" type="button" (click)="savePartyToIdb('seller')">💾 Save</button>
+              <button class="btn ghost dangerSoft" type="button" (click)="clearSavedParty('seller')">🗑️ Clear</button>
+            </div>
+          </div>
+
+          <div class="fields">
+            <label class="field">
+              <span class="lbl">Business name *</span>
+              <input class="input" [ngModel]="model().seller.name" (ngModelChange)="setSeller('name',$event)" />
+            </label>
+
+            <div class="two">
+              <label class="field">
+                <span class="lbl">Email</span>
+                <input class="input" [ngModel]="model().seller.email" (ngModelChange)="setSeller('email',$event)" />
+              </label>
+              <label class="field">
+                <span class="lbl">Phone</span>
+                <input class="input" [ngModel]="model().seller.phone" (ngModelChange)="setSeller('phone',$event)" />
+              </label>
+            </div>
+
+            <label class="field">
+              <span class="lbl">Address *</span>
+              <textarea class="input" rows="3" [ngModel]="model().seller.address" (ngModelChange)="setSeller('address',$event)"></textarea>
+            </label>
+
+            <label class="field">
+              <span class="lbl">Tax ID (optional)</span>
+              <input class="input" [ngModel]="model().seller.taxId" (ngModelChange)="setSeller('taxId',$event)" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Customer (RIGHT) -->
+        <section class="partyCard">
+          <div class="partyHead">
+            <div class="partyTitle">
+              <span class="iconDot" aria-hidden="true">👤</span>
+              <span>Customer</span>
+              <span class="partyHint">Who you bill</span>
+            </div>
+
+            <div class="partyActions">
+              <button class="btn ghost" type="button" (click)="downloadPartyTemplate('client')">⬇️ Template</button>
+              <label class="btn ghost filePick">
+                ⬆️ Import
+                <input
+                  type="file"
+                  accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  (change)="onImportPartyFile($event,'client')"
+                />
+              </label>
+              <button class="btn ghost" type="button" (click)="savePartyToIdb('client')">💾 Save</button>
+              <button class="btn ghost dangerSoft" type="button" (click)="clearSavedParty('client')">🗑️ Clear</button>
+            </div>
+          </div>
+
+          <div class="fields">
+            <label class="field">
+              <span class="lbl">Customer name *</span>
+              <input class="input" [ngModel]="model().client.name" (ngModelChange)="setClient('name',$event)" />
+            </label>
+
+            <div class="two">
+              <label class="field">
+                <span class="lbl">Email</span>
+                <input class="input" [ngModel]="model().client.email" (ngModelChange)="setClient('email',$event)" />
+              </label>
+              <label class="field">
+                <span class="lbl">Phone</span>
+                <input class="input" [ngModel]="model().client.phone" (ngModelChange)="setClient('phone',$event)" />
+              </label>
+            </div>
+
+            <label class="field">
+              <span class="lbl">Address *</span>
+              <textarea class="input" rows="3" [ngModel]="model().client.address" (ngModelChange)="setClient('address',$event)"></textarea>
+            </label>
+
+            <label class="field">
+              <span class="lbl">Tax ID (optional)</span>
+              <input class="input" [ngModel]="model().client.taxId" (ngModelChange)="setClient('taxId',$event)" />
+            </label>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ===== INVOICE DETAILS (FULL WIDTH) ===== -->
+    <section class="panel">
+      <div class="sectionHead">
+        <div class="sectionTitle">Invoice</div>
+        <div class="sectionHint">Number, dates, currency, tax, discount, shipping.</div>
+      </div>
+
+      <div class="chipGrid">
+        <div class="chipField">
+          <div class="k">Invoice</div>
+          <input class="chipInput" [ngModel]="model().invoice.invoiceNo" (ngModelChange)="setInvoice('invoiceNo',$event)" />
+        </div>
+
+        <div class="chipField">
+          <div class="k">Issue</div>
+          <input type="date" class="chipInput" [ngModel]="model().invoice.issueDate" (ngModelChange)="setInvoice('issueDate',$event)" />
+        </div>
+
+        <div class="chipField">
+          <div class="k">Due</div>
+          <input type="date" class="chipInput" [ngModel]="model().invoice.dueDate" (ngModelChange)="setInvoice('dueDate',$event)" />
+        </div>
+
+        <div class="chipField">
+          <div class="k">Currency</div>
+          <select class="chipSelect" [ngModel]="model().invoice.currency" (ngModelChange)="setInvoice('currency',$event)">
+            <option value="MYR">MYR</option>
+            <option value="INR">INR</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="SGD">SGD</option>
+          </select>
+        </div>
+
+        <div class="chipField">
+          <div class="k">Tax</div>
+          <select class="chipSelect" [ngModel]="model().invoice.taxMode" (ngModelChange)="setInvoice('taxMode',$event)">
+            <option value="exclusive">Exclusive</option>
+            <option value="inclusive">Inclusive</option>
+          </select>
+        </div>
+
+        <div class="chipField">
+          <div class="k">Tax %</div>
+          <input type="number" class="chipInput" min="0" max="100" step="0.01"
+                 [ngModel]="model().invoice.taxPct" (ngModelChange)="setInvoice('taxPct',$event)" />
+        </div>
+
+        <div class="chipField">
+          <div class="k">Disc %</div>
+          <input type="number" class="chipInput" min="0" max="100" step="0.01"
+                 [ngModel]="model().invoice.invoiceDiscountPct" (ngModelChange)="setInvoice('invoiceDiscountPct',$event)" />
+        </div>
+
+        <div class="chipField">
+          <div class="k">Shipping</div>
+          <input type="number" class="chipInput" min="0" step="0.01"
+                 [ngModel]="model().invoice.shipping" (ngModelChange)="setInvoice('shipping',$event)" />
+        </div>
+      </div>
+
+      <div class="twoNotes">
+        <label class="field">
+          <span class="lbl">Notes</span>
+          <textarea class="input" rows="2" [ngModel]="model().invoice.notes" (ngModelChange)="setInvoice('notes',$event)"></textarea>
+        </label>
+        <label class="field">
+          <span class="lbl">Terms</span>
+          <textarea class="input" rows="2" [ngModel]="model().invoice.terms" (ngModelChange)="setInvoice('terms',$event)"></textarea>
+        </label>
+      </div>
+    </section>
+
+    <!-- ===== ITEMS (FULL WIDTH) + INLINE EDITING (UNCHANGED) ===== -->
+    <!-- ===== ITEMS (FULL WIDTH) + INLINE EDITING ===== -->
+<section class="panel">
+  <div class="panelHead">
+    <div>
+      <div class="panelTitle">Items</div>
+      <div class="hint2">Inline editing per line — add, edit, duplicate, delete.</div>
+    </div>
+    <div class="miniStat">Subtotal: <b>{{ formatMoney(subtotal()) }}</b></div>
+  </div>
+
+  <div class="rowActions">
+    <button class="btn ghost" type="button" (click)="addItem()">＋ Add item</button>
+  </div>
+
+  <div class="tableShell">
+    <div class="scrollHint" aria-hidden="true">Swipe →</div>
+
+    <div class="tableScroll" aria-label="Items table scroll area">
+      <div class="proTable">
+        <div class="proHead">
+          <div class="c num">#</div>
+          <div class="c">Item</div>
+          <div class="c num">Qty</div>
+          <div class="c num">Rate</div>
+          <div class="c num">Disc</div>
+          <div class="c num">Amount</div>
+          <div class="c right">Actions</div>
+        </div>
+
+        <div
+          class="proRow"
+          *ngFor="let it of items(); let i = index"
+          [class.isEditing]="editingItemId() === it.id"
+        >
+          <!-- # -->
+          <div class="cell num" data-label="#">
+            <span class="pillNo">{{ i + 1 }}</span>
+          </div>
+
+          <!-- Item -->
+          <div class="cell" data-label="Item">
+            <ng-container *ngIf="editingItemId() !== it.id; else editItemCell">
+              <div class="itemTop">
+                <div class="strong">{{ it.desc || "Service / Product" }}</div>
+
+                <!-- ✅ Edit button near item title (like screenshot) -->
+                <button class="iconBtn" type="button" (click)="startEditItem(it)" aria-label="Edit item">
+                  ✏️
+                </button>
+              </div>
+
+              <div class="small muted" *ngIf="it.code || it.hsn">
+                <span *ngIf="it.code">Code: {{ it.code }}</span>
+                <span *ngIf="it.hsn"> • HSN/SKU: {{ it.hsn }}</span>
+              </div>
+            </ng-container>
+
+            <ng-template #editItemCell>
+              <div class="cellGrid">
+                <input
+                  class="cellInput"
+                  placeholder="Description"
+                  [ngModel]="draftVal('desc', it.desc)"
+                  (ngModelChange)="setDraft('desc', $event)"
+                />
+
+                <div class="cellGrid2">
+                  <input
+                    class="cellInput small"
+                    placeholder="Code"
+                    [ngModel]="draftVal('code', it.code)"
+                    (ngModelChange)="setDraft('code', $event)"
+                  />
+
+                  <input
+                    class="cellInput small"
+                    placeholder="HSN/SKU"
+                    [ngModel]="draftVal('hsn', it.hsn)"
+                    (ngModelChange)="setDraft('hsn', $event)"
+                  />
+                </div>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- Qty -->
+          <div class="cell num" data-label="Qty">
+            <ng-container *ngIf="editingItemId() !== it.id; else editQtyCell">
+              {{ it.qty }} {{ it.unit }}
+            </ng-container>
+            <ng-template #editQtyCell>
+              <div class="qtyGrid">
+                <input
+                  type="number"
+                  class="cellInput small"
+                  min="0"
+                  step="1"
+                  [ngModel]="draftVal('qty', it.qty)"
+                  (ngModelChange)="setDraft('qty', $event)"
+                />
+                <input
+                  class="cellInput small"
+                  placeholder="Unit"
+                  [ngModel]="draftVal('unit', it.unit)"
+                  (ngModelChange)="setDraft('unit', $event)"
+                />
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- Rate -->
+          <div class="cell num" data-label="Rate">
+            <ng-container *ngIf="editingItemId() !== it.id; else editRateCell">
+              {{ formatMoney(it.rate) }}
+            </ng-container>
+            <ng-template #editRateCell>
+              <input
+                type="number"
+                class="cellInput"
+                min="0"
+                step="0.01"
+                [ngModel]="draftVal('rate', it.rate)"
+                (ngModelChange)="setDraft('rate', $event)"
+              />
+            </ng-template>
+          </div>
+
+          <!-- Disc -->
+          <div class="cell num" data-label="Disc">
+            <ng-container *ngIf="editingItemId() !== it.id; else editDiscCell">
+              {{ it.discountPct || 0 }}%
+            </ng-container>
+            <ng-template #editDiscCell>
+              <input
+                type="number"
+                class="cellInput"
+                min="0"
+                max="100"
+                step="0.01"
+                [ngModel]="draftVal('discountPct', it.discountPct)"
+                (ngModelChange)="setDraft('discountPct', $event)"
+              />
+            </ng-template>
+          </div>
+
+          <!-- Amount -->
+          <div class="cell num" data-label="Amount">
+            <b>{{ formatMoney(lineNet(it)) }}</b>
+          </div>
+
+          <!-- Actions -->
+          <div class="cell right" data-label="Actions">
+            <ng-container *ngIf="editingItemId() !== it.id; else editActionsCell">
+              <!-- ✅ Always visible buttons like screenshot -->
+              <button class="btnTiny" type="button" (click)="startEditItem(it)">✏️ Edit</button>
+              <button class="btnTiny" type="button" (click)="duplicateItem(it.id)">⧉ Duplicate</button>
+              <button class="btnTiny danger" type="button" (click)="removeItem(it.id)">🗑️ Delete</button>
+            </ng-container>
+
+            <ng-template #editActionsCell>
+              <button class="btnTiny primary" type="button" (click)="applyEditItem(it.id)">✅ Save</button>
+              <button class="btnTiny" type="button" (click)="cancelEditItem()">✖ Cancel</button>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="miniNote">
+    <b>{{ privacyLine }}</b>
+    <span class="dotSep">•</span>
+    <span>{{ adsenseSafeNote }}</span>
+  </div>
+</section>
+
+
+    <!-- ===== PREVIEW (FULL WIDTH) ===== -->
+    <section class="panel">
+      <div class="panelHead">
+        <div>
+          <div class="panelTitle">Preview</div>
+          <div class="hint2">This is exactly what prints.</div>
+        </div>
+        <div class="miniTag">Total: {{ formatMoney(grandTotal()) }}</div>
+      </div>
+
+      <article class="invoiceSheet" aria-label="Invoice preview">
+        <div class="sheetTop">
+          <div class="brand">
+            <div class="brandName">{{ model().seller.name || "Business" }}</div>
+            <div class="brandMeta">
+              <div style="white-space:pre-line;">{{ model().seller.address }}</div>
+              <div class="mutedLine">
+                <span *ngIf="model().seller.email">{{ model().seller.email }}</span>
+                <span *ngIf="model().seller.phone"> • {{ model().seller.phone }}</span>
+              </div>
+              <div class="mutedLine" *ngIf="model().seller.taxId">Tax ID: {{ model().seller.taxId }}</div>
+            </div>
+          </div>
+
+          <div class="invMeta">
+            <div class="invTitleRow">
+              <div class="invTitle">INVOICE</div>
+              <img *ngIf="qrEnabled() && model().qrDataUrl" class="qr" [src]="model().qrDataUrl" alt="Invoice QR" />
+            </div>
+
+            <div class="kv">
+              <div class="k">Invoice #</div><div class="v">{{ model().invoice.invoiceNo }}</div>
+              <div class="k">Issue date</div><div class="v">{{ model().invoice.issueDate }}</div>
+              <div class="k">Due date</div><div class="v">{{ model().invoice.dueDate }}</div>
+              <div class="k">Currency</div><div class="v">{{ model().invoice.currency }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="billTo">
+          <div class="box">
+            <div class="boxTitle">Bill To</div>
+            <div class="boxName">{{ model().client.name || "Client" }}</div>
+            <div class="boxLines" style="white-space:pre-line;">{{ model().client.address }}</div>
+          </div>
+
+          <div class="box totalsBox">
+            <div class="boxTitle">Totals</div>
+            <div class="totRow"><span>Subtotal</span><b>{{ formatMoney(subtotal()) }}</b></div>
+            <div class="totRow"><span>Invoice discount</span><b>- {{ formatMoney(invoiceDiscountAmount()) }}</b></div>
+            <div class="totRow" *ngIf="model().invoice.taxMode==='exclusive'"><span>Tax</span><b>{{ formatMoney(taxAmount()) }}</b></div>
+            <div class="totRow"><span>Shipping</span><b>{{ formatMoney(model().invoice.shipping || 0) }}</b></div>
+            <div class="totRow grand"><span>Total</span><b>{{ formatMoney(grandTotal()) }}</b></div>
+          </div>
+        </div>
+
+        <div class="noteMini">
+          <b>{{ privacyLine }}</b>
+          <span class="dotSep">•</span>
+          <span>{{ adsenseSafeNote }}</span>
+        </div>
+      </article>
+    </section>
+  </section>
+</div>

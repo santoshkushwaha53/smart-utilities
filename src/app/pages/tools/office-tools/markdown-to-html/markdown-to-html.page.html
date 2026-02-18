@@ -1,0 +1,209 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/markdown-to-html/markdown-to-html.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="segPage mdHtmlPage">
+  <!-- HERO -->
+  <header class="hero">
+    <div class="pill">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Office Tools • Markdown → HTML • Runs locally • No uploads</span>
+    </div>
+
+    <h1>Markdown to HTML Converter</h1>
+    <p class="sub">
+      Convert Markdown into clean, SEO-friendly HTML in seconds — right in your browser.
+      <span class="privacy">{{ privacyLine }}</span>
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools</a>
+
+      <button class="btn primary" type="button" (click)="downloadHtml()" [disabled]="!hasMd() || isBusy()">
+        ⬇️ Download HTML
+      </button>
+
+      <button class="btn ghost" type="button" (click)="copyHtml()" [disabled]="!htmlOut() || isBusy()">
+        ⧉ Copy HTML
+      </button>
+
+      <button class="btn ghost" type="button" (click)="reset()" [disabled]="!hasMd() || isBusy()">
+        Reset
+      </button>
+    </div>
+
+    <div class="busyBar" *ngIf="isBusy()">
+      <div class="busyDot" aria-hidden="true"></div>
+      <div class="busyText">Converting…</div>
+    </div>
+  </header>
+
+  <!-- GRID -->
+  <section class="grid">
+    <!-- LEFT -->
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Markdown Input</div>
+        <div class="miniTag">Local</div>
+      </div>
+
+      <div class="row2">
+        <label class="fileBtn">
+          Upload .md
+          <input type="file" accept=".md,text/markdown,text/plain" (change)="onPickFile($event)"/>
+        </label>
+
+        <button class="btn ghost miniWide" type="button" (click)="insertSample()" [disabled]="isBusy()">
+          + Insert sample
+        </button>
+      </div>
+
+      <div class="err" *ngIf="lastError()">
+        <span class="errDot" aria-hidden="true"></span>
+        <span>{{ lastError() }}</span>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Markdown</label>
+        <textarea class="textarea"
+                  [ngModel]="md()"
+                  (ngModelChange)="onMdChange($event)"
+                  [disabled]="isBusy()"
+                  placeholder="Paste your Markdown here…"></textarea>
+        <div class="hint">
+          Supports headings, lists, links, images, tables (GFM), and code blocks.
+        </div>
+      </div>
+
+      <div class="sectionTitle">Output Options</div>
+
+      <div class="field">
+        <label class="lbl">Output mode</label>
+        <div class="seg2">
+          <button type="button" class="segBtn"
+                  [class.active]="mode()==='doc'"
+                  (click)="mode.set('doc'); convert()" [disabled]="isBusy()">Full HTML doc</button>
+          <button type="button" class="segBtn"
+                  [class.active]="mode()==='fragment'"
+                  (click)="mode.set('fragment'); convert()" [disabled]="isBusy()">HTML fragment</button>
+        </div>
+        <div class="hint">Doc mode downloads a complete .html with styling.</div>
+      </div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [disabled]="isBusy()"
+                 [ngModel]="gfmTables()" (ngModelChange)="gfmTables.set($event); convert()" />
+          <span>GFM tables</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [disabled]="isBusy()"
+                 [ngModel]="taskLists()" (ngModelChange)="taskLists.set($event); convert()" />
+          <span>Task lists</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [disabled]="isBusy()"
+                 [ngModel]="autoLinks()" (ngModelChange)="autoLinks.set($event); convert()" />
+          <span>Auto links (URLs → links)</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [disabled]="isBusy()"
+                 [ngModel]="breaks()" (ngModelChange)="breaks.set($event); convert()" />
+          <span>Line breaks</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [disabled]="isBusy()"
+                 [ngModel]="sanitize()" (ngModelChange)="sanitize.set($event); convert()" />
+          <span>Sanitize HTML (recommended)</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label class="lbl">File name</label>
+        <input class="input"
+               [disabled]="!hasMd() || isBusy()"
+               [ngModel]="outputName()"
+               (ngModelChange)="outputName.set($event)"
+               placeholder="markdown-export" />
+        <div class="hint">Downloads as <b>{{ (outputName() || 'markdown-export') }}.html</b></div>
+      </div>
+
+      <div class="note">
+        <div class="noteTop">
+          <span class="spark" aria-hidden="true"></span>
+          <b>{{ privacyLine }}</b>
+        </div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT -->
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Preview</div>
+        <div class="miniTag">Safe</div>
+      </div>
+
+      <div class="previewEmpty" *ngIf="!hasMd()">
+        <div class="peIcon" aria-hidden="true">📝</div>
+        <div class="peTitle">No markdown yet</div>
+        <div class="peText">Paste Markdown or upload a .md file to see the HTML preview.</div>
+      </div>
+
+      <div class="previewBox" *ngIf="hasMd()">
+        <div class="previewHead">
+          <div class="phLeft">
+            <span class="chip">Mode: <b>{{ mode()==='doc' ? 'Document' : 'Fragment' }}</b></span>
+            <span class="chip" *ngIf="sanitize()">Sanitized</span>
+            <span class="chip" *ngIf="gfmTables()">Tables</span>
+            <span class="chip" *ngIf="taskLists()">Tasks</span>
+            <span class="chip" *ngIf="autoLinks()">Auto-links</span>
+          </div>
+
+          <div class="headBtns">
+            <button class="btn mini" type="button" (click)="copyHtml()" [disabled]="!htmlOut() || isBusy()">⧉ Copy</button>
+            <button class="btn mini" type="button" (click)="convert()" [disabled]="!hasMd() || isBusy()">↻ Convert</button>
+          </div>
+        </div>
+
+        <div class="previewSplit">
+          <div class="pane">
+            <div class="paneTitle">HTML Output</div>
+            <pre class="code"><code>{{ htmlOut() }}</code></pre>
+          </div>
+
+          <div class="pane">
+            <div class="paneTitle">Rendered</div>
+            <div class="render" [innerHTML]="renderHtml()"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="contentBlock">
+        <h2 class="cbTitle">About Markdown to HTML</h2>
+        <p class="cbText">
+          Markdown is a simple format for docs, README files, and blogs. This tool converts Markdown into clean HTML
+          that you can paste into websites, CMS editors, email builders, and documentation pages.
+        </p>
+      </div>
+
+      <div class="faq">
+        <h2 class="cbTitle">FAQ</h2>
+        <details class="qa">
+          <summary>Is my Markdown uploaded?</summary>
+          <p>No. Everything runs locally in your browser.</p>
+        </details>
+        <details class="qa">
+          <summary>Why sanitize?</summary>
+          <p>Sanitizing removes unsafe tags/attributes (like scripts). Keep it on for safety.</p>
+        </details>
+      </div>
+    </section>
+  </section>
+</div>

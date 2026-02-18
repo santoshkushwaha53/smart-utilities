@@ -1,0 +1,315 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/file-renaming/file-renaming.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="segPage fileRenamePage">
+  <!-- HERO -->
+  <header class="hero">
+    
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools</a>
+
+      <button class="btn primary" type="button" (click)="downloadZip()" [disabled]="!canDownload()">
+        ⬇️ Download ZIP
+      </button>
+
+      <button class="btn ghost" type="button" (click)="exportPlanJson()" [disabled]="!files().length">
+        ⧉ Copy Share JSON
+      </button>
+
+      <button class="btn ghost" type="button" (click)="reset()" [disabled]="!files().length || isBusy()">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- GRID -->
+  <section class="grid">
+    <!-- LEFT -->
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Add Files</div>
+        <div class="miniTag">No uploads</div>
+      </div>
+
+      <div class="drop"
+           [class.drop--drag]="isDragging()"
+           (drop)="onDrop($event)"
+           (dragover)="onDragOver($event)"
+           (dragleave)="onDragLeave($event)">
+        <div class="dropInner">
+          <div class="dropIcon" aria-hidden="true">🗂️</div>
+          <div class="dropText">
+            <b>Drag &amp; drop</b> files here<br/>
+            <span class="muted">or choose multiple files</span>
+          </div>
+
+          <label class="fileBtn">
+            Choose files
+            <input type="file" multiple (change)="onPickFiles($event)"/>
+          </label>
+
+          <div class="hint">Tip: Works for any file type (images, docs, zip, etc.)</div>
+        </div>
+      </div>
+
+      <div class="err" *ngIf="lastError()">
+        <span class="errDot" aria-hidden="true"></span>
+        <span>{{ lastError() }}</span>
+      </div>
+
+      <div class="sectionTitle">Rename rules</div>
+
+      <div class="field">
+        <label class="lbl">Mode</label>
+        <div class="seg2">
+          <button type="button" class="segBtn" [class.active]="mode()==='pattern'"
+                  (click)="mode.set('pattern'); applyRules()">Pattern</button>
+          <button type="button" class="segBtn" [class.active]="mode()==='replace'"
+                  (click)="mode.set('replace'); applyRules()">Find/Replace</button>
+        </div>
+        <div class="hint">Pattern is best for clean, consistent naming.</div>
+      </div>
+
+      <!-- Pattern mode -->
+      <div *ngIf="mode()==='pattern'">
+        <div class="field">
+          <label class="lbl">Base name template</label>
+          <input class="input"
+                 [ngModel]="template()"
+                 (ngModelChange)="template.set($event); applyRules()"
+                 placeholder="e.g. invoice-{n}-{orig}" />
+          <div class="hint">
+          Tokens:
+<b>{{ '{' }}n{{ '}' }}</b> (001…),
+<b>{{ '{' }}orig{{ '}' }}</b>,
+<b>{{ '{' }}name{{ '}' }}</b>,
+<b>{{ '{' }}ext{{ '}' }}</b>,
+<b>{{ '{' }}date{{ '}' }}</b>,
+<b>{{ '{' }}time{{ '}' }}</b>
+
+          </div>
+        </div>
+
+        <div class="grid2">
+          <label class="field">
+            <span class="lbl">Start #</span>
+            <input class="input" type="number" min="0"
+                   [ngModel]="startAt()"
+                   (ngModelChange)="startAt.set($event); applyRules()" />
+          </label>
+          <label class="field">
+            <span class="lbl">Pad</span>
+            <select class="select"
+                    [ngModel]="pad()"
+                    (ngModelChange)="pad.set($event); applyRules()">
+              <option [ngValue]="2">2 (01)</option>
+              <option [ngValue]="3">3 (001)</option>
+              <option [ngValue]="4">4 (0001)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Replace mode -->
+      <div *ngIf="mode()==='replace'">
+        <div class="field">
+          <label class="lbl">Find</label>
+          <input class="input"
+                 [ngModel]="findText()"
+                 (ngModelChange)="findText.set($event); applyRules()"
+                 placeholder="text to find" />
+        </div>
+        <div class="field">
+          <label class="lbl">Replace with</label>
+          <input class="input"
+                 [ngModel]="replaceText()"
+                 (ngModelChange)="replaceText.set($event); applyRules()"
+                 placeholder="replacement text" />
+        </div>
+
+        <label class="check">
+          <input type="checkbox"
+                 [ngModel]="useRegex()"
+                 (ngModelChange)="useRegex.set($event); applyRules()"/>
+          <span>Use regex</span>
+        </label>
+        <label class="check">
+          <input type="checkbox"
+                 [ngModel]="caseSensitive()"
+                 (ngModelChange)="caseSensitive.set($event); applyRules()"/>
+          <span>Case sensitive</span>
+        </label>
+      </div>
+
+      <div class="sectionTitle">Polish</div>
+<div class="sectionTitle">Uniqueness</div>
+
+<div class="checks">
+  <label class="check">
+    <input type="checkbox"
+           [ngModel]="autoUnique()"
+           (ngModelChange)="autoUnique.set($event); applyRules()" />
+    <span>Auto-unique suffix (date+time+counter)</span>
+  </label>
+
+  <label class="check">
+    <input type="checkbox"
+           [ngModel]="uniqueOnlyOnConflict()"
+           (ngModelChange)="uniqueOnlyOnConflict.set($event); applyRules()" />
+    <span>Only add suffix when a duplicate is detected</span>
+  </label>
+</div>
+
+<div class="grid2">
+  <div class="field">
+    <label class="lbl">Datetime format</label>
+    <select class="select"
+            [ngModel]="uniqueDateMode()"
+            (ngModelChange)="uniqueDateMode.set($event); applyRules()">
+      <option value="YYYYMMDD_HHMMSS">YYYYMMDD_HHMMSS</option>
+      <option value="YYYYMMDD_HHMMSSmmm">YYYYMMDD_HHMMSSmmm</option>
+    </select>
+    <div class="hint">Example: 20260215_093012 or 20260215_093012123</div>
+  </div>
+
+  <div class="field">
+    <label class="lbl">Unique counter pad</label>
+    <select class="select"
+            [ngModel]="uniquePad()"
+            (ngModelChange)="uniquePad.set($event); applyRules()">
+      <option [ngValue]="2">2 (01)</option>
+      <option [ngValue]="3">3 (001)</option>
+      <option [ngValue]="4">4 (0001)</option>
+    </select>
+  </div>
+</div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [ngModel]="keepExt()" (ngModelChange)="keepExt.set($event); applyRules()"/>
+          <span>Keep file extension</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="trim()" (ngModelChange)="trim.set($event); applyRules()"/>
+          <span>Trim spaces</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="collapseSpaces()" (ngModelChange)="collapseSpaces.set($event); applyRules()"/>
+          <span>Collapse spaces</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="slugify()" (ngModelChange)="slugify.set($event); applyRules()"/>
+          <span>Slugify (safe filenames)</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Case</label>
+        <select class="select" [ngModel]="caseMode()" (ngModelChange)="caseMode.set($event); applyRules()">
+          <option value="none">No change</option>
+          <option value="lower">lowercase</option>
+          <option value="upper">UPPERCASE</option>
+          <option value="title">Title Case</option>
+        </select>
+      </div>
+
+      <div class="note">
+        <div class="noteTop">
+          <span class="spark" aria-hidden="true"></span>
+          <b>{{ privacyLine }}</b>
+        </div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT -->
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Preview &amp; Edit</div>
+        <div class="miniTag">{{ files().length }} files</div>
+      </div>
+
+      <div class="previewEmpty" *ngIf="!files().length">
+        <div class="peIcon" aria-hidden="true">✏️</div>
+        <div class="peTitle">No files yet</div>
+        <div class="peText">Add multiple files to rename and download as a ZIP.</div>
+      </div>
+
+      <div *ngIf="files().length">
+        <div class="topTools">
+          <input class="search"
+                 [(ngModel)]="q"
+                 (ngModelChange)="applyRules()"
+                 placeholder="Search file..."
+                 aria-label="Search files"/>
+
+          <button class="btn mini" type="button" (click)="applyRules()" [disabled]="isBusy()">↻ Re-apply</button>
+          <button class="btn mini" type="button" (click)="exportMapCsv()" [disabled]="!files().length">⬇️ CSV map</button>
+        </div>
+
+        <div class="tableWrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Original</th>
+                <th>New name (editable)</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let r of filtered(); let i = index">
+                <td class="num">{{ r.idx + 1 }}</td>
+                <td class="orig" title="{{ r.origName }}">{{ r.origName }}</td>
+
+                <td class="edit">
+                  <input class="input small"
+                         [ngModel]="r.newName"
+                         (ngModelChange)="onManualRename(r.id, $event)"
+                         [class.bad]="r.problem"
+                         placeholder="new-file-name.ext" />
+                  <div class="hint tiny" *ngIf="r.problem">{{ r.problem }}</div>
+                </td>
+
+                <td class="status">
+                  <span class="tag ok" *ngIf="!r.problem">OK</span>
+                  <span class="tag bad" *ngIf="r.problem">Fix</span>
+                </td>
+
+                <td class="actions">
+                  <button class="btn mini ghost" type="button" (click)="remove(r.id)">Remove</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="bottomBar">
+          <div class="miniInfo">
+            <b>Duplicates:</b> {{ duplicateCount() }} •
+            <b>Invalid:</b> {{ invalidCount() }} •
+            <b>Ready:</b> {{ readyCount() }}/{{ files().length }}
+          </div>
+
+          <button class="btn primary" type="button" (click)="downloadZip()" [disabled]="!canDownload()">
+            ⬇️ Download ZIP
+          </button>
+        </div>
+      </div>
+
+      <div class="contentBlock">
+        <h2 class="cbTitle">Share your rename plan</h2>
+        <p class="cbText">
+          Use “Copy Share JSON” to copy your rename settings + mapping.
+          You can paste it later to reproduce the same naming style.
+        </p>
+      </div>
+    </section>
+  </section>
+</div>

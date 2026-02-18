@@ -1,0 +1,233 @@
+<!-- FILE: src/app/pages/tools/office-tools/invoice-generator/invoice-generator.print.page.html -->
+
+<div class="printOnlyPage">
+  <!-- Screen-only toolbar -->
+  <header class="printBar noPrint">
+    <div class="left">
+      <div class="title">Invoice Print Preview</div>
+      <div class="sub">
+        Prints only the invoice pages (A4). Tip: in print dialog, you can uncheck “Headers and footers”.
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" type="button" (click)="back()">← Back</button>
+      <button class="btn primary" type="button" (click)="printNow()">🖨️ Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- If refreshed -->
+  <div class="emptyState" *ngIf="!payload()">
+    <div class="emptyTitle">Nothing to print</div>
+    <div class="emptySub">
+      Print data is missing (usually after refresh). Go back and click Print again.
+    </div>
+    <button class="btn primary" type="button" (click)="back()">Go back</button>
+  </div>
+
+  <!-- SINGLE -->
+  <ng-container *ngIf="payload() && !isBulk() && single() as inv">
+    <article class="invoicePaper">
+      <header class="invHeader">
+        <div class="seller">
+          <div class="sellerName">{{ inv.seller.name || "Business" }}</div>
+          <div class="pre">{{ inv.seller.address }}</div>
+          <div class="metaLine" *ngIf="inv.seller.email || inv.seller.phone">
+            <span *ngIf="inv.seller.email">{{ inv.seller.email }}</span>
+            <span *ngIf="inv.seller.phone"> • {{ inv.seller.phone }}</span>
+          </div>
+          <div class="metaLine" *ngIf="inv.seller.taxId">Tax ID: {{ inv.seller.taxId }}</div>
+        </div>
+
+        <div class="rightBox">
+          <div class="topRow">
+            <div class="docTitle">INVOICE</div>
+            <img *ngIf="inv.qrDataUrl" class="qr" [src]="inv.qrDataUrl" alt="Invoice QR" />
+          </div>
+
+          <div class="kv">
+            <div class="k">Invoice #</div><div class="v">{{ inv.invoice.invoiceNo }}</div>
+            <div class="k">Issue date</div><div class="v">{{ inv.invoice.issueDate }}</div>
+            <div class="k">Due date</div><div class="v">{{ inv.invoice.dueDate }}</div>
+            <div class="k">Currency</div><div class="v">{{ inv.invoice.currency }}</div>
+          </div>
+        </div>
+      </header>
+
+      <section class="band">
+        <div class="billTo">
+          <div class="cap">BILL TO</div>
+          <div class="name">{{ inv.client.name || "Client" }}</div>
+          <div class="pre">{{ inv.client.address }}</div>
+          <div class="metaLine" *ngIf="inv.client.email">{{ inv.client.email }}</div>
+          <div class="metaLine" *ngIf="inv.client.phone">{{ inv.client.phone }}</div>
+          <div class="metaLine" *ngIf="inv.client.taxId">Tax ID: {{ inv.client.taxId }}</div>
+        </div>
+
+        <div class="totals">
+          <div class="cap">TOTALS</div>
+          <div class="row"><span>Subtotal</span><b>{{ formatMoney(inv, calcSubtotal(inv)) }}</b></div>
+
+          <div class="row" *ngIf="inv.invoice.invoiceDiscountPct > 0">
+            <span>Invoice discount</span>
+            <b>- {{ formatMoney(inv, calcInvoiceDiscountAmount(inv)) }}</b>
+          </div>
+
+          <div class="row"><span>Taxable</span><b>{{ formatMoney(inv, calcTaxable(inv)) }}</b></div>
+
+          <div class="row" *ngIf="inv.invoice.taxMode === 'exclusive' && inv.invoice.taxPct > 0">
+            <span>Tax ({{ inv.invoice.taxPct }}%)</span>
+            <b>{{ formatMoney(inv, calcTax(inv)) }}</b>
+          </div>
+
+          <div class="row" *ngIf="inv.invoice.shipping > 0">
+            <span>Shipping</span>
+            <b>{{ formatMoney(inv, inv.invoice.shipping) }}</b>
+          </div>
+
+          <div class="row grand">
+            <span>Total</span>
+            <b>{{ formatMoney(inv, calcGrandTotal(inv)) }}</b>
+          </div>
+        </div>
+      </section>
+
+      <!-- ✅ Real print table (header repeats, no blank pages) -->
+      <table class="itemsTable" aria-label="Invoice items">
+        <thead>
+          <tr>
+            <th style="width:34px;">#</th>
+            <th style="width:110px;">Code</th>
+            <th>Description</th>
+            <th style="width:62px; text-align:right;">Qty</th>
+            <th style="width:60px;">Unit</th>
+            <th style="width:95px; text-align:right;">Rate</th>
+            <th style="width:62px; text-align:right;">Disc%</th>
+            <th style="width:110px; text-align:right;">Amount</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let it of inv.items; let i = index">
+            <td>{{ i + 1 }}</td>
+            <td>
+              <div class="pCode">{{ it.code || "-" }}</div>
+              <div class="pSub" *ngIf="it.hsn">HSN/SKU: {{ it.hsn }}</div>
+            </td>
+            <td>{{ it.desc }}</td>
+            <td style="text-align:right;">{{ it.qty }}</td>
+            <td>{{ it.unit }}</td>
+            <td style="text-align:right;">{{ formatMoney(inv, it.rate) }}</td>
+            <td style="text-align:right;">{{ it.discountPct || 0 }}</td>
+            <td style="text-align:right;">{{ formatMoney(inv, lineNet(it)) }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <footer class="invFooter">
+        <div class="notes">
+          <div class="cap">NOTES</div>
+          <div class="pre">{{ inv.invoice.notes }}</div>
+
+          <div class="cap mt">TERMS</div>
+          <div class="pre">{{ inv.invoice.terms }}</div>
+        </div>
+
+        <div class="sign">
+          <div class="sigLine"></div>
+          <div class="metaLine">Authorized Signature</div>
+        </div>
+      </footer>
+    </article>
+  </ng-container>
+
+  <!-- BULK -->
+  <ng-container *ngIf="payload() && isBulk()">
+    <article class="invoicePaper"
+             *ngFor="let inv of bulkList(); let idx = index"
+             [class.pageBreakAfter]="idx < bulkList().length - 1">
+
+      <!-- same layout as single (copy/paste for bulk) -->
+      <header class="invHeader">
+        <div class="seller">
+          <div class="sellerName">{{ inv.seller.name || "Business" }}</div>
+          <div class="pre">{{ inv.seller.address }}</div>
+          <div class="metaLine" *ngIf="inv.seller.email || inv.seller.phone">
+            <span *ngIf="inv.seller.email">{{ inv.seller.email }}</span>
+            <span *ngIf="inv.seller.phone"> • {{ inv.seller.phone }}</span>
+          </div>
+          <div class="metaLine" *ngIf="inv.seller.taxId">Tax ID: {{ inv.seller.taxId }}</div>
+        </div>
+
+        <div class="rightBox">
+          <div class="topRow">
+            <div class="docTitle">INVOICE</div>
+            <img *ngIf="inv.qrDataUrl" class="qr" [src]="inv.qrDataUrl" alt="Invoice QR" />
+          </div>
+
+          <div class="kv">
+            <div class="k">Invoice #</div><div class="v">{{ inv.invoice.invoiceNo }}</div>
+            <div class="k">Issue date</div><div class="v">{{ inv.invoice.issueDate }}</div>
+            <div class="k">Due date</div><div class="v">{{ inv.invoice.dueDate }}</div>
+            <div class="k">Currency</div><div class="v">{{ inv.invoice.currency }}</div>
+          </div>
+        </div>
+      </header>
+
+      <section class="band">
+        <div class="billTo">
+          <div class="cap">BILL TO</div>
+          <div class="name">{{ inv.client.name || "Client" }}</div>
+          <div class="pre">{{ inv.client.address }}</div>
+        </div>
+
+        <div class="totals">
+          <div class="cap">TOTALS</div>
+          <div class="row grand">
+            <span>Total</span>
+            <b>{{ formatMoney(inv, calcGrandTotal(inv)) }}</b>
+          </div>
+        </div>
+      </section>
+
+      <table class="itemsTable" aria-label="Invoice items">
+        <thead>
+          <tr>
+            <th style="width:34px;">#</th>
+            <th style="width:110px;">Code</th>
+            <th>Description</th>
+            <th style="width:62px; text-align:right;">Qty</th>
+            <th style="width:60px;">Unit</th>
+            <th style="width:95px; text-align:right;">Rate</th>
+            <th style="width:62px; text-align:right;">Disc%</th>
+            <th style="width:110px; text-align:right;">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let it of inv.items; let i = index">
+            <td>{{ i + 1 }}</td>
+            <td><div class="pCode">{{ it.code || "-" }}</div></td>
+            <td>{{ it.desc }}</td>
+            <td style="text-align:right;">{{ it.qty }}</td>
+            <td>{{ it.unit }}</td>
+            <td style="text-align:right;">{{ formatMoney(inv, it.rate) }}</td>
+            <td style="text-align:right;">{{ it.discountPct || 0 }}</td>
+            <td style="text-align:right;">{{ formatMoney(inv, lineNet(it)) }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <footer class="invFooter">
+        <div class="notes">
+          <div class="cap">NOTES</div>
+          <div class="pre">{{ inv.invoice.notes }}</div>
+        </div>
+
+        <div class="sign">
+          <div class="sigLine"></div>
+          <div class="metaLine">Authorized Signature</div>
+        </div>
+      </footer>
+    </article>
+  </ng-container>
+</div>

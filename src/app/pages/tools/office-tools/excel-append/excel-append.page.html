@@ -1,0 +1,358 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/excel-append/excel-append.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="segPage excelAppendPage">
+
+  <!-- HERO -->
+  <header class="hero">
+  
+
+    <!-- TRUST STRIP -->
+    
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools</a>
+
+      <button class="btn primary" type="button" (click)="downloadXlsx()" [disabled]="!canMerge()">
+        ⬇️ Download Excel
+      </button>
+
+      <button class="btn ghost" type="button" (click)="downloadCsv()" [disabled]="!canMerge()">
+        ⬇️ Download CSV
+      </button>
+
+      <button class="btn ghost" type="button" (click)="reset()" [disabled]="!files().length">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- GRID -->
+  <section class="grid">
+
+    <!-- LEFT: Upload + Options -->
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Upload Excel Files</div>
+        <div class="miniTag">No uploads</div>
+      </div>
+
+      <div class="drop"
+           [class.drop--drag]="isDragging()"
+           (drop)="onDrop($event)"
+           (dragover)="onDragOver($event)"
+           (dragleave)="onDragLeave($event)">
+        <div class="dropInner">
+          <div class="dropIcon" aria-hidden="true">📎</div>
+          <div class="dropText">
+            <b>Drag &amp; drop</b> multiple Excel files<br/>
+            <span class="muted">or select files</span>
+          </div>
+
+          <label class="fileBtn">
+            Choose Excel Files
+            <input type="file"
+                   multiple
+                   accept=".xlsx,.xls,.xlsm,.xlsb"
+                   (change)="onPickFiles($event)"/>
+          </label>
+
+          <div class="fileMeta" *ngIf="files().length">
+            <div class="fmRow">
+              <span class="fmKey">Files</span>
+              <span class="fmVal">{{ files().length }}</span>
+            </div>
+            <div class="fmRow">
+              <span class="fmKey">Total</span>
+              <span class="fmVal">{{ prettyTotalSize() }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="err" *ngIf="lastError()">
+        <span class="errDot" aria-hidden="true"></span>
+        <span>{{ lastError() }}</span>
+      </div>
+
+      <!-- File list -->
+      <!-- Selected files header -->
+<div class="sectionTitle" *ngIf="files().length">Selected files</div>
+
+<div class="filesSummary" *ngIf="files().length">
+  <span class="sumChip">
+    📁 Files: <b>{{ files().length }}</b>
+  </span>
+  <span class="sumChip">
+    💾 Total: <b>{{ prettyTotalSize() }}</b>
+  </span>
+  <span class="sumChip mutedChip">
+    🔁 Order matters (preview uses this order)
+  </span>
+</div>
+
+<div class="fileList" *ngIf="files().length">
+  <div class="fileRow" *ngFor="let f of files(); let i = index">
+  <!-- LEFT -->
+  <div class="fileLeft">
+    <div class="fileTopLine">
+      <span class="fileIndex">#{{ i + 1 }}</span>
+
+      <div class="fileTitleWrap">
+        <div class="fileName" [title]="f.name">{{ f.name }}</div>
+        <div class="fileSub">
+          {{ formatBytes(f.size) }}
+          <span class="dotSep">•</span>
+          Sheet: <b>{{ f.sheetName || '—' }}</b>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="fileRight">
+    <select class="select miniSelect"
+            [disabled]="!f.sheets?.length"
+            [ngModel]="f.sheetName"
+            (ngModelChange)="setFileSheet(i, $event)">
+      <option value="" disabled>Select sheet…</option>
+      <option *ngFor="let s of f.sheets" [value]="s">{{ s }}</option>
+    </select>
+
+    <div class="orderBtns" aria-label="Reorder">
+      <button class="iconBtn" type="button" (click)="moveUp(i)" [disabled]="i===0" aria-label="Move up">
+        <!-- chevron up -->
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 14l6-6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <button class="iconBtn" type="button" (click)="moveDown(i)" [disabled]="i===files().length-1" aria-label="Move down">
+        <!-- chevron down -->
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 10l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <button class="btn mini danger removeBtn" type="button" (click)="removeFile(i)">
+      Remove
+    </button>
+  </div>
+</div>
+</div>
+
+
+      <!-- Options -->
+      <div class="sectionTitle">Append options</div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [ngModel]="includeHeaderOnce()" (ngModelChange)="includeHeaderOnce.set($event); refreshPreview()" />
+          <span>Keep header only once (from first file)</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="skipBlankRows()" (ngModelChange)="skipBlankRows.set($event); refreshPreview()" />
+          <span>Skip blank rows</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="trimCells()" (ngModelChange)="trimCells.set($event); refreshPreview()" />
+          <span>Trim whitespace</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" [ngModel]="requireSameHeader()" (ngModelChange)="requireSameHeader.set($event); refreshPreview()" />
+          <span>Require same header across files (recommended)</span>
+        </label>
+      </div>
+<div class="sectionTitle">Merge mode</div>
+
+<div class="field">
+  <label class="lbl">How to combine</label>
+
+  <div class="seg seg2 mergeSeg">
+    <button type="button" class="segBtn"
+            [class.active]="mergeMode()==='single'"
+            (click)="mergeMode.set('single'); refreshPreview()">
+      One combined sheet
+    </button>
+
+    <button type="button" class="segBtn"
+            [class.active]="mergeMode()==='multi'"
+            (click)="mergeMode.set('multi'); refreshPreview()">
+      Multi-sheet workbook
+    </button>
+  </div>
+
+  <div class="hint" *ngIf="mergeMode()==='single'">
+    Appends rows from all selected sheets into <b>{{ outSheetName() || 'Combined' }}</b>.
+  </div>
+  <div class="hint" *ngIf="mergeMode()==='multi'">
+    Creates one output sheet per selected file-sheet pair (no row merging).
+  </div>
+</div>
+
+<div class="field" *ngIf="mergeMode()==='multi'">
+  <label class="lbl">Output sheet naming</label>
+  <select class="select"
+          [ngModel]="sheetNaming()"
+          (ngModelChange)="sheetNaming.set($event); refreshPreview()">
+    <option value="sheet">Use sheet name</option>
+    <option value="file-sheet">File - sheet</option>
+    <option value="index-sheet">01 - sheet</option>
+  </select>
+  <div class="hint">Excel sheet names are limited to 31 chars; duplicates will be auto-fixed.</div>
+</div>
+
+      <div class="field">
+        <label class="lbl">Output sheet name</label>
+        <input class="input"
+               [ngModel]="outSheetName()"
+               (ngModelChange)="outSheetName.set($event)"
+               placeholder="Combined" />
+        <div class="hint">Will create sheet <b>{{ outSheetName() || 'Combined' }}</b></div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Output file name</label>
+        <input class="input"
+               [disabled]="!files().length"
+               [ngModel]="outputName()"
+               (ngModelChange)="outputName.set($event)"
+               placeholder="excel-append" />
+        <div class="hint">Will download as <b>{{ (outputName() || 'excel-append') }}.xlsx</b></div>
+      </div>
+
+      <div class="note">
+        <div class="noteTop">
+          <span class="spark" aria-hidden="true"></span>
+          <b>{{ privacyLine }}</b>
+        </div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT: Preview + Results -->
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Preview</div>
+        <div class="miniTag">First {{ previewLimit }} rows</div>
+      </div>
+
+      <div class="previewEmpty" *ngIf="!previewRows().length">
+        <div class="peIcon" aria-hidden="true">🧩</div>
+        <div class="peTitle">No preview yet</div>
+       <div class="peText">
+  Upload Excel files and select each file’s sheet to preview the combined output.
+  (Works even with 1 file.)
+</div>
+
+      </div>
+
+      <div class="previewBox" *ngIf="previewRows().length">
+        <div class="previewHead">
+          <div class="phLeft">
+            
+            <span class="chip">
+  Mode: <b>{{ mergeMode()==='single' ? 'One combined sheet' : 'Multi-sheet workbook' }}</b>
+</span>
+
+<span class="chip" *ngIf="files().length">
+  Order: <b>#1 → #{{ files().length }}</b>
+</span>
+
+            <span class="chip">Files: <b>{{ files().length }}</b></span>
+            <span class="chip">Rows: <b>{{ mergedRowCount() }}</b></span>
+            <span class="chip" *ngIf="includeHeaderOnce()">Header once</span>
+            <span class="chip" *ngIf="skipBlankRows()">Skip blanks</span>
+            <span class="chip" *ngIf="trimCells()">Trim</span>
+            <span class="chip" *ngIf="requireSameHeader()">Header match</span>
+          </div>
+
+          <button class="btn mini" type="button" (click)="refreshPreview()" [disabled]="!files().length">
+            ↻ Refresh
+          </button>
+        </div>
+
+        <!-- Table preview -->
+        <div class="tableWrap">
+          <table class="table" aria-label="Preview table">
+            <thead *ngIf="previewHeader().length">
+              <tr>
+                <th *ngFor="let h of previewHeader()">{{ h }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of previewRows()">
+                <td *ngFor="let c of r">{{ c }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="previewActions">
+          <button class="btn primary" type="button" (click)="downloadXlsx()" [disabled]="!canMerge()">
+            ⬇️ Download Excel
+          </button>
+          <button class="btn ghost" type="button" (click)="downloadCsv()" [disabled]="!canMerge()">
+            ⬇️ Download CSV
+          </button>
+          <button class="btn ghost" type="button" (click)="reset()" [disabled]="!files().length">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- SEO content -->
+      <div class="contentBlock">
+        <h2 class="cbTitle">About Excel Sheet Appending</h2>
+        <p class="cbText">
+          Excel appending is useful when you receive the same report across multiple days, branches, or teams
+          and want one combined dataset. This tool merges rows from selected sheets into one clean output —
+          right inside your browser.
+        </p>
+
+        <ul class="seoBullets">
+          <li><b>Merge multiple files</b> into one workbook</li>
+          <li><b>Select sheet per file</b> (Sheet1, Data, Report, etc.)</li>
+          <li><b>Header controls</b> (keep once or keep all)</li>
+          <li><b>Download Excel</b> or export to <b>CSV</b></li>
+        </ul>
+      </div>
+
+      <div class="faq">
+        <h2 class="cbTitle">FAQ</h2>
+
+        <details class="qa">
+          <summary>Will my Excel files be uploaded anywhere?</summary>
+          <p>No. Files are processed locally in your browser. Nothing is uploaded or stored.</p>
+        </details>
+
+        <details class="qa">
+          <summary>What if my files have different columns?</summary>
+          <p>
+            Enable “Require same header” to prevent mismatched merges.
+            If columns differ, fix the headers in Excel first (recommended).
+          </p>
+        </details>
+
+        <details class="qa">
+          <summary>Can I merge different sheets from each file?</summary>
+          <p>Yes — select a sheet for each file in the list before downloading.</p>
+        </details>
+
+        <details class="qa">
+          <summary>How big can my files be?</summary>
+          <p>
+            It depends on your device memory. For very large workbooks, merge fewer files at a time.
+          </p>
+        </details>
+      </div>
+    </section>
+
+  </section>
+</div>

@@ -1,0 +1,218 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/json-to-xml/json-to-xml.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="segPage jsonXmlPage">
+  <!-- HERO -->
+  <header class="hero">
+    <div class="pill">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Office Tools • JSON → XML • Runs locally</span>
+    </div>
+
+    <h1>JSON to XML Converter</h1>
+    <p class="sub">
+      Convert JSON into clean XML instantly — fully client-side.
+      <span class="privacy">{{ privacyLine }}</span>
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools</a>
+
+      <button class="btn primary" type="button" (click)="downloadXml()" [disabled]="!canConvert()">
+        ⬇️ Download XML
+      </button>
+
+      <button class="btn ghost" type="button" (click)="reset()" [disabled]="!canConvert() && !fileName()">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- GRID -->
+  <section class="grid">
+    <!-- LEFT -->
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Input</div>
+        <div class="miniTag">No uploads</div>
+      </div>
+
+      <div class="modeRow">
+        <button class="segBtn" type="button" [class.active]="inputMode()==='file'" (click)="setMode('file')">File</button>
+        <button class="segBtn" type="button" [class.active]="inputMode()==='paste'" (click)="setMode('paste')">Paste</button>
+      </div>
+
+      <!-- File mode -->
+      <div *ngIf="inputMode()==='file'">
+        <div class="drop"
+             [class.drop--drag]="isDragging()"
+             (drop)="onDrop($event)"
+             (dragover)="onDragOver($event)"
+             (dragleave)="onDragLeave($event)">
+
+          <div class="dropInner">
+            <div class="dropIcon" aria-hidden="true">🧱</div>
+            <div class="dropText">
+              <b>Drag &amp; drop</b> your JSON here<br />
+              <span class="muted">or choose a file</span>
+            </div>
+
+            <label class="fileBtn">
+              Choose JSON
+              <input type="file" accept=".json,application/json,text/plain" (change)="onPickFile($event)" />
+            </label>
+
+            <div class="fileMeta" *ngIf="fileName()">
+              <div class="fmRow">
+                <span class="fmKey">File</span>
+                <span class="fmVal">{{ fileName() }}</span>
+              </div>
+              <div class="fmRow">
+                <span class="fmKey">Size</span>
+                <span class="fmVal">{{ prettySize() }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paste mode -->
+      <div *ngIf="inputMode()==='paste'">
+        <div class="field">
+          <label class="lbl">Paste JSON</label>
+          <textarea class="textarea" rows="10"
+                    [ngModel]="jsonText()"
+                    (ngModelChange)="jsonText.set($event); convertPreview()"
+                    placeholder='Paste JSON here...'></textarea>
+          <div class="hint">Tip: Arrays will become repeated XML nodes.</div>
+        </div>
+      </div>
+
+      <div class="err" *ngIf="lastError()">
+        <span class="errDot" aria-hidden="true"></span>
+        <span>{{ lastError() }}</span>
+      </div>
+
+      <div class="sectionTitle">XML Options</div>
+
+      <div class="field">
+        <label class="lbl">Root element</label>
+        <input class="input" [ngModel]="rootName()" (ngModelChange)="rootName.set($event); convertPreview()" placeholder="root" />
+      </div>
+
+      <div class="field">
+        <label class="lbl">Array item tag</label>
+        <input class="input" [ngModel]="itemName()" (ngModelChange)="itemName.set($event); convertPreview()" placeholder="item" />
+        <div class="hint">Used when JSON contains arrays.</div>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" [ngModel]="prettyXml()" (ngModelChange)="prettyXml.set($event); convertPreview()" />
+        <span>Pretty XML</span>
+      </label>
+
+      <div class="field" *ngIf="prettyXml()">
+        <label class="lbl">Indent size</label>
+        <select class="select" [ngModel]="indentSize()" (ngModelChange)="indentSize.set($event); convertPreview()">
+          <option [ngValue]="2">2 spaces</option>
+          <option [ngValue]="4">4 spaces</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Attributes</label>
+        <select class="select" [ngModel]="attrMode()" (ngModelChange)="attrMode.set($event); convertPreview()">
+          <option value="attrObject">From _attr object</option>
+          <option value="atPrefix">From @key prefix</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
+
+      <div class="field" *ngIf="attrMode()==='attrObject'">
+        <label class="lbl">Attr object key</label>
+        <input class="input" [ngModel]="attrObjectKey()" (ngModelChange)="attrObjectKey.set($event); convertPreview()" placeholder="_attr" />
+      </div>
+
+      <div class="field" *ngIf="attrMode()==='atPrefix'">
+        <label class="lbl">Attr prefix</label>
+        <input class="input" [ngModel]="attrPrefix()" (ngModelChange)="attrPrefix.set($event); convertPreview()" placeholder="@" />
+      </div>
+
+      <div class="field">
+        <label class="lbl">Text nodes</label>
+        <select class="select" [ngModel]="textMode()" (ngModelChange)="textMode.set($event); convertPreview()">
+          <option value="textKey">From #text key</option>
+          <option value="off">Off</option>
+        </select>
+      </div>
+
+      <div class="field" *ngIf="textMode()==='textKey'">
+        <label class="lbl">Text key</label>
+        <input class="input" [ngModel]="textKey()" (ngModelChange)="textKey.set($event); convertPreview()" placeholder="#text" />
+      </div>
+
+      <div class="field">
+        <label class="lbl">Output file name</label>
+        <input class="input" [ngModel]="outputName()" (ngModelChange)="outputName.set($event)" placeholder="json-export" />
+        <div class="hint">Downloads as <b>{{ (outputName() || 'export') }}.xml</b></div>
+      </div>
+
+      <div class="note">
+        <div class="noteTop">
+          <span class="spark" aria-hidden="true"></span>
+          <b>{{ privacyLine }}</b>
+        </div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT -->
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">XML Preview</div>
+        <div class="miniTag" *ngIf="xmlPreview()">Ready</div>
+      </div>
+
+      <div class="previewEmpty" *ngIf="!xmlPreview()">
+        <div class="peIcon" aria-hidden="true">🧾</div>
+        <div class="peTitle">No preview yet</div>
+        <div class="peText">Upload or paste JSON to generate XML.</div>
+      </div>
+
+      <div class="previewBox" *ngIf="xmlPreview()">
+        <div class="previewHead">
+          <div class="phLeft">
+            <span class="chip">Root: <b>{{ rootName() || 'root' }}</b></span>
+            <span class="chip">Item: <b>{{ itemName() || 'item' }}</b></span>
+            <span class="chip" *ngIf="attrMode()!=='off'">Attrs: on</span>
+            <span class="chip" *ngIf="attrMode()==='off'">Attrs: off</span>
+          </div>
+
+          <div class="phRight">
+            <button class="btn mini ghost" type="button" (click)="copyXml()">Copy</button>
+            <button class="btn mini primary" type="button" (click)="downloadXml()">Download</button>
+          </div>
+        </div>
+
+        <pre class="preview"><code>{{ xmlPreview() }}</code></pre>
+      </div>
+
+      <div class="contentBlock">
+        <h2 class="cbTitle">About JSON to XML</h2>
+        <p class="cbText">
+          JSON is common for APIs and web apps, while XML is still widely used for enterprise exports and integrations.
+          This converter runs fully in your browser for fast, private conversions.
+        </p>
+
+        <ul class="seoBullets">
+          <li><b>No uploads</b> — everything runs locally</li>
+          <li>Supports <b>attributes</b> via <b>_attr</b> or <b>@key</b> style</li>
+          <li>Works with <b>arrays</b> (repeated nodes)</li>
+        </ul>
+      </div>
+    </section>
+  </section>
+</div>

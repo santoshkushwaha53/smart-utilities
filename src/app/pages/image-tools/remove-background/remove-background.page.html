@@ -1,0 +1,363 @@
+<!-- =========================================================
+     FILE: src/app/pages/image-tools/remove-background/remove-background.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="theme">
+  <!-- Premium background blobs -->
+  <div class="bgBlobs" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="gridGlow"></div>
+  </div>
+
+  <div class="pageWrap">
+    <!-- HERO -->
+    <header class="hubHero">
+      <div class="pill">
+        <span class="dot" aria-hidden="true"></span>
+        <span>{{ heroPill() }}</span>
+      </div>
+
+      <h1>{{ heroTitle() }}</h1>
+
+      <p class="sub">
+        {{ heroSubtitle() }}
+        <b>No server upload</b>. Everything stays on your device.
+      </p>
+
+      <div class="heroActions">
+        <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+        <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
+        <a class="btn primary" routerLink="/tools/image-tools/image-compressor">Try Image Compressor</a>
+      </div>
+    </header>
+
+    <!-- 20/80 layout -->
+    <section class="layout">
+      <!-- LEFT: HUB (20%) -->
+      <aside class="hub cardGlass" aria-label="Background hub">
+        <div class="hubTop">
+          <div class="hubTitle">Background Hub</div>
+
+          <label class="search" aria-label="Search background tools">
+            <span class="sicon" aria-hidden="true">🔎</span>
+            <input
+              type="search"
+              [value]="q()"
+              (input)="setQ($any($event.target).value)"
+              placeholder="Search: remove, blur…"
+            />
+            <button class="xbtn" type="button" (click)="setQ('')" [disabled]="!q()">✕</button>
+          </label>
+
+          <div class="chips" role="tablist" aria-label="Segments">
+            <button class="chip" type="button" [class.on]="seg()==='popular'" (click)="setSeg('popular')">Popular</button>
+            <button class="chip" type="button" [class.on]="seg()==='edit'" (click)="setSeg('edit')">Edit</button>
+            <button class="chip" type="button" [class.on]="seg()==='all'" (click)="setSeg('all')">All</button>
+          </div>
+
+          <div class="miniNote">
+            <b>Tip:</b> Works best when the subject contrasts with the background.
+            Use <b>Tolerance</b> + <b>Feather</b> to refine edges.
+          </div>
+        </div>
+
+        <!-- Hub list -->
+        <div class="hubList" role="list">
+          <button
+            class="hubItem"
+            type="button"
+            role="listitem"
+            *ngFor="let t of filtered()"
+            [class.on]="t.id===activeId()"
+            (click)="go(t.id)"
+          >
+            <div class="hiTop">
+              <div class="hiIcon" aria-hidden="true">{{ t.icon }}</div>
+              <div class="hiText">
+                <div class="hiTitle">
+                  {{ t.title }}
+                  <span class="badge" *ngIf="t.badge" [class.hot]="t.badge==='Popular'" [class.new]="t.badge==='New'">
+                    {{ t.badge }}
+                  </span>
+                </div>
+                <div class="hiDesc">{{ t.desc }}</div>
+              </div>
+            </div>
+
+            <div class="hiBottom">
+              <span class="tag">{{ t.kind }}</span>
+              <span class="tag">{{ t.mode }}</span>
+              <span class="sp"></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </div>
+          </button>
+
+          <div class="hubEmpty" *ngIf="filtered().length===0">
+            <div class="eTitle">No matches</div>
+            <div class="eSub">Try “remove”, “blur”…</div>
+            <button class="btn soft" type="button" (click)="setQ(''); setSeg('all')">Reset</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT: WORKSPACE (80%) -->
+      <main class="work cardGlass" aria-label="Workspace">
+        <div class="workHead">
+          <div class="whLeft">
+            <div class="whTitle">{{ activeTool()?.title || "Remove Background" }}</div>
+            <div class="whSub">
+              {{ activeTool()?.desc || "Remove image background locally and export PNG with transparency." }}
+            </div>
+            <div class="whMeta">
+              <span class="mChip">{{ activeTool()?.kind || "Edit" }}</span>
+              <span class="mChip">{{ activeTool()?.mode || "Batch" }}</span>
+              <span class="mChip">Output: {{ activeTool()?.outLabel || "PNG" }}</span>
+            </div>
+          </div>
+
+          <div class="whRight">
+            <button class="btn ghost" type="button" (click)="clearAll()" [disabled]="busy() || items().length===0">
+              Clear
+            </button>
+
+            <button class="btn soft" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+              Download All
+            </button>
+
+            <button class="btn primary" type="button" (click)="processAll()" [disabled]="busy() || items().length===0">
+              {{ busy() ? ('Processing… ' + progress() + '%') : (activeTool()?.cta || 'Remove Background') }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Share row -->
+        <div class="shareRow">
+          
+          <!-- <app-share-widget
+            [enabled]="shareAllEnabled()"
+            [compact]="true"
+            [payload]="shareAllPayload()"
+          ></app-share-widget> -->
+        </div>
+
+        <!-- Main split -->
+        <section class="workGrid">
+          <!-- Upload + list -->
+          <div class="panel">
+            <div class="dropzone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+              <div class="dzIcon" aria-hidden="true">🧼</div>
+              <div class="dzText">
+                <div class="dzBig">Drop images here</div>
+                <div class="dzSmall">Batch supported • 100% local</div>
+              </div>
+
+              <label class="btn soft">
+                <input type="file" accept="image/*" multiple (change)="onPickFiles($event)" />
+                Select Files
+              </label>
+            </div>
+
+            <div class="listHead" *ngIf="items().length">
+              <div class="lhLeft">
+                <div class="chip2">Batch</div>
+                <div class="lhText">Preview • Process • Download</div>
+              </div>
+
+              <div class="lhRight">
+                <div class="miniStat">
+                  <span class="k">Files:</span> {{ items().length }}
+                  <span class="sep">•</span>
+                  <span class="k">Original:</span> {{ prettyBytes(totalOriginalBytes()) }}
+                </div>
+              </div>
+            </div>
+
+            <!-- ITEMS -->
+            <div class="items" *ngIf="items().length; else emptyState">
+              <article class="item" *ngFor="let it of items()">
+                <div class="thumb"
+  [class.previewBgChecker]="previewBg()==='checker'"
+  [class.previewBgWhite]="previewBg()==='white'"
+  [class.previewBgDark]="previewBg()==='dark'">
+
+                  <!-- Before/After split preview -->
+                  <div class="ba">
+                    <img class="before" [src]="it.previewUrl" [alt]="it.name" />
+                    <div class="afterWrap" [style.width.%]="it.afterRevealPct || 55">
+                      <img class="after" [src]="it.outUrl || it.previewUrl" [alt]="it.name + ' output'" />
+                    </div>
+                    <div class="divider" [style.left.%]="it.afterRevealPct || 55"></div>
+                    <div class="label l1">Before</div>
+                    <div class="label l2">After</div>
+                  </div>
+
+                  <input
+                    class="reveal"
+                    type="range"
+                    min="0"
+                    max="100"
+                    [value]="it.afterRevealPct || 55"
+                    (input)="setReveal(it.id, $any($event.target).value)"
+                    [disabled]="busy()"
+                    aria-label="Before after slider"
+                  />
+
+                  <div class="badge2" [class.ok]="it.state==='done'" [class.err]="it.state==='error'">
+                    <span *ngIf="it.state==='done'">✓</span>
+                    <span *ngIf="it.state==='error'">!</span>
+                    <span *ngIf="it.state==='queued'">•</span>
+                    <span *ngIf="it.state==='processing'">…</span>
+                  </div>
+
+                  <div class="overlay" *ngIf="it.state==='processing'">
+                    <div class="ovCard">
+                      <div class="ovTitle">{{ it.statusText || 'Processing…' }}</div>
+                      <div class="ovBar"><div class="ovFill" [style.width.%]="it.progress || 0"></div></div>
+                      <div class="ovMeta">{{ it.progress || 0 }}%</div>
+                    </div>
+                  </div>
+
+                  <div class="overlay overlay--done" *ngIf="it.state==='done'">
+                    <div class="tick" aria-label="Completed" title="Completed">✓</div>
+                  </div>
+                </div>
+
+                <div class="meta">
+                  <div class="name" [title]="it.name">{{ it.name }}</div>
+
+                  <div class="dims" *ngIf="it.w && it.h">
+                    {{ it.w }}×{{ it.h }}
+                    <span *ngIf="it.outW && it.outH">→ {{ it.outW }}×{{ it.outH }}</span>
+                  </div>
+
+                  <div class="sizes">
+                    <span class="k">Before:</span> {{ prettyBytes(it.originalBytes) }}
+                    <span class="sep">•</span>
+                    <span class="k">After:</span> {{ it.outBytes ? prettyBytes(it.outBytes) : "—" }}
+                  </div>
+
+                  <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
+
+                 
+
+                  <div class="rowBtns">
+                    <button class="btn ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
+                    <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">
+                      Download
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <ng-template #emptyState>
+              <div class="empty cardSoft">
+                <div class="eTitle">No images yet</div>
+                <div class="eSub">Drop images above, tune settings, then process locally.</div>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- Settings -->
+          <aside class="panel settings">
+            <div class="panelHead">
+              <div class="title">Background settings</div>
+              <div class="muted">Applies to all images</div>
+            </div>
+
+            <div class="block">
+              <div class="bTitle">Mask detection</div>
+
+              <div class="hint">
+                This tool estimates the background from image edges and removes it.
+                Best for portraits, products, and clean backgrounds.
+              </div>
+
+              <div class="twoCols">
+                <label class="fld">
+                  <span>Tolerance</span>
+                  <input type="number" min="5" max="120" step="1" [ngModel]="tolerance()" (ngModelChange)="setTolerance($event)" />
+                </label>
+                <label class="fld">
+                  <span>Feather</span>
+                  <input type="number" min="0" max="8" step="1" [ngModel]="feather()" (ngModelChange)="setFeather($event)" />
+                </label>
+              </div>
+
+              <div class="hint">Higher tolerance removes more background. Feather smooths edges.</div>
+
+              <label class="toggle">
+                <input type="checkbox" [checked]="refineEdges()" (change)="refineEdges.set(($any($event.target).checked))" />
+                <span>Edge refine (reduce halo)</span>
+              </label>
+            </div>
+<div class="block" *ngIf="activeTool()?.id === 'remove-bg'">
+  <div class="bTitle">Output background</div>
+
+  <div class="seg">
+    <button type="button" class="segBtn" [class.on]="outBgMode()==='transparent'" (click)="outBgMode.set('transparent')">
+      Transparent
+    </button>
+    <button type="button" class="segBtn" [class.on]="outBgMode()==='color'" (click)="outBgMode.set('color')">
+      Solid color
+    </button>
+  </div>
+
+  <div class="hint">Transparent exports PNG. Solid color can export PNG or JPG.</div>
+
+  <div class="twoCols" [class.disabled]="outBgMode()==='transparent'">
+    <label class="fld">
+      <span>Background color</span>
+      <input type="color" [ngModel]="outBgColor()" (ngModelChange)="outBgColor.set($event)" />
+    </label>
+
+    <label class="fld">
+      <span>Format</span>
+      <select [ngModel]="outFormat()" (ngModelChange)="outFormat.set($event)">
+        <option value="png">PNG</option>
+        <option value="jpg" [disabled]="outBgMode()==='transparent'">JPG</option>
+      </select>
+    </label>
+  </div>
+</div>
+
+            <div class="block" *ngIf="activeTool()?.id === 'blur-bg'">
+              <div class="bTitle">Blur background</div>
+              <div class="hint">Keeps subject sharp, blurs background behind it.</div>
+
+              <label class="fld">
+                <span>Blur strength (px)</span>
+                <input type="number" min="2" max="30" step="1" [ngModel]="blurPx()" (ngModelChange)="setBlurPx($event)" />
+              </label>
+            </div>
+
+            <div class="block">
+              <div class="bTitle">Preview background</div>
+              <div class="seg">
+                <button type="button" class="segBtn" [class.on]="previewBg()==='checker'" (click)="previewBg.set('checker')">Checker</button>
+                <button type="button" class="segBtn" [class.on]="previewBg()==='white'" (click)="previewBg.set('white')">White</button>
+                <button type="button" class="segBtn" [class.on]="previewBg()==='dark'" (click)="previewBg.set('dark')">Dark</button>
+              </div>
+              <div class="hint">Only affects the preview canvas rendering, not the output pixels.</div>
+            </div>
+
+            <div class="ctaCol">
+              <button class="btn primary big" type="button" (click)="processAll()" [disabled]="busy() || items().length===0">
+                {{ busy() ? ('Processing… ' + progress() + '%') : (activeTool()?.cta || 'Remove Background') }}
+              </button>
+
+              <button class="btn soft big" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+                Download All
+              </button>
+
+              <div class="miniHint">100% local processing. Nothing is uploaded.</div>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </section>
+  </div>
+</div>

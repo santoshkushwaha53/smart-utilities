@@ -1,0 +1,351 @@
+<!-- =========================================================
+     FILE: src/app/pages/image-tools/image-resizer/image-resizer.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="theme">
+  <!-- Premium background blobs -->
+  <div class="bgBlobs" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="gridGlow"></div>
+  </div>
+
+  <div class="pageWrap">
+    <!-- HERO -->
+    <header class="hubHero">
+      
+
+      <p class="sub">
+        Resize images to exact width/height with <b>aspect lock</b>, presets, and batch download.
+        <b>No server upload</b>. Everything stays on your device.
+      </p>
+
+      <div class="heroActions">
+        <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+        <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
+        <a class="btn primary" routerLink="/tools/image-tools/image-compressor">Try Image Compressor</a>
+      </div>
+    </header>
+
+    <!-- 20/80 layout -->
+    <section class="layout">
+      <!-- LEFT: PRESET HUB -->
+      <aside class="hub cardGlass" aria-label="Resize presets hub">
+        <div class="hubTop">
+          <div class="hubTitle">Resize Presets</div>
+
+          <label class="search" aria-label="Search presets">
+            <span class="sicon" aria-hidden="true">🔎</span>
+            <input
+              type="search"
+              [value]="q()"
+              (input)="setQ($any($event.target).value)"
+              placeholder="Search: instagram, a4, passport, 1080…"
+            />
+            <button class="xbtn" type="button" (click)="setQ('')" [disabled]="!q()">✕</button>
+          </label>
+
+          <div class="chips" role="tablist" aria-label="Preset segments">
+            <button class="chip" type="button" [class.on]="seg()==='popular'" (click)="setSeg('popular')">Popular</button>
+            <button class="chip" type="button" [class.on]="seg()==='social'" (click)="setSeg('social')">Social</button>
+            <button class="chip" type="button" [class.on]="seg()==='docs'" (click)="setSeg('docs')">Docs</button>
+            <button class="chip" type="button" [class.on]="seg()==='market'" (click)="setSeg('market')">Marketplace</button>
+            <button class="chip" type="button" [class.on]="seg()==='all'" (click)="setSeg('all')">All</button>
+          </div>
+
+          <div class="miniNote">
+            <b>Note:</b> Animated GIFs will be resized as a <b>single frame</b> (most browsers decode only frame 1 via canvas).
+          </div>
+        </div>
+
+        <!-- Preset list -->
+        <div class="hubList" role="list">
+          <button
+            class="hubItem"
+            type="button"
+            role="listitem"
+            *ngFor="let p of filtered()"
+            [class.on]="p.id===activeId()"
+            (click)="usePreset(p.id)"
+          >
+            <div class="hiTop">
+              <div class="hiIcon" aria-hidden="true">{{ p.icon }}</div>
+              <div class="hiText">
+                <div class="hiTitle">
+                  {{ p.title }}
+                  <span class="badge" *ngIf="p.badge" [class.hot]="p.badge==='Popular'" [class.new]="p.badge==='New'">
+                    {{ p.badge }}
+                  </span>
+                </div>
+                <div class="hiDesc">{{ p.desc }}</div>
+              </div>
+            </div>
+
+            <div class="hiBottom">
+              <span class="tag">{{ p.w }}×{{ p.h }}</span>
+              <span class="tag">{{ p.kind }}</span>
+              <span class="sp"></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </div>
+          </button>
+
+          <div class="hubEmpty" *ngIf="filtered().length===0">
+            <div class="eTitle">No matches</div>
+            <div class="eSub">Try “instagram”, “a4”, “1080”, “passport”…</div>
+            <button class="btn soft" type="button" (click)="setQ(''); setSeg('all')">Reset</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT: RESIZER -->
+      <main class="work cardGlass" aria-label="Resizer workspace">
+        <div class="workHead">
+          <div class="whLeft">
+            <div class="whTitle">{{ activePreset()?.title || "Resize Image" }}</div>
+            <div class="whSub">
+              {{ activePreset()?.desc || "Drop images, choose size, and export locally." }}
+            </div>
+
+            <div class="whMeta">
+              <span class="mChip">Target: {{ targetW() }}×{{ targetH() }}</span>
+              <span class="mChip">Mode: {{ fitMode() }}</span>
+              <span class="mChip" *ngIf="lockAspect()">Aspect lock</span>
+              <span class="mChip" *ngIf="noUpscale()">No upscale</span>
+              <span class="mChip">Output: {{ outFormatLabel() }}</span>
+            </div>
+          </div>
+
+          <div class="whRight">
+            <button class="btn ghost" type="button" (click)="clearAll()" [disabled]="busy() || items().length===0">
+              Clear
+            </button>
+
+            <button class="btn soft" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+              Download All
+            </button>
+
+            <button class="btn primary" type="button" (click)="resizeAll()" [disabled]="busy() || items().length===0 || !supportedOutput()">
+              {{ busy() ? ('Resizing… ' + progress() + '%') : 'Resize Now' }}
+            </button>
+          </div>
+        </div>
+
+       
+
+        <!-- Unsupported notice -->
+        <div class="warn cardSoft" *ngIf="!supportedOutput()">
+          <b>Not supported in this browser.</b>
+          <div class="warnSub">
+            Your browser can’t encode the selected output format. Try Chrome/Edge desktop, or change output format.
+          </div>
+        </div>
+
+        <!-- Main split -->
+        <section class="workGrid">
+          <!-- Upload + list -->
+          <div class="panel">
+            <div class="dropzone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+              <div class="dzIcon" aria-hidden="true">🖼️</div>
+              <div class="dzText">
+                <div class="dzBig">Drop images here</div>
+                <div class="dzSmall">Batch supported • Resize + export locally</div>
+              </div>
+
+              <label class="btn soft">
+                <input type="file" accept="image/*" multiple (change)="onPickFiles($event)" />
+                Select Files
+              </label>
+            </div>
+
+            <div class="listHead" *ngIf="items().length">
+              <div class="lhLeft">
+                <div class="chip2">Batch</div>
+                <div class="lhText">Preview • Resize • Download</div>
+              </div>
+
+              <div class="lhRight">
+                <div class="miniStat">
+                  <span class="k">Files:</span> {{ items().length }}
+                  <span class="sep">•</span>
+                  <span class="k">Original:</span> {{ prettyBytes(totalOriginalBytes()) }}
+                </div>
+              </div>
+            </div>
+
+            <!-- ITEMS -->
+            <div class="items" *ngIf="items().length; else emptyState">
+              <article class="item" *ngFor="let it of items()">
+                <div class="thumb">
+                  <img [src]="it.previewUrl" [alt]="it.name" />
+
+                  <div class="badge2" [class.ok]="it.state==='done'" [class.err]="it.state==='error'">
+                    <span *ngIf="it.state==='done'">✓</span>
+                    <span *ngIf="it.state==='error'">!</span>
+                    <span *ngIf="it.state==='queued'">•</span>
+                    <span *ngIf="it.state==='processing'">…</span>
+                  </div>
+
+                  <div class="overlay" *ngIf="it.state==='processing'">
+                    <div class="ovCard">
+                      <div class="ovTitle">{{ it.statusText || 'Resizing…' }}</div>
+                      <div class="ovBar"><div class="ovFill" [style.width.%]="it.progress || 0"></div></div>
+                      <div class="ovMeta">{{ it.progress || 0 }}%</div>
+                    </div>
+                  </div>
+
+                  <div class="overlay overlay--done" *ngIf="it.state==='done'">
+                    <div class="tick" aria-label="Completed" title="Completed">✓</div>
+                  </div>
+                </div>
+
+                <div class="meta">
+                  <div class="name" [title]="it.name">{{ it.name }}</div>
+
+                  <div class="dims" *ngIf="it.w && it.h">
+                    {{ it.w }}×{{ it.h }}
+                    <span *ngIf="it.outW && it.outH">→ {{ it.outW }}×{{ it.outH }}</span>
+                  </div>
+
+                  <div class="sizes">
+                    <span class="k">Before:</span> {{ prettyBytes(it.originalBytes) }}
+                    <span class="sep">•</span>
+                    <span class="k">After:</span> {{ it.outBytes ? prettyBytes(it.outBytes) : "—" }}
+                    <span class="sep" *ngIf="it.savingsPct!=null">•</span>
+                    <span class="save" *ngIf="it.savingsPct!=null">Saved {{ it.savingsPct }}%</span>
+                  </div>
+
+                  <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
+
+                  <!-- Share resized image (per item) -->
+                  <div class="itemShare">
+                    <app-share-widget
+                      [enabled]="it.state === 'done' && !!it.shareFile"
+                      [compact]="true"
+                      [payload]="{
+                        title: 'Image Resizer',
+                        text: 'Resized locally using SmartUtilitiesAI',
+                        url: pageUrl,
+                        file: it.shareFile || null
+                      }"
+                    ></app-share-widget>
+                  </div>
+
+                  <div class="rowBtns">
+                    <button class="btn ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
+                    <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">Download</button>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <ng-template #emptyState>
+              <div class="empty cardSoft">
+                <div class="eTitle">No files yet</div>
+                <div class="eSub">Pick a preset (or custom size), then drop multiple images here.</div>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- Settings -->
+          <aside class="panel settings">
+            <div class="panelHead">
+              <div class="title">Resize settings</div>
+              <div class="muted">Applies to this batch</div>
+            </div>
+
+            <div class="block">
+              <div class="bTitle">Target size</div>
+
+              <label class="toggle">
+                <input type="checkbox" [checked]="lockAspect()" (change)="toggleLockAspect($any($event.target).checked)" />
+                <span>Lock aspect ratio</span>
+              </label>
+
+              <div class="twoCols">
+                <label class="fld">
+                  <span>Width (px)</span>
+                  <input type="number" min="16" step="1" [ngModel]="targetW()" (ngModelChange)="setTargetW($event)" />
+                </label>
+
+                <label class="fld">
+                  <span>Height (px)</span>
+                  <input type="number" min="16" step="1" [ngModel]="targetH()" (ngModelChange)="setTargetH($event)" />
+                </label>
+              </div>
+
+              <label class="toggle">
+                <input type="checkbox" [checked]="noUpscale()" (change)="noUpscale.set(($any($event.target).checked))" />
+                <span>Never upscale (recommended)</span>
+              </label>
+
+              <div class="hint">
+                Tip: For web/email, <b>1280–1920px</b> is usually perfect.
+              </div>
+            </div>
+
+            <div class="block">
+              <div class="bTitle">Fit mode</div>
+              <div class="seg">
+                <button type="button" class="segBtn" [class.on]="fitMode()==='contain'" (click)="fitMode.set('contain')">Contain</button>
+                <button type="button" class="segBtn" [class.on]="fitMode()==='cover'" (click)="fitMode.set('cover')">Cover</button>
+                <button type="button" class="segBtn" [class.on]="fitMode()==='stretch'" (click)="fitMode.set('stretch')">Stretch</button>
+              </div>
+              <div class="hint">
+                <b>Contain</b> keeps full image (adds padding). <b>Cover</b> fills size (may crop). <b>Stretch</b> ignores aspect.
+              </div>
+            </div>
+
+            <div class="block">
+              <div class="bTitle">Output</div>
+
+              <div class="seg">
+                <button type="button" class="segBtn" [class.on]="outFormat()==='keep'" (click)="setOutFormat('keep')">Keep</button>
+                <button type="button" class="segBtn" [class.on]="outFormat()==='jpg'" (click)="setOutFormat('jpg')">JPG</button>
+                <button type="button" class="segBtn" [class.on]="outFormat()==='png'" (click)="setOutFormat('png')">PNG</button>
+                <button type="button" class="segBtn" [class.on]="outFormat()==='webp'" (click)="setOutFormat('webp')">WebP</button>
+              </div>
+
+              <label class="toggle" *ngIf="isLossyOutput()">
+                <input type="checkbox" [checked]="useQuality()" (change)="useQuality.set(($any($event.target).checked))" />
+                <span>Enable quality control</span>
+              </label>
+
+              <div class="sliderRow" *ngIf="isLossyOutput() && useQuality()">
+                <input type="range" min="0.6" max="1" step="0.01" [value]="quality()" (input)="setQualityFromInput($any($event.target).value)" />
+                <div class="qVal">{{ toPercent(quality()) }}%</div>
+              </div>
+
+              <div class="hint" *ngIf="isLossyOutput() && useQuality()">
+                Higher = better quality & bigger size (JPG/WebP).
+              </div>
+            </div>
+
+            <div class="block" *ngIf="needsBgOutput()">
+              <div class="bTitle">Background (for JPG)</div>
+              <div class="seg">
+                <button type="button" class="segBtn" [class.on]="bgMode()==='white'" (click)="bgMode.set('white')">White</button>
+                <button type="button" class="segBtn" [class.on]="bgMode()==='black'" (click)="bgMode.set('black')">Black</button>
+                <button type="button" class="segBtn" [class.on]="bgMode()==='checker'" (click)="bgMode.set('checker')">Checker</button>
+              </div>
+              <div class="hint">Used when the input has transparency (PNG/WebP) but output is JPG.</div>
+            </div>
+
+            <div class="ctaCol">
+              <button class="btn primary big" type="button" (click)="resizeAll()" [disabled]="busy() || items().length===0 || !supportedOutput()">
+                {{ busy() ? ('Resizing… ' + progress() + '%') : 'Resize All' }}
+              </button>
+
+              <button class="btn soft big" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+                Download All
+              </button>
+
+              <div class="miniHint">100% local processing. Nothing is uploaded.</div>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </section>
+  </div>
+</div>

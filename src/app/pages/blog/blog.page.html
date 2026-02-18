@@ -1,0 +1,139 @@
+<div class="theme blogPage">
+
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="heroInner">
+
+      <div class="pill">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Blog • Fast, practical tools. Privacy-first. Runs locally in your browser.</span>
+      </div>
+
+      <h1>SmartUtilitiesAI Blog</h1>
+      <p class="sub">
+        Guides for PDFs, QR, images, converters, calculators, dev tools — built for speed and privacy.
+      </p>
+
+      <div class="ctaRow">
+        <a class="btn primary" routerLink="/tools">Explore Tools</a>
+        <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
+        <button class="btn ghost" type="button" (click)="refreshBlog()" [disabled]="isRefreshing()">
+  {{ isRefreshing() ? "Refreshing..." : "⟳ Refresh" }}
+</button>
+
+
+      </div>
+
+      <!-- Search -->
+      <div class="searchBox" role="search" aria-label="Search blog">
+        <div class="sIcon" aria-hidden="true">🔎</div>
+        <input
+          class="sInput"
+          type="search"
+          [ngModel]="q()"
+          (ngModelChange)="q.set($event)"
+          placeholder="Search: PDF, QR, Image, CSV, Excel, Hash..."
+          autocomplete="off"
+        />
+        <button class="sClear" type="button" *ngIf="q()" (click)="q.set('')">Clear</button>
+      </div>
+
+      <!-- Topic pills -->
+      <div class="chips" aria-label="Filter topics">
+        <button class="chip" [class.active]="activeTopic() === 'all'" (click)="setTopic('all')">
+          📚 All Articles
+        </button>
+        <button class="chip chipHot" [class.active]="activeTopic() === 'featured'" (click)="setTopic('featured')">
+          ⭐ Featured
+        </button>
+
+        <button
+          class="chip"
+          *ngFor="let t of topicPills()"
+          [class.active]="activeTopic() === t.id"
+          (click)="setTopic(t.id)"
+        >
+          {{ t.icon }} {{ t.title }}
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- CONTENT -->
+  <section class="content">
+    <div class="container">
+
+      <div class="leftMeta">
+        <div class="mTitle">All posts</div>
+       <div class="mSub">{{ postsCount() }} posts • {{ topicsCount() }} topics</div>
+
+      </div>
+
+      <!-- Featured -->
+      <div class="featuredGrid" *ngIf="featured().length && (activeTopic()==='all' || activeTopic()==='featured')">
+        <article class="postCard featured" *ngFor="let p of featured(); trackBy: trackBySlug" (click)="openPost(p)" tabindex="0">
+          <div class="topBand" [attr.data-accent]="p.accent">
+            <div class="topEmoji" aria-hidden="true">{{ p.coverEmoji }}</div>
+            <div class="topBadge">FEATURED</div>
+          </div>
+
+          <div class="cardBody">
+            <div class="kRow">
+              <span class="kPill">{{ topicLabel(p.topicId) }}</span>
+              <span class="kDot">•</span>
+              <span class="kMeta">{{ p.readingMinutes }} min</span>
+            </div>
+
+            <h2 class="cTitle">{{ p.title }}</h2>
+            <p class="cDesc">{{ p.subtitle }}</p>
+
+            <div class="footRow">
+              <div class="author">{{ p.author }}</div>
+              <div class="readBtn">Read Article <span aria-hidden="true">›</span></div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Normal grid -->
+      <div class="grid">
+  <article class="postCard" *ngFor="let p of normalList(); trackBy: trackBySlug" (click)="openPost(p)" tabindex="0">
+    <div class="topBand" [attr.data-accent]="p.accent">
+            <div class="topEmoji" aria-hidden="true">{{ p.coverEmoji }}</div>
+          </div>
+
+          <div class="cardBody">
+            <div class="kRow">
+              <span class="kPill">{{ topicIcon(p.topicId) }} {{ topicLabel(p.topicId) }}</span>
+              <span class="kDot">•</span>
+              <span class="kMeta">{{ formatDate(p.publishedAt) }}</span>
+              <span class="kDot">•</span>
+              <span class="kMeta">{{ p.readingMinutes }} min</span>
+            </div>
+
+            <h2 class="cTitle">{{ p.title }}</h2>
+            <p class="cDesc">{{ p.subtitle }}</p>
+
+            <div class="footRow">
+              <div class="author">{{ p.author }}</div>
+              <div class="readBtn">Read Article <span aria-hidden="true">›</span></div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="footerNote">
+        Empowering productivity through intelligent digital utilities. One tool at a time.
+      </div>
+    </div>
+  </section>
+
+</div>

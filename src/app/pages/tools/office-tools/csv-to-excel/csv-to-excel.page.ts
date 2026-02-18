@@ -4,303 +4,407 @@
    ========================================================= */
 
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, ViewChild, computed, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+
 import * as XLSX from 'xlsx';
 
-type SepMode = 'auto' | 'comma' | 'semicolon' | 'tab' | 'pipe';
+type DelimMode = 'auto' | 'comma' | 'semicolon' | 'tab' | 'pipe';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  selector: 'app-csv-to-excel-page',
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './csv-to-excel.page.html',
   styleUrl: './csv-to-excel.page.scss',
 })
 export class CsvToExcelPage {
-  @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
+  privacyLine = 'Privacy-first: runs locally in your browser — no uploads.';
+  adsenseSafeNote = 'No files are uploaded to any server. Everything stays on your device.';
 
-  brand = 'SmartUtilitiesAI';
-  privacyLine = 'Runs locally in your browser — no uploads, privacy-first.';
-  adsenseSafeNote = 'Educational & productivity tools only. No professional advice.';
-  lastUpdated = 'Feb 14, 2026';
+  // files
+  files = signal<File[]>([]);
+  isDragging = signal(false);
+  lastError = signal('');
 
-  // UI state
-  dragging = signal(false);
-  fileName = signal<string>('');
-  csvText = signal<string>('');
-  parseError = signal<string>('');
+  // parsing
+  delimiterMode = signal<DelimMode>('auto');
+  detectedDelimiter = signal<string>(''); // ',', ';', '\t', '|'
+  firstRowHeader = signal(true);
+  trimCells = signal(true);
+  skipBlankRows = signal(true);
 
-  // options
-  sepMode = signal<SepMode>('auto');
-  hasHeader = signal(true);
-  sheetName = signal('Sheet1');
+  // output
+  outputName = signal('export');
+  sheetMode = signal<'filename' | 'single'>('filename');
+  singleSheetName = signal('Sheet1');
 
   // preview
-  previewRowsLimit = 50;
-
-  // --- separator ---
-  sepChar = computed(() => {
-    const mode = this.sepMode();
-    if (mode === 'comma') return ',';
-    if (mode === 'semicolon') return ';';
-    if (mode === 'tab') return '\t';
-    if (mode === 'pipe') return '|';
-    return this.guessSeparator(this.csvText());
+  previewRows = 20;
+  previewTable = signal<string[][]>([]); // includes header if present
+  previewHeader = computed(() => {
+    const t = this.previewTable();
+    if (!t.length) return [];
+    return this.firstRowHeader() ? (t[0] ?? []) : [];
+  });
+  previewBody = computed(() => {
+    const t = this.previewTable();
+    if (!t.length) return [];
+    return this.firstRowHeader() ? t.slice(1) : t;
   });
 
-  // --- validate sheet name ---
-  safeSheetName = computed(() => this.makeSafeSheetName(this.sheetName()));
+  canConvert = computed(() => this.files().length > 0);
 
-  // --- parse CSV -> table ---
-  table = computed(() => {
-    const text = this.csvText();
-    this.parseError.set('');
-    if (!text.trim()) return { headers: [] as string[], rows: [] as string[][] };
-
-    try {
-      const rows = this.parseCsv(text, this.sepChar());
-      if (!rows.length) return { headers: [] as string[], rows: [] as string[][] };
-
-      const maxCols = rows.reduce((m, r) => Math.max(m, r.length), 0);
-      const norm = rows.map(r => this.padRow(r, maxCols));
-
-      if (this.hasHeader()) {
-        const hdr = norm[0].map((h, idx) => (h?.trim() ? h.trim() : `Column ${idx + 1}`));
-        return { headers: hdr, rows: norm.slice(1) };
-      }
-
-      const headers = Array.from({ length: maxCols }, (_, i) => `Column ${i + 1}`);
-      return { headers, rows: norm };
-    } catch (e: any) {
-      this.parseError.set(e?.message || 'Could not parse CSV.');
-      return { headers: [] as string[], rows: [] as string[][] };
-    }
+  detectedDelimiterLabel = computed(() => {
+    const d = this.detectedDelimiter();
+    if (d === '\t') return 'TAB';
+    if (d === ',') return 'Comma (, )';
+    if (d === ';') return 'Semicolon (; )';
+    if (d === '|') return 'Pipe (|)';
+    return d || '-';
   });
 
-  preview = computed(() => {
-    const t = this.table();
-    return {
-      headers: t.headers,
-      rows: t.rows.slice(0, this.previewRowsLimit),
-      totalRows: t.rows.length,
-    };
+  activeDelimiterChar = computed(() => {
+    const m = this.delimiterMode();
+    if (m === 'comma') return ',';
+    if (m === 'semicolon') return ';';
+    if (m === 'tab') return '\t';
+    if (m === 'pipe') return '|';
+    // auto
+    return this.detectedDelimiter() || ',';
   });
 
-  canDownload = computed(() => {
-    const t = this.table();
-    return t.headers.length > 0 && (t.rows.length > 0 || this.hasHeader());
+  activeDelimiterLabel = computed(() => {
+    const d = this.activeDelimiterChar();
+    if (d === '\t') return 'TAB';
+    return d;
   });
 
-  // -----------------------
-  // File picker
-  // -----------------------
-  openPicker() {
-    const el = this.fileInput?.nativeElement;
-    if (!el) return;
-    el.focus();
-    el.click();
+  // ---------- UI events ----------
+  onPickFiles(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const list = Array.from(input.files ?? []);
+    if (!list.length) return;
+    this.loadFiles(list);
+    input.value = '';
   }
 
-  async onFileChange(ev: Event) {
-    const input = ev.target as HTMLInputElement | null;
-    const file = input?.files?.[0] || null;
-    await this.onFilePicked(file);
-    if (input) input.value = ''; // allow choosing same file again
+  onDrop(ev: DragEvent) {
+    ev.preventDefault();
+    this.isDragging.set(false);
+    const list = Array.from(ev.dataTransfer?.files ?? []);
+    if (!list.length) return;
+    this.loadFiles(list);
   }
 
-  async onFilePicked(file: File | null) {
-    if (!file) return;
+  onDragOver(ev: DragEvent) {
+    ev.preventDefault();
+    this.isDragging.set(true);
+  }
 
-    // basic validation
-    const nameOk = file.name.toLowerCase().endsWith('.csv');
-    const typeOk =
-      file.type === '' || // some browsers keep it empty
-      file.type === 'text/csv' ||
-      file.type === 'application/vnd.ms-excel' ||
-      file.type.startsWith('text/');
+  onDragLeave(ev: DragEvent) {
+    ev.preventDefault();
+    this.isDragging.set(false);
+  }
 
-    if (!nameOk && !typeOk) {
-      this.parseError.set('Please choose a valid .csv file.');
+  reset() {
+    this.files.set([]);
+    this.lastError.set('');
+    this.detectedDelimiter.set('');
+    this.outputName.set('export');
+    this.previewTable.set([]);
+    this.sheetMode.set('filename');
+    this.singleSheetName.set('Sheet1');
+    this.delimiterMode.set('auto');
+    this.firstRowHeader.set(true);
+    this.trimCells.set(true);
+    this.skipBlankRows.set(true);
+  }
+
+  private loadFiles(list: File[]) {
+    this.lastError.set('');
+
+    const csvs = list.filter(f => this.isCsvFile(f));
+    if (!csvs.length) {
+      this.lastError.set('Please upload valid CSV file(s).');
       return;
     }
 
-    this.fileName.set(file.name);
-    this.parseError.set('');
+    // keep order
+    this.files.set(csvs);
 
-    const text = await file.text();
-    const clean = text.replace(/^\uFEFF/, ''); // strip UTF-8 BOM
-    this.csvText.set(clean);
+    // default output name from first file
+    const base = this.stripExt(csvs[0].name);
+    this.outputName.set(this.safeName(base).slice(0, 80) || 'export');
+
+    this.refreshPreview();
   }
 
-  // Drag & Drop
-  onDragOver(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(true);
-  }
-  onDragLeave(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-  }
-  async onDrop(ev: DragEvent) {
-    ev.preventDefault();
-    this.dragging.set(false);
-    const f = ev.dataTransfer?.files?.[0] || null;
-    await this.onFilePicked(f);
-  }
-
-  clearAll() {
-    this.fileName.set('');
-    this.csvText.set('');
-    this.parseError.set('');
-    this.sepMode.set('auto');
-    this.hasHeader.set(true);
-    this.sheetName.set('Sheet1');
-  }
-
-  // -----------------------
-  // Download XLSX
-  // -----------------------
-  downloadXlsx() {
-    const t = this.table();
-    if (!t.headers.length) return;
-
-    const aoa: any[][] = [t.headers, ...t.rows];
-
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-
-    // Optional: set some column widths based on header lengths
-    try {
-      const widths = t.headers.map(h => ({ wch: Math.min(Math.max((h || '').length + 2, 10), 40) }));
-      (ws as any)['!cols'] = widths;
-    } catch {}
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, this.safeSheetName());
-
-    const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-    const blob = new Blob([out], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-
-    const base = (this.fileName() || 'converted.csv').replace(/\.[^/.]+$/, '');
-    this.downloadBlob(blob, `${base}.xlsx`);
-  }
-
-  private downloadBlob(blob: Blob, filename: string) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  // -----------------------
-  // Helpers
-  // -----------------------
-  private padRow(row: string[], len: number) {
-    if (row.length >= len) return row;
-    return [...row, ...Array.from({ length: len - row.length }, () => '')];
-  }
-
-  private makeSafeSheetName(name: string) {
-    // Excel restrictions: max 31 chars, cannot contain: : \ / ? * [ ]
-    // cannot be empty
-    const cleaned = (name || '')
-      .trim()
-      .replace(/[:\\\/\?\*\[\]]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 31);
-
-    return cleaned || 'Sheet1';
-  }
-
-  private guessSeparator(text: string): string {
-    const sample = text.split(/\r?\n/).slice(0, 15).join('\n');
-    const candidates: { sep: string; score: number }[] = [
-      { sep: ',', score: 0 },
-      { sep: ';', score: 0 },
-      { sep: '\t', score: 0 },
-      { sep: '|', score: 0 },
-    ];
-
-    for (const c of candidates) {
-      const rows = this.parseCsv(sample, c.sep);
-      const lens = rows.filter(r => r.length > 1).map(r => r.length);
-      if (!lens.length) continue;
-
-      const avg = lens.reduce((a, b) => a + b, 0) / lens.length;
-      const variance = lens.reduce((a, b) => a + (b - avg) ** 2, 0) / lens.length;
-      const consistency = 1 / (1 + variance);
-      const columnBonus = Math.min(avg / 6, 1);
-      c.score = consistency + columnBonus;
+  refreshPreview() {
+    this.lastError.set('');
+    const fs = this.files();
+    if (!fs.length) {
+      this.previewTable.set([]);
+      return;
     }
 
-    candidates.sort((a, b) => b.score - a.score);
-    return candidates[0]?.sep || ',';
+    // Preview first file only (simple + fast)
+    const f = fs[0];
+
+    this.readTextSmart(f)
+      .then(text => {
+        // detect delimiter if auto
+        if (this.delimiterMode() === 'auto') {
+          const detected = this.detectDelimiter(text);
+          this.detectedDelimiter.set(detected);
+        }
+
+        const delim = this.activeDelimiterChar();
+        const rows = this.parseCsv(text, delim);
+
+        const cleaned = this.cleanRows(rows);
+        const limited = cleaned.slice(0, this.previewRows + (this.firstRowHeader() ? 1 : 0));
+
+        this.previewTable.set(limited.length ? limited : []);
+      })
+      .catch(() => {
+        this.previewTable.set([]);
+        this.lastError.set('Could not read this CSV. Try re-saving it as UTF-8 CSV and upload again.');
+      });
   }
 
-  /**
-   * Quote-safe CSV parser.
-   * - supports separators: , ; \t |
-   * - supports quoted fields and escaped quotes ("")
-   * - supports CRLF/LF
-   */
-  private parseCsv(input: string, sep: string): string[][] {
+  async copyPreviewTsv() {
+    const t = this.previewTable();
+    if (!t.length) return;
+
+    const tsv = t
+      .map(r => r.map(c => (c ?? '').toString().replace(/\t/g, ' ')).join('\t'))
+      .join('\n');
+
+    try {
+      await navigator.clipboard.writeText(tsv);
+    } catch {
+      // ignore clipboard errors quietly
+    }
+  }
+
+  // ---------- Download XLSX ----------
+  async downloadXlsx() {
+    const fs = this.files();
+    if (!fs.length) return;
+
+    this.lastError.set('');
+
+    try {
+      const wb = XLSX.utils.book_new();
+
+      for (let i = 0; i < fs.length; i++) {
+        const f = fs[i];
+        const text = await this.readTextSmart(f);
+
+        if (this.delimiterMode() === 'auto' && i === 0) {
+          this.detectedDelimiter.set(this.detectDelimiter(text));
+        }
+
+        const delim = this.activeDelimiterChar();
+        const rows = this.cleanRows(this.parseCsv(text, delim));
+
+        const sheetName =
+          this.sheetMode() === 'single'
+            ? (this.singleSheetName() || 'Sheet1')
+            : this.makeSheetNameFromFile(f.name, i + 1);
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      }
+
+      const filename = `${this.safeName((this.outputName() || 'export').trim()) || 'export'}.xlsx`;
+
+      // Write file
+      XLSX.writeFile(wb, filename, { bookType: 'xlsx' });
+    } catch (e) {
+      this.lastError.set('Conversion failed. Check your CSV delimiter/quotes and try again.');
+    }
+  }
+
+  // ---------- CSV parsing (robust basic) ----------
+  private parseCsv(text: string, delimiter: string): string[][] {
+    // Normalize line endings
+    const src = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
     const rows: string[][] = [];
     let row: string[] = [];
-    let field = '';
+    let cell = '';
     let inQuotes = false;
 
-    const s = input.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-
-    for (let i = 0; i < s.length; i++) {
-      const ch = s[i];
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
 
       if (inQuotes) {
         if (ch === '"') {
-          const next = s[i + 1];
+          const next = src[i + 1];
           if (next === '"') {
-            field += '"';
+            cell += '"';
             i++;
           } else {
             inQuotes = false;
           }
         } else {
-          field += ch;
+          cell += ch;
         }
         continue;
       }
 
+      // not in quotes
       if (ch === '"') {
         inQuotes = true;
         continue;
       }
 
-      if (ch === sep) {
-        row.push(field);
-        field = '';
+      if (ch === delimiter) {
+        row.push(cell);
+        cell = '';
         continue;
       }
 
       if (ch === '\n') {
-        row.push(field);
-        field = '';
-        // avoid trailing empty line
-        if (row.length > 1 || row[0]?.trim() !== '') rows.push(row);
+        row.push(cell);
+        rows.push(row);
         row = [];
+        cell = '';
         continue;
       }
 
-      field += ch;
+      cell += ch;
     }
 
-    row.push(field);
-    if (row.length > 1 || row[0]?.trim() !== '') rows.push(row);
+    // last cell
+    row.push(cell);
+    rows.push(row);
 
     return rows;
+  }
+
+  private cleanRows(rows: string[][]): string[][] {
+    const trimmed = rows.map(r =>
+      r.map(c => {
+        const v = (c ?? '').toString();
+        return this.trimCells() ? v.trim() : v;
+      })
+    );
+
+    const filtered = this.skipBlankRows()
+      ? trimmed.filter(r => r.some(c => (c ?? '').toString().trim().length > 0))
+      : trimmed;
+
+    // Normalize widths for cleaner Excel display
+    const maxCols = filtered.reduce((m, r) => Math.max(m, r.length), 0);
+    return filtered.map(r => {
+      if (r.length === maxCols) return r;
+      return [...r, ...Array(maxCols - r.length).fill('')];
+    });
+  }
+
+  private detectDelimiter(text: string): string {
+    // look at first ~30 lines for scoring
+    const sampleLines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').slice(0, 30);
+    const candidates = [',', ';', '\t', '|'];
+
+    const score = (delim: string) => {
+      let total = 0;
+      for (const line of sampleLines) {
+        if (!line) continue;
+        total += this.countDelimsOutsideQuotes(line, delim);
+      }
+      return total;
+    };
+
+    let best = ',';
+    let bestScore = -1;
+
+    for (const d of candidates) {
+      const s = score(d);
+      if (s > bestScore) {
+        bestScore = s;
+        best = d;
+      }
+    }
+
+    return best;
+  }
+
+  private countDelimsOutsideQuotes(line: string, delim: string): number {
+    let inQuotes = false;
+    let count = 0;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        const next = line[i + 1];
+        if (inQuotes && next === '"') {
+          i++;
+          continue;
+        }
+        inQuotes = !inQuotes;
+        continue;
+      }
+      if (!inQuotes && ch === delim) count++;
+    }
+    return count;
+  }
+
+  // ---------- File read (handles BOM) ----------
+  private async readTextSmart(file: File): Promise<string> {
+    const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+
+    // UTF-8 BOM
+    if (u8.length >= 3 && u8[0] === 0xef && u8[1] === 0xbb && u8[2] === 0xbf) {
+      return new TextDecoder('utf-8').decode(u8.slice(3));
+    }
+
+    // Default UTF-8
+    return new TextDecoder('utf-8').decode(u8);
+  }
+
+  // ---------- Helpers ----------
+  private isCsvFile(f: File) {
+    const n = f.name.toLowerCase();
+    return n.endsWith('.csv') || f.type === 'text/csv';
+  }
+
+  private stripExt(name: string) {
+    return name.replace(/\.[^.]+$/, '');
+  }
+
+  private safeName(name: string) {
+    return name
+      .replace(/[\/\\?%*:|"<>]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120);
+  }
+
+  private makeSheetNameFromFile(filename: string, idx: number) {
+    // Excel sheet name rules: max 31 chars, no: : \ / ? * [ ]
+    const base = this.stripExt(filename)
+      .replace(/[:\\\/\?\*\[\]]/g, '-')
+      .trim();
+
+    const clean = (base || `Sheet${idx}`).slice(0, 31);
+    return clean.length ? clean : `Sheet${idx}`;
+  }
+
+  formatBytes(bytes: number) {
+    if (!bytes || bytes < 0) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let n = bytes;
+    let i = 0;
+    while (n >= 1024 && i < units.length - 1) {
+      n = n / 1024;
+      i++;
+    }
+    const val = i === 0 ? String(Math.round(n)) : n.toFixed(2);
+    return `${val} ${units[i]}`;
   }
 }

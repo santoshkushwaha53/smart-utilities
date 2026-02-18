@@ -1,6 +1,6 @@
 /* =========================================================
    FILE: src/app/pages/qr/qr.page.ts
-   (FULL REPLACE)
+   (FULL REPLACE) — Adds icon + accent for each card, no “coming soon”
    ========================================================= */
 
 import { CommonModule, isPlatformBrowser } from "@angular/common";
@@ -11,11 +11,18 @@ import { FormsModule } from "@angular/forms";
 import { QR_CATALOG } from "./qr-catalog";
 import { QrService } from "../../shared/seo/qr.service";
 import { QR_SEGMENTS, QrSegmentId } from "./qr-segments";
-
-// ✅ add this import (adjust path if your trust-hero folder differs)
 import { TrustHeroService } from "../../shared/trust-hero/trust-hero.service";
 
 type HubSegId = QrSegmentId | "all";
+
+type CatalogItem = {
+  slug: string;
+  title: string;
+  short: string;
+  // NEW for UI
+  icon?: string;
+  accent?: "blue" | "cyan" | "green" | "yellow" | "orange" | "pink" | "purple" | "indigo" | "slate" | "red";
+};
 
 @Component({
   standalone: true,
@@ -29,21 +36,64 @@ export class QrHubPage implements OnDestroy {
   private seo = inject(QrService);
   private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
-
-  // ✅ TrustHero dynamic override
   private trustHero = inject(TrustHeroService);
 
-  items = QR_CATALOG;
-  segments = QR_SEGMENTS;
+  // ✅ Map icons + accents by slug (matches your screenshots)
+  private readonly ICONS: Record<string, { icon: string; accent: CatalogItem["accent"] }> = {
+    "wifi": { icon: "📡", accent: "blue" },
+    "contact": { icon: "👤", accent: "cyan" },
+    "phone": { icon: "☎️", accent: "green" },
+    "email": { icon: "📧", accent: "yellow" },
+    "sms": { icon: "💬", accent: "pink" },
+    "whatsapp": { icon: "💚", accent: "green" },
+    "upi": { icon: "💳", accent: "purple" },
+    "url": { icon: "🔗", accent: "indigo" },
+    "text": { icon: "📝", accent: "slate" },
 
-  // UI state
+    "google-review": { icon: "⭐", accent: "red" },
+    "menu": { icon: "🍽️", accent: "orange" },
+    "brochure": { icon: "📄", accent: "pink" },
+    "business-website": { icon: "🌐", accent: "purple" },
+    "utm": { icon: "📊", accent: "cyan" },
+
+    "attendance": { icon: "✅", accent: "green" },
+    "assignment": { icon: "📋", accent: "yellow" },
+    "class-notes": { icon: "📚", accent: "purple" },
+
+    "emergency": { icon: "🆘", accent: "red" },
+    "appointment": { icon: "📅", accent: "blue" },
+    "report": { icon: "🏥", accent: "purple" },
+
+    "location": { icon: "📍", accent: "pink" },
+    "event": { icon: "🎉", accent: "orange" },
+    "app-link": { icon: "📱", accent: "indigo" },
+  };
+
+  // ✅ Enhance your catalog with icon + accent (NO disabling)
+  items: CatalogItem[] = (QR_CATALOG as any[]).map((it) => {
+    const slug = String(it.slug || "");
+    const meta = this.ICONS[slug];
+    return {
+      ...it,
+      icon: it.icon ?? meta?.icon ?? "✨",
+      accent: it.accent ?? meta?.accent ?? "indigo",
+    };
+  });
+
+  // ✅ Ensure segments have icons for tabs (fallback if missing)
+  segments = (QR_SEGMENTS as any[]).map((s) => {
+    const fallback: Record<string, string> = {
+      communication: "💬",
+      business: "💼",
+      education: "🎓",
+      healthcare: "🏥",
+      advanced: "⚡",
+    };
+    return { ...s, icon: s.icon ?? fallback[String(s.id)] ?? "⚡" };
+  });
+
   search = "";
   selectedSegId: HubSegId = "all";
-
-  // “Quick pages” (top 3 like your screenshot)
-  get quickSegments() {
-    return this.segments.slice(0, 3);
-  }
 
   constructor() {
     this.seo.setTitle("QR Code Generator (India) — Wi-Fi, UPI, WhatsApp, vCard | SmartUtilities");
@@ -51,7 +101,6 @@ export class QrHubPage implements OnDestroy {
       "Generate trending QR codes for India: UPI payment, WhatsApp chat, Wi-Fi, vCard visiting card, Google Maps, URL and more. Free and privacy-first."
     );
 
-    // ✅ avoid SSR crash
     const isBrowser = isPlatformBrowser(this.platformId);
     if (isBrowser) {
       this.seo.setCanonical(window.location.origin + "/tools/qr-code");
@@ -59,12 +108,10 @@ export class QrHubPage implements OnDestroy {
       this.seo.setCanonical("/tools/qr-code");
     }
 
-    // ✅ Set initial TrustHero (global top hero)
     queueMicrotask(() => this.updateTrustHero());
   }
 
   ngOnDestroy(): void {
-    // Optional safety: trust hero also clears on route change, but this is fine.
     this.trustHero.clear();
   }
 
@@ -73,20 +120,14 @@ export class QrHubPage implements OnDestroy {
     this.updateTrustHero();
   }
 
-  onSegmentChange() {
-    // called from <select>
-    this.updateTrustHero();
-  }
-
   onSearchChange() {
-    // keep simple (no query params)
+    // no-op, filtering is computed via getter
   }
 
   clearSearch() {
     this.search = "";
   }
 
-  /** Active segment info */
   get activeTitle(): string {
     if (this.selectedSegId === "all") return "All QR generators";
     return this.segments.find((s) => s.id === this.selectedSegId)?.title || "QR Generators";
@@ -99,7 +140,6 @@ export class QrHubPage implements OnDestroy {
     return this.segments.find((s) => s.id === this.selectedSegId)?.desc || "Pick a QR type and start generating.";
   }
 
-  /** ✅ Update global TrustHero title/subtitle based on category selection */
   private updateTrustHero() {
     const seg =
       this.selectedSegId === "all"
@@ -116,24 +156,20 @@ export class QrHubPage implements OnDestroy {
       title,
       subtitle,
       showFeatures: true,
-      // (features stay default unless you override)
     });
   }
 
-  /** ✅ Items filtered by selected segment + search */
-  get filteredActiveItems() {
+  get filteredActiveItems(): CatalogItem[] {
     const q = (this.search || "").trim().toLowerCase();
 
-    // segment filter first
     let list = this.items;
 
     if (this.selectedSegId !== "all") {
       const seg = this.segments.find((s) => s.id === this.selectedSegId);
-      const allowed = new Set((seg?.slugs || []).map((x) => String(x).toLowerCase()));
+      const allowed = new Set((seg?.slugs || []).map((x: any) => String(x).toLowerCase()));
       list = list.filter((it) => allowed.has(String(it.slug).toLowerCase()));
     }
 
-    // then search filter
     if (!q) return list;
 
     return list.filter((it) => {
@@ -142,7 +178,6 @@ export class QrHubPage implements OnDestroy {
     });
   }
 
-  /** Keep your segment navigation helper (still useful if you want “open first tool”) */
   openSegment(segId: QrSegmentId) {
     const seg = this.segments.find((s) => s.id === segId);
     if (!seg?.slugs?.length) return;

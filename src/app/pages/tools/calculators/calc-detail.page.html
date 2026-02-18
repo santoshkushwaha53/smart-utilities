@@ -1,528 +1,536 @@
 <!-- =========================================================
      FILE: src/app/pages/tools/calculators/calc-detail.page.html
-     (FULL REPLACE)
+     (FULL REPLACE) — Premium detail layout (theme + backdrop + sticky panels)
      ========================================================= -->
 
-<div class="calcDetailPage">
-  <!-- HERO -->
-  <header class="hero">
-   
+<div class="theme">
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
 
-    <h1>{{ item()?.title || "Calculator" }}</h1>
-    <p class="sub">
-      {{ item()?.desc || "Fast, offline-friendly calculator. No sign-up. No uploads." }}
-    </p>
+  <div class="pageWrap calcDetailPage">
+    <!-- TOP MINI -->
+    <div class="topMini">
+      <a class="miniBack" routerLink="/tools/calculators">← Calculators</a>
 
-    <div class="heroActions">
-      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
-      <a class="btn ghost" routerLink="/tools/calculators">All Calculators</a>
-
-      <button class="btn primary" type="button" (click)="calculate()" [disabled]="busy || !canCalc()">
-        Calculate
-      </button>
-
-      <button class="btn ghost" type="button" (click)="downloadPdf()" [disabled]="!resultReady()">
-        Download PDF
-      </button>
+     
     </div>
-  </header>
 
-  <!-- CARD -->
-  <section class="card">
-    <div class="cardHead">
-      <div>
-        <div class="title">Calculate {{ item()?.title || "Now" }}</div>
-        <div class="hint">
-          Enter values and click <b>Calculate</b>. Results are instant and run locally (privacy-first).
-        </div>
-      </div>
+    <!-- HERO -->
+    <header class="hero">
+     
 
-      <div class="rightActions">
-        <button class="btn ghost sm" type="button" (click)="reset()">Reset</button>
-        <button class="btn ghost sm" type="button" (click)="copySummary()" [disabled]="!resultReady()">
-          Copy result
+      <div class="heroActions">
+        <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+        <a class="btn ghost" routerLink="/tools/calculators">All Calculators</a>
+
+        <button class="btn primary" type="button" (click)="calculate()" [disabled]="busy || !canCalc()">
+          Calculate
+        </button>
+
+        <button class="btn ghost" type="button" (click)="downloadPdf()" [disabled]="!resultReady()">
+          Download PDF
         </button>
       </div>
-    </div>
+    </header>
 
-    <!-- MAIN GRID -->
-    <div class="grid">
-      <!-- LEFT NAV -->
-      <aside class="types">
-        <div class="panelTitle">More calculators</div>
-
-        <div class="segSelect">
-          <label class="lblSm">Category</label>
-          <select class="select" [ngModel]="activeSeg" (ngModelChange)="setSegment($event)">
-            <option *ngFor="let s of segments" [ngValue]="s.id">{{ s.title }}</option>
-          </select>
+    <!-- MAIN CARD -->
+    <section class="card">
+      <div class="cardHead">
+        <div>
+          <div class="title">Calculate {{ item()?.title || "Now" }}</div>
+          <div class="hint">
+            Enter values and click <b>Calculate</b>. Results are instant and run locally (privacy-first).
+          </div>
         </div>
 
-        <a
-          class="navBtn"
-          *ngFor="let x of navItems"
-          [routerLink]="['/tools/calculators', x.slug]"
-          [class.active]="x.slug === item()?.slug"
-        >
-          <span class="navLeft">{{ x.icon }} {{ x.title }}</span>
-          <span class="navRight">›</span>
-        </a>
-
-        <div class="adBox" aria-label="Advertisement">
-          <div class="adTitle">Sponsored</div>
-          <div class="adHint">Ad space</div>
+        <div class="rightActions">
+          <button class="btn ghost sm" type="button" (click)="reset()">Reset</button>
+          <button class="btn ghost sm" type="button" (click)="copySummary()" [disabled]="!resultReady()">
+            Copy result
+          </button>
         </div>
-      </aside>
+      </div>
 
-      <!-- FORM -->
-      <div class="form">
-        <div class="formTop">
-          <div class="panelTitle">Inputs</div>
+      <!-- GRID -->
+      <div class="grid">
+        <!-- LEFT NAV -->
+        <aside class="types">
+          <div class="panelTitle">More calculators</div>
 
-          <label class="toggle">
-            <input type="checkbox" [(ngModel)]="advanced" />
-            <span>Advanced options</span>
-          </label>
-        </div>
+          <div class="segSelect">
+            <label class="lblSm">Category</label>
+            <select class="select" [ngModel]="activeSeg" (ngModelChange)="setSegment($event)">
+              <option *ngFor="let s of segments" [ngValue]="s.id">{{ s.title }}</option>
+            </select>
+          </div>
 
-        <div class="fields">
-          <!-- ================= EMI ================= -->
-          <ng-container *ngIf="item()?.slug === 'emi'">
-            <div class="row2">
-              <div>
-                <label class="lbl">Loan amount</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="0"
-                  [ngModel]="val('principal')"
-                  (ngModelChange)="update('principal', $event)"
-                  placeholder="e.g., 500000"
-                />
-              </div>
-              <div>
-                <label class="lbl">Annual interest (%)</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  [ngModel]="val('rate')"
-                  (ngModelChange)="update('rate', $event)"
-                  placeholder="e.g., 10.5"
-                />
-              </div>
-            </div>
+          <div class="navList" role="navigation" aria-label="Calculator list">
+            <a
+              class="navBtn"
+              *ngFor="let x of navItems"
+              [routerLink]="['/tools/calculators', x.slug]"
+              [class.active]="x.slug === item()?.slug"
+            >
+              <span class="navLeft">{{ x.icon }} {{ x.title }}</span>
+              <span class="navRight">›</span>
+            </a>
+          </div>
 
-            <div class="row2">
-              <div>
-                <label class="lbl">Tenure (months)</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="1"
-                  [ngModel]="val('months')"
-                  (ngModelChange)="update('months', $event)"
-                  placeholder="e.g., 60"
-                />
-              </div>
-              <div *ngIf="advanced">
-                <label class="lbl">Quick preset</label>
-                <select
-                  class="select"
-                  [ngModel]="val('months')"
-                  (ngModelChange)="update('months', $event)"
-                >
-                  <option [ngValue]="12">12 months</option>
-                  <option [ngValue]="24">24 months</option>
-                  <option [ngValue]="36">36 months</option>
-                  <option [ngValue]="60">60 months</option>
-                  <option [ngValue]="120">120 months</option>
-                  <option [ngValue]="240">240 months</option>
-                </select>
-              </div>
-            </div>
+          <div class="adBox" aria-label="Advertisement">
+            <div class="adTitle">Sponsored</div>
+            <div class="adHint">Ad space</div>
+          </div>
+        </aside>
 
-            <!-- ===== EMI VISUAL CONTROLS ===== -->
-            <div class="emiControls">
-              <div class="ctrlRow">
-                <label class="switch">
-                  <input type="checkbox" [(ngModel)]="showChart" (change)="refreshEmiCharts()" />
-                  <span>Show chart</span>
-                </label>
+        <!-- FORM -->
+        <div class="form">
+          <div class="formTop">
+            <div class="panelTitle">Inputs</div>
 
-                <label class="lblSm" *ngIf="showChart">Chart type</label>
-                <select
-                  class="select sm"
-                  *ngIf="showChart"
-                  [(ngModel)]="chartType"
-                  (ngModelChange)="refreshEmiCharts()"
-                >
-                  <option value="bar">Bar chart</option>
-                  <option value="pie">Pie chart</option>
-                </select>
+            <label class="toggle">
+              <input type="checkbox" [(ngModel)]="advanced" />
+              <span>Advanced options</span>
+            </label>
+          </div>
 
-                <label class="switch">
-                  <input type="checkbox" [(ngModel)]="showTable" />
-                  <span>Show month-wise table</span>
-                </label>
-              </div>
-            </div>
-
-            <!-- ================= EMI CHART ================= -->
-            <div class="chartWrap" *ngIf="resultReady() && showChart">
-              <div class="chartCard">
-                <div class="chartTitle">Loan visualization</div>
-                <canvas #emiChart></canvas>
-              </div>
-            </div>
-
-            <!-- ================= EMI TABLE ================= -->
-            <div class="emiTableWrap" *ngIf="resultReady() && showTable">
-              <div class="tableHead">
-                <div class="title">Month wise EMI breakdown</div>
-
-                <div class="tableBtns">
-                  <button class="btn ghost sm" (click)="downloadExcel()">Excel</button>
-                  <button class="btn ghost sm" (click)="downloadPdf()">PDF</button>
+          <div class="fields">
+            <!-- ================= EMI ================= -->
+            <ng-container *ngIf="item()?.slug === 'emi'">
+              <div class="row2">
+                <div>
+                  <label class="lbl">Loan amount</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="0"
+                    [ngModel]="val('principal')"
+                    (ngModelChange)="update('principal', $event)"
+                    placeholder="e.g., 500000"
+                  />
+                </div>
+                <div>
+                  <label class="lbl">Annual interest (%)</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    [ngModel]="val('rate')"
+                    (ngModelChange)="update('rate', $event)"
+                    placeholder="e.g., 10.5"
+                  />
                 </div>
               </div>
 
-              <div class="tableScroll">
-                <table class="emiTable">
-                  <thead>
-                    <tr>
-                      <th>Month</th>
-                      <th>EMI</th>
-                      <th>Principal</th>
-                      <th>Interest</th>
-                      <th>Balance</th>
-                    </tr>
-                  </thead>
+              <div class="row2">
+                <div>
+                  <label class="lbl">Tenure (months)</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="1"
+                    [ngModel]="val('months')"
+                    (ngModelChange)="update('months', $event)"
+                    placeholder="e.g., 60"
+                  />
+                </div>
 
-                  <tbody>
-                    <tr *ngFor="let r of emiTable()">
-                      <td>{{ r.m }}</td>
-                      <td>{{ r.emi }}</td>
-                      <td>{{ r.p }}</td>
-                      <td>{{ r.i }}</td>
-                      <td>{{ r.b }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="microHint">
-              Standard EMI formula. Banks may vary slightly due to rounding/fees.
-            </div>
-          </ng-container>
-
-          <!-- ================= GST ================= -->
-          <ng-container *ngIf="item()?.slug === 'gst'">
-            <div class="row2">
-              <div>
-                <label class="lbl">Amount</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="0"
-                  [ngModel]="val('amount')"
-                  (ngModelChange)="update('amount', $event)"
-                  placeholder="e.g., 999"
-                />
-              </div>
-              <div>
-                <label class="lbl">GST rate (%)</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  [ngModel]="val('gstRate')"
-                  (ngModelChange)="update('gstRate', $event)"
-                  placeholder="e.g., 18"
-                />
-              </div>
-            </div>
-
-            <label class="lbl">Mode</label>
-            <select class="select" [ngModel]="val('mode')" (ngModelChange)="update('mode', $event)">
-              <option [ngValue]="'add'">Add GST (Exclusive → Inclusive)</option>
-              <option [ngValue]="'remove'">Remove GST (Inclusive → Exclusive)</option>
-            </select>
-
-            <div class="microHint">
-              Works for slabs like 5%, 12%, 18%, 28%. No internet needed.
-            </div>
-          </ng-container>
-
-          <!-- ================= DISCOUNT ================= -->
-          <ng-container *ngIf="item()?.slug === 'discount' || item()?.slug === 'percentage-off'">
-            <div class="row2">
-              <div>
-                <label class="lbl">Original price</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="0"
-                  [ngModel]="val('mrp')"
-                  (ngModelChange)="update('mrp', $event)"
-                  placeholder="e.g., 2499"
-                />
-              </div>
-              <div>
-                <label class="lbl">Discount (%)</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.01"
-                  [ngModel]="val('off')"
-                  (ngModelChange)="update('off', $event)"
-                  placeholder="e.g., 30"
-                />
-              </div>
-            </div>
-
-            <div class="microHint">Instant final price + savings. Use price compare for value packs.</div>
-          </ng-container>
-
-          <!-- ================= PRICE COMPARE ================= -->
-          <ng-container *ngIf="item()?.slug === 'price-compare'">
-            <div class="row2">
-              <div>
-                <label class="lbl">Product A price</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="0"
-                  [ngModel]="val('priceA')"
-                  (ngModelChange)="update('priceA', $event)"
-                  placeholder="e.g., 199"
-                />
-              </div>
-              <div>
-                <label class="lbl">Product A quantity</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="0.0001"
-                  step="0.1"
-                  [ngModel]="val('qtyA')"
-                  (ngModelChange)="update('qtyA', $event)"
-                  placeholder="e.g., 500"
-                />
-              </div>
-            </div>
-
-            <div class="row2">
-              <div>
-                <label class="lbl">Product B price</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="0"
-                  [ngModel]="val('priceB')"
-                  (ngModelChange)="update('priceB', $event)"
-                  placeholder="e.g., 299"
-                />
-              </div>
-              <div>
-                <label class="lbl">Product B quantity</label>
-                <input
-                  class="input"
-                  type="number"
-                  min="0.0001"
-                  step="0.1"
-                  [ngModel]="val('qtyB')"
-                  (ngModelChange)="update('qtyB', $event)"
-                  placeholder="e.g., 750"
-                />
-              </div>
-            </div>
-
-            <div class="microHint">We calculate unit price and highlight best value.</div>
-          </ng-container>
-        </div>
-
-        <!-- ACTIONS -->
-        <div class="actions">
-          <button class="btn primary" type="button" (click)="calculate()" [disabled]="busy || !canCalc()">
-            Calculate
-          </button>
-          <button class="btn ghost" type="button" (click)="reset()">Reset</button>
-        </div>
-
-        <div class="status" *ngIf="busy">Working…</div>
-        <div class="status ok" *ngIf="toast">{{ toast }}</div>
-        <div class="status err" *ngIf="error">{{ error }}</div>
-
-        <!-- =========================================================
-             ✅ PRO WIDGETS (Banking / Work&Tax / Shopping)
-             ========================================================= -->
-        <section class="widgetBlock" aria-label="Related calculator widgets">
-          <div class="widgetHead">
-            <div>
-              <div class="panelTitle">Related calculators (Pro widgets)</div>
-              <div class="hint">Quickly open related calculators — better UX + better internal linking.</div>
-            </div>
-          </div>
-
-          <div class="widgetGrid">
-            <section class="widgetCard" *ngFor="let g of widgetGroups()">
-              <div class="widgetTop">
-                <div class="widgetTitle">{{ g.title }}</div>
-                <div class="widgetHint">{{ g.hint }}</div>
+                <div *ngIf="advanced">
+                  <label class="lbl">Quick preset</label>
+                  <select class="select" [ngModel]="val('months')" (ngModelChange)="update('months', $event)">
+                    <option [ngValue]="12">12 months</option>
+                    <option [ngValue]="24">24 months</option>
+                    <option [ngValue]="36">36 months</option>
+                    <option [ngValue]="60">60 months</option>
+                    <option [ngValue]="120">120 months</option>
+                    <option [ngValue]="240">240 months</option>
+                  </select>
+                </div>
               </div>
 
-              <div class="widgetRow" role="list">
-                <a
-                  class="wItem"
-                  role="listitem"
-                  *ngFor="let x of g.items"
-                  [routerLink]="['/tools/calculators', x.slug]"
-                >
-                  <div class="wTop">
-                    <div class="wIcon">{{ x.icon }}</div>
-                    <div class="wT">{{ x.title }}</div>
+              <!-- ===== EMI VISUAL CONTROLS ===== -->
+              <div class="emiControls">
+                <div class="ctrlRow">
+                  <label class="switch">
+                    <input type="checkbox" [(ngModel)]="showChart" (change)="refreshEmiCharts()" />
+                    <span>Show chart</span>
+                  </label>
+
+                  <ng-container *ngIf="showChart">
+                    <label class="lblSm">Chart type</label>
+                    <select class="select sm" [(ngModel)]="chartType" (ngModelChange)="refreshEmiCharts()">
+                      <option value="bar">Bar chart</option>
+                      <option value="pie">Pie chart</option>
+                    </select>
+                  </ng-container>
+
+                  <label class="switch">
+                    <input type="checkbox" [(ngModel)]="showTable" />
+                    <span>Show month-wise table</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- EMI CHART -->
+              <div class="chartWrap" *ngIf="resultReady() && showChart">
+                <div class="chartCard">
+                  <div class="chartTitle">Loan visualization</div>
+                  <canvas #emiChart></canvas>
+                </div>
+              </div>
+
+              <!-- EMI TABLE -->
+              <div class="emiTableWrap" *ngIf="resultReady() && showTable">
+                <div class="tableHead">
+                  <div class="title">Month wise EMI breakdown</div>
+
+                  <div class="tableBtns">
+                    <button class="btn ghost sm" (click)="downloadExcel()">Excel</button>
+                    <button class="btn ghost sm" (click)="downloadPdf()">PDF</button>
                   </div>
-                  <div class="wD">{{ x.desc }}</div>
-                  <div class="wGo">Open ›</div>
-                </a>
+                </div>
+
+                <div class="tableScroll">
+                  <table class="emiTable">
+                    <thead>
+                      <tr>
+                        <th>Month</th>
+                        <th>EMI</th>
+                        <th>Principal</th>
+                        <th>Interest</th>
+                        <th>Balance</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      <tr *ngFor="let r of emiTable()">
+                        <td>{{ r.m }}</td>
+                        <td>{{ r.emi }}</td>
+                        <td>{{ r.p }}</td>
+                        <td>{{ r.i }}</td>
+                        <td>{{ r.b }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </section>
-          </div>
-        </section>
 
-        <!-- SEO BLOCK -->
-        <section class="seoBlock" aria-label="About this calculator">
-          <h2 class="seoH">{{ seoTitle() }}</h2>
+              <div class="microHint">Standard EMI formula. Banks may vary slightly due to rounding/fees.</div>
+            </ng-container>
 
-          <p class="seoP">
-            Use our free <b>{{ item()?.title }}</b> to calculate results instantly.
-            Works in your browser — <b>no login</b>, <b>no uploads</b>, and <b>mobile-friendly</b>.
-            Perfect for quick daily use in India and worldwide.
-          </p>
-
-          <div class="seoChips" aria-label="Related search keywords">
-            <span class="seoChip" *ngFor="let k of (item()?.keywords || [])">{{ k }}</span>
-            <span class="seoChip">free calculator online</span>
-            <span class="seoChip">instant results</span>
-            <span class="seoChip">offline friendly</span>
-          </div>
-
-          <div class="seoGrid">
-            <div class="seoCard">
-              <div class="seoT">Best use cases</div>
-              <ul class="seoList">
-                <li *ngFor="let u of seoUseCases()">{{ u }}</li>
-              </ul>
-            </div>
-
-            <div class="seoCard">
-              <div class="seoT">Tips for accurate results</div>
-              <ul class="seoList">
-                <li>Use consistent units (months, %, ₹)</li>
-                <li>Double-check decimals (interest rate, GST rate)</li>
-                <li>Use Reset before calculating a new scenario</li>
-              </ul>
-            </div>
-
-            <div class="seoCard">
-              <div class="seoT">Privacy, safety & trust</div>
-              <ul class="seoList">
-                <li>All calculations run locally in your browser</li>
-                <li>No sign-up, no upload, no server-side storage</li>
-                <li>Great for quick estimates (final terms depend on provider)</li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="seoFaq" aria-label="Frequently asked questions">
-            <h3 class="seoH3">FAQ</h3>
-
-            <details class="faqItem">
-              <summary>Is this {{ item()?.title }} free to use?</summary>
-              <div class="faqA">Yes. It’s free and runs directly in your browser.</div>
-            </details>
-
-            <details class="faqItem">
-              <summary>Does this calculator store my inputs?</summary>
-              <div class="faqA">No. Everything runs locally in your browser — nothing is uploaded.</div>
-            </details>
-
-            <details class="faqItem" *ngIf="item()?.slug === 'emi'">
-              <summary>Is EMI shown exact or estimate?</summary>
-              <div class="faqA">
-                EMI is calculated using the standard formula. Banks may vary slightly due to fees, rounding, or schedule type.
+            <!-- ================= GST ================= -->
+            <ng-container *ngIf="item()?.slug === 'gst'">
+              <div class="row2">
+                <div>
+                  <label class="lbl">Amount</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="0"
+                    [ngModel]="val('amount')"
+                    (ngModelChange)="update('amount', $event)"
+                    placeholder="e.g., 999"
+                  />
+                </div>
+                <div>
+                  <label class="lbl">GST rate (%)</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    [ngModel]="val('gstRate')"
+                    (ngModelChange)="update('gstRate', $event)"
+                    placeholder="e.g., 18"
+                  />
+                </div>
               </div>
-            </details>
 
-            <details class="faqItem" *ngIf="item()?.slug === 'gst'">
-              <summary>Can I remove GST from an inclusive price?</summary>
-              <div class="faqA">Yes. Choose “Remove GST” to get base price + GST amount from inclusive price.</div>
-            </details>
+              <label class="lbl">Mode</label>
+              <select class="select" [ngModel]="val('mode')" (ngModelChange)="update('mode', $event)">
+                <option [ngValue]="'add'">Add GST (Exclusive → Inclusive)</option>
+                <option [ngValue]="'remove'">Remove GST (Inclusive → Exclusive)</option>
+              </select>
+
+              <div class="microHint">Works for slabs like 5%, 12%, 18%, 28%. No internet needed.</div>
+            </ng-container>
+
+            <!-- ================= DISCOUNT ================= -->
+            <ng-container *ngIf="item()?.slug === 'discount' || item()?.slug === 'percentage-off'">
+              <div class="row2">
+                <div>
+                  <label class="lbl">Original price</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="0"
+                    [ngModel]="val('mrp')"
+                    (ngModelChange)="update('mrp', $event)"
+                    placeholder="e.g., 2499"
+                  />
+                </div>
+                <div>
+                  <label class="lbl">Discount (%)</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    [ngModel]="val('off')"
+                    (ngModelChange)="update('off', $event)"
+                    placeholder="e.g., 30"
+                  />
+                </div>
+              </div>
+
+              <div class="microHint">Instant final price + savings. Use price compare for value packs.</div>
+            </ng-container>
+
+            <!-- ================= PRICE COMPARE ================= -->
+            <ng-container *ngIf="item()?.slug === 'price-compare'">
+              <div class="row2">
+                <div>
+                  <label class="lbl">Product A price</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="0"
+                    [ngModel]="val('priceA')"
+                    (ngModelChange)="update('priceA', $event)"
+                    placeholder="e.g., 199"
+                  />
+                </div>
+                <div>
+                  <label class="lbl">Product A quantity</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="0.0001"
+                    step="0.1"
+                    [ngModel]="val('qtyA')"
+                    (ngModelChange)="update('qtyA', $event)"
+                    placeholder="e.g., 500"
+                  />
+                </div>
+              </div>
+
+              <div class="row2">
+                <div>
+                  <label class="lbl">Product B price</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="0"
+                    [ngModel]="val('priceB')"
+                    (ngModelChange)="update('priceB', $event)"
+                    placeholder="e.g., 299"
+                  />
+                </div>
+                <div>
+                  <label class="lbl">Product B quantity</label>
+                  <input
+                    class="input"
+                    type="number"
+                    min="0.0001"
+                    step="0.1"
+                    [ngModel]="val('qtyB')"
+                    (ngModelChange)="update('qtyB', $event)"
+                    placeholder="e.g., 750"
+                  />
+                </div>
+              </div>
+
+              <div class="microHint">We calculate unit price and highlight best value.</div>
+            </ng-container>
           </div>
 
-          <script type="application/ld+json">
-            {
-              "@context":"https://schema.org",
-              "@type":"FAQPage",
-              "mainEntity":[
-                {
-                  "@type":"Question",
-                  "name":"Is this calculator free to use?",
-                  "acceptedAnswer":{"@type":"Answer","text":"Yes. It is free and runs directly in your browser."}
-                },
-                {
-                  "@type":"Question",
-                  "name":"Does this tool store my inputs?",
-                  "acceptedAnswer":{"@type":"Answer","text":"No. Inputs are processed locally in your browser and are not uploaded."}
-                }
-              ]
-            }
-          </script>
+          <!-- ACTIONS -->
+          <div class="actions">
+            <button class="btn primary" type="button" (click)="calculate()" [disabled]="busy || !canCalc()">
+              Calculate
+            </button>
+            <button class="btn ghost" type="button" (click)="reset()">Reset</button>
+          </div>
 
-          <p class="seoFoot">
-            Popular searches: {{ (item()?.keywords || []).slice(0,4).join(', ') }}.
-          </p>
-        </section>
+          <div class="status" *ngIf="busy">Working…</div>
+          <div class="status ok" *ngIf="toast">{{ toast }}</div>
+          <div class="status err" *ngIf="error">{{ error }}</div>
+
+          <!-- PRO WIDGETS -->
+          <section class="widgetBlock" aria-label="Related calculator widgets">
+            <div class="widgetHead">
+              <div>
+                <div class="panelTitle">Related calculators (Pro widgets)</div>
+                <div class="hint">Quickly open related calculators — better UX + better internal linking.</div>
+              </div>
+            </div>
+
+            <div class="widgetGrid">
+              <section class="widgetCard" *ngFor="let g of widgetGroups()">
+                <div class="widgetTop">
+                  <div class="widgetTitle">{{ g.title }}</div>
+                  <div class="widgetHint">{{ g.hint }}</div>
+                </div>
+
+                <div class="widgetRow" role="list">
+                  <a
+                    class="wItem"
+                    role="listitem"
+                    *ngFor="let x of g.items"
+                    [routerLink]="['/tools/calculators', x.slug]"
+                  >
+                    <div class="wTop">
+                      <div class="wIcon">{{ x.icon }}</div>
+                      <div class="wT">{{ x.title }}</div>
+                    </div>
+                    <div class="wD">{{ x.desc }}</div>
+                    <div class="wGo">Open →</div>
+                  </a>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <!-- SEO BLOCK -->
+          <section class="seoBlock" aria-label="About this calculator">
+            <h2 class="seoH">{{ seoTitle() }}</h2>
+
+            <p class="seoP">
+              Use our free <b>{{ item()?.title }}</b> to calculate results instantly.
+              Works in your browser — <b>no login</b>, <b>no uploads</b>, and <b>mobile-friendly</b>.
+              Perfect for quick daily use in India and worldwide.
+            </p>
+
+            <div class="seoChips" aria-label="Related search keywords">
+              <span class="seoChip" *ngFor="let k of (item()?.keywords || [])">{{ k }}</span>
+              <span class="seoChip">free calculator online</span>
+              <span class="seoChip">instant results</span>
+              <span class="seoChip">offline friendly</span>
+            </div>
+
+            <div class="seoGrid">
+              <div class="seoCard">
+                <div class="seoT">Best use cases</div>
+                <ul class="seoList">
+                  <li *ngFor="let u of seoUseCases()">{{ u }}</li>
+                </ul>
+              </div>
+
+              <div class="seoCard">
+                <div class="seoT">Tips for accurate results</div>
+                <ul class="seoList">
+                  <li>Use consistent units (months, %, ₹)</li>
+                  <li>Double-check decimals (interest rate, GST rate)</li>
+                  <li>Use Reset before calculating a new scenario</li>
+                </ul>
+              </div>
+
+              <div class="seoCard">
+                <div class="seoT">Privacy, safety & trust</div>
+                <ul class="seoList">
+                  <li>All calculations run locally in your browser</li>
+                  <li>No sign-up, no upload, no server-side storage</li>
+                  <li>Great for quick estimates (final terms depend on provider)</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="seoFaq" aria-label="Frequently asked questions">
+              <h3 class="seoH3">FAQ</h3>
+
+              <details class="faqItem">
+                <summary>Is this {{ item()?.title }} free to use?</summary>
+                <div class="faqA">Yes. It’s free and runs directly in your browser.</div>
+              </details>
+
+              <details class="faqItem">
+                <summary>Does this calculator store my inputs?</summary>
+                <div class="faqA">No. Everything runs locally in your browser — nothing is uploaded.</div>
+              </details>
+
+              <details class="faqItem" *ngIf="item()?.slug === 'emi'">
+                <summary>Is EMI shown exact or estimate?</summary>
+                <div class="faqA">
+                  EMI is calculated using the standard formula. Banks may vary slightly due to fees, rounding, or schedule type.
+                </div>
+              </details>
+
+              <details class="faqItem" *ngIf="item()?.slug === 'gst'">
+                <summary>Can I remove GST from an inclusive price?</summary>
+                <div class="faqA">Yes. Choose “Remove GST” to get base price + GST amount from inclusive price.</div>
+              </details>
+            </div>
+
+            <script type="application/ld+json">
+              {
+                "@context":"https://schema.org",
+                "@type":"FAQPage",
+                "mainEntity":[
+                  {
+                    "@type":"Question",
+                    "name":"Is this calculator free to use?",
+                    "acceptedAnswer":{"@type":"Answer","text":"Yes. It is free and runs directly in your browser."}
+                  },
+                  {
+                    "@type":"Question",
+                    "name":"Does this tool store my inputs?",
+                    "acceptedAnswer":{"@type":"Answer","text":"No. Inputs are processed locally in your browser and are not uploaded."}
+                  }
+                ]
+              }
+            </script>
+
+            <p class="seoFoot">
+              Popular searches: {{ (item()?.keywords || []).slice(0,4).join(', ') }}.
+            </p>
+          </section>
+        </div>
+
+        <!-- RIGHT PREVIEW -->
+        <aside class="preview">
+          <div class="panelTitle">Results</div>
+
+          <div class="previewBox" [class.empty]="!resultReady()">
+            <ng-container *ngIf="resultReady(); else emptyRes">
+              <div class="resultTitle">{{ resultTitle() }}</div>
+
+              <div class="resultGrid">
+                <div class="rRow" *ngFor="let r of resultRows()">
+                  <div class="rK">{{ r.k }}</div>
+                  <div class="rV mono">{{ r.v }}</div>
+                </div>
+              </div>
+
+              <div class="miniActions">
+                <button class="btn ghost sm" type="button" (click)="copySummary()">Copy</button>
+                <button class="btn ghost sm" type="button" (click)="downloadPdf()">PDF</button>
+              </div>
+            </ng-container>
+
+            <ng-template #emptyRes>
+              <div class="emptyState">
+                <div class="emptyTitle">No result yet</div>
+                <div class="emptySub">Enter values and click Calculate.</div>
+              </div>
+            </ng-template>
+          </div>
+
+          <div class="helpCard">
+            <div class="helpTitle">How to use</div>
+            <ol class="helpList">
+              <li>Enter values in Inputs.</li>
+              <li>Click <b>Calculate</b>.</li>
+              <li>Copy / Download if needed.</li>
+            </ol>
+          </div>
+        </aside>
       </div>
-
-      <!-- RIGHT PREVIEW -->
-      <aside class="preview">
-        <div class="panelTitle">Results</div>
-
-        <div class="previewBox" [class.empty]="!resultReady()">
-          <ng-container *ngIf="resultReady(); else emptyRes">
-            <div class="resultTitle">{{ resultTitle() }}</div>
-            <div class="resultGrid">
-              <div class="rRow" *ngFor="let r of resultRows()">
-                <div class="rK">{{ r.k }}</div>
-                <div class="rV mono">{{ r.v }}</div>
-              </div>
-            </div>
-          </ng-container>
-
-          <ng-template #emptyRes>
-            <div class="emptyState">
-              <div class="emptyTitle">No result yet</div>
-              <div class="emptySub">Enter values and click Calculate.</div>
-            </div>
-          </ng-template>
-        </div>
-
-        <div class="helpCard">
-          <div class="helpTitle">How to use</div>
-          <ol class="helpList">
-            <li>Enter values in Inputs.</li>
-            <li>Click <b>Calculate</b>.</li>
-            <li>Copy result if needed.</li>
-          </ol>
-        </div>
-      </aside>
-    </div>
-  </section>
+    </section>
+  </div>
 </div>

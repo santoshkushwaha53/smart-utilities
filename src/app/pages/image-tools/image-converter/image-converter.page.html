@@ -1,0 +1,334 @@
+<!-- =========================================================
+     FILE: src/app/pages/image-tools/image-converter/image-converter.page.html
+     (FULL REPLACE)
+     ========================================================= -->
+
+<div class="theme">
+  <div class="bgBlobs" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="gridGlow"></div>
+  </div>
+
+  <div class="pageWrap">
+    <header class="hubHero">
+      <div class="pill">
+        <span class="dot" aria-hidden="true"></span>
+        <span>{{ heroPill() }}</span>
+      </div>
+
+      <h1>{{ heroTitle() }}</h1>
+
+      <p class="sub">
+        {{ heroSubtitle() }}
+        <b>No server upload</b>. Everything stays on your device.
+      </p>
+
+      <div class="heroActions">
+        <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+        <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
+        <a class="btn primary" routerLink="/tools/image-tools/image-compressor">Try Image Compressor</a>
+      </div>
+    </header>
+
+    <section class="layout">
+      <!-- LEFT -->
+      <aside class="hub cardGlass" aria-label="Conversion hub">
+        <div class="hubTop">
+          <div class="hubTitle">Conversion Hub</div>
+
+          <label class="search" aria-label="Search conversions">
+            <span class="sicon" aria-hidden="true">🔎</span>
+            <input
+              type="search"
+              [value]="q()"
+              (input)="setQ($any($event.target).value)"
+              placeholder="Search: jpg png webp avif heic gif mp4…"
+            />
+            <button class="xbtn" type="button" (click)="setQ('')" [disabled]="!q()">✕</button>
+          </label>
+
+          <div class="chips" role="tablist" aria-label="Converter segments">
+            <button class="chip" type="button" [class.on]="seg()==='popular'" (click)="setSeg('popular')">Popular</button>
+            <button class="chip" type="button" [class.on]="seg()==='to'" (click)="setSeg('to')">To…</button>
+            <button class="chip" type="button" [class.on]="seg()==='from'" (click)="setSeg('from')">From…</button>
+            <button class="chip" type="button" [class.on]="seg()==='special'" (click)="setSeg('special')">Special</button>
+            <button class="chip" type="button" [class.on]="seg()==='all'" (click)="setSeg('all')">All</button>
+          </div>
+
+          <div class="miniNote">
+            <b>Heads-up:</b> Some formats depend on browser support (HEIC / some AVIF). If unsupported, we show a friendly message.
+          </div>
+        </div>
+
+        <div class="hubList" role="list">
+          <button
+            class="hubItem"
+            type="button"
+            role="listitem"
+            *ngFor="let t of filtered()"
+            [class.on]="t.id===activeId()"
+            (click)="go(t.id)"
+          >
+            <div class="hiTop">
+              <div class="hiIcon" aria-hidden="true">{{ t.icon }}</div>
+              <div class="hiText">
+                <div class="hiTitle">
+                  {{ t.title }}
+                  <span class="badge" *ngIf="t.badge" [class.hot]="t.badge==='Popular'" [class.new]="t.badge==='New'">
+                    {{ t.badge }}
+                  </span>
+                </div>
+                <div class="hiDesc">{{ t.desc }}</div>
+              </div>
+            </div>
+
+            <div class="hiBottom">
+              <span class="tag">{{ t.kind }}</span>
+              <span class="tag">{{ t.mode }}</span>
+              <span class="sp"></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </div>
+          </button>
+
+          <div class="hubEmpty" *ngIf="filtered().length===0">
+            <div class="eTitle">No matches</div>
+            <div class="eSub">Try “gif”, “mp4”, “png”, “webp”…</div>
+            <button class="btn soft" type="button" (click)="setQ(''); setSeg('all')">Reset</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT -->
+      <main class="work cardGlass" aria-label="Converter workspace">
+        <div class="workHead">
+          <div class="whLeft">
+            <div class="whTitle">{{ activeTool()?.title || "Image Converter" }}</div>
+            <div class="whSub">
+              {{ activeTool()?.desc || "Pick a conversion on the left and convert locally." }}
+            </div>
+            <div class="whMeta">
+              <span class="mChip">{{ activeTool()?.kind || "Convert" }}</span>
+              <span class="mChip">{{ activeTool()?.mode || "Batch" }}</span>
+              <span class="mChip" *ngIf="activeTool()?.toExt">Output: {{ activeTool()?.toExt?.toUpperCase() }}</span>
+            </div>
+          </div>
+
+          <div class="whRight">
+            <button class="btn ghost" type="button" (click)="clearAll()" [disabled]="busy() || items().length===0">Clear</button>
+
+            <button class="btn soft" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+              {{ downloadAllLabel() }}
+            </button>
+
+            <button class="btn primary" type="button" (click)="convertAll()" [disabled]="busy() || items().length===0 || !activeSupported()">
+              {{ busy() ? ('Converting… ' + progress() + '%') : 'Convert Now' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="warn cardSoft" *ngIf="!activeSupported()">
+          <b>Not supported in this browser.</b>
+          <div class="warnSub">
+            This conversion needs a codec/engine that your browser doesn’t provide.
+            Try Chrome/Edge desktop, or choose another conversion.
+          </div>
+        </div>
+<div class="miniNote cardSoft" *ngIf="isGifToMp4()">
+  <b>Note:</b> GIF → MP4 uses a local video engine (ffmpeg.wasm).
+  The <b>first run</b> may take a bit longer while it loads (then it’s cached).
+</div>
+
+        <section class="workGrid">
+          <div class="panel">
+            <div class="dropzone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+              <div class="dzIcon" aria-hidden="true">🖼️</div>
+              <div class="dzText">
+                <div class="dzBig">Drop images here</div>
+                <div class="dzSmall">Batch supported • Works fully locally</div>
+              </div>
+
+              <label class="btn soft">
+                <input type="file" [accept]="acceptMime()" multiple (change)="onPickFiles($event)" />
+                Select Files
+              </label>
+            </div>
+
+            <div class="listHead" *ngIf="items().length">
+              <div class="lhLeft">
+                <div class="chip2">Batch</div>
+                <div class="lhText">Preview • Convert • Download</div>
+              </div>
+
+              <div class="lhRight">
+                <div class="miniStat">
+                  <span class="k">Files:</span> {{ items().length }}
+                  <span class="sep">•</span>
+                  <span class="k">Original:</span> {{ prettyBytes(totalOriginalBytes()) }}
+                </div>
+              </div>
+            </div>
+
+            <div class="items" *ngIf="items().length; else emptyState">
+              <article class="item" *ngFor="let it of items()">
+                <div class="thumb">
+                  <img [src]="it.previewUrl" [alt]="it.name" />
+
+                  <div class="badge2 ok" *ngIf="it.state==='done'">✓</div>
+
+                  <div class="overlay" *ngIf="it.state==='processing'">
+                    <div class="ovCard">
+                      <div class="ovTitle">{{ it.statusText || 'Converting…' }}</div>
+                      <div class="ovBar"><div class="ovFill" [style.width.%]="it.progress || 0"></div></div>
+                      <div class="ovMeta">{{ it.progress || 0 }}%</div>
+                    </div>
+                    
+                  </div>
+
+                  <div class="overlay overlay--done" *ngIf="it.state==='done'">
+                    <div class="tick" aria-label="Completed" title="Completed">✓</div>
+                  </div>
+                </div>
+
+                <div class="meta">
+                  <div class="name" [title]="it.name">{{ it.name }}</div>
+
+                  <div class="dims" *ngIf="it.w && it.h">
+                    {{ it.w }}×{{ it.h }}
+                    <span *ngIf="it.outW && it.outH">→ {{ it.outW }}×{{ it.outH }}</span>
+                  </div>
+
+                  <div class="sizes">
+                    <span class="k">Before:</span> {{ prettyBytes(it.originalBytes) }}
+                    <span class="sep">•</span>
+                    <span class="k">After:</span> {{ it.outBytes ? prettyBytes(it.outBytes) : "—" }}
+                    <span class="sep" *ngIf="it.savingsPct!=null">•</span>
+                    <span class="save" *ngIf="it.savingsPct!=null">Saved {{ it.savingsPct }}%</span>
+                  </div>
+
+                  <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
+
+                  <!-- Share only per item -->
+                  <div class="itemShare">
+                    <app-share-widget
+                      [enabled]="it.state === 'done' && !!it.shareFile"
+                      [compact]="true"
+                      [payload]="{
+                        title: activeTool()?.title || 'Image Converter',
+                        text: 'Converted locally using SmartUtilitiesAI',
+                        url: pageUrl,
+                        file: it.shareFile || null
+                      }"
+                    ></app-share-widget>
+                  </div>
+
+                  <div class="rowBtns">
+                    <button class="btn ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
+
+                    <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">
+                      Download
+                    </button>
+
+                    <!-- ✅ NEW: Convert per row (ONLY when single file) -->
+                    <button
+                      class="btn primary"
+                      type="button"
+                      *ngIf="items().length === 1"
+                      (click)="convertItem(it.id)"
+                      [disabled]="busy() || !activeSupported()"
+                    >
+                      Convert
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <ng-template #emptyState>
+              <div class="empty cardSoft">
+                <div class="eTitle">No files yet</div>
+                <div class="eSub">Select a conversion on the left, then drop images here.</div>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- Settings -->
+          <aside class="panel settings">
+            <div class="panelHead">
+              <div class="title">Conversion settings</div>
+              <div class="muted">Applies to this conversion</div>
+            </div>
+
+            <div class="block">
+              <div class="bTitle">Output</div>
+              <div class="hint">
+                Output format is fixed by the selected conversion:
+                <b>{{ activeTool()?.toExt?.toUpperCase() || "—" }}</b>
+              </div>
+
+              <label class="toggle" *ngIf="activeTool()?.lossy">
+                <input type="checkbox" [checked]="useQuality()" (change)="useQuality.set(($any($event.target).checked))" />
+                <span>Enable quality control</span>
+              </label>
+
+              <div class="sliderRow" *ngIf="activeTool()?.lossy && useQuality()">
+                <input type="range" min="0.6" max="1" step="0.01" [value]="quality()" (input)="setQualityFromInput($any($event.target).value)" />
+                <div class="qVal">{{ toPercent(quality()) }}%</div>
+              </div>
+
+              <div class="hint" *ngIf="activeTool()?.lossy && useQuality()">
+                Higher = better quality & bigger size (JPG/WebP/AVIF/MP4).
+              </div>
+            </div>
+
+            <div class="block">
+              <div class="bTitle">Resize</div>
+
+              <label class="toggle">
+                <input type="checkbox" [checked]="resizeEnabled()" (change)="resizeEnabled.set(($any($event.target).checked))" />
+                <span>Smart resize (never upscale)</span>
+              </label>
+
+              <div class="twoCols" [class.disabled]="!resizeEnabled()">
+                <label class="fld">
+                  <span>Max width</span>
+                  <input type="number" min="320" step="10" [ngModel]="maxWidth()" (ngModelChange)="setMaxWidth($event)" />
+                </label>
+
+                <label class="fld">
+                  <span>Max height</span>
+                  <input type="number" min="320" step="10" [ngModel]="maxHeight()" (ngModelChange)="setMaxHeight($event)" />
+                </label>
+              </div>
+
+              <div class="hint">Tip: 1280–1920px is perfect for web/email.</div>
+            </div>
+
+            <div class="block" *ngIf="activeTool()?.needsBg">
+              <div class="bTitle">Background (for formats without transparency)</div>
+              <div class="seg">
+                <button type="button" class="segBtn" [class.on]="bgMode()==='white'" (click)="bgMode.set('white')">White</button>
+                <button type="button" class="segBtn" [class.on]="bgMode()==='black'" (click)="bgMode.set('black')">Black</button>
+                <button type="button" class="segBtn" [class.on]="bgMode()==='checker'" (click)="bgMode.set('checker')">Checker</button>
+              </div>
+              <div class="hint">Used when converting PNG/WebP (with alpha) → JPG/BMP.</div>
+            </div>
+
+            <div class="ctaCol">
+              <button class="btn primary big" type="button" (click)="convertAll()" [disabled]="busy() || items().length===0 || !activeSupported()">
+                {{ busy() ? ('Converting… ' + progress() + '%') : 'Convert All' }}
+              </button>
+
+              <button class="btn soft big" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+                {{ downloadAllLabel() }}
+              </button>
+
+              <div class="miniHint">100% local processing. Nothing is uploaded.</div>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </section>
+  </div>
+</div>

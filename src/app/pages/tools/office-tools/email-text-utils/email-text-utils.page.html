@@ -1,0 +1,440 @@
+<!-- =========================================================
+     FILE: src/app/pages/tools/office-tools/email-text-utils/email-text-utils.page.html
+     (FULL REPLACE) — PRO + SHARE + REQUIRED + FAQ
+     ========================================================= -->
+
+<div class="segPage etuPage">
+  <!-- HERO -->
+  <header class="hero">
+   
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+      <a class="btn ghost" routerLink="/tools/office-tools">Office Tools</a>
+
+      <button class="btn primary" type="button" (click)="copyActiveOutput()" [disabled]="!outputDraft()">
+        ⧉ Copy Output
+      </button>
+
+      <button class="btn ghost" type="button" (click)="downloadTxt()" [disabled]="!outputDraft()">
+        ⬇️ Download .txt
+      </button>
+
+      <button class="btn ghost" type="button" (click)="resetAll()">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <section class="topChips">
+    <button class="chip" type="button" [class.active]="tab()==='email'" (click)="setTab('email')">📧 Email</button>
+    <button class="chip" type="button" [class.active]="tab()==='signature'" (click)="setTab('signature')">🪪 Signature</button>
+    <button class="chip" type="button" [class.active]="tab()==='format'" (click)="setTab('format')">🧹 Formatter</button>
+    <button class="chip" type="button" [class.active]="tab()==='replace'" (click)="setTab('replace')">🔁 Bulk Replace</button>
+  </section>
+
+  <section class="grid">
+    <!-- LEFT -->
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Inputs</div>
+        <div class="miniTag">Local</div>
+      </div>
+
+      <!-- ================= EMAIL PRO ================= -->
+      <ng-container *ngIf="tab()==='email'">
+        <div class="field">
+  <label class="lbl">Template (optional)</label>
+  <select class="select"
+          [ngModel]="selectedTemplateId()"
+          (ngModelChange)="applyTemplate($event)">
+    <option [ngValue]="''">— No template (manual entry) —</option>
+    <option *ngFor="let t of templates" [ngValue]="t.id">{{ t.name }}</option>
+  </select>
+  <div class="hint">Select a template to auto-fill fields. Otherwise key in manually.</div>
+</div>
+
+        <div class="sectionTitle">Email Template Generator (Pro)</div>
+
+        <div class="miniWarn" *ngIf="emailMissing().length">
+          <b>Required:</b> {{ emailMissing().join(', ') }}
+          <div class="hint tiny">Fill these fields to generate output.</div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Style</label>
+          <select class="select" [ngModel]="emailStyle()" (ngModelChange)="emailStyle.set($event)">
+            <option value="formal">Formal</option>
+            <option value="neutral">Neutral</option>
+            <option value="friendly">Friendly</option>
+            <option value="urgent">Urgent / High priority</option>
+            <option value="apology">Apology</option>
+            <option value="escalation">Escalation</option>
+          </select>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label class="lbl">Recipient name <span class="req">*</span></label>
+            <input class="input"
+                   [class.bad]="isMissing('to')"
+                   [ngModel]="emailTo()"
+                   (ngModelChange)="emailTo.set($event)"
+                   placeholder="e.g. Henry / Team" />
+            <div class="hint err" *ngIf="isMissing('to')">Required.</div>
+          </div>
+
+          <div class="field">
+            <label class="lbl">Sender name</label>
+            <input class="input" [ngModel]="emailFrom()" (ngModelChange)="emailFrom.set($event)"
+                   placeholder="e.g. Santosh" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Topic <span class="req">*</span></label>
+          <input class="input"
+                 [class.bad]="isMissing('topic')"
+                 [ngModel]="emailTopic()"
+                 (ngModelChange)="emailTopic.set($event)"
+                 placeholder="e.g. Promotion approval pending / Status update / Bug fix" />
+          <div class="hint err" *ngIf="isMissing('topic')">Required.</div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Subject (auto suggested)</label>
+          <input class="input" [ngModel]="emailSubject()" (ngModelChange)="emailSubject.set($event)"
+                 placeholder="Subject line" />
+          <div class="hint">Tip: Use clear verbs: “Action required”, “Reminder”, “Update”, “Request”.</div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label class="lbl">Action required <span class="req">*</span></label>
+            <input class="input"
+                   [class.bad]="isMissing('action')"
+                   [ngModel]="emailAction()"
+                   (ngModelChange)="emailAction.set($event)"
+                   placeholder="e.g. Please approve / Please review / Please confirm" />
+            <div class="hint err" *ngIf="isMissing('action')">Required.</div>
+          </div>
+          <div class="field">
+            <label class="lbl">Deadline (optional)</label>
+            <input class="input" [ngModel]="emailDeadline()" (ngModelChange)="emailDeadline.set($event)"
+                   placeholder="e.g. Today EOD / 16 Feb" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Context / details <span class="req">*</span></label>
+          <textarea class="textarea"
+                    [class.bad]="isMissing('context')"
+                    [ngModel]="emailContext()"
+                    (ngModelChange)="emailContext.set($event)"
+                    placeholder="Short background, reference numbers, what changed, next steps…"></textarea>
+          <div class="hint err" *ngIf="isMissing('context')">Required.</div>
+        </div>
+
+        <div class="checks">
+          <label class="check">
+            <input type="checkbox" [ngModel]="emailIncludeBullets()" (ngModelChange)="emailIncludeBullets.set($event)" />
+            <span>Add “Key points” bullet section</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" [ngModel]="emailMentionAttachments()" (ngModelChange)="emailMentionAttachments.set($event)" />
+            <span>Mention attachments</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" [ngModel]="emailIncludeSignaturePlaceholder()" (ngModelChange)="emailIncludeSignaturePlaceholder.set($event)" />
+            <span>Include signature placeholder</span>
+          </label>
+        </div>
+
+        <div class="row2">
+          <button class="btn mini" type="button" (click)="buildEmail()"
+                  [disabled]="!emailCanGenerate()">
+            ↻ Generate
+          </button>
+          <button class="btn ghost mini" type="button" (click)="loadEmailSample()">+ Sample</button>
+        </div>
+
+        <div class="sectionTitle">Output type</div>
+        <div class="seg2">
+          <button class="segBtn" type="button"
+                  [class.active]="emailOutType()==='plain'"
+                  (click)="setEmailOut('plain')">Plain</button>
+
+          <button class="segBtn" type="button"
+                  [class.active]="emailOutType()==='html'"
+                  (click)="setEmailOut('html')">HTML (Email-safe)</button>
+        </div>
+
+        <div class="hint">HTML output uses simple tags (Outlook/Gmail friendly).</div>
+      </ng-container>
+
+      <!-- ================= SIGNATURE PRO ================= -->
+      <ng-container *ngIf="tab()==='signature'">
+        <div class="sectionTitle">Signature Builder (Pro)</div>
+
+        <div class="field">
+          <label class="lbl">Logo (optional)</label>
+          <label class="fileBtn">
+            Choose logo image
+            <input type="file" accept="image/*" (change)="onPickLogo($event)" />
+          </label>
+          <div class="hint" *ngIf="logoName()">Selected: <b>{{ logoName() }}</b></div>
+          <div class="hint">Uses local image and embeds as Base64 for email clients.</div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label class="lbl">Full name</label>
+            <input class="input" [ngModel]="sigName()" (ngModelChange)="sigName.set($event); buildSignature()"/>
+          </div>
+          <div class="field">
+            <label class="lbl">Role / Title</label>
+            <input class="input" [ngModel]="sigRole()" (ngModelChange)="sigRole.set($event); buildSignature()"/>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Company</label>
+          <input class="input" [ngModel]="sigCompany()" (ngModelChange)="sigCompany.set($event); buildSignature()"/>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label class="lbl">Email</label>
+            <input class="input" [ngModel]="sigEmail()" (ngModelChange)="sigEmail.set($event); buildSignature()"/>
+          </div>
+          <div class="field">
+            <label class="lbl">Phone</label>
+            <input class="input" [ngModel]="sigPhone()" (ngModelChange)="sigPhone.set($event); buildSignature()"/>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label class="lbl">Website</label>
+            <input class="input" [ngModel]="sigWeb()" (ngModelChange)="sigWeb.set($event); buildSignature()" placeholder="https://..." />
+          </div>
+          <div class="field">
+            <label class="lbl">LinkedIn</label>
+            <input class="input" [ngModel]="sigLinkedIn()" (ngModelChange)="sigLinkedIn.set($event); buildSignature()" placeholder="https://linkedin.com/in/..." />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Address (optional)</label>
+          <input class="input" [ngModel]="sigAddress()" (ngModelChange)="sigAddress.set($event); buildSignature()" placeholder="City, Country" />
+        </div>
+
+        <div class="sectionTitle">Style</div>
+        <div class="grid2">
+          <div class="field">
+            <label class="lbl">Accent</label>
+            <select class="select" [ngModel]="sigAccent()" (ngModelChange)="sigAccent.set($event); buildSignature()">
+              <option value="purple">Purple</option>
+              <option value="cyan">Cyan</option>
+              <option value="green">Green</option>
+              <option value="gray">Gray</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl">Separator</label>
+            <select class="select" [ngModel]="sigSep()" (ngModelChange)="sigSep.set($event); buildSignature()">
+              <option value="line">Line</option>
+              <option value="dot">Dot</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="checks">
+          <label class="check">
+            <input type="checkbox" [ngModel]="sigDisclaimer()" (ngModelChange)="sigDisclaimer.set($event); buildSignature()" />
+            <span>Include disclaimer (short)</span>
+          </label>
+        </div>
+
+        <div class="row2">
+          <button class="btn mini" type="button" (click)="buildSignature()">↻ Generate</button>
+          <button class="btn ghost mini" type="button" (click)="loadSigSample()">+ Sample</button>
+        </div>
+
+        <div class="sectionTitle">Copy</div>
+        <div class="row2">
+          <button class="btn primary mini" type="button" (click)="copySigHtml()" [disabled]="!sigHtml()">⧉ Copy HTML</button>
+          <button class="btn ghost mini" type="button" (click)="copySigPlain()" [disabled]="!sigPlain()">⧉ Copy Plain</button>
+        </div>
+
+        <div class="hint">
+          Paste HTML signature into Outlook/Gmail signature editor (HTML mode) for best results.
+        </div>
+      </ng-container>
+
+      <!-- ================= FORMATTER ================= -->
+      <ng-container *ngIf="tab()==='format'">
+        <div class="sectionTitle">Text Formatter (Pro)</div>
+
+        <div class="field">
+          <label class="lbl">Input text</label>
+          <textarea class="textarea"
+                    [ngModel]="fmtInput()"
+                    (ngModelChange)="fmtInput.set($event); runFormatter()"
+                    placeholder="Paste anything: emails, PDF text, bullet lists, messy copy…"></textarea>
+        </div>
+
+        <div class="sectionTitle">Clean options</div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" [ngModel]="fmtTrim()" (ngModelChange)="fmtTrim.set($event); runFormatter()"/><span>Trim start/end</span></label>
+          <label class="check"><input type="checkbox" [ngModel]="fmtNormalizeNewlines()" (ngModelChange)="fmtNormalizeNewlines.set($event); runFormatter()"/><span>Normalize newlines</span></label>
+          <label class="check"><input type="checkbox" [ngModel]="fmtCollapseSpaces()" (ngModelChange)="fmtCollapseSpaces.set($event); runFormatter()"/><span>Collapse spaces/tabs</span></label>
+          <label class="check"><input type="checkbox" [ngModel]="fmtRemoveBlankLines()" (ngModelChange)="fmtRemoveBlankLines.set($event); runFormatter()"/><span>Remove blank lines</span></label>
+          <label class="check"><input type="checkbox" [ngModel]="fmtFixBullets()" (ngModelChange)="fmtFixBullets.set($event); runFormatter()"/><span>Fix bullets (• / - / *)</span></label>
+          <label class="check"><input type="checkbox" [ngModel]="fmtSmartQuotes()" (ngModelChange)="fmtSmartQuotes.set($event); runFormatter()"/><span>Normalize quotes (smart → regular)</span></label>
+        </div>
+
+        <div class="sectionTitle">Professional formatting</div>
+        <div class="field">
+          <label class="lbl">Wrap lines</label>
+          <select class="select" [ngModel]="fmtWrap()" (ngModelChange)="fmtWrap.set($event); runFormatter()">
+            <option [ngValue]="0">No wrap</option>
+            <option [ngValue]="72">72 chars (email-friendly)</option>
+            <option [ngValue]="100">100 chars</option>
+            <option [ngValue]="120">120 chars</option>
+          </select>
+        </div>
+
+        <div class="row2">
+          <button class="btn mini" type="button" (click)="runFormatter()">↻ Format</button>
+          <button class="btn ghost mini" type="button" (click)="fmtInput.set(''); runFormatter()">Clear</button>
+        </div>
+      </ng-container>
+
+      <!-- ================= BULK REPLACE ================= -->
+      <ng-container *ngIf="tab()==='replace'">
+        <div class="sectionTitle">Bulk Replace (Pro)</div>
+
+        <div class="field">
+          <label class="lbl">Input</label>
+          <textarea class="textarea"
+                    [ngModel]="repInput()"
+                    (ngModelChange)="repInput.set($event); runReplace()"
+                    placeholder="Paste text here…"></textarea>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Rules (one per line)</label>
+          <textarea class="textarea smallArea"
+                    [ngModel]="repRulesText()"
+                    (ngModelChange)="repRulesText.set($event); runReplace()"
+                    placeholder="find => replace
+foo => bar
+2024 => 2025"></textarea>
+          <div class="hint">Format: <b>find =&gt; replace</b>. Empty replace removes match.</div>
+        </div>
+
+        <div class="checks">
+          <label class="check"><input type="checkbox" [ngModel]="repCaseSensitive()" (ngModelChange)="repCaseSensitive.set($event); runReplace()"/><span>Case sensitive</span></label>
+          <label class="check"><input type="checkbox" [ngModel]="repUseRegex()" (ngModelChange)="repUseRegex.set($event); runReplace()"/><span>Use regex</span></label>
+        </div>
+
+        <div class="row2">
+          <button class="btn mini" type="button" (click)="runReplace()">↻ Apply</button>
+          <button class="btn ghost mini" type="button" (click)="loadReplaceSample()">+ Sample</button>
+        </div>
+      </ng-container>
+
+      <div class="note">
+        <div class="noteTop"><span class="spark"></span><b>{{ privacyLine }}</b></div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT -->
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Output</div>
+
+        <div class="rightTools">
+          <!-- Output type at top (email only) -->
+          <div class="seg2 topSeg" *ngIf="tab()==='email'">
+            <button class="segBtn" type="button"
+                    [class.active]="emailOutType()==='plain'"
+                    (click)="setEmailOut('plain')">Plain</button>
+
+            <button class="segBtn" type="button"
+                    [class.active]="emailOutType()==='html'"
+                    (click)="setEmailOut('html')">HTML</button>
+          </div>
+
+          <button class="btn mini" type="button" (click)="copyActiveOutput()" [disabled]="!outputDraft()">
+            ⧉ Copy
+          </button>
+        </div>
+      </div>
+
+      <!-- ✅ Share widget is always enabled now because payload always has url + fallback text -->
+      <app-share-widget
+  *ngIf="shareWidgetEnabled"
+  [payload]="sharePayload"
+  [enabled]="!!outputDraft()"
+  [compact]="false">
+</app-share-widget>
+
+
+      <div class="previewEmpty" *ngIf="!outputDraft()">
+        <div class="peIcon">📝</div>
+        <div class="peTitle">Fill required fields</div>
+        <div class="peText">Generate output → edit → copy/share.</div>
+      </div>
+
+      <!-- Editable output -->
+      <div class="outWrap" *ngIf="outputDraft()">
+        <div class="previewHead">
+          <div class="phLeft">
+            <span class="chip">Mode: <b>{{ tabLabel() }}</b></span>
+            <span class="chip" *ngIf="tab()==='email'">Subject: <b>{{ emailSubject() || '—' }}</b></span>
+          </div>
+
+          <div class="phRight">
+            <button class="btn mini" type="button" (click)="rebuildActive()">↻ Re-apply</button>
+          </div>
+        </div>
+
+        <textarea class="outEditor"
+                  spellcheck="false"
+                  [ngModel]="outputDraft()"
+                  (ngModelChange)="outputDraft.set($event)"></textarea>
+      </div>
+
+      <!-- ✅ AdSense-friendly details -->
+      <div class="contentBlock">
+        <h2 class="cbTitle">About Email &amp; Text Utilities</h2>
+        <p class="cbText">
+          This page helps office staff and developers draft emails, build signatures, and clean text quickly.
+          Everything runs locally in your browser — your content stays on your device.
+        </p>
+
+        <ul class="seoBullets">
+          <li><b>Email templates:</b> formal/neutral/friendly/urgent styles with clear structure.</li>
+          <li><b>Signature builder:</b> Outlook/Gmail-safe HTML (table-based) with optional logo.</li>
+          <li><b>Formatter:</b> normalize spaces, bullets, quotes, and wrap lines for emails.</li>
+          <li><b>Bulk replace:</b> multiple find→replace rules with optional regex.</li>
+        </ul>
+      </div>
+
+      <!-- ✅ FAQ -->
+      <div class="contentBlock faq">
+        <h2 class="cbTitle">FAQ</h2>
+
+        <details class="qa" *ngFor="let q of faq">
+          <summary>{{ q.q }}</summary>
+          <div class="a">{{ q.a }}</div>
+        </details>
+      </div>
+    </section>
+  </section>
+</div>
