@@ -26,7 +26,13 @@ import { DataFormattersStore } from '../data-formatters.store';
     <div class="grid">
       <div class="pane">
         <div class="paneTitle">Input</div>
-        <textarea [(ngModel)]="input" spellcheck="false" class="ta" placeholder='{"name":"SmartUtilities"}'></textarea>
+
+        <textarea
+          [(ngModel)]="input"
+          spellcheck="false"
+          class="ta"
+          placeholder='{"name":"SmartUtilities"}'
+        ></textarea>
 
         <div class="opts">
           <label class="chk">
@@ -48,13 +54,37 @@ import { DataFormattersStore } from '../data-formatters.store';
 
       <div class="pane">
         <div class="paneTitle">Output</div>
-        <textarea [(ngModel)]="output" spellcheck="false" class="ta out" placeholder="Formatted JSON output..."></textarea>
+
+        <textarea
+          [(ngModel)]="output"
+          spellcheck="false"
+          class="ta out"
+          placeholder="Formatted JSON output..."
+        ></textarea>
       </div>
     </div>
   </div>
   `,
   styles: [`
-  :host{ display:block; }
+  :host{
+    display:block;
+
+    /* =========================================================
+       ✅ THEMEABLE EDITOR TOKENS (override from page/theme)
+       ========================================================= */
+    --df-editor-bg: var(--surface, rgba(8,10,20,.92));
+    --df-editor-fg: rgba(245,248,255,.92);
+    --df-editor-border: rgba(255,255,255,.12);
+    --df-pane-bg: rgba(10,14,30,.45);
+    --df-pane-border: rgba(255,255,255,.10);
+
+    /* ✅ standard tall workspace target */
+    --df-editorH: clamp(520px, 58vh, 860px);
+  }
+
+  /* =========================================================
+     Tool shell (less box-in-box)
+     ========================================================= */
   .toolCard{
     --fg: var(--fg, rgba(245,248,255,.92));
     --fg2: var(--fg2, rgba(245,248,255,.74));
@@ -64,26 +94,68 @@ import { DataFormattersStore } from '../data-formatters.store';
     --accent: var(--accent, rgba(92,255,178,.78));
     --accentBg: var(--accentBg, rgba(92,255,178,.16));
     --accentText: var(--accentText, rgba(232,255,246,.98));
-    border: 1px solid rgba(255,255,255,.10);
-    background: rgba(255,255,255,.03);
+
+    /* ✅ flatter */
+    border: 0;
+    background: transparent;
     border-radius: 18px;
-    padding: 14px;
-    backdrop-filter: blur(10px);
+    padding: 0;
+    backdrop-filter: none;
+
+    /* ✅ height context so inner can stretch */
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
+
   .toolHead{
-    display:flex; gap:12px; align-items:flex-start; justify-content:space-between;
-    flex-wrap:wrap; margin-bottom:12px;
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    margin-bottom:10px;
   }
-  .toolTitle{ font-weight: 950; color: var(--fg); font-size: 15px; letter-spacing: .2px; }
-  .toolDesc{ color: rgba(226,232,240,.72); font-size: 12px; margin-top: 3px; line-height: 1.5; }
-  .actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:flex-end; }
+
+  .toolTitle{
+    font-weight: 950;
+    color: var(--fg);
+    font-size: 15px;
+    letter-spacing: .2px;
+  }
+  .toolDesc{
+    color: rgba(226,232,240,.72);
+    font-size: 12px;
+    margin-top: 3px;
+    line-height: 1.5;
+  }
+
+  .actions{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:flex-end;
+  }
+
   .btn{
-    height: 34px; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    height: 34px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
     border: 1px solid rgba(255,255,255,.12);
     background: rgba(255,255,255,.04);
     color: rgba(226,232,240,.92);
-    padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 900; letter-spacing: .2px;
-    cursor: pointer; user-select:none; white-space: nowrap;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: .2px;
+    cursor: pointer;
+    user-select:none;
+    white-space: nowrap;
   }
   .btn:hover{ background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.20); }
   .btn:not(.ghost):not(.danger){
@@ -100,17 +172,37 @@ import { DataFormattersStore } from '../data-formatters.store';
   .btn.danger{
     border-color: rgba(255,255,255,.14);
     background: rgba(239,68,68,.14);
-    color: rgba(255,235,235,.96);
+    color: rgba(255,255,235,.96);
   }
   .btn.danger:hover{ background: rgba(239,68,68,.20); }
-  .grid{ display:grid; gap:12px; }
-  @media (min-width: 960px){ .grid{ grid-template-columns: 1fr 1fr; } }
-  .pane{
-    border: 1px solid rgba(255,255,255,.10);
-    background: rgba(10,14,30,.62);
-    border-radius: 18px;
-    padding: 12px;
+
+  /* =========================================================
+     ✅ GRID becomes tall + stretchable
+     ========================================================= */
+  .grid{
+    flex: 1 1 auto;
+    min-height: var(--df-editorH);
+    min-height: min(var(--df-editorH), 920px);
+    display:grid;
+    gap:12px;
+    min-height: 0;
   }
+  @media (min-width: 960px){
+    .grid{ grid-template-columns: 1fr 1fr; }
+  }
+
+  /* each pane is header + fill body */
+  .pane{
+    border: 1px solid var(--df-pane-border);
+    background: var(--df-pane-bg);
+    border-radius: 16px;
+    padding: 10px;
+
+    display:flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
   .paneTitle{
     color: rgba(245,248,255,.88);
     font-size: 12px;
@@ -119,30 +211,52 @@ import { DataFormattersStore } from '../data-formatters.store';
     text-transform: uppercase;
     margin-bottom: 8px;
   }
+
+  /* ✅ textarea now fills pane height (no tiny min-height) */
   .ta{
     width: 100%;
-    min-height: 240px;
-    resize: vertical;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    resize: none;
+
     border-radius: 14px;
-    border: 1px solid rgba(255,255,255,.12);
-    background: rgba(8,10,20,.92);
-    color: rgba(245,248,255,.92);
+    border: 1px solid var(--df-editor-border);
+    background: var(--df-editor-bg);
+    color: var(--df-editor-fg);
     padding: 12px;
     outline: none;
+
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
     font-size: 13px;
     line-height: 1.55;
   }
-  .ta:focus{ border-color: rgba(92,255,178,.55); box-shadow: 0 0 0 3px rgba(92,255,178,.12); }
-  .opts{
-    display:flex; flex-wrap:wrap; gap:12px; margin-top:10px;
-    padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08);
+  .ta:focus{
+    border-color: rgba(92,255,178,.55);
+    box-shadow: 0 0 0 3px rgba(92,255,178,.12);
   }
+
+  /* options sit below editor without shrinking it */
+  .opts{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-top:10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.08);
+  }
+
   .chk{
-    display:flex; gap:8px; align-items:center; color: rgba(226,232,240,.78);
-    font-size: 12px; font-weight: 700; user-select:none;
+    display:flex;
+    gap:8px;
+    align-items:center;
+    color: rgba(226,232,240,.78);
+    font-size: 12px;
+    font-weight: 700;
+    user-select:none;
   }
   .chk input{ accent-color: rgba(92,255,178,.85); }
+
   .error{
     margin-top: 10px;
     color: rgba(253,186,116,.95);
@@ -153,6 +267,16 @@ import { DataFormattersStore } from '../data-formatters.store';
     padding: 10px;
     border-radius: 14px;
     white-space: pre-wrap;
+  }
+
+  /* =========================================================
+     ✅ smaller screens: still tall but not crazy
+     ========================================================= */
+  @media (max-width: 980px){
+    :host{ --df-editorH: clamp(440px, 52vh, 680px); }
+  }
+  @media (max-height: 760px){
+    :host{ --df-editorH: clamp(480px, 64vh, 740px); }
   }
 `]
 })

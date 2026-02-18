@@ -494,3 +494,100 @@
   height: 100% !important;
   min-height: 0 !important;
 }
+/* =========================================================
+   ✅ FORCE TALL TOOL AREA (PUT THIS LAST)
+   Works even if tool has extra wrappers/cards
+   ========================================================= */
+
+/* Make the tool container itself tall */
+#tool-body.centerBody{
+  min-height: 40vh !important; /* your request */
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Make mount fill the centerBody height */
+#tool-body .toolMount{
+  flex: 1 1 auto !important;
+  min-height: 40vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Force the immediate tool component to stretch */
+#tool-body .toolMount > *{
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* The IO wrapper must grow */
+#tool-body .toolMount .su-io{
+  flex: 1 1 auto !important;
+  min-height: 40vh !important;
+  height: auto !important;
+  align-items: stretch !important;
+}
+
+/* ✅ Panels: force them tall (this is the main win) */
+#tool-body .toolMount .su-io .su-panel{
+  min-height: 60vh !important;          /* stronger than 40vh for panels */
+  height: auto !important;
+  display: grid !important;
+  grid-template-rows: auto 1fr !important;
+}
+
+/* Body/editor must fill */
+#tool-body .toolMount .su-panel .su-body{
+  min-height: 0 !important;
+  height: 100% !important;
+  display: grid !important;
+}
+
+#tool-body .toolMount textarea,
+#tool-body .toolMount .cm-editor,
+#tool-body .toolMount pre,
+#tool-body .toolMount .su-editor,
+#tool-body .toolMount .su-output{
+  height: 100% !important;
+  min-height: 0 !important;
+}
+#tool-body .toolMount .su-panel{ outline: 2px solid red !important; }
+/* =========================================================
+   ✅ FORCE HEIGHT INSIDE CHILD TOOL COMPONENTS
+   (works with Angular view encapsulation)
+   ========================================================= */
+
+:host ::ng-deep #tool-body .su-io{
+  min-height: 40vh !important;
+  height: auto !important;
+  align-items: stretch !important;
+}
+
+:host ::ng-deep #tool-body .su-io .su-panel{
+  min-height: 60vh !important;
+  height: auto !important;
+  display: grid !important;
+  grid-template-rows: auto 1fr !important;
+}
+
+:host ::ng-deep #tool-body .su-panel .su-body{
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+:host ::ng-deep #tool-body textarea,
+:host ::ng-deep #tool-body .cm-editor,
+:host ::ng-deep #tool-body pre,
+:host ::ng-deep #tool-body .su-editor,
+:host ::ng-deep #tool-body .su-output{
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+/* debug proof */
+:host ::ng-deep #tool-body .su-panel{
+  outline: 2px solid red !important;
+}
