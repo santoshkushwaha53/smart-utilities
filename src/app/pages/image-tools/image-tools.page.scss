@@ -1,3 +1,16 @@
+:host {
+  display: block;
+  overflow-x: clip; /* best */
+}
+
+.theme {
+  overflow-x: clip; /* prevents sideways drag */
+}
+
+@supports not (overflow-x: clip) {
+  :host, .theme { overflow-x: hidden; }
+}
+
 
 :host {
   display: block;
@@ -550,4 +563,75 @@
 .toolCard a,
 .toolCard a:visited {
   color: inherit;
+}
+.bgFx {
+  overflow: clip; /* or hidden fallback */
+}
+
+.blob {
+  max-width: 100vw;
+  max-height: 100vh;
+  will-change: transform;
+  transform: translateZ(0); /* reduce iOS jitter */
+}
+.grid { min-width: 0; }
+.toolCard { min-width: 0; }
+.toolBody { min-width: 0; }
+.toolTitle, .toolDesc { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .chipList {
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+  }
+}
+/* =========================
+   MOBILE TABS — single row scroll
+   ========================= */
+@media (max-width: 720px){
+
+  .tabs{
+    /* one row */
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    gap: 10px;
+    padding: 8px 6px;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none; /* firefox */
+  }
+  .tabs::-webkit-scrollbar{ display:none; }
+
+  .tab{
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
+
+    /* slightly more compact */
+    padding: 10px 12px;
+    font-size: 13px;
+    border-radius: 999px;
+  }
+
+  .tabEmoji{ width: auto; }
+}
+@media (max-width: 720px){
+  .tabs{
+    /* subtle edge fade */
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  }
+}
+
+/* If you ever see sideways drag/zoom again, disable fade on small phones */
+@media (max-width: 420px){
+  .tabs{
+    -webkit-mask-image: none !important;
+            mask-image: none !important;
+  }
 }

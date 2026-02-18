@@ -13,7 +13,8 @@ import JSZip from "jszip";
 // pdf.js
 import * as pdfjsLib from "pdfjs-dist";
 // @ts-ignore
-import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import * as pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+
 
 // docx
 import { Document, Packer, Paragraph, TextRun, PageBreak, HeadingLevel } from "docx";
