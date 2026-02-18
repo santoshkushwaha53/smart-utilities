@@ -1,13 +1,19 @@
 <!-- =========================================================
      FILE: src/app/pages/tools/pdf/pdf-tools.page.html
-     (FULL REPLACE) — Uses .theme like your pdf-to-images page
+     (FULL REPLACE) — safe routing (no 404), keeps all cards
      ========================================================= -->
 
-<div class="theme pdfHub">
+<div class="theme">
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
   <!-- HERO -->
   <section class="hero">
-  
-
     <div class="ctaRow">
       <a class="btn ghost" routerLink="/tools/file-conversion">← File Conversion</a>
       <a class="btn ghost" routerLink="/tools">← All Tools</a>
@@ -31,16 +37,27 @@
   <!-- GRID -->
   <section class="wrap">
     <div class="grid" aria-label="PDF tools grid">
-      <a class="card" *ngFor="let tool of filteredTools()" [routerLink]="tool.link">
+      <a
+        class="card"
+        *ngFor="let tool of filteredTools()"
+        [class.disabled]="!tool.exists"
+        [attr.aria-disabled]="!tool.exists"
+        [attr.tabindex]="tool.exists ? 0 : -1"
+        (click)="onToolClick($event, tool)"
+      >
         <div class="iconTile" [style.background]="tool.iconBg" aria-hidden="true">
           <span class="emoji">{{ tool.emoji }}</span>
         </div>
 
-        <div class="title">{{ tool.title }}</div>
+        <div class="titleRow">
+          <div class="title">{{ tool.title }}</div>
+          <span class="badgeSoon" *ngIf="!tool.exists">Coming soon</span>
+        </div>
+
         <div class="desc">{{ tool.desc }}</div>
 
         <div class="use">
-          <span>Use tool</span>
+          <span>{{ tool.exists ? 'Use tool' : 'Not available yet' }}</span>
           <span class="chev" aria-hidden="true">›</span>
         </div>
       </a>

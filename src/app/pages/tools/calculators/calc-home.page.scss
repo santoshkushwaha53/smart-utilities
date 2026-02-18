@@ -59,7 +59,7 @@
 .pageWrap{
   position: relative;
   z-index: 1;
-  width: min(1200px, 100%);
+  width: min(1100px, 100%);
   margin: 0 auto;
   padding: 18px 14px 30px;
 }
@@ -538,4 +538,58 @@
 @media (max-width: 560px){
   .pageWrap{ padding: 14px 10px 24px; }
   .select{ min-width: 100%; }
+}
+/* =========================================================
+   FORCE Dev-Tools icon style (wins over duplicates)
+   Put this at the VERY END of calc-home.page.scss
+   ========================================================= */
+/* ===== Card icon tile (Dev Tools: varied gradients per card) ===== */
+
+/* Each card gets its own palette */
+.calcCard{
+  --g1: #8b5cf6;      /* default */
+  --g2: #6366f1;
+  --linkC: rgba(167,139,250,.95);
+}
+
+/* cycle palette like dev tools hubs */
+.cardsGrid .calcCard:nth-child(6n + 1){ --g1:#3b82f6; --g2:#06b6d4; --linkC: rgba(96,165,250,.95); }
+.cardsGrid .calcCard:nth-child(6n + 2){ --g1:#22c55e; --g2:#10b981; --linkC: rgba(52,211,153,.95); }
+.cardsGrid .calcCard:nth-child(6n + 3){ --g1:#f59e0b; --g2:#f97316; --linkC: rgba(251,146,60,.95); }
+.cardsGrid .calcCard:nth-child(6n + 4){ --g1:#ec4899; --g2:#fb7185; --linkC: rgba(244,114,182,.95); }
+.cardsGrid .calcCard:nth-child(6n + 5){ --g1:#14b8a6; --g2:#06b6d4; --linkC: rgba(34,211,238,.95); }
+.cardsGrid .calcCard:nth-child(6n + 6){ --g1:#8b5cf6; --g2:#6366f1; --linkC: rgba(167,139,250,.95); }
+
+.iconTile{
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+
+  color: #fff;
+  border: 1px solid var(--borderSoft);
+  box-shadow: 0 12px 26px rgba(0,0,0,.18);
+  transition: transform .2s ease, filter .2s ease;
+
+  /* ✅ always use the per-card palette (ignores data-accent) */
+  background: linear-gradient(135deg, var(--g1), var(--g2));
+}
+
+/* hover tilt like Dev Tools */
+.calcCard:hover .iconTile{
+  transform: rotate(4deg) scale(1.06);
+  filter: brightness(1.03);
+}
+
+/* emoji sizing */
+.emoji{ font-size: 20px; line-height: 1; }
+
+/* link color matches the same palette */
+.link{
+  margin-top: 10px;
+  font-weight: 900;
+  font-size: 13px;
+  color: var(--linkC);
 }

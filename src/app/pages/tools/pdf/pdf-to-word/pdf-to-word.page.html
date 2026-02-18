@@ -1,0 +1,303 @@
+<!-- =========================================================
+     FILE: src/app/pages/pdf-tools/pdf-to-word/pdf-to-word.page.html
+     (FULL REPLACE) — PDF → Word Pro (DOCX)
+     ========================================================= -->
+
+<div class="theme">
+  <!-- Premium background blobs -->
+  <div class="bgBlobs" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="gridGlow"></div>
+  </div>
+
+  <div class="pageWrap">
+    <!-- HERO -->
+    <header class="hubHero">
+      <div class="pill">
+        <span class="dot" aria-hidden="true"></span>
+        <span>{{ heroPill() }}</span>
+      </div>
+
+      <h1>{{ heroTitle() }}</h1>
+
+      <p class="sub">
+        {{ heroSubtitle() }}
+        <b>No server upload</b>. Everything stays on your device.
+      </p>
+
+      <div class="heroActions">
+        <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+        <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
+        <a class="btn primary" routerLink="/tools/pdf">Explore PDF Tools</a>
+      </div>
+    </header>
+
+    <section class="layout">
+      <!-- LEFT HUB -->
+      <aside class="hub cardGlass" aria-label="Conversion hub">
+        <div class="hubTop">
+          <div class="hubTitle">Conversion Hub</div>
+
+          <label class="search" aria-label="Search conversions">
+            <span class="sicon" aria-hidden="true">🔎</span>
+            <input
+              type="search"
+              [value]="q()"
+              (input)="setQ($any($event.target).value)"
+              placeholder="Search: pdf to word, docx…"
+            />
+            <button class="xbtn" type="button" (click)="setQ('')" [disabled]="!q()">✕</button>
+          </label>
+
+          <div class="chips" role="tablist" aria-label="Converter segments">
+            <button class="chip" type="button" [class.on]="seg()==='popular'" (click)="setSeg('popular')">Popular</button>
+            <button class="chip" type="button" [class.on]="seg()==='all'" (click)="setSeg('all')">All</button>
+          </div>
+
+          <div class="miniNote">
+            <b>What you get:</b> A clean, editable <b>.DOCX</b> created locally.
+            <br />
+            <b>Heads-up:</b> Layout-heavy PDFs (tables/columns/images) convert as best-effort text.
+          </div>
+        </div>
+
+        <div class="hubList" role="list">
+          <button
+            class="hubItem"
+            type="button"
+            role="listitem"
+            *ngFor="let t of filtered()"
+            [class.on]="t.id===activeId()"
+            (click)="go(t.id)"
+          >
+            <div class="hiTop">
+              <div class="hiIcon" aria-hidden="true">{{ t.icon }}</div>
+              <div class="hiText">
+                <div class="hiTitle">
+                  {{ t.title }}
+                  <span class="badge" *ngIf="t.badge" [class.hot]="t.badge==='Popular'" [class.new]="t.badge==='New'">
+                    {{ t.badge }}
+                  </span>
+                </div>
+                <div class="hiDesc">{{ t.desc }}</div>
+              </div>
+            </div>
+
+            <div class="hiBottom">
+              <span class="tag">{{ t.kind }}</span>
+              <span class="tag">{{ t.mode }}</span>
+              <span class="sp"></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </div>
+          </button>
+
+          <div class="hubEmpty" *ngIf="filtered().length===0">
+            <div class="eTitle">No matches</div>
+            <div class="eSub">Try “pdf”, “word”, “docx”…</div>
+            <button class="btn soft" type="button" (click)="setQ(''); setSeg('all')">Reset</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT WORKSPACE -->
+      <main class="work cardGlass" aria-label="Converter workspace">
+        <div class="workHead">
+          <div class="whLeft">
+            <div class="whTitle">{{ activeTool()?.title || "PDF to Word" }}</div>
+            <div class="whSub">
+              {{ activeTool()?.desc || "Drop PDFs and convert to DOCX locally." }}
+            </div>
+            <div class="whMeta">
+              <span class="mChip">{{ activeTool()?.kind || "Convert" }}</span>
+              <span class="mChip">{{ activeTool()?.mode || "Batch" }}</span>
+              <span class="mChip">Output: DOCX</span>
+            </div>
+          </div>
+
+          <div class="whRight">
+            <button class="btn ghost" type="button" (click)="clearAll()" [disabled]="busy() || items().length===0">Clear</button>
+
+            <button class="btn soft" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+              {{ downloadAllLabel() }}
+            </button>
+
+            <button class="btn primary" type="button" (click)="convertAll()" [disabled]="busy() || items().length===0">
+              {{ busy() ? ('Converting… ' + progress() + '%') : 'Convert Now' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="miniNote cardSoft">
+          <b>Privacy:</b> This runs fully in your browser. We never upload your PDF.
+          <span class="sep">•</span>
+          <b>Quality:</b> Best for text PDFs. Scanned PDFs need OCR (coming soon).
+        </div>
+
+        <section class="workGrid">
+          <!-- LEFT PANEL -->
+          <div class="panel">
+            <div class="dropzone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+              <div class="dzIcon" aria-hidden="true">📄</div>
+              <div class="dzText">
+                <div class="dzBig">Drop PDFs here</div>
+                <div class="dzSmall">Batch supported • Local conversion • DOCX output</div>
+              </div>
+
+              <label class="btn soft">
+                <input type="file" accept="application/pdf" multiple (change)="onPickFiles($event)" />
+                Select PDFs
+              </label>
+            </div>
+
+            <div class="listHead" *ngIf="items().length">
+              <div class="lhLeft">
+                <div class="chip2">Batch</div>
+                <div class="lhText">Preview • Convert • Download</div>
+              </div>
+
+              <div class="lhRight">
+                <div class="miniStat">
+                  <span class="k">Files:</span> {{ items().length }}
+                  <span class="sep">•</span>
+                  <span class="k">Total:</span> {{ prettyBytes(totalOriginalBytes()) }}
+                </div>
+              </div>
+            </div>
+
+            <div class="items" *ngIf="items().length; else emptyState">
+              <article class="item" *ngFor="let it of items()">
+                <div class="thumb">
+                  <img *ngIf="it.thumbUrl" [src]="it.thumbUrl" [alt]="it.name" />
+                  <div class="thumbFallback" *ngIf="!it.thumbUrl">
+                    <div class="tfIcon">📄</div>
+                    <div class="tfText">PDF</div>
+                  </div>
+
+                  <div class="badge2 ok" *ngIf="it.state==='done'">✓</div>
+
+                  <div class="overlay" *ngIf="it.state==='processing'">
+                    <div class="ovCard">
+                      <div class="ovTitle">{{ it.statusText || 'Converting…' }}</div>
+                      <div class="ovBar"><div class="ovFill" [style.width.%]="it.progress || 0"></div></div>
+                      <div class="ovMeta">{{ it.progress || 0 }}%</div>
+                    </div>
+                  </div>
+
+                  <div class="overlay overlay--done" *ngIf="it.state==='done'">
+                    <div class="tick" aria-label="Completed" title="Completed">✓</div>
+                  </div>
+                </div>
+
+                <div class="meta">
+                  <div class="name" [title]="it.name">{{ it.name }}</div>
+
+                  <div class="dims" *ngIf="it.pages!=null">
+                    Pages: {{ it.pages }}
+                    <span *ngIf="it.usedPages!=null">• Used: {{ it.usedPages }}</span>
+                  </div>
+
+                  <div class="sizes">
+                    <span class="k">Before:</span> {{ prettyBytes(it.originalBytes) }}
+                    <span class="sep">•</span>
+                    <span class="k">After:</span> {{ it.outBytes ? prettyBytes(it.outBytes) : "—" }}
+                  </div>
+
+                  <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
+
+                  <div class="rowBtns">
+                    <button class="btn ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
+
+                    <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">
+                      Download
+                    </button>
+
+                    <button
+                      class="btn primary"
+                      type="button"
+                      *ngIf="items().length === 1"
+                      (click)="convertItem(it.id)"
+                      [disabled]="busy()"
+                    >
+                      Convert
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <ng-template #emptyState>
+              <div class="empty cardSoft">
+                <div class="eTitle">No PDFs yet</div>
+                <div class="eSub">Pick “PDF → Word” on the left, then drop PDFs here.</div>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- SETTINGS -->
+          <aside class="panel settings">
+            <div class="panelHead">
+              <div class="title">Conversion settings</div>
+              <div class="muted">Applies to PDF → DOCX output</div>
+            </div>
+
+            <div class="block">
+              <div class="bTitle">Output</div>
+              <div class="hint">
+                Output format:
+                <b>DOCX</b>
+              </div>
+
+              <label class="toggle">
+                <input type="checkbox" [checked]="includePageHeadings()" (change)="includePageHeadings.set(!!$any($event.target).checked)" />
+                <span>Add page headings (Page 1, Page 2…)</span>
+              </label>
+
+              <label class="toggle">
+                <input type="checkbox" [checked]="preserveLineBreaks()" (change)="preserveLineBreaks.set(!!$any($event.target).checked)" />
+                <span>Preserve line breaks (best for reading)</span>
+              </label>
+
+              <label class="toggle">
+                <input type="checkbox" [checked]="insertPageBreaks()" (change)="insertPageBreaks.set(!!$any($event.target).checked)" />
+                <span>Insert page breaks (DOCX)</span>
+              </label>
+            </div>
+
+            <div class="block">
+              <div class="bTitle">Limits (for big PDFs)</div>
+
+              <label class="fld">
+                <span>Max pages per PDF</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  [ngModel]="maxPages()"
+                  (ngModelChange)="setMaxPages($event)"
+                />
+              </label>
+
+              <div class="hint">
+                Tip: If a PDF is huge, cap pages for faster local conversion.
+              </div>
+            </div>
+
+            <div class="ctaCol">
+              <button class="btn primary big" type="button" (click)="convertAll()" [disabled]="busy() || items().length===0">
+                {{ busy() ? ('Converting… ' + progress() + '%') : 'Convert All' }}
+              </button>
+
+              <button class="btn soft big" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+                {{ downloadAllLabel() }}
+              </button>
+
+              <div class="miniHint">100% local processing. Nothing is uploaded.</div>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </section>
+  </div>
+</div>

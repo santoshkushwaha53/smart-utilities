@@ -1,292 +1,288 @@
 // =========================================================
-// FILE: src/app/shared/header/header.ts   (adjust path if needed)
-// (FULL REPLACE) - Mobile Tools Drawer with Expandable Subtools
-// + Pages group (Home/Blog/About/Contact)
+// FILE: src/app/shared/header/header.ts
+// (FULL REPLACE) — fixes "theme used before initialization"
 // =========================================================
 
-import {
-  Component,
-  HostBinding,
-  HostListener,
-  computed,
-  inject,
-  signal,
-} from "@angular/core";
 import { CommonModule, DOCUMENT } from "@angular/common";
-import { Router, RouterLink, RouterLinkActive } from "@angular/router";
+import { Component, OnDestroy, OnInit, computed, inject, signal } from "@angular/core";
+import { Router, RouterLink, RouterLinkActive, NavigationEnd } from "@angular/router";
+import { filter, Subscription } from "rxjs";
+
+// ✅ adjust path to your real theme service
 import { ThemeService } from "../../core/theme.service";
 
-// ✅ tool registries (adjust paths to your project)
-import { SOCIAL_TOOLS } from "../../pages/tools/social/social.registry";
-import { CALC_CARDS } from "../../pages/tools/calculators/calc-catalog";
+type ToolAccent = "purple" | "blue" | "cyan" | "green" | "orange" | "pink";
 
-type Accent = "purple" | "blue" | "pink" | "orange" | "cyan" | "green";
-
-type SubTool = {
-  id: string;
+type DrawerItem = {
   title: string;
-  desc?: string;
   path: string;
-  accent?: Accent;
+  accent?: ToolAccent;
 };
 
-type ToolGroup = {
+type DrawerGroup = {
   id: string;
   title: string;
   icon: string;
-  accent: Accent;
-  items: SubTool[];
+  accent?: ToolAccent;
+  items: DrawerItem[];
 };
 
 @Component({
-  standalone: true,
   selector: "app-header",
+  standalone: true,
   imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: "./header.html",
-  styleUrl: "./header.scss",
+  styleUrls: ["./header.scss"],
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnInit, OnDestroy {
+  private sub?: Subscription;
+
+  // ✅ Angular inject() so it’s available immediately (fixes TS2729)
   theme = inject(ThemeService);
   theme$ = this.theme.theme$;
 
   private router = inject(Router);
   private doc = inject(DOCUMENT);
 
+  // ✅ used by your template
   menuOpen = false;
 
-  @HostBinding("class.menu-open")
-  get hostMenuOpen() {
-    return this.menuOpen;
+  // ✅ used by template
+  appVersion = "1.0.0";
+  lastUpdated = "2026-02-18";
+
+  // ✅ expand/collapse state for groups
+  private expanded = signal<Record<string, boolean>>({
+    pages: true, // Pages group open by default
+  });
+
+  // ✅ Exclude these from tool groups to avoid duplicates (since you show them in Pages section)
+  private readonly PAGE_PATHS = new Set<string>(["/", "/blog", "/about", "/contact"]);
+
+  // ✅ (Optional) add any other paths you never want in the drawer tool groups
+  private readonly EXCLUDE_TOOL_PATHS = new Set<string>([
+    // tools directory itself (optional)
+    "/tools",
+  ]);
+
+  ngOnInit(): void {
+    // Close drawer on navigation (prevents weird state + scroll lock issues)
+    this.sub = this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe(() => {
+        if (this.menuOpen) this.closeMenu();
+      });
   }
 
-  // ✅ expanded module ids in drawer
-  // Add "pages" so it opens by default (nice UX)
-  expanded = signal<Record<string, boolean>>({
-    pages: true,
-    security: true, // keep your existing default
-  });
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+    this.unlockBodyScroll();
+  }
 
-  // ---------------------------------------------------------
-  // ✅ Build tool groups for the drawer
-  // ---------------------------------------------------------
+  // =========================================================
+  // Drawer open/close
+  // =========================================================
 
-  // 1) Dynamic items from registries
-  private regTools = computed(() => {
-    const social: SubTool[] = (SOCIAL_TOOLS ?? []).map((t: any) => ({
-      id: String(t.slug || ""),
-      title: String(t.title || "Social Tool"),
-      desc: String(t.shortDesc || t.desc || ""),
-      path: `/tools/social/${String(t.slug || "").trim()}`,
-      accent: "cyan",
-    }));
-
-    const calcs: SubTool[] = (CALC_CARDS ?? []).map((c: any) => {
-      const cat = String(c.category || "").toLowerCase();
-      const seg =
-        cat === "work" ? "work" : cat === "shopping" ? "shopping" : "finance";
-      return {
-        id: String(c.slug || ""),
-        title: String(c.title || "Calculator"),
-        desc: String(c.desc || ""),
-        path: `/tools/calculators/${seg}/${String(c.slug || "").trim()}`,
-        accent: "green",
-      };
-    });
-
-    return { social, calcs };
-  });
-
-  // ✅ Pages group (static)
-  private pageGroup = computed<ToolGroup>(() => ({
-    id: "pages",
-    title: "Pages",
-    icon: "📌",
-    accent: "purple",
-    items: [
-      { id: "home", title: "Home", path: "/", accent: "purple" },
-      { id: "blog", title: "Blog", path: "/blog", accent: "cyan" }, // ✅ NEW
-      { id: "about", title: "About", path: "/about", accent: "blue" },
-      { id: "contact", title: "Contact", path: "/contact", accent: "orange" },
-    ],
-  }));
-
-  // 2) Minimal "main tools" (your current drawer links)
-  private staticGroups = computed<ToolGroup[]>(() => {
-    return [
-      {
-        id: "security",
-        title: "Hashing & Security",
-        icon: "🔒",
-        accent: "purple",
-        items: [
-          {
-            id: "hash",
-            title: "Hash Generator",
-            path: "/tools/hash-generator",
-            accent: "purple",
-          },
-        ],
-      },
-      {
-        id: "image",
-        title: "Image Tools",
-        icon: "🖼️",
-        accent: "pink",
-        items: [
-          { id: "img-editor", title: "Image Editor", path: "/tools/image-editor", accent: "pink" },
-          { id: "img-conv", title: "Image Converter", path: "/tools/image-converter", accent: "blue" },
-          { id: "img-comp", title: "Image Compressor", path: "/tools/image-compressor", accent: "cyan" },
-        ],
-      },
-      {
-        id: "convert",
-        title: "File Conversion",
-        icon: "🔁",
-        accent: "orange",
-        items: [
-          { id: "img2pdf", title: "Image to PDF", path: "/tools/image-to-pdf", accent: "orange" },
-          { id: "pdf-tools", title: "PDF Tools", path: "/tools/file-conversion/pdf", accent: "purple" },
-          { id: "office", title: "Office Converter", path: "/tools/office-converter", accent: "green" },
-        ],
-      },
-      {
-        id: "dev",
-        title: "Developer Tools",
-        icon: "🧰",
-        accent: "green",
-        items: [
-          { id: "dev-home", title: "Dev Tools Home", path: "/dev-tools", accent: "green" },
-          { id: "formatters", title: "Data Formatters", path: "/dev-tools/data-formatters", accent: "green" },
-          { id: "beautify", title: "Code Beautifiers", path: "/dev-tools/code-beautifiers", accent: "pink" },
-          { id: "dbq", title: "DB Query Utilities", path: "/dev-tools/db-query", accent: "orange" },
-          { id: "sitemap", title: "Sitemap Generator", path: "/dev-tools/sitemap-generator", accent: "cyan" },
-        ],
-      },
-      {
-        id: "calcs",
-        title: "Calculators",
-        icon: "🧮",
-        accent: "green",
-        items: [
-          { id: "calcs-home", title: "All Calculators", path: "/tools/calculators", accent: "green" },
-          // children will be appended from registry
-        ],
-      },
-      {
-        id: "social",
-        title: "Social Tools",
-        icon: "📣",
-        accent: "cyan",
-        items: [
-          { id: "social-home", title: "Social Tools Home", path: "/tools/social", accent: "cyan" },
-          // children will be appended from registry
-        ],
-      },
-    ];
-  });
-
-  // 3) Merge registries into groups + prepend Pages group
-  toolGroups = computed<ToolGroup[]>(() => {
-    const groups = this.staticGroups().map((g) => ({ ...g, items: [...g.items] }));
-    const reg = this.regTools();
-
-    const gSocial = groups.find((g) => g.id === "social");
-    if (gSocial) {
-      for (const it of reg.social) {
-        if (!gSocial.items.some((x) => x.path === it.path)) gSocial.items.push(it);
-      }
-    }
-
-    const gCalcs = groups.find((g) => g.id === "calcs");
-    if (gCalcs) {
-      // cap to keep drawer fast
-      const list = reg.calcs.slice(0, 30);
-      for (const it of list) {
-        if (!gCalcs.items.some((x) => x.path === it.path)) gCalcs.items.push(it);
-      }
-    }
-
-    // sort subtools (keep first item in each group as “home”)
-    for (const g of groups) {
-      const head = g.items.slice(0, 1);
-      const rest = g.items.slice(1).sort((a, b) => a.title.localeCompare(b.title));
-      g.items = [...head, ...rest];
-    }
-
-    // ✅ Pages group always at top
-    return [this.pageGroup(), ...groups];
-  });
-
-  // ---------------------------------------------------------
-  // Drawer controls
-  // ---------------------------------------------------------
-  openMenu() {
+  openMenu(): void {
     this.menuOpen = true;
+    this.lockBodyScroll();
   }
 
-  closeMenu() {
+  closeMenu(): void {
     this.menuOpen = false;
+    this.unlockBodyScroll();
   }
 
-  toggleGroup(id: string) {
-    const cur = this.expanded();
-    this.expanded.set({ ...cur, [id]: !cur[id] });
-  }
-
-  isExpanded(id: string) {
-    return !!this.expanded()[id];
-  }
-
-  // Close drawer on nav
-  goClose() {
+  goClose(): void {
     this.closeMenu();
   }
 
-  // Esc key closes
-  @HostListener("window:keydown", ["$event"])
-  onKeydown(e: any) {
-    if (e?.key === "Escape" && this.menuOpen) this.closeMenu();
+  // prevent iOS background scroll when drawer open
+  private lockBodyScroll(): void {
+    const body = this.doc?.body;
+    if (!body) return;
+
+    body.style.overflow = "hidden";
+    body.style.touchAction = "none";
   }
 
-  // ✅ update these from your build pipeline later (package.json / env / vercel git sha)
-  appVersion = "v1.0.0";
-  lastUpdated = "2026-02-14";
+  private unlockBodyScroll(): void {
+    const body = this.doc?.body;
+    if (!body) return;
 
-  refreshApp = async () => {
-    try {
-      // 1) Clear local storage
-      try { localStorage.clear(); } catch {}
-      try { sessionStorage.clear(); } catch {}
+    body.style.overflow = "";
+    body.style.touchAction = "";
+  }
 
-      // 2) Clear Cache Storage (PWA caches)
-      if ("caches" in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
+  // =========================================================
+  // Expand/collapse groups (used by template)
+  // =========================================================
+
+  toggleGroup(id: string): void {
+    const curr = this.expanded();
+    this.expanded.set({ ...curr, [id]: !curr[id] });
+  }
+
+  isExpanded(id: string): boolean {
+    return !!this.expanded()[id];
+  }
+
+  // =========================================================
+  // Tool groups for drawer (NO duplicates + NO Pages links)
+  // =========================================================
+
+  toolGroups = computed<DrawerGroup[]>(() => {
+    const groups = this.buildToolGroups();
+
+    // 1) normalize + exclude page links + exclude any other unwanted paths
+    const cleaned = (groups || [])
+      .map((g) => {
+        const rawItems = Array.isArray(g.items) ? g.items : [];
+
+        const filtered = rawItems.filter((it) => {
+          const p = this.normPath(it?.path);
+          if (!p) return false;
+          if (this.PAGE_PATHS.has(p)) return false; // ✅ avoid duplicates vs Pages section
+          if (this.EXCLUDE_TOOL_PATHS.has(p)) return false;
+          return true;
+        });
+
+        // 2) unique by path
+        const uniq = this.uniqueByPath(filtered);
+
+        // 3) sort
+        const sorted = this.sortByTitle(uniq);
+
+        return { ...g, items: sorted };
+      })
+      // 4) remove empty groups
+      .filter((g) => Array.isArray(g.items) && g.items.length > 0);
+
+    return cleaned;
+  });
+
+  private buildToolGroups(): DrawerGroup[] {
+    // ✅ If you have a central registry like TOOL_INDEX, map it here.
+    // Fallback (safe) list so the menu never crashes if registry isn't wired.
+    const items: Array<{ title: string; path: string; category: string; accent?: ToolAccent }> = [
+      { title: "All Tools", path: "/tools", category: "Tools", accent: "purple" },
+
+      { title: "PDF Tools", path: "/tools/pdf", category: "PDF", accent: "orange" },
+      { title: "Merge PDF", path: "/tools/pdf/merge", category: "PDF", accent: "orange" },
+      { title: "Split PDF", path: "/tools/pdf/split", category: "PDF", accent: "orange" },
+
+      { title: "QR Hub", path: "/tools/qr", category: "QR", accent: "cyan" },
+
+      { title: "Image Tools", path: "/tools/image-tools", category: "Image", accent: "purple" },
+      { title: "Compress Images", path: "/tools/image-tools/image-compressor", category: "Image", accent: "purple" },
+
+      { title: "Dev Tools", path: "/dev-tools", category: "Dev Tools", accent: "pink" },
+      { title: "Data Formatters", path: "/dev-tools/data-formatters/json", category: "Dev Tools", accent: "green" },
+      { title: "Code Beautifiers", path: "/dev-tools/code-beautifiers/js-formatter", category: "Dev Tools", accent: "pink" },
+      { title: "DB Query Tools", path: "/dev-tools/db-query/sql-beautifier", category: "Dev Tools", accent: "pink" },
+
+      { title: "Hash Generator", path: "/tools/hash-generator", category: "Security", accent: "blue" },
+
+      { title: "Office Tools", path: "/tools/office-tools", category: "Office", accent: "green" },
+      { title: "CSV → Excel", path: "/tools/office-tools/csv-to-excel", category: "Office", accent: "green" },
+      { title: "Excel → CSV", path: "/tools/office-tools/excel-to-csv", category: "Office", accent: "green" },
+
+      { title: "Calculators", path: "/tools/calculators", category: "Calculators", accent: "purple" },
+      { title: "Social Tools", path: "/tools/social", category: "Social", accent: "cyan" },
+    ];
+
+    // Group by category
+    const map = new Map<string, DrawerGroup>();
+
+    const iconFor = (cat: string) => {
+      const c = String(cat || "").toLowerCase();
+      if (c.includes("pdf")) return "📄";
+      if (c.includes("qr")) return "🔳";
+      if (c.includes("image")) return "🖼️";
+      if (c.includes("security") || c.includes("hash")) return "🛡️";
+      if (c.includes("office")) return "🗂️";
+      if (c.includes("calculator")) return "🧮";
+      if (c.includes("social")) return "✨";
+      if (c.includes("dev")) return "🧰";
+      return "⭐";
+    };
+
+    for (const t of items) {
+      const path = this.normPath(t.path);
+      if (!path) continue;
+
+      const cat = String(t.category || "Other");
+      if (!map.has(cat)) {
+        map.set(cat, {
+          id: cat.toLowerCase().replace(/\s+/g, "-"),
+          title: cat,
+          icon: iconFor(cat),
+          accent: t.accent,
+          items: [],
+        });
       }
 
-      // 3) Clear IndexedDB databases (best-effort)
-      const anyIDB: any = indexedDB as any;
-      if (anyIDB?.databases) {
-        const dbs = await anyIDB.databases();
-        await Promise.all(
-          (dbs ?? [])
-            .filter((d: any) => d?.name)
-            .map(
-              (d: any) =>
-                new Promise<void>((res) => {
-                  const req = indexedDB.deleteDatabase(d.name);
-                  req.onsuccess = () => res();
-                  req.onerror = () => res();
-                  req.onblocked = () => res();
-                })
-            )
-        );
-      }
-
-      // 4) Reload hard
-      this.doc.defaultView?.location?.reload();
-    } catch {
-      this.doc.defaultView?.location?.reload();
+      map.get(cat)!.items.push({
+        title: String(t.title || "Tool"),
+        path,
+        accent: t.accent,
+      });
     }
-  };
+
+    // Return groups sorted
+    const groups = Array.from(map.values()).map((g) => ({
+      ...g,
+      items: this.sortByTitle(this.uniqueByPath(g.items)),
+    }));
+
+    groups.sort((a, b) => a.title.localeCompare(b.title));
+    return groups;
+  }
+
+  // =========================================================
+  // Helpers
+  // =========================================================
+
+  private normPath(p: string): string {
+    const x = String(p || "").split("?")[0].split("#")[0];
+    if (!x) return "/";
+    return x.length > 1 ? x.replace(/\/+$/g, "") : "/";
+  }
+
+  private uniqueByPath<T extends { path: string }>(items: T[]): T[] {
+    const seen = new Set<string>();
+    const out: T[] = [];
+    for (const it of items || []) {
+      const p = this.normPath(it.path);
+      if (!p || seen.has(p)) continue;
+      seen.add(p);
+      out.push(it);
+    }
+    return out;
+  }
+
+  private sortByTitle<T extends { title: string }>(items: T[]): T[] {
+    return [...(items || [])].sort((a, b) =>
+      String(a.title || "").localeCompare(String(b.title || ""))
+    );
+  }
+
+  // =========================================================
+  // Drawer footer action (used by template)
+  // =========================================================
+
+  refreshApp(): void {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const w: any = window as any;
+      if ("caches" in w) {
+        w.caches.keys().then((keys: string[]) => keys.forEach((k) => w.caches.delete(k)));
+      }
+      localStorage.clear();
+      sessionStorage.clear();
+      location.reload();
+    } catch {
+      location.reload();
+    }
+  }
 }

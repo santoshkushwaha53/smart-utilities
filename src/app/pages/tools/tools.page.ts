@@ -270,6 +270,66 @@ export class ToolsDirectoryPage {
   // =========================================================
 
   isSearching = computed(() => this.q().trim().length > 0);
+// ✅ Pages (non-tool routes) for "All Pages" section
+pages = computed(() => {
+  const fr = this.flatRoutes();
+
+  // include marketing/content pages and blog, but exclude tool & dev-tool routes
+  const pages = fr
+    .map(x => x.path)
+    .filter(p => p && p !== "/")
+    .filter(p => !p.startsWith("/tools") && !p.startsWith("/dev-tools"))
+    .filter(p => !p.includes("/:")) // avoid parameter pages like /blog/:slug
+    .filter(p => p !== "/**");
+
+  const uniq = Array.from(new Set(pages));
+
+  return uniq
+    .map(p => {
+      const title = this.inferTitle(p);
+      return {
+        id: this.slugId(p),
+        title,
+        desc: this.inferDesc(p, title),
+        path: p,
+        category: "Page" as any,
+        keywords: this.inferKeywords(p, title),
+        accent: this.inferPageAccent(p),
+      };
+    })
+    .sort((a, b) => a.title.localeCompare(b.title));
+});
+
+private inferPageAccent(path: string): ToolAccent {
+  const p = path.toLowerCase();
+  if (p.includes("pricing")) return "purple";
+  if (p.includes("privacy")) return "blue";
+  if (p.includes("terms")) return "orange";
+  if (p.includes("about")) return "cyan";
+  if (p.includes("contact")) return "green";
+  if (p.includes("blog")) return "pink";
+  return "blue";
+}
+
+// ✅ simple emoji glyph based on path (keeps UI “icon tile” like home)
+glyphFromPath(path: string): string {
+  const p = (path || "").toLowerCase();
+  if (p.includes("/pdf")) return "📄";
+  if (p.includes("/qr")) return "🔳";
+  if (p.includes("image")) return "🖼️";
+  if (p.includes("hash") || p.includes("security")) return "🔐";
+  if (p.includes("calculator")) return "🧮";
+  if (p.includes("social")) return "✨";
+  if (p.includes("dev-tools") || p.includes("code")) return "🧩";
+  if (p.includes("sitemap")) return "🗺️";
+  if (p.includes("blog")) return "📝";
+  if (p.includes("pricing")) return "💎";
+  if (p.includes("privacy")) return "🛡️";
+  if (p.includes("terms")) return "📌";
+  if (p.includes("contact")) return "📩";
+  if (p.includes("about") || p.includes("learn")) return "📘";
+  return "🧰";
+}
 
   private searchIndex = computed((): SearchRow[] => {
     const rows: SearchRow[] = [];

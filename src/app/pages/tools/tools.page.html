@@ -1,164 +1,265 @@
 <!-- =========================================================
      FILE: src/app/pages/tools/tools.page.html
-     (FULL REPLACE)
+     (FULL REPLACE) — PRO directory + Home-style cards + All Pages
      ========================================================= -->
 
-<div class="page">
-  <section class="hero">
+<div class="theme">
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
 
-    <p class="sub">
-      Find the right tool in seconds. Everything runs locally in your browser — privacy-first by design.
-    </p>
-
-    <div class="searchBar" role="search" aria-label="Search tools">
-      <input
-        class="searchInput"
-        [ngModel]="q()"
-        [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="q.set($event)"
-        type="text"
-        placeholder="Search: pdf merge, qr, json formatter, hash, sql..."
-        autocomplete="off"
-        inputmode="search"
-        aria-label="Search tools"
-      />
-      <button class="btn ghost" type="button" (click)="clear()">Clear</button>
-    </div>
-
-    <div class="filters" aria-label="Tool categories">
-      <button
-        class="chip"
-        *ngFor="let c of categories; trackBy: trackByCategory"
-        type="button"
-        [class.active]="cat() === c"
-        (click)="cat.set(c)"
-      >
-        {{ c }}
-      </button>
-    </div>
-  </section>
-
-  <section class="wrap">
-    <!-- ✅ TOP SEARCH RESULTS -->
-    <section class="results" *ngIf="isSearching()">
-      <div class="resultsHead">
-        <h2 class="h2">Top Results</h2>
-        <div class="resultsMeta">{{ searchResults().length }} matches</div>
+  <div class="pageWrap">
+    <!-- HERO -->
+    <header class="hubHero">
+      <div class="pill">
+        <span class="dot" aria-hidden="true"></span>
+        <span>All Tools • Fast • Privacy-first • Runs locally</span>
       </div>
 
-      <div class="resultsList" *ngIf="searchResults().length > 0; else noRes">
-        <a class="resultRow" *ngFor="let r of searchResults(); trackBy: trackById" [routerLink]="r.path">
-          <div class="resultLeft">
-            <div class="badge" [attr.data-accent]="r.accent || 'purple'"></div>
+      <h1>Tools Directory</h1>
 
-            <div class="resultMeta">
-              <div class="resultTitle">
-                {{ r.title }}
-                <span class="resultKind" *ngIf="r.kind === 'subtool'">Sub-tool</span>
-              </div>
+      <p class="sub">
+        Find the right tool in seconds. Everything runs locally in your browser — privacy-first by design.
+      </p>
 
-              <div class="resultDesc">{{ r.desc }}</div>
+      <!-- Search -->
+      <div class="heroSearch" role="search" aria-label="Search tools">
+        <span class="sicon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2"/>
+            <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
 
-              <div class="resultTrail">
-                <span class="trailChip">{{ r.category }}</span>
-                <span class="trailSep">•</span>
-                <span class="trailText">Module: {{ r.moduleTitle }}</span>
-              </div>
-            </div>
-          </div>
+        <input
+          class="searchInput"
+          [ngModel]="q()"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="q.set($event)"
+          type="search"
+          inputmode="search"
+          placeholder="Search: pdf merge, qr, json formatter, hash, sql..."
+          autocomplete="off"
+          aria-label="Search tools"
+        />
 
-          <div class="resultRight">
-            <div class="go">Open</div>
-          </div>
-        </a>
+        <button class="searchBtn ghost" type="button" (click)="clear()" *ngIf="q()?.length || cat() !== 'All'">
+          Reset
+        </button>
       </div>
 
-      <ng-template #noRes>
-        <div class="empty">
-          No tools found for “{{ q() }}”. Try: “pdf”, “merge”, “qr”, “json”, “ini”, “sql”.
+      <!-- Categories -->
+      <nav class="chips" aria-label="Tool categories">
+        <button
+          class="chip"
+          *ngFor="let c of categories; trackBy: trackByCategory"
+          type="button"
+          [class.active]="cat() === c"
+          (click)="cat.set(c)"
+        >
+          {{ c }}
+        </button>
+      </nav>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="content">
+      <!-- ✅ SEARCH RESULTS -->
+      <section class="block" *ngIf="isSearching()">
+        <div class="blockHead">
+          <h2>Top Results</h2>
+          <div class="meta">{{ searchResults().length }} matches</div>
         </div>
-      </ng-template>
-    </section>
 
-    <!-- ✅ POPULAR (only when not searching) -->
-    <section *ngIf="!isSearching()">
-      <h2 class="h2">Popular Tools</h2>
-      <div class="grid">
-        <a class="toolCard" *ngFor="let t of popular(); trackBy: trackById" [routerLink]="t.path">
-          <div class="toolTop">
-            <div class="badge" [attr.data-accent]="t.accent || 'purple'"></div>
-            <div class="toolTitle">{{ t.title }}</div>
-          </div>
-          <div class="toolDesc">{{ t.desc }}</div>
-          <div class="toolLink">Open →</div>
-        </a>
-      </div>
-    </section>
+        <div class="resultGrid" *ngIf="searchResults().length; else noRes">
+          <a class="proCard"
+             *ngFor="let r of searchResults(); trackBy: trackById"
+             [routerLink]="r.path"
+             [attr.aria-label]="r.title">
 
-    <!-- ✅ ALL MODULES + SUBMODULE LINKS -->
-    <h2 class="h2">All Tools</h2>
-    <div class="list">
-      <div class="module" *ngFor="let t of filteredModules(); trackBy: trackById">
-        <a class="row" [routerLink]="t.path">
-          <div class="rowLeft">
-            <div class="badge" [attr.data-accent]="t.accent || 'purple'"></div>
-            <div class="meta">
-              <div class="rowTitle">{{ t.title }}</div>
-              <div class="rowDesc">{{ t.desc }}</div>
+            <div class="cardTop">
+              <div class="iconTile" [attr.data-accent]="r.accent || 'purple'" aria-hidden="true">
+                <span class="glyph">{{ glyphFromPath(r.path) }}</span>
+              </div>
+
+              <div class="cardHead">
+                <div class="titleRow">
+                  <div class="title">{{ r.title }}</div>
+                  <span class="badge" *ngIf="r.kind === 'subtool'">Sub-tool</span>
+                </div>
+
+                <div class="desc">{{ r.desc }}</div>
+
+                <div class="trail">
+                  <span class="trailChip">{{ r.category }}</span>
+                  <span class="trailSep">•</span>
+                  <span class="trailText">{{ r.moduleTitle }}</span>
+                </div>
+              </div>
             </div>
-          </div>
-          <div class="rowRight">
-            <div class="cat">{{ t.category }}</div>
-            <div class="go">Open</div>
-          </div>
-        </a>
 
-        <!-- ✅ Submodules quick links -->
-        <div class="subLinks" *ngIf="t.children?.length">
-          <a class="subLink" *ngFor="let c of t.children; trackBy: trackById" [routerLink]="c.path">
-            <span class="subDot"></span>
-            <span class="subTitle">{{ c.title }}</span>
-            <span class="subGo">→</span>
+            <div class="linkRow">
+              <div class="link" [attr.data-accent]="r.accent || 'purple'">Open</div>
+              <span class="arrow" aria-hidden="true">→</span>
+            </div>
           </a>
         </div>
-      </div>
-    </div>
 
-    <!-- SEO text + FAQ -->
-    <section class="seo">
-      <h2 class="h2">About SmartUtilities Tools</h2>
-      <p>
-        SmartUtilitiesAI is a privacy-first toolbox for developers and everyday users. Use formatters, converters, QR tools,
-        calculators, social tools and PDF utilities directly in your browser.
-      </p>
-      <p>
-        No uploads by default, no accounts required — quick tools that work on desktop and mobile. Most tools run fully
-        client-side so your content stays on your device.
-      </p>
+        <ng-template #noRes>
+          <div class="empty">
+            No matches for “{{ q() }}”. Try: “pdf”, “merge”, “qr”, “json”, “xml”, “sql”, “compress”.
+          </div>
+        </ng-template>
+      </section>
 
-      <h2 class="h2">FAQs</h2>
-      <div class="faq">
-        <details>
-          <summary>Do these tools upload my files to a server?</summary>
-          <p>
-            By default, tools run locally in your browser. If any tool requires a server feature, it should be clearly shown
-            inside that tool page.
-          </p>
-        </details>
+      <!-- ✅ POPULAR -->
+      <section class="block" *ngIf="!isSearching()">
+        <div class="blockHead">
+          <h2>Popular Tools</h2>
+          <div class="meta">Quick picks</div>
+        </div>
 
-        <details>
-          <summary>Does this list update automatically when I add new tools?</summary>
-          <p>
-            Yes — tools are automatically collected from your app routes (tagged tool routes) and dynamic tool registries
-            like Social Tools and Calculators.
-          </p>
-        </details>
+        <div class="grid">
+          <a class="proCard"
+             *ngFor="let t of popular(); trackBy: trackById"
+             [routerLink]="t.path"
+             [attr.aria-label]="t.title">
 
-        <details>
-          <summary>Will this work on mobile?</summary>
-          <p>Yes — it’s responsive and works on modern mobile browsers.</p>
-        </details>
-      </div>
-    </section>
-  </section>
+            <div class="cardTop">
+              <div class="iconTile" [attr.data-accent]="t.accent || 'purple'" aria-hidden="true">
+                <span class="glyph">{{ glyphFromPath(t.path) }}</span>
+              </div>
+
+              <div class="cardHead">
+                <div class="titleRow">
+                  <div class="title">{{ t.title }}</div>
+                  <span class="badge" *ngIf="t.category === 'PDF'">Most Popular</span>
+                </div>
+                <div class="desc">{{ t.desc }}</div>
+              </div>
+            </div>
+
+            <div class="linkRow">
+              <div class="link" [attr.data-accent]="t.accent || 'purple'">Open</div>
+              <span class="arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- ✅ ALL TOOLS (Modules) -->
+      <section class="block">
+        <div class="blockHead">
+          <h2>All Tools</h2>
+          <div class="meta">Modules + sub-tools</div>
+        </div>
+
+        <div class="moduleList">
+          <div class="module" *ngFor="let t of filteredModules(); trackBy: trackById">
+            <a class="moduleRow" [routerLink]="t.path">
+              <div class="mLeft">
+                <div class="iconTile small" [attr.data-accent]="t.accent || 'purple'" aria-hidden="true">
+                  <span class="glyph">{{ glyphFromPath(t.path) }}</span>
+                </div>
+
+                <div class="mMeta">
+                  <div class="mTitle">{{ t.title }}</div>
+                  <div class="mDesc">{{ t.desc }}</div>
+                </div>
+              </div>
+
+              <div class="mRight">
+                <span class="catPill">{{ t.category }}</span>
+                <span class="openPill">Open →</span>
+              </div>
+            </a>
+
+            <!-- subtools quick links -->
+            <div class="subLinks" *ngIf="t.children?.length">
+              <a class="subLink" *ngFor="let c of t.children; trackBy: trackById" [routerLink]="c.path">
+                <span class="subDot"></span>
+                <span class="subTitle">{{ c.title }}</span>
+                <span class="subGo">→</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ✅ ALL PAGES (non-tool routes) -->
+      <section class="block" *ngIf="pages().length">
+        <div class="blockHead">
+          <h2>All Pages</h2>
+          <div class="meta">Site pages</div>
+        </div>
+
+        <div class="grid pagesGrid">
+          <a class="proCard"
+             *ngFor="let p of pages(); trackBy: trackById"
+             [routerLink]="p.path"
+             [attr.aria-label]="p.title">
+
+            <div class="cardTop">
+              <div class="iconTile" [attr.data-accent]="p.accent || 'blue'" aria-hidden="true">
+                <span class="glyph">{{ glyphFromPath(p.path) }}</span>
+              </div>
+
+              <div class="cardHead">
+                <div class="titleRow">
+                  <div class="title">{{ p.title }}</div>
+                  <span class="badge">Page</span>
+                </div>
+                <div class="desc">{{ p.desc }}</div>
+              </div>
+            </div>
+
+            <div class="linkRow">
+              <div class="link" [attr.data-accent]="p.accent || 'blue'">Open</div>
+              <span class="arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- SEO + FAQ -->
+      <section class="seo">
+        <h2>About SmartUtilities Tools</h2>
+        <p>
+          SmartUtilitiesAI is a privacy-first toolbox for developers and everyday users. Use formatters, converters, QR tools,
+          calculators, social tools and PDF utilities directly in your browser.
+        </p>
+        <p>
+          No uploads by default, no accounts required — quick tools that work on desktop and mobile. Most tools run fully
+          client-side so your content stays on your device.
+        </p>
+
+        <h2>FAQs</h2>
+        <div class="faq">
+          <details>
+            <summary>Do these tools upload my files to a server?</summary>
+            <p>
+              By default, tools run locally in your browser. If any tool requires a server feature, it should be clearly shown
+              inside that tool page.
+            </p>
+          </details>
+
+          <details>
+            <summary>Does this list update automatically when I add new tools?</summary>
+            <p>
+              Yes — tools are automatically collected from your app routes and dynamic registries like Social Tools and Calculators.
+            </p>
+          </details>
+
+          <details>
+            <summary>Will this work on mobile?</summary>
+            <p>Yes — it’s responsive and works on modern mobile browsers.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+  </div>
 </div>

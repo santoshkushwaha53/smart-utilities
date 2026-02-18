@@ -553,6 +553,32 @@ export const routes: Routes = [
           },
         },
       },
+{
+  path: "tools/pdf/pdf-to-word",
+   title: "Images → PDF | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/tools/pdf/pdf-to-word/pdf-to-word.page").then(m => m.PdfToWordPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "PDF to Word",
+      subtitle: "Convert PDF to editable DOCX locally — privacy-first, no uploads.",
+    },
+  },
+},
+{
+  path: "tools/pdf/word-to-pdf",
+  title: "Word → PDF | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/tools/pdf/word-to-pdf/word-to-pdf.page").then(m => m.WordToPdfPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Word to PDF",
+      subtitle: "Convert DOCX to PDF locally — privacy-first, no uploads.",
+    },
+  },
+},
 
       // ✅ QR
       {

@@ -24,7 +24,7 @@ import { AdsenseComponent } from "../../shared/adsense/adsense.component";
 
 import { SeoService } from "../../shared/seo/seo.service";
 import { SEO_REGISTRY } from "../../shared/seo/seo-registry";
-import { TrustHeroComponent } from '../trust-hero/trust-hero.component';
+import { TrustHeroComponent } from "../trust-hero/trust-hero.component";
 import { SUBHOME_LINKS, iconEmoji } from "../../shared/nav/subhome-links";
 
 @Component({
@@ -33,16 +33,15 @@ import { SUBHOME_LINKS, iconEmoji } from "../../shared/nav/subhome-links";
   imports: [
     CommonModule,
     RouterOutlet,
-
-    // ✅ needed for routerLink on <a>
     RouterLink,
     RouterLinkActive,
-
     HeaderComponent,
     FooterComponent,
     SocialFloatComponent,
     AdsenseComponent,
-    ScrollProgressComponent,ToolWidgetsComponent,TrustHeroComponent
+    ScrollProgressComponent,
+    ToolWidgetsComponent,
+    TrustHeroComponent,
   ],
   templateUrl: "./shell.html",
   styleUrl: "./shell.scss",
@@ -92,6 +91,9 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.sub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe(() => {
+        // ✅ Always reset scroll (covers window scroll + container scroll)
+        this.scrollToTopSafe();
+
         this.applySeoForCurrentUrl();
         this.applyShellFlagsFromRoute();
       });
@@ -99,6 +101,29 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
+  }
+
+  /** ✅ Scroll to top reliably (window + scroll container + ion-content) */
+  private scrollToTopSafe(): void {
+    // Run after DOM renders the new route content
+    requestAnimationFrame(() => {
+      try {
+        // 1) Window scroll
+        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+
+        // 2) If your layout uses a scrolling container (common in shells)
+        const pageEl = this.doc.querySelector(".page") as HTMLElement | null;
+        if (pageEl) pageEl.scrollTo({ top: 0, left: 0, behavior: "auto" });
+
+        // 3) If any pages use Ionic ion-content (just in case)
+        const ion = this.doc.querySelector("ion-content") as any;
+        if (ion && typeof ion.scrollToTop === "function") {
+          ion.scrollToTop(0);
+        }
+      } catch {
+        // no-op (never break navigation)
+      }
+    });
   }
 
   /** Central SEO apply based on current pathname */
@@ -140,7 +165,12 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   get hasSideAds(): boolean {
-    return this.adsEnabled && this.showSideAds && !!this.leftSlot && !!this.rightSlot;
+    return (
+      this.adsEnabled &&
+      this.showSideAds &&
+      !!this.leftSlot &&
+      !!this.rightSlot
+    );
   }
 
   get hasBottomAd(): boolean {

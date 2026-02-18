@@ -709,26 +709,69 @@ h1{
 /* =========================================================
    RESPONSIVE
    ========================================================= */
+/* =========================================================
+   RESPONSIVE (Android + iOS)
+   ========================================================= */
+
 @media (max-width: 980px){
   .grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .trustCards{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .heroSearch{ width: min(760px, 100%); }
 }
 
+/* ✅ Mobile: reduce side gaps + fix search layout */
 @media (max-width: 560px){
-  .grid{ grid-template-columns: 1fr; }
-  .trustCards{ grid-template-columns: 1fr; }
 
+  /* make content feel full-width */
+  .container,
+  .heroInner,
+  .grid,
+  .trustCards{
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    width: 100% !important;
+  }
+
+  /* hero title and text tighter */
+  h1{ line-height: 1.02; }
+  .sub{ line-height: 1.45; }
+
+  /* search: stable on iOS (no overflow) */
   .heroSearch{
     flex-wrap: wrap;
+    gap: 10px;
     padding: 10px;
     border-radius: 18px;
+  }
+  .searchInput{
+    font-size: 16px; /* ✅ prevents iOS zoom on focus */
   }
   .searchBtn{
     width: 100%;
     border-radius: 16px;
   }
+
+  /* tool grid: 1 column on phones */
+  .grid{ grid-template-columns: 1fr; }
+
+  /* trust cards: keep 3 in a row, compact */
+  .trustCards{
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+  .tCard{ padding: 12px 10px; border-radius: 16px; }
+  .tIcon{ width: 50px; height: 50px; border-radius: 16px; margin-bottom: 8px; }
+  .tIcon svg{ width: 22px; height: 22px; }
+  .tTitle{ font-size: 12.5px; line-height: 1.15; }
+  .tDesc{ display:none !important; }
 }
+
+/* ✅ extra-small phones */
+@media (max-width: 380px){
+  .trustCards{ gap: 8px; }
+  .tCard{ padding: 10px 8px; }
+  .tTitle{ font-size: 12px; }
+}
+
 
 /* =========================================================
    LIGHT THEME TWEAKS (keeps dropdown readable)
@@ -815,4 +858,75 @@ h1{
   .card{
     width: 100%;
   }
+}
+/* =========================================================
+   HOME — Mobile + Space Fix Pack (Android/iOS)
+   Put this at TOP of home.page.scss
+   ========================================================= */
+
+:host { display:block; }
+
+/* Prevent iOS rubber-band / black drag feeling */
+:host, .theme{
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ✅ iOS/Android viewport correctness */
+.theme{
+  position: relative;
+  color: var(--text);
+  min-height: 100svh;  /* stable viewport on mobile */
+  min-height: 100dvh;  /* modern browsers */
+  padding-bottom: env(safe-area-inset-bottom); /* iOS bottom bar */
+}
+
+/* ✅ remove extra top gaps under header */
+.hero{
+  margin: 0 !important;
+  padding: clamp(12px, 2.2vw, 16px) 0 clamp(12px, 2.2vw, 16px) !important;
+  border-top: 0 !important;
+}
+
+/* tighten inside hero */
+.heroInner{
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  padding-top: 0 !important;
+}
+
+/* ✅ reduce pill / heading / search stacking gaps */
+.pill{ margin: 0 auto 10px !important; }
+.sub{ margin-top: 8px !important; }
+.ctaRow{ margin-top: 12px !important; }
+.heroSearch{ margin-top: 12px !important; }
+
+/* ✅ bring chips + trust closer (removes “empty space”) */
+.chips{ margin-top: 10px !important; }
+.trustCards{ margin-top: 12px !important; }
+
+/* ✅ section spacing reduced */
+.welcome{
+  padding: 14px 0 14px !important;
+}
+.lead{
+  margin: 0 auto 12px !important;
+}
+
+/* ✅ grid spacing reduced */
+.grid{
+  margin-top: 12px !important;
+  gap: 12px !important;
+}
+
+/* ✅ footer spacing reduced */
+.footerStrip{
+  padding: 14px 0 calc(18px + env(safe-area-inset-bottom)) !important;
+}
+
+/* ✅ side padding smaller on mobile so cards feel wider */
+.container{
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 0 12px; /* was 14 */
 }
