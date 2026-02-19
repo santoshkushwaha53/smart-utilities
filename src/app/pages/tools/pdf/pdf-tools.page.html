@@ -1,9 +1,9 @@
 <!-- =========================================================
      FILE: src/app/pages/tools/pdf/pdf-tools.page.html
-     (FULL REPLACE) — safe routing (no 404), keeps all cards
+     (FULL REPLACE) — Dark theme hub + responsive tabs + premium cards
      ========================================================= -->
 
-<div class="theme">
+<div class="theme pdfHub">
   <!-- PREMIUM BACKDROP -->
   <div class="bgFx" aria-hidden="true">
     <span class="blob b1"></span>
@@ -13,29 +13,43 @@
   </div>
 
   <!-- HERO -->
-  <section class="hero">
-    <div class="ctaRow">
-      <a class="btn ghost" routerLink="/tools/file-conversion">← File Conversion</a>
-      <a class="btn ghost" routerLink="/tools">← All Tools</a>
+  <header class="hero">
+    <div class="heroInner">
+      <div class="pill">
+        <span class="dot" aria-hidden="true"></span>
+        <span>PDF Tools • Runs locally • Privacy-first • No uploads</span>
+      </div>
+
+      <h1 class="h1">PDF Tools</h1>
+      <p class="sub">
+        Merge, split, convert, protect, compress — fast PDF utilities that run inside your browser.
+      </p>
+
+      <div class="ctaRow">
+        <a class="btn ghost" routerLink="/tools/file-conversion">← File Conversion</a>
+        <a class="btn ghost" routerLink="/tools">← All Tools</a>
+      </div>
     </div>
-  </section>
+  </header>
 
   <!-- CATEGORY TABS -->
-  <nav class="tabs" aria-label="PDF tool categories">
-    <button
-      class="tab"
-      type="button"
-      *ngFor="let t of tabs"
-      [class.active]="activeCategory === t.key"
-      (click)="setCategory(t.key)"
-    >
-      <span class="tEmoji">{{ t.emoji }}</span>
-      <span>{{ t.label }}</span>
-    </button>
+  <nav class="tabsWrap" aria-label="PDF tool categories">
+    <div class="tabs">
+      <button
+        class="tab"
+        type="button"
+        *ngFor="let t of tabs"
+        [class.active]="activeCategory === t.key"
+        (click)="setCategory(t.key)"
+      >
+        <span class="tEmoji" aria-hidden="true">{{ t.emoji }}</span>
+        <span class="tLabel">{{ t.label }}</span>
+      </button>
+    </div>
   </nav>
 
   <!-- GRID -->
-  <section class="wrap">
+  <main class="wrap">
     <div class="grid" aria-label="PDF tools grid">
       <a
         class="card"
@@ -45,22 +59,39 @@
         [attr.tabindex]="tool.exists ? 0 : -1"
         (click)="onToolClick($event, tool)"
       >
-        <div class="iconTile" [style.background]="tool.iconBg" aria-hidden="true">
-          <span class="emoji">{{ tool.emoji }}</span>
+        <div class="cardTop">
+          <div class="iconTile" [style.background]="tool.iconBg" aria-hidden="true">
+            <span class="emoji">{{ tool.emoji }}</span>
+          </div>
+
+          <div class="head">
+            <div class="titleRow">
+              <div class="title">{{ tool.title }}</div>
+              <span class="badgeSoon" *ngIf="!tool.exists">Coming soon</span>
+            </div>
+            <div class="desc">{{ tool.desc }}</div>
+          </div>
         </div>
 
-        <div class="titleRow">
-          <div class="title">{{ tool.title }}</div>
-          <span class="badgeSoon" *ngIf="!tool.exists">Coming soon</span>
-        </div>
-
-        <div class="desc">{{ tool.desc }}</div>
-
-        <div class="use">
-          <span>{{ tool.exists ? 'Use tool' : 'Not available yet' }}</span>
-          <span class="chev" aria-hidden="true">›</span>
+        <div class="useRow">
+          <span class="useText">{{ tool.exists ? "Use tool" : "Not available yet" }}</span>
+          <span class="chev" aria-hidden="true">→</span>
         </div>
       </a>
+    </div>
+  </main>
+
+  <!-- FOOTER STRIP -->
+  <section class="footerStrip">
+    <div class="wrap fsInner">
+      <div class="fsLeft">
+        <div class="fsTitle">Private by design.</div>
+        <div class="fsSub">Most tools run locally — no uploads, no tracking.</div>
+      </div>
+      <div class="fsRight">
+        <a class="btn ghost" routerLink="/privacy">Privacy</a>
+        <a class="btn ghost" routerLink="/contact">Contact</a>
+      </div>
     </div>
   </section>
 </div>

@@ -1,59 +1,32 @@
 /* =========================================================
-   HOME (ULTRA PRO)
-   - Premium hero + animated blobs
-   - Search box = pro
-   - Trust cards = tool cards
-   - 3 cards per row desktop, 2 tablet, 1 mobile
+   HOME — Global theme driven
+   ✅ Uses global tokens: --bg, --text-main, --surface, --borderSoft, --shadow, --heroGlow1/2...
+   ✅ No local .btn styling (global ui.scss handles .btn/.ghost/.primary)
+   ✅ No hardcoded blob colors
+   ✅ Fix scroll + mobile tall cards
    ========================================================= */
-/* =========================
-   ✅ REMOVE EXTRA SPACE (NAV -> PAGE)
-   Put this at TOP of home.scss
-   ========================= */
 
-/* kill any default gaps */
 :host{
   display:block;
   margin: 0 !important;
   padding: 0 !important;
 }
 
-/* If your home root is wrapped in .theme */
-:host ::ng-deep .theme{
-  margin: 0 !important;
-  padding: 0 !important;
-}
+:host, :host *{ box-sizing: border-box; }
+:host a{ text-decoration:none; color:inherit; }
 
-/* HERO should start immediately under sticky nav */
-.hero{
-  margin: 0 !important;
-  padding-top: 10px !important;     /* was 18px */
-  padding-bottom: 14px !important;  /* keep nice */
-  border-top: 0 !important;
-}
-
-/* remove extra spacing above trust cards and sections */
-.trustCards{ margin-top: 12px !important; }  /* was 18 */
-.welcome{ padding-top: 12px !important; }    /* was 18 */
-.grid{ margin-top: 12px !important; }        /* was 18 */
-.footerStrip{ padding-top: 12px !important; }/* was 18 */
-
-/* also reduce the “auto center padding” that looks like gap */
-.heroInner{ padding-top: 0 !important; }
-
-/* optional: if you have bgFx layer causing visual gap, keep it behind */
-.bgFx{ top: 0; }
-
-:host { display:block; }
-:host, :host * { box-sizing: border-box; }
-
-.container{
-  width: min(1100px, 100%);
-  margin: 0 auto;
-  padding: 0 14px;
+/* ✅ Do not force 100vh; keep scroll normal */
+.theme{
+  position: relative;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-y: visible;
+  color: var(--text-main);
+  background: var(--bg);
 }
 
 /* =========================================================
-   BACKDROP FX (subtle)
+   BACKDROP FX (token-driven)
    ========================================================= */
 .bgFx{
   position: fixed;
@@ -67,22 +40,23 @@
   position: absolute;
   width: 520px;
   height: 520px;
-  border-radius: 50%;
+  border-radius: 999px;
   filter: blur(70px);
   opacity: .45;
   animation: floaty 8s ease-in-out infinite;
 }
 
-.b1{ left: -160px; top: -180px; background: rgba(99,102,241,.65); }
-.b2{ right: -180px; top: 20%; background: rgba(168,85,247,.55); animation-delay: 1.2s; }
-.b3{ left: 25%; bottom: -220px; background: rgba(236,72,153,.50); animation-delay: 2.4s; }
+/* ✅ use theme glows, not hardcoded rgba */
+.blob.b1{ left: -160px; top: -180px; background: var(--heroGlow2); }
+.blob.b2{ right: -180px; top: 20%; background: var(--heroGlow1); animation-delay: 1.2s; }
+.blob.b3{ left: 25%; bottom: -220px; background: rgba(34,197,94,.14); animation-delay: 2.4s; }
 
 .gridGlow{
   position:absolute;
   inset:-1px;
   background:
-    radial-gradient(900px 420px at 50% 10%, rgba(139,92,246,.16), transparent 55%),
-    radial-gradient(900px 420px at 20% 0%, rgba(34,211,238,.10), transparent 60%);
+    radial-gradient(900px 420px at 50% 10%, var(--heroGlow1), transparent 55%),
+    radial-gradient(900px 420px at 20% 0%, var(--heroGlow2), transparent 60%);
   opacity: .9;
 }
 
@@ -92,13 +66,22 @@
 }
 
 /* =========================================================
+   LAYOUT
+   ========================================================= */
+.container{
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 0 14px;
+}
+
+/* =========================================================
    HERO
    ========================================================= */
 .hero{
   position: relative;
   z-index: 1;
-
   text-align:center;
+  margin: 0 !important;
   padding: 18px 0 16px;
 
   background:
@@ -121,7 +104,7 @@
   border-radius: 999px;
   background: var(--pillBg);
   border: 1px solid var(--pillBorder);
-  color: var(--muted);
+  color: var(--text-soft);
   font-weight: 950;
   font-size: 13px;
   margin: 0 auto 14px;
@@ -140,14 +123,14 @@ h1{
   font-size: clamp(30px, 5.5vw, 64px);
   font-weight: 950;
   letter-spacing: .2px;
-  color: var(--text);
+  color: var(--text-main);
   line-height: 1.05;
 }
 
 .sub{
   max-width: 900px;
   margin: 10px auto 0;
-  color: var(--muted);
+  color: var(--muted2);
   font-size: clamp(14px, 1.8vw, 18px);
   line-height: 1.55;
 }
@@ -160,255 +143,10 @@ h1{
   flex-wrap: wrap;
 }
 
-.btn{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  padding: 12px 18px;
-  border-radius: 14px;
-  text-decoration:none;
-  font-weight: 950;
-  border: 1px solid var(--btnBorder);
-  background: transparent;
-  color: var(--text);
-  cursor:pointer;
-  min-height: 44px;
-  transition: transform .12s ease, background .12s ease, border-color .12s ease, filter .12s ease;
-}
-.btn:hover{ transform: translateY(-1px); }
-.btn.primary{
-  color:#fff;
-  background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
-  box-shadow: 0 12px 30px rgba(139,92,246,.18);
-  border-color: rgba(139,92,246,.35);
-}
-.btn.ghost{ background: var(--btnGhostBg); }
-.btn.ghost:hover{ background: var(--surfaceHover); border-color: var(--border); }
+/* ✅ IMPORTANT: No .btn styles here — global ui.scss handles .btn/.primary/.ghost */
 
 /* =========================================================
-   SEARCH (Pro)
-   ========================================================= */
-.heroSearch{
-  margin: 18px auto 0;
-  width: min(980px, 100%);
-  padding: 10px 12px;
-
-  display:flex;
-  align-items:center;
-  gap: 12px;
-
-  border-radius: 22px;
-  background: var(--surface);
-  border: 1px solid var(--borderSoft);
-  box-shadow: var(--shadow);
-
-  position: relative;
-  z-index: 5;
-
-  backdrop-filter: blur(10px);
-}
-
-.searchIcon{
-  width: 44px;
-  height: 44px;
-  border-radius: 16px;
-  display:grid;
-  place-items:center;
-
-  background: var(--tileBg);
-  border: 1px solid var(--tileBorder);
-  color: var(--muted);
-  flex: 0 0 auto;
-}
-.searchIcon svg{ width: 20px; height: 20px; }
-
-.searchInput{
-  flex: 1;
-  min-width: 0;
-
-  border: 0 !important;
-  outline: 0 !important;
-  background: transparent !important;
-
-  padding: 10px 4px;
-  font-weight: 850;
-  font-size: 16px;
-
-  color: var(--text) !important;
-  caret-color: var(--text);
-
-  opacity: 1 !important;
-  -webkit-text-fill-color: var(--text);
-}
-.searchInput::placeholder{
-  color: var(--muted2) !important;
-  opacity: 1 !important;
-  -webkit-text-fill-color: var(--muted2);
-}
-
-.heroSearch:focus-within{
-  border-color: rgba(139,92,246,.45);
-  box-shadow:
-    0 24px 70px rgba(0,0,0,.18),
-    0 0 0 5px rgba(139,92,246,.12);
-}
-
-.searchBtn{
-  border: 1px solid rgba(139,92,246,.35);
-  background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
-  color: #fff;
-  font-weight: 950;
-
-  border-radius: 18px;
-  padding: 12px 18px;
-  cursor: pointer;
-  min-height: 46px;
-  white-space: nowrap;
-
-  box-shadow: 0 14px 34px rgba(139,92,246,.18);
-}
-.searchBtn:hover{ filter: brightness(1.03); }
-.searchBtn.isClear{
-  background: var(--btnGhostBg);
-  border-color: var(--borderSoft);
-  color: var(--text);
-  box-shadow: none;
-}
-
-/* Suggestions dropdown */
-.suggest{
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 10px);
-  z-index: 50;
-
-  background: linear-gradient(180deg, rgba(28, 36, 56, .98), rgba(18, 24, 40, .98));
-  border: 1px solid rgba(255,255,255,.14);
-  border-radius: 18px;
-  overflow: hidden;
-
-  box-shadow:
-    0 26px 70px rgba(0,0,0,.38),
-    0 2px 0 rgba(255,255,255,.06) inset;
-}
-
-.suggest::before{
-  content:"";
-  position:absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg,
-    rgba(249,115,22,.90),
-    rgba(236,72,153,.85),
-    rgba(139,92,246,.85),
-    rgba(34,211,238,.85)
-  );
-  opacity: .95;
-  pointer-events: none;
-}
-
-.sItem{
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  padding: 12px 14px;
-  cursor: pointer;
-  position: relative;
-  border-top: 1px solid rgba(255,255,255,.07);
-}
-.sItem:first-child{ border-top: 0; }
-
-.sItem::before{
-  content:"";
-  position:absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(139,92,246,.9), rgba(34,211,238,.75));
-  opacity: .55;
-}
-
-.sItem:hover,
-.sItem.active{
-  background: linear-gradient(90deg, rgba(139,92,246,.20), rgba(34,211,238,.12), rgba(255,255,255,.03));
-}
-.sItem:hover::before,
-.sItem.active::before{ opacity: .95; }
-
-.sTop{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-
-.sBadge{
-  font-size: 11px;
-  font-weight: 950;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255,255,255,.10);
-  border: 1px solid rgba(255,255,255,.16);
-  color: rgba(255,255,255,.92);
-  box-shadow: 0 10px 24px rgba(0,0,0,.22);
-}
-
-.sBadge[data-accent="orange"]{ background: rgba(249,115,22,.18); border-color: rgba(249,115,22,.38); }
-.sBadge[data-accent="cyan"]{   background: rgba(34,211,238,.16); border-color: rgba(34,211,238,.38); }
-.sBadge[data-accent="blue"]{   background: rgba(59,130,246,.16); border-color: rgba(59,130,246,.38); }
-.sBadge[data-accent="pink"]{   background: rgba(236,72,153,.16); border-color: rgba(236,72,153,.38); }
-.sBadge[data-accent="green"]{  background: rgba(16,185,129,.16); border-color: rgba(16,185,129,.38); }
-.sBadge[data-accent="purple"]{ background: rgba(139,92,246,.16); border-color: rgba(139,92,246,.38); }
-
-.sIcon{
-  font-size: 16px;
-  opacity: .95;
-  filter: drop-shadow(0 6px 12px rgba(0,0,0,.30));
-}
-
-.sTitle{ font-weight: 950; color: rgba(255,255,255,.96); letter-spacing: .1px; }
-.sDesc{ margin-top: 4px; color: rgba(255,255,255,.74); font-weight: 750; line-height: 1.45; }
-.sPath{ margin-top: 6px; color: rgba(255,255,255,.58); font-weight: 850; font-size: 12px; }
-
-/* =========================================================
-   CHIPS
-   ========================================================= */
-.chips{
-  margin-top: 12px;
-  display:flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content:center;
-}
-
-.chip{
-  text-decoration:none;
-  color: var(--text);
-  font-weight: 950;
-  font-size: 13px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: var(--btnGhostBg);
-  border: 1px solid var(--borderSoft);
-  transition: transform .12s ease, border-color .12s ease, background .12s ease;
-}
-.chip:hover{
-  transform: translateY(-1px);
-  border-color: var(--border);
-  background: var(--surfaceHover);
-}
-.chipHot{
-  background: linear-gradient(135deg, rgba(249,115,22,.22), rgba(139,92,246,.18));
-  border-color: rgba(249,115,22,.35);
-}
-
-/* =========================================================
-   TRUST CARDS (3)
+   TRUST CARDS
    ========================================================= */
 .trustCards{
   margin: 18px auto 0;
@@ -426,7 +164,7 @@ h1{
   background: var(--surface);
   border: 1px solid var(--borderSoft);
   box-shadow: var(--shadow);
-  color: var(--text);
+  color: var(--text-main);
 
   display:flex;
   flex-direction: column;
@@ -435,7 +173,6 @@ h1{
 
   position: relative;
   overflow: hidden;
-
   transition: transform .12s ease, background .12s ease, border-color .12s ease;
 }
 
@@ -443,7 +180,7 @@ h1{
   content:"";
   position:absolute;
   inset: -1px;
-  background: radial-gradient(520px 220px at 30% 0%, rgba(139,92,246,.12), transparent 60%);
+  background: radial-gradient(520px 220px at 30% 0%, rgba(99,102,241,.12), transparent 60%);
   opacity: 0;
   transition: opacity .12s ease;
   pointer-events:none;
@@ -472,24 +209,16 @@ h1{
 }
 .tIcon svg{ width: 34px; height: 34px; }
 
-.tIcon--purple{
-  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
-  box-shadow: 0 24px 70px rgba(124,58,237,.26), 0 2px 0 rgba(255,255,255,.14) inset;
-}
-.tIcon--blue{
-  background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
-  box-shadow: 0 24px 70px rgba(59,130,246,.22), 0 2px 0 rgba(255,255,255,.14) inset;
-}
-.tIcon--orange{
-  background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
-  box-shadow: 0 24px 70px rgba(249,115,22,.22), 0 2px 0 rgba(255,255,255,.14) inset;
-}
+/* ✅ Keep these as “accent tiles” (OK to be hardcoded gradients) */
+.tIcon--purple{ background: linear-gradient(135deg, #7c3aed, #a855f7); }
+.tIcon--blue{   background: linear-gradient(135deg, #3b82f6, #06b6d4); }
+.tIcon--orange{ background: linear-gradient(135deg, #f59e0b, #f97316); }
 
 .tTitle{
   font-weight: 950;
   font-size: 18px;
   line-height: 1.2;
-  color: var(--text);
+  color: var(--text-main);
 }
 
 .tDesc{
@@ -515,20 +244,20 @@ h1{
   font-size: clamp(22px, 3.6vw, 38px);
   margin: 0 0 10px;
   font-weight: 950;
-  color: var(--text);
+  color: var(--text-main);
   line-height: 1.1;
 }
 
 .lead{
   max-width: 960px;
   margin: 0 auto 18px;
-  color: var(--muted);
+  color: var(--muted2);
   line-height: 1.6;
   font-weight: 700;
 }
 
 /* =========================================================
-   TOOL CARDS GRID (3 per row)
+   TOOL CARDS GRID
    ========================================================= */
 .grid{
   margin: 18px auto 0;
@@ -538,7 +267,7 @@ h1{
   display:grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .card{
@@ -548,7 +277,8 @@ h1{
   border: 1px solid var(--borderSoft);
   box-shadow: var(--shadow);
   text-decoration:none;
-  color: var(--text);
+  color: var(--text-main);
+
   transition: transform .12s ease, background .12s ease, border-color .12s ease;
 
   text-align:left;
@@ -557,14 +287,17 @@ h1{
 
   display:flex;
   flex-direction: column;
-  min-height: 100%;
+
+  min-height: unset !important;
+  height: auto !important;
+  min-width: 0;
 }
 
 .card::before{
   content:"";
   position:absolute;
   inset: -1px;
-  background: radial-gradient(520px 220px at 30% 0%, rgba(139,92,246,.12), transparent 60%);
+  background: radial-gradient(520px 220px at 30% 0%, rgba(99,102,241,.12), transparent 60%);
   opacity: 0;
   transition: opacity .12s ease;
   pointer-events:none;
@@ -583,7 +316,6 @@ h1{
   gap:12px;
 }
 
-/* ===== Icon tile (match Dev Tools .toolIcon look) ===== */
 .iconTile{
   width: 56px;
   height: 56px;
@@ -592,41 +324,22 @@ h1{
   place-items: center;
   flex: 0 0 auto;
 
-  color: #fff; /* ✅ white icons like Dev Tools */
+  color: #fff;
   border: 1px solid var(--borderSoft);
   box-shadow: 0 12px 26px rgba(0,0,0,.18);
   transition: transform .2s ease, filter .2s ease;
 }
+.card:hover .iconTile{ transform: rotate(4deg) scale(1.06); }
 
-.card:hover .iconTile{
-  transform: rotate(4deg) scale(1.06); /* ✅ same hover “tilt” feel */
-}
+.iconTile svg{ width: 26px; height: 26px; display:block; }
 
-.iconTile svg{
-  width: 26px;
-  height: 26px;
-  display: block;
-}
-
-/* Accent gradients (same palette style as Dev Tools) */
-.iconTile[data-accent="blue"]{
-  background: linear-gradient(135deg, #3b82f6, #06b6d4);
-}
-.iconTile[data-accent="cyan"]{
-  background: linear-gradient(135deg, #14b8a6, #06b6d4);
-}
-.iconTile[data-accent="green"]{
-  background: linear-gradient(135deg, #22c55e, #10b981);
-}
-.iconTile[data-accent="orange"]{
-  background: linear-gradient(135deg, #f59e0b, #f97316);
-}
-.iconTile[data-accent="pink"]{
-  background: linear-gradient(135deg, #ec4899, #fb7185);
-}
-.iconTile[data-accent="purple"]{
-  background: linear-gradient(135deg, #8b5cf6, #6366f1);
-}
+/* accents for icon tiles */
+.iconTile[data-accent="blue"]{   background: linear-gradient(135deg, #3b82f6, #06b6d4); }
+.iconTile[data-accent="cyan"]{   background: linear-gradient(135deg, #14b8a6, #06b6d4); }
+.iconTile[data-accent="green"]{  background: linear-gradient(135deg, #22c55e, #10b981); }
+.iconTile[data-accent="orange"]{ background: linear-gradient(135deg, #f59e0b, #f97316); }
+.iconTile[data-accent="pink"]{   background: linear-gradient(135deg, #ec4899, #fb7185); }
+.iconTile[data-accent="purple"]{ background: linear-gradient(135deg, #8b5cf6, #6366f1); }
 
 .cardHead{ flex: 1 1 auto; min-width: 0; }
 
@@ -641,6 +354,7 @@ h1{
   font-weight: 950;
   font-size: 18px;
   line-height: 1.2;
+  color: var(--text-main);
 }
 
 .badge{
@@ -648,10 +362,9 @@ h1{
   font-weight: 950;
   padding: 4px 10px;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(139,92,246,.22), rgba(59,130,246,.16));
-  border: 1px solid rgba(139,92,246,.35);
-  color: rgba(226,232,240,.95);
-  box-shadow: 0 8px 20px rgba(139,92,246,.10), inset 0 1px 0 rgba(255,255,255,.10);
+  background: color-mix(in oklab, var(--surface) 80%, rgba(99,102,241,.25));
+  border: 1px solid rgba(99,102,241,.30);
+  color: var(--text-main);
   white-space: nowrap;
 }
 
@@ -671,8 +384,9 @@ h1{
 }
 
 .link{ font-weight: 950; }
-.arrow{ color: var(--muted); font-weight: 950; }
+.arrow{ color: var(--muted2); font-weight: 950; }
 
+/* link accent */
 .link[data-accent="blue"]{ color: rgba(96,165,250,.95); }
 .link[data-accent="pink"]{ color: rgba(244,114,182,.95); }
 .link[data-accent="orange"]{ color: rgba(251,146,60,.95); }
@@ -702,26 +416,20 @@ h1{
   gap: 12px;
   flex-wrap: wrap;
 }
-.fsTitle{ font-weight: 950; color: var(--text); }
+
+.fsTitle{ font-weight: 950; color: var(--text-main); }
 .fsSub{ margin-top: 4px; color: var(--muted2); }
 .fsRight{ display:flex; gap: 10px; flex-wrap: wrap; }
 
 /* =========================================================
    RESPONSIVE
    ========================================================= */
-/* =========================================================
-   RESPONSIVE (Android + iOS)
-   ========================================================= */
-
 @media (max-width: 980px){
   .grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .trustCards{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ✅ Mobile: reduce side gaps + fix search layout */
 @media (max-width: 560px){
-
-  /* make content feel full-width */
   .container,
   .heroInner,
   .grid,
@@ -731,29 +439,9 @@ h1{
     width: 100% !important;
   }
 
-  /* hero title and text tighter */
-  h1{ line-height: 1.02; }
-  .sub{ line-height: 1.45; }
+  .grid{ grid-template-columns: 1fr; gap: 12px !important; }
 
-  /* search: stable on iOS (no overflow) */
-  .heroSearch{
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 10px;
-    border-radius: 18px;
-  }
-  .searchInput{
-    font-size: 16px; /* ✅ prevents iOS zoom on focus */
-  }
-  .searchBtn{
-    width: 100%;
-    border-radius: 16px;
-  }
-
-  /* tool grid: 1 column on phones */
-  .grid{ grid-template-columns: 1fr; }
-
-  /* trust cards: keep 3 in a row, compact */
+  /* 3 trust cards in one row on mobile (compact) */
   .trustCards{
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 10px;
@@ -763,266 +451,18 @@ h1{
   .tIcon svg{ width: 22px; height: 22px; }
   .tTitle{ font-size: 12.5px; line-height: 1.15; }
   .tDesc{ display:none !important; }
+
+  /* clamp tool desc so cards stay compact */
+  .desc{
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
 }
 
-/* ✅ extra-small phones */
 @media (max-width: 380px){
   .trustCards{ gap: 8px; }
   .tCard{ padding: 10px 8px; }
   .tTitle{ font-size: 12px; }
-}
-
-
-/* =========================================================
-   LIGHT THEME TWEAKS (keeps dropdown readable)
-   ========================================================= */
-:host-context(.theme-light) .suggest{
-  background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(248,250,252,.98));
-  border-color: rgba(15,23,42,.10);
-}
-:host-context(.theme-light) .sItem{
-  border-top-color: rgba(15,23,42,.06);
-}
-:host-context(.theme-light) .sTitle{ color: rgba(15,23,42,.92); }
-:host-context(.theme-light) .sDesc{ color: rgba(15,23,42,.70); }
-:host-context(.theme-light) .sPath{ color: rgba(15,23,42,.55); }
-:host-context(.theme-light) .sBadge{
-  color: rgba(15,23,42,.90);
-  background: rgba(15,23,42,.05);
-  border-color: rgba(15,23,42,.10);
-}
-/* =========================
-   MOBILE: 3 trust cards in one row + hide sub text
-   ========================= */
-@media (max-width: 560px){
-
-  /* keep trust cards always 3 across */
-  .trustCards{
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 10px;
-  }
-
-  /* tighter card padding */
-  .tCard{
-    padding: 12px 10px;
-    border-radius: 16px;
-  }
-
-  /* smaller icon tile */
-  .tIcon{
-    width: 50px;
-    height: 50px;
-    border-radius: 16px;
-    margin-bottom: 8px;
-  }
-  .tIcon svg{
-    width: 22px;
-    height: 22px;
-  }
-
-  /* title smaller so it fits */
-  .tTitle{
-    font-size: 12.5px;
-    line-height: 1.15;
-  }
-
-  /* ✅ hide sub/desc text in mobile */
-  .tDesc{
-    display: none !important;
-  }
-}
-/* =========================
-   MOBILE: make cards use more width (reduce side gaps)
-   ========================= */
-@media (max-width: 560px){
-
-  /* reduce global container padding */
-  .container{
-    padding: 0 8px !important;
-  }
-
-  /* reduce section paddings that wrap cards */
-  .grid,
-  .trustCards,
-  .heroSearch{
-    padding: 0 8px !important;
-    width: 100% !important;
-  }
-
-  /* if you have hero inner padding */
-  .heroInner{
-    padding: 0 8px !important;
-  }
-
-  /* ensure cards stretch fully */
-  .card{
-    width: 100%;
-  }
-}
-/* =========================================================
-   HOME — Mobile + Space Fix Pack (Android/iOS)
-   Put this at TOP of home.page.scss
-   ========================================================= */
-
-:host { display:block; }
-
-/* Prevent iOS rubber-band / black drag feeling */
-:host, .theme{
-  overscroll-behavior: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* ✅ iOS/Android viewport correctness */
-.theme{
-  position: relative;
-  color: var(--text);
-  min-height: 100svh;  /* stable viewport on mobile */
-  min-height: 100dvh;  /* modern browsers */
-  padding-bottom: env(safe-area-inset-bottom); /* iOS bottom bar */
-}
-
-/* ✅ remove extra top gaps under header */
-.hero{
-  margin: 0 !important;
-  padding: clamp(12px, 2.2vw, 16px) 0 clamp(12px, 2.2vw, 16px) !important;
-  border-top: 0 !important;
-}
-
-/* tighten inside hero */
-.heroInner{
-  padding-left: 12px !important;
-  padding-right: 12px !important;
-  padding-top: 0 !important;
-}
-
-/* ✅ reduce pill / heading / search stacking gaps */
-.pill{ margin: 0 auto 10px !important; }
-.sub{ margin-top: 8px !important; }
-.ctaRow{ margin-top: 12px !important; }
-.heroSearch{ margin-top: 12px !important; }
-
-/* ✅ bring chips + trust closer (removes “empty space”) */
-.chips{ margin-top: 10px !important; }
-.trustCards{ margin-top: 12px !important; }
-
-/* ✅ section spacing reduced */
-.welcome{
-  padding: 14px 0 14px !important;
-}
-.lead{
-  margin: 0 auto 12px !important;
-}
-
-/* ✅ grid spacing reduced */
-.grid{
-  margin-top: 12px !important;
-  gap: 12px !important;
-}
-
-/* ✅ footer spacing reduced */
-.footerStrip{
-  padding: 14px 0 calc(18px + env(safe-area-inset-bottom)) !important;
-}
-
-/* ✅ side padding smaller on mobile so cards feel wider */
-.container{
-  width: min(1100px, 100%);
-  margin: 0 auto;
-  padding: 0 12px; /* was 14 */
-}
-/* =========================================================
-   TRUST STRIP (Hero)
-   ========================================================= */
-.trustStrip{
-  margin: 12px auto 0;
-  width: min(980px, 100%);
-  display:flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 18px;
-  background: rgba(255,255,255,.04);
-  border: 1px solid var(--borderSoft);
-  backdrop-filter: blur(10px);
-}
-
-.tsItem{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  font-weight: 850;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.tsDot{
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(34,197,94,1);
-  box-shadow: 0 0 0 6px rgba(34,197,94,.10);
-}
-
-/* =========================================================
-   WHY TRUST
-   ========================================================= */
-.whyTrust{
-  margin: 14px auto 0;
-  width: min(1100px, 100%);
-  padding: 14px;
-  border-radius: 18px;
-  background: var(--surface);
-  border: 1px solid var(--borderSoft);
-  box-shadow: var(--shadow);
-}
-
-.wtHead{ text-align:left; }
-.wtTitle{ font-weight: 950; font-size: 16px; color: var(--text); }
-.wtSub{ margin-top: 4px; color: var(--muted2); font-weight: 750; }
-
-.wtGrid{
-  margin-top: 12px;
-  display:grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.wtItem{
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--btnGhostBg);
-  border: 1px solid var(--borderSoft);
-}
-
-.wtK{ font-weight: 950; color: var(--text); }
-.wtV{ margin-top: 6px; color: var(--muted2); font-weight: 700; line-height: 1.5; font-size: 13px; }
-
-.proofRow{
-  margin-top: 12px;
-  display:flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.proofBadge{
-  padding: 6px 10px;
-  border-radius: 999px;
-  font-weight: 950;
-  font-size: 12px;
-  color: rgba(226,232,240,.92);
-  background: linear-gradient(135deg, rgba(139,92,246,.18), rgba(34,211,238,.12));
-  border: 1px solid rgba(139,92,246,.28);
-}
-
-/* responsive */
-@media (max-width: 980px){
-  .wtGrid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (max-width: 560px){
-  .whyTrust{ padding: 12px; }
-  .wtGrid{ grid-template-columns: 1fr; }
-  .trustStrip{ padding: 10px; }
-  .tsItem{ font-size: 12.5px; }
 }

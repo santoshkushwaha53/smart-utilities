@@ -1,16 +1,67 @@
-/* FILE: src/app/pages/tools/file-conversion/pdf/to-images/pdf-to-images.page.scss */
-:host { display:block; }
+/* =========================================================
+   FILE: src/app/pages/tools/file-conversion/pdf/to-images/pdf-to-images.page.scss
+   (FULL REPLACE) — Premium theme, responsive grid, sticky options
+   ========================================================= */
 
-/* Content width */
-.wrap{
-  width: min(980px, 100%);
-  margin: 0 auto;
-  padding: 18px 16px 46px;
+:host { display:block; }
+:host, :host * { box-sizing: border-box; }
+:host a { text-decoration:none; color:inherit; }
+
+.theme{
+  position: relative;
+  width: 100%;
+  overflow-x: hidden;
+  color: var(--text);
 }
 
-/* HERO */
+/* ================= Premium Backdrop ================= */
+.bgFx{
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.blob{
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 999px;
+  filter: blur(60px);
+  opacity: .55;
+  animation: float 3.2s ease-in-out infinite;
+}
+.theme.theme-light .blob{ opacity: .22; }
+
+.blob.b1{ left: -140px; top: -140px; background: rgba(99,102,241,.55); }
+.blob.b2{ right: -160px; top: 120px; background: rgba(34,211,238,.45); animation-delay: .6s; }
+.blob.b3{ left: 20%; bottom: -220px; background: rgba(139,92,246,.40); animation-delay: 1.1s; }
+
+.gridGlow{
+  position:absolute;
+  inset:-2px;
+  background:
+    radial-gradient(900px 460px at 50% 12%, rgba(139,92,246,.18), transparent 60%),
+    radial-gradient(900px 460px at 50% 12%, rgba(34,211,238,.12), transparent 62%),
+    linear-gradient(to bottom, rgba(255,255,255,.06), transparent 30%);
+  opacity: .8;
+}
+
+@keyframes float{
+  0%,100%{ transform: translateY(0) }
+  50%{ transform: translateY(14px) }
+}
+
+/* Page wrap to keep above backdrop */
+.pageWrap{
+  position: relative;
+  z-index: 1;
+}
+
+/* ================= HERO ================= */
 .hero{
-  padding: 82px 0 44px;
+  padding: 86px 0 40px;
   text-align:center;
   background:
     radial-gradient(950px 460px at 50% 12%, var(--heroGlow1), transparent 60%),
@@ -23,9 +74,9 @@
   background: var(--pillBg);
   border:1px solid var(--pillBorder);
   color: var(--muted);
-  font-weight:600;
+  font-weight:800;
   font-size:13px;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
 }
 
 .dot{
@@ -34,36 +85,66 @@
   box-shadow: 0 0 0 6px rgba(34,197,94,.12);
 }
 
-h1{
+.hero h1{
   margin:0;
-  font-size: clamp(44px, 6vw, 64px);
+  font-size: clamp(42px, 5.6vw, 64px);
   font-weight: 950;
   letter-spacing: .2px;
   color: var(--text);
 }
 
 .sub{
-  max-width: 900px;
-  margin: 16px auto 0;
+  max-width: 940px;
+  margin: 14px auto 0;
   color: var(--muted);
   font-size: 18px;
-  line-height: 1.55;
+  line-height: 1.6;
+  padding: 0 14px;
+}
+
+.heroStats{
+  margin: 18px auto 0;
+  width: min(860px, 100%);
+  padding: 0 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat{
+  border-radius: 16px;
+  border: 1px solid var(--borderSoft);
+  background: rgba(255,255,255,.05);
+  padding: 12px 12px;
+  text-align:left;
+}
+.stat .k{
+  color: var(--muted2);
+  font-weight: 800;
+  font-size: 12.5px;
+}
+.stat .v{
+  margin-top: 4px;
+  color: var(--text);
+  font-weight: 950;
+  letter-spacing: .2px;
 }
 
 .ctaRow{
-  margin-top: 26px;
+  margin-top: 22px;
   display:flex;
   justify-content:center;
-  gap:14px;
+  gap:12px;
   flex-wrap:wrap;
+  padding: 0 14px;
 }
 
-/* Buttons */
+/* ================= Buttons ================= */
 .btn{
   display:inline-flex; align-items:center; justify-content:center;
+  gap: 8px;
   padding: 12px 18px;
   border-radius: 14px;
-  text-decoration:none;
   font-weight: 900;
   border:1px solid var(--btnBorder);
   background: transparent;
@@ -86,15 +167,33 @@ h1{
   font-weight: 850;
 }
 
-/* Cards */
+.ico{ opacity: .95; }
+
+/* ================= Content Width ================= */
+.wrap{
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 18px 16px 54px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns: 1.08fr .92fr;
+  gap: 14px;
+}
+
+.col{ min-width: 0; }
+
+/* ================= Cards ================= */
 .card{
-  margin-top: 14px;
-  padding: 16px;
   border-radius: 18px;
   background: var(--surface);
   border: 1px solid var(--borderSoft);
   box-shadow: var(--shadow);
+  padding: 16px;
 }
+
+.card + .card{ margin-top: 14px; }
 
 .cardTitleRow{
   display:flex;
@@ -116,42 +215,40 @@ h1{
   line-height: 1.45;
 }
 
-.help.small{
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--muted2);
-}
-
 .topActions{
   display:flex;
   gap:10px;
   flex-wrap:wrap;
 }
 
-/* Picker */
-.pickRow{
-  display:flex;
-  gap: 14px;
-  align-items:center;
-  flex-wrap: wrap;
+.card.faint{
+  background: rgba(255,255,255,.03);
+}
+
+/* ================= Picker / Drop Zone ================= */
+.dropZone{
   margin-top: 12px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px dashed rgba(255,255,255,.14);
+  background: rgba(255,255,255,.035);
+}
+
+.dropZone.hasFile{
+  border-style: solid;
+  border-color: rgba(34,197,94,.22);
+  background: rgba(34,197,94,.06);
 }
 
 .pick{
   position: relative;
   overflow:hidden;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  padding: 12px 16px;
-  border-radius: 14px;
-  border: 1px dashed var(--border);
+  display:block;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,.10);
   background: rgba(255,255,255,.04);
   cursor:pointer;
-  font-weight: 900;
-  color: var(--text);
 }
-
 .pick input{
   position:absolute;
   inset:0;
@@ -159,14 +256,80 @@ h1{
   cursor:pointer;
 }
 
-.fileMeta{ color: var(--text); }
-.miniNote{ margin-top: 4px; color: var(--muted2); font-size: 12.5px; }
+.pickInner{
+  display:flex;
+  gap: 12px;
+  align-items:center;
+  padding: 14px 14px;
+}
 
-/* Options */
+.pickIcon{
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display:grid;
+  place-items:center;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.06);
+  font-size: 20px;
+}
+
+.pickText{ display:flex; flex-direction:column; gap: 3px; text-align:left; }
+.pickTitle{ font-weight: 950; color: var(--text); }
+.pickSub{ font-size: 13px; color: var(--muted2); }
+
+.fileMeta{
+  margin-top: 12px;
+  color: var(--text);
+}
+
+.fileName{
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  flex-wrap:wrap;
+}
+
+.badge{
+  font-size: 12px;
+  font-weight: 950;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.06);
+}
+.badge.ok{
+  border-color: rgba(34,197,94,.25);
+  background: rgba(34,197,94,.12);
+}
+
+.miniNote{ margin-top: 6px; color: var(--muted2); font-size: 12.5px; }
+
+/* Tips row */
+.tips{
+  margin-top: 12px;
+  display:grid;
+  gap: 8px;
+}
+.tip{
+  display:flex;
+  gap: 10px;
+  align-items:flex-start;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.04);
+  color: rgba(229,231,235,.88);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.tIco{ width: 22px; text-align:center; opacity: .95; }
+
+/* ================= Options ================= */
 .optGrid{
   margin-top: 12px;
   display:grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 
@@ -178,9 +341,18 @@ h1{
 }
 
 .optLabel{
-  font-weight: 900;
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap: 10px;
+  font-weight: 950;
   color: var(--text);
   margin-bottom: 8px;
+}
+.optHint{
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--muted2);
 }
 
 .row{
@@ -189,18 +361,16 @@ h1{
   gap: 10px;
 }
 
-.range{
-  width: 100%;
-}
+.range{ width: 100%; }
 
 .chip{
   padding: 6px 10px;
   border-radius: 999px;
-  font-weight: 900;
+  font-weight: 950;
   border: 1px solid rgba(34,211,238,.22);
   background: rgba(34,211,238,.10);
   color: rgba(229,231,235,.92);
-  min-width: 64px;
+  min-width: 70px;
   text-align:center;
 }
 
@@ -227,10 +397,14 @@ h1{
   box-shadow: 0 10px 24px rgba(34,211,238,.10);
 }
 
-/* Progress */
-.progress{
-  margin-top: 14px;
+/* Sticky options card */
+.sticky{
+  position: sticky;
+  top: 14px;
 }
+
+/* ================= Progress ================= */
+.progress{ margin-top: 14px; }
 
 .bar{
   height: 10px;
@@ -245,15 +419,40 @@ h1{
   background: linear-gradient(90deg, rgba(139,92,246,1), rgba(34,211,238,.9));
 }
 
-/* Toast */
-.toast{
+.privacyStrip{
   margin-top: 12px;
+  display:flex;
+  gap: 10px;
+  align-items:center;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(34,197,94,.18);
+  background: rgba(34,197,94,.08);
+  color: rgba(229,231,235,.92);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.pIco{ width: 22px; text-align:center; }
+
+/* Output */
+.outRow{
+  margin-top: 10px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap: 12px;
+}
+.outName{ color: rgba(229,231,235,.95); }
+
+/* ================= Toast ================= */
+.toast{
+  margin-top: 14px;
   padding: 12px 14px;
   border-radius: 14px;
   border: 1px solid rgba(255,255,255,.14);
   background: rgba(255,255,255,.06);
   color: var(--text);
-  font-weight: 750;
+  font-weight: 800;
 }
 
 .toast[data-kind="ok"]{
@@ -269,7 +468,7 @@ h1{
   background: rgba(244,63,94,.10);
 }
 
-/* Help modal */
+/* ================= Help modal ================= */
 .helpOverlay{
   position: fixed;
   inset: 0;
@@ -311,17 +510,21 @@ h1{
 }
 
 .helpBody{
-  padding: 14px 16px 6px;
+  padding: 14px 16px 12px;
   text-align:left;
 }
 
 .helpIntro{
-  color: rgba(229,231,235,.75);
-  margin-bottom: 10px;
-  line-height: 1.55;
+  color: rgba(229,231,235,.78);
+  margin-bottom: 12px;
+  line-height: 1.6;
 }
 
-.helpList{ display:grid; gap: 10px; }
+.helpGrid{
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
 
 .helpItem{
   display:flex;
@@ -340,13 +543,26 @@ h1{
   place-items:center;
   background: rgba(255,255,255,.06);
   border: 1px solid rgba(255,255,255,.10);
+  font-weight: 950;
+  color: rgba(229,231,235,.92);
 }
+.helpIcon.lock{ font-size: 18px; }
 
-.helpItemTitle{ font-weight: 900; color: var(--text); }
-
+.helpItemTitle{ font-weight: 950; color: var(--text); }
 .helpItemDesc{
   color: rgba(229,231,235,.72);
   margin-top: 3px;
+  line-height: 1.5;
+  font-size: 13.5px;
+}
+
+.helpNote{
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(34,211,238,.16);
+  background: rgba(34,211,238,.08);
+  color: rgba(229,231,235,.86);
   line-height: 1.5;
   font-size: 13.5px;
 }
@@ -357,6 +573,65 @@ h1{
   justify-content:flex-end;
 }
 
-@media (max-width: 560px){
-  .hero{ padding: 64px 0 34px; }
+/* ================= Responsive ================= */
+@media (max-width: 980px){
+  .grid{ grid-template-columns: 1fr; }
+  .sticky{ position: static; }
+}
+
+@media (max-width: 640px){
+  .hero{ padding: 70px 0 34px; }
+  .heroStats{ grid-template-columns: 1fr; }
+  .helpGrid{ grid-template-columns: 1fr; }
+}
+/* =========================================================
+   LIGHT THEME TEXT FIX — make all text dark using tokens
+   (Add this at the END of pdf-to-images.page.scss)
+   ========================================================= */
+
+/* Replace any hardcoded light text with theme vars */
+.tip,
+.outName,
+.helpIntro,
+.helpItemDesc,
+.helpNote,
+.privacyStrip {
+  color: var(--text);
+}
+
+/* Secondary text */
+.pickSub,
+.miniNote,
+.help,
+.stat .k,
+.optHint,
+.helpItemDesc,
+.helpIntro {
+  color: var(--muted2);
+}
+
+/* Ensure titles always use token */
+.cardTitle,
+.helpTitle,
+.helpItemTitle,
+.stat .v,
+.pickTitle {
+  color: var(--text);
+}
+
+/* If you want the "faint" card to look better in light mode */
+.theme.theme-light .card.faint,
+:host-context(.theme-light) .card.faint {
+  background: rgba(0,0,0,.03);
+}
+
+/* Make borders/backgrounds not too “dark-theme-ish” in light mode */
+.theme.theme-light .tip,
+:host-context(.theme-light) .tip,
+.theme.theme-light .privacyStrip,
+:host-context(.theme-light) .privacyStrip,
+.theme.theme-light .helpNote,
+:host-context(.theme-light) .helpNote {
+  border-color: rgba(0,0,0,.08);
+  background: rgba(0,0,0,.03);
 }

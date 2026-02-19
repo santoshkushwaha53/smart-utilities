@@ -1,6 +1,8 @@
 /* =========================================================
    FILE: (your finance seg page scss)
-   (FULL REPLACE) — Theme-based premium layout + backdrop
+   (FULL REPLACE) — Global theme premium layout + backdrop
+   ✅ No hardcoded blob colors
+   ✅ No local .btn rules (use global ui.scss buttons)
    ========================================================= */
 
 :host{ display:block; }
@@ -10,10 +12,11 @@
   position: relative;
   width: 100%;
   overflow-x: hidden;
-  color: var(--text);
+  color: var(--text-main);
+  background: var(--bg);
 }
 
-/* ================= Premium Backdrop ================= */
+/* ================= Premium Backdrop (token-driven) ================= */
 .bgFx{
   position: fixed;
   inset: 0;
@@ -24,33 +27,31 @@
 
 .blob{
   position: absolute;
-  width: 420px;
-  height: 420px;
+  width: 520px;
+  height: 520px;
   border-radius: 999px;
-  filter: blur(60px);
-  opacity: .55;
-  animation: float 3.2s ease-in-out infinite;
+  filter: blur(70px);
+  opacity: .45;
+  animation: floaty 8s ease-in-out infinite;
 }
-:host-context(.theme-light) .blob{ opacity: .22; }
 
-.blob.b1{ left:-120px; top:-120px; background: rgba(99,102,241,.75); }
-.blob.b2{ right:-140px; top:35%; width:360px; height:360px; background: rgba(147,51,234,.75); animation-delay: 1s; }
-.blob.b3{ left:30%; bottom:-180px; width:320px; height:320px; background: rgba(236,72,153,.70); animation-delay: 2s; }
+/* ✅ Use global glows instead of hardcoded rgba */
+.blob.b1{ left: -160px; top: -180px; background: var(--heroGlow2); }
+.blob.b2{ right: -180px; top: 18%; background: var(--heroGlow1); animation-delay: 1.2s; }
+.blob.b3{ left: 28%; bottom: -220px; background: rgba(34,197,94,.14); animation-delay: 2.4s; }
 
 .gridGlow{
   position:absolute;
-  inset:-2px;
-  opacity:.12;
-  background-image:
-    linear-gradient(to right, rgba(255,255,255,.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,.08) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(60% 55% at 50% 20%, #000 0%, transparent 70%);
+  inset:-1px;
+  background:
+    radial-gradient(900px 420px at 50% 10%, var(--heroGlow1), transparent 55%),
+    radial-gradient(900px 420px at 20% 0%, var(--heroGlow2), transparent 60%);
+  opacity: .9;
 }
 
-@keyframes float{
-  0%,100%{ transform: translateY(0); }
-  50%{ transform: translateY(-10px); }
+@keyframes floaty{
+  0%,100%{ transform: translate3d(0,0,0); }
+  50%{ transform: translate3d(0,-18px,0); }
 }
 
 /* ================= Page Root ================= */
@@ -59,7 +60,7 @@
   z-index: 1;
   width: 100%;
   max-width: 100%;
-  color: var(--text, rgba(226,232,240,.96));
+  color: var(--text-main);
 }
 
 /* allow children to shrink */
@@ -73,8 +74,19 @@
   padding: 18px 14px;
 }
 
-.hero{ padding-top: 22px; padding-bottom: 8px; }
-.shell{ padding-top: 10px; padding-bottom: 34px; }
+.hero{
+  padding-top: 22px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--borderSoft);
+  background:
+    radial-gradient(950px 460px at 50% 12%, var(--heroGlow1), transparent 60%),
+    radial-gradient(950px 460px at 50% 12%, var(--heroGlow2), transparent 62%);
+}
+
+.shell{
+  padding-top: 10px;
+  padding-bottom: 34px;
+}
 
 /* ================= Hero ================= */
 .pill{
@@ -83,10 +95,10 @@
   gap:10px;
   padding: 8px 14px;
   border-radius: 999px;
-  background: var(--pillBg, rgba(255,255,255,.04));
-  border: 1px solid var(--pillBorder, rgba(255,255,255,.10));
-  color: var(--muted2, rgba(148,163,184,.92));
-  font-weight: 900;
+  background: var(--pillBg);
+  border: 1px solid var(--pillBorder);
+  color: var(--text-soft);
+  font-weight: 950;
   font-size: 12.5px;
 }
 .dot{
@@ -101,11 +113,12 @@
   font-weight: 950;
   letter-spacing: -0.02em;
   line-height: 1.06;
+  color: var(--text-main);
 }
 
 .sub{
   margin: 0;
-  color: var(--muted2, rgba(148,163,184,.92));
+  color: var(--muted2);
   line-height: 1.65;
   max-width: 920px;
 }
@@ -117,37 +130,21 @@
   margin-top: 14px;
 }
 
-/* ================= Buttons ================= */
-.btn{
-  border-radius: 14px;
-  padding: 10px 14px;
-  font-weight: 950;
-  border: 1px solid var(--borderSoft, rgba(255,255,255,.10));
-  background: rgba(255,255,255,.04);
-  color: var(--text, rgba(226,232,240,.96));
-  cursor:pointer;
-  text-decoration:none;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  min-height: 42px;
-  transition: transform .15s ease, background .15s ease, border-color .15s ease;
-}
-.btn.ghost{ background: var(--btnGhostBg, rgba(0,0,0,.18)); }
-.btn.ghost:hover{ background: rgba(255,255,255,.06); border-color: rgba(139,92,246,.28); transform: translateY(-1px); }
+/* ✅ IMPORTANT:
+   No .btn styling here — global ui.scss handles .btn/.ghost/etc
+*/
 
 /* ================= Inputs ================= */
 .input, .select{
   width:100%;
   padding: 12px 12px;
   border-radius: 14px;
-  border: 1px solid var(--borderSoft, rgba(255,255,255,.10));
-  background: var(--tileBg, rgba(0,0,0,.20));
-  color: var(--text, rgba(226,232,240,.96));
+  border: 1px solid var(--borderSoft);
+  background: var(--btnGhostBg);
+  color: var(--text-main);
   outline:none;
 }
-.input::placeholder{ color: rgba(148,163,184,.75); }
+.input::placeholder{ color: var(--muted2); }
 
 /* ================= Topbar ================= */
 .topBar{
@@ -159,8 +156,8 @@
   flex-wrap: wrap;
 }
 
-.title{ font-size: 18px; font-weight: 950; }
-.hint{ color: var(--muted2, rgba(148,163,184,.92)); font-size: 13px; margin-top: 4px; }
+.title{ font-size: 18px; font-weight: 950; color: var(--text-main); }
+.hint{ color: var(--muted2); font-size: 13px; margin-top: 4px; }
 
 .right{
   display:grid;
@@ -183,45 +180,44 @@
   -webkit-overflow-scrolling:touch;
   padding-bottom: 8px;
   margin: 10px 0 18px;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
-.chipRow::-webkit-scrollbar{ height: 8px; }
-.chipRow::-webkit-scrollbar-thumb{ border-radius: 999px; background: rgba(255,255,255,.12); }
+.chipRow::-webkit-scrollbar{ display:none; }
 
 .chip{
   flex: 0 0 auto;
   white-space: nowrap;
   padding: 10px 12px;
   border-radius: 999px;
-  border: 1px solid var(--borderSoft, rgba(255,255,255,.10));
-  background: rgba(255,255,255,.04);
-  color: var(--text, rgba(226,232,240,.96));
+  border: 1px solid var(--borderSoft);
+  background: var(--btnGhostBg);
+  color: var(--text-main);
   font-weight: 950;
   font-size: 13px;
   cursor:pointer;
   transition: background .15s ease, transform .15s ease, border-color .15s ease;
 }
-.chip:hover{ background: rgba(255,255,255,.06); transform: translateY(-1px); }
+.chip:hover{ background: var(--surfaceHover); transform: translateY(-1px); border-color: var(--border); }
 .chip.active{
-  outline: 2px solid rgba(139,92,246,.25);
+  outline: 2px solid rgba(99,102,241,.25);
   outline-offset: 2px;
-  border-color: rgba(139,92,246,.35);
+  border-color: rgba(99,102,241,.35);
 }
 
 /* ================= Panels ================= */
 .panel{
-  border: 1px solid var(--borderSoft, rgba(255,255,255,.10));
-  background: var(--surface, rgba(255,255,255,.04));
+  border: 1px solid var(--borderSoft);
+  background: var(--surface);
   border-radius: 18px;
   padding: 14px;
-  box-shadow: var(--shadow, 0 18px 60px rgba(0,0,0,.45));
+  box-shadow: var(--shadow);
 }
 
-.panelTitle{ font-weight: 950; font-size: 16px; margin-bottom: 10px; }
+.panelTitle{ font-weight: 950; font-size: 16px; margin-bottom: 10px; color: var(--text-main); }
 .panelTitle.small{ font-size: 14px; margin-top: 6px; }
 
-.muted{ color: var(--muted2, rgba(148,163,184,.92)); font-size: 12px; margin: -6px 0 10px; }
-.divider{ height: 1px; background: rgba(255,255,255,.10); margin: 12px 0; }
+.muted{ color: var(--muted2); font-size: 12px; margin: -6px 0 10px; }
+.divider{ height: 1px; background: var(--borderSoft); margin: 12px 0; }
 
 /* ================= Fields ================= */
 .fields{ display:grid; gap: 12px; }
@@ -232,7 +228,7 @@
 .lbl{
   display:block;
   margin-bottom: 6px;
-  color: var(--muted2, rgba(148,163,184,.92));
+  color: var(--muted2);
   font-weight: 950;
   font-size: 13px;
 }
@@ -240,30 +236,33 @@
   position:absolute;
   right: 12px;
   bottom: 12px;
-  color: rgba(148,163,184,.75);
+  color: color-mix(in oklab, var(--muted2) 82%, transparent);
   font-weight: 950;
   pointer-events:none;
 }
 
 /* ================= Toggles ================= */
 .checkRow{ display:flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
-.check{ display:inline-flex; align-items:center; gap: 10px; color: var(--muted2, rgba(148,163,184,.92)); font-weight: 950; }
+.check{ display:inline-flex; align-items:center; gap: 10px; color: var(--muted2); font-weight: 950; }
 
 /* ================= Results ================= */
-.empty{ color: var(--muted2, rgba(148,163,184,.92)); padding: 10px 0; }
+.empty{ color: var(--muted2); padding: 10px 0; }
 .resGrid{ display:grid; gap: 10px; }
 
 .rRow{
-  border: 1px solid var(--borderSoft, rgba(255,255,255,.10));
-  background: rgba(0,0,0,.12);
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 78%, #000 22%);
   border-radius: 16px;
   padding: 12px;
 }
-.rK{ color: var(--muted2, rgba(148,163,184,.92)); font-weight: 950; font-size: 13px; }
-.rV{ font-size: 18px; font-weight: 950; margin-top: 4px; overflow-wrap:anywhere; word-break:break-word; }
-.rH{ color: rgba(148,163,184,.75); font-size: 12px; margin-top: 6px; }
+.rK{ color: var(--muted2); font-weight: 950; font-size: 13px; }
+.rV{ font-size: 18px; font-weight: 950; margin-top: 4px; overflow-wrap:anywhere; word-break:break-word; color: var(--text-main); }
+.rH{ color: color-mix(in oklab, var(--muted2) 80%, transparent); font-size: 12px; margin-top: 6px; }
 
-.mono{ font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+.mono{
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
 
 /* ================= Main grid (default mobile/tablet) ================= */
 .grid{
@@ -274,7 +273,6 @@
 
 /* =========================================================
    DESKTOP LAYOUT (>=1100px): 20% chips | 40% inputs | 40% results
-   chips vertical sticky, rest in cols 2-3
    ========================================================= */
 @media (min-width: 1100px){
   .shell{
@@ -296,7 +294,10 @@
     padding-right: 6px;
     position: sticky;
     top: 14px;
+    scrollbar-width: thin;
   }
+  .chipRow::-webkit-scrollbar{ width: 8px; }
+  .chipRow::-webkit-scrollbar-thumb{ border-radius: 999px; background: rgba(255,255,255,.12); }
 
   .chip{
     width: 100%;
@@ -333,7 +334,7 @@
 .chartPanel{ min-height: 230px; }
 
 .hint2{
-  color: var(--muted2, rgba(148,163,184,.92));
+  color: var(--muted2);
   font-size: 12px;
   margin-top: -6px;
   margin-bottom: 10px;
@@ -353,7 +354,7 @@
 .slice[data-i="0"]{ fill: rgba(96,165,250,.95); }
 .slice[data-i="1"]{ fill: rgba(52,211,153,.95); }
 .slice[data-i="2"]{ fill: rgba(251,191,36,.95); }
-.pieHole{ fill: rgba(0,0,0,.12); stroke: rgba(255,255,255,.10); stroke-width: 2; }
+.pieHole{ fill: color-mix(in oklab, var(--surface) 70%, #000 30%); stroke: var(--borderSoft); stroke-width: 2; }
 
 .legend{ display:grid; gap: 10px; }
 .lgRow{
@@ -362,6 +363,7 @@
   gap: 10px;
   align-items:center;
   font-weight: 950;
+  color: var(--text-main);
 }
 
 .dot.d0,.dot.d1,.dot.d2{ width:10px; height:10px; border-radius:50%; }
@@ -370,10 +372,10 @@
 .dot.d2{ background: rgba(251,191,36,.95); }
 
 .line{ width:100%; height:180px; overflow: visible; display:block; }
-.axis{ stroke: rgba(255,255,255,.10); stroke-width: 2; fill:none; }
+.axis{ stroke: var(--borderSoft); stroke-width: 2; fill:none; }
 .ln0{ stroke: rgba(96,165,250,.95); stroke-width: 3; fill:none; }
 .ln1{ stroke: rgba(52,211,153,.95); stroke-width: 3; fill:none; }
-.lg text{ fill: rgba(148,163,184,.85); font-weight: 950; font-size: 12px; }
+.lg text{ fill: color-mix(in oklab, var(--muted2) 90%, transparent); font-weight: 950; font-size: 12px; }
 .lgDot.d0{ fill: rgba(96,165,250,.95); }
 .lgDot.d1{ fill: rgba(52,211,153,.95); }
 
@@ -395,10 +397,10 @@
 
 .tableWrap{
   margin-top: 10px;
-  border: 1px solid var(--borderSoft, rgba(255,255,255,.10));
+  border: 1px solid var(--borderSoft);
   border-radius: 18px;
-  background: rgba(255,255,255,.04);
-  box-shadow: var(--shadow, 0 18px 60px rgba(0,0,0,.45));
+  background: var(--surface);
+  box-shadow: var(--shadow);
   overflow:auto;
   max-width: 100%;
 }
@@ -411,14 +413,15 @@
 
 .tbl th, .tbl td{
   padding: 12px 14px;
-  border-bottom: 1px solid rgba(255,255,255,.08);
+  border-bottom: 1px solid var(--borderSoft);
   white-space: nowrap;
+  color: var(--text-main);
 }
 
 .tbl th{
   position: sticky;
   top: 0;
-  background: rgba(0,0,0,.20);
+  background: color-mix(in oklab, var(--surface) 70%, #000 30%);
   z-index: 1;
   text-align:left;
   font-weight: 950;
@@ -428,25 +431,26 @@
 .bottomInfo{ margin-top: 16px; }
 
 .infoCard{
-  border: 1px solid var(--borderSoft, rgba(255,255,255,.10));
-  background: rgba(255,255,255,.04);
+  border: 1px solid var(--borderSoft);
+  background: var(--surface);
   border-radius: 18px;
   padding: 14px;
+  box-shadow: var(--shadow);
 }
 
-.infoTitle{ font-weight: 950; margin-bottom: 8px; }
-.infoList{ margin: 0; padding-left: 16px; color: var(--muted2, rgba(148,163,184,.92)); }
+.infoTitle{ font-weight: 950; margin-bottom: 8px; color: var(--text-main); }
+.infoList{ margin: 0; padding-left: 16px; color: var(--muted2); }
 .infoList li{ margin: 6px 0; }
 
 /* ================= SEO / FAQ ================= */
 .seoBlock{ margin-top: 18px; }
 
 .seoCard{
-  border: 1px solid var(--borderSoft, rgba(255,255,255,.10));
-  background: rgba(255,255,255,.04);
+  border: 1px solid var(--borderSoft);
+  background: var(--surface);
   border-radius: 18px;
   padding: 16px;
-  box-shadow: var(--shadow, 0 18px 60px rgba(0,0,0,.45));
+  box-shadow: var(--shadow);
   display:flex;
   flex-direction: column;
   min-height: 0;
@@ -457,23 +461,23 @@
   font-size: clamp(18px, 2.2vw, 24px);
   line-height: 1.25;
   font-weight: 950;
+  color: var(--text-main);
 }
 
-.seoH3{ margin: 14px 0 8px; font-size: 15px; font-weight: 950; }
-.seoP{ margin: 8px 0; color: var(--muted2, rgba(148,163,184,.92)); font-size: 14px; line-height: 1.7; }
+.seoH3{ margin: 14px 0 8px; font-size: 15px; font-weight: 950; color: var(--text-main); }
+.seoP{ margin: 8px 0; color: var(--muted2); font-size: 14px; line-height: 1.7; }
 
 .seoMini{
   margin: 12px 0 10px;
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(0,0,0,.12);
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 78%, #000 22%);
   border-radius: 14px;
   padding: 12px;
 }
 
-.seoList{ margin: 8px 0 0; padding-left: 18px; color: var(--muted2, rgba(148,163,184,.92)); line-height: 1.7; }
+.seoList{ margin: 8px 0 0; padding-left: 18px; color: var(--muted2); line-height: 1.7; }
 .seoList li{ margin: 6px 0; }
 
-/* FAQ scrolls inside card on desktop */
 .faq{
   margin-top: 10px;
   display:grid;
@@ -485,9 +489,9 @@
 }
 
 .faqItem{
-  border: 1px solid rgba(255,255,255,.10);
+  border: 1px solid var(--borderSoft);
   border-radius: 14px;
-  background: rgba(0,0,0,.12);
+  background: color-mix(in oklab, var(--surface) 78%, #000 22%);
   overflow: hidden;
 }
 .faqItem summary{
@@ -495,7 +499,7 @@
   padding: 12px 14px;
   font-size: 14px;
   font-weight: 950;
-  color: var(--text, rgba(226,232,240,.96));
+  color: var(--text-main);
   list-style: none;
 }
 .faqItem summary::-webkit-details-marker{ display:none; }
@@ -508,19 +512,18 @@
   padding: 0 14px 14px;
   font-size: 14px;
   line-height: 1.7;
-  color: var(--muted2, rgba(148,163,184,.92));
+  color: var(--muted2);
 }
 
 .seoNote{
   margin: 12px 0 0;
   padding-top: 12px;
-  border-top: 1px solid rgba(255,255,255,.10);
+  border-top: 1px solid var(--borderSoft);
   font-size: 12px;
   line-height: 1.6;
-  color: rgba(148,163,184,.85);
+  color: color-mix(in oklab, var(--muted2) 90%, transparent);
 }
 
-/* Desktop auto-height for SEO card */
 @media (min-width: 900px){
   .seoCard{ max-height: calc(100dvh - 200px); }
 }
@@ -533,6 +536,5 @@
 @media (max-width: 560px){
   .hero, .shell{ padding: 14px 10px; }
   .panel{ padding: 12px; }
-  .right .btn{ width: 100%; }
   .chartGrid{ grid-template-columns: 1fr; }
 }

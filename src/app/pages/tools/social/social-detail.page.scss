@@ -1,212 +1,403 @@
-:host { display:block; }
+/* =========================================================
+   SOCIAL DETAIL — GLOBAL THEME DRIVEN
+   ✅ No custom per-page theme tokens
+   ✅ Uses your global tokens: --bg, --surface, --borderSoft, etc.
+   ✅ Keeps your premium backdrop but theme-controlled
+   ========================================================= */
 
-/* ===== Page width control (requested) ===== */
-.pageWrap{
-  max-width: 1100px;   /* ✅ 1024–1100px range */
-  margin: 0 auto;
-  padding: 0 14px 18px;
+:host{ display:block; }
+:host, :host *{ box-sizing:border-box; }
+:host a{ text-decoration:none; color:inherit; }
+
+/* Wrapper already exists in HTML */
+.theme{
+  position: relative;
+  width: 100%;
+  overflow-x: hidden;
+  color: var(--text-main);
+  background: var(--bg);
 }
 
-/* keep your theme text */
-.segPage.socialDetail{ color: var(--text, rgba(255,255,255,.92)); }
+/* =========================================================
+   BACKDROP FX — now uses global tokens (NO hardcoded colors)
+   ========================================================= */
+.bgFx{
+  position: fixed;
+  inset: 0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index: 0;
+}
 
-/* HERO */
-.hero{
-  padding: 14px;
-  border-radius: 18px;
+.blob{
+  position:absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: .45;
+  animation: floaty 8s ease-in-out infinite;
+}
+
+/* Use theme glows / primaries (works in dark + light automatically) */
+.b1{ left:-160px; top:-180px; background: var(--heroGlow2); }
+.b2{ right:-180px; top:20%; background: var(--heroGlow1); animation-delay: 1.2s; }
+.b3{ left:25%; bottom:-220px; background: rgba(34,197,94,.16); animation-delay: 2.4s; }
+
+.gridGlow{
+  position:absolute;
+  inset:-1px;
   background:
-    radial-gradient(1000px 420px at 70% 0%, rgba(130,110,255,.22), transparent 60%),
-    radial-gradient(900px 380px at 15% 20%, rgba(0,200,255,.14), transparent 55%),
-    rgba(255,255,255,.03);
-  border: 1px solid rgba(255,255,255,.10);
-  margin: 10px 0 14px; /* inside pageWrap now */
+    radial-gradient(900px 420px at 50% 10%, var(--heroGlow1), transparent 55%),
+    radial-gradient(900px 420px at 20% 0%, var(--heroGlow2), transparent 60%);
+  opacity: .9;
 }
 
-.pill{
-  display:inline-flex; gap:10px; align-items:center;
-  padding: 8px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(0,0,0,.20);
-  font-size: 13px;
-  opacity:.92;
+@keyframes floaty{
+  0%,100%{ transform: translate3d(0,0,0); }
+  50%{ transform: translate3d(0,-18px,0); }
 }
-.pill .dot{
-  width: 9px; height: 9px; border-radius: 999px;
-  background: rgba(90,255,170,.9);
-  box-shadow: 0 0 0 4px rgba(90,255,170,.14);
-}
-.hero h1{ margin: 12px 0 6px; font-size: clamp(22px, 3vw, 42px); }
-.sub{ margin:0; opacity:.78; max-width: 70ch; }
 
-.ctaRow{ display:flex; gap:10px; flex-wrap:wrap; margin-top: 14px; }
-.btn{
-  display:inline-flex; align-items:center; justify-content:center;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255,255,255,.12);
-  background: rgba(255,255,255,.05);
-  text-decoration:none;
-  color: inherit;
+/* =========================================================
+   PAGE WRAPS
+   ========================================================= */
+.segPage.socialDetail{
+  position: relative;
+  z-index: 1;
 }
-.btn.primary{
-  background: rgba(130,110,255,.32);
-  border-color: rgba(130,110,255,.35);
-}
-.btn.ghost:hover{ background: rgba(255,255,255,.08); }
-.btn.primary:hover{ background: rgba(130,110,255,.40); }
 
-/* SHELL */
+.pageWrap{
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+/* Main layout */
 .shell{
-  display:grid;
-  grid-template-columns: 1fr 340px;
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 18px 14px 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 14px;
+  align-items: start;
 }
 
-/* CARDS */
-.card{
-  background: rgba(255,255,255,.05);
-  border: 1px solid rgba(255,255,255,.10);
+.main{ min-width: 0; }
+.side{ min-width: 0; position: sticky; top: 14px; align-self: start; }
+
+/* =========================================================
+   HERO — global theme glows
+   ========================================================= */
+.hero{
+  text-align:center;
+  margin: 0;
+  padding: 18px 0 16px;
+  background:
+    radial-gradient(950px 460px at 50% 12%, var(--heroGlow1), transparent 60%),
+    radial-gradient(950px 460px at 50% 12%, var(--heroGlow2), transparent 62%);
+  border-bottom: 1px solid var(--borderSoft);
+}
+
+.heroTitle{
+  margin: 0;
+  font-size: clamp(28px, 4.6vw, 56px);
+  font-weight: 950;
+  letter-spacing: .2px;
+  color: var(--text-main);
+  line-height: 1.06;
+}
+
+.sub{
+  max-width: 900px;
+  margin: 10px auto 0;
+  color: var(--text-soft);
+  font-size: clamp(14px, 1.8vw, 18px);
+  line-height: 1.55;
+}
+
+/* CTA row uses your legacy .btn mapping globally */
+.ctaRow{
+  margin-top: 16px;
+  display:flex;
+  justify-content:center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* =========================================================
+   CARDS — use global card look
+   (Your global mapping already makes .card = .ui-card)
+   ========================================================= */
+.card,
+.sideCard,
+.adCard{
+  padding: 18px;
   border-radius: 18px;
-  padding: 14px;
-  box-shadow: 0 16px 40px rgba(0,0,0,.22);
-  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
+  color: var(--text-main);
+  position: relative;
+  overflow: hidden;
 }
-.cardHead h2{ margin:0; }
-.cardHead p{ margin: 6px 0 0; opacity:.75; }
 
+/* Soft glow on hover */
+.card::before,
+.sideCard::before,
+.adCard::before{
+  content:"";
+  position:absolute;
+  inset:-1px;
+  background: radial-gradient(520px 220px at 30% 0%, var(--heroGlow1), transparent 60%);
+  opacity: 0;
+  transition: opacity .12s ease;
+  pointer-events:none;
+}
+.card:hover::before,
+.sideCard:hover::before,
+.adCard:hover::before{ opacity: 1; }
+
+.cardHead h2{
+  margin: 0;
+  font-size: 22px;
+  font-weight: 950;
+  line-height: 1.15;
+  color: var(--text-main);
+}
+.cardHead p{
+  margin: 8px 0 0;
+  color: var(--text-soft);
+  line-height: 1.6;
+  font-weight: 700;
+}
+
+/* =========================================================
+   "Use it like a pro" grid
+   ========================================================= */
+.proHow .howGrid{
+  margin-top: 14px;
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.proHow .howItem{
+  display:flex;
+  gap: 12px;
+  align-items:flex-start;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--bg-panel);
+  border: 1px solid var(--borderSoft);
+}
+
+.proHow .howIcon{
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display:grid;
+  place-items:center;
+  flex: 0 0 auto;
+  font-weight: 950;
+  color:#fff;
+  background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
+  border: 1px solid rgba(255,255,255,.18);
+}
+
+.proHow .howTitle{
+  font-weight: 950;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+.proHow .howDesc{
+  margin-top: 6px;
+  color: var(--muted2);
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+/* =========================================================
+   FORMS — use global tokens (match all tools)
+   ========================================================= */
 .grid2{
   display:grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
+  gap: 12px;
+  margin-top: 14px;
 }
+
 .grid3{
   display:grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+  margin-top: 14px;
 }
-.field{ display:flex; flex-direction:column; gap:6px; }
-.field span{ font-size: 13px; opacity:.82; }
-.field.full{ grid-column: 1 / -1; }
+.grid3 .full{ grid-column: 1 / -1; }
 
+.field{ display:flex; flex-direction:column; gap: 6px; min-width:0; }
+.field > span{ font-weight: 950; color: var(--text-main); font-size: 13px; }
+.hint{ color: var(--muted2); font-weight: 700; line-height: 1.35; }
+
+/* map .input to global input look */
 .input{
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255,255,255,.12);
-  background: rgba(0,0,0,.18);
-  color: inherit;
-  outline: none;
+  width:100%;
+  padding: 12px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--borderSoft);
+  background: var(--bg-panel);
+  color: var(--text-main);
+  outline:none;
 }
-.input:focus{ border-color: rgba(130,110,255,.35); }
 
-.rowInline{ display:flex; gap:10px; align-items:center; }
-.chk{ display:flex; gap:8px; align-items:center; opacity:.9; }
+.input:focus{
+  border-color: rgba(99,102,241,.45);
+  box-shadow: 0 0 0 4px rgba(99,102,241,.12);
+}
 
-.rowBtns{ display:flex; gap:10px; flex-wrap:wrap; margin-top: 12px; }
+/* Chips */
+.chipRow{
+  display:flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  align-items:center;
+}
 
+.chipSep{
+  width:1px;
+  height: 26px;
+  background: var(--borderSoft);
+  margin: 0 2px;
+}
+
+/* Use global pill styles */
+.chip{
+  padding: 10px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--pillBorder);
+  background: var(--pillBg);
+  color: var(--text-main);
+  font-weight: 950;
+  cursor:pointer;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease;
+}
+.chip:hover{
+  transform: translateY(-1px);
+  background: var(--surfaceHover);
+  border-color: var(--border);
+}
+.chip.ghost{ opacity: .95; }
+.chip.active{
+  border-color: rgba(99,102,241,.45);
+  box-shadow: 0 0 0 4px rgba(99,102,241,.10);
+}
+
+/* Buttons row */
+.rowBtns{
+  margin-top: 14px;
+  display:flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Results */
 .result{
-  margin-top: 12px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--bg-panel-2);
+  border: 1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
+}
+
+.resultHead{
+  display:flex;
+  align-items:flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.resultTitle{ font-weight: 950; color: var(--text-main); }
+.resultMeta{ margin-top: 4px; color: var(--muted2); font-weight: 700; }
+
+.pre,
+.tagsBox{
+  margin-top: 10px;
   padding: 12px;
   border-radius: 14px;
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(0,0,0,.20);
+  background: var(--bg-panel);
+  border: 1px solid var(--borderSoft);
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-main);
+  font-weight: 700;
 }
-.mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace; }
-.muted{ opacity:.78; }
 
-.list{ margin-top: 12px; display:flex; flex-direction:column; gap:10px; }
-.listItem{
-  display:flex; gap:10px; align-items:flex-start;
-  padding: 10px 10px;
-  border-radius: 14px;
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.03);
+.note{
+  margin-top: 10px;
+  color: var(--muted2);
+  font-weight: 700;
+  line-height: 1.55;
 }
-.listText{ flex: 1; opacity:.92; line-height:1.35; }
-.mini{
-  padding: 8px 10px;
-  border-radius: 12px;
-  border: 1px solid rgba(255,255,255,.12);
-  background: rgba(255,255,255,.05);
-  color: inherit;
-  cursor:pointer;
-}
-.mini:hover{ background: rgba(255,255,255,.08); }
 
-/* Sidebar */
-.sideCard{
-  position: sticky;
-  top: 12px;
-  background: rgba(255,255,255,.05);
-  border: 1px solid rgba(255,255,255,.10);
-  border-radius: 18px;
-  padding: 14px;
-  box-shadow: 0 16px 40px rgba(0,0,0,.22);
-  margin-bottom: 12px;
-}
-.sideHead h3{ margin:0; }
-.sideHead p{ margin: 6px 0 10px; opacity:.75; }
+.mono{ font-family: var(--font-mono); }
 
+/* Sidebar links */
 .sideLink{
   display:block;
-  text-decoration:none;
-  color: inherit;
-  padding: 10px 10px;
+  padding: 10px 12px;
   border-radius: 14px;
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.03);
-  margin-bottom: 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--borderSoft);
+  color: var(--text-main);
+  font-weight: 900;
+  margin-top: 10px;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease;
 }
-.sideLink:hover{ background: rgba(255,255,255,.07); }
+.sideLink:hover{
+  transform: translateY(-1px);
+  background: var(--surfaceHover);
+  border-color: var(--border);
+}
 
+/* Toast */
 .toast{
   margin-top: 10px;
   padding: 10px 12px;
   border-radius: 14px;
-  background: rgba(90,255,170,.14);
-  border: 1px solid rgba(90,255,170,.22);
+  background: rgba(34,197,94,.12);
+  border: 1px solid rgba(34,197,94,.22);
+  color: var(--text-main);
+  font-weight: 900;
 }
 
-/* Ad placeholders */
-.adCard{
-  border-radius: 18px;
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.04);
-  padding: 14px;
-}
-.adLabel{ font-weight: 800; opacity:.75; }
+/* Ads */
+.adLabel{ font-weight: 950; color: var(--text-soft); }
 .adSlot{
+  margin-top: 10px;
   height: 250px;
-  border-radius: 14px;
-  border: 1px dashed rgba(255,255,255,.20);
   display:grid;
   place-items:center;
-  opacity:.8;
-  margin-top: 10px;
+  border-radius: 16px;
+  background: var(--bg-panel);
+  border: 1px dashed var(--borderSoft);
+  color: var(--muted2);
+  font-weight: 900;
 }
-.adNote{ margin-top: 10px; opacity:.75; font-size: 13px; }
+.adNote{ margin-top: 10px; color: var(--muted2); font-weight: 700; }
 
-/* SEO blocks */
-.seoBlock h2{ margin: 0 0 8px; }
-.seoBlock h3{ margin: 14px 0 6px; }
-.seoBlock ul{ margin: 6px 0 0; padding-left: 18px; }
-.seoBlock li{ margin: 6px 0; opacity:.86; }
-
-.faq details{
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.03);
-  border-radius: 14px;
-  padding: 10px 12px;
-  margin: 10px 0;
-}
-.faq summary{ cursor:pointer; font-weight: 700; }
-.faq .a{ opacity:.82; margin-top: 8px; line-height: 1.45; }
-
-/* Responsive */
+/* =========================================================
+   Responsive
+   ========================================================= */
 @media (max-width: 980px){
   .shell{ grid-template-columns: 1fr; }
+  .side{ position: static; top:auto; }
+  .proHow .howGrid{ grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px){
+  .shell{ padding-left: 10px; padding-right: 10px; }
   .grid2{ grid-template-columns: 1fr; }
   .grid3{ grid-template-columns: 1fr; }
 }

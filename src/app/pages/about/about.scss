@@ -1,332 +1,328 @@
-/* ===========================
-   About Page (SmartUtilitiesAI)
-   =========================== */
+:host{ display:block; }
+:host, :host *{ box-sizing:border-box; }
+:host a{ text-decoration:none; color:inherit; }
 
-/* 1024 center layout */
-.heroLite--about,
-.page {
-  padding-left: 16px;
-  padding-right: 16px;
-}
-
-.heroLite--about > h1,
-.heroLite--about > .sub,
-.heroLite--about > .heroBadges,
-.page > .card {
-  max-width: 1024px;
-  margin-left: auto;
-  margin-right: auto;
-  width: 100%;
-}
-
-/* Hero enhancements */
-.heroLite--about {
+.theme{
   position: relative;
-  overflow: hidden;
-  padding-top: 56px;
-  padding-bottom: 28px;
+  width: 100%;
+  overflow-x: hidden;
+  color: var(--text);
 }
 
-.heroGlow {
+/* Keep content centered like your hubs */
+.wrap{
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 0 14px;
+}
+
+/* ================= HERO ================= */
+.heroLite--about{
+  position: relative;
+  z-index: 1;
+  padding: 26px 0 14px;
+
+  background:
+    radial-gradient(950px 460px at 50% 12%, var(--heroGlow1), transparent 60%),
+    radial-gradient(950px 460px at 50% 12%, var(--heroGlow2), transparent 62%);
+  border-bottom: 1px solid var(--borderSoft);
+  overflow: hidden;
+}
+
+.heroGlow{
   position: absolute;
   inset: -40px;
   background:
-    radial-gradient(600px 220px at 20% 10%, rgba(124, 58, 237, 0.28), transparent 60%),
-    radial-gradient(520px 220px at 80% 30%, rgba(56, 189, 248, 0.18), transparent 60%),
-    radial-gradient(520px 260px at 50% 110%, rgba(99, 102, 241, 0.14), transparent 60%);
-  filter: blur(8px);
+    radial-gradient(600px 220px at 20% 10%, color-mix(in srgb, var(--primaryA) 28%, transparent), transparent 60%),
+    radial-gradient(520px 220px at 80% 30%, color-mix(in srgb, var(--primaryB) 18%, transparent), transparent 60%),
+    radial-gradient(520px 260px at 50% 110%, color-mix(in srgb, var(--primaryA) 12%, transparent), transparent 60%);
+  filter: blur(10px);
   pointer-events: none;
+  opacity: .95;
+}
+
+:host-context(.theme.theme-light) .heroGlow{
+  opacity: .60;
+  filter: blur(12px);
+}
+
+/* pill matches your home */
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--pillBg, rgba(255,255,255,.04));
+  border: 1px solid var(--pillBorder, rgba(255,255,255,.10));
+  color: var(--muted, rgba(148,163,184,.92));
+  font-weight: 950;
+  font-size: 12.5px;
+}
+
+.dot{
+  width: 8px; height: 8px; border-radius: 50%;
+  background:#22c55e;
+  box-shadow:0 0 0 6px rgba(34,197,94,.12);
+}
+
+.heroLite--about h1{
+  margin: 14px 0 8px;
+  font-size: clamp(28px, 4.8vw, 54px);
+  font-weight: 950;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+}
+
+.sub{
+  margin: 0;
+  max-width: 880px;
+  color: var(--muted);
+  line-height: 1.65;
+  font-size: clamp(14px, 1.6vw, 18px);
 }
 
 /* Badges row */
-.heroBadges {
-  display: flex;
+.heroBadges{
+  display:flex;
   gap: 10px;
   flex-wrap: wrap;
   margin-top: 14px;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
   padding: 10px 12px;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.82);
+  background: var(--bg-panel-2, var(--surface));
+  border: 1px solid var(--borderSoft);
+  color: var(--text);
   font-size: 13px;
+  font-weight: 900;
 }
 
-.badgeIcon {
+.badgeIcon{
   width: 22px;
   height: 22px;
   border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: rgba(124, 58, 237, 0.18);
-  border: 1px solid rgba(124, 58, 237, 0.25);
+  display:grid;
+  place-items:center;
+  background: color-mix(in srgb, var(--primaryA) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primaryA) 28%, var(--borderSoft));
 }
 
-/* Card + section helpers */
-.card--about {
+/* ================= PAGE ================= */
+.page{
   position: relative;
-  border-radius: 18px;
+  z-index: 1;
+  padding: 14px 0 28px;
 }
 
-.sectionHeader {
-  margin-bottom: 8px;
-}
-
-.p.muted {
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.divider {
-  height: 1px;
-  margin: 18px 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.10),
-    transparent
-  );
-}
-
-/* Feature minis */
-.cols--lift {
-  margin-top: 14px;
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.mini--icon {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  padding: 14px 14px;
-}
-
-.miniIcon {
-  width: 36px;
-  height: 36px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 10px;
-  background: rgba(99, 102, 241, 0.14);
-  border: 1px solid rgba(99, 102, 241, 0.22);
-}
-
-.miniTitle {
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.88);
-  margin-bottom: 6px;
-}
-
-.miniText {
-  color: rgba(255, 255, 255, 0.70);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-/* Trust panel */
-.trustPanel {
-  margin-top: 18px;
+/* Main card uses your surface tokens */
+.card--about{
   border-radius: 18px;
   padding: 16px;
-  background:
-    radial-gradient(700px 260px at 10% 0%, rgba(124, 58, 237, 0.20), transparent 60%),
-    rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface);
+  border: 1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
 }
 
-.trustTop {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  margin-bottom: 12px;
+.sectionHeader{ margin-bottom: 8px; }
+
+.h2{
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 24px);
+  font-weight: 950;
+  line-height: 1.25;
 }
 
-.trustTitle {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.90);
-}
-
-.trustIcon {
-  width: 34px;
-  height: 34px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background: rgba(56, 189, 248, 0.10);
-  border: 1px solid rgba(56, 189, 248, 0.20);
-}
-
-.trustMeta {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.chip {
-  padding: 8px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.trustGrid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.trustItem {
-  border-radius: 16px;
-  padding: 12px;
-  background: rgba(0, 0, 0, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.trustItemTitle {
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.88);
-  margin-bottom: 6px;
-}
-
-.trustItemText {
-  color: rgba(255, 255, 255, 0.70);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-/* Coming next list */
-.list {
-  margin: 10px 0 0;
-  padding-left: 18px;
-  color: rgba(255, 255, 255, 0.78);
-  line-height: 1.8;
-}
-
-.list li {
-  margin: 4px 0;
-}
-
-/* CTA spacing */
-.links--wide {
-  margin-top: 16px;
-}
-
-/* Responsive */
-@media (max-width: 900px) {
-  .cols--lift {
-    grid-template-columns: 1fr;
-  }
-  .trustGrid {
-    grid-template-columns: 1fr;
-  }
-}
-/* ===========================
-   About Page: Theme-safe colors
-   =========================== */
-
-:host{
-  display:block;
+.p{
+  margin: 10px 0;
   color: var(--text);
-}
-
-/* Main text defaults */
-.heroLite--about h1,
-.heroLite--about .sub,
-.card--about,
-.h2,
-.p,
-.list{
-  color: var(--text);
+  line-height: 1.7;
+  font-size: 14px;
 }
 
 .p.muted{
   color: var(--muted) !important;
 }
 
-/* Badge (use theme surfaces instead of black/white hardcode) */
-.badge{
-  background: var(--bg-panel-2) !important;
-  border: 1px solid var(--border-soft) !important;
-  color: var(--text) !important;
-}
-
-.badgeIcon{
-  background: color-mix(in srgb, var(--primaryA) 18%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--primaryA) 28%, var(--border-soft)) !important;
-}
-
-/* Divider should work in both themes */
 .divider{
+  height: 1px;
+  margin: 18px 0;
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--border-soft) 80%, transparent),
+    color-mix(in srgb, var(--borderSoft) 80%, transparent),
     transparent
-  ) !important;
+  );
 }
 
-/* Mini cards */
+/* Feature minis */
+.cols--lift{
+  margin-top: 14px;
+  display:grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .mini--icon{
-  background: var(--bg-panel-2) !important;
-  border: 1px solid var(--border-soft) !important;
+  background: var(--bg-panel-2, rgba(255,255,255,.04));
+  border: 1px solid var(--borderSoft);
+  border-radius: 16px;
+  padding: 14px;
 }
 
-.miniTitle{ color: var(--text) !important; }
-.miniText{ color: var(--muted) !important; }
+.miniIcon{
+  width: 36px;
+  height: 36px;
+  border-radius: 14px;
+  display:grid;
+  place-items:center;
+  margin-bottom: 10px;
+  background: color-mix(in srgb, var(--primaryB) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primaryB) 22%, var(--borderSoft));
+}
+
+.miniTitle{
+  font-weight: 950;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.miniText{
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
 
 /* Trust panel */
 .trustPanel{
+  margin-top: 18px;
+  border-radius: 18px;
+  padding: 16px;
   background:
     radial-gradient(700px 260px at 10% 0%,
       color-mix(in srgb, var(--primaryA) 20%, transparent),
       transparent 60%
     ),
-    var(--bg-panel-2) !important;
-  border: 1px solid var(--border-soft) !important;
+    var(--bg-panel-2, rgba(255,255,255,.04));
+  border: 1px solid var(--borderSoft);
 }
 
-.trustTitle{ color: var(--text) !important; }
+.trustTop{
+  display:flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items:flex-start;
+  margin-bottom: 12px;
+}
+
+.trustTitle{
+  display:inline-flex;
+  align-items:center;
+  gap: 10px;
+  font-weight: 950;
+  color: var(--text);
+}
 
 .trustIcon{
-  background: color-mix(in srgb, var(--primaryB) 14%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--primaryB) 22%, var(--border-soft)) !important;
+  width: 34px;
+  height: 34px;
+  border-radius: 14px;
+  display:grid;
+  place-items:center;
+  background: color-mix(in srgb, var(--primaryB) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primaryB) 22%, var(--borderSoft));
 }
 
+.trustMeta{ display:flex; gap: 8px; flex-wrap: wrap; }
+
 .chip{
-  background: var(--bg-panel) !important;
-  border: 1px solid var(--border-soft) !important;
-  color: var(--muted) !important;
+  padding: 8px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  background: var(--bg-panel, rgba(0,0,0,.12));
+  border: 1px solid var(--borderSoft);
+  color: var(--muted);
+}
+
+.trustGrid{
+  display:grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .trustItem{
-  background: var(--bg-panel) !important;
-  border: 1px solid var(--border-soft) !important;
+  border-radius: 16px;
+  padding: 12px;
+  background: var(--bg-panel, rgba(0,0,0,.12));
+  border: 1px solid var(--borderSoft);
 }
 
-.trustItemTitle{ color: var(--text) !important; }
-.trustItemText{ color: var(--muted) !important; }
+.trustItemTitle{
+  font-weight: 950;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.trustItemText{
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
 
 /* Coming next list */
-.list{ color: var(--text) !important; }
-.list li{ color: var(--text) !important; }
+.list{
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--text);
+  line-height: 1.8;
+}
+.list li{ margin: 4px 0; }
 
-/* Hero glow should be softer in light theme */
-.theme.theme-light .heroGlow{
-  opacity: .55;
-  filter: blur(10px);
+/* Buttons: reuse your global class names */
+.links--wide{
+  margin-top: 16px;
+  display:flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* If your global .btn exists, this will align; otherwise keep safe fallback */
+.btn{
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-weight: 950;
+  border: 1px solid var(--borderSoft);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  min-height: 42px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+.btn.primary{
+  color:#fff;
+  background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
+  border-color: color-mix(in srgb, var(--primaryA) 35%, var(--borderSoft));
+}
+.btn.ghost{
+  background: var(--btnGhostBg, rgba(0,0,0,.18));
+}
+
+/* ================= Responsive ================= */
+@media (max-width: 900px){
+  .cols--lift{ grid-template-columns: 1fr; }
+  .trustGrid{ grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px){
+  .wrap{ padding: 0 10px; }
+  .card--about{ padding: 14px; }
 }

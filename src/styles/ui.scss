@@ -228,3 +228,117 @@ background: var(--bg-panel-2);
 .theme.theme-light .ui-btn.ghost:hover{
   background: rgba(15,23,42,.06) !important;
 }
+
+/* =========================================================
+   Light theme polish: crisp cards (no foggy glass)
+   ========================================================= */
+.theme.theme-light .ui-card,
+.theme.theme-light .card{
+  /* remove glass haze in light mode */
+  backdrop-filter: none !important;
+
+  /* slightly stronger clean shadow + white base */
+  background: #fff !important;
+
+  /* softer border */
+  border-color: rgba(15,23,42,.08) !important;
+
+  /* premium subtle depth */
+  box-shadow:
+    0 10px 30px rgba(2,6,23,.08),
+    0 1px 0 rgba(255,255,255,.9) inset;
+}
+.theme.theme-light .ui-card{
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+.theme.theme-light .ui-card:hover{
+  transform: translateY(-1px);
+  border-color: rgba(79,70,229,.16);
+  box-shadow:
+    0 14px 40px rgba(2,6,23,.10),
+    0 1px 0 rgba(255,255,255,.92) inset;
+}
+.theme.theme-light .ui-chip{
+  background: rgba(79,70,229,.06);
+  border-color: rgba(79,70,229,.14);
+  color: rgba(15,23,42,.72);
+}
+.theme.theme-light .ui-chip.active{
+  background: rgba(79,70,229,.10);
+  border-color: rgba(79,70,229,.24);
+}
+.theme.theme-light .ui-input,
+.theme.theme-light .ui-textarea{
+  background: #fff;
+  border-color: rgba(15,23,42,.10);
+  box-shadow: 0 1px 0 rgba(255,255,255,.9) inset;
+}
+.theme.theme-light .ui-input:focus,
+.theme.theme-light .ui-textarea:focus{
+  border-color: rgba(79,70,229,.35);
+  box-shadow: 0 0 0 4px rgba(79,70,229,.14);
+}
+@media (max-width: 768px){
+  .ui-card{ backdrop-filter: none; }
+}
+/* =========================================================
+   GLOBAL Light theme polish (applies everywhere)
+   - Makes light mode look premium + reduces mobile lag
+   ========================================================= */
+
+/* 1) Light: crisp cards (remove foggy glass) */
+.theme.theme-light .ui-card,
+.theme.theme-light .card{
+  backdrop-filter: none !important;     /* huge improvement */
+  background: #fff !important;
+  border-color: rgba(15,23,42,.08) !important;
+  box-shadow:
+    0 10px 30px rgba(2,6,23,.08),
+    0 1px 0 rgba(255,255,255,.92) inset;
+}
+
+/* Optional: nicer hover */
+.theme.theme-light .ui-card:hover,
+.theme.theme-light .card:hover{
+  border-color: rgba(79,70,229,.16) !important;
+  box-shadow:
+    0 14px 40px rgba(2,6,23,.10),
+    0 1px 0 rgba(255,255,255,.92) inset;
+}
+
+/* 2) Light: inputs look premium (less boxy) */
+.theme.theme-light .ui-input,
+.theme.theme-light .ui-textarea,
+.theme.theme-light .secretInput,
+.theme.theme-light .miniInput,
+.theme.theme-light .textarea{
+  background: #fff !important;
+  border-color: rgba(15,23,42,.10) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.92) inset;
+}
+
+.theme.theme-light .ui-input:focus,
+.theme.theme-light .ui-textarea:focus,
+.theme.theme-light .secretInput:focus,
+.theme.theme-light .miniInput:focus,
+.theme.theme-light .textarea:focus{
+  border-color: rgba(79,70,229,.35) !important;
+  box-shadow: 0 0 0 4px rgba(79,70,229,.14) !important;
+}
+
+/* 3) Light: chips feel modern (not dull gray) */
+.theme.theme-light .ui-chip{
+  background: rgba(79,70,229,.06);
+  border-color: rgba(79,70,229,.14);
+  color: rgba(15,23,42,.72);
+}
+.theme.theme-light .ui-chip.active{
+  background: rgba(79,70,229,.10);
+  border-color: rgba(79,70,229,.24);
+  box-shadow: 0 0 0 3px rgba(79,70,229,.10);
+}
+
+/* 4) Mobile perf safety: disable blur everywhere */
+@media (max-width: 768px){
+  .ui-card, .card{ backdrop-filter: none !important; }
+}

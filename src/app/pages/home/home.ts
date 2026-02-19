@@ -36,7 +36,7 @@ type Sug = Card & { score: number };
   selector: "app-home",
   imports: [CommonModule, RouterLink, FormsModule],
   templateUrl: "./home.html",
-  styleUrl: "./home.scss",
+  styleUrls: ["./home.scss"],
 })
 export class HomeComponent {
   theme: "dark" | "light" = "light";
