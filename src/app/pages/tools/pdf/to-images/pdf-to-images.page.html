@@ -1,10 +1,9 @@
 <!-- =========================================================
-     FILE: src/app/pages/tools/file-conversion/pdf/to-images/pdf-to-images.page.html
-     (FULL REPLACE) — Pro / Premium UI (keeps existing TS)
-     ========================================================= -->
+ FILE: src/app/pages/tools/file-conversion/pdf/to-images/pdf-to-images.page.html
+ FULL REPLACE — Mobile settings modal + Mobile downloads ZIP images
+========================================================= -->
 
 <div class="theme">
-  <!-- PREMIUM BACKDROP -->
   <div class="bgFx" aria-hidden="true">
     <span class="blob b1"></span>
     <span class="blob b2"></span>
@@ -13,218 +12,257 @@
   </div>
 
   <div class="pageWrap">
-    <!-- HERO -->
-    <section class="hero">
-    
-
-      <div class="heroStats" aria-label="Highlights">
-        <div class="stat">
-          <div class="k">Privacy</div>
-          <div class="v">100% local</div>
-        </div>
-        <div class="stat">
-          <div class="k">Output</div>
-          <div class="v">PNG / JPG</div>
-        </div>
-        <div class="stat">
-          <div class="k">Download</div>
-          <div class="v">Single ZIP</div>
-        </div>
-      </div>
-
-      <div class="ctaRow">
-        <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
-        <a class="btn ghost" routerLink="/tools">← All Tools</a>
-        <button class="btn ghost" type="button" (click)="helpOpen.set(true)">
-          <span class="ico" aria-hidden="true">❓</span>
-          <span>How it works</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- HELP MODAL -->
-    <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
-      <div class="helpModal" (click)="$event.stopPropagation()">
-        <div class="helpHead">
-          <div class="helpTitle">How PDF → Images works</div>
-          <button class="helpClose" type="button" (click)="helpOpen.set(false)" aria-label="Close">✕</button>
-        </div>
-
-        <div class="helpBody">
-          <div class="helpIntro">
-            Pick a PDF, choose PNG/JPG and quality, then convert. Each page is rendered locally in your browser and bundled into a ZIP.
-          </div>
-
-          <div class="helpGrid">
-            <div class="helpItem">
-              <div class="helpIcon" aria-hidden="true">1</div>
-              <div class="helpText">
-                <div class="helpItemTitle">Choose a PDF</div>
-                <div class="helpItemDesc">Select any PDF from your device (single file).</div>
-              </div>
-            </div>
-
-            <div class="helpItem">
-              <div class="helpIcon" aria-hidden="true">2</div>
-              <div class="helpText">
-                <div class="helpItemTitle">Set output</div>
-                <div class="helpItemDesc">Pick format (PNG/JPG), scale, and JPG quality.</div>
-              </div>
-            </div>
-
-            <div class="helpItem">
-              <div class="helpIcon" aria-hidden="true">3</div>
-              <div class="helpText">
-                <div class="helpItemTitle">Convert & ZIP</div>
-                <div class="helpItemDesc">Pages render one-by-one and are zipped automatically.</div>
-              </div>
-            </div>
-
-            <div class="helpItem">
-              <div class="helpIcon lock" aria-hidden="true">🔒</div>
-              <div class="helpText">
-                <div class="helpItemTitle">Privacy-first</div>
-                <div class="helpItemDesc">No uploads. Your PDF never leaves your browser.</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="helpNote">
-            <b>Tip:</b> If the PDF is huge, reduce <b>Scale</b> to keep conversion fast and ZIP smaller.
-          </div>
-        </div>
-
-        <div class="helpFoot">
-          <button class="btn primary sm" type="button" (click)="helpOpen.set(false)">Got it</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- CONTENT -->
     <section class="wrap">
       <div class="grid">
-        <!-- LEFT: PICK + OUTPUT -->
+        <!-- LEFT -->
         <div class="col">
-          <!-- CARD: PICK -->
           <section class="card">
             <div class="cardTitleRow">
               <div>
-                <div class="cardTitle">Choose PDF</div>
-                <div class="help">Pick one PDF to convert into images.</div>
+                <div class="cardTitle">Choose PDFs</div>
+                <div class="help">Select multiple PDFs and convert safely (mobile limits applied automatically).</div>
               </div>
 
-              <div class="topActions">
-                <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
-              </div>
+            <div class="topActions topActionsRow">
+  <!-- Settings -->
+  <button class="btn ghost sm icoBtn"
+          *ngIf="isMobile()"
+          type="button"
+          (click)="openSettings()"
+          [disabled]="busyAll()"
+          aria-label="Settings">
+    ⚙️
+  </button>
+
+  <!-- Reset as emoji/icon only -->
+  <button class="btn ghost sm icoBtn"
+          type="button"
+          (click)="resetAll()"
+          [disabled]="busyAll()"
+          aria-label="Reset">
+    🔄
+  </button>
+</div>
             </div>
 
-            <div class="dropZone" [class.hasFile]="hasFile()">
-              <label class="pick">
-                <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)" />
+            <div class="dropZone" [class.hasFile]="items().length">
+              <!-- ✅ MOBILE SINGLE CONTROL FLOW -->
+              <div class="mCtl" *ngIf="isMobile()">
+
+                <input
+                  #mPick
+                  class="mPickInput"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  multiple
+                  (change)="onPickMulti($event)"
+                />
+
+                <!-- BEFORE CONVERT: show pick + list + add more + convert -->
+                <div *ngIf="!busyAll() && !mobileDone()">
+                  <button class="mPickBtn" type="button" (click)="mPick.click()">
+                    <span class="pickIcon" aria-hidden="true">📄</span>
+                    <span class="pickText">
+                      <span class="pickTitle">
+                        {{ items().length ? ('Selected: ' + items().length + ' PDF(s)') : 'Tap to choose PDF(s)' }}
+                      </span>
+                      <span class="pickSub">Up to {{ maxFiles() }} files • max {{ maxPerFileMB() }} MB / PDF</span>
+                    </span>
+                  </button>
+
+                  <!-- Selected list (each row + delete) -->
+                  <div class="mList" *ngIf="items().length">
+                    <div class="mItem" *ngFor="let it of items(); trackBy: trackById">
+                      <div class="mLeft">
+                        <span class="badge ok">Ready</span>
+                        <b class="mName">{{ it.name }}</b>
+                      </div>
+
+                      <button class="mDel" type="button" (click)="removeItem(it.id)" aria-label="Remove">
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Add more (only if less than max) -->
+                  <button class="mPlusWide"
+                          type="button"
+                          *ngIf="items().length > 0 && items().length < maxFiles()"
+                          (click)="mPick.click()">
+                    + Add more
+                  </button>
+
+                  <!-- Convert (single or all) -->
+                  <!-- Convert (only when files exist) -->
+<button class="btn primary mConvert"
+        *ngIf="items().length > 0"
+        type="button"
+        (click)="convertAllMobile()"
+        [disabled]="!canConvertAll()">
+  {{ items().length > 1 ? 'Convert All' : 'Convert' }}
+</button>
+
+<!-- Optional: show hint when no file selected -->
+<div class="miniNote" *ngIf="items().length === 0">
+  Choose at least 1 PDF to enable Convert.
+</div>
+
+                  <div class="miniNote" *ngIf="items().length">
+                    Output: <b>{{ format() | uppercase }}</b> • Scale <b>{{ scale() }}x</b>
+                    <span *ngIf="format() === 'jpg'"> • Quality <b>{{ (jpgQuality() * 100) | number:'1.0-0' }}%</b></span>
+                  </div>
+                </div>
+
+                <!-- DURING CONVERT -->
+                <div class="mProgress" *ngIf="busyAll()">
+                  <div class="miniNote">
+                    Converting <b>{{ doneAll() }}</b> / <b>{{ totalAll() }}</b> ({{ progressAllPct() }}%)
+                  </div>
+                  <div class="bar">
+                    <div class="barFill" [style.width.%]="progressAllPct()"></div>
+                  </div>
+                  <div class="miniNote muted">{{ mobileStatus() }}</div>
+                </div>
+
+                <!-- AFTER DONE: Download + Share + Reset -->
+                <div class="mDone" *ngIf="!busyAll() && mobileDone()">
+                  <button class="btn primary" type="button" (click)="downloadMobile()">
+                    Download ZIP
+                  </button>
+
+                  <button class="btn ghost" type="button"
+                          (click)="shareMobile()"
+                          [disabled]="!canShareMobile()">
+                    Share
+                  </button>
+
+                  <button class="btn ghost" type="button" (click)="resetAll()">
+                    Reset
+                  </button>
+                </div>
+              </div>
+
+              <!-- ✅ DESKTOP PICKER -->
+              <label class="pick" *ngIf="!isMobile()">
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  multiple
+                  (change)="onPickMulti($event)"
+                />
                 <span class="pickInner">
                   <span class="pickIcon" aria-hidden="true">📄</span>
                   <span class="pickText">
-                    <span class="pickTitle">Click to choose a PDF</span>
-                    <span class="pickSub">PDF will be processed locally (privacy-first).</span>
+                    <span class="pickTitle">Click to choose PDF(s)</span>
+                    <span class="pickSub">Up to {{ maxFiles() }} files • Desktop: max {{ maxPerFileMB() }} MB / PDF</span>
                   </span>
                 </span>
               </label>
 
-              <div class="fileMeta" *ngIf="fileName()">
-                <div class="fileName">
-                  <span class="badge ok" aria-hidden="true">Loaded</span>
-                  <b>{{ fileName() }}</b>
-                </div>
-                <div class="miniNote">
-                  <span *ngIf="fileBytes()">{{ fmtBytes(fileBytes()) }}</span>
-                  <span *ngIf="pageCount() != null"> • {{ pageCount() }} page(s)</span>
-                </div>
+              <div class="limitNote" *ngIf="!isMobile()">
+                <span class="badge ok">Auto limit:</span>
+                <span>
+                  <b>Desktop</b> • up to <b>{{ maxFiles() }}</b> PDFs • max <b>{{ maxPerFileMB() }} MB</b> per PDF
+                </span>
               </div>
             </div>
 
-            <div class="tips">
-              <div class="tip">
-                <span class="tIco" aria-hidden="true">✨</span>
-                <span><b>PNG</b> keeps sharp text and diagrams.</span>
-              </div>
-              <div class="tip">
-                <span class="tIco" aria-hidden="true">📦</span>
-                <span><b>JPG</b> reduces size for photo-heavy PDFs.</span>
-              </div>
-              <div class="tip">
-                <span class="tIco" aria-hidden="true">⚡</span>
-                <span>Lower <b>Scale</b> for faster conversion on mobile.</span>
-              </div>
+            <!-- Desktop actions -->
+            <div class="batchActions" *ngIf="!isMobile() && items().length">
+              <button class="btn primary" type="button" (click)="convertAll()" [disabled]="!canConvertAll()">
+                {{ busyAll() ? 'Converting…' : 'Convert All' }}
+              </button>
+              <button class="btn ghost" type="button" (click)="clearOutputsAll()" [disabled]="busyAll()">
+                Clear Outputs
+              </button>
             </div>
           </section>
 
-          <!-- CARD: OUTPUT -->
-          <section class="card" *ngIf="hasOutput()">
-            <div class="cardTitleRow">
-              <div>
-                <div class="cardTitle">ZIP Ready</div>
-                <div class="help">Download all images in one ZIP file.</div>
-              </div>
+          <!-- Desktop file list -->
+          <section class="card" *ngIf="!isMobile() && items().length">
+            <div class="cardTitle">Files</div>
+            <div class="fileList">
+              <div class="fileItem" *ngFor="let it of items(); trackBy: trackById">
+                <div class="fileNameRow">
+                  <span class="badge ok" *ngIf="it.state === 'ready'">Ready</span>
+                  <span class="badge" *ngIf="it.state === 'done'">Done</span>
+                  <span class="badge" *ngIf="it.state === 'error'">Error</span>
+                  <b class="fn">{{ it.name }}</b>
+                </div>
 
-              <div class="topActions">
-                <button class="btn primary sm" type="button" (click)="downloadZip()">Download ZIP</button>
-                <button class="btn ghost sm" type="button" (click)="clearOutputOnly()">Clear</button>
-              </div>
-            </div>
+                <div class="miniNote">
+                  {{ fmtBytes(it.bytes) }}
+                  <span *ngIf="it.pages != null"> • {{ it.pages }} page(s)</span>
+                  <span> • {{ format() | uppercase }}</span>
+                  <span> • Scale {{ scale() }}x</span>
+                </div>
 
-            <div class="outRow">
-              <div class="outMeta">
-                <div class="outName">✅ Output: <b>{{ outName() }}</b></div>
-                <div class="miniNote">Keep this tab open until download finishes.</div>
+                <div class="fileActions">
+                  <button class="btn primary" type="button" (click)="convertOne(it.id)"
+                          [disabled]="busyAll() || it.state === 'processing'">
+                    {{ it.state === 'processing' ? 'Converting…' : 'Convert' }}
+                  </button>
+
+                  <div class="inlineProgress" *ngIf="it.state === 'processing'">
+                    <div class="bar">
+                      <div class="barFill" [style.width.%]="it.progressPct"></div>
+                    </div>
+                    <div class="miniNote">
+                      Converting <b>{{ it.done }}</b>/<b>{{ it.total }}</b> ({{ it.progressPct }}%)
+                    </div>
+                  </div>
+
+                  <div class="dlRow" *ngIf="it.state === 'done'">
+                    <button class="btn primary" type="button"
+                            *ngIf="it.outZipUrl && it.outZipName"
+                            (click)="downloadUrl(it.outZipUrl, it.outZipName)">
+                      Download ZIP
+                    </button>
+                  </div>
+
+                  <button class="btn ghost" type="button"
+                          *ngIf="it.state === 'done' || it.state === 'error'"
+                          (click)="removeItem(it.id)"
+                          [disabled]="busyAll()">
+                    Remove
+                  </button>
+                </div>
+
+                <div class="err" *ngIf="it.error">{{ it.error }}</div>
               </div>
             </div>
           </section>
         </div>
 
-        <!-- RIGHT: OPTIONS (sticky) -->
+        <!-- RIGHT: OPTIONS (desktop only) -->
         <div class="col">
-          <section class="card sticky" *ngIf="hasFile()">
-            <div class="cardTitleRow">
-              <div>
-                <div class="cardTitle">Output Options</div>
-                <div class="help">PNG is best for clarity. JPG is smaller file size.</div>
-              </div>
-
-              <div class="topActions">
-                <button class="btn primary sm" type="button" (click)="convert()" [disabled]="!canConvert()">
-                  {{ busy() ? 'Converting…' : 'Convert & ZIP' }}
-                </button>
-              </div>
-            </div>
+          <section class="card sticky" *ngIf="!isMobile() && items().length">
+            <div class="cardTitle">Output Options</div>
 
             <div class="optGrid">
               <div class="opt">
                 <div class="optLabel">
                   <span>Format</span>
-                  <span class="optHint">Choose output image type</span>
+                  <span class="optHint">PNG sharper • JPG smaller</span>
                 </div>
                 <div class="seg">
                   <button class="segBtn" type="button" (click)="format.set('png')"
-                          [class.on]="format() === 'png'" [disabled]="busy()">
-                    PNG
-                  </button>
+                          [class.on]="format() === 'png'" [disabled]="busyAll()">PNG</button>
                   <button class="segBtn" type="button" (click)="format.set('jpg')"
-                          [class.on]="format() === 'jpg'" [disabled]="busy()">
-                    JPG
-                  </button>
+                          [class.on]="format() === 'jpg'" [disabled]="busyAll()">JPG</button>
                 </div>
               </div>
 
               <div class="opt">
                 <div class="optLabel">
                   <span>Scale</span>
-                  <span class="optHint">Higher = sharper, slower & bigger</span>
+                  <span class="optHint">Higher = sharper, slower</span>
                 </div>
                 <div class="row">
                   <input class="range" type="range" min="1" max="3" step="0.5"
                          [value]="scale()"
                          (input)="scale.set(+$any($event.target).value)"
-                         [disabled]="busy()" />
+                         [disabled]="busyAll()" />
                   <span class="chip">{{ scale() }}x</span>
                 </div>
               </div>
@@ -232,39 +270,22 @@
               <div class="opt" *ngIf="format() === 'jpg'">
                 <div class="optLabel">
                   <span>JPG Quality</span>
-                  <span class="optHint">Lower = smaller ZIP</span>
+                  <span class="optHint">Lower = smaller</span>
                 </div>
                 <div class="row">
                   <input class="range" type="range" min="0.6" max="1" step="0.05"
                          [value]="jpgQuality()"
                          (input)="jpgQuality.set(+$any($event.target).value)"
-                         [disabled]="busy()" />
+                         [disabled]="busyAll()" />
                   <span class="chip">{{ (jpgQuality() * 100) | number:'1.0-0' }}%</span>
                 </div>
               </div>
             </div>
-
-            <div class="progress" *ngIf="busy()">
-              <div class="bar">
-                <div class="barFill" [style.width.%]="progressPct()"></div>
-              </div>
-              <div class="miniNote">
-                Rendering <b>{{ done() }}</b> / <b>{{ total() }}</b> ({{ progressPct() }}%)
-              </div>
-            </div>
-
-            <div class="privacyStrip">
-              <span class="pIco" aria-hidden="true">🔒</span>
-              <span><b>Privacy-first:</b> Files stay in your browser. No uploads.</span>
-            </div>
           </section>
 
-          <!-- Placeholder card when no file -->
-          <section class="card faint" *ngIf="!hasFile()">
+          <section class="card faint" *ngIf="!items().length">
             <div class="cardTitle">Ready when you are</div>
-            <div class="help">
-              Choose a PDF on the left to unlock conversion settings here.
-            </div>
+            <div class="help">Choose PDFs to enable conversion.</div>
           </section>
         </div>
       </div>
@@ -274,5 +295,64 @@
         {{ t.msg }}
       </div>
     </section>
+
+    <!-- ✅ MOBILE SETTINGS MODAL (TOP POPUP) -->
+<!-- ✅ MOBILE SETTINGS MODAL (CENTER, SOLID) -->
+<div class="setOverlay" *ngIf="settingsOpen()" (click)="closeSettings()">
+  <div class="setModal" (click)="$event.stopPropagation()">
+
+    <div class="setHead">
+      <div class="setTitle">Conversion Settings</div>
+      <button class="setClose" type="button" (click)="closeSettings()">✕</button>
+    </div>
+
+    <div class="setBody">
+      <div class="opt">
+        <div class="optLabel">
+          <span>Format</span>
+          <span class="optHint">PNG sharper • JPG smaller</span>
+        </div>
+        <div class="seg">
+          <button class="segBtn" type="button"
+                  (click)="draftFormat.set('png')"
+                  [class.on]="draftFormat() === 'png'">PNG</button>
+          <button class="segBtn" type="button"
+                  (click)="draftFormat.set('jpg')"
+                  [class.on]="draftFormat() === 'jpg'">JPG</button>
+        </div>
+      </div>
+
+      <div class="opt">
+        <div class="optLabel">
+          <span>Scale</span>
+          <span class="optHint">Mobile recommended 1x–1.5x</span>
+        </div>
+        <div class="row">
+          <input class="range" type="range" min="1" max="3" step="0.5"
+                 [value]="draftScale()"
+                 (input)="draftScale.set(+$any($event.target).value)" />
+          <span class="chip">{{ draftScale() }}x</span>
+        </div>
+      </div>
+
+      <div class="opt" *ngIf="draftFormat() === 'jpg'">
+        <div class="optLabel">
+          <span>JPG Quality</span>
+          <span class="optHint">Lower = smaller</span>
+        </div>
+        <div class="row">
+          <input class="range" type="range" min="0.6" max="1" step="0.05"
+                 [value]="draftJpgQuality()"
+                 (input)="draftJpgQuality.set(+$any($event.target).value)" />
+          <span class="chip">{{ (draftJpgQuality() * 100) | number:'1.0-0' }}%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="setFoot">
+      <button class="btn primary" type="button" (click)="applySettings()">Apply</button>
+    </div>
+
   </div>
+</div>
 </div>
