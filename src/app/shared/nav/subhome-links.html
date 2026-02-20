@@ -1,0 +1,55 @@
+<section class="subhomeStrip" *ngIf="showSubhomeLinks()" aria-label="Quick navigation">
+  <div class="subhomeInner">
+    <div class="subhomeTitle">
+      <span class="spark" aria-hidden="true"></span>
+      <span>{{ subhomeTitle() }}</span>
+    </div>
+
+    <!-- GRID -->
+    <div class="subhomeGrid" *ngIf="subhomeLayout() === 'grid'">
+      <a
+        class="subCard"
+        *ngFor="let l of subhomeLinks()"
+        [routerLink]="l.path"
+        [attr.data-accent]="l.accent"
+        [title]="l.desc"
+        [attr.aria-label]="'Open ' + l.title"
+      >
+        <div class="subIcon" [attr.data-accent]="l.accent" aria-hidden="true">
+          <span class="emoji">{{ iconEmoji(l.icon) }}</span>
+        </div>
+
+        <div class="subText">
+          <div class="subName">{{ l.title }}</div>
+          <div class="subDesc">{{ l.desc }}</div>
+        </div>
+
+        <div class="subBadge" *ngIf="l.badge">{{ l.badge }}</div>
+      </a>
+    </div>
+
+    <!-- STRIP (chips) -->
+    <div class="subhomeChips" *ngIf="subhomeLayout() === 'strip'">
+      <a class="chip home" routerLink="/" routerLinkActive="active" aria-label="Go to Home">
+        <span class="ico" aria-hidden="true">🏠</span>
+        <span class="txt">Home</span>
+      </a>
+
+      <a
+        class="chip"
+        *ngFor="let l of subhomeLinks()"
+        [routerLink]="l.path"
+        routerLinkActive="active"
+        [attr.data-accent]="l.accent"
+        [title]="l.desc"
+        [attr.aria-label]="'Open ' + l.title"
+      >
+        <span class="ico" aria-hidden="true">{{ iconEmoji(l.icon) }}</span>
+        <span class="txt">{{ l.title }}</span>
+        <span class="badge" *ngIf="l.badge">{{ l.badge }}</span>
+      </a>
+    </div>
+
+    <div class="subhomeHint">Privacy-first • Runs locally • No uploads</div>
+  </div>
+</section>

@@ -25,32 +25,7 @@
 
     <!-- ✅ Global Subhome strip (all pages; can hide via route data) -->
     <section class="subhomeStrip" *ngIf="showSubhomeLinks" aria-label="Quick navigation">
-      <div class="subhomeInner">
-        <div class="subhomeTitle">
-          <span class="spark" aria-hidden="true"></span>
-          <span>Quick jump</span>
-        </div>
-
-        <div class="subhomeChips">
-          <a class="chip home" routerLink="/" routerLinkActive="active" aria-label="Go to Home">🏠 Home</a>
-
-          <a
-            class="chip"
-            *ngFor="let l of subhomeLinks"
-            [routerLink]="l.path"
-            routerLinkActive="active"
-            [attr.data-accent]="l.accent"
-            [title]="l.desc"
-            [attr.aria-label]="'Open ' + l.title"
-          >
-            <span class="ico" aria-hidden="true">{{ iconEmoji(l.icon) }}</span>
-            <span class="txt">{{ l.title }}</span>
-            <span class="badge" *ngIf="l.badge">{{ l.badge }}</span>
-          </a>
-        </div>
-
-        <div class="subhomeHint">Privacy-first • Runs locally • No uploads</div>
-      </div>
+      <app-subhome-links *ngIf="showSubhomeLinks"></app-subhome-links>
     </section>
 
     <div class="bottomAd" *ngIf="hasBottomAd && bottomAdFilled">

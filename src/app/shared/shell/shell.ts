@@ -25,8 +25,8 @@ import { AdsenseComponent } from "../../shared/adsense/adsense.component";
 import { SeoService } from "../../shared/seo/seo.service";
 import { SEO_REGISTRY } from "../../shared/seo/seo-registry";
 import { TrustHeroComponent } from "../trust-hero/trust-hero.component";
-import { SUBHOME_LINKS, iconEmoji } from "../../shared/nav/subhome-links";
-
+//import { SUBHOME_LINKS, iconEmoji } from "../../shared/nav/subhome-links";
+import { SubhomeLinksComponent } from "../nav/subhome-links";
 @Component({
   standalone: true,
   selector: "app-shell",
@@ -42,6 +42,7 @@ import { SUBHOME_LINKS, iconEmoji } from "../../shared/nav/subhome-links";
     ScrollProgressComponent,
     ToolWidgetsComponent,
     TrustHeroComponent,
+    SubhomeLinksComponent
   ],
   templateUrl: "./shell.html",
   styleUrl: "./shell.scss",
@@ -69,8 +70,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   bottomAdFilled = false;
 
   // ✅ Global subhome quick links (shared)
-  subhomeLinks = SUBHOME_LINKS;
-  iconEmoji = iconEmoji;
+  // subhomeLinks = SUBHOME_LINKS;
+  // iconEmoji = iconEmoji;
 
   // ✅ Default show on all pages. Hide only if route data sets false.
   showSubhomeLinks = true;
