@@ -17,7 +17,7 @@ import {
   NavigationEnd,
   Router,
   RouterLink,
-  RouterLinkActive,
+  RouterLinkActive,ActivatedRoute,
 } from "@angular/router";
 import { filter, Subscription } from "rxjs";
 
@@ -233,9 +233,10 @@ function buildDbItems(): MenuItem[] {
   templateUrl: "./header.html",
   styleUrls: ["./header.scss"],
 })
+
 export class HeaderComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
-
+showSocialFloat = true;
   theme = inject(ThemeService);
   theme$ = this.theme.theme$;
 
@@ -268,6 +269,11 @@ export class HeaderComponent implements OnInit, OnDestroy {
         this.currentUrl.set(this.router.url);
         if (this.menuOpen) this.closeMenu();
       });
+        this.applySocialFloatFromRoute();
+
+  this.router.events
+    .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+    .subscribe(() => this.applySocialFloatFromRoute());
   }
 
   ngOnDestroy(): void {
@@ -298,7 +304,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
     body.style.overflow = "hidden";
     body.style.touchAction = "none";
   }
-
+constructor( private ar: ActivatedRoute) {}
   private unlockBodyScroll(): void {
     const body = this.doc?.body;
     if (!body) return;
@@ -318,6 +324,14 @@ export class HeaderComponent implements OnInit, OnDestroy {
     return !!this.expanded()[id];
   }
 
+
+private applySocialFloatFromRoute() {
+  let r: ActivatedRoute | null = this.ar;
+  while (r?.firstChild) r = r.firstChild;
+
+  const cfg = r?.snapshot?.data?.["socialFloat"];
+  this.showSocialFloat = cfg?.enabled !== false; // default true
+}
   // =========================================================
   // Emoji map
   // =========================================================

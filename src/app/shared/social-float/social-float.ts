@@ -7,7 +7,7 @@ import {
   OnInit,
   ViewChild,
 } from "@angular/core";
-import { NavigationEnd, Router } from "@angular/router";
+import { ActivatedRoute, NavigationEnd, Router } from "@angular/router";
 import { filter } from "rxjs/operators";
 
 type ShareJson = {
@@ -49,7 +49,7 @@ type ShareJson = {
 })
 export class SocialFloatComponent implements OnInit, OnDestroy {
   @ViewChild("floatEl", { static: true }) floatEl!: ElementRef<HTMLElement>;
-
+visible = true; // ✅ will control *ngIf
   // URL used for WA/X/Copy (full current URL)
   rawUrl = "";
   encUrl = "";
@@ -83,19 +83,31 @@ export class SocialFloatComponent implements OnInit, OnDestroy {
   private building = false;
   private lastBuiltUrl = "";
 
-  constructor(private router: Router, @Inject(DOCUMENT) private doc: Document) {}
+  constructor(private router: Router,  private ar: ActivatedRoute,@Inject(DOCUMENT) private doc: Document) {}
 
-  ngOnInit(): void {
+   ngOnInit(): void {
     this.restorePos();
 
-    // Build once + on route change
+    // initial + on route change
+    this.applyVisibilityFromRoute();
     void this.buildShareMessage();
 
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe(() => void this.buildShareMessage());
+      .subscribe(() => {
+        this.applyVisibilityFromRoute();
+        void this.buildShareMessage();
+      });
   }
+ private applyVisibilityFromRoute(): void {
+    // get deepest active route
+    let r: ActivatedRoute | null = this.ar;
+    while (r?.firstChild) r = r.firstChild;
 
+    const cfg = r?.snapshot?.data?.["socialFloat"];
+    // default: show unless explicitly disabled
+    this.visible = cfg?.enabled !== false;
+  }
   ngOnDestroy(): void {
     this.detachWindowDragListeners();
   }

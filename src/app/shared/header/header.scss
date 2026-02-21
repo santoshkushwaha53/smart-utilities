@@ -456,3 +456,74 @@
   .bigGrid{ gap: 10px; }
   .bigIcon{ width: 60px; height: 60px; border-radius: 20px; }
 }
+/* =========================================================
+   ✅ FINAL FIX — Solid drawer + correct stacking (no fade)
+   Paste at VERY END of header.scss
+   ========================================================= */
+
+/* Always keep the drawer above the backdrop */
+.backdrop{
+  position: fixed;
+  inset: 0;
+  z-index: 9998 !important;
+  /* backdrop can be translucent */
+  background: rgba(2, 6, 23, .38) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.drawer{
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 9999 !important;
+
+  /* ✅ fully opaque */
+  opacity: 1 !important;
+  filter: none !important;
+
+  /* ✅ never glass/transparent */
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+
+  /* ✅ use solid theme colors (not rgba variables) */
+  background: var(--drawerBg) !important;
+  border-left: 1px solid var(--borderSoft) !important;
+  box-shadow: 0 30px 90px rgba(0,0,0,.35) !important;
+}
+
+/* inner parts also solid */
+.drawerTop,
+.drawerHead,
+.drawerBody,
+.drawerFooter{
+  background: var(--drawerBg) !important;
+  opacity: 1 !important;
+}
+
+/* sections/cards inside drawer */
+.cardSection,
+.groupBtn,
+.itemRow,
+.privacyBar,
+.refreshPill,
+.metaPill,
+.miniSection,
+.miniCard{
+  background: var(--drawerSurface) !important;
+  opacity: 1 !important;
+}
+
+/* =========================================================
+   ✅ Define SOLID drawer colors per theme
+   (prevents alpha-based variables making it transparent)
+   ========================================================= */
+:host-context(.theme.theme-dark){
+  --drawerBg: #0b1220;        /* solid dark */
+  --drawerSurface: #101a2e;   /* solid card surface */
+}
+
+:host-context(.theme.theme-light){
+  --drawerBg: #ffffff;        /* solid light */
+  --drawerSurface: #f6f7fb;   /* solid light card surface */
+}
