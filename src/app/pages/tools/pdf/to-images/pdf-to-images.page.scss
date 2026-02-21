@@ -718,78 +718,218 @@
 
 /* ===== Modal overlay (NOT transparent UI behind) ===== */
 /* =========================================================
-   THEME SETTINGS MODAL (Premium Glass — Dark + Light)
-   Replace your existing .setOverlay/.setModal styles with this
+   MOBILE SETTINGS MODAL — THEME / ULTRA PRO
    ========================================================= */
-/* ================= MOBILE SETTINGS MODAL (SOLID + TOP Z-INDEX) ================= */
+
+/* Overlay: darker, premium, no blur transparency issues */
 .setOverlay{
   position: fixed;
   inset: 0;
-  z-index: 99999; /* ✅ above share buttons, menus, everything */
-  background: rgba(0,0,0,.78);
-  backdrop-filter: none !important;
+  z-index: 99999; /* ✅ always on top */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
 
+  background: rgba(0,0,0,.72);
+  backdrop-filter: none;   /* ✅ avoid iOS weirdness */
+}
+
+/* Modal shell */
+.setModal{
+  width: min(660px, 100%);
+  border-radius: 22px;
+  overflow: hidden;
+
+  /* ✅ Theme-based surface (dark glass) */
+  background:
+    radial-gradient(900px 460px at 20% 0%, rgba(139,92,246,.22), transparent 55%),
+    radial-gradient(900px 460px at 90% 40%, rgba(34,211,238,.16), transparent 58%),
+    linear-gradient(to bottom, rgba(255,255,255,.06), rgba(255,255,255,.03));
+
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow:
+    0 26px 90px rgba(0,0,0,.55),
+    0 0 0 1px rgba(139,92,246,.12) inset;
+
+  max-height: calc(100vh - 28px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Light theme modal surface */
+:host-context(.theme-light) .setModal{
+  background:
+    radial-gradient(900px 460px at 20% 0%, rgba(139,92,246,.18), transparent 60%),
+    radial-gradient(900px 460px at 90% 40%, rgba(34,211,238,.12), transparent 62%),
+    linear-gradient(to bottom, rgba(255,255,255,.92), rgba(255,255,255,.78));
+
+  border: 1px solid rgba(0,0,0,.10);
+  box-shadow:
+    0 26px 90px rgba(0,0,0,.18),
+    0 0 0 1px rgba(0,0,0,.06) inset;
+}
+
+/* Header */
+.setHead{
   display:flex;
   align-items:center;
-  justify-content:center;
+  justify-content:space-between;
+  gap: 12px;
+  padding: 14px 14px;
 
-  padding: 14px;
+  border-bottom: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.03);
 }
-
-.setModal{
-  width: min(640px, 100%);
-  max-height: calc(100vh - 28px);
-  display:flex;
-  flex-direction:column;
-
-  border-radius: 20px;
-  overflow:hidden;
-
-  /* ✅ solid (no glass) */
-  background: var(--surface) !important;
-  border: 1px solid var(--borderSoft);
-  box-shadow: 0 22px 80px rgba(0,0,0,.45);
-  opacity: 1 !important;
-}
-
-.setHead,
-.setBody,
-.setFoot{
-  background: var(--surface) !important; /* ✅ prevent inner transparency */
-}
-
-.setBody{
-  overflow:auto;
-}
-
-/* ✅ Make the option blocks inside modal SOLID too */
-.setModal .opt{
-  background: var(--surface) !important;
-  border: 1px solid var(--borderSoft);
-}
-
-/* ===== Light theme: stop “glassy white” look; keep it theme-based and solid ===== */
-:host-context(.theme-light) .setModal,
-.theme.theme-light .setModal{
-  background: rgba(255,255,255,.96) !important;
-  border-color: rgba(0,0,0,.08);
-}
-
-:host-context(.theme-light) .setModal .opt,
-.theme.theme-light .setModal .opt{
-  background: rgba(255,255,255,.94) !important;
-  border-color: rgba(0,0,0,.08);
-}
-
-/* ===== Light theme: make main cards theme-based (not pure white blocks) ===== */
-:host-context(.theme-light) .card,
-.theme.theme-light .card{
-  background: rgba(255,255,255,.78);
-  border-color: rgba(0,0,0,.08);
-}
-
-:host-context(.theme-light) .dropZone,
-.theme.theme-light .dropZone{
+:host-context(.theme-light) .setHead{
+  border-bottom: 1px solid rgba(0,0,0,.08);
   background: rgba(255,255,255,.55);
-  border-color: rgba(0,0,0,.10);
+}
+
+.setTitle{
+  font-weight: 950;
+  letter-spacing: .2px;
+  font-size: 16px;
+  color: var(--text);
+}
+
+/* Close button */
+.setClose{
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.06);
+  color: var(--text);
+  display:grid;
+  place-items:center;
+  font-weight: 950;
+  cursor: pointer;
+}
+:host-context(.theme-light) .setClose{
+  border: 1px solid rgba(0,0,0,.10);
+  background: rgba(255,255,255,.75);
+}
+
+/* Body */
+.setBody{
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  overflow: auto;
+}
+
+/* Each option card inside modal */
+.setBody .opt{
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.04);
+}
+:host-context(.theme-light) .setBody .opt{
+  border: 1px solid rgba(0,0,0,.08);
+  background: rgba(255,255,255,.70);
+}
+
+/* Footer */
+.setFoot{
+  padding: 12px 14px 14px;
+  display:flex;
+  justify-content:flex-end;
+  border-top: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.03);
+}
+:host-context(.theme-light) .setFoot{
+  border-top: 1px solid rgba(0,0,0,.08);
+  background: rgba(255,255,255,.55);
+}
+
+/* Apply button inside modal should look premium */
+.setFoot .btn.primary{
+  min-width: 120px;
+  border-radius: 16px;
+  padding: 12px 16px;
+}.setModal::before{
+  content:"";
+  position:absolute;
+  inset:-1px;
+  border-radius: 22px;
+  pointer-events:none;
+  background: linear-gradient(135deg,
+    rgba(139,92,246,.35),
+    rgba(34,211,238,.22),
+    rgba(255,255,255,0)
+  );
+  opacity: .25;
+  mix-blend-mode: screen;
+}
+:host-context(.theme-light) .setModal::before{
+  opacity: .14;
+  mix-blend-mode: normal;
+}
+/* =========================================================
+   MOBILE DONE CARD (Download/Share/Reset) — THEME BASED
+   ========================================================= */
+
+.mDone{
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 18px;
+
+  /* ✅ same premium surface feeling as page cards */
+  border: 1px solid rgba(255,255,255,.12);
+  background:
+    radial-gradient(700px 420px at 20% 0%, rgba(139,92,246,.18), transparent 60%),
+    radial-gradient(700px 420px at 90% 55%, rgba(34,211,238,.12), transparent 62%),
+    rgba(255,255,255,.04);
+
+  box-shadow: 0 18px 55px rgba(0,0,0,.25);
+  display: grid;
+  gap: 10px;
+}
+
+/* Light theme: keep it “theme glass”, not plain white */
+:host-context(.theme-light) .mDone{
+  border: 1px solid rgba(0,0,0,.08);
+  background:
+    radial-gradient(700px 420px at 20% 0%, rgba(139,92,246,.16), transparent 62%),
+    radial-gradient(700px 420px at 90% 55%, rgba(34,211,238,.10), transparent 64%),
+    rgba(255,255,255,.70);
+
+  box-shadow: 0 18px 55px rgba(0,0,0,.12);
+}
+
+/* Buttons inside done card — full width, premium */
+.mDone .btn{
+  width: 100%;
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-weight: 950;
+}
+
+/* Primary stays premium */
+.mDone .btn.primary{
+  border-color: rgba(139,92,246,.35);
+  box-shadow: 0 14px 35px rgba(139,92,246,.18);
+}
+
+/* Ghost buttons look like premium chips */
+.mDone .btn.ghost{
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.14);
+}
+:host-context(.theme-light) .mDone .btn.ghost{
+  background: rgba(255,255,255,.85);
+  border: 1px solid rgba(0,0,0,.10);
+}
+
+/* Optional: small subtle divider line above done actions */
+.mDone::before{
+  content:"";
+  height: 1px;
+  background: rgba(255,255,255,.10);
+  border-radius: 999px;
+}
+:host-context(.theme-light) .mDone::before{
+  background: rgba(0,0,0,.08);
 }

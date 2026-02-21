@@ -31,7 +31,23 @@ type PdfItem = {
   outZipUrl?: string;
   outZipName?: string;
 };
+type PdfJsModule = {
+  GlobalWorkerOptions: { workerSrc: string };
+  getDocument: (src: any) => { promise: Promise<PdfDoc> };
+};
 
+type PdfDoc = {
+  numPages: number;
+  getPage: (n: number) => Promise<PdfPage>;
+  cleanup?: () => void;
+  destroy?: () => Promise<void> | void;
+};
+
+type PdfPage = {
+  getViewport: (o: { scale: number }) => { width: number; height: number };
+  render: (o: { canvasContext: CanvasRenderingContext2D; viewport: any }) => { promise: Promise<any> };
+  cleanup?: () => void;
+};
 const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
 
 @Component({
@@ -57,7 +73,7 @@ export class PdfToImagesPage {
 
   // items
   items = signal<PdfItem[]>([]);
-  busyAll = computed(() => this.items().some(i => i.state === "processing"));
+  busyAll = computed(() => this.items().some((i) => i.state === "processing"));
   canConvertAll = computed(() => this.items().length > 0 && !this.busyAll());
 
   // mobile progress
@@ -82,7 +98,6 @@ export class PdfToImagesPage {
 
   constructor() {
     this.detectDeviceLimits();
-    // keep modal drafts in sync initially
     this.syncDraftFromMain();
   }
 
@@ -96,11 +111,12 @@ export class PdfToImagesPage {
     this.maxFiles.set(10);
     this.maxPerFileMB.set(m ? 30 : 100);
 
-    // safer defaults on mobile
+    // safer defaults on mobile (real devices freeze easily at high scale)
     if (m) {
-      this.scale.set(1.5);
-      this.format.set("jpg");
-      this.jpgQuality.set(0.85);
+      if (this.scale() > 1.5) this.scale.set(1.5);
+      if (this.scale() < 1) this.scale.set(1);
+      this.format.set(this.format() ?? "jpg");
+      this.jpgQuality.set(this.clamp(this.jpgQuality(), 0.6, 1));
     }
   }
 
@@ -132,36 +148,44 @@ export class PdfToImagesPage {
     this.draftScale.set(this.scale());
     this.draftJpgQuality.set(this.jpgQuality());
   }
-// ✅ used by template: {{ fmtBytes(it.bytes) }}
-fmtBytes(bytes?: number | null): string {
-  const b = Math.max(0, Number(bytes ?? 0));
-  const units = ["B", "KB", "MB", "GB"];
-  let v = b;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v = v / 1024;
-    i++;
-  }
-  const n = i === 0 ? v.toFixed(0) : v.toFixed(1);
-  return `${n} ${units[i]}`;
-}
 
-// ✅ used by template: (click)="convertOne(it.id)"
-async convertOne(id: string): Promise<void> {
-  const it = this.items().find(x => x.id === id);
-  if (!it) return;
-
-  // If you already have one-file converter, reuse it:
-  // Example: await this.convertItem(it);
-  // Otherwise, fallback to converting all (but still works):
-  await this.convertAll();
-}
   applySettings() {
+    // apply + clamp
     this.format.set(this.draftFormat());
-    this.scale.set(this.draftScale());
-    this.jpgQuality.set(this.draftJpgQuality());
+    this.scale.set(this.clamp(this.draftScale(), 1, this.isMobile() ? 1.5 : 3));
+    this.jpgQuality.set(this.clamp(this.draftJpgQuality(), 0.6, 1));
     this.closeSettings();
     this.showToast("ok", "Settings applied ✅");
+  }
+
+  // -------------------------
+  // Template helpers (errors you saw)
+  // -------------------------
+  fmtBytes(bytes?: number | null): string {
+    const b = Math.max(0, Number(bytes ?? 0));
+    const units = ["B", "KB", "MB", "GB"];
+    let v = b;
+    let i = 0;
+    while (v >= 1024 && i < units.length - 1) {
+      v = v / 1024;
+      i++;
+    }
+    const n = i === 0 ? v.toFixed(0) : v.toFixed(1);
+    return `${n} ${units[i]}`;
+  }
+
+  // Used by template: (click)="convertOne(it.id)"
+  async convertOne(id: string): Promise<void> {
+    if (this.busyAll()) return;
+    const it = this.items().find((x) => x.id === id);
+    if (!it) return;
+
+    try {
+      await this.convertSingleItemDesktop(it);
+      this.showToast("ok", "Converted ✅");
+    } catch (e: any) {
+      this.showToast("bad", e?.message || "Conversion failed.");
+    }
   }
 
   // -------------------------
@@ -175,8 +199,8 @@ async convertOne(id: string): Promise<void> {
 
     this.detectDeviceLimits();
 
-    const pdfs = list.filter(f =>
-      f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
+    const pdfs = list.filter(
+      (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
     );
 
     if (!pdfs.length) {
@@ -209,7 +233,7 @@ async convertOne(id: string): Promise<void> {
       this.showToast("warn", `Skipped ${rejected.length} file(s) over size limit.`);
     }
 
-    // IMPORTANT: keep existing files and append (do NOT replace)
+    // keep existing files and append
     const current = this.items();
     const room = Math.max(0, maxN - current.length);
     const toAdd = ok.slice(0, room);
@@ -219,7 +243,7 @@ async convertOne(id: string): Promise<void> {
       return;
     }
 
-    const newItems: PdfItem[] = toAdd.map(f => ({
+    const newItems: PdfItem[] = toAdd.map((f) => ({
       id: uid(),
       file: f,
       name: f.name,
@@ -239,12 +263,16 @@ async convertOne(id: string): Promise<void> {
       const { pdfjs } = await this.loadPdfJs();
       for (const it of newItems) {
         try {
-          const doc = await pdfjs.getDocument({ data: await it.file.arrayBuffer() }).promise;
+          const buf = await it.file.arrayBuffer();
+          const loadingTask = pdfjs.getDocument({ data: buf });
+          const doc = await this.withTimeout(loadingTask.promise, 25000, "Open PDF");
           this.patchItem(it.id, { pages: doc.numPages });
+          doc.cleanup?.();
+          await doc.destroy?.();
         } catch {
           this.patchItem(it.id, { pages: null });
         }
-        await this.sleep(0);
+        await this.yieldUI(0);
       }
       this.showToast("ok", `Loaded ✅ (${this.items().length} file(s))`);
     } catch {
@@ -253,36 +281,52 @@ async convertOne(id: string): Promise<void> {
   }
 
   // -------------------------
-  // Convert (ZIP images)
+  // Convert (Mobile => ONE ZIP)
   // -------------------------
   async convertAllMobile() {
     if (!this.canConvertAll()) return;
 
     this.mobileDone.set(false);
-    this.mobileStatus.set("Converting…");
+    this.mobileStatus.set("Preparing…");
     this.doneAll.set(0);
 
-    // count total pages first (for progress)
+    // total pages count (best effort)
     const totalPages = this.items().reduce((a, it) => a + (it.pages || 0), 0);
     this.totalAll.set(totalPages || 1);
+
+    // hard cap for mobile stability (avoid “hang at 3/10”)
+    const MAX_TOTAL_PAGES_MOBILE = 80;
+    if (this.isMobile() && totalPages && totalPages > MAX_TOTAL_PAGES_MOBILE) {
+      this.showToast(
+        "bad",
+        `Too many pages for mobile (${totalPages}). Reduce PDFs/pages or lower scale.`
+      );
+      return;
+    }
 
     const startedAt = performance.now();
 
     try {
+      this.mobileStatus.set("Converting…");
+
       const zip = new JSZip();
 
-      // convert each file (images into ONE zip)
+      // convert each file into ONE zip
       for (const it of this.items()) {
         if (it.state !== "ready" && it.state !== "error") continue;
         await this.convertIntoZip(zip, it.id);
-        await this.sleep(0);
+        await this.yieldUI(0);
       }
 
-      const zipBlob = await zip.generateAsync({
-        type: "blob",
-        compression: "DEFLATE",
-        compressionOptions: { level: 6 },
-      });
+      const zipBlob = await this.withTimeout(
+        zip.generateAsync({
+          type: "blob",
+          compression: "DEFLATE",
+          compressionOptions: { level: 6 },
+        }),
+        60000,
+        "Build ZIP"
+      );
 
       const zipName = `pdf-images-${this.format()}.zip`;
       const zipUrl = URL.createObjectURL(zipBlob);
@@ -290,7 +334,11 @@ async convertOne(id: string): Promise<void> {
       // revoke old urls, store in first item for download/share
       for (const it of this.items()) this.revokeItemUrls(it.id);
       if (this.items()[0]) {
-        this.patchItem(this.items()[0].id, { outZipBlob: zipBlob, outZipUrl: zipUrl, outZipName: zipName });
+        this.patchItem(this.items()[0].id, {
+          outZipBlob: zipBlob,
+          outZipUrl: zipUrl,
+          outZipName: zipName,
+        });
       }
 
       // min 1s UI visibility
@@ -303,18 +351,66 @@ async convertOne(id: string): Promise<void> {
     } catch (e: any) {
       this.mobileStatus.set("Failed");
       this.showToast("bad", e?.message || "Conversion failed.");
+      // reset processing states back to ready for retry
+      this.items.set(
+        this.items().map((x) =>
+          x.state === "processing" ? { ...x, state: "ready", progressPct: 0, done: 0 } : x
+        )
+      );
     }
   }
 
-  // desktop batch (optional)
+  // -------------------------
+  // Convert (Desktop => ZIP per file)
+  // -------------------------
   async convertAll() {
-    // On desktop you can reuse the same mobile converter logic if you want,
-    // but your UI currently uses per-file downloads. Keeping simple:
-    this.showToast("warn", "Use Mobile Convert flow or add desktop ZIP flow if needed.");
+    if (!this.canConvertAll()) return;
+
+    try {
+      for (const it of this.items()) {
+        if (it.state !== "ready" && it.state !== "error") continue;
+        await this.convertSingleItemDesktop(it);
+        await this.yieldUI(0);
+      }
+      this.showToast("ok", "All converted ✅");
+    } catch (e: any) {
+      this.showToast("bad", e?.message || "Conversion failed.");
+    }
   }
 
+  private async convertSingleItemDesktop(it: PdfItem) {
+    // revoke old zip url first
+    this.revokeItemUrls(it.id);
+
+    const zip = new JSZip();
+    await this.convertIntoZip(zip, it.id);
+
+    const zipBlob = await this.withTimeout(
+      zip.generateAsync({
+        type: "blob",
+        compression: "DEFLATE",
+        compressionOptions: { level: 6 },
+      }),
+      60000,
+      "Build ZIP"
+    );
+
+    const zipName = `${this.baseName(it.name)}-${this.format()}.zip`;
+    const zipUrl = URL.createObjectURL(zipBlob);
+
+    this.patchItem(it.id, {
+      outZipBlob: zipBlob,
+      outZipUrl: zipUrl,
+      outZipName: zipName,
+      state: "done",
+    });
+  }
+
+  // -------------------------
+  // Core conversion (renders pages into a JSZip)
+  // -------------------------
   private async convertIntoZip(zip: JSZip, id: string) {
-    const it = this.items().find(x => x.id === id);
+    const it = this.items().find((x) => x.id === id);
     if (!it) return;
 
     // per-item state
@@ -330,17 +426,20 @@ async convertOne(id: string): Promise<void> {
       const { pdfjs } = await this.loadPdfJs();
 
       const buf = await it.file.arrayBuffer();
-      const pdf = await pdfjs.getDocument({ data: buf }).promise;
+      const loadingTask = pdfjs.getDocument({ data: buf });
+  const pdf: PdfDoc = await this.withTimeout(loadingTask.promise as Promise<PdfDoc>, 30000, "Open PDF");
 
       const totalPages = pdf.numPages;
-      this.patchItem(id, { total: totalPages });
+      this.patchItem(id, { total: totalPages, pages: it.pages ?? totalPages });
 
       const fmt = this.format();
-      const scale = this.clamp(this.scale(), 1, this.isMobile() ? 2 : 3);
+      const scale = this.clamp(this.scale(), 1, this.isMobile() ? 1.5 : 3);
       const quality = this.clamp(this.jpgQuality(), 0.6, 1);
 
       for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-        const page = await pdf.getPage(pageNum);
+        // get page (timeout helps with stuck worker)
+      const page: PdfPage = await this.withTimeout(pdf.getPage(pageNum), 20000, "Load page");
+
         const viewport = page.getViewport({ scale });
 
         const canvas = document.createElement("canvas");
@@ -355,7 +454,12 @@ async convertOne(id: string): Promise<void> {
           ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
 
-        await page.render({ canvasContext: ctx as any, viewport }).promise;
+        // render (timeout + cleanup prevents mobile hangs)
+        await this.withTimeout(
+          page.render({ canvasContext: ctx as any, viewport }).promise,
+          30000,
+          "Render"
+        );
 
         // blob with fallback (iOS sometimes fails toBlob)
         const blob = await this.canvasToBlobSafe(canvas, fmt, quality);
@@ -364,19 +468,26 @@ async convertOne(id: string): Promise<void> {
         const name = `${this.baseName(it.name)}/page-${String(pageNum).padStart(3, "0")}.${ext}`;
         zip.file(name, blob);
 
+        // update UI
         const pct = Math.round((pageNum / totalPages) * 100);
         this.patchItem(id, { done: pageNum, progressPct: pct });
 
-        // global progress
+        // global progress (mobile UI uses this)
         this.doneAll.set(this.doneAll() + 1);
 
-        // free memory
+        // memory cleanup
+        page.cleanup?.();
         canvas.width = 0;
         canvas.height = 0;
 
-        await this.sleep(0);
+        // ✅ yield so the UI keeps updating (prevents “stuck at 3/10”)
+        await this.yieldUI(0);
       }
 
+      pdf.cleanup?.();
+      await pdf.destroy?.();
+
+      // keep "done" for desktop (mobile sets it later too, but safe)
       this.patchItem(id, { state: "done" });
     } catch (e: any) {
       this.patchItem(id, {
@@ -424,7 +535,7 @@ async convertOne(id: string): Promise<void> {
   downloadUrl(url: string, name?: string) {
     const a = document.createElement("a");
     a.href = url;
-    a.download = (name && name.trim()) ? name : "download";
+    a.download = name && name.trim() ? name : "download";
     a.click();
   }
 
@@ -434,7 +545,7 @@ async convertOne(id: string): Promise<void> {
   removeItem(id: string) {
     if (this.busyAll()) return;
     this.revokeItemUrls(id);
-    this.items.set(this.items().filter(x => x.id !== id));
+    this.items.set(this.items().filter((x) => x.id !== id));
   }
 
   resetAll(clearItems = true) {
@@ -452,14 +563,14 @@ async convertOne(id: string): Promise<void> {
   }
 
   private revokeItemUrls(id: string) {
-    const it = this.items().find(x => x.id === id);
+    const it = this.items().find((x) => x.id === id);
     if (!it) return;
     if (it.outZipUrl) URL.revokeObjectURL(it.outZipUrl);
-    this.patchItem(id, { outZipUrl: undefined });
+    this.patchItem(id, { outZipUrl: undefined, outZipBlob: undefined, outZipName: undefined });
   }
 
   private patchItem(id: string, patch: Partial<PdfItem>) {
-    this.items.set(this.items().map(x => x.id === id ? ({ ...x, ...patch }) : x));
+    this.items.set(this.items().map((x) => (x.id === id ? { ...x, ...patch } : x)));
   }
 
   trackById = (_: number, it: PdfItem) => it.id;
@@ -467,17 +578,20 @@ async convertOne(id: string): Promise<void> {
   // -------------------------
   // pdf.js loader (REAL DEVICE SAFE)
   // -------------------------
-  private async loadPdfJs(): Promise<{ pdfjs: any }> {
-    if (this._pdfjsLoaded) return { pdfjs: this._pdfjsLoaded };
+  private async loadPdfJs(): Promise<{ pdfjs: PdfJsModule }> {
+  if (this._pdfjsLoaded) return { pdfjs: this._pdfjsLoaded as PdfJsModule };
 
-   const pdfjs: any = await import("pdfjs-dist/build/pdf");
+  const mod: any = await import("pdfjs-dist/build/pdf");
+  const pdfjs = mod as PdfJsModule;
 
-    // ✅ Load worker from assets (works in real devices + production build)
-   pdfjs.GlobalWorkerOptions.workerSrc = "/assets/pdfjs/pdf.worker.min.mjs";
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    "assets/pdfjs/pdf.worker.min.mjs",
+    document.baseURI
+  ).toString();
 
-    this._pdfjsLoaded = pdfjs;
-    return { pdfjs };
-  }
+  this._pdfjsLoaded = pdfjs;
+  return { pdfjs };
+}
 
   // -------------------------
   // helpers
@@ -491,7 +605,7 @@ async convertOne(id: string): Promise<void> {
   }
 
   private sleep(ms: number) {
-    return new Promise<void>(r => setTimeout(r, ms));
+    return new Promise<void>((r) => setTimeout(r, ms));
   }
 
   private async canvasToBlobSafe(canvas: HTMLCanvasElement, fmt: ImgFormat, quality: number) {
@@ -505,7 +619,7 @@ async convertOne(id: string): Promise<void> {
     if (blob) return blob;
 
     // iOS fallback
-    const dataUrl = canvas.toDataURL(mime, fmt === "jpg" ? quality : undefined as any);
+    const dataUrl = canvas.toDataURL(mime, fmt === "jpg" ? quality : (undefined as any));
     const res = await fetch(dataUrl);
     return await res.blob();
   }
@@ -514,5 +628,23 @@ async convertOne(id: string): Promise<void> {
     this.toast.set({ kind, msg });
     window.clearTimeout((this as any)._t);
     (this as any)._t = window.setTimeout(() => this.toast.set(null), 2600);
+  }
+
+  // ✅ keeps UI responsive on mobile
+  private async yieldUI(ms = 0) {
+    await new Promise<void>((r) => setTimeout(r, ms));
+  }
+
+  // ✅ prevents “stuck forever” promises (render/getPage/getDocument)
+  private async withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+    let t: any;
+    const timeout = new Promise<T>((_, rej) => {
+      t = setTimeout(() => rej(new Error(`${label} timed out`)), ms);
+    });
+    try {
+      return await Promise.race([p, timeout]);
+    } finally {
+      clearTimeout(t);
+    }
   }
 }
