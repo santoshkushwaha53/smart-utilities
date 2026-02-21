@@ -14,7 +14,8 @@ type HubCategory =
   | "Enhancer"
   | "Filters & Effects"
   | "Passport Photo"
-  | "Bulk Tools";
+  | "Bulk Tools"
+  |"RAW Tools";
 
 type SubTool = {
   id: string;
@@ -30,7 +31,7 @@ type ImgGroup = {
   cta: string;
   primaryPath: string; // main landing page (or best matching tool route)
   accent: Accent;
-  icon: "image" | "repeat" | "search" | "code";
+  icon: "image" | "repeat" | "search" | "code" |"camera";
   badge?: "Most Used" | "Popular" | "New";
   category: HubCategory;
   items: SubTool[];
@@ -215,7 +216,7 @@ export class ImageToolsPage {
       title: "Passport Photo Maker",
       desc: "Create passport/ID photos with perfect size and background guidance.",
       cta: "Make passport photo",
-      primaryPath: "/tools/image-tools/crop", // change later to your passport page route
+      primaryPath: "/tools/image-tools/passport-photo", // change later to your passport page route
       accent: "blue",
       icon: "search",
       badge: "New",
@@ -226,7 +227,25 @@ export class ImageToolsPage {
         { id: "resize", title: "Resize", path: "/tools/image-tools/resize-image" },
       ],
     },
-
+{
+  id: "raw-processor",
+  title: "RAW Photo Processor",
+  desc: "Convert DSLR/Pro camera RAW photos to JPG/PNG/WebP, add watermark, and control quality — 100% local in your browser (no uploads).",
+  cta: "Process RAW photos",
+  primaryPath: "/tools/image-tools/raw-processor",
+  accent: "cyan",
+  icon: "camera",
+  badge: "New",
+  category: "RAW Tools",
+  items: [
+    { id: "raw-upload", title: "Add Photos (Batch)", path: "/tools/image-tools/raw-processor#upload" },
+    { id: "raw-format", title: "Convert Format (JPG/PNG/WebP)", path: "/tools/image-tools/raw-processor#format" },
+    { id: "raw-quality", title: "Quality Control", path: "/tools/image-tools/raw-processor#quality" },
+    { id: "raw-watermark", title: "Watermark (Text/Image)", path: "/tools/image-tools/raw-processor#watermark" },
+    { id: "raw-preview", title: "Preview Before/After", path: "/tools/image-tools/raw-processor#preview" },
+    { id: "raw-export", title: "Download / ZIP Export", path: "/tools/image-tools/raw-processor#export" },
+  ],
+},
     {
       id: "bulk-tools",
       title: "Bulk Image Tools",

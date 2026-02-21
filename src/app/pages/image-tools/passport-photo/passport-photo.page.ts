@@ -851,4 +851,43 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
     this.toast = "Downloaded.";
     setTimeout(() => (this.toast = ""), 1400);
   }
+  // ✅ Manual zoom buttons (template uses these)
+zoomIn() {
+  if (this.busy) return;
+
+  // If you use a Cropper instance, keep this line
+  const c: any = (this as any).cropper;
+  if (!c) return;
+
+  // Turn on zoom feature if disabled
+  if (!this.zoomEnabled) {
+    this.zoomEnabled = true;
+    if (typeof (this as any).applyZoomCapability === "function") {
+      (this as any).applyZoomCapability();
+    }
+  }
+
+  // Increase factor + apply
+  this.zoomFactor = Math.min(3, Math.round((Number(this.zoomFactor) + 0.1) * 100) / 100);
+  if (typeof c.zoomTo === "function") c.zoomTo(this.zoomFactor);
+  if (typeof (this as any).clearOutput === "function") (this as any).clearOutput();
+}
+
+zoomOut() {
+  if (this.busy) return;
+
+  const c: any = (this as any).cropper;
+  if (!c) return;
+
+  if (!this.zoomEnabled) {
+    this.zoomEnabled = true;
+    if (typeof (this as any).applyZoomCapability === "function") {
+      (this as any).applyZoomCapability();
+    }
+  }
+
+  this.zoomFactor = Math.max(0.6, Math.round((Number(this.zoomFactor) - 0.1) * 100) / 100);
+  if (typeof c.zoomTo === "function") c.zoomTo(this.zoomFactor);
+  if (typeof (this as any).clearOutput === "function") (this as any).clearOutput();
+}
 }

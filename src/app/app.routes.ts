@@ -220,6 +220,38 @@ export const routes: Routes = [
         },
       },
       {
+        path: "tools/image-tools/passport-photo",
+        title: "Passport & ID Photo Maker — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/image-tools/passport-photo/passport-photo.page").then(
+            (m) => m.PassportPhotoPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Passport & ID Photo Maker",
+            subtitle:
+              "Create ID/passport photos locally with correct sizing — private, no uploads.",
+          },
+        },
+      },
+      {
+  path: "tools/image-tools/raw-processor",
+  title: "RAW Photo Processor — SmartUtilities",
+  loadComponent: () =>
+    import("./pages/image-tools/raw-processor/raw-processor.page").then(
+      (m) => m.RawProcessorPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "RAW Photo Processor",
+      subtitle:
+        "Convert RAW to JPG/PNG/WebP, add watermark, control quality — 100% local in your browser (no uploads).",
+    },
+  },
+},
+      {
         path: "tools/image-tools/compress",
         loadComponent: () =>
           import("./pages/image-tools/compress/image-compress.page").then(
@@ -246,6 +278,21 @@ export const routes: Routes = [
             title: "Image Compressor",
             subtitle:
               "RCompress multiple photos in one go for WhatsApp, Instagram, Facebook, X, LinkedIn or Email. No server upload — everything stays on your device.",
+          },
+        },
+      },
+      {
+        path: "tools/image-tools/crop",
+        loadComponent: () =>
+          import("./pages/image-tools/crop/image-crop.page").then(
+            (m) => m.ImageCropPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Image Cropper",
+            subtitle:
+              "Crop images locally with precise control — nothing leaves your browser.",
           },
         },
       },
@@ -309,21 +356,7 @@ export const routes: Routes = [
           },
         },
       },
-      {
-        path: "tools/image-tools/crop",
-        loadComponent: () =>
-          import("./pages/image-tools/crop/image-crop.page").then(
-            (m) => m.ImageCropPage
-          ),
-        data: {
-          trustHero: {
-            enabled: true,
-            title: "Image Cropper",
-            subtitle:
-              "Crop images locally with precise control — nothing leaves your browser.",
-          },
-        },
-      },
+      
       {
         path: "tools/image-tools/convert",
         title: "Image Converter — SmartUtilities",
@@ -340,22 +373,7 @@ export const routes: Routes = [
           },
         },
       },
-      {
-        path: "tools/image-tools/passport-photo",
-        title: "Passport & ID Photo Maker — SmartUtilities",
-        loadComponent: () =>
-          import("./pages/image-tools/passport-photo/passport-photo.page").then(
-            (m) => m.PassportPhotoPage
-          ),
-        data: {
-          trustHero: {
-            enabled: true,
-            title: "Passport & ID Photo Maker",
-            subtitle:
-              "Create ID/passport photos locally with correct sizing — private, no uploads.",
-          },
-        },
-      },
+      
 
       // ✅ File Conversion
       {

@@ -36,7 +36,8 @@ export type SubhomeIcon =
   | "convert"
   | "validate"
   | "seo"
-  | "design";
+  | "design"
+  |"camera";
 
 export type SubhomeLink = {
   title: string;
@@ -324,6 +325,9 @@ const MODULE_CARDS: Record<ModuleKey, readonly SubhomeLink[]> = {
     { title: "Enhancer", desc: "Sharpen, denoise, lighting and color fixes.", path: "/tools/image-tools/sharpen-image", accent: "cyan", icon: "image" },
     { title: "Filters & Effects", desc: "Grayscale, sepia, vignette, pixelate.", path: "/tools/image-tools/grayscale", accent: "purple", icon: "image" },
     { title: "Bulk Convert", desc: "Batch conversions for many images.", path: "/tools/image-tools/batch-convert", accent: "purple", icon: "repeat" },
+   { title: "Passport Photo", desc: "Create perfect passport/visa photos — exact size, background, enhance, export. 100% private.", path: "/tools/image-tools/passport-photo.", accent: "purple", icon: "repeat" },
+    { title: "RAW Photo Processor", desc: "Batch convert RAW photos to JPG/PNG/WebP with watermark and quality controls — private, browser-only processing", path: "/tools/image-tools/raw-processor", accent: "purple", icon: "camera" },
+ 
   ] as const,
 
   calculators: CALC_CARDS,
@@ -379,6 +383,7 @@ export class SubhomeLinksComponent {
       validate: "✅",
       seo: "🗺️",
       design: "🎨",
+      camera:"📸"
     };
 
     return map[icon] ?? "✨";
