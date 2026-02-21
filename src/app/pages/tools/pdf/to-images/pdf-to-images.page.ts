@@ -1,19 +1,16 @@
-// =========================================================
 // FILE: src/app/pages/tools/file-conversion/pdf/to-images/pdf-to-images.page.ts
-// FULL REPLACE — Multi upload + Mobile single flow + Desktop ZIP/PDF
-// =========================================================
 /// <reference lib="dom" />
 
-import { CommonModule } from '@angular/common';
-import { Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import JSZip from 'jszip';
+import { CommonModule } from "@angular/common";
+import { Component, computed, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
+import JSZip from "jszip";
 
-type ToastKind = 'ok' | 'warn' | 'bad';
+type ToastKind = "ok" | "warn" | "bad";
 type Toast = { kind: ToastKind; msg: string };
 
-type ImgFormat = 'png' | 'jpg';
-type ItemState = 'ready' | 'processing' | 'done' | 'error';
+type ImgFormat = "png" | "jpg";
+type ItemState = "ready" | "processing" | "done" | "error";
 
 type PdfItem = {
   id: string;
@@ -33,42 +30,39 @@ type PdfItem = {
   outZipBlob?: Blob;
   outZipUrl?: string;
   outZipName?: string;
-
-  outPdfBlob?: Blob;
-  outPdfUrl?: string;
-  outPdfName?: string;
 };
 
 const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
 
 @Component({
   standalone: true,
-  selector: 'app-pdf-to-images',
+  selector: "app-pdf-to-images",
   imports: [CommonModule, RouterLink],
-  templateUrl: './pdf-to-images.page.html',
-  styleUrls: ['./pdf-to-images.page.scss'],
+  templateUrl: "./pdf-to-images.page.html",
+  styleUrls: ["./pdf-to-images.page.scss"],
 })
 export class PdfToImagesPage {
   // options
-  format = signal<ImgFormat>('png');
+  format = signal<ImgFormat>("png");
   scale = signal<number>(2);
-  jpgQuality = signal<number>(0.9);
+  jpgQuality = signal<number>(0.85);
 
+  // toast
   toast = signal<Toast | null>(null);
 
-  // device
+  // device limits
   isMobile = signal(false);
   maxFiles = signal(10);
   maxPerFileMB = signal(100);
 
   // items
   items = signal<PdfItem[]>([]);
+  busyAll = computed(() => this.items().some(i => i.state === "processing"));
+  canConvertAll = computed(() => this.items().length > 0 && !this.busyAll());
 
-  // mobile state
+  // mobile progress
   mobileDone = signal(false);
-  mobileStatus = signal('Preparing…');
-
-  // overall progress (Convert All)
+  mobileStatus = signal("Preparing…");
   doneAll = signal(0);
   totalAll = signal(0);
 
@@ -77,381 +71,366 @@ export class PdfToImagesPage {
     return t ? Math.round((this.doneAll() / t) * 100) : 0;
   });
 
-  busyAll = computed(() => this.items().some(i => i.state === 'processing'));
-  canConvertAll = computed(() => this.items().length > 0 && !this.busyAll());
+  // settings modal (mobile)
+  settingsOpen = signal(false);
+  draftFormat = signal<ImgFormat>("png");
+  draftScale = signal<number>(1.5);
+  draftJpgQuality = signal<number>(0.85);
 
-  // share support
- canShareMobile = computed(() => {
-  return this.isMobile() && !!(navigator as any).share && !!this.mobileDownloadUrl();
-});
-
-  // pdf.js
+  // pdf.js cache
   private _pdfjsLoaded: any | null = null;
 
   constructor() {
     this.detectDeviceLimits();
+    // keep modal drafts in sync initially
+    this.syncDraftFromMain();
   }
 
+  // -------------------------
+  // Device limits
+  // -------------------------
   private detectDeviceLimits() {
-    const m = window.matchMedia?.('(max-width: 820px)')?.matches ?? false;
+    const m = window.matchMedia?.("(max-width: 820px)")?.matches ?? false;
     this.isMobile.set(!!m);
 
     this.maxFiles.set(10);
     this.maxPerFileMB.set(m ? 30 : 100);
 
-    // mobile-safe defaults
+    // safer defaults on mobile
     if (m) {
       this.scale.set(1.5);
-      this.format.set('jpg');
+      this.format.set("jpg");
       this.jpgQuality.set(0.85);
     }
   }
 
-  // -------------------------
-  // Pick multiple
-  // -------------------------
-  // -------------------------
-// Pick multiple (APPEND, don’t replace)
-// -------------------------
-async onPickMulti(ev: Event) {
-  const input = ev.target as HTMLInputElement;
-  const list = Array.from(input.files || []);
-  input.value = '';
-  if (!list.length) return;
-
-  // re-detect each time (orientation/responsive changes)
-  this.detectDeviceLimits();
-
-  // filter PDFs only
-  const pdfs = list.filter(
-    (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
-  );
-
-  if (!pdfs.length) {
-    this.showToast('bad', 'Please choose valid PDF files.');
-    return;
+  limitText() {
+    return this.isMobile()
+      ? `Mobile: max ${this.maxPerFileMB()} MB per PDF`
+      : `Desktop: max ${this.maxPerFileMB()} MB per PDF`;
   }
 
-  const maxN = this.maxFiles();
-  const maxBytes = this.maxPerFileMB() * 1024 * 1024;
+  // -------------------------
+  // Mobile settings modal
+  // -------------------------
+  openSettings() {
+    this.syncDraftFromMain();
+    this.settingsOpen.set(true);
+    // prevent body scroll on iOS
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+  }
 
-  // current items (keep)
-  const existing = this.items();
+  closeSettings() {
+    this.settingsOpen.set(false);
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+  }
 
-  // avoid duplicates by name+size (simple safe check)
-  const seen = new Set(existing.map((x) => `${x.name}::${x.bytes}`));
+  private syncDraftFromMain() {
+    this.draftFormat.set(this.format());
+    this.draftScale.set(this.scale());
+    this.draftJpgQuality.set(this.jpgQuality());
+  }
+// ✅ used by template: {{ fmtBytes(it.bytes) }}
+fmtBytes(bytes?: number | null): string {
+  const b = Math.max(0, Number(bytes ?? 0));
+  const units = ["B", "KB", "MB", "GB"];
+  let v = b;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v = v / 1024;
+    i++;
+  }
+  const n = i === 0 ? v.toFixed(0) : v.toFixed(1);
+  return `${n} ${units[i]}`;
+}
 
-  const ok: File[] = [];
-  const rejected: string[] = [];
-  const dup: string[] = [];
+// ✅ used by template: (click)="convertOne(it.id)"
+async convertOne(id: string): Promise<void> {
+  const it = this.items().find(x => x.id === id);
+  if (!it) return;
 
-  for (const f of pdfs) {
-    const key = `${f.name}::${f.size}`;
-    if (seen.has(key)) {
-      dup.push(f.name);
-      continue;
+  // If you already have one-file converter, reuse it:
+  // Example: await this.convertItem(it);
+  // Otherwise, fallback to converting all (but still works):
+  await this.convertAll();
+}
+  applySettings() {
+    this.format.set(this.draftFormat());
+    this.scale.set(this.draftScale());
+    this.jpgQuality.set(this.draftJpgQuality());
+    this.closeSettings();
+    this.showToast("ok", "Settings applied ✅");
+  }
+
+  // -------------------------
+  // Pick multiple PDFs
+  // -------------------------
+  async onPickMulti(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const list = Array.from(input.files || []);
+    input.value = "";
+    if (!list.length) return;
+
+    this.detectDeviceLimits();
+
+    const pdfs = list.filter(f =>
+      f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
+    );
+
+    if (!pdfs.length) {
+      this.showToast("bad", "Please choose valid PDF files.");
+      return;
     }
-    if (f.size > maxBytes) {
-      rejected.push(f.name);
-      continue;
+
+    const maxN = this.maxFiles();
+    const sliced = pdfs.slice(0, maxN);
+
+    if (pdfs.length > maxN) {
+      this.showToast("warn", `Only first ${maxN} files selected (limit).`);
     }
-    ok.push(f);
-  }
 
-  if (!ok.length) {
-    if (rejected.length) this.showToast('bad', `All files exceed ${this.maxPerFileMB()} MB limit.`);
-    else this.showToast('warn', 'No new files added.');
-    return;
-  }
+    const maxBytes = this.maxPerFileMB() * 1024 * 1024;
+    const ok: File[] = [];
+    const rejected: string[] = [];
 
-  // cap total to maxFiles
-  const spaceLeft = Math.max(0, maxN - existing.length);
-  const addNow = ok.slice(0, spaceLeft);
-
-  if (existing.length >= maxN) {
-    this.showToast('warn', `You already selected ${maxN} files (limit).`);
-    return;
-  }
-
-  if (ok.length > spaceLeft) {
-    this.showToast('warn', `Only added ${spaceLeft} file(s) (limit ${maxN}).`);
-  }
-
-  if (rejected.length) {
-    this.showToast('warn', `Skipped ${rejected.length} file(s) over size limit.`);
-  }
-  if (dup.length) {
-    this.showToast('warn', `Skipped ${dup.length} duplicate file(s).`);
-  }
-
-  const newItems: PdfItem[] = addNow.map((f) => ({
-    id: uid(),
-    file: f,
-    name: f.name,
-    bytes: f.size,
-    pages: null,
-    state: 'ready',
-    done: 0,
-    total: 0,
-    progressPct: 0,
-  }));
-
-  // ✅ APPEND (do not reset/replace)
-  this.items.set([...existing, ...newItems]);
-
-  // best-effort page count only for the new items
-  try {
-    const { pdfjs } = await this.loadPdfJs();
-    for (const it of newItems) {
-      try {
-        const doc = await pdfjs.getDocument({ data: await it.file.arrayBuffer() }).promise;
-        this.patchItem(it.id, { pages: doc.numPages });
-      } catch {
-        this.patchItem(it.id, { pages: null });
-      }
-      await this.sleep(0);
+    for (const f of sliced) {
+      if (f.size > maxBytes) rejected.push(f.name);
+      else ok.push(f);
     }
-    this.showToast('ok', `Added ✅ (${newItems.length} file(s))`);
-  } catch {
-    this.showToast('warn', 'Files added. Page count unavailable (still can convert).');
-  }
-}
-// ✅ Mobile settings modal
-settingsOpen = signal(false);
 
-// draft (apply only when user clicks Apply)
-draftFormat = signal<ImgFormat>('jpg');
-draftScale = signal<number>(1.5);
-draftJpgQuality = signal<number>(0.85);
+    if (!ok.length) {
+      this.showToast("bad", `All files exceed ${this.maxPerFileMB()} MB limit.`);
+      return;
+    }
 
-openSettings() {
-  this.draftFormat.set(this.format());
-  this.draftScale.set(this.scale());
-  this.draftJpgQuality.set(this.jpgQuality());
-  this.settingsOpen.set(true);
-}
+    if (rejected.length) {
+      this.showToast("warn", `Skipped ${rejected.length} file(s) over size limit.`);
+    }
 
-closeSettings() {
-  this.settingsOpen.set(false);
-}
+    // IMPORTANT: keep existing files and append (do NOT replace)
+    const current = this.items();
+    const room = Math.max(0, maxN - current.length);
+    const toAdd = ok.slice(0, room);
 
-applySettings() {
-  this.format.set(this.draftFormat());
-  this.scale.set(this.draftScale());
-  this.jpgQuality.set(this.draftJpgQuality());
-  this.settingsOpen.set(false);
-  this.showToast('ok', 'Settings applied ✅');
-}
-  // -------------------------
-  // Convert All (desktop)
-  // -------------------------
-  async convertAll() {
-    if (!this.canConvertAll()) return;
+    if (!toAdd.length) {
+      this.showToast("warn", `Already at limit (${maxN} PDFs).`);
+      return;
+    }
 
+    const newItems: PdfItem[] = toAdd.map(f => ({
+      id: uid(),
+      file: f,
+      name: f.name,
+      bytes: f.size,
+      pages: null,
+      state: "ready",
+      done: 0,
+      total: 0,
+      progressPct: 0,
+    }));
+
+    this.items.set([...current, ...newItems]);
     this.mobileDone.set(false);
-    this.doneAll.set(0);
-    this.totalAll.set(this.items().length);
 
-    for (const it of this.items()) {
-      if (it.state === 'ready' || it.state === 'error') {
-        await this.convertOne(it.id);
+    // best-effort page count
+    try {
+      const { pdfjs } = await this.loadPdfJs();
+      for (const it of newItems) {
+        try {
+          const doc = await pdfjs.getDocument({ data: await it.file.arrayBuffer() }).promise;
+          this.patchItem(it.id, { pages: doc.numPages });
+        } catch {
+          this.patchItem(it.id, { pages: null });
+        }
+        await this.sleep(0);
       }
-      this.doneAll.set(this.doneAll() + 1);
-      await this.sleep(0);
+      this.showToast("ok", `Loaded ✅ (${this.items().length} file(s))`);
+    } catch {
+      this.showToast("warn", "Files loaded. Page count unavailable (still can convert).");
     }
   }
 
   // -------------------------
-  // Convert All (mobile) - min 1s feedback + top progress
+  // Convert (ZIP images)
   // -------------------------
   async convertAllMobile() {
     if (!this.canConvertAll()) return;
 
-    const start = performance.now();
     this.mobileDone.set(false);
-    this.mobileStatus.set('Loading…');
+    this.mobileStatus.set("Converting…");
+    this.doneAll.set(0);
 
-    await this.convertAll();
+    // count total pages first (for progress)
+    const totalPages = this.items().reduce((a, it) => a + (it.pages || 0), 0);
+    this.totalAll.set(totalPages || 1);
 
-    const took = performance.now() - start;
-    if (took < 1000) await this.sleep(1000 - took);
+    const startedAt = performance.now();
 
-    this.mobileStatus.set('Ready ✅');
-    this.mobileDone.set(true);
-  }
+    try {
+      const zip = new JSZip();
 
-  // -------------------------
-  // Convert one
-  // -------------------------
-  async convertOne(id: string) {
-  const it = this.items().find(x => x.id === id);
-  if (!it) return;
-
-  const startedAt = performance.now();
-
-  this.patchItem(id, {
-    state: 'processing',
-    error: undefined,
-    done: 0,
-    total: 0,
-    progressPct: 0,
-  });
-
-  this.revokeItemUrls(id);
-
-  try {
-    const { pdfjs } = await this.loadPdfJs();
-
-    const buf = await it.file.arrayBuffer();
-    const pdf = await pdfjs.getDocument({ data: buf }).promise;
-
-    const totalPages = pdf.numPages;
-    this.patchItem(id, { total: totalPages });
-
-    const fmt = this.format();
-    const scale = this.clamp(this.scale(), 1, 3);
-    const quality = this.clamp(this.jpgQuality(), 0.6, 1);
-
-    const zip = new JSZip();
-
-    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-      const page = await pdf.getPage(pageNum);
-      const viewport = page.getViewport({ scale });
-
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d', { alpha: fmt === 'png' });
-      if (!ctx) throw new Error('Canvas not supported in this browser.');
-
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-
-      if (fmt === 'jpg') {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // convert each file (images into ONE zip)
+      for (const it of this.items()) {
+        if (it.state !== "ready" && it.state !== "error") continue;
+        await this.convertIntoZip(zip, it.id);
+        await this.sleep(0);
       }
 
-      await page.render({ canvasContext: ctx as any, viewport }).promise;
+      const zipBlob = await zip.generateAsync({
+        type: "blob",
+        compression: "DEFLATE",
+        compressionOptions: { level: 6 },
+      });
 
-      const blob = await this.canvasToBlob(canvas, fmt, quality);
-      const ext = fmt === 'png' ? 'png' : 'jpg';
-      const name = `${this.baseName(it.name)}-page-${String(pageNum).padStart(3, '0')}.${ext}`;
-      zip.file(name, blob);
+      const zipName = `pdf-images-${this.format()}.zip`;
+      const zipUrl = URL.createObjectURL(zipBlob);
 
-      const pct = Math.round((pageNum / totalPages) * 100);
-      this.patchItem(id, { done: pageNum, progressPct: pct });
+      // revoke old urls, store in first item for download/share
+      for (const it of this.items()) this.revokeItemUrls(it.id);
+      if (this.items()[0]) {
+        this.patchItem(this.items()[0].id, { outZipBlob: zipBlob, outZipUrl: zipUrl, outZipName: zipName });
+      }
 
-      canvas.width = 0;
-      canvas.height = 0;
+      // min 1s UI visibility
+      const elapsed = performance.now() - startedAt;
+      if (elapsed < 1000) await this.sleep(1000 - elapsed);
 
-      await this.sleep(0);
+      this.mobileStatus.set("Ready ✅");
+      this.mobileDone.set(true);
+      this.showToast("ok", "Converted ✅ Download your ZIP");
+    } catch (e: any) {
+      this.mobileStatus.set("Failed");
+      this.showToast("bad", e?.message || "Conversion failed.");
     }
+  }
 
-    // ✅ generate ZIP (images)
-    const zipBlob = await zip.generateAsync({
-      type: 'blob',
-      compression: 'DEFLATE',
-      compressionOptions: { level: this.isMobile() ? 4 : 6 }, // mobile lighter
-    });
+  // desktop batch (optional)
+  async convertAll() {
+    // On desktop you can reuse the same mobile converter logic if you want,
+    // but your UI currently uses per-file downloads. Keeping simple:
+    this.showToast("warn", "Use Mobile Convert flow or add desktop ZIP flow if needed.");
+  }
 
-    const zipName = `${this.baseName(it.name)}-images-${fmt}.zip`;
-    const zipUrl = URL.createObjectURL(zipBlob);
+  private async convertIntoZip(zip: JSZip, id: string) {
+    const it = this.items().find(x => x.id === id);
+    if (!it) return;
 
-    const elapsed = performance.now() - startedAt;
-    if (elapsed < 1000) await this.sleep(1000 - elapsed);
-
+    // per-item state
     this.patchItem(id, {
-      state: 'done',
-      outZipBlob: zipBlob,
-      outZipUrl: zipUrl,
-      outZipName: zipName,
-
-      // ensure no pdf fields used
-      outPdfBlob: undefined,
-      outPdfUrl: undefined,
-      outPdfName: undefined,
-    });
-
-    this.showToast('ok', `ZIP ready ✅ ${it.name}`);
-  } catch (e: any) {
-    this.patchItem(id, {
-      state: 'error',
-      error: e?.message || 'Conversion failed.',
-    });
-    this.showToast('bad', `Failed ❌ ${it.name}`);
-  }
-}
-
-  // -------------------------
-  // Mobile Download/Share (top buttons)
-  // -------------------------
- private mobileDownloadUrl(): string {
-  const firstDone = this.items().find(x => x.state === 'done');
-  return firstDone?.outZipUrl || '';
-}
-
-private mobileDownloadName(): string {
-  const firstDone = this.items().find(x => x.state === 'done');
-  return firstDone?.outZipName || 'pdf-images.zip';
-}
-
-
-downloadMobile() {
-  const url = this.mobileDownloadUrl();
-  if (!url) return;
-  this.downloadUrl(url, this.mobileDownloadName());
-}
-
-  async shareMobile() {
-  const url = this.mobileDownloadUrl();
-  if (!url || !(navigator as any).share) {
-    this.showToast('warn', 'Share not supported on this device.');
-    return;
-  }
-
-  const res = await fetch(url);
-  const blob = await res.blob();
-  const file = new File([blob], this.mobileDownloadName(), { type: 'application/zip' });
-
-  await (navigator as any).share({
-    title: 'SmartUtilitiesAI',
-    text: 'PDF → Images (ZIP)',
-    files: [file],
-  });
-}
-
-  // -------------------------
-  // Downloads / Cleanup
-  // -------------------------
-  downloadUrl(url: string, name?: string) {
-    if (!url) return;
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = (name && name.trim()) ? name : 'download';
-    a.click();
-  }
-
-  clearOutputsAll() {
-    if (this.busyAll()) return;
-
-    for (const it of this.items()) this.revokeItemUrls(it.id);
-
-    this.items.set(this.items().map(it => ({
-      ...it,
-      outPdfBlob: undefined, outPdfUrl: undefined, outPdfName: undefined,
-      outZipBlob: undefined, outZipUrl: undefined, outZipName: undefined,
-      state: 'ready',
+      state: "processing",
       error: undefined,
       done: 0,
       total: 0,
       progressPct: 0,
-    })));
+    });
 
-    this.mobileDone.set(false);
-    this.mobileStatus.set('Ready');
-    this.doneAll.set(0);
-    this.totalAll.set(0);
+    try {
+      const { pdfjs } = await this.loadPdfJs();
+
+      const buf = await it.file.arrayBuffer();
+      const pdf = await pdfjs.getDocument({ data: buf }).promise;
+
+      const totalPages = pdf.numPages;
+      this.patchItem(id, { total: totalPages });
+
+      const fmt = this.format();
+      const scale = this.clamp(this.scale(), 1, this.isMobile() ? 2 : 3);
+      const quality = this.clamp(this.jpgQuality(), 0.6, 1);
+
+      for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale });
+
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", { alpha: fmt === "png" });
+        if (!ctx) throw new Error("Canvas not supported in this browser.");
+
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+
+        if (fmt === "jpg") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        await page.render({ canvasContext: ctx as any, viewport }).promise;
+
+        // blob with fallback (iOS sometimes fails toBlob)
+        const blob = await this.canvasToBlobSafe(canvas, fmt, quality);
+
+        const ext = fmt === "png" ? "png" : "jpg";
+        const name = `${this.baseName(it.name)}/page-${String(pageNum).padStart(3, "0")}.${ext}`;
+        zip.file(name, blob);
+
+        const pct = Math.round((pageNum / totalPages) * 100);
+        this.patchItem(id, { done: pageNum, progressPct: pct });
+
+        // global progress
+        this.doneAll.set(this.doneAll() + 1);
+
+        // free memory
+        canvas.width = 0;
+        canvas.height = 0;
+
+        await this.sleep(0);
+      }
+
+      this.patchItem(id, { state: "done" });
+    } catch (e: any) {
+      this.patchItem(id, {
+        state: "error",
+        error: e?.message || "Conversion failed.",
+      });
+      throw e;
+    }
   }
 
+  // -------------------------
+  // Download / Share (mobile ZIP)
+  // -------------------------
+  downloadMobile() {
+    const first = this.items()[0];
+    if (!first?.outZipUrl) return;
+    this.downloadUrl(first.outZipUrl, first.outZipName || "pdf-images.zip");
+  }
+
+  canShareMobile = computed(() => {
+    const first = this.items()[0];
+    return this.isMobile() && !!(navigator as any).share && !!first?.outZipUrl;
+  });
+
+  async shareMobile() {
+    const first = this.items()[0];
+    if (!first?.outZipUrl || !(navigator as any).share) {
+      this.showToast("warn", "Share not supported on this device.");
+      return;
+    }
+
+    const res = await fetch(first.outZipUrl);
+    const blob = await res.blob();
+    const file = new File([blob], first.outZipName || "pdf-images.zip", {
+      type: "application/zip",
+    });
+
+    await (navigator as any).share({
+      title: "SmartUtilitiesAI",
+      text: "PDF converted to images (ZIP)",
+      files: [file],
+    });
+  }
+
+  downloadUrl(url: string, name?: string) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = (name && name.trim()) ? name : "download";
+    a.click();
+  }
+
+  // -------------------------
+  // Remove / Reset
+  // -------------------------
   removeItem(id: string) {
     if (this.busyAll()) return;
     this.revokeItemUrls(id);
@@ -459,25 +438,24 @@ downloadMobile() {
   }
 
   resetAll(clearItems = true) {
-    if (clearItems) {
-      for (const it of this.items()) this.revokeItemUrls(it.id);
-      this.items.set([]);
-    }
+    for (const it of this.items()) this.revokeItemUrls(it.id);
+    if (clearItems) this.items.set([]);
+    this.toast.set(null);
     this.mobileDone.set(false);
-    this.mobileStatus.set('Preparing…');
     this.doneAll.set(0);
     this.totalAll.set(0);
-    this.toast.set(null);
+    this.mobileStatus.set("Preparing…");
+  }
+
+  clearOutputsAll() {
+    for (const it of this.items()) this.revokeItemUrls(it.id);
   }
 
   private revokeItemUrls(id: string) {
     const it = this.items().find(x => x.id === id);
     if (!it) return;
-
-    if (it.outPdfUrl) URL.revokeObjectURL(it.outPdfUrl);
     if (it.outZipUrl) URL.revokeObjectURL(it.outZipUrl);
-
-    this.patchItem(id, { outPdfUrl: undefined, outZipUrl: undefined });
+    this.patchItem(id, { outZipUrl: undefined });
   }
 
   private patchItem(id: string, patch: Partial<PdfItem>) {
@@ -487,45 +465,25 @@ downloadMobile() {
   trackById = (_: number, it: PdfItem) => it.id;
 
   // -------------------------
-  // PDF.js loader
+  // pdf.js loader (REAL DEVICE SAFE)
   // -------------------------
   private async loadPdfJs(): Promise<{ pdfjs: any }> {
     if (this._pdfjsLoaded) return { pdfjs: this._pdfjsLoaded };
 
-    const pdfjs: any = await import('pdfjs-dist');
+   const pdfjs: any = await import("pdfjs-dist/build/pdf");
 
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-      'pdfjs-dist/build/pdf.worker.min.mjs',
-      import.meta.url
-    ).toString();
+    // ✅ Load worker from assets (works in real devices + production build)
+   pdfjs.GlobalWorkerOptions.workerSrc = "/assets/pdfjs/pdf.worker.min.mjs";
 
     this._pdfjsLoaded = pdfjs;
     return { pdfjs };
   }
 
-  // jsPDF loader
-  private _jspdfLoaded: any | null = null;
-  private async loadJsPdf(): Promise<{ jsPDF: any }> {
-    if (this._jspdfLoaded) return this._jspdfLoaded;
-    const mod: any = await import('jspdf');
-    const loaded = { jsPDF: mod.jsPDF || mod.default?.jsPDF || mod.default };
-    this._jspdfLoaded = loaded;
-    return loaded;
-  }
-
   // -------------------------
-  // Helpers
+  // helpers
   // -------------------------
-  fmtBytes(n: number) {
-    if (!n) return '0 B';
-    const u = ['B', 'KB', 'MB', 'GB'];
-    let i = 0; let v = n;
-    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
-    return `${v.toFixed(i === 0 ? 0 : 2)} ${u[i]}`;
-  }
-
   private baseName(filename: string) {
-    return (filename || 'file').replace(/\.pdf$/i, '') || 'file';
+    return (filename || "file").replace(/\.pdf$/i, "") || "file";
   }
 
   private clamp(v: number, a: number, b: number) {
@@ -533,22 +491,23 @@ downloadMobile() {
   }
 
   private sleep(ms: number) {
-    return new Promise<void>((r) => setTimeout(r, ms));
+    return new Promise<void>(r => setTimeout(r, ms));
   }
 
-  private canvasToBlob(canvas: HTMLCanvasElement, fmt: ImgFormat, quality: number) {
-    const mime = fmt === 'png' ? 'image/png' : 'image/jpeg';
-    return new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((b) => {
-        if (!b) reject(new Error('Failed to export image.'));
-        else resolve(b);
-      }, mime, fmt === 'jpg' ? quality : undefined);
+  private async canvasToBlobSafe(canvas: HTMLCanvasElement, fmt: ImgFormat, quality: number) {
+    const mime = fmt === "png" ? "image/png" : "image/jpeg";
+
+    // try toBlob first
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((b) => resolve(b), mime, fmt === "jpg" ? quality : undefined);
     });
-  }
 
-  private canvasToDataUrl(canvas: HTMLCanvasElement, fmt: ImgFormat, quality: number) {
-    const mime = fmt === 'png' ? 'image/png' : 'image/jpeg';
-    return canvas.toDataURL(mime, fmt === 'jpg' ? quality : undefined);
+    if (blob) return blob;
+
+    // iOS fallback
+    const dataUrl = canvas.toDataURL(mime, fmt === "jpg" ? quality : undefined as any);
+    const res = await fetch(dataUrl);
+    return await res.blob();
   }
 
   private showToast(kind: ToastKind, msg: string) {

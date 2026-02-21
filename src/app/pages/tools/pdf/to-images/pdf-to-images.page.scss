@@ -721,153 +721,75 @@
    THEME SETTINGS MODAL (Premium Glass — Dark + Light)
    Replace your existing .setOverlay/.setModal styles with this
    ========================================================= */
-
-/* Overlay */
+/* ================= MOBILE SETTINGS MODAL (SOLID + TOP Z-INDEX) ================= */
 .setOverlay{
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 99999; /* ✅ above share buttons, menus, everything */
+  background: rgba(0,0,0,.78);
+  backdrop-filter: none !important;
 
-  /* dim background */
-  background: rgba(0,0,0,.70);
   display:flex;
   align-items:center;
   justify-content:center;
+
   padding: 14px;
 }
 
-/* Light overlay tuning */
-:host-context(.theme-light) .setOverlay{
-  background: rgba(0,0,0,.35);
-}
-
-/* Modal */
 .setModal{
   width: min(640px, 100%);
   max-height: calc(100vh - 28px);
-  overflow: hidden;
-
-  border-radius: 22px;
-  border: 1px solid var(--borderSoft);
-  box-shadow: var(--shadow);
-
-  /* ✅ Premium glass surface */
-  background: color-mix(in oklab, var(--surface) 92%, transparent);
-  backdrop-filter: blur(14px) saturate(1.15);
-
   display:flex;
   flex-direction:column;
 
-  /* subtle glow ring */
-  position: relative;
-}
-.setModal::before{
-  content:"";
-  position:absolute;
-  inset: 0;
-  border-radius: 22px;
-  pointer-events:none;
+  border-radius: 20px;
+  overflow:hidden;
 
-  /* glow edge */
-  background:
-    radial-gradient(800px 260px at 20% 0%, rgba(139,92,246,.22), transparent 60%),
-    radial-gradient(700px 220px at 90% 20%, rgba(34,211,238,.16), transparent 55%),
-    linear-gradient(to bottom, rgba(255,255,255,.08), transparent 28%);
-  opacity: .9;
-}
-
-/* Light modal should be more “white glass” */
-:host-context(.theme-light) .setModal{
-  background: color-mix(in oklab, #ffffff 92%, transparent);
-  backdrop-filter: blur(12px) saturate(1.05);
-}
-
-/* Head */
-.setHead{
-  position: relative;
-  z-index: 1;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding: 14px 16px;
-
-  border-bottom: 1px solid var(--borderSoft);
-  background: transparent;
-}
-
-.setTitle{
-  font-weight: 950;
-  color: var(--text);
-  letter-spacing: .2px;
-}
-
-/* Close button */
-.setClose{
-  width: 44px;
-  height: 40px;
-  border-radius: 14px;
+  /* ✅ solid (no glass) */
+  background: var(--surface) !important;
   border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 80%, transparent);
-  color: var(--text);
-  font-weight: 900;
-  cursor: pointer;
-  display:grid;
-  place-items:center;
-  transition: transform .12s ease, filter .12s ease;
-}
-.setClose:active{ transform: scale(.98); }
-.setClose:hover{ filter: brightness(1.06); }
-
-:host-context(.theme-light) .setClose{
-  background: rgba(255,255,255,.75);
+  box-shadow: 0 22px 80px rgba(0,0,0,.45);
+  opacity: 1 !important;
 }
 
-/* Body */
-.setBody{
-  position: relative;
-  z-index: 1;
-  padding: 14px 16px;
-  display:grid;
-  gap: 12px;
-  overflow: auto;
-}
-
-/* Make option “cards” look premium */
-.setModal .opt{
-  border-radius: 18px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 78%, transparent);
-  padding: 14px;
-}
-
-:host-context(.theme-light) .setModal .opt{
-  background: rgba(255,255,255,.65);
-}
-
-/* Foot */
+.setHead,
+.setBody,
 .setFoot{
-  position: relative;
-  z-index: 1;
-  padding: 12px 16px 16px;
-  border-top: 1px solid var(--borderSoft);
-  display:flex;
-  justify-content:flex-end;
-  gap: 10px;
-  background: transparent;
+  background: var(--surface) !important; /* ✅ prevent inner transparency */
 }
 
-/* Make Apply feel like your primary CTA */
-.setFoot .btn.primary{
-  border-radius: 16px;
-  padding: 12px 18px;
-  box-shadow: 0 14px 34px rgba(139,92,246,.22);
+.setBody{
+  overflow:auto;
 }
 
-/* Optional: keep modal nice on very small screens */
-@media (max-width: 420px){
-  .setModal{ border-radius: 18px; }
-  .setModal::before{ border-radius: 18px; }
-  .setHead{ padding: 12px 12px; }
-  .setBody{ padding: 12px 12px; }
-  .setFoot{ padding: 12px 12px 14px; }
+/* ✅ Make the option blocks inside modal SOLID too */
+.setModal .opt{
+  background: var(--surface) !important;
+  border: 1px solid var(--borderSoft);
+}
+
+/* ===== Light theme: stop “glassy white” look; keep it theme-based and solid ===== */
+:host-context(.theme-light) .setModal,
+.theme.theme-light .setModal{
+  background: rgba(255,255,255,.96) !important;
+  border-color: rgba(0,0,0,.08);
+}
+
+:host-context(.theme-light) .setModal .opt,
+.theme.theme-light .setModal .opt{
+  background: rgba(255,255,255,.94) !important;
+  border-color: rgba(0,0,0,.08);
+}
+
+/* ===== Light theme: make main cards theme-based (not pure white blocks) ===== */
+:host-context(.theme-light) .card,
+.theme.theme-light .card{
+  background: rgba(255,255,255,.78);
+  border-color: rgba(0,0,0,.08);
+}
+
+:host-context(.theme-light) .dropZone,
+.theme.theme-light .dropZone{
+  background: rgba(255,255,255,.55);
+  border-color: rgba(0,0,0,.10);
 }
