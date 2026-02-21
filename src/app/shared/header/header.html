@@ -1,13 +1,7 @@
 <header class="nav">
-  <a class="brand" routerLink="/">
+  <a class="brand" routerLink="/" aria-label="Go to Home">
     <span class="logoWrap" aria-hidden="true">
-      <img class="logoImg"
-           src="assets/brand/logo.png"
-           alt="SmartUtilities logo"
-           width="56"
-           height="56"
-           decoding="async"
-           loading="eager" />
+      <img class="logoImg" src="assets/brand/logo.png" alt="SmartUtilities logo" width="56" height="56" decoding="async" loading="eager" />
     </span>
     <span class="brandText">SmartUtilitesAI</span>
   </a>
@@ -22,7 +16,7 @@
   <div class="actions">
     <button class="themeBtn" type="button" (click)="theme.toggle()" aria-label="Toggle theme">
       <span class="themeDot" aria-hidden="true"></span>
-      <span class="themeText">{{ (theme$ | async) === 'dark' ? 'Light' : 'Dark' }}</span>
+      <span class="themeText">{{ (theme$ | async) === "dark" ? "Light" : "Dark" }}</span>
     </button>
 
     <button class="burger" type="button" (click)="openMenu()" aria-label="Open menu">
@@ -31,100 +25,134 @@
   </div>
 </header>
 
-<!-- Backdrop -->
-<div class="backdrop" *ngIf="menuOpen" (click)="closeMenu()"></div>
+<!-- ✅ FULLSCREEN MENU PAGE -->
+<div class="menuOverlay" *ngIf="menuOpen" (click)="closeMenu()" role="presentation">
+  <section class="menuSheet" role="dialog" aria-modal="true" aria-label="Menu" (click)="$event.stopPropagation()">
 
-<!-- Right drawer -->
-<aside class="drawer" [class.open]="menuOpen" role="dialog" aria-modal="true" aria-label="Menu">
-  <div class="drawerHead">
-    <div class="drawerTitle">Menu</div>
-    <button class="closeBtn" type="button" (click)="closeMenu()" aria-label="Close">✕</button>
-  </div>
-
-  <div class="drawerBody">
-
-    <!-- ✅ PAGES (Always visible, includes Blog) -->
-    <section class="group">
-      <button class="groupBtn"
-              type="button"
-              (click)="toggleGroup('pages')"
-              [attr.aria-expanded]="isExpanded('pages')">
-        <span class="gIcon" aria-hidden="true">📌</span>
-        <span class="gTitle">Pages</span>
-        <span class="gCount">4</span>
-        <span class="chev" [class.open]="isExpanded('pages')" aria-hidden="true">▾</span>
-      </button>
-
-      <div class="items" *ngIf="isExpanded('pages')">
-        <a class="item" routerLink="/" (click)="goClose()">
-          <span class="miniIcon" data-accent="purple"></span>
-          <span class="itemLabel">Home</span>
-          <span class="itemArrow" aria-hidden="true">→</span>
-        </a>
-
-        <a class="item" routerLink="/blog" (click)="goClose()">
-          <span class="miniIcon" data-accent="cyan"></span>
-          <span class="itemLabel">Blog</span>
-          <span class="itemArrow" aria-hidden="true">→</span>
-        </a>
-
-        <a class="item" routerLink="/about" (click)="goClose()">
-          <span class="miniIcon" data-accent="blue"></span>
-          <span class="itemLabel">About</span>
-          <span class="itemArrow" aria-hidden="true">→</span>
-        </a>
-
-        <a class="item" routerLink="/contact" (click)="goClose()">
-          <span class="miniIcon" data-accent="orange"></span>
-          <span class="itemLabel">Contact</span>
-          <span class="itemArrow" aria-hidden="true">→</span>
-        </a>
+    <!-- TOP BAR -->
+    <div class="menuTop">
+      <div class="menuBrand">
+        <span class="menuLogo" aria-hidden="true">
+          <img src="assets/brand/logo.png" alt="" width="40" height="40" />
+        </span>
+        <div class="menuTitles">
+          <div class="menuTitle">Menu</div>
+          <div class="menuSub">SmartUtilitiesAI</div>
+        </div>
       </div>
-    </section>
 
-    <!-- Your existing expandable groups (Tools) -->
-    <section class="group" *ngFor="let g of toolGroups()">
-      <button class="groupBtn"
-              type="button"
-              (click)="toggleGroup(g.id)"
-              [attr.aria-expanded]="isExpanded(g.id)">
-        <span class="gIcon" aria-hidden="true">{{ g.icon }}</span>
-        <span class="gTitle">{{ g.title }}</span>
-        <span class="gCount">{{ g.items.length }}</span>
-        <span class="chev" [class.open]="isExpanded(g.id)" aria-hidden="true">▾</span>
-      </button>
+      <div class="menuTopActions">
+        <button class="menuThemeBtn" type="button" (click)="theme.toggle()" aria-label="Toggle theme">
+          <span class="themeDot" aria-hidden="true"></span>
+          <span class="themeText">{{ (theme$ | async) === "dark" ? "Light" : "Dark" }}</span>
+        </button>
 
-      <div class="items" *ngIf="isExpanded(g.id)">
-        <a class="item"
-           *ngFor="let it of g.items"
-           [routerLink]="it.path"
-           (click)="goClose()">
-          <span class="miniIcon" [attr.data-accent]="it.accent || g.accent"></span>
-          <span class="itemLabel">{{ it.title }}</span>
-          <span class="itemArrow" aria-hidden="true">→</span>
-        </a>
+        <button class="menuClose" type="button" (click)="closeMenu()" aria-label="Close menu">✕</button>
       </div>
-    </section>
-
-  </div>
-
-  <div class="drawerFooter">
-    <div class="footTop">
-      <div class="footLine">All tools run locally in your browser</div>
-      <button class="refreshBtn" type="button" (click)="refreshApp()">
-        ⟳ Refresh &amp; clear app cache
-      </button>
     </div>
 
-    <div class="footMeta">
-      <span class="pillMeta">Version: {{ appVersion }}</span>
-      <span class="sep">•</span>
-      <span class="pillMeta">Updated: {{ lastUpdated }}</span>
+    <div class="menuBody">
+      <!-- ✅ QUICK TOOLS (module based) -->
+      <section class="bigCardSection">
+        <div class="bigCardHead">
+          <div class="bigCardTitle">{{ miniTitle() }}</div>
+          <a class="bigCardAll" [routerLink]="miniAllPath()" (click)="goClose()">All tools →</a>
+        </div>
+
+        <div class="bigGrid">
+          <a
+            class="bigCard"
+            *ngFor="let it of miniItems(); trackBy: trackByPath"
+            [routerLink]="it.path"
+            (click)="goClose()"
+            [attr.data-accent]="it.accent"
+            [title]="it.title"
+            [attr.aria-label]="'Open ' + it.title"
+          >
+            <div class="bigIcon" aria-hidden="true">
+              <span class="bigEmoji">{{ iconEmoji(it.iconKey) }}</span>
+            </div>
+            <div class="bigName">{{ it.title }}</div>
+          </a>
+        </div>
+      </section>
+
+      <!-- ✅ PAGES (same card-chip style) -->
+      <section class="bigCardSection pagesSection">
+        <div class="bigCardHead">
+          <div class="bigCardTitle">Pages</div>
+          <button class="miniToggle" type="button" (click)="toggleGroup('pages')" [attr.aria-expanded]="isExpanded('pages')">
+            {{ isExpanded('pages') ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+
+        <div class="bigGrid" *ngIf="isExpanded('pages')">
+          <a
+            class="bigCard"
+            *ngFor="let p of pages; trackBy: trackByPath"
+            [routerLink]="p.path"
+            (click)="goClose()"
+            [attr.data-accent]="p.accent"
+            [title]="p.title"
+          >
+            <div class="bigIcon" aria-hidden="true">
+              <span class="bigEmoji">{{ iconEmoji(p.iconKey) }}</span>
+            </div>
+            <div class="bigName">{{ p.title }}</div>
+          </a>
+        </div>
+      </section>
+
+      <!-- ✅ IN THIS MODULE (list list) -->
+      <section class="listSection">
+        <div class="listHead">
+          <div class="listTitle">In this module</div>
+          <a class="listAll" [routerLink]="miniAllPath()" (click)="goClose()">Open hub →</a>
+        </div>
+
+        <div class="listWrap">
+          <a
+            class="listRow"
+            *ngFor="let it of moduleListItems(); trackBy: trackByPath"
+            [routerLink]="it.path"
+            (click)="goClose()"
+          >
+            <span class="rowIcon" [attr.data-accent]="it.accent" aria-hidden="true">
+              {{ iconEmoji(it.iconKey) }}
+            </span>
+
+            <span class="rowMain">
+              <span class="rowTitle">
+                {{ it.title }}
+                <span class="rowBadge" *ngIf="it.badge">{{ it.badge }}</span>
+              </span>
+              <span class="rowDesc" *ngIf="it.desc">{{ it.desc }}</span>
+            </span>
+
+            <span class="rowArrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
     </div>
 
-    <div class="footNote">
-      Clears this website’s saved temp data (cache/storage) on this device, then reloads.
-    </div>
-  </div>
+    <!-- FOOTER -->
+    <div class="menuFooter">
+      <div class="footTop">
+        <div class="footLine">All tools run locally in your browser</div>
+        <button class="refreshBtn" type="button" (click)="refreshApp()">
+          ⟳ Refresh &amp; clear app cache
+        </button>
+      </div>
 
-</aside>
+      <div class="footMeta">
+        <span class="pillMeta">Version: {{ appVersion }}</span>
+        <span class="sep">•</span>
+        <span class="pillMeta">Updated: {{ lastUpdated }}</span>
+      </div>
+
+      <div class="footNote">
+        Clears this website’s saved temp data (cache/storage) on this device, then reloads.
+      </div>
+    </div>
+  </section>
+</div>

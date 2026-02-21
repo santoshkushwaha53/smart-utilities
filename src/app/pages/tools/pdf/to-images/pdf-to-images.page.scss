@@ -1,6 +1,6 @@
 /* =========================================================
    FILE: src/app/pages/tools/file-conversion/pdf/to-images/pdf-to-images.page.scss
-   FULL REPLACE — No hero spacing + Mobile single-flow + Desktop grid
+   FULL REPLACE — Premium themed cards (dark+light) + mobile modal + desktop grid
    ========================================================= */
 
 :host{ display:block; }
@@ -32,7 +32,7 @@
   opacity: .55;
   animation: float 3.2s ease-in-out infinite;
 }
-.theme.theme-light .blob{ opacity: .22; }
+:host-context(.theme-light) .blob{ opacity: .22; }
 
 .blob.b1{ left:-140px; top:-140px; background: rgba(99,102,241,.55); }
 .blob.b2{ right:-160px; top:120px; background: rgba(34,211,238,.45); animation-delay: .6s; }
@@ -54,16 +54,13 @@
 }
 
 /* Page wrap */
-.pageWrap{
-  position: relative;
-  z-index: 1;
-}
+.pageWrap{ position: relative; z-index: 1; }
 
-/* ================= Content Width (no hero) ================= */
+/* ================= Content Width ================= */
 .wrap{
   width: min(1100px, 100%);
   margin: 0 auto;
-  padding: 18px 16px 54px; /* ✅ compact top space */
+  padding: 14px 16px 54px;
 }
 
 .grid{
@@ -73,12 +70,43 @@
 }
 .col{ min-width:0; }
 
+/* =========================================================
+   ✅ THEMED SURFACES (THIS FIXES YOUR ISSUE)
+   Uses :host-context(.theme-light) (parent theme), not .theme.theme-light
+   ========================================================= */
+
+/* Dark (default) glass surface */
+:root{
+  --pGlassBg:
+    radial-gradient(900px 460px at 20% 0%, rgba(139,92,246,.18), transparent 60%),
+    radial-gradient(900px 460px at 90% 55%, rgba(34,211,238,.12), transparent 62%),
+    rgba(255,255,255,.04);
+  --pGlassBorder: rgba(255,255,255,.12);
+  --pGlassShadow: 0 18px 55px rgba(0,0,0,.25);
+  --pSoftBg: rgba(255,255,255,.035);
+  --pSoftBg2: rgba(255,255,255,.04);
+  --pDashed: rgba(255,255,255,.14);
+}
+
+/* Light theme glass surface */
+:host-context(.theme-light){
+  --pGlassBg:
+    radial-gradient(900px 460px at 20% 0%, rgba(139,92,246,.14), transparent 62%),
+    radial-gradient(900px 460px at 90% 55%, rgba(34,211,238,.10), transparent 64%),
+    rgba(255,255,255,.72);
+  --pGlassBorder: rgba(0,0,0,.08);
+  --pGlassShadow: 0 18px 55px rgba(0,0,0,.12);
+  --pSoftBg: rgba(255,255,255,.55);
+  --pSoftBg2: rgba(255,255,255,.70);
+  --pDashed: rgba(0,0,0,.10);
+}
+
 /* ================= Cards ================= */
 .card{
   border-radius: 18px;
-  background: var(--surface);
-  border: 1px solid var(--borderSoft);
-  box-shadow: var(--shadow);
+  background: var(--pGlassBg);              /* ✅ themed */
+  border: 1px solid var(--pGlassBorder);    /* ✅ themed */
+  box-shadow: var(--pGlassShadow);          /* ✅ themed */
   padding: 16px;
 }
 .card + .card{ margin-top: 14px; }
@@ -103,14 +131,16 @@
   line-height: 1.45;
 }
 
-.topActions{
-  display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-}
+.topActions{ display:flex; gap:10px; flex-wrap:wrap; }
 
+/* faint card */
 .card.faint{
-  background: rgba(255,255,255,.03);
+  background: linear-gradient(to bottom, rgba(255,255,255,.03), rgba(255,255,255,.02));
+  border: 1px solid var(--pGlassBorder);
+  box-shadow: var(--pGlassShadow);
+}
+:host-context(.theme-light) .card.faint{
+  background: rgba(255,255,255,.65);
 }
 
 /* ================= Buttons ================= */
@@ -143,19 +173,35 @@
   font-weight: 850;
 }
 
+/* ===== Top actions in one row ===== */
+.topActionsRow{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:nowrap;
+}
+.icoBtn{
+  width: 44px;
+  height: 40px;
+  padding: 0 !important;
+  display:grid;
+  place-items:center;
+  border-radius: 12px;
+}
+
 /* ================= Picker / Drop Zone ================= */
 .dropZone{
   margin-top: 12px;
   padding: 12px;
   border-radius: 18px;
-  border: 1px dashed rgba(255,255,255,.14);
-  background: rgba(255,255,255,.035);
+  border: 1px dashed var(--pDashed);     /* ✅ themed */
+  background: var(--pSoftBg);           /* ✅ themed */
 }
 
 .dropZone.hasFile{
   border-style: solid;
   border-color: rgba(34,197,94,.22);
-  background: rgba(34,197,94,.06);
+  background: rgba(34,197,94,.08);
 }
 
 .pick{
@@ -163,8 +209,8 @@
   overflow:hidden;
   display:block;
   border-radius: 16px;
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.04);
+  border: 1px solid var(--pGlassBorder); /* ✅ themed */
+  background: var(--pSoftBg2);           /* ✅ themed */
   cursor:pointer;
 }
 .pick input{
@@ -187,9 +233,12 @@
   border-radius: 14px;
   display:grid;
   place-items:center;
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid var(--pGlassBorder);  /* ✅ themed */
   background: rgba(255,255,255,.06);
   font-size: 20px;
+}
+:host-context(.theme-light) .pickIcon{
+  background: rgba(255,255,255,.85);
 }
 
 .pickText{ display:flex; flex-direction:column; gap: 3px; text-align:left; }
@@ -203,8 +252,8 @@
   margin-top: 10px;
   padding: 10px 12px;
   border-radius: 14px;
-  border: 1px solid var(--borderSoft);
-  background: var(--surface);
+  border: 1px solid var(--pGlassBorder);  /* ✅ themed */
+  background: var(--pSoftBg2);            /* ✅ themed */
   color: var(--muted2);
   display:flex;
   gap: 10px;
@@ -221,6 +270,10 @@
   border: 1px solid rgba(255,255,255,.14);
   background: rgba(255,255,255,.06);
 }
+:host-context(.theme-light) .badge{
+  border-color: rgba(0,0,0,.10);
+  background: rgba(255,255,255,.85);
+}
 .badge.ok{
   border-color: rgba(34,197,94,.25);
   background: rgba(34,197,94,.12);
@@ -233,26 +286,6 @@
   flex-wrap: wrap;
 }
 
-/* Tips row */
-.tips{
-  margin-top: 12px;
-  display:grid;
-  gap: 8px;
-}
-.tip{
-  display:flex;
-  gap: 10px;
-  align-items:flex-start;
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.04);
-  color: var(--text);
-  font-size: 13.5px;
-  line-height: 1.4;
-}
-.tIco{ width: 22px; text-align:center; opacity: .95; }
-
 /* ================= Options ================= */
 .optGrid{
   margin-top: 12px;
@@ -264,8 +297,8 @@
 .opt{
   padding: 12px;
   border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: rgba(255,255,255,.04);
+  border: 1px solid var(--pGlassBorder); /* ✅ themed */
+  background: var(--pSoftBg2);           /* ✅ themed */
 }
 
 .optLabel{
@@ -283,11 +316,7 @@
   color: var(--muted2);
 }
 
-.row{
-  display:flex;
-  align-items:center;
-  gap: 10px;
-}
+.row{ display:flex; align-items:center; gap: 10px; }
 .range{ width: 100%; }
 
 .chip{
@@ -302,11 +331,7 @@
 }
 
 /* Segmented buttons */
-.seg{
-  display:flex;
-  gap: 10px;
-  flex-wrap:wrap;
-}
+.seg{ display:flex; gap: 10px; flex-wrap:wrap; }
 
 .segBtn{
   padding: 10px 14px;
@@ -325,18 +350,18 @@
 }
 
 /* Sticky options card */
-.sticky{
-  position: sticky;
-  top: 14px;
-}
+.sticky{ position: sticky; top: 14px; }
 
 /* ================= Progress ================= */
 .bar{
   height: 10px;
   border-radius: 999px;
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid var(--pGlassBorder);
   background: rgba(255,255,255,.06);
   overflow:hidden;
+}
+:host-context(.theme-light) .bar{
+  background: rgba(0,0,0,.04);
 }
 
 .barFill{
@@ -344,28 +369,13 @@
   background: linear-gradient(90deg, rgba(139,92,246,1), rgba(34,211,238,.9));
 }
 
-.privacyStrip{
-  margin-top: 12px;
-  display:flex;
-  gap: 10px;
-  align-items:center;
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(34,197,94,.18);
-  background: rgba(34,197,94,.08);
-  color: var(--text);
-  font-size: 13.5px;
-  line-height: 1.4;
-}
-.pIco{ width: 22px; text-align:center; }
-
 /* ================= Toast ================= */
 .toast{
   margin-top: 14px;
   padding: 12px 14px;
   border-radius: 14px;
-  border: 1px solid rgba(255,255,255,.14);
-  background: rgba(255,255,255,.06);
+  border: 1px solid var(--pGlassBorder);
+  background: var(--pSoftBg2);
   color: var(--text);
   font-weight: 800;
 }
@@ -381,16 +391,13 @@
 }
 
 .fileItem{
-  border: 1px solid var(--borderSoft);
-  background: var(--surface);
+  border: 1px solid var(--pGlassBorder); /* ✅ themed */
+  background: var(--pSoftBg2);           /* ✅ themed */
   border-radius: 16px;
   padding: 12px;
 }
 
-.fn{
-  word-break: break-word;
-  overflow-wrap: anywhere;
-}
+.fn{ word-break: break-word; overflow-wrap: anywhere; }
 
 .fileActions{
   margin-top: 10px;
@@ -398,18 +405,17 @@
   gap: 10px;
 }
 
-.dlRow{
-  display:flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
+.dlRow{ display:flex; gap: 10px; flex-wrap: wrap; }
 
 .inlineProgress .bar{
   height: 10px;
   border-radius: 999px;
-  border: 1px solid var(--borderSoft);
-  background: var(--surface);
+  border: 1px solid var(--pGlassBorder);
+  background: rgba(255,255,255,.06);
   overflow: hidden;
+}
+:host-context(.theme-light) .inlineProgress .bar{
+  background: rgba(0,0,0,.04);
 }
 .inlineProgress .barFill{
   height: 100%;
@@ -434,42 +440,10 @@
   gap: 12px;
   padding: 14px;
   border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--pGlassBorder);
+  background: var(--pGlassBg);
+  box-shadow: var(--pGlassShadow);
   color: var(--text);
-}
-
-.mRow{
-  margin-top: 10px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap: 10px;
-}
-
-.mFileName{
-  display:flex;
-  align-items:center;
-  gap: 10px;
-  min-width:0;
-}
-
-.mName{
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  max-width: 64vw;
-}
-
-.mPlus{
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  border: 1px solid var(--btnBorder);
-  background: var(--btnGhostBg);
-  color: var(--text);
-  font-weight: 950;
 }
 
 .mConvert{
@@ -483,165 +457,13 @@
 .mProgress{
   padding: 12px;
   border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--pGlassBorder);
+  background: var(--pGlassBg);
+  box-shadow: var(--pGlassShadow);
 }
 .mProgress .muted{ color: var(--muted2); }
 
-.mDone{
-  margin-top: 12px;
-  display:grid;
-  gap: 10px;
-}
-.mDone .btn{
-  width: 100%;
-  padding: 14px 16px;
-  border-radius: 16px;
-}
-
-/* ================= Responsive ================= */
-@media (max-width: 980px){
-  .grid{ grid-template-columns: 1fr; }
-  .sticky{ position: static; }
-}
-
-@media (max-width: 640px){
-  .batchActions .btn,
-  .fileActions .btn{
-    width: 100%;
-    justify-content: center;
-  }
-  .dlRow .btn{ width: 100%; }
-}
-
-/* ================= Light theme token fixes ================= */
-.tip,
-.privacyStrip{ color: var(--text); }
-
-.pickSub,
-.miniNote,
-.help,
-.optHint{ color: var(--muted2); }
-
-.cardTitle,
-.pickTitle{ color: var(--text); }
-
-.theme.theme-light .card.faint,
-:host-context(.theme-light) .card.faint{
-  background: rgba(0,0,0,.03);
-}
-/* ================= MOBILE LIST + DELETE ================= */
-.mList{
-  margin-top: 10px;
-  display: grid;
-  gap: 10px;
-}
-
-.mItem{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.mLeft{
-  display:flex;
-  align-items:center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.mName{
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  max-width: 58vw;
-}
-
-.mDel{
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  border: 1px solid var(--btnBorder);
-  background: var(--btnGhostBg);
-  color: var(--text);
-  font-weight: 950;
-  display:grid;
-  place-items:center;
-}
-
-.mPlusWide{
-  margin-top: 10px;
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px solid var(--btnBorder);
-  background: var(--btnGhostBg);
-  color: var(--text);
-  font-weight: 950;
-}
-/* ================= MOBILE LIST + DELETE (FIX OVERFLOW) ================= */
-.mList{
-  margin-top: 10px;
-  display: grid;
-  gap: 10px;
-}
-
-.mItem{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  min-width: 0;              /* ✅ allow inner shrink */
-  overflow: hidden;          /* ✅ never let X spill out */
-}
-
-.mLeft{
-  display:flex;
-  align-items:center;
-  gap: 10px;
-  min-width: 0;              /* ✅ critical for ellipsis */
-  flex: 1 1 auto;
-}
-
-.mName{
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.mDel{
-  flex: 0 0 42px;            /* ✅ fixed width so it stays inside */
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  border: 1px solid var(--btnBorder);
-  background: var(--btnGhostBg);
-  color: var(--text);
-  font-weight: 950;
-  display:grid;
-  place-items:center;
-}
-/* =============== wrap spacing (no local hero) =============== */
-.wrap{ padding-top: 14px; }
-
-/* =============== settings icon button =============== */
-.icoBtn{ width: 42px; padding: 9px 0; }
-
-/* =============== MOBILE LIST + DELETE (no overflow) =============== */
+/* ================= MOBILE LIST + DELETE (no overflow) ================= */
 .mList{ margin-top: 10px; display:grid; gap:10px; }
 
 .mItem{
@@ -651,9 +473,9 @@
   gap: 10px;
   padding: 12px;
   border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--pGlassBorder);
+  background: var(--pGlassBg);
+  box-shadow: var(--pGlassShadow);
   min-width: 0;
   overflow:hidden;
 }
@@ -692,164 +514,57 @@
   margin-top: 10px;
   padding: 12px 14px;
   border-radius: 16px;
-  border: 1px solid var(--borderSoft);
+  border: 1px solid var(--pGlassBorder);
   background: var(--btnGhostBg);
   color: var(--text);
   font-weight: 900;
 }
 
-/* =============== MOBILE SETTINGS MODAL (TOP POPUP) =============== */
-
-/* ===== Top actions in one row ===== */
-.topActionsRow{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  flex-wrap:nowrap;
-}
-.icoBtn{
-  width: 44px;
-  height: 40px;
-  padding: 0 !important;
-  display:grid;
-  place-items:center;
-  border-radius: 12px;
-}
-
-/* ===== Modal overlay (NOT transparent UI behind) ===== */
 /* =========================================================
    MOBILE SETTINGS MODAL — THEME / ULTRA PRO
    ========================================================= */
-
-/* Overlay: darker, premium, no blur transparency issues */
 .setOverlay{
   position: fixed;
   inset: 0;
-  z-index: 99999; /* ✅ always on top */
+  z-index: 99999;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 14px;
-
   background: rgba(0,0,0,.72);
-  backdrop-filter: none;   /* ✅ avoid iOS weirdness */
+  backdrop-filter: none;
 }
 
-/* Modal shell */
 .setModal{
   width: min(660px, 100%);
   border-radius: 22px;
   overflow: hidden;
-
-  /* ✅ Theme-based surface (dark glass) */
   background:
     radial-gradient(900px 460px at 20% 0%, rgba(139,92,246,.22), transparent 55%),
     radial-gradient(900px 460px at 90% 40%, rgba(34,211,238,.16), transparent 58%),
     linear-gradient(to bottom, rgba(255,255,255,.06), rgba(255,255,255,.03));
-
   border: 1px solid rgba(255,255,255,.14);
   box-shadow:
     0 26px 90px rgba(0,0,0,.55),
     0 0 0 1px rgba(139,92,246,.12) inset;
-
   max-height: calc(100vh - 28px);
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 
-/* Light theme modal surface */
 :host-context(.theme-light) .setModal{
   background:
     radial-gradient(900px 460px at 20% 0%, rgba(139,92,246,.18), transparent 60%),
     radial-gradient(900px 460px at 90% 40%, rgba(34,211,238,.12), transparent 62%),
     linear-gradient(to bottom, rgba(255,255,255,.92), rgba(255,255,255,.78));
-
   border: 1px solid rgba(0,0,0,.10);
   box-shadow:
     0 26px 90px rgba(0,0,0,.18),
     0 0 0 1px rgba(0,0,0,.06) inset;
 }
 
-/* Header */
-.setHead{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap: 12px;
-  padding: 14px 14px;
-
-  border-bottom: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.03);
-}
-:host-context(.theme-light) .setHead{
-  border-bottom: 1px solid rgba(0,0,0,.08);
-  background: rgba(255,255,255,.55);
-}
-
-.setTitle{
-  font-weight: 950;
-  letter-spacing: .2px;
-  font-size: 16px;
-  color: var(--text);
-}
-
-/* Close button */
-.setClose{
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  border: 1px solid rgba(255,255,255,.14);
-  background: rgba(255,255,255,.06);
-  color: var(--text);
-  display:grid;
-  place-items:center;
-  font-weight: 950;
-  cursor: pointer;
-}
-:host-context(.theme-light) .setClose{
-  border: 1px solid rgba(0,0,0,.10);
-  background: rgba(255,255,255,.75);
-}
-
-/* Body */
-.setBody{
-  padding: 14px;
-  display: grid;
-  gap: 12px;
-  overflow: auto;
-}
-
-/* Each option card inside modal */
-.setBody .opt{
-  padding: 12px;
-  border-radius: 18px;
-  border: 1px solid rgba(255,255,255,.12);
-  background: rgba(255,255,255,.04);
-}
-:host-context(.theme-light) .setBody .opt{
-  border: 1px solid rgba(0,0,0,.08);
-  background: rgba(255,255,255,.70);
-}
-
-/* Footer */
-.setFoot{
-  padding: 12px 14px 14px;
-  display:flex;
-  justify-content:flex-end;
-  border-top: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.03);
-}
-:host-context(.theme-light) .setFoot{
-  border-top: 1px solid rgba(0,0,0,.08);
-  background: rgba(255,255,255,.55);
-}
-
-/* Apply button inside modal should look premium */
-.setFoot .btn.primary{
-  min-width: 120px;
-  border-radius: 16px;
-  padding: 12px 16px;
-}.setModal::before{
+.setModal::before{
   content:"";
   position:absolute;
   inset:-1px;
@@ -867,53 +582,102 @@
   opacity: .14;
   mix-blend-mode: normal;
 }
+
+.setHead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap: 12px;
+  padding: 14px 14px;
+  border-bottom: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.03);
+}
+:host-context(.theme-light) .setHead{
+  border-bottom: 1px solid rgba(0,0,0,.08);
+  background: rgba(255,255,255,.55);
+}
+
+.setTitle{
+  font-weight: 950;
+  letter-spacing: .2px;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.setClose{
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.06);
+  color: var(--text);
+  display:grid;
+  place-items:center;
+  font-weight: 950;
+  cursor: pointer;
+}
+:host-context(.theme-light) .setClose{
+  border: 1px solid rgba(0,0,0,.10);
+  background: rgba(255,255,255,.75);
+}
+
+.setBody{
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  overflow: auto;
+}
+.setBody .opt{
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.04);
+}
+:host-context(.theme-light) .setBody .opt{
+  border: 1px solid rgba(0,0,0,.08);
+  background: rgba(255,255,255,.70);
+}
+
+.setFoot{
+  padding: 12px 14px 14px;
+  display:flex;
+  justify-content:flex-end;
+  border-top: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.03);
+}
+:host-context(.theme-light) .setFoot{
+  border-top: 1px solid rgba(0,0,0,.08);
+  background: rgba(255,255,255,.55);
+}
+.setFoot .btn.primary{
+  min-width: 120px;
+  border-radius: 16px;
+  padding: 12px 16px;
+}
+
 /* =========================================================
    MOBILE DONE CARD (Download/Share/Reset) — THEME BASED
    ========================================================= */
-
 .mDone{
   margin-top: 12px;
   padding: 14px;
   border-radius: 18px;
-
-  /* ✅ same premium surface feeling as page cards */
-  border: 1px solid rgba(255,255,255,.12);
-  background:
-    radial-gradient(700px 420px at 20% 0%, rgba(139,92,246,.18), transparent 60%),
-    radial-gradient(700px 420px at 90% 55%, rgba(34,211,238,.12), transparent 62%),
-    rgba(255,255,255,.04);
-
-  box-shadow: 0 18px 55px rgba(0,0,0,.25);
+  border: 1px solid var(--pGlassBorder);
+  background: var(--pGlassBg);
+  box-shadow: var(--pGlassShadow);
   display: grid;
   gap: 10px;
 }
-
-/* Light theme: keep it “theme glass”, not plain white */
-:host-context(.theme-light) .mDone{
-  border: 1px solid rgba(0,0,0,.08);
-  background:
-    radial-gradient(700px 420px at 20% 0%, rgba(139,92,246,.16), transparent 62%),
-    radial-gradient(700px 420px at 90% 55%, rgba(34,211,238,.10), transparent 64%),
-    rgba(255,255,255,.70);
-
-  box-shadow: 0 18px 55px rgba(0,0,0,.12);
-}
-
-/* Buttons inside done card — full width, premium */
 .mDone .btn{
   width: 100%;
   border-radius: 16px;
   padding: 14px 16px;
   font-weight: 950;
 }
-
-/* Primary stays premium */
 .mDone .btn.primary{
   border-color: rgba(139,92,246,.35);
   box-shadow: 0 14px 35px rgba(139,92,246,.18);
 }
-
-/* Ghost buttons look like premium chips */
 .mDone .btn.ghost{
   background: rgba(255,255,255,.06);
   border: 1px solid rgba(255,255,255,.14);
@@ -922,8 +686,6 @@
   background: rgba(255,255,255,.85);
   border: 1px solid rgba(0,0,0,.10);
 }
-
-/* Optional: small subtle divider line above done actions */
 .mDone::before{
   content:"";
   height: 1px;
@@ -932,4 +694,52 @@
 }
 :host-context(.theme-light) .mDone::before{
   background: rgba(0,0,0,.08);
+}
+
+/* ================= Responsive ================= */
+@media (max-width: 980px){
+  .grid{ grid-template-columns: 1fr; }
+  .sticky{ position: static; }
+}
+
+@media (max-width: 640px){
+  .batchActions .btn,
+  .fileActions .btn{
+    width: 100%;
+    justify-content: center;
+  }
+  .dlRow .btn{ width: 100%; }
+}/* ================= BADGE FIX (Ready pill visible in light theme) ================= */
+
+.badge{
+  font-size: 12px;
+  font-weight: 950;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.08);
+  color: var(--text);
+  box-shadow: 0 6px 18px rgba(0,0,0,.10);
+}
+
+/* ✅ Light theme: strong contrast (no washed-out look) */
+:host-context(.theme-light) .badge{
+  border-color: rgba(0,0,0,.12);
+  background: rgba(255,255,255,.92);
+  color: rgba(15,23,42,.92);        /* slate-ish */
+  box-shadow: 0 10px 24px rgba(2,6,23,.08);
+}
+
+/* ✅ Ready/OK badge: always readable */
+.badge.ok{
+  border-color: rgba(34,197,94,.30);
+  background: rgba(34,197,94,.14);
+  color: rgba(220,252,231,.96);     /* readable on dark */
+}
+
+/* ✅ Light theme OK: green text + soft green bg */
+:host-context(.theme-light) .badge.ok{
+  border-color: rgba(34,197,94,.35);
+  background: rgba(34,197,94,.12);
+  color: rgba(21,128,61,.95);
 }

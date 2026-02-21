@@ -1,6 +1,6 @@
 <!-- =========================================================
      FILE: src/app/pages/tools/pdf/pdf-tools.page.html
-     (FULL REPLACE) — Dark theme hub + responsive tabs + premium cards
+     (FULL REPLACE) — Home-style premium cards for PDF hub
      ========================================================= -->
 
 <div class="theme pdfHub">
@@ -15,15 +15,7 @@
   <!-- HERO -->
   <header class="hero">
     <div class="heroInner">
-      <div class="pill">
-        <span class="dot" aria-hidden="true"></span>
-        <span>PDF Tools • Runs locally • Privacy-first • No uploads</span>
-      </div>
-
-      <h1 class="h1">PDF Tools</h1>
-      <p class="sub">
-        Merge, split, convert, protect, compress — fast PDF utilities that run inside your browser.
-      </p>
+   
 
       <div class="ctaRow">
         <a class="btn ghost" routerLink="/tools/file-conversion">← File Conversion</a>
@@ -60,23 +52,34 @@
         (click)="onToolClick($event, tool)"
       >
         <div class="cardTop">
+          <!-- Home-like icon tile -->
           <div class="iconTile" [style.background]="tool.iconBg" aria-hidden="true">
             <span class="emoji">{{ tool.emoji }}</span>
           </div>
 
-          <div class="head">
+          <div class="cardHead">
             <div class="titleRow">
               <div class="title">{{ tool.title }}</div>
-              <span class="badgeSoon" *ngIf="!tool.exists">Coming soon</span>
+
+              <!-- Home-like badge -->
+              <span class="badge" *ngIf="!tool.exists">Coming soon</span>
             </div>
+
             <div class="desc">{{ tool.desc }}</div>
           </div>
         </div>
 
-        <div class="useRow">
-          <span class="useText">{{ tool.exists ? "Use tool" : "Not available yet" }}</span>
-          <span class="chev" aria-hidden="true">→</span>
+        <!-- Home-like CTA row -->
+        <div class="linkRow">
+          <div class="link" [style.color]="tool.exists ? (tool.iconBg ? 'inherit' : 'inherit') : 'inherit'"
+               [style.--ctaBg]="tool.iconBg">
+            {{ tool.exists ? "Open tool" : "Not available yet" }}
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
         </div>
+
+        <!-- subtle overlay when disabled -->
+        <div class="disabledOverlay" *ngIf="!tool.exists" aria-hidden="true"></div>
       </a>
     </div>
   </main>

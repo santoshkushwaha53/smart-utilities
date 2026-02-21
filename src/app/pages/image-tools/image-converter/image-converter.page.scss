@@ -467,3 +467,511 @@
   transform: none !important;
 }
 
+/* =========================================================
+   MOBILE: Hub list as horizontal swipe cards (bottom-friendly)
+   ========================================================= */
+@media (max-width: 560px){
+
+  /* Make the hub header chips scroll horizontally instead of wrapping */
+  .chips{
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 10px !important;
+    padding-bottom: 6px;
+  }
+  .chips::-webkit-scrollbar{ height: 0; }
+
+  /* ✅ Hub list becomes horizontal cards */
+  .hubList{
+    display: flex !important;
+    flex-direction: row !important;
+
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+
+    gap: 12px !important;
+    padding: 12px 10px 14px !important;
+  }
+  .hubList::-webkit-scrollbar{ height: 0; }
+
+  /* Each “card” width for mobile swipe */
+  .hubItem{
+    flex: 0 0 auto !important;
+    width: min(86vw, 420px) !important;
+    scroll-snap-align: start;
+  }
+
+  /* Tighter layout inside the card so it looks compact */
+  .hiTop{ align-items: center !important; }
+  .hiDesc{ line-height: 1.2 !important; }
+
+  /* optional: keep tags row in one line */
+  .hiBottom{
+    flex-wrap: nowrap !important;
+  }
+}/* =========================================================
+   MOBILE: hide Search + Heads-up (keep on desktop)
+   ========================================================= */
+@media (max-width: 560px){
+
+  /* Hide search row */
+  .hubTop .search{
+    display: none !important;
+  }
+
+  /* Hide heads-up note */
+  .hubTop .miniNote{
+    display: none !important;
+  }
+
+  /* Optional: tighten spacing since two blocks are removed */
+  .hubTop{
+    gap: 8px !important;
+    padding-top: 10px !important;
+  }
+}
+/* =========================================================
+   MOBILE SETTINGS MODAL (no change on desktop)
+   ========================================================= */
+
+/* default: mobile modal hidden, desktop sidebar shown */
+.settingsMobile { display: none; }
+.settingsDesktop { display: block; }
+
+@media (max-width: 560px){
+
+  /* hide desktop sidebar settings on mobile */
+  .settingsDesktop { display: none !important; }
+
+  /* show mobile settings button + modal */
+  .settingsMobile{
+    display: block;
+    position: sticky;
+    bottom: 10px;
+    z-index: 50;
+    padding: 10px 2px 2px;
+  }
+
+  .mSettings{ position: relative; }
+
+  .mSettingsBtn{
+    width: 100%;
+    justify-content: center;
+    border-radius: 16px;
+  }
+
+  /* backdrop */
+  .mBackdrop{
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.55);
+    z-index: 60;
+  }
+  .mSettings[open] .mBackdrop{ display:block; }
+
+  /* sheet */
+  .mSheet{
+    position: fixed;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    width: min(560px, calc(100vw - 18px));
+    max-height: calc(100vh - 90px);
+    overflow: auto;
+
+    z-index: 70;
+    border-radius: 18px;
+    border: 1px solid var(--borderSoft);
+    background: color-mix(in oklab, var(--surface) 90%, transparent);
+    box-shadow: 0 20px 70px rgba(0,0,0,.35);
+
+    padding: 10px;
+  }
+
+  .mSheetHead{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 6px 10px;
+    border-bottom: 1px solid color-mix(in oklab, var(--borderSoft) 60%, transparent);
+  }
+
+  .mSheetTitle{
+    font-weight: 950;
+    font-size: 15px;
+  }
+
+  .mSheetClose{
+    border: 1px solid var(--borderSoft);
+    background: color-mix(in oklab, var(--surface) 90%, transparent);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+
+  .mSheetBody{
+    padding: 10px 2px 2px;
+  }
+
+  .mSheetActions{
+    display:flex;
+    gap: 10px;
+    padding: 10px 2px 2px;
+  }
+  .mSheetActions .btn{ flex: 1; }
+}/* =========================================================
+   SETTINGS ICON IN SAME ROW (Mobile only)
+   ========================================================= */
+
+.iconBtn{
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 14px;
+}
+
+/* hide settings icon on desktop (since desktop already has right sidebar) */
+.mSettingsInRow{ display:none; }
+
+@media (max-width: 560px){
+  .mSettingsInRow{ display:block; }
+  .whRight{ align-items:center; }
+
+  /* make the row fit nicely */
+  .whRight .btn{ height: 44px; }
+
+  /* if buttons wrap too early, allow scroll instead of ugly wrap */
+  .whRight{
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .whRight::-webkit-scrollbar{ height: 0; }
+
+  /* keep buttons from shrinking */
+  .whRight > *{ flex: 0 0 auto; }
+}
+
+/* reuse your existing modal CSS (mSheet/mBackdrop) from earlier */
+/* =========================================================
+   MOBILE: icon buttons for Clear/Download/Convert
+   ========================================================= */
+.mIconBtn .mIco{ font-size: 18px; line-height: 1; }
+
+@media (max-width: 560px){
+  /* hide text, keep emoji */
+  .mIconBtn .mTxt{ display:none; }
+
+  /* make them small square-ish buttons */
+  .whRight .mIconBtn{
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 14px;
+    justify-content: center;
+    gap: 0;
+  }
+
+  /* if you want Convert to look slightly wider (optional) */
+  .whRight .mIconBtn.btn.primary{
+    width: 54px; /* small emphasis */
+  }
+}
+/* =========================================================
+   MOBILE SETTINGS MODAL — CENTER POPUP (NO BLUR)
+   ========================================================= */
+
+.mSettingsInRow { display:none; } /* hidden desktop */
+@media (max-width: 560px){
+  .mSettingsInRow{ display:block; }
+
+  /* make <summary> look like button and remove default marker */
+  details.mSettingsInRow > summary{
+    list-style: none;
+  }
+  details.mSettingsInRow > summary::-webkit-details-marker{ display:none; }
+
+  details.mSettingsInRow{
+    position: relative;
+    z-index: 80;
+  }
+
+  /* Backdrop (NO blur) */
+  details.mSettingsInRow .mBackdrop{
+    display:none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.55);
+    z-index: 90;
+  }
+
+  /* Center modal */
+  details.mSettingsInRow .mSheet{
+    display:none;
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+
+    width: min(560px, calc(100vw - 18px));
+    max-height: calc(100vh - 110px);
+    overflow: auto;
+
+    z-index: 100;
+
+    border-radius: 18px;
+    border: 1px solid var(--borderSoft);
+
+    /* ✅ SOLID background (not transparent) */
+    background: var(--surface);
+
+    /* ✅ No blur */
+    backdrop-filter: none !important;
+
+    box-shadow: 0 24px 90px rgba(0,0,0,.45);
+    padding: 10px;
+  }
+
+  /* open state */
+  details.mSettingsInRow[open] .mBackdrop{ display:block; }
+  details.mSettingsInRow[open] .mSheet{ display:block; }
+
+  /* sheet header */
+  details.mSettingsInRow .mSheetHead{
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 2;
+
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 10px;
+
+    padding: 8px 8px 10px;
+    border-bottom: 1px solid color-mix(in oklab, var(--borderSoft) 60%, transparent);
+  }
+
+  details.mSettingsInRow .mSheetBody{ padding: 10px 6px 6px; }
+
+  details.mSettingsInRow .mSheetActions{
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+    z-index: 2;
+
+    display:flex;
+    gap: 10px;
+    padding: 10px 6px 6px;
+
+    border-top: 1px solid color-mix(in oklab, var(--borderSoft) 60%, transparent);
+  }
+  details.mSettingsInRow .mSheetActions .btn{ flex: 1; }
+
+  /* safety: ensure NOTHING on page becomes blurred by modal */
+  .theme, .pageWrap, .cardGlass, .panel, .work{
+    filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+/* hard stop blur */
+*{
+  backdrop-filter: none !important;
+}/* ✅ Colorful emoji icons in mobile action buttons */
+.mIconBtn .mIco{
+  display:inline-block;
+  font-size: 18px;
+  line-height: 1;
+
+  /* boost color + clarity */
+  filter: saturate(1.6) contrast(1.15);
+  text-shadow: 0 1px 0 rgba(0,0,0,.15);
+}
+
+/* slightly stronger on dark theme */
+.theme:not(.theme-light) .mIconBtn .mIco{
+  filter: saturate(1.9) contrast(1.2) drop-shadow(0 6px 10px rgba(0,0,0,.25));
+}
+/* =========================================================
+   MOBILE: hide Search + Heads-up (keep on desktop)
+   ========================================================= */
+@media (max-width: 560px){
+  .hubTop .search{ display:none !important; }
+  .hubTop .miniNote{ display:none !important; }
+  .hubTop{ gap: 8px !important; padding-top: 10px !important; }
+}
+
+/* =========================================================
+   MOBILE: top action row stays one line + icon buttons
+   ========================================================= */
+.iconBtn{ width: 44px; height: 44px; padding: 0; border-radius: 14px; }
+
+.mIconBtn .mIco{
+  display:inline-block;
+  font-size: 18px;
+  line-height: 1;
+  filter: saturate(1.8) contrast(1.15);
+  text-shadow: 0 1px 0 rgba(0,0,0,.15);
+}
+
+@media (max-width: 560px){
+  .mIconBtn .mTxt{ display:none; }
+
+  .whRight{
+    align-items:center;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+    gap: 10px;
+  }
+  .whRight::-webkit-scrollbar{ height: 0; }
+  .whRight > *{ flex: 0 0 auto; }
+
+  .whRight .mIconBtn{
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 14px;
+    justify-content: center;
+    gap: 0;
+  }
+  .whRight .mIconBtn.btn.primary{ width: 54px; }
+}
+
+/* =========================================================
+   MOBILE: Settings as CENTER MODAL (solid, no blur)
+   ========================================================= */
+.mSettingsInRow{ display:none; }
+
+@media (max-width: 560px){
+  .mSettingsInRow{ display:block; position: relative; z-index: 90; }
+
+  details.mSettingsInRow > summary{ list-style: none; }
+  details.mSettingsInRow > summary::-webkit-details-marker{ display:none; }
+
+  /* Backdrop (NO BLUR) */
+  .mSettingsInRow .mBackdrop{
+    display:none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.55);
+    z-index: 95;
+  }
+
+  /* Center modal */
+  .mSettingsInRow .mSheet{
+    display:none;
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+
+    width: min(560px, calc(100vw - 18px));
+    max-height: calc(100vh - 110px);
+    overflow: auto;
+
+    z-index: 100;
+    border-radius: 18px;
+    border: 1px solid var(--borderSoft);
+
+    /* ✅ solid background, not transparent */
+    background: color-mix(in oklab, var(--surface) 96%, #ffffff 4%);
+
+    /* ✅ no blur */
+    backdrop-filter: none !important;
+
+    box-shadow: 0 24px 90px rgba(0,0,0,.45);
+    padding: 10px;
+  }
+
+  /* Open state */
+  details.mSettingsInRow[open] .mBackdrop{ display:block; }
+  details.mSettingsInRow[open] .mSheet{ display:block; }
+
+  /* Sticky header/footer inside modal */
+  .mSettingsInRow .mSheetHead{
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: color-mix(in oklab, var(--surface) 96%, #ffffff 4%);
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 8px 10px;
+    border-bottom: 1px solid color-mix(in oklab, var(--borderSoft) 60%, transparent);
+  }
+
+  .mSettingsInRow .mSheetBody{ padding: 10px 6px 6px; }
+
+  .mSettingsInRow .mSheetActions{
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: color-mix(in oklab, var(--surface) 96%, #ffffff 4%);
+    display:flex;
+    gap: 10px;
+    padding: 10px 6px 6px;
+    border-top: 1px solid color-mix(in oklab, var(--borderSoft) 60%, transparent);
+  }
+  .mSettingsInRow .mSheetActions .btn{ flex: 1; }
+}
+@media (max-width: 560px){
+
+  /* remove default arrow marker on details summary */
+  details.mSettingsInRow > summary{ list-style: none; }
+  details.mSettingsInRow > summary::-webkit-details-marker{ display:none; }
+
+  details.mSettingsInRow{
+    position: relative;
+    z-index: 200;
+  }
+
+  details.mSettingsInRow .mBackdrop{
+    position: fixed;
+    inset: 0;
+    z-index: 210;
+    background: rgba(0,0,0,.62);
+  }
+
+  /* TRUE center popup */
+  details.mSettingsInRow .mSheet{
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 220;
+
+    width: min(560px, calc(100vw - 18px));
+    max-height: calc(100vh - 120px);
+    overflow: auto;
+
+    border-radius: 18px;
+    border: 1px solid var(--borderSoft);
+    background: var(--surface);             /* ✅ solid */
+    box-shadow: 0 24px 90px rgba(0,0,0,.45);
+
+    opacity: 1;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    isolation: isolate;
+  }
+
+  /* make blocks inside modal SOLID (no glass transparency) */
+  details.mSettingsInRow .mSheet .block,
+  details.mSettingsInRow .mSheet .cardSoft,
+  details.mSettingsInRow .mSheet .panelHead{
+    background: var(--surface) !important;
+  }
+}

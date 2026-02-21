@@ -1139,3 +1139,167 @@
 @supports not selector(:has(*)){
   .controlsWrap{ display:block; }
 }
+/* =========================================================
+   MOBILE UX ADD-ON (ADD ONLY) — top bar + settings sheet + dock
+   ========================================================= */
+
+/* Hide hero ONLY on mobile (hero still exists for desktop) */
+@media (max-width: 720px){
+  .hero{ display:none; }
+  .grid{ padding-bottom: 90px; } /* space for dock */
+}
+
+/* Mobile top bar */
+.mobileTopBar{
+  position: sticky;
+  top: 0;
+  z-index: 220;
+  display: none;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px;
+  margin: 10px auto 0;
+  width: min(1100px, 100%);
+  border: 1px solid var(--borderSoft);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--surface) 82%, transparent);
+  backdrop-filter: blur(10px);
+}
+@media (max-width: 720px){ .mobileTopBar{ display:flex; } }
+
+.mChip{
+  border: 1px solid var(--borderSoft);
+  background: var(--surface);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 999px;
+  font-weight: 850;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mChip.ghost{ background: transparent; }
+.mChip.primary{
+  border: none;
+  background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
+  color: #fff;
+}
+
+/* Settings sheet (TS-free via <details>) */
+.mSettings{ position: relative; }
+.mSettings summary{ list-style:none; }
+.mSettings summary::-webkit-details-marker{ display:none; }
+
+.mSettings[open] .sheetBackdrop{
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 230;
+}
+
+.mSettings .sheet{
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 92px;
+  z-index: 240;
+  border-radius: 18px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  box-shadow: 0 26px 70px rgba(0,0,0,.28);
+  overflow: hidden;
+}
+
+.sheetHead{
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+}
+.sheetTitle{ font-weight: 950; }
+.sheetClose{
+  border: 1px solid var(--borderSoft);
+  background: transparent;
+  color: var(--text);
+  border-radius: 12px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-weight: 900;
+}
+
+.sheetBody{ padding: 12px 14px 14px; display:grid; gap: 12px; }
+.sheetHint{ font-size: 12px; opacity: .78; font-weight: 800; }
+
+.sheetGrid{
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sheetCard{
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 86%, transparent);
+  border-radius: 14px;
+  padding: 12px 12px;
+  font-weight: 900;
+  text-decoration:none;
+  color: var(--text);
+  text-align: center;
+}
+.sheetDivider{ height:1px; background: var(--borderSoft); opacity:.8; }
+
+.sheetBtn{
+  width: 100%;
+  border: 1px solid var(--borderSoft);
+  background: var(--surface);
+  color: var(--text);
+  padding: 12px 14px;
+  border-radius: 14px;
+  cursor: pointer;
+  font-weight: 900;
+}
+.sheetBtn.ghost{ background: transparent; }
+
+/* Bottom dock */
+.mobileDock{
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 260;
+  display: none;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 82%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+@media (max-width: 720px){ .mobileDock{ display:flex; } }
+
+.dockChip{
+  width: 46px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid var(--borderSoft);
+  background: var(--surface);
+  color: var(--text);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight: 950;
+  cursor: pointer;
+  text-decoration: none;
+}
+.dockChip.ghost{ background: transparent; }
+.dockChip.primary{
+  border: none;
+  background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
+  color:#fff;
+}
+.dockChip:disabled{ opacity:.5; cursor:not-allowed; }

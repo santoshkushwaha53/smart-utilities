@@ -1,6 +1,6 @@
 <!-- =========================================================
 FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
-(FULL REPLACE)
+(FULL REPLACE) — keeps all content, adds mobile top bar + settings + bottom dock
 ========================================================= -->
 
 <div class="cropPage theme">
@@ -12,7 +12,62 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
     <span class="gridGlow"></span>
   </div>
 
-  <!-- HERO -->
+  <!-- ✅ ADD: MOBILE TOP BAR (hero remains for desktop, hidden via CSS on mobile) -->
+  <header class="mobileTopBar" aria-label="Crop mobile top bar">
+    <a class="mChip ghost" routerLink="/tools">← Tools</a>
+    <a class="mChip ghost" routerLink="/tools/image-tools">🖼️</a>
+
+    <button class="mChip primary" type="button" (click)="pickFile()">⬆️ Upload</button>
+
+    <!-- TS-free settings sheet -->
+    <details class="mSettings">
+      <summary class="mChip ghost" aria-label="Open settings">⚙️</summary>
+
+      <div class="sheet" role="dialog" aria-label="Settings & suggestions">
+        <div class="sheetHead">
+          <div class="sheetTitle">Settings & Suggestions</div>
+
+          <!-- close button (no TS) -->
+          <button
+  class="sheetClose"
+  type="button"
+  onclick="this.closest('details')?.removeAttribute('open')"
+>
+  ✕
+</button>
+        </div>
+
+        <div class="sheetBody">
+          <div class="sheetHint">Jump to sections</div>
+          <div class="sheetGrid">
+            <a class="sheetCard" href="#editor">✂️ Editor</a>
+            <a class="sheetCard" href="#controls">🎛️ Controls</a>
+            <a class="sheetCard" href="#preview">🪞 Preview</a>
+            <a class="sheetCard" href="#faq">❓ FAQ</a>
+          </div>
+
+          <div class="sheetDivider"></div>
+
+          <div class="sheetHint">Try other tools</div>
+          <div class="sheetGrid">
+            <a class="sheetCard" routerLink="/tools/image-tools/resize-image/custom">📐 Resize</a>
+            <a class="sheetCard" routerLink="/tools/image-tools/image-compressor">🗜️ Compress</a>
+            <a class="sheetCard" routerLink="/tools/image-tools/remove-background/remove-bg">🧼 Remove BG</a>
+            <a class="sheetCard" routerLink="/tools/image-tools/jpg-to-png">🔁 Convert</a>
+          </div>
+
+          <div class="sheetDivider"></div>
+
+          <button class="sheetBtn" type="button" (click)="clearAll()" [disabled]="!hasImage()">🧹 Clear</button>
+          <button class="sheetBtn ghost" type="button" (click)="resetAll()" [disabled]="!hasImage()">♻️ Reset</button>
+        </div>
+      </div>
+
+      <div class="sheetBackdrop" aria-hidden="true"></div>
+    </details>
+  </header>
+
+  <!-- HERO (kept as-is, will be hidden only on mobile via CSS) -->
   <header class="hero">
     <div class="ctaRow">
       <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
@@ -35,97 +90,97 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
       />
     </div>
   </header>
-<div class="textTopBar" *ngIf="hasImage() && brushMode()==='text'">
-  <div class="textTopInner">
-    <input class="textTopInput"
-           type="text"
-           [ngModel]="textDraft()"
-           (ngModelChange)="onTextDraftChange($event)"
-           placeholder="Type text…" />
 
-    <div class="textTopBtns">
-      <button class="tBtn" type="button" [class.on]="textBold()" (click)="toggleTextBold()">B</button>
+  <div class="textTopBar" *ngIf="hasImage() && brushMode()==='text'">
+    <div class="textTopInner">
+      <input class="textTopInput"
+             type="text"
+             [ngModel]="textDraft()"
+             (ngModelChange)="onTextDraftChange($event)"
+             placeholder="Type text…" />
 
-      <label class="tColor">
-        <input type="color" [ngModel]="textColor()" (ngModelChange)="setTextColor($event)" />
-      </label>
+      <div class="textTopBtns">
+        <button class="tBtn" type="button" [class.on]="textBold()" (click)="toggleTextBold()">B</button>
 
-      <input class="tNum" type="number" min="10" max="220"
-             [ngModel]="textSize()" (ngModelChange)="setTextSize(+$event || 44)" />
+        <label class="tColor">
+          <input type="color" [ngModel]="textColor()" (ngModelChange)="setTextColor($event)" />
+        </label>
 
-      <input class="tNum" type="number" min="-180" max="180"
-             [ngModel]="textRotate()" (ngModelChange)="setTextRotate(+$event || 0)" />
+        <input class="tNum" type="number" min="10" max="220"
+               [ngModel]="textSize()" (ngModelChange)="setTextSize(+$event || 44)" />
 
-      <button class="tBtn" type="button" [class.on]="textAlign()==='left'" (click)="setTextAlign('left')">L</button>
-      <button class="tBtn" type="button" [class.on]="textAlign()==='center'" (click)="setTextAlign('center')">C</button>
-      <button class="tBtn" type="button" [class.on]="textAlign()==='right'" (click)="setTextAlign('right')">R</button>
+        <input class="tNum" type="number" min="-180" max="180"
+               [ngModel]="textRotate()" (ngModelChange)="setTextRotate(+$event || 0)" />
 
-      <button class="tBtn danger" type="button" (click)="deleteActiveText()" [disabled]="!hasActiveText()">✕</button>
-    </div>
-  </div>
+        <button class="tBtn" type="button" [class.on]="textAlign()==='left'" (click)="setTextAlign('left')">L</button>
+        <button class="tBtn" type="button" [class.on]="textAlign()==='center'" (click)="setTextAlign('center')">C</button>
+        <button class="tBtn" type="button" [class.on]="textAlign()==='right'" (click)="setTextAlign('right')">R</button>
 
-  <div class="textTopHint">
-    Drag the text on the image. Use style controls above.
-  </div>
-</div>
-  <!-- MAIN GRID -->
-  <section class="grid">
-    <!-- LEFT: Editor -->
-    <div class="card editorCard">
-      <!-- Row 1: title + filename + TS-free controls toggle -->
-  <div class="titleRow">
-    <div class="titleRowLeft">
-      <div class="title">Editor</div>
-
-      <!-- ✅ file name stays one line -->
-      <div class="meta" *ngIf="fileName()" [title]="fileName()">
-        {{ fileName() }}
+        <button class="tBtn danger" type="button" (click)="deleteActiveText()" [disabled]="!hasActiveText()">✕</button>
       </div>
     </div>
 
-    <!-- ✅ TS-free: collapsible controls toggle (collapsed by default) -->
-   
+    <div class="textTopHint">
+      Drag the text on the image. Use style controls above.
+    </div>
   </div>
 
-  <!-- Row 2: ratios -->
-  <div class="chipBar">
-    <!-- Desktop/Tablet: scrollable chips -->
-    <div class="chipRow" #ratioRow>
-      <button class="chip" type="button" [class.active]="ratioKey()==='free'" (click)="setRatio('free')">Free</button>
-      <button class="chip" type="button" [class.active]="ratioKey()==='1:1'" (click)="setRatio('1:1')">1:1</button>
-      <button class="chip" type="button" [class.active]="ratioKey()==='4:5'" (click)="setRatio('4:5')">4:5</button>
-      <button class="chip" type="button" [class.active]="ratioKey()==='16:9'" (click)="setRatio('16:9')">16:9</button>
-      <button class="chip" type="button" [class.active]="ratioKey()==='9:16'" (click)="setRatio('9:16')">9:16</button>
-      <button class="chip" type="button" [class.active]="ratioKey()==='passport'" (click)="setRatio('passport')">Passport</button>
+  <!-- MAIN GRID -->
+  <section class="grid" id="editor">
+    <!-- LEFT: Editor -->
+    <div class="card editorCard">
+      <!-- Row 1: title + filename + TS-free controls toggle -->
+      <div class="titleRow">
+        <div class="titleRowLeft">
+          <div class="title">Editor</div>
 
-      <button class="chip ghost" type="button" [class.active]="showGrid()" (click)="showGrid.set(!showGrid())">
-        Grid
-      </button>
-    </div>
+          <!-- ✅ file name stays one line -->
+          <div class="meta" *ngIf="fileName()" [title]="fileName()">
+            {{ fileName() }}
+          </div>
+        </div>
 
-    <!-- Mobile fallback: dropdown -->
-    <div class="ratioSelect">
-      <select class="sel"
-              [ngModel]="ratioKey()"
-              (ngModelChange)="setRatio($event)">
-        <option value="free">Free</option>
-        <option value="1:1">1:1</option>
-        <option value="4:5">4:5</option>
-        <option value="16:9">16:9</option>
-        <option value="9:16">9:16</option>
-        <option value="passport">Passport</option>
-      </select>
+        <!-- ✅ TS-free: collapsible controls toggle (collapsed by default) -->
+      </div>
 
-      <button class="chip ghost" type="button"
-              [class.active]="showGrid()"
-              (click)="showGrid.set(!showGrid())">
-        Grid
-      </button>
-    </div>
+      <!-- Row 2: ratios -->
+      <div class="chipBar">
+        <!-- Desktop/Tablet: scrollable chips -->
+        <div class="chipRow" #ratioRow>
+          <button class="chip" type="button" [class.active]="ratioKey()==='free'" (click)="setRatio('free')">Free</button>
+          <button class="chip" type="button" [class.active]="ratioKey()==='1:1'" (click)="setRatio('1:1')">1:1</button>
+          <button class="chip" type="button" [class.active]="ratioKey()==='4:5'" (click)="setRatio('4:5')">4:5</button>
+          <button class="chip" type="button" [class.active]="ratioKey()==='16:9'" (click)="setRatio('16:9')">16:9</button>
+          <button class="chip" type="button" [class.active]="ratioKey()==='9:16'" (click)="setRatio('9:16')">9:16</button>
+          <button class="chip" type="button" [class.active]="ratioKey()==='passport'" (click)="setRatio('passport')">Passport</button>
 
-    <div class="chipHint">Swipe ← → for more ratios</div>
-  </div>
-      
+          <button class="chip ghost" type="button" [class.active]="showGrid()" (click)="showGrid.set(!showGrid())">
+            Grid
+          </button>
+        </div>
+
+        <!-- Mobile fallback: dropdown -->
+        <div class="ratioSelect">
+          <select class="sel"
+                  [ngModel]="ratioKey()"
+                  (ngModelChange)="setRatio($event)">
+            <option value="free">Free</option>
+            <option value="1:1">1:1</option>
+            <option value="4:5">4:5</option>
+            <option value="16:9">16:9</option>
+            <option value="9:16">9:16</option>
+            <option value="passport">Passport</option>
+          </select>
+
+          <button class="chip ghost" type="button"
+                  [class.active]="showGrid()"
+                  (click)="showGrid.set(!showGrid())">
+            Grid
+          </button>
+        </div>
+
+        <div class="chipHint">Swipe ← → for more ratios</div>
+      </div>
 
       <!-- ✅ Mobile sticky editor bar (always visible after upload) -->
       <div class="editorStickyBar" *ngIf="hasImage()">
@@ -151,8 +206,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
         <!-- ✅ Brush overlay layer (captures mouse/touch) -->
         <div
           class="brushLayer"
-         *ngIf="hasImage() && isStrokeBrushMode()"
-
+          *ngIf="hasImage() && isStrokeBrushMode()"
           (pointerdown)="onBrushDown($event)"
           (pointermove)="onBrushMove($event)"
           (pointerup)="onBrushUp($event)"
@@ -169,8 +223,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
           [style.width.px]="brushSize()"
           [style.height.px]="brushSize()"
         ></div>
-<!-- ✅ TEXT MODE: top bar inside editor -->
-
 
         <div class="miniLive" *ngIf="outUrl()">
           <div class="miniLabel">Live</div>
@@ -194,41 +246,40 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
           alt="Image to crop"
           draggable="false"
         />
+
         <!-- ✅ TEXT sticker overlay (draggable) -->
-<div class="textSticker"
-     *ngIf="hasImage() && brushMode()==='text' && hasActiveText()"
-     [style.left.px]="textUiX()"
-     [style.top.px]="textUiY()"
-     [style.transform]="textUiTransform()"
-     [style.--txtColor]="textColor()"
-     [style.--txtSize.px]="textSize()"
-     [style.--txtOpacity]="textOpacity()"
-     [class.bold]="textBold()"
-     [class.alignLeft]="textAlign()==='left'"
-     [class.alignCenter]="textAlign()==='center'"
-     [class.alignRight]="textAlign()==='right'"
-     (pointerdown)="onTextStickerDown($event)"
-     (pointermove)="onTextStickerMove($event)"
-     (pointerup)="onTextStickerUp($event)"
-     (pointercancel)="onTextStickerUp($event)">
+        <div class="textSticker"
+             *ngIf="hasImage() && brushMode()==='text' && hasActiveText()"
+             [style.left.px]="textUiX()"
+             [style.top.px]="textUiY()"
+             [style.transform]="textUiTransform()"
+             [style.--txtColor]="textColor()"
+             [style.--txtSize.px]="textSize()"
+             [style.--txtOpacity]="textOpacity()"
+             [class.bold]="textBold()"
+             [class.alignLeft]="textAlign()==='left'"
+             [class.alignCenter]="textAlign()==='center'"
+             [class.alignRight]="textAlign()==='right'"
+             (pointerdown)="onTextStickerDown($event)"
+             (pointermove)="onTextStickerMove($event)"
+             (pointerup)="onTextStickerUp($event)"
+             (pointercancel)="onTextStickerUp($event)">
 
-  <!-- ✅ NEW: delete X on sticker -->
-  <button class="textStickerDel"
-          type="button"
-          title="Remove text"
-          (pointerdown)="$event.stopPropagation(); $event.preventDefault()"
-          (click)="deleteActiveText()">
-    ✕
-  </button>
+          <!-- ✅ delete X on sticker -->
+          <button class="textStickerDel"
+                  type="button"
+                  title="Remove text"
+                  (pointerdown)="$event.stopPropagation(); $event.preventDefault()"
+                  (click)="deleteActiveText()">
+            ✕
+          </button>
 
-  <div class="textStickerInner">
-    {{ textDraft() || 'Text' }}
-  </div>
+          <div class="textStickerInner">
+            {{ textDraft() || 'Text' }}
+          </div>
 
-  <div class="textStickerHandle" aria-hidden="true">⠿</div>
-</div>
-
-
+          <div class="textStickerHandle" aria-hidden="true">⠿</div>
+        </div>
       </div>
 
       <!-- Bottom quick controls -->
@@ -239,24 +290,25 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
         <button class="qBtn" type="button" (click)="toggleFlipY()" [disabled]="brushMode()!=='none'">⇅</button>
         <button class="qBtn ghost" type="button" (click)="zoomBy(0.1)" [disabled]="brushMode()!=='none'">＋</button>
         <button class="qBtn ghost" type="button" (click)="zoomBy(-0.1)" [disabled]="brushMode()!=='none'">－</button>
+
         <button class="qBtn ghost"
-        type="button"
-        (click)="toggleCropEnabled()"
-        [disabled]="!hasImage()">
-  ✂️ {{ cropEnabled() ? 'On' : 'Off' }}
-</button>
+                type="button"
+                (click)="toggleCropEnabled()"
+                [disabled]="!hasImage()">
+          ✂️ {{ cropEnabled() ? 'On' : 'Off' }}
+        </button>
 
         <button class="qBtn danger" type="button" (click)="resetAll()">Reset</button>
-         <button class="btn primary" type="button" (click)="renderPreview(true)" [disabled]="!hasImage()">🔎 Update</button>
-            <button class="btn" type="button" (click)="download()" [disabled]="!outUrl()">⬇️ Download</button>
-            <button class="btn ghost" type="button" (click)="copyResult()" [disabled]="!outBlob()">📋 Copy</button>
+        <button class="btn primary" type="button" (click)="renderPreview(true)" [disabled]="!hasImage()">🔎 Update</button>
+        <button class="btn" type="button" (click)="download()" [disabled]="!outUrl()">⬇️ Download</button>
+        <button class="btn ghost" type="button" (click)="copyResult()" [disabled]="!outBlob()">📋 Copy</button>
       </div>
     </div>
 
     <!-- RIGHT -->
     <aside class="rightCol">
-      <!-- ✅ Controls (sticky on desktop ONLY) -->
-      <div class="card controlsCard">
+      <!-- Controls -->
+      <div class="card controlsCard" id="controls">
         <div class="cardTop">
           <div class="titleRow">
             <div class="title">Controls</div>
@@ -273,7 +325,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
           <div class="hint">Tip: Use mouse wheel (desktop) or pinch (mobile) to zoom.</div>
         </div>
 
-        <!-- ✅ IMPORTANT: panel is NOT clipped anymore -->
         <div class="ctrlGrid" [class.disabled]="!hasImage()">
           <!-- Zoom -->
           <div class="ctrl">
@@ -317,76 +368,69 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
               <span class="mutedSmall">Spot remove / highlight / blur / text</span>
             </div>
 
-            <!-- ✅ ADDED: Blur + Text buttons (no removal) -->
-           <div class="segRow segRow--icons">
-  <button class="segBtn" type="button"
-          [class.active]="brushMode()==='none'"
-          (click)="setBrushMode('none')">
-    <span class="segIco" aria-hidden="true">
-      <!-- power/off icon -->
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M12 2v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        <path d="M7 4.6A9 9 0 1 0 17 4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </span>
-    <span>Off</span>
-  </button>
+            <div class="segRow segRow--icons">
+              <button class="segBtn" type="button"
+                      [class.active]="brushMode()==='none'"
+                      (click)="setBrushMode('none')">
+                <span class="segIco" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M7 4.6A9 9 0 1 0 17 4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <span>Off</span>
+              </button>
 
-  <button class="segBtn" type="button"
-          [class.active]="brushMode()==='spot'"
-          (click)="setBrushMode('spot')">
-    <span class="segIco" aria-hidden="true">
-      <!-- sparkle/spot icon -->
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M12 2l1.2 5.2L18 8.5l-4.8 1.3L12 15l-1.2-5.2L6 8.5l4.8-1.3L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M19 13l.6 2.6L22 16l-2.4.4L19 19l-.6-2.6L16 16l2.4-.4L19 13Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-      </svg>
-    </span>
-    <span>Spot</span>
-  </button>
+              <button class="segBtn" type="button"
+                      [class.active]="brushMode()==='spot'"
+                      (click)="setBrushMode('spot')">
+                <span class="segIco" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2l1.2 5.2L18 8.5l-4.8 1.3L12 15l-1.2-5.2L6 8.5l4.8-1.3L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M19 13l.6 2.6L22 16l-2.4.4L19 19l-.6-2.6L16 16l2.4-.4L19 13Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span>Spot</span>
+              </button>
 
-  <button class="segBtn" type="button"
-          [class.active]="brushMode()==='highlight'"
-          (click)="setBrushMode('highlight')">
-    <span class="segIco" aria-hidden="true">
-      <!-- highlighter icon -->
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M4 20h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        <path d="M14.5 3.5l6 6L9 21H3v-6L14.5 3.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-      </svg>
-    </span>
-    <span>Mark</span>
-  </button>
+              <button class="segBtn" type="button"
+                      [class.active]="brushMode()==='highlight'"
+                      (click)="setBrushMode('highlight')">
+                <span class="segIco" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M4 20h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M14.5 3.5l6 6L9 21H3v-6L14.5 3.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span>Mark</span>
+              </button>
 
-  <button class="segBtn" type="button"
-          [class.active]="brushMode()==='blur'"
-          (click)="setBrushMode('blur')">
-    <span class="segIco" aria-hidden="true">
-      <!-- blur/droplet icon -->
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M12 2s6 7 6 12a6 6 0 1 1-12 0C6 9 12 2 12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M9.5 14.5c1.2 1.2 3.8 1.2 5 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-      </svg>
-    </span>
-    <span>Blur</span>
-  </button>
+              <button class="segBtn" type="button"
+                      [class.active]="brushMode()==='blur'"
+                      (click)="setBrushMode('blur')">
+                <span class="segIco" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2s6 7 6 12a6 6 0 1 1-12 0C6 9 12 2 12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M9.5 14.5c1.2 1.2 3.8 1.2 5 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+                  </svg>
+                </span>
+                <span>Blur</span>
+              </button>
 
-  <button class="segBtn" type="button"
-          [class.active]="brushMode()==='text'" [disabled]="!canAddMoreText() && brushMode()!=='text'"
-          (click)="setBrushMode('text')">
-    <span class="segIco" aria-hidden="true">
-      <!-- text icon -->
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M5 6V4h14v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        <path d="M12 4v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        <path d="M8 20h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </span>
-    <span>Text</span>
-    <span class="miniCount">{{ textCount() }}/3</span>
-  </button>
-</div>
-
+              <button class="segBtn" type="button"
+                      [class.active]="brushMode()==='text'" [disabled]="!canAddMoreText() && brushMode()!=='text'"
+                      (click)="setBrushMode('text')">
+                <span class="segIco" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M5 6V4h14v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M12 4v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M8 20h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <span>Text</span>
+                <span class="miniCount">{{ textCount() }}/3</span>
+              </button>
+            </div>
           </div>
 
           <!-- Spot Remove extra controls -->
@@ -406,7 +450,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             <div class="mutedSmall">Higher = more natural skin detail</div>
           </div>
 
-          <!-- ✅ NEW: Blur controls -->
+          <!-- Blur controls -->
           <div class="ctrl" *ngIf="brushMode()==='blur'">
             <div class="ctrlLabel"><span>Blur amount</span><span class="pillMini">{{ blurAmount() }}%</span></div>
             <input type="range" min="0" max="100" step="1"
@@ -415,7 +459,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             <div class="mutedSmall">Paint to blur faces, number plates, sensitive info</div>
           </div>
 
-          <!-- ✅ NEW: Text controls -->
+          <!-- Text controls -->
           <div class="ctrl" *ngIf="brushMode()==='text'">
             <div class="ctrlLabel"><span>Text</span><span class="pillMini">tap to place</span></div>
 
@@ -545,7 +589,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
           </div>
 
           <!-- Enhance -->
-        <div class="enhHead">
+          <div class="enhHead">
             <div class="enhTitle">
               <span>Enhance</span>
               <span class="mutedSmall">Photoshop-style adjustments</span>
@@ -652,7 +696,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             </div>
           </div>
 
-          <!-- ✅ Background remove (moved INSIDE Controls) -->
+          <!-- Background remove -->
           <div class="ctrl two">
             <div class="ctrlLabel">
               <span>Background remove</span>
@@ -670,9 +714,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             </div>
           </div>
 
-          <div class="actions">
-           
-          </div>
+          <div class="actions"></div>
 
           <div class="trustNote">
             <span class="tick">✔</span> Private: processed locally in your browser
@@ -681,7 +723,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
       </div>
 
       <!-- Preview -->
-      <div class="card previewCard">
+      <div class="card previewCard" id="preview">
         <div class="cardTop">
           <div class="titleRow">
             <div class="title">Live Preview</div>
@@ -704,74 +746,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
   </section>
 
   <!-- SEO FAQ -->
-  <section class="faq" aria-label="Crop Image FAQ">
-    <div class="tipCard">
-      <div class="tipTitle">FAQ — Crop Image</div>
-
-      <details class="faqItem" open>
-        <summary>Is SmartUtilitiesAI Crop Image really private?</summary>
-        <p>
-          Yes. Cropping, resizing, rotation and enhancements run locally in your browser.
-          Your image is not uploaded to any server.
-        </p>
-      </details>
-
-      <details class="faqItem">
-        <summary>Which formats are supported?</summary>
-        <p>
-          You can upload most common image formats (PNG/JPG/WEBP supported on export).
-          Export format options: PNG, JPG, WEBP.
-        </p>
-      </details>
-
-      <details class="faqItem">
-        <summary>How do I crop for passport size?</summary>
-        <p>
-          Choose <b>Passport</b> ratio, position your face, then export with a solid background.
-          You can also set output width/height for exact pixel sizing.
-        </p>
-      </details>
-
-      <details class="faqItem">
-        <summary>Why do the ratio buttons disappear on mobile?</summary>
-        <p>
-          On small screens, chips can overflow. Use the <b>Ratio dropdown</b> which is always visible on mobile.
-        </p>
-      </details>
-
-      <details class="faqItem">
-        <summary>How do I zoom on mobile?</summary>
-        <p>
-          Pinch to zoom on the editor. You can also use the zoom slider in Controls.
-        </p>
-      </details>
-
-      <details class="faqItem">
-        <summary>Can I remove background?</summary>
-        <p>
-          Turn on <b>Background remove</b> and pick a background color.
-          (Everything still runs locally.)
-        </p>
-      </details>
-
-      <!-- ✅ NEW FAQ entries (added, not replacing) -->
-      <details class="faqItem">
-        <summary>How do I blur sensitive areas?</summary>
-        <p>
-          Open <b>Brush Tools</b> → choose <b>Blur</b> and paint over the area.
-          Switch Brush <b>Off</b> to adjust the crop again.
-        </p>
-      </details>
-
-      <details class="faqItem">
-        <summary>How do I add text on my image?</summary>
-        <p>
-          Open <b>Brush Tools</b> → choose <b>Text</b>, type your text, then tap on the image to place it.
-          Tap existing text to drag it.
-        </p>
-      </details>
-    </div>
-  </section>
+  
 
   <section class="tips">
     <div class="tipCard">
@@ -786,4 +761,15 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
       </ul>
     </div>
   </section>
+
+  <!-- ✅ ADD: MOBILE BOTTOM DOCK (chips) -->
+  <nav class="mobileDock" aria-label="Mobile quick menu">
+    <a class="dockChip ghost" href="#editor" aria-label="Go to editor">✂️</a>
+    <a class="dockChip ghost" href="#controls" aria-label="Go to controls">🎛️</a>
+    <a class="dockChip ghost" href="#preview" aria-label="Go to preview">🪞</a>
+
+    <button class="dockChip primary" type="button" (click)="pickFile()" aria-label="Upload">⬆️</button>
+    <button class="dockChip ghost" type="button" (click)="resetAll()" [disabled]="!hasImage()" aria-label="Reset">♻️</button>
+    <button class="dockChip" type="button" (click)="download()" [disabled]="!outUrl()" aria-label="Download">⬇️</button>
+  </nav>
 </div>
