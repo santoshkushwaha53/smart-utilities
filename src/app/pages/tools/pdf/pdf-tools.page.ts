@@ -218,6 +218,15 @@ export class PdfToolsPage implements OnInit {
       emoji: "📦",
       iconBg: "linear-gradient(135deg, #22c55e, #16a34a)",
     },
+     // Watermark
+    {
+      title: "Wtaermark PDF",
+      desc: "Add text or image watermark to your PDF locally — private, fast, and no uploads..",
+      link: "/tools/pdf/watermark",
+      category: "optimize",
+      emoji: "📦",
+      iconBg: "linear-gradient(135deg, #22c55e, #16a34a)",
+    },
     // {
     //   title: "Repair PDF",
     //   desc: "Fix corrupted or damaged PDF files.",

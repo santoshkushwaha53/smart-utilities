@@ -1,11 +1,12 @@
 import { CommonModule } from "@angular/common";
-import { Component, ElementRef, ViewChild, computed, OnDestroy, OnInit } from "@angular/core";
+import { Component, ElementRef, ViewChild, OnDestroy, OnInit } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import Cropper from "cropperjs";
 
 import { ShareWidgetComponent, SharePayload } from "../../../shared/share-widget.component";
-import { ImageToolsQuicknavComponent } from '../../../shared/image-tools-quicknav/image-tools-quicknav.component';
+import { ImageToolsQuicknavComponent } from "../../../shared/image-tools-quicknav/image-tools-quicknav.component";
+
 type BgMode = "keep" | "white" | "blue" | "color" | "image";
 
 type Preset = {
@@ -20,7 +21,7 @@ type Preset = {
 };
 
 type CountryDoc = {
-  id: string;                 // "passport" | "visa" | "id" etc
+  id: string;                 // "passport" | "visa_tourist" etc
   label: string;              // display
   presetId: string;           // must match a preset id
   bgDefault?: BgMode;
@@ -47,7 +48,7 @@ type CountrySpecV1 = {
 @Component({
   standalone: true,
   selector: "app-passport-photo",
-  imports: [CommonModule, FormsModule, RouterLink, ShareWidgetComponent,ImageToolsQuicknavComponent],
+  imports: [CommonModule, FormsModule, RouterLink, ShareWidgetComponent, ImageToolsQuicknavComponent],
   templateUrl: "./passport-photo.page.html",
   styleUrls: ["./passport-photo.page.scss"],
 })
@@ -96,12 +97,14 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
       pxH: this.customPxH,
       note: "User-defined custom size.",
     };
-
     return this.customEnabled ? [...this.BASE_PRESETS, customPreset] : this.BASE_PRESETS;
   }
 
   presetId = this.BASE_PRESETS[0].id;
-  preset = computed(() => this.PRESETS.find((p) => p.id === this.presetId) ?? this.PRESETS[0]);
+
+  preset(): Preset {
+    return this.PRESETS.find((p) => p.id === this.presetId) ?? this.PRESETS[0];
+  }
 
   /* ---------------- Countries (JSON driven) ---------------- */
   COUNTRIES: CountrySpecV2[] = [];
@@ -110,28 +113,17 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
   countryId = "custom";
   docId = "passport";
 
+  // Background removal (person cutout)
+  bgRemoveEnabled = false;
+  bgFeather = 6;
+  private selfieSeg: any = null;
+  private segReady = false;
+
   /** Custom country/doc content */
   customCountryName = "Custom";
   customCountryFlag = "✨";
   customDocLabel = "Passport / Visa";
-  customRequirementsText =
-    "Plain background\nFace centered\nNo heavy shadows\nNo filters\nLook straight";
-
-  selectedCountry = computed(() => {
-    const found = this.COUNTRIES.find((c) => c.id === this.countryId);
-    return found ?? this.COUNTRIES[0] ?? this.makeFallbackCountry();
-  });
-
-  selectedDoc = computed(() => {
-    const c = this.selectedCountry();
-    const found = c.docs.find((d) => d.id === this.docId);
-    return found ?? c.docs[0];
-  });
-
-  requirementsList = computed(() => {
-    const d = this.selectedDoc();
-    return Array.isArray(d.requirements) ? d.requirements : [];
-  });
+  customRequirementsText = "Plain background\nFace centered\nNo heavy shadows\nNo filters\nLook straight";
 
   /* ---------------- UI state ---------------- */
   srcUrl: string | null = null;
@@ -147,6 +139,7 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
 
   /* ---------------- Cropper ---------------- */
   cropper: Cropper | null = null;
+  cropEnabled = true;
 
   zoomEnabled = false;
   zoomFactor = 1;
@@ -166,6 +159,11 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
   saturation = 1.0;
   clarity = 0.0;
 
+  /* ---------------- Live preview ---------------- */
+  previewUrl: string | null = null;
+  private previewRaf = 0;
+  private previewBusy = false;
+
   /* ---------------- Output ---------------- */
   outFormat: "image/jpeg" | "image/png" | "image/webp" = "image/jpeg";
   jpegQuality = 0.9;
@@ -174,22 +172,58 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
 
   async ngOnInit() {
     await this.loadCountriesJson();
-    // ensure defaults apply even if JSON missing
-    this.applyCountryDefaults();
+
+    // Ensure valid default selection (country + doc) even if JSON is empty
+    if (!this.COUNTRIES.length) this.COUNTRIES = [this.makeCustomCountry()];
+
+    // If current countryId not found, fallback to first
+    const found = this.COUNTRIES.find((c) => c.id === this.countryId);
+    if (!found) this.countryId = this.COUNTRIES[0].id;
+
+    // If current docId not found, fallback to first doc
+    const c = this.selectedCountry();
+    if (!c.docs.find((d) => d.id === this.docId)) {
+      this.docId = c.docs[0]?.id ?? "passport";
+    }
+
+    this.applyCountryDefaults(true);
   }
 
   ngOnDestroy(): void {
     this.destroyCropper();
     this.revokeUrls();
     this.revokeBgUrl();
+    this.revokePreviewUrl();
+    if (this.previewRaf) cancelAnimationFrame(this.previewRaf);
+    this.previewRaf = 0;
+  }
+
+  /* =========================================================
+     ✅ Selection helpers (NO computed; updates instantly)
+     ========================================================= */
+
+  selectedCountry(): CountrySpecV2 {
+    const found = this.COUNTRIES.find((c) => c.id === this.countryId);
+    return found ?? this.COUNTRIES[0] ?? this.makeFallbackCountry();
+  }
+
+  selectedDoc(): CountryDoc {
+    const c = this.selectedCountry();
+    const found = c.docs.find((d) => d.id === this.docId);
+    return found ?? c.docs[0] ?? { id: "passport", label: "Passport", presetId: this.presetId, bgDefault: "white", requirements: [] };
+  }
+
+  requirementsList(): string[] {
+    const d = this.selectedDoc();
+    return Array.isArray(d.requirements) ? d.requirements : [];
   }
 
   /* ---------------- JSON load (SAFE path + back-compat) ---------------- */
   private async loadCountriesJson() {
-    this.COUNTRIES = [this.makeCustomCountry()]; // always include custom
+    // Always include Custom on top
+    this.COUNTRIES = [this.makeCustomCountry()];
 
     try {
-      // ✅ IMPORTANT: no leading slash (works with baseHref + Vercel)
       const res = await fetch("assets/passport/countries.json", { cache: "no-store" });
       if (!res.ok) throw new Error(`countries.json not found (${res.status})`);
 
@@ -201,20 +235,24 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
       for (const item of list) {
         // V2 format
         if (item?.id && item?.name && Array.isArray(item?.docs)) {
-          normalized.push({
-            id: String(item.id),
-            name: String(item.name),
-            flag: item.flag ? String(item.flag) : "",
-            docs: (item.docs as any[])
-              .filter((d) => d?.id && d?.presetId)
-              .map((d) => ({
-                id: String(d.id),
-                label: String(d.label ?? d.id),
-                presetId: String(d.presetId),
-                bgDefault: (d.bgDefault as BgMode) ?? "white",
-                requirements: Array.isArray(d.requirements) ? d.requirements.map(String) : [],
-              })),
-          });
+          const docs = (item.docs as any[])
+            .filter((d) => d?.id && d?.presetId)
+            .map((d) => ({
+              id: String(d.id),
+              label: String(d.label ?? d.id),
+              presetId: String(d.presetId),
+              bgDefault: (d.bgDefault as BgMode) ?? "white",
+              requirements: Array.isArray(d.requirements) ? d.requirements.map(String) : [],
+            }));
+
+          if (docs.length) {
+            normalized.push({
+              id: String(item.id),
+              name: String(item.name),
+              flag: item.flag ? String(item.flag) : "",
+              docs,
+            });
+          }
           continue;
         }
 
@@ -271,8 +309,8 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
       flag: this.customCountryFlag,
       docs: [
         {
-          id: this.docId || "passport",
-          label: this.customDocLabel,
+          id: "passport",
+          label: this.customDocLabel || "Passport / Visa",
           presetId: this.customEnabled ? this.customPresetId : this.presetId,
           bgDefault: this.bgMode,
           requirements: this.customRequirementsText
@@ -284,67 +322,86 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
     };
   }
 
-  /* ---------------- Selectors ---------------- */
+  /* =========================================================
+     ✅ Country / Doc selectors (instant apply)
+     ========================================================= */
+
   setCountry(id: string) {
     this.countryId = id;
 
-    // reset doc if country changed
     const c = this.COUNTRIES.find((x) => x.id === id);
-    if (c?.docs?.length) this.docId = c.docs[0].id;
+    if (c?.docs?.length) {
+      // keep existing doc if it exists in this country, else pick first
+      const keep = c.docs.find((d) => d.id === this.docId);
+      this.docId = keep ? keep.id : c.docs[0].id;
+    } else {
+      this.docId = "passport";
+    }
 
-    this.applyCountryDefaults();
+    this.applyCountryDefaults(true);
   }
 
   setDoc(id: string) {
     this.docId = id;
-    this.applyCountryDefaults();
+    this.applyCountryDefaults(true);
   }
 
-  private applyCountryDefaults() {
-    const d = this.selectedDoc();
+  private applyCountryDefaults(refreshPreview = true) {
+  const d = this.selectedDoc();
 
-    // Background default from JSON doc
-    if (d?.bgDefault) this.bgMode = d.bgDefault;
+  if (d?.bgDefault) this.bgMode = d.bgDefault;
 
-    // Preset default from JSON doc
-    if (d?.presetId) {
-      // if doc preset points to custom but custom not enabled -> enable it
-      if (d.presetId === this.customPresetId) this.customEnabled = true;
-      this.presetId = d.presetId;
-    }
+  // ✅ If doc wants a forced background, enable cutout by default
+  this.bgRemoveEnabled = this.bgMode !== "keep";
 
-    if (this.cropper) {
-      const p = this.preset();
-      this.cropper.setAspectRatio(p.pxW / p.pxH);
-      this.autoFitSmart();
-    }
+  if (d?.presetId) {
+    if (d.presetId === this.customPresetId) this.customEnabled = true;
+    this.presetId = d.presetId;
+  }
 
-    this.clearOutput();
+  if (this.cropper) {
+    const p = this.preset();
+    this.cropper.setAspectRatio(p.pxW / p.pxH);
+    this.autoFitSmart();
+  }
+
+  this.clearOutput();
+  if (refreshPreview) this.schedulePreview();
+
+  this.refreshCustomCountryEntry();
+}
+
+  private refreshCustomCountryEntry() {
+    if (!this.COUNTRIES.length) return;
+    this.COUNTRIES[0] = this.makeCustomCountry();
   }
 
   /* ---------------- Custom inputs ---------------- */
   onCustomChanged() {
-    // keep custom country always first updated
-    this.COUNTRIES[0] = this.makeCustomCountry();
+    // update custom data; keep selection on custom while editing
+    this.refreshCustomCountryEntry();
     this.countryId = "custom";
-    this.applyCountryDefaults();
+    this.docId = "passport";
+    this.applyCountryDefaults(true);
   }
 
   onCustomSizeChanged() {
-    // ensure px values are valid
     this.customPxW = Math.max(50, Math.round(this.customPxW || 0));
     this.customPxH = Math.max(50, Math.round(this.customPxH || 0));
 
     if (this.customEnabled) {
       this.presetId = this.customPresetId;
+
       if (this.cropper) {
         const p = this.preset();
         this.cropper.setAspectRatio(p.pxW / p.pxH);
         this.autoFitSmart();
       }
     }
+
     this.clearOutput();
     this.onCustomChanged();
+    this.schedulePreview();
   }
 
   /* ---------------- UI helpers ---------------- */
@@ -413,7 +470,6 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
   /* ---------------- Preset change ---------------- */
   setPreset(id: string) {
     this.presetId = id;
-
     if (id === this.customPresetId) this.customEnabled = true;
 
     if (this.cropper) {
@@ -421,15 +477,20 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
       this.cropper.setAspectRatio(p.pxW / p.pxH);
       this.autoFitSmart();
       this.clearOutput();
+      this.schedulePreview();
+    } else {
+      this.schedulePreview();
     }
 
-    if (this.countryId === "custom") this.onCustomChanged();
+    // If custom country is selected, keep custom JSON in sync
+    if (this.countryId === "custom") this.refreshCustomCountryEntry();
   }
 
-  /* ---------------- Auto-fit (same as before) ---------------- */
+  /* ---------------- Auto-fit ---------------- */
   async autoFitNow() {
     if (!this.cropper) return;
     await this.autoFitSmart(true);
+    this.schedulePreview();
   }
 
   private async autoFitSmart(_force = false) {
@@ -507,11 +568,23 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
   }
 
   /* ---------------- Background ---------------- */
-  setBgMode(mode: BgMode) {
-    this.bgMode = mode;
-    this.clearOutput();
-    if (this.countryId === "custom") this.onCustomChanged();
+setBgMode(mode: BgMode, autoPick = false) {
+  this.bgMode = mode;
+
+  // ✅ If user chooses any background other than "keep",
+  // automatically enable person cutout so the new bg becomes visible.
+  if (mode !== "keep") {
+    this.bgRemoveEnabled = true;
   }
+
+  if (mode === "image" && autoPick && !this.bgImgUrl) {
+    setTimeout(() => this.openBgPicker(), 0);
+  }
+
+  this.schedulePreview();
+
+  if (this.countryId === "custom") this.refreshCustomCountryEntry();
+}
 
   openBgPicker() { if (!this.busy) this.bgInput?.nativeElement?.click(); }
 
@@ -530,8 +603,15 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
     this.bgImgUrl = URL.createObjectURL(f);
 
     const img = new Image();
-    img.onload = () => { this.bgImgEl = img; this.clearOutput(); };
-    img.onerror = () => { this.bgImgEl = null; this.error = "Could not load background image."; };
+    img.onload = () => {
+      this.bgImgEl = img;
+      this.bgMode = "image";
+      this.schedulePreview();
+    };
+    img.onerror = () => {
+      this.bgImgEl = null;
+      this.error = "Could not load background image.";
+    };
     img.src = this.bgImgUrl;
 
     input.value = "";
@@ -541,14 +621,16 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
     this.revokeBgUrl();
     this.bgImgUrl = null;
     this.bgImgEl = null;
-    this.clearOutput();
+    this.schedulePreview();
   }
 
-  private revokeBgUrl() { if (this.bgImgUrl?.startsWith("blob:")) URL.revokeObjectURL(this.bgImgUrl); }
+  private revokeBgUrl() {
+    if (this.bgImgUrl?.startsWith("blob:")) URL.revokeObjectURL(this.bgImgUrl);
+  }
 
   /* ---------------- Enhance ---------------- */
-  onEnhanceToggle() { this.clearOutput(); }
-  onEnhanceChange() { this.clearOutput(); }
+  onEnhanceToggle() { this.schedulePreview(); }
+  onEnhanceChange() { this.schedulePreview(); }
 
   resetEnhance() {
     this.enhanceEnabled = false;
@@ -556,7 +638,7 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
     this.contrast = 1.0;
     this.saturation = 1.0;
     this.clarity = 0.0;
-    this.clearOutput();
+    this.schedulePreview();
   }
 
   /* ---------------- Cropper lifecycle ---------------- */
@@ -564,6 +646,7 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
     this.error = "";
     this.toast = "";
     this.clearOutput();
+    this.revokePreviewUrl();
 
     if (!file.type.startsWith("image/")) {
       this.error = "Please select an image file (PNG/JPG/WEBP).";
@@ -606,7 +689,12 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
       scalable: false,
       aspectRatio: aspect,
       toggleDragModeOnDblclick: false,
-      ready: async () => { await this.autoFitSmart(); },
+
+      crop: () => this.schedulePreview(),
+      ready: async () => {
+        await this.autoFitSmart();
+        this.schedulePreview();
+      },
     });
   }
 
@@ -620,7 +708,8 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
       this.zoomFactor = 1;
       this.cropper.zoomTo(1);
     }
-    this.clearOutput();
+
+    this.schedulePreview();
   }
 
   destroyCropper() {
@@ -640,6 +729,11 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
 
     this.destroyCropper();
     this.revokeUrls();
+    this.revokeBgUrl();
+    this.revokePreviewUrl();
+
+    this.bgImgUrl = null;
+    this.bgImgEl = null;
 
     this.outFile = null;
     this.sharePayload = null;
@@ -656,7 +750,12 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
   }
 
   /* ---------------- View controls ---------------- */
-  fitToScreen() { if (!this.cropper) return; this.zoomFactor = 1; this.cropper.zoomTo(1); this.clearOutput(); }
+  fitToScreen() {
+    if (!this.cropper) return;
+    this.zoomFactor = 1;
+    this.cropper.zoomTo(1);
+    this.schedulePreview();
+  }
 
   centerCrop() {
     if (!this.cropper) return;
@@ -672,13 +771,28 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
       width: data.width,
       height: data.height,
     });
+
+    this.schedulePreview();
   }
 
-  onZoomInput() { if (!this.cropper || !this.zoomEnabled) return; this.cropper.zoomTo(this.zoomFactor); this.clearOutput(); }
+  onZoomInput() {
+    if (!this.cropper || !this.zoomEnabled) return;
+    this.cropper.zoomTo(this.zoomFactor);
+    this.schedulePreview();
+  }
 
-  rotateBy(deg: number) { if (!this.cropper) return; this.rotateDeg = (this.rotateDeg + deg) % 360; this.cropper.rotate(deg); this.clearOutput(); }
+  rotateBy(deg: number) {
+    if (!this.cropper) return;
+    this.rotateDeg = (this.rotateDeg + deg) % 360;
+    this.cropper.rotate(deg);
+    this.schedulePreview();
+  }
 
-  onRotateInput() { if (!this.cropper) return; this.cropper.rotateTo(this.rotateDeg); this.clearOutput(); }
+  onRotateInput() {
+    if (!this.cropper) return;
+    this.cropper.rotateTo(this.rotateDeg);
+    this.schedulePreview();
+  }
 
   resetView() {
     if (!this.cropper) return;
@@ -695,11 +809,15 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
       (this.cropper as any).options.zoomOnTouch = false;
       this.cropper.zoomTo(1);
     }
-    this.clearOutput();
+
+    this.schedulePreview();
   }
 
   /* ---------------- Output ---------------- */
-  onOutFormatChange() { this.clearOutput(); }
+  onOutFormatChange() {
+    this.clearOutput();
+    this.schedulePreview();
+  }
 
   clearOutput() {
     if (this.outUrl?.startsWith("blob:")) URL.revokeObjectURL(this.outUrl);
@@ -709,7 +827,7 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
     this.toast = "";
   }
 
-  /* ---------------- Export (same as your version) ---------------- */
+  /* ---------------- Export ---------------- */
   async export() {
     if (!this.cropper || this.busy) return;
 
@@ -719,62 +837,7 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
 
     try {
       const p = this.preset();
-
-      const cropped = this.cropper.getCroppedCanvas({
-        width: p.pxW,
-        height: p.pxH,
-        imageSmoothingEnabled: true,
-        imageSmoothingQuality: "high",
-      });
-
-      const finalCanvas = document.createElement("canvas");
-      finalCanvas.width = p.pxW;
-      finalCanvas.height = p.pxH;
-      const ctx = finalCanvas.getContext("2d")!;
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-
-      const forceBg =
-        this.bgMode !== "keep" ||
-        this.outFormat === "image/jpeg" ||
-        this.outFormat === "image/webp";
-
-      if (forceBg) {
-        if (this.bgMode === "image" && this.bgImgEl) {
-          const bg = this.bgImgEl;
-          const cw = finalCanvas.width, ch = finalCanvas.height;
-          const ir = bg.width / bg.height;
-          const cr = cw / ch;
-
-          let dw = cw, dh = ch, dx = 0, dy = 0;
-          if (ir > cr) { dh = ch; dw = ch * ir; dx = (cw - dw) / 2; }
-          else { dw = cw; dh = cw / ir; dy = (ch - dh) / 2; }
-
-          ctx.drawImage(bg, dx, dy, dw, dh);
-        } else {
-          const fill =
-            this.bgMode === "blue"
-              ? "rgb(210, 230, 255)"
-              : this.bgMode === "color"
-              ? this.bgColor
-              : "rgb(255,255,255)";
-          ctx.fillStyle = fill;
-          ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
-        }
-      }
-
-      if (this.enhanceEnabled) {
-        const clarityBoost = 1 + this.clarity * 0.15;
-        ctx.filter = `brightness(${this.brightness}) contrast(${this.contrast * clarityBoost}) saturate(${this.saturation})`;
-      } else {
-        ctx.filter = "none";
-      }
-
-      ctx.drawImage(cropped, 0, 0);
-
-      if (this.enhanceEnabled && this.clarity > 0.001) {
-        this.applyClarity(ctx, finalCanvas.width, finalCanvas.height, this.clarity);
-      }
+      const finalCanvas = await this.renderToCanvas(p.pxW, p.pxH, true);
 
       const blob: Blob = await new Promise((resolve, reject) => {
         finalCanvas.toBlob(
@@ -799,11 +862,38 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
       };
 
       this.toast = "Export ready. You can download or share now.";
+      this.schedulePreview();
     } catch (e: any) {
       this.error = e?.message ?? "Something went wrong while exporting.";
     } finally {
       this.busy = false;
     }
+  }
+
+  private paintBackground(ctx: CanvasRenderingContext2D, w: number, h: number) {
+    const forceBg = this.bgMode !== "keep" || this.outFormat === "image/jpeg" || this.outFormat === "image/webp";
+    if (!forceBg) return;
+
+    if (this.bgMode === "image" && this.bgImgEl) {
+      const bg = this.bgImgEl;
+      const ir = bg.width / bg.height;
+      const cr = w / h;
+
+      let dw = w, dh = h, dx = 0, dy = 0;
+      if (ir > cr) { dh = h; dw = h * ir; dx = (w - dw) / 2; }
+      else { dw = w; dh = w / ir; dy = (h - dh) / 2; }
+
+      ctx.drawImage(bg, dx, dy, dw, dh);
+      return;
+    }
+
+    const fill =
+      this.bgMode === "blue" ? "rgb(210, 230, 255)"
+      : this.bgMode === "color" ? this.bgColor
+      : "rgb(255,255,255)";
+
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, w, h);
   }
 
   private applyClarity(ctx: CanvasRenderingContext2D, w: number, h: number, amount: number) {
@@ -830,7 +920,7 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
     for (let i = 0; i < od.length; i += 4) {
       od[i] = this.clamp(od[i] + (od[i] - bd[i]) * strength);
       od[i + 1] = this.clamp(od[i + 1] + (od[i + 1] - bd[i + 1]) * strength);
-      od[i + 2] = this.clamp(od[i + 2] + (od[i + 2] - bd[i + 2] ) * strength);
+      od[i + 2] = this.clamp(od[i + 2] + (od[i + 2] - bd[i + 2]) * strength);
     }
 
     ctx.putImageData(orig, 0, 0);
@@ -851,43 +941,202 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
     this.toast = "Downloaded.";
     setTimeout(() => (this.toast = ""), 1400);
   }
-  // ✅ Manual zoom buttons (template uses these)
-zoomIn() {
-  if (this.busy) return;
 
-  // If you use a Cropper instance, keep this line
-  const c: any = (this as any).cropper;
-  if (!c) return;
+  /* ---------------- Zoom buttons ---------------- */
+  zoomIn() {
+    if (this.busy) return;
+    const c: any = this.cropper;
+    if (!c) return;
 
-  // Turn on zoom feature if disabled
-  if (!this.zoomEnabled) {
-    this.zoomEnabled = true;
-    if (typeof (this as any).applyZoomCapability === "function") {
-      (this as any).applyZoomCapability();
+    if (!this.zoomEnabled) {
+      this.zoomEnabled = true;
+      this.applyZoomCapability();
+    }
+
+    this.zoomFactor = Math.min(3, Math.round((Number(this.zoomFactor) + 0.1) * 100) / 100);
+    if (typeof c.zoomTo === "function") c.zoomTo(this.zoomFactor);
+    this.schedulePreview();
+  }
+
+  zoomOut() {
+    if (this.busy) return;
+    const c: any = this.cropper;
+    if (!c) return;
+
+    if (!this.zoomEnabled) {
+      this.zoomEnabled = true;
+      this.applyZoomCapability();
+    }
+
+    this.zoomFactor = Math.max(0.6, Math.round((Number(this.zoomFactor) - 0.1) * 100) / 100);
+    if (typeof c.zoomTo === "function") c.zoomTo(this.zoomFactor);
+    this.schedulePreview();
+  }
+
+  /* ---------------- Person cutout (MediaPipe) ---------------- */
+  async ensureSegmentationReady() {
+    if (this.segReady) return;
+
+    const { SelfieSegmentation } = await import("@mediapipe/selfie_segmentation");
+    this.selfieSeg = new SelfieSegmentation({
+      locateFile: (file: string) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`,
+    });
+
+    this.selfieSeg.setOptions({ modelSelection: 1 });
+    this.segReady = true;
+  }
+
+  async makePersonCutoutCanvas(sourceCanvas: HTMLCanvasElement): Promise<HTMLCanvasElement> {
+    await this.ensureSegmentationReady();
+
+    const w = sourceCanvas.width;
+    const h = sourceCanvas.height;
+
+    const inCanvas = document.createElement("canvas");
+    inCanvas.width = w;
+    inCanvas.height = h;
+    inCanvas.getContext("2d")!.drawImage(sourceCanvas, 0, 0);
+
+    const maskCanvas = document.createElement("canvas");
+    maskCanvas.width = w;
+    maskCanvas.height = h;
+    const maskCtx = maskCanvas.getContext("2d")!;
+
+    const result = await new Promise<any>((resolve) => {
+      this.selfieSeg.onResults((res: any) => resolve(res));
+      this.selfieSeg.send({ image: inCanvas });
+    });
+
+    maskCtx.drawImage(result.segmentationMask, 0, 0, w, h);
+
+    if (this.bgFeather > 0) {
+      maskCtx.globalCompositeOperation = "source-in";
+      maskCtx.filter = `blur(${this.bgFeather}px)`;
+      maskCtx.drawImage(result.segmentationMask, 0, 0, w, h);
+      maskCtx.filter = "none";
+      maskCtx.globalCompositeOperation = "source-over";
+    }
+
+    const out = document.createElement("canvas");
+    out.width = w;
+    out.height = h;
+    const outCtx = out.getContext("2d")!;
+    outCtx.clearRect(0, 0, w, h);
+
+    outCtx.drawImage(inCanvas, 0, 0);
+    outCtx.globalCompositeOperation = "destination-in";
+    outCtx.drawImage(maskCanvas, 0, 0);
+    outCtx.globalCompositeOperation = "source-over";
+
+    return out;
+  }
+
+  /* ---------------- Live preview pipeline ---------------- */
+  private revokePreviewUrl() {
+    if (this.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(this.previewUrl);
+    this.previewUrl = null;
+  }
+
+  schedulePreview() {
+    if (!this.srcUrl || !this.cropper || this.busy) return;
+
+    if (this.previewRaf) cancelAnimationFrame(this.previewRaf);
+
+    this.previewRaf = requestAnimationFrame(() => {
+      this.previewRaf = 0;
+      this.renderPreview().catch(() => {});
+    });
+  }
+
+  private async renderPreview() {
+    if (!this.cropper || this.previewBusy) return;
+    this.previewBusy = true;
+
+    try {
+      const p = this.preset();
+
+      const maxSide = 900;
+      const scale = Math.min(1, maxSide / Math.max(p.pxW, p.pxH));
+      const w = Math.max(1, Math.round(p.pxW * scale));
+      const h = Math.max(1, Math.round(p.pxH * scale));
+
+      const previewCanvas = await this.renderToCanvas(w, h, false);
+
+      const blob: Blob = await new Promise((resolve, reject) => {
+        previewCanvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error("Preview failed"))),
+          "image/webp",
+          0.9
+        );
+      });
+
+      this.revokePreviewUrl();
+      this.previewUrl = URL.createObjectURL(blob);
+    } finally {
+      this.previewBusy = false;
     }
   }
 
-  // Increase factor + apply
-  this.zoomFactor = Math.min(3, Math.round((Number(this.zoomFactor) + 0.1) * 100) / 100);
-  if (typeof c.zoomTo === "function") c.zoomTo(this.zoomFactor);
-  if (typeof (this as any).clearOutput === "function") (this as any).clearOutput();
+  /** One renderer for BOTH preview + export */
+  private async renderToCanvas(w: number, h: number, _final: boolean): Promise<HTMLCanvasElement> {
+    const cropped = this.cropper!.getCroppedCanvas({
+      width: w,
+      height: h,
+      imageSmoothingEnabled: true,
+      imageSmoothingQuality: "high",
+    });
+
+    // Only meaningful when user chooses a bg (otherwise keep original bg)
+    const needsCutout = this.bgRemoveEnabled && this.bgMode !== "keep";
+    const subjectCanvas = needsCutout ? await this.makePersonCutoutCanvas(cropped) : cropped;
+
+    const out = document.createElement("canvas");
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext("2d")!;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    // background first
+    this.paintBackground(ctx, w, h);
+
+    // enhance filter for subject
+    if (this.enhanceEnabled) {
+      const clarityBoost = 1 + this.clarity * 0.15;
+      ctx.filter = `brightness(${this.brightness}) contrast(${this.contrast * clarityBoost}) saturate(${this.saturation})`;
+    } else {
+      ctx.filter = "none";
+    }
+
+    ctx.drawImage(subjectCanvas, 0, 0);
+
+    if (this.enhanceEnabled && this.clarity > 0.001) {
+      this.applyClarity(ctx, w, h, this.clarity);
+    }
+
+    return out;
+  }
+  // ---------------- Mobile Settings Modal ----------------
+mobileSettingsOpen = false;
+
+openMobileSettings() {
+  if (this.busy) return;
+  this.mobileSettingsOpen = true;
+  // Optional: prevent background scroll
+  document.documentElement.style.overflow = "hidden";
 }
 
-zoomOut() {
-  if (this.busy) return;
+closeMobileSettings() {
+  this.mobileSettingsOpen = false;
+  document.documentElement.style.overflow = "";
+}
 
-  const c: any = (this as any).cropper;
-  if (!c) return;
+onMobileModalBackdrop(ev: MouseEvent) {
+  // click outside modal closes
+  this.closeMobileSettings();
+}
 
-  if (!this.zoomEnabled) {
-    this.zoomEnabled = true;
-    if (typeof (this as any).applyZoomCapability === "function") {
-      (this as any).applyZoomCapability();
-    }
-  }
-
-  this.zoomFactor = Math.max(0.6, Math.round((Number(this.zoomFactor) - 0.1) * 100) / 100);
-  if (typeof c.zoomTo === "function") c.zoomTo(this.zoomFactor);
-  if (typeof (this as any).clearOutput === "function") (this as any).clearOutput();
+onMobileModalKey(ev: KeyboardEvent) {
+  if (ev.key === "Escape") this.closeMobileSettings();
 }
 }

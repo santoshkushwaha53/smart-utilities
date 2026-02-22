@@ -1,6 +1,8 @@
 <!-- =========================================================
      FILE: src/app/pages/dev-tools/image-tools/passport-photo/passport-photo.page.html
-     (FULL REPLACE) — Two panes + top preview + zoom + export below preview
+     (FULL REPLACE) — Desktop + Mobile (mobile settings modal)
+     ✅ Desktop: unchanged right sidebar
+     ✅ Mobile: ⚙️ button + modal with ALL settings
      ========================================================= -->
 
 <div class="theme ppTheme">
@@ -22,10 +24,10 @@
       </div>
     </header>
 
-    <!-- ✅ Fix active path -->
     <app-image-tools-quicknav activePath="/tools/image-tools/passport-photo"></app-image-tools-quicknav>
 
     <section class="card">
+
       <!-- Help panel -->
       <div class="help" *ngIf="showHelp">
         <div class="helpGrid">
@@ -34,7 +36,7 @@
             <ol class="helpList">
               <li>Select preset</li>
               <li>Upload photo</li>
-              <li>Adjust crop (zoom optional)</li>
+              <li>Adjust crop (optional)</li>
               <li>Optional: enhance / background</li>
               <li>Export & download</li>
             </ol>
@@ -59,13 +61,17 @@
         </div>
       </div>
 
-      <!-- ✅ TWO PANEL LAYOUT -->
-      <div class="twoPane">
+      <!-- =========================
+           RESPONSIVE WORK GRID
+           Desktop: main + side
+           Mobile: stacked (sidebar hidden via CSS + modal)
+           ========================= -->
+      <div class="workGrid">
 
-        <!-- ================= LEFT SIDE: Preview TOP + Editor + Export ================= -->
-        <div class="leftStack panel">
+        <!-- ================= MAIN: EDITOR TOP + PREVIEW AFTER ================= -->
+        <div class="workMain">
 
-          <!-- ✅ Hidden file input (reused for Browse button) -->
+          <!-- Hidden file inputs -->
           <input
             #fileInput
             class="hiddenFile"
@@ -74,9 +80,17 @@
             (change)="pick($event)"
           />
 
-          <!-- ✅ When NO image yet: clickable drop zone -->
+          <input
+            #bgInput
+            class="hiddenFile"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            (change)="pickBg($event)"
+          />
+
+          <!-- Upload (when no image) -->
           <div
-            class="drop"
+            class="drop panel"
             *ngIf="!srcUrl"
             [class.active]="isDrag"
             tabindex="0"
@@ -97,41 +111,57 @@
             </div>
           </div>
 
-          <!-- ✅ When image exists: Preview at TOP -->
-          <div class="previewTop" *ngIf="srcUrl">
-            <div class="pvMini">
-              <div class="pvTitle">Preview</div>
-              <div class="pvBox sm">
-                <!-- show exported if available else source -->
-                <img [src]="outUrl || srcUrl" alt="Preview" />
-              </div>
-              <div class="pvHintMini">{{ outUrl ? "Exported" : "Live" }}</div>
-            </div>
+          <!-- TOP: Editor + controls -->
+          <div class="editorCard panel" *ngIf="srcUrl">
 
-            <!-- ✅ Zoom controls OUTSIDE click-to-browse area -->
-            <div class="zoomBar" role="group" aria-label="Zoom and view controls">
-              <button class="btn ghost sm" type="button" (click)="zoomOut()" [disabled]="busy || !srcUrl" aria-label="Zoom out">−</button>
+            <div class="topControls" role="group" aria-label="Editor controls">
+              <button class="btn ghost sm" type="button" (click)="openFilePicker()" [disabled]="busy">Change</button>
 
-              <div class="zVal" aria-label="Zoom value">
-                {{ zoomEnabled ? (zoomFactor | number:'1.0-2') : 'Off' }}
-              </div>
+              <!-- ✅ Crop toggle -->
+              <button
+                class="btn ghost sm"
+                type="button"
+                (click)="cropEnabled = !cropEnabled"
+                [class.activeBtn]="cropEnabled"
+                [disabled]="busy || !srcUrl"
+                title="Toggle Crop"
+              >
+                ✂️ Crop: {{ cropEnabled ? 'On' : 'Off' }}
+              </button>
 
-              <button class="btn ghost sm" type="button" (click)="zoomIn()" [disabled]="busy || !srcUrl" aria-label="Zoom in">+</button>
+              <span class="sepMini" aria-hidden="true"></span>
 
-              <span class="zSep" aria-hidden="true"></span>
+              <button class="btn ghost sm" type="button" (click)="zoomOut()" [disabled]="busy || !srcUrl">−</button>
+              <div class="zVal">{{ zoomEnabled ? (zoomFactor | number:'1.0-2') : 'Off' }}</div>
+              <button class="btn ghost sm" type="button" (click)="zoomIn()" [disabled]="busy || !srcUrl">+</button>
 
               <button class="btn ghost sm" type="button" (click)="fitToScreen()" [disabled]="busy || !srcUrl">Fit</button>
               <button class="btn ghost sm" type="button" (click)="resetView()" [disabled]="busy || !srcUrl">Reset</button>
-              <button class="btn ghost sm" type="button" (click)="openFilePicker()" [disabled]="busy">Change</button>
-            </div>
-          </div>
 
-          <!-- ✅ Editor (NOT clickable to open browse) -->
-          <div class="editorWrap" *ngIf="srcUrl">
+              <span class="grow"></span>
+
+              <!-- ✅ Mobile-only Settings button (shown via CSS) -->
+              <button
+                class="btn ghost sm mobileSettingsBtn"
+                type="button"
+                (click)="openMobileSettings()"
+                [disabled]="busy"
+                title="Settings"
+                aria-label="Open Settings"
+              >
+                ⚙️
+              </button>
+
+              <button class="btn primary sm" type="button" (click)="export()" [disabled]="busy || !srcUrl">Export</button>
+              <button class="btn ghost sm" type="button" (click)="downloadExported()" [disabled]="busy || !outFile">Download</button>
+            </div>
+
+            <!-- EDITOR (top) -->
             <div
               class="editor"
               [class.gridOff]="!showGrid"
               [style.--imgFilter]="imgFilter()"
+              [class.cropOff]="!cropEnabled"
             >
               <img #imgEl class="cropImg" [src]="srcUrl" alt="Passport source" />
               <div class="modeBadge">{{ preset().label }}</div>
@@ -141,33 +171,47 @@
                 <div class="busyTxt">Working…</div>
               </div>
             </div>
+
+            <div class="status ok" *ngIf="toast">{{ toast }}</div>
+            <div class="status err" *ngIf="error">{{ error }}</div>
           </div>
 
-          <!-- ✅ Export + Download BELOW preview/editor -->
-          <div class="exportRow" *ngIf="srcUrl">
-            <button class="btn primary" type="button" (click)="export()" [disabled]="busy">
-              Export
-            </button>
+          <!-- AFTER: Preview (below editor) -->
+          <div class="previewRow panel" *ngIf="srcUrl">
+            <div class="pvBlock">
+              <div class="pvTitle">Live / Source</div>
+              <div class="pvBox">
+                <img [src]="srcUrl" alt="Source preview" />
+              </div>
+            </div>
 
-            <button class="btn ghost" type="button" (click)="downloadExported()" [disabled]="busy || !outFile">
-              Download
-            </button>
+            <div class="pvBlock">
+              <div class="pvTitle">Preview</div>
+              <div class="pvBox">
+                <img *ngIf="previewUrl; else fallbackExport" [src]="previewUrl" alt="Live preview" />
+                <ng-template #fallbackExport>
+                  <img *ngIf="outUrl; else noPrev" [src]="outUrl" alt="Exported preview" />
+                  <ng-template #noPrev><div class="pvHint">Make changes to see live preview</div></ng-template>
+                </ng-template>
+              </div>
+            </div>
+          </div>
 
+          <!-- Optional share row (wrap-safe) -->
+          <div class="shareRow panel" *ngIf="srcUrl && sharePayload">
             <app-share-widget
-              *ngIf="sharePayload"
               [compact]="true"
               [enabled]="!!outFile"
               [payload]="sharePayload">
             </app-share-widget>
           </div>
 
-          <div class="status ok" *ngIf="toast">{{ toast }}</div>
-          <div class="status err" *ngIf="error">{{ error }}</div>
-
         </div>
 
-        <!-- ================= MIDDLE: Presets / Rules ================= -->
-        <div class="paneLeft">
+        <!-- ================= SIDE: Desktop sidebar (kept as-is) ================= -->
+        <aside class="workSide">
+
+          <!-- PRESET -->
           <div class="panel stickyPanel" role="group" aria-label="Visa country and photo preset">
             <div class="panelHead">
               <div>
@@ -222,7 +266,7 @@
               </div>
             </div>
 
-            <!-- Quick chips -->
+            <!-- Chips (wrap safe) -->
             <div class="chipsRow" aria-label="Preset quick select">
               <button
                 *ngFor="let p of PRESETS"
@@ -238,7 +282,7 @@
               </button>
             </div>
 
-            <!-- Custom box -->
+            <!-- Custom rules -->
             <div class="customBox" *ngIf="countryId==='custom'">
               <div class="customHead">
                 <div class="customTitle">Custom Country / Rules</div>
@@ -248,22 +292,12 @@
               <div class="countryRow twoCols">
                 <div class="field">
                   <div class="lbl">Country name</div>
-                  <input
-                    class="select"
-                    [(ngModel)]="customCountryName"
-                    (input)="onCustomChanged()"
-                    placeholder="Country name"
-                  />
+                  <input class="select" [(ngModel)]="customCountryName" (input)="onCustomChanged()" placeholder="Country name" />
                 </div>
 
                 <div class="field">
                   <div class="lbl">Document label</div>
-                  <input
-                    class="select"
-                    [(ngModel)]="customDocLabel"
-                    (input)="onCustomChanged()"
-                    placeholder="Passport / Visa / ID"
-                  />
+                  <input class="select" [(ngModel)]="customDocLabel" (input)="onCustomChanged()" placeholder="Passport / Visa / ID" />
                 </div>
               </div>
 
@@ -293,10 +327,8 @@
               ></textarea>
             </div>
           </div>
-        </div>
 
-        <!-- ================= RIGHT: Settings ================= -->
-        <aside class="paneRight">
+          <!-- SETTINGS -->
           <div class="panel stickySettings">
             <div class="reqTitle">Photo requirements (guidance)</div>
             <ul class="reqList">
@@ -307,11 +339,9 @@
             <div class="btnRow" *ngIf="srcUrl">
               <button class="btn ghost sm" type="button" (click)="autoFitNow()" [disabled]="busy">Auto-fit</button>
               <button class="btn ghost sm" type="button" (click)="centerCrop()" [disabled]="busy">Center</button>
-              <!-- ✅ Export removed from here (now below preview) -->
             </div>
           </div>
 
-          <!-- Settings -->
           <div class="settingsStack" *ngIf="srcUrl">
             <!-- Background -->
             <div class="control panel">
@@ -330,19 +360,12 @@
 
               <div class="row" *ngIf="bgMode==='color'">
                 <label class="inlineLbl">Pick color</label>
-                <input class="colorPick" type="color" [(ngModel)]="bgColor" (input)="clearOutput()">
+                <input class="colorPick" type="color" [(ngModel)]="bgColor" (input)="schedulePreview()">
               </div>
 
               <div class="row" *ngIf="bgMode==='image'">
                 <button class="btn ghost sm" type="button" (click)="openBgPicker()" [disabled]="busy">Choose BG</button>
                 <button class="btn ghost sm" type="button" (click)="clearBgImage()" [disabled]="busy || !bgImgUrl">Remove</button>
-                <input
-                  #bgInput
-                  class="hiddenFile"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  (change)="pickBg($event)"
-                />
               </div>
 
               <div class="microHint">Background fills behind your crop (not AI background removal).</div>
@@ -471,28 +494,335 @@
               </label>
 
               <div class="microHint">Use grid to keep face centered.</div>
-
-              <div class="sep"></div>
-
-              <div class="kv"><div class="k">Preset</div><div class="v">{{ preset().label }}</div></div>
-              <div class="kv"><div class="k">Pixels</div><div class="v">{{ preset().pxW }}×{{ preset().pxH }} px</div></div>
-            </div>
-
-            <!-- Optional: keep right bottom actions as helper (NO export here) -->
-            <div class="actionsRight panel">
-              <button class="btn ghost" type="button" (click)="autoFitNow()" [disabled]="busy || !srcUrl">Auto-fit</button>
-              <button class="btn ghost" type="button" (click)="centerCrop()" [disabled]="busy || !srcUrl">Center</button>
             </div>
           </div>
 
-          <!-- When no image yet -->
           <div class="panel emptySettings" *ngIf="!srcUrl">
             <div class="reqTitle">Settings</div>
             <div class="reqMini">Upload a photo to enable background, zoom, enhance, output options.</div>
           </div>
-        </aside>
 
+        </aside>
       </div>
     </section>
+  </div>
+
+  <!-- =========================
+       MOBILE SETTINGS MODAL
+       (Only visible on mobile via CSS)
+       ========================= -->
+  <div
+    class="mSetOverlay"
+    *ngIf="mobileSettingsOpen"
+    (click)="onMobileModalBackdrop($event)"
+    (keydown)="onMobileModalKey($event)"
+    tabindex="0"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Settings"
+  >
+    <div class="mSetModal" (click)="$event.stopPropagation()">
+      <div class="mSetHead">
+        <div class="mSetTitle">⚙️ Settings</div>
+        <button class="btn ghost sm" type="button" (click)="closeMobileSettings()">✕</button>
+      </div>
+
+      <div class="mSetBody">
+        <!-- 1) Preset & rules panel (same as desktop) -->
+        <div class="panel" role="group" aria-label="Visa country and photo preset">
+          <div class="panelHead">
+            <div>
+              <div class="t1">Preset & rules</div>
+              <div class="t2">Select preset → upload → adjust → export</div>
+            </div>
+
+            <div class="miniMeta">
+              <div class="kv">
+                <div class="k">Pixels</div>
+                <div class="v">{{ preset().pxW }}×{{ preset().pxH }}</div>
+              </div>
+              <div class="kv">
+                <div class="k">Size</div>
+                <div class="v">
+                  <ng-container *ngIf="preset().mmW && preset().mmH; else noMmM">
+                    {{ preset().mmW }}×{{ preset().mmH }} mm
+                  </ng-container>
+                  <ng-template #noMmM>—</ng-template>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="countryRow">
+            <div class="field">
+              <div class="lbl">Visa Country</div>
+              <select class="select" [(ngModel)]="countryId" (ngModelChange)="setCountry($event)">
+                <option *ngFor="let c of COUNTRIES" [ngValue]="c.id">
+                  {{ c.flag }} {{ c.name }}
+                </option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="lbl">Document</div>
+              <select class="select" [(ngModel)]="docId" (ngModelChange)="setDoc($event)">
+                <option *ngFor="let d of selectedCountry().docs" [ngValue]="d.id">
+                  {{ d.label }}
+                </option>
+              </select>
+            </div>
+
+            <div class="field">
+              <div class="lbl">Photo Size</div>
+              <select class="select" [(ngModel)]="presetId" (ngModelChange)="setPreset($event)">
+                <option *ngFor="let p of PRESETS" [ngValue]="p.id">
+                  {{ p.label }} — {{ p.pxW }}×{{ p.pxH }}px
+                  <ng-container *ngIf="p.mmW && p.mmH"> ({{ p.mmW }}×{{ p.mmH }}mm)</ng-container>
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="chipsRow" aria-label="Preset quick select">
+            <button
+              *ngFor="let p of PRESETS"
+              class="chip"
+              type="button"
+              [class.active]="p.id===presetId"
+              (click)="setPreset(p.id)"
+              [attr.aria-pressed]="p.id===presetId"
+              [title]="p.label"
+            >
+              <span class="chipIcon" aria-hidden="true">{{ presetIcon(p.id) }}</span>
+              <span class="chipTxt">{{ p.shortLabel || p.label }}</span>
+            </button>
+          </div>
+
+          <div class="customBox" *ngIf="countryId==='custom'">
+            <div class="customHead">
+              <div class="customTitle">Custom Country / Rules</div>
+              <div class="mini">Tip: paste one requirement per line.</div>
+            </div>
+
+            <div class="countryRow twoCols">
+              <div class="field">
+                <div class="lbl">Country name</div>
+                <input class="select" [(ngModel)]="customCountryName" (input)="onCustomChanged()" placeholder="Country name" />
+              </div>
+
+              <div class="field">
+                <div class="lbl">Document label</div>
+                <input class="select" [(ngModel)]="customDocLabel" (input)="onCustomChanged()" placeholder="Passport / Visa / ID" />
+              </div>
+            </div>
+
+            <label class="toggle">
+              <input type="checkbox" [(ngModel)]="customEnabled" (change)="onCustomSizeChanged()">
+              <span>Use custom size</span>
+            </label>
+
+            <div class="countryRow twoCols" *ngIf="customEnabled">
+              <div class="field">
+                <div class="lbl">Width (px)</div>
+                <input class="select" type="number" [(ngModel)]="customPxW" (input)="onCustomSizeChanged()" placeholder="Width (px)" />
+              </div>
+
+              <div class="field">
+                <div class="lbl">Height (px)</div>
+                <input class="select" type="number" [(ngModel)]="customPxH" (input)="onCustomSizeChanged()" placeholder="Height (px)" />
+              </div>
+            </div>
+
+            <textarea
+              class="customReq"
+              rows="4"
+              [(ngModel)]="customRequirementsText"
+              (input)="onCustomChanged()"
+              placeholder="One requirement per line"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- 2) Requirements (same as desktop) -->
+        <div class="panel" role="group" aria-label="Photo requirements">
+          <div class="reqTitle">Photo requirements (guidance)</div>
+          <ul class="reqList">
+            <li *ngFor="let r of requirementsList()">{{ r }}</li>
+          </ul>
+          <div class="reqMini">Always verify with the latest official portal rules.</div>
+
+          <div class="btnRow" *ngIf="srcUrl">
+            <button class="btn ghost sm" type="button" (click)="autoFitNow()" [disabled]="busy">Auto-fit</button>
+            <button class="btn ghost sm" type="button" (click)="centerCrop()" [disabled]="busy">Center</button>
+          </div>
+        </div>
+
+        <!-- 3) Settings stack (same as desktop) -->
+        <div class="settingsStack" *ngIf="srcUrl">
+          <!-- Background -->
+          <div class="control panel">
+            <div class="controlTop">
+              <div class="lbl">Background</div>
+              <div class="val">{{ bgModeLabel() }}</div>
+            </div>
+
+            <div class="chips">
+              <button class="chipBtn" type="button" [class.active]="bgMode==='keep'" (click)="setBgMode('keep')">Keep</button>
+              <button class="chipBtn" type="button" [class.active]="bgMode==='white'" (click)="setBgMode('white')">White</button>
+              <button class="chipBtn" type="button" [class.active]="bgMode==='blue'" (click)="setBgMode('blue')">Light Blue</button>
+              <button class="chipBtn" type="button" [class.active]="bgMode==='color'" (click)="setBgMode('color')">Custom</button>
+              <button class="chipBtn" type="button" [class.active]="bgMode==='image'" (click)="setBgMode('image')">Image</button>
+            </div>
+
+            <div class="row" *ngIf="bgMode==='color'">
+              <label class="inlineLbl">Pick color</label>
+              <input class="colorPick" type="color" [(ngModel)]="bgColor" (input)="schedulePreview()">
+            </div>
+
+            <div class="row" *ngIf="bgMode==='image'">
+              <button class="btn ghost sm" type="button" (click)="openBgPicker()" [disabled]="busy">Choose BG</button>
+              <button class="btn ghost sm" type="button" (click)="clearBgImage()" [disabled]="busy || !bgImgUrl">Remove</button>
+            </div>
+
+            <div class="microHint">Background fills behind your crop (not AI background removal).</div>
+          </div>
+
+          <!-- Zoom + rotate -->
+          <div class="control panel">
+            <div class="controlTop">
+              <div class="lbl">Zoom</div>
+              <div class="val">{{ zoomEnabled ? zoomFactor : "Off" }}</div>
+            </div>
+
+            <label class="toggle">
+              <input type="checkbox" [(ngModel)]="zoomEnabled" (change)="applyZoomCapability()">
+              <span>Enable zoom (optional)</span>
+            </label>
+
+            <input
+              class="range"
+              type="range"
+              min="0.6"
+              max="3"
+              step="0.05"
+              [(ngModel)]="zoomFactor"
+              (input)="onZoomInput()"
+              [disabled]="!zoomEnabled"
+            />
+
+            <div class="sep"></div>
+
+            <div class="controlTop">
+              <div class="lbl">Rotate</div>
+              <div class="val">{{ rotateDeg }}°</div>
+            </div>
+
+            <div class="row">
+              <button class="btn ghost sm" type="button" (click)="rotateBy(-90)" [disabled]="busy">⟲ -90</button>
+              <button class="btn ghost sm" type="button" (click)="rotateBy(90)" [disabled]="busy">⟳ +90</button>
+              <button class="btn ghost sm" type="button" (click)="resetView()" [disabled]="busy">Reset</button>
+            </div>
+
+            <input class="range" type="range" min="-180" max="180" step="1"
+                   [(ngModel)]="rotateDeg" (input)="onRotateInput()">
+          </div>
+
+          <!-- Enhance -->
+          <div class="control panel">
+            <div class="controlTop">
+              <div class="lbl">Enhance</div>
+              <div class="val">{{ enhanceEnabled ? "On" : "Off" }}</div>
+            </div>
+
+            <label class="toggle">
+              <input type="checkbox" [(ngModel)]="enhanceEnabled" (change)="onEnhanceToggle()">
+              <span>Brightness / contrast / clarity</span>
+            </label>
+
+            <div *ngIf="enhanceEnabled" class="stack">
+              <div class="sliderRow">
+                <div class="sTop"><span>Brightness</span><b>{{ brightness }}</b></div>
+                <input class="range" type="range" min="0.7" max="1.3" step="0.01"
+                       [(ngModel)]="brightness" (input)="onEnhanceChange()">
+              </div>
+
+              <div class="sliderRow">
+                <div class="sTop"><span>Contrast</span><b>{{ contrast }}</b></div>
+                <input class="range" type="range" min="0.7" max="1.4" step="0.01"
+                       [(ngModel)]="contrast" (input)="onEnhanceChange()">
+              </div>
+
+              <div class="sliderRow">
+                <div class="sTop"><span>Saturation</span><b>{{ saturation }}</b></div>
+                <input class="range" type="range" min="0" max="1.6" step="0.01"
+                       [(ngModel)]="saturation" (input)="onEnhanceChange()">
+              </div>
+
+              <div class="sliderRow">
+                <div class="sTop"><span>Clarity</span><b>{{ clarity }}</b></div>
+                <input class="range" type="range" min="0" max="1" step="0.01"
+                       [(ngModel)]="clarity" (input)="onEnhanceChange()">
+              </div>
+
+              <div class="row">
+                <button class="btn ghost sm" type="button" (click)="resetEnhance()" [disabled]="busy">Reset Enhance</button>
+              </div>
+
+              <div class="microHint">Enhance is applied live and in export.</div>
+            </div>
+          </div>
+
+          <!-- Output -->
+          <div class="control panel">
+            <div class="controlTop">
+              <div class="lbl">Output</div>
+              <div class="val">{{ outLabel() }}</div>
+            </div>
+
+            <select class="select" [(ngModel)]="outFormat" (change)="onOutFormatChange()">
+              <option value="image/jpeg">JPG (recommended)</option>
+              <option value="image/png">PNG</option>
+              <option value="image/webp">WEBP</option>
+            </select>
+
+            <div class="sliderRow">
+              <div class="sTop"><span>JPG Quality</span><b>{{ jpegQuality }}</b></div>
+              <input class="range" type="range" min="0.5" max="1" step="0.05"
+                     [(ngModel)]="jpegQuality" (input)="clearOutput()"
+                     [disabled]="outFormat!=='image/jpeg'">
+            </div>
+
+            <div class="microHint">
+              Output is always exactly <b>{{ preset().pxW }}×{{ preset().pxH }} px</b>.
+            </div>
+          </div>
+
+          <!-- Checks -->
+          <div class="control panel">
+            <div class="controlTop">
+              <div class="lbl">Checks</div>
+              <div class="val">Quick</div>
+            </div>
+
+            <label class="toggle">
+              <input type="checkbox" [(ngModel)]="showGrid" (change)="clearOutput()">
+              <span>Show grid lines</span>
+            </label>
+
+            <div class="microHint">Use grid to keep face centered.</div>
+          </div>
+        </div>
+
+        <div class="panel" *ngIf="!srcUrl">
+          <div class="reqTitle">Settings</div>
+          <div class="reqMini">Upload a photo to enable background, zoom, enhance, output options.</div>
+        </div>
+
+      </div>
+
+      <div class="mSetFoot">
+        <button class="btn ghost" type="button" (click)="closeMobileSettings()">Done</button>
+      </div>
+    </div>
   </div>
 </div>

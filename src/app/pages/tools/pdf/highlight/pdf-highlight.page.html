@@ -1,10 +1,18 @@
+<!-- FILE: src/app/pages/tools/pdf/highlight/pdf-highlight.page.html -->
 <div class="theme">
 
   <!-- HERO -->
   <section class="hero">
-  
+    <div class="pill">
+      <span class="dot" aria-hidden="true"></span>
+      Highlight PDF Pro • Box + Pen • Remarks • Watermark • 100% local
+    </div>
+
+    <h1>Highlight PDF</h1>
+
     <p class="sub">
-      Use Box highlight or Highlighter Pen. Add optional remarks. Export updated PDF — all in your browser.
+      Use Box highlight or Highlighter Pen. Add optional remarks. Add draggable watermark.
+      Export updated PDF — all in your browser.
     </p>
 
     <div class="ctaRow">
@@ -24,13 +32,16 @@
 
       <div class="helpBody">
         <div class="helpIntro">
-          1) Choose PDF → 2) Turn on Box or Pen mode → 3) Highlight → 4) Add optional remark →
-          Hover to see tooltip (only if remark exists) → Download updated PDF.
+          1) Choose PDF → 2) Box/Pen → 3) Optional remark → 4) Optional watermark (drag to place) →
+          5) Prepare export → 6) Download.
+        </div>
+        <div class="helpIntro" style="margin-top:10px;">
+          iPhone/iPad tip: if download doesn’t start, use Open → Share → Save to Files.
         </div>
       </div>
 
       <div class="helpFoot">
-        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
+        <button class="btn primary sm" type="button" (click)="helpOpen.set(false)">Got it</button>
       </div>
     </div>
   </div>
@@ -47,21 +58,21 @@
         <div class="miniLbl">Marker color</div>
         <div class="colorRow">
           <button class="colorDot" data-c="yellow" type="button"
-            (click)="pickColor('yellow')" [class.on]="editorColor()==='yellow'"></button>
+                  (click)="pickColor('yellow')" [class.on]="editorColor()==='yellow'"></button>
           <button class="colorDot" data-c="green" type="button"
-            (click)="pickColor('green')" [class.on]="editorColor()==='green'"></button>
+                  (click)="pickColor('green')" [class.on]="editorColor()==='green'"></button>
           <button class="colorDot" data-c="blue" type="button"
-            (click)="pickColor('blue')" [class.on]="editorColor()==='blue'"></button>
+                  (click)="pickColor('blue')" [class.on]="editorColor()==='blue'"></button>
           <button class="colorDot" data-c="pink" type="button"
-            (click)="pickColor('pink')" [class.on]="editorColor()==='pink'"></button>
+                  (click)="pickColor('pink')" [class.on]="editorColor()==='pink'"></button>
         </div>
 
         <div class="miniLbl" style="margin-top:10px;">Remark (optional)</div>
         <textarea class="ta"
-          rows="3"
-          placeholder="Write a remark… (optional)"
-          [value]="editorRemark()"
-          (input)="editorRemark.set(($any($event.target).value || ''))"></textarea>
+                  rows="3"
+                  placeholder="Write a remark… (optional)"
+                  [value]="editorRemark()"
+                  (input)="editorRemark.set(($any($event.target).value || ''))"></textarea>
       </div>
 
       <div class="helpFoot">
@@ -79,7 +90,7 @@
       <div class="cardTitleRow">
         <div>
           <div class="cardTitle">Choose PDF</div>
-          <div class="help">Pick any PDF (.pdf) to highlight.</div>
+          <div class="help">Pick any PDF (.pdf) to highlight or watermark.</div>
         </div>
 
         <div class="topActions">
@@ -107,7 +118,7 @@
         <div>
           <div class="cardTitle">Viewer</div>
           <div class="help">
-            Box mode: drag rectangle. Pen mode: draw like a marker. Click any mark to edit.
+            Box: drag rectangle • Pen: draw • Eraser: drag to erase • Watermark: toggle + drag handle.
           </div>
         </div>
 
@@ -128,6 +139,18 @@
             {{ penMode() ? '🖍️ Pen ON' : '🖍️ Highlighter Pen' }}
           </button>
 
+          <!-- ✅ Eraser with real icon -->
+          <button class="btn ghost sm" type="button" (click)="toggleEraser()" [disabled]="busy()">
+            <span class="ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M3 16.5 14.8 4.7a2.2 2.2 0 0 1 3.1 0l1.4 1.4a2.2 2.2 0 0 1 0 3.1L10.2 18.3a2.2 2.2 0 0 1-1.6.7H6.2a2.2 2.2 0 0 1-1.6-.7L3 16.7Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M7 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M6.5 18.5 12 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            {{ eraserMode() ? 'Eraser ON' : 'Eraser' }}
+          </button>
+
           <button class="btn ghost sm" type="button" (click)="openDefaultColorPicker()" [disabled]="busy()">
             🎨 Color
           </button>
@@ -138,11 +161,41 @@
             <button class="penBtn" type="button" (click)="incPenWidth()">+</button>
           </div>
 
-          <button class="btn ghost sm" type="button"
-            (click)="downloadUpdatedPdf()"
-            [disabled]="busy() || !marks().length">
-            Download updated PDF
+          <!-- ✅ Watermark controls -->
+          <button class="btn ghost sm" type="button" (click)="toggleWatermark()" [disabled]="busy()">
+            {{ wmEnabled() ? '🔖 Watermark ON' : '🔖 Watermark' }}
           </button>
+
+          <button class="btn ghost sm" type="button" (click)="cycleWatermarkText()" [disabled]="busy() || !wmEnabled()">
+            ✏️ Text
+          </button>
+
+          <!-- ✅ Export always visible and REALLY works -->
+         <button class="btn ghost sm" type="button"
+  (click)="prepareExport()"
+  [disabled]="busy() || (!pickedReady() || (marks().length===0 && !wmEnabled()))">
+  {{ busy() ? 'Exporting…' : 'Prepare export' }}
+</button>
+
+          <!-- Download link (enabled after exportUrl exists) -->
+          <a class="btn ghost sm"
+             [class.disabled]="!exportUrl()"
+             [href]="exportUrl() || null"
+             [attr.download]="exportName()"
+             target="_blank"
+             rel="noopener"
+             (click)="!exportUrl() && $event.preventDefault()">
+            ⬇️ Download
+          </a>
+
+          <!-- ✅ Fallback force download -->
+          <button class="btn ghost sm" type="button"
+                  (click)="forceDownload()"
+                  [disabled]="!exportBytesReady()">
+            ⤓ Force
+          </button>
+
+          <button class="btn ghost sm" type="button" (click)="openExportTab()" [disabled]="!exportUrl()">🔎 Open</button>
         </div>
       </div>
 
@@ -152,10 +205,24 @@
 
           <div class="overlay"
                #overlay
-               (mousedown)="onOverlayDown($event)"
-               (mousemove)="onOverlayMove($event)"
-               (mouseup)="onOverlayUp()"
-               (mouseleave)="onOverlayUp()">
+               [class.eraseOn]="eraserMode()"
+               (pointerdown)="onPointerDown($event)"
+               (pointermove)="onPointerMove($event)"
+               (pointerup)="onPointerUp($event)"
+               (pointercancel)="onPointerUp($event)"
+               (pointerleave)="onPointerUp($event)">
+
+            <!-- ✅ Draggable watermark preview -->
+            <div class="wm"
+                 *ngIf="wmEnabled()"
+                 [style.left.%]="wmX() * 100"
+                 [style.top.%]="wmY() * 100"
+                 [style.opacity]="wmOpacity()"
+                 [style.transform]="'translate(-50%, -50%) rotate(' + wmRotate() + 'deg)'"
+                 (pointerdown)="wmDragDown($event)">
+              <span class="wmText">{{ wmText() }}</span>
+              <span class="wmHandle" title="Drag watermark">⠿</span>
+            </div>
 
             <!-- Pen strokes preview -->
             <svg class="ink" viewBox="0 0 1000 1000" preserveAspectRatio="none"
@@ -181,17 +248,15 @@
                    [style.top.%]="h.y * 100"
                    [style.width.%]="h.w * 100"
                    [style.height.%]="h.h * 100"
-                   (click)="editMark(h)"
-                   (mouseenter)="showTip($event, h)"
-                   (mousemove)="showTip($event, h)"
-                   (mouseleave)="hideTip()">
+                   (click)="eraserMode() ? null : editMark(h)"
+                   (pointerdown)="eraserMode() ? null : onMarkTap($event, h)">
                 <button class="hltDel" type="button"
                         (click)="$event.stopPropagation(); removeMark(h.id)"
                         title="Remove">✕</button>
               </div>
             </ng-container>
 
-            <!-- Draft box while dragging -->
+            <!-- Draft box -->
             <div class="draft" *ngIf="draftBox() as d"
                  [style.left.px]="d.x"
                  [style.top.px]="d.y"
@@ -209,7 +274,7 @@
       </div>
 
       <div class="help small">
-        Tooltip shows only when remark is added. Click a box to edit. Pen strokes export too.
+        Export → Download. If Download doesn’t work on iPhone, use Open.
       </div>
     </section>
 

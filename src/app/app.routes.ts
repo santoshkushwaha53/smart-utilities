@@ -598,7 +598,22 @@ export const routes: Routes = [
   },
 },
 
-      // ✅ QR
+    {
+  path: "tools/pdf/watermark",
+  title: "Watermark PDF — SmartUtilities",
+  loadComponent: () =>
+    import("./pages/tools/pdf/watermark/pdf-watermark.page").then(
+      (m) => m.PdfWatermarkPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Watermark PDF",
+      subtitle:
+        "Add text or image watermark to your PDF locally — private, fast, and no uploads.",
+    },
+  },
+},  // ✅ QR
       {
         path: "tools/qr",
         title: "QR Code Generator — SmartUtilities",

@@ -104,7 +104,7 @@ export const SUBHOME_LINKS: readonly SubhomeLink[] = [
     path: "/tools/social",
     accent: "pink",
     icon: "social",
-  },
+  }
 ] as const;
 
 type ModuleKey =

@@ -1,6 +1,6 @@
 /* =========================================================
    FILE: src/app/pages/dev-tools/image-tools/passport-photo/passport-photo.page.scss
-   (FULL REPLACE) — SmartUtilities Ultra Pro theme + Light-safe
+   (FULL REPLACE) — Raw/Preview side-by-side + Side panels side-by-side + Crop toggle
    ========================================================= */
 
 :host { display:block; }
@@ -47,8 +47,6 @@
   0%,100%{ transform: translate3d(0,0,0); }
   50%{ transform: translate3d(0, -10px, 0); }
 }
-
-/* Light theme: reduce blob intensity */
 .theme.theme-light .blob{ opacity: .22; filter: blur(70px); }
 .theme.theme-light .gridGlow{ opacity: .75; }
 
@@ -56,7 +54,7 @@
 .pageWrap{
   position: relative;
   z-index: 1;
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 22px 16px 72px;
 }
@@ -66,35 +64,6 @@
   text-align: center;
   padding: 16px 10px 8px;
   margin-bottom: 10px;
-}
-.pill{
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--surface) 70%, transparent);
-  border: 1px solid var(--borderSoft);
-  color: var(--muted2);
-  font-weight: 850;
-  font-size: 13px;
-}
-.dot{
-  width: 8px; height: 8px; border-radius: 999px;
-  background: rgba(34,197,94,.95);
-  box-shadow: 0 0 0 6px rgba(34,197,94,.14);
-}
-.hubHero h1{
-  margin: 12px 0 8px;
-  font-size: clamp(28px, 3.7vw, 46px);
-  font-weight: 950;
-  letter-spacing: -0.02em;
-}
-.sub{
-  margin: 0 auto;
-  max-width: 920px;
-  color: var(--muted2);
-  line-height: 1.6;
 }
 .ctaRow{
   margin-top: 12px;
@@ -135,204 +104,56 @@
   color: rgba(255,255,255,.95);
 }
 .theme.theme-light .btn.primary{
-  color: rgba(15,23,42,.95); /* light-safe */
+  color: rgba(15,23,42,.95);
   box-shadow: 0 14px 34px rgba(59,130,246,.14);
 }
 
 .btn.ghost{ background: var(--btnGhostBg); }
 .btn.sm{ padding: 9px 12px; border-radius: 12px; }
 
-/* ---------- Sticky preset bar ---------- */
-.topBar{
-  position: sticky;
-  top: 10px;
-  z-index: 5;
-  margin-bottom: 12px;
-
-  border-radius: 18px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 82%, transparent);
-  backdrop-filter: blur(10px);
-  padding: 12px;
-
-  display: grid;
- grid-template-columns: minmax(0, 1.25fr) minmax(320px, .75fr);
-  align-items: start;
-  gap: 12px;
-}
-@media (max-width: 980px){
-  .topBar{
-    position: static;
-    grid-template-columns: 1fr;
-  }
-}
-.topLeft, .topRight{ min-width: 0; } 
-.topTitle .t1{ font-weight: 950; }
-.topTitle .t2{ margin-top: 2px; color: var(--muted2); font-weight: 800; font-size: 13px; }
-
-.countryRow{
-  margin-top: 10px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-@media (max-width: 980px){
-  .countryRow{ grid-template-columns: 1fr; }
-}
-
-.field .lbl{
-  font-size: 12px;
-  font-weight: 900;
-  color: var(--muted2);
-  margin-bottom: 6px;
-}
-
-.select{
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: color-mix(in oklab, var(--surface) 70%, rgba(0,0,0,.10));
-  border: 1px solid var(--borderSoft);
-  color: var(--text);
-  outline: none;
-}
-.theme.theme-light .select{
-  background: color-mix(in oklab, var(--surface) 75%, rgba(255,255,255,.55));
-}
-.select:focus{
-  box-shadow: 0 0 0 3px rgba(99,102,241,.18);
-  border-color: rgba(99,102,241,.28);
-}
-
-/* Quick chips row */
-.chipsRow{
-  margin-top: 10px;
-  display: flex;
-  gap: 8px;
-  overflow: auto;
-  padding-bottom: 2px;
-  scrollbar-width: thin;
-    -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x mandatory;
-  scrollbar-gutter: stable;
-}
-.chip{
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 999px;
-  padding: 10px 12px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 72%, rgba(0,0,0,.14));
-  color: var(--text);
-  font-weight: 900;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform .08s ease, background .12s ease, border-color .12s ease;
-  scroll-snap-align: start;
-}
-.chip:hover{ background: color-mix(in oklab, var(--surface) 78%, rgba(255,255,255,.06)); }
-.chip:active{ transform: translateY(1px); }
-.chip.active{
-  border-color: rgba(139,92,246,.38);
+/* Active state for crop toggle */
+.btn.active{
+  border-color: rgba(139,92,246,.45);
   background: rgba(139,92,246,.16);
 }
-.chipIcon{
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  border: 1px solid var(--borderSoft);
-  background: rgba(255,255,255,.06);
-}
-.chipTxt{ font-size: 13px; }
 
-/* Right meta + req */
-.metaCard, .reqCard{
-  border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 72%, rgba(0,0,0,.12));
-  padding: 10px 12px;
-}
-.reqCard{ margin-top: 10px; }
-.reqTitle{ font-weight: 950; margin-bottom: 8px; }
-.reqList{
-  margin: 0;
-  padding-left: 18px;
-  color: var(--muted2);
-  line-height: 1.55;
-  font-size: 13px;
-}
-.reqMini{
-  margin-top: 8px;
-  font-size: 12px;
-  color: color-mix(in oklab, var(--muted2) 85%, transparent);
-}
-.btnRow{
-  margin-top: 10px;
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-/* Custom box */
-.customBox{
-  margin-top: 12px;
-  border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 72%, rgba(0,0,0,.10));
-  padding: 12px;
-}
-.customHead{
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-.customTitle{ font-weight: 950; }
-.customBox .mini{ color: var(--muted2); font-size: 12px; font-weight: 800; }
-.customReq{
-  width: 100%;
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 74%, rgba(0,0,0,.10));
-  color: var(--text);
-  outline: none;
-  resize: vertical;
-}
-
-/* ---------- Help ---------- */
-.help{
-  margin: 10px 0 12px;
+/* ---------- Panels ---------- */
+.panel{
   border-radius: 18px;
   border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 74%, transparent);
+  background: color-mix(in oklab, var(--surface) 82%, rgba(0,0,0,.08));
+  box-shadow: var(--shadow);
   padding: 12px;
 }
-.helpGrid{
-  display:grid;
-  grid-template-columns: 1.2fr 1.2fr 1fr;
+
+/* ✅ Main grid: Work area + side area */
+.workGrid{
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .95fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 1100px){
+  .workGrid{ grid-template-columns: 1fr; }
+}
+
+/* ✅ Side panels: preset + settings side-by-side */
+.sideGrid{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-@media (max-width: 980px){ .helpGrid{ grid-template-columns: 1fr; } }
-.helpBox{
-  border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 70%, rgba(0,0,0,.12));
-  padding: 12px;
+@media (max-width: 1100px){
+  .sideGrid{ grid-template-columns: 1fr; }
 }
-.helpTitle{ font-weight: 950; margin-bottom: 8px; }
-.helpList{
-  margin: 0;
-  padding-left: 18px;
-  color: var(--muted2);
-  line-height: 1.6;
+
+/* Sticky on desktop only */
+.stickyPanel{ position: sticky; top: 10px; z-index: 3; }
+.stickySettings{ position: sticky; top: 10px; z-index: 3; }
+@media (max-width: 1100px){
+  .stickyPanel, .stickySettings{ position: static; }
 }
-.microHint{ margin-top: 10px; font-size: 12px; color: var(--muted2); }
 
 /* ---------- Drop zone ---------- */
 .drop{
@@ -347,19 +168,8 @@
   border-color: rgba(34,197,94,.40);
   background: rgba(34,197,94,.07);
 }
-.drop:focus-visible{
-  box-shadow: 0 0 0 3px rgba(99,102,241,.22);
-  border-color: rgba(99,102,241,.28);
-}
-.fileInput{
-  position:absolute;
-  inset:0;
-  opacity:0;
-  pointer-events:none;
-}
-
 .dropEmpty{
-  min-height: 280px;
+  min-height: 320px;
   display:flex;
   flex-direction: column;
   align-items:center;
@@ -383,35 +193,99 @@
 }
 .dropMini{ font-size: 12px; color: var(--muted2); }
 
+/* ✅ Top previews (Raw + Preview) */
+.topPreviews{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 720px){
+  .topPreviews{ grid-template-columns: 1fr; }
+}
+.pvCard{
+  border-radius: 16px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 74%, rgba(0,0,0,.08));
+  padding: 10px;
+}
+.pvHead{
+  display:flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.pvTitle{ font-weight: 950; }
+.pvMeta{ font-weight: 900; color: var(--muted2); font-size: 12px; }
+.pvBox{
+  border-radius: 14px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 70%, rgba(0,0,0,.10));
+  min-height: 220px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.pvBox img{ max-width: 100%; height: auto; display:block; }
+
+/* ✅ Controls row */
+.topControls{
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+}
+@media (max-width: 980px){
+  .topControls{
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+}
+.leftControls, .exportControls{
+  display:flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items:center;
+}
+.zoomControls{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 74%, rgba(0,0,0,.10));
+  justify-content: center;
+}
+.zVal{
+  min-width: 64px;
+  text-align:center;
+  font-weight: 950;
+}
+
 /* ---------- Editor ---------- */
+.editorWrap{ margin-top: 12px; }
+
 .editor{
   width: 100%;
   height: clamp(420px, 62vh, 760px);
   border-radius: 16px;
-
-  /* ✅ must be hidden so cropper stays inside */
   overflow: hidden;
-
   background: color-mix(in oklab, var(--surface) 70%, rgba(0,0,0,.12));
   border: 1px solid var(--borderSoft);
   position: relative;
-  isolation: isolate; /* ✅ prevents weird overlay stacking */
+  isolation: isolate;
 }
 @media (max-width: 980px){
   .editor{ height: clamp(360px, 55vh, 660px); }
 }
-/* ✅ Make cropper fully fit inside your editor */
 .editor .cropper-container{
   width: 100% !important;
   height: 100% !important;
 }
-
-.editor .cropper-canvas,
-.editor .cropper-wrap-box,
-.editor .cropper-drag-box,
-.editor .cropper-crop-box,
-.editor .cropper-modal{
-  border-radius: 16px;
+.editor :is(.cropper-canvas img, .cropImg){
+  filter: var(--imgFilter, none);
 }
 .cropImg{
   display:block;
@@ -430,12 +304,32 @@
   border: 1px solid var(--borderSoft);
   backdrop-filter: blur(8px);
 }
-.miniActions{
+
+/* ✅ Crop OFF stage */
+.plainStage{
+  border-radius: 16px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 70%, rgba(0,0,0,.10));
+  overflow:hidden;
+  min-height: 420px;
+  display:grid;
+  place-items:center;
+  padding: 12px;
+  position: relative;
+}
+.plainImg{ max-width: 100%; height: auto; display:block; border-radius: 12px; }
+.plainHint{
   position: absolute;
-  left: 10px;
-  top: 10px;
-  display: flex;
-  gap: 8px;
+  left: 12px;
+  bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 65%, rgba(0,0,0,.20));
+  color: var(--muted2);
+  font-weight: 850;
+  font-size: 12px;
+  backdrop-filter: blur(8px);
 }
 
 /* Busy overlay */
@@ -463,40 +357,87 @@
   color: var(--text);
 }
 
-/* Apply live filter to cropper internal image too */
-.editor :is(.cropper-canvas img, .cropImg){
-  filter: var(--imgFilter, none);
+/* ---------- Forms ---------- */
+.countryRow{
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.field .lbl{
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--muted2);
+  margin-bottom: 6px;
+}
+.select{
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--surface) 70%, rgba(0,0,0,.10));
+  border: 1px solid var(--borderSoft);
+  color: var(--text);
+  outline: none;
+}
+.theme.theme-light .select{
+  background: color-mix(in oklab, var(--surface) 75%, rgba(255,255,255,.55));
+}
+.select:focus{
+  box-shadow: 0 0 0 3px rgba(99,102,241,.18);
+  border-color: rgba(99,102,241,.28);
 }
 
-/* ---------- Controls grid ---------- */
-.controls{
-  margin-top: 14px;
-  display:grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
+/* Chips */
+.chipsRow{
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
 }
-@media (max-width: 1100px){
-  .controls{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chip{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 10px 12px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 72%, rgba(0,0,0,.14));
+  color: var(--text);
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  scroll-snap-align: start;
 }
-@media (max-width: 720px){
-  .controls{ grid-template-columns: 1fr; }
+.chip.active{
+  border-color: rgba(139,92,246,.38);
+  background: rgba(139,92,246,.16);
 }
+.chipIcon{
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1px solid var(--borderSoft);
+  background: rgba(255,255,255,.06);
+}
+.chipTxt{ font-size: 13px; }
+
+/* Settings blocks */
+.settingsStack{ margin-top: 12px; display: grid; gap: 12px; }
 
 .control{
-  border-radius: 18px;
+  border-radius: 16px;
   border: 1px solid var(--borderSoft);
   background: color-mix(in oklab, var(--surface) 74%, rgba(0,0,0,.08));
   padding: 12px;
 }
-.controlTop{
-  display:flex;
-  align-items:center;
-  justify-content: space-between;
-  gap: 10px;
-}
+.controlTop{ display:flex; justify-content: space-between; gap: 10px; }
 .lbl{ font-weight: 950; }
 .val{ color: rgba(99,102,241,.95); font-weight: 900; }
-
 .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .chipBtn{
   border-radius: 999px;
@@ -534,7 +475,6 @@
 .inlineLbl{
   font-weight: 900;
   color: var(--muted2);
-  margin-right: 10px;
 }
 .colorPick{
   width: 44px;
@@ -545,7 +485,6 @@
   padding: 0;
 }
 
-.stack{ margin-top: 10px; display: grid; gap: 10px; }
 .sliderRow .sTop{
   display:flex;
   justify-content: space-between;
@@ -556,7 +495,26 @@
 }
 .sliderRow .sTop b{ color: var(--text); font-weight: 950; }
 
-/* Key-value */
+.reqTitle{ font-weight: 950; margin-bottom: 8px; }
+.reqList{
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted2);
+  line-height: 1.55;
+  font-size: 13px;
+}
+.reqMini{
+  margin-top: 8px;
+  font-size: 12px;
+  color: color-mix(in oklab, var(--muted2) 85%, transparent);
+}
+.btnRow{
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .kv{
   display:flex;
   justify-content: space-between;
@@ -568,50 +526,16 @@
 .k{ color: var(--muted2); font-weight: 850; }
 .v{ font-weight: 950; }
 
-/* ---------- Actions / Status ---------- */
-.actions{
-  margin-top: 14px;
-  display:flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.status{
-  margin-top: 10px;
-  font-weight: 850;
-  color: var(--muted2);
-}
+.status{ margin-top: 10px; font-weight: 850; color: var(--muted2); }
 .status.ok{ color: rgba(34,197,94,.95); }
 .status.err{ color: rgba(248,113,113,.95); }
 
-/* ---------- Previews ---------- */
-.previews{
-  margin-top: 16px;
-  display:grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-@media (max-width: 980px){ .previews{ grid-template-columns: 1fr; } }
-
-.pvTitle{ font-weight: 950; margin-bottom: 8px; }
-.pvBox{
-  border-radius: 16px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 72%, rgba(0,0,0,.10));
-  overflow:hidden;
-  min-height: 220px;
-  display:grid;
-  place-items:center;
-}
-.pvBox img{ max-width:100%; height:auto; display:block; }
-.pvHint{ color: var(--muted2); font-weight: 850; }
-
-/* ---------- Hidden file ---------- */
 .hiddenFile{ display:none; }
 
-/* =========================================================
-   Cropper minimal CSS (kept from your version)
-   ========================================================= */
+/* Keep your cropper grid OFF toggle */
+.editor.gridOff :is(.cropper-dashed, .cropper-center){ display:none !important; }
+
+/* (Your existing CropperJS minimal CSS can stay as-is below this line) */
 .cropper-container{ position: relative; user-select: none; touch-action: none; }
 .cropper-container img{ display:block; max-width:none !important; }
 .cropper-wrap-box,
@@ -619,218 +543,166 @@
 .cropper-drag-box,
 .cropper-crop-box,
 .cropper-modal{ position:absolute; inset:0; }
-
 .cropper-modal{ background: rgba(0,0,0,.55); opacity: .5; }
 .cropper-view-box{ outline: 1px solid rgba(255,255,255,.75); overflow:hidden; }
 .theme.theme-light .cropper-view-box{ outline: 1px solid rgba(15,23,42,.45); }
-
 .cropper-face{ position:absolute; inset:0; background: rgba(255,255,255,.06); }
+/* =========================================================
+   RESPONSIVE FULL PAGE LAYOUT FIX
+   ========================================================= */
 
-.cropper-line{ position:absolute; background: rgba(255,255,255,.75); }
-.theme.theme-light .cropper-line{ background: rgba(15,23,42,.45); }
+:host, .theme.ppTheme { width: 100%; }
+.theme.ppTheme { overflow-x: clip; } /* prevents side overflow */
+.pageWrap { max-width: 1120px; margin: 0 auto; }
 
-.cropper-line.line-e{ right:0; top:0; width:3px; height:100%; cursor: ew-resize; }
-.cropper-line.line-w{ left:0; top:0; width:3px; height:100%; cursor: ew-resize; }
-.cropper-line.line-n{ top:0; left:0; height:3px; width:100%; cursor: ns-resize; }
-.cropper-line.line-s{ bottom:0; left:0; height:3px; width:100%; cursor: ns-resize; }
+.card { overflow: hidden; } /* hard stop children spilling */
 
-.cropper-point{
-  position:absolute;
-  width:14px;
-  height:14px;
-  border-radius:50%;
-  background: rgba(139,92,246,.95);
-  box-shadow: 0 0 0 6px rgba(139,92,246,.14);
-}
-.cropper-point.point-e{ right:-7px; top:50%; margin-top:-7px; cursor: ew-resize; }
-.cropper-point.point-w{ left:-7px; top:50%; margin-top:-7px; cursor: ew-resize; }
-.cropper-point.point-n{ top:-7px; left:50%; margin-left:-7px; cursor: ns-resize; }
-.cropper-point.point-s{ bottom:-7px; left:50%; margin-left:-7px; cursor: ns-resize; }
-.cropper-point.point-ne{ right:-7px; top:-7px; cursor: nesw-resize; }
-.cropper-point.point-nw{ left:-7px; top:-7px; cursor: nwse-resize; }
-.cropper-point.point-se{ right:-7px; bottom:-7px; cursor: nwse-resize; }
-.cropper-point.point-sw{ left:-7px; bottom:-7px; cursor: nesw-resize; }
-
-.cropper-dashed{
-  position:absolute;
-  border:0 dashed rgba(255,255,255,.45);
-  opacity:.5;
-}
-.theme.theme-light .cropper-dashed{ border-color: rgba(15,23,42,.28); }
-
-.cropper-dashed.dashed-h{
-  top:33.333%;
-  left:0;
-  width:100%;
-  height:33.333%;
-  border-top-width:1px;
-  border-bottom-width:1px;
-}
-.cropper-dashed.dashed-v{
-  left:33.333%;
-  top:0;
-  width:33.333%;
-  height:100%;
-  border-left-width:1px;
-  border-right-width:1px;
-}
-
-/* Grid OFF mode */
-.editor.gridOff :is(.cropper-dashed, .cropper-center){ display:none !important; }
-
-.cropper-center{
-  position:absolute;
-  left:50%;
-  top:50%;
-  width:10px;
-  height:10px;
-  margin-left:-5px;
-  margin-top:-5px;
-  opacity:.75;
-}
-.cropper-center::before,
-.cropper-center::after{
-  content:"";
-  position:absolute;
-  background: rgba(255,255,255,.75);
-}
-.theme.theme-light .cropper-center::before,
-.theme.theme-light .cropper-center::after{ background: rgba(15,23,42,.45); }
-
-.cropper-center::before{ left:50%; top:0; width:1px; height:100%; }
-.cropper-center::after{ top:50%; left:0; height:1px; width:100%; }
-/* If you have floating widgets on right (WhatsApp/Facebook/etc),
-   reserve space so UI doesn't get covered. Adjust 96px -> 120px if needed. */
-:root{
-  --rightDock: 96px; /* reserve space */
-}
-
-@media (max-width: 980px){
-  :root{ --rightDock: 0px; } /* mobile: allow full width */
-}
-
-.pageWrap{
-  padding-right: calc(16px + var(--rightDock));
-}
-/* ================================
-   TWO PANE LAYOUT
-   ================================ */
-.twoPane{
-  margin-top: 10px;
+.workGrid{
+  margin-top: 12px;
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(320px, .65fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, .85fr);
   gap: 14px;
   align-items: start;
 }
 
+.workMain, .workSide, .panel, .editorCard, .previewRow{
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 1100px){
-  .twoPane{
-    grid-template-columns: 1fr;
-  }
+  .workGrid{ grid-template-columns: 1fr; }
+  .stickyPanel, .stickySettings{ position: static !important; }
 }
 
-.paneLeft, .paneRight{ min-width: 0; }
+/* Editor always top + full width */
+.editorCard{ display: grid; gap: 12px; }
 
-/* Re-usable panel look (same as your metaCard/reqCard vibe) */
-.panel{
-  border-radius: 18px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 82%, rgba(0,0,0,.08));
-  box-shadow: var(--shadow);
-  padding: 12px;
-}
-
-/* Make left preset panel sticky (desktop only) */
-.stickyPanel{
-  position: sticky;
-  top: 10px;
-  z-index: 3;
-}
-@media (max-width: 1100px){
-  .stickyPanel{ position: static; }
-}
-
-/* Make right settings top card sticky (desktop only) */
-.stickySettings{
-  position: sticky;
-  top: 10px;
-  z-index: 3;
-}
-@media (max-width: 1100px){
-  .stickySettings{ position: static; }
-}
-
-.settingsStack{
-  margin-top: 12px;
-  display: grid;
-  gap: 12px;
-}
-.panelHead{
-  display:flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.panelHead .t1{ font-weight: 950; }
-.panelHead .t2{ margin-top: 2px; color: var(--muted2); font-weight: 800; font-size: 13px; }
-
-.miniMeta{
-  min-width: 180px;
-  border-radius: 14px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 72%, rgba(0,0,0,.10));
-  padding: 8px 10px;
-}
-@media (max-width: 720px){
-  .panelHead{ flex-direction: column; }
-  .miniMeta{ width: 100%; }
-}
-.leftStack{
-  display: grid;
-  gap: 12px;
-}
-
-.previewTop{
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 12px;
-  align-items: start;
-}
-
-.pvBox.sm{
-  min-height: 140px;
-}
-
-.zoomBar{
-  display: inline-flex;
+/* Top controls: wrap safely */
+.topControls{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 74%, rgba(0,0,0,.10));
-  height: fit-content;
+  justify-content: flex-start;
 }
 
+.topControls .grow{ flex: 1 1 auto; min-width: 12px; }
+.sepMini{ width: 1px; height: 18px; background: color-mix(in oklab, var(--borderSoft) 70%, transparent); }
 .zVal{
   min-width: 64px;
   text-align: center;
   font-weight: 950;
-  color: var(--text);
 }
 
-.zSep{
-  width: 1px;
-  height: 18px;
-  background: color-mix(in oklab, var(--borderSoft) 70%, transparent);
-  margin: 0 4px;
+/* Preview after editor */
+.previewRow{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.editorWrap{ width: 100%; }
+@media (max-width: 720px){
+  .previewRow{ grid-template-columns: 1fr; }
+}
 
-.exportRow{
+/* Chips must never push width */
+.chipsRow{
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+
+/* Select/inputs never exceed parent */
+.select, .customReq{ max-width: 100%; }
+
+/* Active style for Crop button */
+.activeBtn{
+  border-color: rgba(139,92,246,.45) !important;
+  background: rgba(139,92,246,.16) !important;
+}
+
+/* Crop OFF visual (if you toggle) */
+.editor.cropOff :is(.cropper-container, .cropper-wrap-box, .cropper-canvas, .cropper-crop-box, .cropper-modal){
+  pointer-events: none;
+}
+/* =========================
+   MOBILE SETTINGS BUTTON + MODAL
+   Desktop unchanged, mobile uses modal
+   ========================= */
+
+.mobileSettingsBtn{
+  display: none; /* only mobile */
+  font-size: 16px;
+  line-height: 1;
+  padding: 9px 12px;
+}
+
+/* On mobile/tablet: hide right sidebar and show ⚙️ button */
+@media (max-width: 1100px){
+  .mobileSettingsBtn{ display: inline-flex; }
+  .workSide{ display: none !important; } /* ✅ desktop remains */
+}
+
+/* Modal overlay */
+.mSetOverlay{
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: color-mix(in oklab, rgba(0,0,0,.65) 80%, transparent);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 14px;
+}
+
+/* Modal box */
+.mSetModal{
+  width: min(720px, 100%);
+  max-height: min(88vh, 760px);
+  border-radius: 20px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in oklab, var(--surface) 86%, rgba(0,0,0,.18));
+  box-shadow: 0 24px 80px rgba(0,0,0,.40);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+/* Header */
+.mSetHead{
+  padding: 12px 12px;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
+  border-bottom: 1px solid color-mix(in oklab, var(--borderSoft) 70%, transparent);
+}
+.mSetTitle{
+  font-weight: 950;
+  letter-spacing: .2px;
+}
+
+/* Scroll body */
+.mSetBody{
+  padding: 12px;
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+}
+
+/* Footer */
+.mSetFoot{
+  padding: 12px;
+  border-top: 1px solid color-mix(in oklab, var(--borderSoft) 70%, transparent);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Only show modal system on mobile (desktop should never open it) */
+@media (min-width: 1101px){
+  .mSetOverlay{ display: none !important; }
 }
