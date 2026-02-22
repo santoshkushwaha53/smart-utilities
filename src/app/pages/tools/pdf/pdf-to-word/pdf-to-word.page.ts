@@ -12,8 +12,15 @@ import JSZip from "jszip";
 
 // pdf.js
 import * as pdfjsLib from "pdfjs-dist";
-// @ts-ignore
-import * as pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+
+// ✅ worker URL (Angular-friendly — no ?url default export)
+const PDFJS_WORKER_SRC = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).toString();
+
+// ✅ set once globally
+(pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
 
 
 // docx

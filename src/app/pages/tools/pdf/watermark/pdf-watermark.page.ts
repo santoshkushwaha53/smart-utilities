@@ -14,8 +14,14 @@ import { RouterModule } from "@angular/router";
 import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
 
 // Preview (pdf.js)
+
 import * as pdfjsLib from "pdfjs-dist";
-import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+// or: import { GlobalWorkerOptions } from "pdfjs-dist/build/pdf";
+
+(pdfjsLib as any).GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).toString();
 
 type WMType = "text" | "image";
 type ApplyTo = "all" | "range";
@@ -371,41 +377,37 @@ export class PdfWatermarkPage {
   // Preview render (pdf.js)
   // -----------------------------
   private async renderPreviewFromUrl(url: string, pageNum = 1) {
-    this.previewBusy.set(true);
-    try {
-      (pdfjsLib as any).GlobalWorkerOptions.workerSrc = pdfWorker;
+  this.previewBusy.set(true);
+  try {
+    const loadingTask = (pdfjsLib as any).getDocument(url);
+    const pdf = await loadingTask.promise;
 
-      const loadingTask = (pdfjsLib as any).getDocument(url);
-      const pdf = await loadingTask.promise;
+    this.previewPages.set(pdf.numPages);
+    this.previewPage.set(Math.min(Math.max(1, pageNum), pdf.numPages));
 
-      this.previewPages.set(pdf.numPages);
-      this.previewPage.set(Math.min(Math.max(1, pageNum), pdf.numPages));
+    const page = await pdf.getPage(this.previewPage());
+    const viewport = page.getViewport({ scale: 1.35 });
 
-      const page = await pdf.getPage(this.previewPage());
-      const viewport = page.getViewport({ scale: 1.35 });
+    const canvas = document.getElementById("wmPreviewCanvas") as HTMLCanvasElement | null;
+    if (!canvas) return;
 
-      const canvas = document.getElementById("wmPreviewCanvas") as HTMLCanvasElement | null;
-      if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(viewport.width * dpr);
+    canvas.height = Math.floor(viewport.height * dpr);
+    canvas.style.width = `${Math.floor(viewport.width)}px`;
+    canvas.style.height = `${Math.floor(viewport.height)}px`;
 
-      // HiDPI rendering
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.floor(viewport.width * dpr);
-      canvas.height = Math.floor(viewport.height * dpr);
-      canvas.style.width = `${Math.floor(viewport.width)}px`;
-      canvas.style.height = `${Math.floor(viewport.height)}px`;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // reset transform then scale
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      await page.render({ canvasContext: ctx, viewport }).promise;
-    } finally {
-      this.previewBusy.set(false);
-    }
+    await page.render({ canvasContext: ctx, viewport }).promise;
+  } finally {
+    this.previewBusy.set(false);
   }
+}
 
   async previewPrev() {
     if (this.previewBusy() || !this.previewUrl()) return;
