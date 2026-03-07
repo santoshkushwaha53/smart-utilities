@@ -10,11 +10,11 @@ type CopyKey = "head" | "manifest" | "browserconfig";
   selector: "app-favicon-generator",
   imports: [CommonModule, FormsModule],
   templateUrl: "./favicon.page.html",
-  styleUrl: "./favicon.page.scss",
-  encapsulation: ViewEncapsulation.None,
+  styleUrls: ["./favicon.page.scss"],
+  encapsulation: ViewEncapsulation.Emulated,
 })
 export class FaviconGeneratorPage {
-  theme: "dark" | "light" = (localStorage.getItem("theme") as any) || "dark";
+  theme: "dark" | "light" = (localStorage.getItem("theme") as "dark" | "light") || "dark";
 
   busy = false;
   err = "";
@@ -22,7 +22,7 @@ export class FaviconGeneratorPage {
   img: HTMLImageElement | null = null;
   srcUrl: string | null = null;
 
-  // Options (keep as user-typed strings)
+  // Options
   background = "#0b1220"; // maskable background
   paddingPct = 12;
   roundCorners = 0;
@@ -31,39 +31,42 @@ export class FaviconGeneratorPage {
   appShort = "SmartUtilitiesAI";
   siteUrl = "https://smartutilitiesai.com";
 
-  themeColor = "#0b1220"; // meta theme-color + manifest theme_color + windows tile
-  bgColor = "#0b1220";    // manifest background_color
+  themeColor = "#0b1220";
+  bgColor = "#0b1220";
 
   // Outputs
   files: GenFile[] = [];
   headSnippet = "";
   manifestText = "";
   browserConfigText = "";
+  installGuideText = "";
+  angularInstallSnippet = "";
+  htmlInstallSnippet = "";
 
-  // ✅ Preview toggle (user controlled)
+  // Preview toggle
   showPreview = false;
 
-  // ✅ Live previews (data URLs)
+  // Live previews
   previewAny192 = "";
   previewAny512 = "";
   previewMask192 = "";
   previewMask512 = "";
   previewApple180 = "";
 
-  // ✅ Copy feedback flags
-  copied: Record<CopyKey, boolean> = { head: false, manifest: false, browserconfig: false };
-  private copyTimers: Partial<Record<CopyKey, any>> = {};
+  copied: Record<CopyKey, boolean> = {
+    head: false,
+    manifest: false,
+    browserconfig: false,
+  };
 
-  private previewTimer: any = null;
+  private copyTimers: Partial<Record<CopyKey, ReturnType<typeof setTimeout>>> = {};
+  private previewTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // ---------- HEX helpers ----------
-  /** returns a valid #RRGGBB always (needed for <input type="color">) */
   safeHex(v: string, fallback = "#0b1220"): string {
     if (!v) return fallback;
-    let x = ("" + v).trim();
+    let x = String(v).trim();
     if (x[0] !== "#") x = "#" + x;
 
-    // allow #abc -> #aabbcc
     if (/^#[0-9a-fA-F]{3}$/.test(x)) {
       x = "#" + x[1] + x[1] + x[2] + x[2] + x[3] + x[3];
     }
@@ -72,14 +75,12 @@ export class FaviconGeneratorPage {
     return x.toLowerCase();
   }
 
-  /** normalize and write back (use before generate / when picker changes) */
   normalizeHexInPlace() {
     this.themeColor = this.safeHex(this.themeColor);
     this.bgColor = this.safeHex(this.bgColor);
     this.background = this.safeHex(this.background);
   }
 
-  // ---------- Preview scheduling ----------
   private schedulePreview(forceNow = false) {
     if (!this.img) return;
     if (!this.showPreview && !forceNow) return;
@@ -93,19 +94,18 @@ export class FaviconGeneratorPage {
     if (this.showPreview) this.schedulePreview(true);
   }
 
-  // ---------- Field change handlers ----------
   onThemeColorChange(v: string) {
-    this.themeColor = ("" + (v ?? "")).trim();
+    this.themeColor = String(v ?? "").trim();
     this.schedulePreview();
   }
 
   onBgColorChange(v: string) {
-    this.bgColor = ("" + (v ?? "")).trim();
+    this.bgColor = String(v ?? "").trim();
     this.schedulePreview();
   }
 
   onMaskBgChange(v: string) {
-    this.background = ("" + (v ?? "")).trim();
+    this.background = String(v ?? "").trim();
     this.schedulePreview();
   }
 
@@ -119,7 +119,6 @@ export class FaviconGeneratorPage {
     this.schedulePreview();
   }
 
-  // ---------- File pick ----------
   onPickFile(ev: Event) {
     this.err = "";
     const input = ev.target as HTMLInputElement;
@@ -127,10 +126,10 @@ export class FaviconGeneratorPage {
     if (!f) return;
 
     this.srcName = f.name;
+
     if (this.srcUrl) URL.revokeObjectURL(this.srcUrl);
     this.srcUrl = URL.createObjectURL(f);
 
-    // clear stale previews (so no old image flashes)
     this.previewAny192 = "";
     this.previewAny512 = "";
     this.previewMask192 = "";
@@ -143,7 +142,7 @@ export class FaviconGeneratorPage {
       if (this.showPreview) this.schedulePreview(true);
     };
     img.onerror = () => {
-      this.err = "Could not read image. Please use PNG/JPG/WebP.";
+      this.err = "Could not read image. Please use PNG, JPG, or WebP.";
       this.img = null;
     };
     img.src = this.srcUrl;
@@ -158,6 +157,9 @@ export class FaviconGeneratorPage {
     this.headSnippet = "";
     this.manifestText = "";
     this.browserConfigText = "";
+    this.installGuideText = "";
+    this.angularInstallSnippet = "";
+    this.htmlInstallSnippet = "";
 
     this.showPreview = false;
     this.previewAny192 = "";
@@ -166,8 +168,13 @@ export class FaviconGeneratorPage {
     this.previewMask512 = "";
     this.previewApple180 = "";
 
-    this.copied.head = this.copied.manifest = this.copied.browserconfig = false;
-    Object.values(this.copyTimers).forEach((t) => t && clearTimeout(t));
+    this.copied.head = false;
+    this.copied.manifest = false;
+    this.copied.browserconfig = false;
+
+    Object.values(this.copyTimers).forEach((timer) => {
+      if (timer) clearTimeout(timer);
+    });
     this.copyTimers = {};
 
     if (this.previewTimer) clearTimeout(this.previewTimer);
@@ -177,21 +184,21 @@ export class FaviconGeneratorPage {
     this.srcUrl = null;
   }
 
-  // ---------- Generate ----------
   async generate() {
     this.err = "";
-
-    // ✅ normalize always before generation
     this.normalizeHexInPlace();
 
     if (!this.img) {
-      this.err = "Please choose a source image (recommended: square 1024×1024 PNG).";
+      this.err = "Please choose a source image first. Recommended: square 1024×1024 PNG.";
       return;
     }
 
     this.busy = true;
     this.files = [];
-    this.copied.head = this.copied.manifest = this.copied.browserconfig = false;
+
+    this.copied.head = false;
+    this.copied.manifest = false;
+    this.copied.browserconfig = false;
 
     try {
       const png16 = await this.renderPng(this.img, 16, 0, false);
@@ -215,6 +222,9 @@ export class FaviconGeneratorPage {
       this.manifestText = this.buildManifest();
       this.browserConfigText = this.buildBrowserConfig();
       this.headSnippet = this.buildHeadSnippet();
+      this.angularInstallSnippet = this.buildAngularInstallSnippet();
+      this.htmlInstallSnippet = this.buildHtmlInstallSnippet();
+      this.installGuideText = this.buildInstallGuide();
 
       this.files = [
         { name: "favicon.ico", blob: ico, type: "image/x-icon" },
@@ -226,38 +236,53 @@ export class FaviconGeneratorPage {
         { name: "mstile-150x150.png", blob: ms150, type: "image/png" },
         { name: "icon-192-maskable.png", blob: mask192, type: "image/png" },
         { name: "icon-512-maskable.png", blob: mask512, type: "image/png" },
-        { name: "site.webmanifest", blob: new Blob([this.manifestText], { type: "application/manifest+json" }), type: "application/manifest+json" },
-        { name: "browserconfig.xml", blob: new Blob([this.browserConfigText], { type: "application/xml" }), type: "application/xml" },
+        {
+          name: "site.webmanifest",
+          blob: new Blob([this.manifestText], { type: "application/manifest+json" }),
+          type: "application/manifest+json",
+        },
+        {
+          name: "browserconfig.xml",
+          blob: new Blob([this.browserConfigText], { type: "application/xml" }),
+          type: "application/xml",
+        },
+        {
+          name: "INSTALL-GUIDE.txt",
+          blob: new Blob([this.installGuideText], { type: "text/plain;charset=utf-8" }),
+          type: "text/plain",
+        },
       ];
-    } catch (e: any) {
-      this.err = e?.message || "Failed to generate icons.";
+    } catch (e: unknown) {
+      this.err = e instanceof Error ? e.message : "Failed to generate icons.";
     } finally {
       this.busy = false;
     }
   }
 
-  // ---------- Preview generation ----------
   private async refreshPreviews() {
     if (!this.img || !this.showPreview) return;
 
-    // Keep user input, but canvas fill uses safe colors
     try {
       this.previewAny192 = await this.renderPngDataUrl(this.img, 192, 0, false);
       this.previewAny512 = await this.renderPngDataUrl(this.img, 512, 0, false);
-
       this.previewMask192 = await this.renderPngDataUrl(this.img, 192, this.paddingPct, true);
       this.previewMask512 = await this.renderPngDataUrl(this.img, 512, this.paddingPct, true);
-
       this.previewApple180 = await this.renderPngDataUrl(this.img, 180, 0, false);
     } catch {
       // ignore preview errors
     }
   }
 
-  private async renderPngDataUrl(img: HTMLImageElement, size: number, paddingPct: number, useBg: boolean): Promise<string> {
+  private async renderPngDataUrl(
+    img: HTMLImageElement,
+    size: number,
+    paddingPct: number,
+    useBg: boolean
+  ): Promise<string> {
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
+
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas not supported.");
 
@@ -286,11 +311,16 @@ export class FaviconGeneratorPage {
     return canvas.toDataURL("image/png");
   }
 
-  // ---------- Rendering ----------
-  private async renderPng(img: HTMLImageElement, size: number, paddingPct: number, useBg: boolean): Promise<Blob> {
+  private async renderPng(
+    img: HTMLImageElement,
+    size: number,
+    paddingPct: number,
+    useBg: boolean
+  ): Promise<Blob> {
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
+
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas not supported.");
 
@@ -317,8 +347,12 @@ export class FaviconGeneratorPage {
     ctx.drawImage(img, sx, sy, sSize, sSize, x, y, inner, inner);
 
     const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("PNG export failed."))), "image/png");
+      canvas.toBlob((b) => {
+        if (b) resolve(b);
+        else reject(new Error("PNG export failed."));
+      }, "image/png");
     });
+
     return blob;
   }
 
@@ -331,7 +365,14 @@ export class FaviconGeneratorPage {
     return { sx, sy, sSize };
   }
 
-  private roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  private roundRect(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number
+  ) {
     const rr = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
     ctx.moveTo(x + rr, y);
@@ -342,16 +383,19 @@ export class FaviconGeneratorPage {
     ctx.closePath();
   }
 
-  // ---------- ICO ----------
   private async buildIcoFromPngBlobs(items: Array<{ size: number; blob: Blob }>): Promise<Blob> {
-    const pngBuffers = await Promise.all(items.map(async (it) => ({
-      size: it.size,
-      buf: new Uint8Array(await it.blob.arrayBuffer()),
-    })));
+    const pngBuffers = await Promise.all(
+      items.map(async (it) => ({
+        size: it.size,
+        buf: new Uint8Array(await it.blob.arrayBuffer()),
+      }))
+    );
 
     const count = pngBuffers.length;
     const header = new Uint8Array(6);
-    header[2] = 1; header[4] = count & 0xff; header[5] = (count >> 8) & 0xff;
+    header[2] = 1;
+    header[4] = count & 0xff;
+    header[5] = (count >> 8) & 0xff;
 
     const dir = new Uint8Array(16 * count);
     let offset = 6 + dir.length;
@@ -367,8 +411,8 @@ export class FaviconGeneratorPage {
       dir[entryOff + 6] = 32;
 
       const bytes = p.buf.length;
-      dir[entryOff + 8]  = bytes & 0xff;
-      dir[entryOff + 9]  = (bytes >> 8) & 0xff;
+      dir[entryOff + 8] = bytes & 0xff;
+      dir[entryOff + 9] = (bytes >> 8) & 0xff;
       dir[entryOff + 10] = (bytes >> 16) & 0xff;
       dir[entryOff + 11] = (bytes >> 24) & 0xff;
 
@@ -380,40 +424,46 @@ export class FaviconGeneratorPage {
       offset += bytes;
     });
 
-    const total = 6 + dir.length + pngBuffers.reduce((s, p) => s + p.buf.length, 0);
+    const total = 6 + dir.length + pngBuffers.reduce((sum, p) => sum + p.buf.length, 0);
     const out = new Uint8Array(total);
     out.set(header, 0);
     out.set(dir, 6);
 
     let pOff = 6 + dir.length;
-    pngBuffers.forEach((p) => { out.set(p.buf, pOff); pOff += p.buf.length; });
+    pngBuffers.forEach((p) => {
+      out.set(p.buf, pOff);
+      pOff += p.buf.length;
+    });
 
     return new Blob([out], { type: "image/x-icon" });
   }
 
-  // ---------- Text outputs ----------
   private buildManifest(): string {
     const name = this.appName.trim() || "App";
     const short = this.appShort.trim() || name;
-    const start = this.siteUrl?.trim() || "/";
+    const start = this.siteUrl.trim() || "/";
 
     const theme = this.safeHex(this.themeColor || "#0b1220");
     const bg = this.safeHex(this.bgColor || "#0b1220");
 
-    return JSON.stringify({
-      name,
-      short_name: short,
-      start_url: start,
-      display: "standalone",
-      background_color: bg,
-      theme_color: theme,
-      icons: [
-        { src: "android-chrome-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-        { src: "android-chrome-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-        { src: "icon-192-maskable.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
-        { src: "icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-      ],
-    }, null, 2);
+    return JSON.stringify(
+      {
+        name,
+        short_name: short,
+        start_url: start,
+        display: "standalone",
+        background_color: bg,
+        theme_color: theme,
+        icons: [
+          { src: "android-chrome-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "android-chrome-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "icon-192-maskable.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+          { src: "icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+      },
+      null,
+      2
+    );
   }
 
   private buildBrowserConfig(): string {
@@ -432,24 +482,124 @@ export class FaviconGeneratorPage {
 
   private buildHeadSnippet(): string {
     const theme = this.safeHex(this.themeColor || "#0b1220");
-    return `<!-- SmartUtilitiesAI Favicons -->
+    return `<!-- Favicons -->
 <link rel="icon" href="/assets/favicon/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="/assets/favicon/favicon-32x32.png" sizes="32x32">
 <link rel="icon" type="image/png" href="/assets/favicon/favicon-16x16.png" sizes="16x16">
 <link rel="apple-touch-icon" href="/assets/favicon/apple-touch-icon.png" sizes="180x180">
 <link rel="manifest" href="/assets/favicon/site.webmanifest">
 <meta name="theme-color" content="${theme}">
-
-<!-- Optional: Windows tiles -->
 <meta name="msapplication-config" content="/assets/favicon/browserconfig.xml">`;
   }
 
-  // ---------- Downloads ----------
+  private buildAngularInstallSnippet(): string {
+    return `Angular setup
+
+1. Put all generated files inside:
+   src/assets/favicon/
+
+2. Open:
+   src/index.html
+
+3. Paste these tags inside <head>:
+
+${this.buildHeadSnippet()}
+
+4. Rebuild or redeploy your app.
+`;
+  }
+
+  private buildHtmlInstallSnippet(): string {
+    return `Normal HTML website setup
+
+1. Upload all generated files to:
+   /assets/favicon/
+
+2. Paste these tags inside your HTML <head>:
+
+${this.buildHeadSnippet()}
+
+3. Upload site.webmanifest and browserconfig.xml too.
+
+4. Deploy and refresh browser cache.
+`;
+  }
+
+  private buildInstallGuide(): string {
+    return `Favicon & App Icon Installation Guide
+
+Recommended folder:
+src/assets/favicon/
+
+Generated files:
+- favicon.ico
+- favicon-16x16.png
+- favicon-32x32.png
+- apple-touch-icon.png
+- android-chrome-192x192.png
+- android-chrome-512x512.png
+- icon-192-maskable.png
+- icon-512-maskable.png
+- mstile-150x150.png
+- site.webmanifest
+- browserconfig.xml
+
+Angular setup:
+1. Extract ZIP.
+2. Copy all files to src/assets/favicon/.
+3. Open src/index.html.
+4. Paste the generated head tags in the <head>.
+5. Deploy your app.
+
+Normal HTML setup:
+1. Upload files to /assets/favicon/.
+2. Paste the generated head tags in your HTML <head>.
+3. Upload manifest and browserconfig too.
+4. Redeploy or refresh cache.
+
+Verification checklist:
+- Browser tab shows the new favicon
+- iOS home screen icon works
+- Android install icon looks correct
+- Maskable icon is not cropped
+`;
+  }
+
+  getFileDescription(name: string): string {
+    const map: Record<string, string> = {
+      "favicon.ico": "Main browser favicon for wide compatibility",
+      "favicon-16x16.png": "Small browser tab icon",
+      "favicon-32x32.png": "Standard browser favicon PNG",
+      "apple-touch-icon.png": "Used by iPhone/iPad when added to home screen",
+      "android-chrome-192x192.png": "Android / PWA icon (192×192)",
+      "android-chrome-512x512.png": "Android / PWA icon (512×512)",
+      "mstile-150x150.png": "Windows tile icon",
+      "icon-192-maskable.png": "Android maskable icon with safe-zone support",
+      "icon-512-maskable.png": "Large Android maskable icon",
+      "site.webmanifest": "PWA manifest file",
+      "browserconfig.xml": "Optional Microsoft tile configuration",
+      "INSTALL-GUIDE.txt": "Quick setup instructions for Angular and HTML sites",
+    };
+
+    return map[name] || "Generated asset";
+  }
+
   downloadFile(f: GenFile) {
     const url = URL.createObjectURL(f.blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = f.name;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  downloadInstallGuide() {
+    if (!this.installGuideText) return;
+    const blob = new Blob([this.installGuideText], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "favicon-install-guide.txt";
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -460,7 +610,7 @@ export class FaviconGeneratorPage {
     const url = URL.createObjectURL(zipBlob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "smartutilitiesai-favicons.zip";
+    a.download = "favicon-pack.zip";
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -475,7 +625,9 @@ export class FaviconGeneratorPage {
       let crc = ~0;
       for (let i = 0; i < data.length; i++) {
         crc ^= data[i];
-        for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+        for (let k = 0; k < 8; k++) {
+          crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+        }
       }
       return ~crc >>> 0;
     };
@@ -525,7 +677,10 @@ export class FaviconGeneratorPage {
     }
 
     const centralStart = offset;
-    central.forEach((c) => { chunks.push(c); offset += c.length; });
+    central.forEach((c) => {
+      chunks.push(c);
+      offset += c.length;
+    });
     const centralSize = offset - centralStart;
 
     const end = new Uint8Array(22);
@@ -537,22 +692,23 @@ export class FaviconGeneratorPage {
     dvE.setUint32(16, centralStart, true);
     chunks.push(end);
 
-    const total = chunks.reduce((s, c) => s + c.length, 0);
+    const total = chunks.reduce((sum, c) => sum + c.length, 0);
     const out = new Uint8Array(total);
     let p = 0;
-    chunks.forEach((c) => { out.set(c, p); p += c.length; });
+    chunks.forEach((c) => {
+      out.set(c, p);
+      p += c.length;
+    });
 
     return new Blob([out], { type: "application/zip" });
   }
 
-  // ---------- Copy + feedback ----------
   async copyText(key: CopyKey, text: string) {
     if (!text) return;
+
     try {
       await navigator.clipboard.writeText(text);
-      this.copied[key] = true;
-      if (this.copyTimers[key]) clearTimeout(this.copyTimers[key]);
-      this.copyTimers[key] = setTimeout(() => (this.copied[key] = false), 1600);
+      this.showCopiedState(key);
     } catch {
       const ta = document.createElement("textarea");
       ta.value = text;
@@ -562,10 +718,15 @@ export class FaviconGeneratorPage {
       ta.select();
       document.execCommand("copy");
       document.body.removeChild(ta);
-
-      this.copied[key] = true;
-      if (this.copyTimers[key]) clearTimeout(this.copyTimers[key]);
-      this.copyTimers[key] = setTimeout(() => (this.copied[key] = false), 1600);
+      this.showCopiedState(key);
     }
+  }
+
+  private showCopiedState(key: CopyKey) {
+    this.copied[key] = true;
+    if (this.copyTimers[key]) clearTimeout(this.copyTimers[key]!);
+    this.copyTimers[key] = setTimeout(() => {
+      this.copied[key] = false;
+    }, 1600);
   }
 }

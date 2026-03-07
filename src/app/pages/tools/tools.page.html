@@ -1,39 +1,9 @@
-<!-- =========================================================
-     FILE: src/app/pages/tools/tools.page.html
-     (FULL REPLACE) — PRO directory + Home-style cards + All Pages
-     ========================================================= -->
-
 <div class="theme">
-  <!-- PREMIUM BACKDROP -->
-  <div class="bgFx" aria-hidden="true">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
-    <span class="gridGlow"></span>
-  </div>
-
   <div class="pageWrap">
-    <!-- HERO -->
     <header class="hubHero">
-      <div class="pill">
-        <span class="dot" aria-hidden="true"></span>
-        <span>All Tools • Fast • Privacy-first • Runs locally</span>
-      </div>
-
-      <h1>Tools Directory</h1>
-
-      <p class="sub">
-        Find the right tool in seconds. Everything runs locally in your browser — privacy-first by design.
-      </p>
-
-      <!-- Search -->
-      <div class="heroSearch" role="search" aria-label="Search tools">
-        <span class="sicon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2"/>
-            <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </span>
+     
+      <div class="heroSearch" role="search" aria-label="Search tools or pages">
+        <span class="sicon">🔎</span>
 
         <input
           class="searchInput"
@@ -42,224 +12,312 @@
           (ngModelChange)="q.set($event)"
           type="search"
           inputmode="search"
-          placeholder="Search: pdf merge, qr, json formatter, hash, sql..."
+          placeholder="Search tools or pages..."
           autocomplete="off"
-          aria-label="Search tools"
+          aria-label="Search tools or pages"
         />
 
-        <button class="searchBtn ghost" type="button" (click)="clear()" *ngIf="q()?.length || cat() !== 'All'">
+        <button
+          class="searchBtn"
+          type="button"
+          (click)="clear()"
+          *ngIf="q() || cat() !== 'All'"
+        >
           Reset
         </button>
       </div>
 
-      <!-- Categories -->
-      <nav class="chips" aria-label="Tool categories">
-        <button
-          class="chip"
-          *ngFor="let c of categories; trackBy: trackByCategory"
-          type="button"
-          [class.active]="cat() === c"
-          (click)="cat.set(c)"
-        >
-          {{ c }}
-        </button>
-      </nav>
+      <div class="topBar">
+        <nav class="chips" aria-label="Categories">
+          <button
+            class="chip"
+            *ngFor="let c of categories; trackBy: trackByCategory"
+            [class.active]="cat() === c"
+            type="button"
+            (click)="cat.set(c)"
+          >
+            {{ c }}
+          </button>
+        </nav>
+
+        <div class="viewSwitch" aria-label="Display mode">
+          <button
+            type="button"
+            class="viewBtn"
+            [class.active]="viewMode() === 'card'"
+            (click)="setView('card')"
+            aria-label="Card view"
+          >
+            ⊞ Cards
+          </button>
+
+          <button
+            type="button"
+            class="viewBtn"
+            [class.active]="viewMode() === 'list'"
+            (click)="setView('list')"
+            aria-label="List view"
+          >
+            ☰ List
+          </button>
+        </div>
+      </div>
     </header>
 
-    <!-- CONTENT -->
     <main class="content">
-      <!-- ✅ SEARCH RESULTS -->
-      <section class="block" *ngIf="isSearching()">
+      <section class="block" *ngIf="isSearching(); else allDirectoryTpl">
         <div class="blockHead">
-          <h2>Top Results</h2>
-          <div class="meta">{{ searchResults().length }} matches</div>
+          <h2>Search Results</h2>
+          <div class="meta">{{ results().length }} matches</div>
         </div>
 
-        <div class="resultGrid" *ngIf="searchResults().length; else noRes">
-          <a class="proCard"
-             *ngFor="let r of searchResults(); trackBy: trackById"
-             [routerLink]="r.path"
-             [attr.aria-label]="r.title">
+        <div class="toolGrid" *ngIf="viewMode() === 'card'; else searchListTpl">
+          <a
+            class="toolCard"
+            *ngFor="let item of results(); trackBy: trackById"
+            [routerLink]="item.path"
+          >
+            <div class="cardIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
 
-            <div class="cardTop">
-              <div class="iconTile" [attr.data-accent]="r.accent || 'purple'" aria-hidden="true">
-                <span class="glyph">{{ glyphFromPath(r.path) }}</span>
+            <div class="cardBody">
+              <div class="cardTopRow">
+                <div class="cardTitle">{{ item.title }}</div>
+                <span class="miniBadge">{{ item.category }}</span>
               </div>
 
-              <div class="cardHead">
-                <div class="titleRow">
-                  <div class="title">{{ r.title }}</div>
-                  <span class="badge" *ngIf="r.kind === 'subtool'">Sub-tool</span>
-                </div>
+              <div class="cardDesc">{{ item.desc }}</div>
 
-                <div class="desc">{{ r.desc }}</div>
-
-                <div class="trail">
-                  <span class="trailChip">{{ r.category }}</span>
-                  <span class="trailSep">•</span>
-                  <span class="trailText">{{ r.moduleTitle }}</span>
-                </div>
+              <div class="cardMeta">
+                <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                <span class="metaText" *ngIf="item.trail.length">
+                  {{ item.trail.join(" • ") }}
+                </span>
               </div>
-            </div>
-
-            <div class="linkRow">
-              <div class="link" [attr.data-accent]="r.accent || 'purple'">Open</div>
-              <span class="arrow" aria-hidden="true">→</span>
             </div>
           </a>
         </div>
 
-        <ng-template #noRes>
-          <div class="empty">
-            No matches for “{{ q() }}”. Try: “pdf”, “merge”, “qr”, “json”, “xml”, “sql”, “compress”.
+        <ng-template #searchListTpl>
+          <div class="toolList">
+            <a
+              class="toolListRow"
+              *ngFor="let item of results(); trackBy: trackById"
+              [routerLink]="item.path"
+            >
+              <div class="listIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
+
+              <div class="listBody">
+                <div class="listTop">
+                  <div class="listTitle">{{ item.title }}</div>
+                  <span class="miniBadge">{{ item.category }}</span>
+                </div>
+
+                <div class="listDesc">{{ item.desc }}</div>
+
+                <div class="listMeta">
+                  <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                  <span class="metaText" *ngIf="item.trail.length">
+                    {{ item.trail.join(" • ") }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="listGo">→</div>
+            </a>
           </div>
         </ng-template>
       </section>
 
-      <!-- ✅ POPULAR -->
-      <section class="block" *ngIf="!isSearching()">
-        <div class="blockHead">
-          <h2>Popular Tools</h2>
-          <div class="meta">Quick picks</div>
+      <ng-template #allDirectoryTpl>
+        <section class="block" *ngIf="popularItems().length">
+  <div class="blockHead">
+    <h2>Popular Tools</h2>
+    <div class="meta">{{ popularItems().length }} items</div>
+  </div>
+
+  <div class="toolGrid" *ngIf="viewMode() === 'card'; else popularListTpl">
+    <a
+      class="toolCard"
+      *ngFor="let item of popularItems(); trackBy: trackById"
+      [routerLink]="item.path"
+    >
+      <div class="cardIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
+
+      <div class="cardBody">
+        <div class="cardTopRow">
+          <div class="cardTitle">{{ item.title }}</div>
+          <span class="miniBadge">{{ item.category }}</span>
         </div>
 
-        <div class="grid">
-          <a class="proCard"
-             *ngFor="let t of popular(); trackBy: trackById"
-             [routerLink]="t.path"
-             [attr.aria-label]="t.title">
+        <div class="cardDesc">{{ item.desc }}</div>
 
-            <div class="cardTop">
-              <div class="iconTile" [attr.data-accent]="t.accent || 'purple'" aria-hidden="true">
-                <span class="glyph">{{ glyphFromPath(t.path) }}</span>
-              </div>
-
-              <div class="cardHead">
-                <div class="titleRow">
-                  <div class="title">{{ t.title }}</div>
-                  <span class="badge" *ngIf="t.category === 'PDF'">Most Popular</span>
-                </div>
-                <div class="desc">{{ t.desc }}</div>
-              </div>
-            </div>
-
-            <div class="linkRow">
-              <div class="link" [attr.data-accent]="t.accent || 'purple'">Open</div>
-              <span class="arrow" aria-hidden="true">→</span>
-            </div>
-          </a>
+        <div class="cardMeta">
+          <span class="metaPill">{{ levelLabel(item.level) }}</span>
+          <span class="metaText" *ngIf="item.trail.length">
+            {{ item.trail.join(" • ") }}
+          </span>
         </div>
-      </section>
+      </div>
+    </a>
+  </div>
 
-      <!-- ✅ ALL TOOLS (Modules) -->
-      <section class="block">
-        <div class="blockHead">
-          <h2>All Tools</h2>
-          <div class="meta">Modules + sub-tools</div>
-        </div>
+  <ng-template #popularListTpl>
+    <div class="toolList">
+      <a
+        class="toolListRow"
+        *ngFor="let item of popularItems(); trackBy: trackById"
+        [routerLink]="item.path"
+      >
+        <div class="listIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
 
-        <div class="moduleList">
-          <div class="module" *ngFor="let t of filteredModules(); trackBy: trackById">
-            <a class="moduleRow" [routerLink]="t.path">
-              <div class="mLeft">
-                <div class="iconTile small" [attr.data-accent]="t.accent || 'purple'" aria-hidden="true">
-                  <span class="glyph">{{ glyphFromPath(t.path) }}</span>
-                </div>
+        <div class="listBody">
+          <div class="listTop">
+            <div class="listTitle">{{ item.title }}</div>
+            <span class="miniBadge">{{ item.category }}</span>
+          </div>
 
-                <div class="mMeta">
-                  <div class="mTitle">{{ t.title }}</div>
-                  <div class="mDesc">{{ t.desc }}</div>
-                </div>
-              </div>
+          <div class="listDesc">{{ item.desc }}</div>
 
-              <div class="mRight">
-                <span class="catPill">{{ t.category }}</span>
-                <span class="openPill">Open →</span>
-              </div>
-            </a>
-
-            <!-- subtools quick links -->
-            <div class="subLinks" *ngIf="t.children?.length">
-              <a class="subLink" *ngFor="let c of t.children; trackBy: trackById" [routerLink]="c.path">
-                <span class="subDot"></span>
-                <span class="subTitle">{{ c.title }}</span>
-                <span class="subGo">→</span>
-              </a>
-            </div>
+          <div class="listMeta">
+            <span class="metaPill">{{ levelLabel(item.level) }}</span>
+            <span class="metaText" *ngIf="item.trail.length">
+              {{ item.trail.join(" • ") }}
+            </span>
           </div>
         </div>
-      </section>
 
-      <!-- ✅ ALL PAGES (non-tool routes) -->
-      <section class="block" *ngIf="pages().length">
-        <div class="blockHead">
-          <h2>All Pages</h2>
-          <div class="meta">Site pages</div>
-        </div>
+        <div class="listGo">→</div>
+      </a>
+    </div>
+  </ng-template>
+</section>
 
-        <div class="grid pagesGrid">
-          <a class="proCard"
-             *ngFor="let p of pages(); trackBy: trackById"
-             [routerLink]="p.path"
-             [attr.aria-label]="p.title">
+        <section class="block" *ngIf="toolItems().length">
+          <div class="blockHead">
+            <h2>All Tools</h2>
+            <div class="meta">{{ toolItems().length }} items</div>
+          </div>
 
-            <div class="cardTop">
-              <div class="iconTile" [attr.data-accent]="p.accent || 'blue'" aria-hidden="true">
-                <span class="glyph">{{ glyphFromPath(p.path) }}</span>
-              </div>
+          <div class="toolGrid" *ngIf="viewMode() === 'card'; else toolsListTpl">
+            <a
+              class="toolCard"
+              *ngFor="let item of toolItems(); trackBy: trackById"
+              [routerLink]="item.path"
+            >
+              <div class="cardIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
 
-              <div class="cardHead">
-                <div class="titleRow">
-                  <div class="title">{{ p.title }}</div>
-                  <span class="badge">Page</span>
+              <div class="cardBody">
+                <div class="cardTopRow">
+                  <div class="cardTitle">{{ item.title }}</div>
+                  <span class="miniBadge">{{ item.category }}</span>
                 </div>
-                <div class="desc">{{ p.desc }}</div>
+
+                <div class="cardDesc">{{ item.desc }}</div>
+
+                <div class="cardMeta">
+                  <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                  <span class="metaText" *ngIf="item.trail.length">
+                    {{ item.trail.join(" • ") }}
+                  </span>
+                </div>
               </div>
+            </a>
+          </div>
+
+          <ng-template #toolsListTpl>
+            <div class="toolList">
+              <a
+                class="toolListRow"
+                *ngFor="let item of toolItems(); trackBy: trackById"
+                [routerLink]="item.path"
+              >
+                <div class="listIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
+
+                <div class="listBody">
+                  <div class="listTop">
+                    <div class="listTitle">{{ item.title }}</div>
+                    <span class="miniBadge">{{ item.category }}</span>
+                  </div>
+
+                  <div class="listDesc">{{ item.desc }}</div>
+
+                  <div class="listMeta">
+                    <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                    <span class="metaText" *ngIf="item.trail.length">
+                      {{ item.trail.join(" • ") }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="listGo">→</div>
+              </a>
             </div>
+          </ng-template>
+        </section>
 
-            <div class="linkRow">
-              <div class="link" [attr.data-accent]="p.accent || 'blue'">Open</div>
-              <span class="arrow" aria-hidden="true">→</span>
+        <section class="block" *ngIf="pageItems().length">
+          <div class="blockHead">
+            <h2>Site Pages</h2>
+            <div class="meta">{{ pageItems().length }} pages</div>
+          </div>
+
+          <div class="pageGrid" *ngIf="viewMode() === 'card'; else pagesListTpl">
+            <a
+              class="toolCard"
+              *ngFor="let item of pageItems(); trackBy: trackById"
+              [routerLink]="item.path"
+            >
+              <div class="cardIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
+
+              <div class="cardBody">
+                <div class="cardTopRow">
+                  <div class="cardTitle">{{ item.title }}</div>
+                  <span class="miniBadge">{{ item.category }}</span>
+                </div>
+
+                <div class="cardDesc">{{ item.desc }}</div>
+
+                <div class="cardMeta">
+                  <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                  <span class="metaText" *ngIf="item.trail.length">
+                    {{ item.trail.join(" • ") }}
+                  </span>
+                </div>
+              </div>
+            </a>
+          </div>
+
+          <ng-template #pagesListTpl>
+            <div class="toolList">
+              <a
+                class="toolListRow"
+                *ngFor="let item of pageItems(); trackBy: trackById"
+                [routerLink]="item.path"
+              >
+                <div class="listIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
+
+                <div class="listBody">
+                  <div class="listTop">
+                    <div class="listTitle">{{ item.title }}</div>
+                    <span class="miniBadge">{{ item.category }}</span>
+                  </div>
+
+                  <div class="listDesc">{{ item.desc }}</div>
+
+                  <div class="listMeta">
+                    <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                    <span class="metaText" *ngIf="item.trail.length">
+                      {{ item.trail.join(" • ") }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="listGo">→</div>
+              </a>
             </div>
-          </a>
-        </div>
-      </section>
-
-      <!-- SEO + FAQ -->
-      <section class="seo">
-        <h2>About SmartUtilities Tools</h2>
-        <p>
-          SmartUtilitiesAI is a privacy-first toolbox for developers and everyday users. Use formatters, converters, QR tools,
-          calculators, social tools and PDF utilities directly in your browser.
-        </p>
-        <p>
-          No uploads by default, no accounts required — quick tools that work on desktop and mobile. Most tools run fully
-          client-side so your content stays on your device.
-        </p>
-
-        <h2>FAQs</h2>
-        <div class="faq">
-          <details>
-            <summary>Do these tools upload my files to a server?</summary>
-            <p>
-              By default, tools run locally in your browser. If any tool requires a server feature, it should be clearly shown
-              inside that tool page.
-            </p>
-          </details>
-
-          <details>
-            <summary>Does this list update automatically when I add new tools?</summary>
-            <p>
-              Yes — tools are automatically collected from your app routes and dynamic registries like Social Tools and Calculators.
-            </p>
-          </details>
-
-          <details>
-            <summary>Will this work on mobile?</summary>
-            <p>Yes — it’s responsive and works on modern mobile browsers.</p>
-          </details>
-        </div>
-      </section>
+          </ng-template>
+        </section>
+      </ng-template>
     </main>
   </div>
 </div>

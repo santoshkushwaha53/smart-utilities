@@ -1,0 +1,365 @@
+<!-- =========================================================
+     FILE: src/app/pages/ai-tools/ai-tools-home/ai-tools-home.page.html
+     (FULL REPLACE) — AI Help / AI Finder Landing + Tools Grid
+     ========================================================= -->
+
+<div class="theme aiTheme">
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <!-- TOP MINI -->
+    <div class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">SmartUtilitiesAI • AI Help Center</span>
+      </div>
+      <div class="miniRight">
+        <span class="miniPill">🔍 Tool finder</span>
+        <span class="miniPill">🆚 Compare</span>
+        <span class="miniPill">🔒 Privacy notes</span>
+      </div>
+    </div>
+
+    <!-- HERO (AI FINDER) -->
+    <header class="hero">
+      <div class="heroInner">
+        <div class="heroLeft">
+          <div class="pill">
+            <span class="dot" aria-hidden="true"></span>
+            AI Help • Find best AI • Compare • Guides
+          </div>
+
+          <h1>Find the Best AI for Your Task</h1>
+
+          <p class="sub">
+            Not sure which AI to use for resume, video editing, studying, design, coding, or business?
+            Choose your goal — we’ll guide you to the best AI tools, with clear pros/cons and safer privacy notes.
+          </p>
+
+          <div class="heroCtas" role="navigation" aria-label="AI help actions">
+            <!-- ✅ Change these routes to your final pages -->
+            <a class="btn primary" routerLink="/ai-help/find">🔎 Find Best AI for Me</a>
+            <a class="btn ghost" routerLink="/ai-help/best">🏆 Best AI Tools (Guides)</a>
+            <a class="btn ghost" routerLink="/ai-help/compare">🆚 Compare AI Tools</a>
+          </div>
+
+          <!-- QUICK SEARCH -->
+          <div class="searchRow" role="search" aria-label="Search AI topics and tools">
+            <div class="search">
+              <span class="sicon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                  />
+                  <path
+                    d="M16.5 16.5 21 21"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+
+              <input
+                [ngModel]="q()"
+                (ngModelChange)="q.set($event)"
+                type="search"
+                placeholder="Search: best AI for resume, video editor, students, design, coding…"
+                aria-label="Search AI topics and tools"
+              />
+
+              <button class="clearBtn" type="button" *ngIf="q()" (click)="q.set('')">✕</button>
+            </div>
+
+            <div class="heroLinks">
+              <a class="link" routerLink="/tools">← All Tools</a>
+              <a class="link" routerLink="/best-tools">⭐ Best Tools</a>
+            </div>
+          </div>
+
+          <!-- POPULAR SEARCH CHIPS -->
+          <div class="chips" aria-label="Popular AI searches">
+            <button class="chipBtn" type="button" *ngFor="let c of POPULAR" (click)="applyChip(c)">
+              {{ c }}
+            </button>
+          </div>
+        </div>
+
+        <aside class="heroRight" aria-label="AI quick guide">
+          <div class="heroCard">
+            <div class="heroCardTitle">How to choose the right AI</div>
+
+            <div class="steps">
+              <div class="step">
+                <div class="stepNum">1</div>
+                <div class="stepBody">
+                  <div class="stepTitle">Pick your goal</div>
+                  <div class="stepSub">Resume • Video • Study • Design • Coding • Business</div>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="stepNum">2</div>
+                <div class="stepBody">
+                  <div class="stepTitle">Decide budget + skill</div>
+                  <div class="stepSub">Free/Freemium/Paid • Beginner/Pro</div>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="stepNum">3</div>
+                <div class="stepBody">
+                  <div class="stepTitle">Check privacy & export</div>
+                  <div class="stepSub">Sensitive docs? Choose safer options</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="heroStats">
+              <div class="stat">
+                <div class="statK">🔥</div>
+                <div class="statV">High-intent</div>
+                <div class="statS">“Best AI for…” queries</div>
+              </div>
+              <div class="stat">
+                <div class="statK">🧠</div>
+                <div class="statV">Guided</div>
+                <div class="statS">Clear recommendations</div>
+              </div>
+              <div class="stat">
+                <div class="statK">🔒</div>
+                <div class="statV">Safer</div>
+                <div class="statS">Privacy notes</div>
+              </div>
+            </div>
+
+            <a class="btn mini" routerLink="/ai-help/find">Start Finder →</a>
+          </div>
+        </aside>
+      </div>
+    </header>
+
+    <!-- QUICK CATEGORIES -->
+    <section class="section">
+      <div class="sectionHead">
+        <h2 class="h2">What do you need AI for?</h2>
+        <div class="meta">Pick a goal to see best AI recommendations</div>
+      </div>
+
+      <div class="catGrid">
+        <a class="catCard" *ngFor="let cat of CATEGORIES" [routerLink]="cat.href" [attr.data-accent]="cat.accent">
+          <div class="catTop">
+            <div class="catIcon" [attr.data-accent]="cat.accent" aria-hidden="true">{{ cat.emoji }}</div>
+            <div class="catTitle">{{ cat.title }}</div>
+          </div>
+          <div class="catDesc">{{ cat.desc }}</div>
+          <div class="catFoot">Explore →</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- FEATURED PICKS -->
+    <section class="section">
+      <div class="sectionHead">
+        <h2 class="h2">Featured AI picks</h2>
+        <div class="meta">Quick starting points (best overall / free / privacy)</div>
+      </div>
+
+      <div class="pickGrid">
+        <div class="pickCard" *ngFor="let p of PICKS" [attr.data-accent]="p.accent">
+          <div class="pickTop">
+            <div class="pickBadge">{{ p.badge }}</div>
+            <div class="pickEmoji" aria-hidden="true">{{ p.emoji }}</div>
+          </div>
+
+          <div class="pickTitle">{{ p.title }}</div>
+          <div class="pickDesc">{{ p.desc }}</div>
+
+          <div class="pickList">
+            <div class="pickItem" *ngFor="let i of p.items">• {{ i }}</div>
+          </div>
+
+          <div class="pickActions">
+            <a class="btn ghost" [routerLink]="p.href">Open guide</a>
+            <button class="btn ghost" type="button" (click)="applyChip(p.search)">Search</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPLORE TOOLS (your existing grid stays) -->
+    <section class="section" id="tools">
+      <div class="sectionHead">
+        <h2 class="h2">Explore tools inside SmartUtilitiesAI</h2>
+        <div class="meta">
+          Showing <b>{{ filtered().length }}</b> of <b>{{ TOOLS.length }}</b>
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <div class="tabs" role="tablist" aria-label="Categories">
+        <button
+          *ngFor="let t of TABS"
+          type="button"
+          class="tabBtn"
+          [class.active]="tab()===t"
+          (click)="tab.set(t)"
+          role="tab"
+          [attr.aria-selected]="tab()===t"
+        >
+          <span class="tabName">{{ t }}</span>
+          <span class="tabCount">{{ counts().get(t) || 0 }}</span>
+        </button>
+      </div>
+
+      <div class="grid">
+        <a
+          class="card"
+          *ngFor="let tool of filtered(); trackBy: trackById"
+          [routerLink]="tool.href"
+          [attr.data-accent]="tool.accent"
+          [attr.aria-label]="'Open ' + tool.title"
+        >
+          <div class="cardTop">
+            <div class="icon" [attr.data-accent]="tool.accent" aria-hidden="true" [innerHTML]="iconSvg(tool.icon)"></div>
+
+            <div class="badge" *ngIf="tool.badge" [attr.data-badge]="tool.badge">
+              {{ tool.badge }}
+            </div>
+          </div>
+
+          <div class="cardBody">
+            <div class="titleRow">
+              <div class="title">{{ tool.title }}</div>
+              <div class="chip">{{ tool.category }}</div>
+            </div>
+            <div class="desc">{{ tool.desc }}</div>
+          </div>
+
+          <div class="cardFoot">
+            <div class="cta">
+              Open
+              <span class="arrow" aria-hidden="true">→</span>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- EMPTY STATE -->
+      <div class="empty" *ngIf="filtered().length===0">
+        <div class="emptyTitle">No results</div>
+        <div class="emptySub">Try “resume”, “video”, “students”, “design”, “coding”, “schema”.</div>
+        <button class="btn primary" type="button" (click)="resetAll()">Reset</button>
+      </div>
+    </section>
+
+    <!-- SEO CONTENT -->
+    <section class="seoBlock">
+      <h2>AI Help Center: choose the best AI without confusion</h2>
+      <p>
+        This page helps you discover the best AI tools for your goal (resume, video editing, studying, design, coding, business).
+        Use the AI Finder quiz, explore category guides, or compare tools side-by-side. Then use SmartUtilitiesAI utilities
+        (PDF, images, converters) to finish your work locally.
+      </p>
+
+      <div class="seoGrid">
+        <div class="seoCard">
+          <div class="seoTitle">Who is this for?</div>
+          <ul>
+            <li>Students: study notes, summaries, writing</li>
+            <li>Job seekers: resume, ATS, cover letters</li>
+            <li>Creators: captions, hooks, hashtags</li>
+            <li>Professionals: reports, emails, productivity</li>
+            <li>Developers: coding help and explainers</li>
+          </ul>
+        </div>
+
+        <div class="seoCard">
+          <div class="seoTitle">How we recommend AI tools</div>
+          <ul>
+            <li>Goal-based: what you want to do</li>
+            <li>Budget: free vs paid options</li>
+            <li>Skill level: beginner vs pro</li>
+            <li>Platform: mobile/desktop/web</li>
+            <li>Privacy notes for sensitive content</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ + JSON-LD -->
+    <section class="faqBlock">
+      <h2>FAQ</h2>
+
+      <details>
+        <summary>How do I choose the best AI for my work?</summary>
+        <p>Start with your goal (resume/video/study/design/coding), then decide budget and skill level. Use Compare to validate.</p>
+      </details>
+
+      <details>
+        <summary>Which AI is best for students?</summary>
+        <p>Look for tools that summarize clearly, explain concepts, and help with notes. Check privacy before uploading sensitive files.</p>
+      </details>
+
+      <details>
+        <summary>Do you store my files?</summary>
+        <p>SmartUtilitiesAI focuses on privacy-first workflows. For AI discovery, we show guidance and safer notes.</p>
+      </details>
+
+      <details>
+        <summary>Will this help SEO and AdSense?</summary>
+        <p>Yes. “Best AI for …” guides and comparisons are high-intent searches that increase page views and session time.</p>
+      </details>
+
+      <!-- ✅ JSON-LD FAQ (Google friendly) -->
+      <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "How do I choose the best AI for my work?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Choose based on your goal (resume, video, study, design, coding), budget (free/paid), skill level, platform, and privacy needs. Use the AI Finder and Compare tools for clarity."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which AI is best for students?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Students should look for AI tools that summarize, explain concepts, and help structure notes. Always review privacy and avoid uploading sensitive documents when possible."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Do you store my files?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "SmartUtilitiesAI focuses on privacy-first workflows and local utilities. For AI discovery, we provide recommendations and guidance with privacy notes."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Will this help SEO and AdSense?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Best-AI guides and comparison pages target high-intent searches and typically increase page views, time on site, and ad performance."
+              }
+            }
+          ]
+        }
+      </script>
+    </section>
+  </div>
+</div>

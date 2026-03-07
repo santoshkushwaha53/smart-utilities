@@ -1,95 +1,185 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import { Component, HostListener, Inject, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DOCUMENT } from '@angular/common';
-import { Inject } from '@angular/core';
+
+type ActionType = 'format' | 'copy' | 'clear' | '';
 
 @Component({
   selector: 'app-ini-formatter-tool',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  encapsulation: ViewEncapsulation.None,
   template: `
-  <div class="toolCard">
+  <div class="toolCard iniFormatterTool">
     <div class="toolHead">
       <div>
         <div class="toolTitle">INI / Properties Formatter</div>
-        <div class="toolDesc">Normalize key=value lines (keeps comments and sections).</div>
+        <div class="toolDesc">Normalize key=value lines while keeping comments and sections intact.</div>
       </div>
 
       <div class="actions">
-        <button class="btn" type="button" (click)="format()">Format</button>
-        <button class="btn ghost" type="button" (click)="copy()">Copy</button>
-        <button class="btn danger" type="button" (click)="clear()">Clear</button>
+        <button
+          class="btn primary"
+          type="button"
+          [class.isActive]="activeAction === 'format'"
+          (click)="format()"
+        >
+          <span>{{ activeAction === 'format' ? '✅' : '✨' }}</span>
+          <span>{{ activeAction === 'format' ? 'Formatted' : 'Format' }}</span>
+        </button>
+
+        <button
+          class="btn ghost"
+          type="button"
+          [disabled]="!output"
+          [class.isActive]="activeAction === 'copy'"
+          (click)="copy()"
+        >
+          <span>{{ activeAction === 'copy' ? '✅' : '📋' }}</span>
+          <span>{{ activeAction === 'copy' ? 'Copied' : 'Copy' }}</span>
+        </button>
+
+        <button
+          class="btn danger"
+          type="button"
+          [disabled]="!input && !output"
+          [class.isActive]="activeAction === 'clear'"
+          (click)="clear()"
+        >
+          <span>{{ activeAction === 'clear' ? '✅' : '🧹' }}</span>
+          <span>{{ activeAction === 'clear' ? 'Cleared' : 'Clear' }}</span>
+        </button>
       </div>
     </div>
 
-    <div class="grid">
-      <div class="pane">
-        <div class="paneTitle">Input</div>
-        <textarea [(ngModel)]="input" class="ta" spellcheck="false"
-          placeholder="[app]&#10;name = SmartUtilities&#10;enabled=true"></textarea>
+    <div class="statusBar" *ngIf="statusText || isDirty">
+      <div class="statusMsg" [class.warnMsg]="isDirty">
+        <span *ngIf="isDirty">✍️ Input changed. Click Format to refresh the output.</span>
+        <span *ngIf="!isDirty && statusText">{{ statusText }}</span>
       </div>
 
-      <div class="pane">
-        <div class="paneTitle">Output</div>
-        <textarea [(ngModel)]="output" class="ta out" spellcheck="false"
-          placeholder="Formatted INI output..."></textarea>
+      <div class="metaPills">
+        <span class="pill" *ngIf="input">Input: {{ input.length | number }} chars</span>
+        <span class="pill" *ngIf="output">Output: {{ output.length | number }} chars</span>
+        <span class="pill">Panel: {{ panelHeightPx }}px</span>
       </div>
+    </div>
+
+    <div
+      class="editorWrap"
+      [style.height.px]="panelHeightPx"
+      [class.resizing]="isResizing"
+    >
+      <div class="grid">
+        <div class="pane">
+          <div class="paneTop">
+            <div class="paneTitle">Input</div>
+            <div class="paneHint">Paste raw INI or properties text here</div>
+          </div>
+
+          <textarea
+            [(ngModel)]="input"
+            (ngModelChange)="onInputChange()"
+            class="ta inputTa"
+            spellcheck="false"
+            [readOnly]="false"
+            placeholder="[app]
+name = SmartUtilities
+enabled=true"
+          ></textarea>
+        </div>
+
+        <div class="pane">
+          <div class="paneTop">
+            <div class="paneTitle">Output</div>
+            <div class="paneHint">
+              {{ output ? 'Formatted result ready' : 'Formatted INI output...' }}
+            </div>
+          </div>
+
+          <textarea
+            [(ngModel)]="output"
+            class="ta out"
+            [class.hasOutput]="!!output"
+            spellcheck="false"
+            [readOnly]="true"
+            placeholder="Formatted INI output will appear here..."
+          ></textarea>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="resizeHandle"
+        (mousedown)="startResize($event)"
+        (touchstart)="startResizeTouch($event)"
+        aria-label="Resize editor panel"
+        title="Drag to resize"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
     </div>
   </div>
   `,
   styles: [`
-  :host{
+  .iniFormatterTool{
     display:block;
 
-    /* inherit from your page/tool-shell if available */
-    --fg: var(--fg, rgba(245,248,255,.92));
-    --fg2: var(--fg2, rgba(226,232,240,.78));
-    --muted: var(--muted, rgba(226,232,240,.65));
-    --line: var(--line, rgba(255,255,255,.10));
-    --line2: var(--line2, rgba(255,255,255,.14));
+    --df-editor-bg: var(--df-editor-bg, linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05)));
+    --df-editor-fg: var(--df-editor-fg, rgba(239,244,255,.96));
+    --df-editor-placeholder: var(--df-editor-placeholder, rgba(220,226,240,.58));
+    --df-editor-border: var(--df-editor-border, rgba(255,255,255,.12));
 
-    --glass: var(--glass, rgba(255,255,255,.035));
-    --glass2: var(--glass2, rgba(255,255,255,.02));
+    --df-pane-bg: var(--df-pane-bg, linear-gradient(180deg, rgba(10,20,48,.72), rgba(17,20,54,.62)));
+    --df-pane-border: var(--df-pane-border, rgba(255,255,255,.10));
+    --df-pane-title: var(--df-pane-title, rgba(245,248,255,.96));
+    --df-pane-hint: var(--df-pane-hint, rgba(204,213,232,.74));
 
-    --accent: var(--accent, rgba(92,255,178,.78));
-    --accentBg: var(--accentBg, rgba(92,255,178,.14));
-    --accentText: var(--accentText, rgba(232,255,246,.98));
-  }
+    --df-status-bg: var(--df-status-bg, linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.035)));
+    --df-status-border: var(--df-status-border, rgba(255,255,255,.10));
+    --df-pill-bg: var(--df-pill-bg, rgba(255,255,255,.06));
+    --df-pill-text: var(--df-pill-text, rgba(235,240,255,.88));
 
-  /* Outer container: clean glass, not too heavy */
-  .toolCard{
-    border: 1px solid var(--line);
-    background: var(--glass2);
+    --df-shadow-1: 0 8px 24px rgba(2,6,23,.18);
+    --df-shadow-2: 0 14px 36px rgba(3,8,28,.24);
+    --df-shadow-3: 0 18px 42px rgba(3,8,28,.24);
+
+    border: 0;
+    background: transparent;
     border-radius: 18px;
-    padding: 14px;
-    backdrop-filter: blur(10px);
+    padding: 0;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
-  .toolHead{
+  .iniFormatterTool .toolHead{
     display:flex;
     gap:12px;
     align-items:flex-start;
     justify-content:space-between;
     flex-wrap:wrap;
-    margin-bottom:12px;
+    margin-bottom:10px;
   }
 
-  .toolTitle{
-    font-weight:950;
-    color: var(--fg);
-    font-size:14px;
-    letter-spacing:.2px;
+  .iniFormatterTool .toolTitle{
+    color: var(--df-pane-title);
+    font-weight: 950;
+    font-size: 15px;
+    letter-spacing: .2px;
   }
 
-  .toolDesc{
-    color: var(--fg2);
-    font-size:12px;
-    margin-top:4px;
-    line-height:1.4;
+  .iniFormatterTool .toolDesc{
+    color: var(--df-pane-hint);
+    font-size: 12px;
+    margin-top: 3px;
+    line-height: 1.5;
   }
 
-  .actions{
+  .iniFormatterTool .actions{
     display:flex;
     gap:8px;
     flex-wrap:wrap;
@@ -97,122 +187,299 @@ import { Inject } from '@angular/core';
     justify-content:flex-end;
   }
 
-  /* Buttons: primary (Format) uses accent, others ghost/red */
-  .btn{
-    border: 1px solid rgba(255,255,255,.14);
-    background: rgba(255,255,255,.04);
-    color: var(--fg);
-    padding: 8px 12px;
+  .iniFormatterTool .btn{
+    height: 38px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.06);
+    color: rgba(239,244,255,.94);
+    padding: 0 16px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 900;
+    letter-spacing: .2px;
     cursor: pointer;
-    user-select: none;
+    user-select:none;
     white-space: nowrap;
-    transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease, opacity .16s ease;
+    box-shadow: var(--df-shadow-1);
+    backdrop-filter: blur(10px);
   }
-  .btn:hover{
-    background: rgba(255,255,255,.08);
-    border-color: rgba(255,255,255,.22);
+
+  .iniFormatterTool .btn:hover{
     transform: translateY(-1px);
-  }
-  .btn:disabled{
-    opacity:.55;
-    cursor:not-allowed;
-    transform:none;
+    border-color: rgba(255,255,255,.20);
+    background: rgba(255,255,255,.09);
   }
 
-  /* ✅ Primary = the first button "Format" */
-  .actions .btn:first-child{
-    border-color: rgba(92,255,178,.55);
-    background: rgba(92,255,178,.10);
-    color: var(--accentText);
-  }
-  .actions .btn:first-child:hover{
-    border-color: rgba(92,255,178,.75);
-    background: rgba(92,255,178,.14);
+  .iniFormatterTool .btn:disabled{
+    opacity: .48;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
   }
 
-  /* Ghost */
-  .btn.ghost{
-    border-color: rgba(255,255,255,.16);
-    background: rgba(255,255,255,.03);
-    color: var(--fg);
-  }
-  .btn.ghost:hover{
-    background: rgba(255,255,255,.08);
-    border-color: rgba(255,255,255,.24);
+  .iniFormatterTool .btn.primary{
+    color: #073b2a;
+    border-color: rgba(158,243,200,.36);
+    background: linear-gradient(180deg, rgba(227,255,240,.98), rgba(201,248,220,.95));
   }
 
-  /* Danger */
-  .btn.danger{
-    border-color: rgba(239,68,68,.35);
-    background: rgba(239,68,68,.10);
-    color: rgba(255,210,210,.98);
-  }
-  .btn.danger:hover{
-    border-color: rgba(239,68,68,.55);
-    background: rgba(239,68,68,.14);
+  .iniFormatterTool .btn.ghost{
+    background: rgba(255,255,255,.10);
+    color: rgba(239,244,255,.96);
   }
 
-  /* Layout */
-  .grid{
-    display:grid;
+  .iniFormatterTool .btn.danger{
+    color: #6f1024;
+    border-color: rgba(255,138,160,.32);
+    background: linear-gradient(180deg, rgba(255,227,233,.96), rgba(248,205,216,.92));
+  }
+
+  .iniFormatterTool .btn.isActive{
+    box-shadow:
+      0 0 0 3px rgba(158,243,200,.14),
+      0 10px 28px rgba(117,82,255,.22);
+    border-color: rgba(158,243,200,.45);
+  }
+
+  .iniFormatterTool .statusBar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
     gap:12px;
+    flex-wrap:wrap;
+    margin: 2px 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--df-status-border);
+    border-radius: 14px;
+    background: var(--df-status-bg);
+    backdrop-filter: blur(8px);
   }
+
+  .iniFormatterTool .statusMsg{
+    color: #15803d;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .iniFormatterTool .statusMsg.warnMsg{ color: #92400e; }
+
+  .iniFormatterTool .metaPills{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+
+  .iniFormatterTool .pill{
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--df-pill-text);
+    background: var(--df-pill-bg);
+    border: 1px solid rgba(255,255,255,.08);
+  }
+
+  .iniFormatterTool .editorWrap{
+    position: relative;
+    height: 60vh;
+    min-height: 360px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .iniFormatterTool .editorWrap.resizing{
+    user-select: none;
+  }
+
+  .iniFormatterTool .grid{
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    display:grid;
+    gap:14px;
+  }
+
   @media (min-width: 960px){
-    .grid{ grid-template-columns: 1fr 1fr; }
+    .iniFormatterTool .grid{ grid-template-columns: 1fr 1fr; }
   }
 
-  /* Panels: solid (less transparent) like your latest request */
-  .pane{
-    border: 1px solid rgba(255,255,255,.12);
-    background: rgba(10, 14, 30, 0.92);
-    border-radius: 18px;
+  .iniFormatterTool .pane{
+    border: 1px solid var(--df-pane-border);
+    background: var(--df-pane-bg);
+    border-radius: 20px;
     padding: 12px;
-    box-shadow: 0 14px 34px rgba(0,0,0,.18);
-    overflow:hidden;
+    display:flex;
+    flex-direction: column;
+    min-height: 0;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.05),
+      var(--df-shadow-2);
+    backdrop-filter: blur(10px);
+    transition: box-shadow .22s ease, border-color .22s ease, transform .22s ease;
+    overflow: hidden;
   }
 
-  .paneTitle{
-    color: var(--fg);
+  .iniFormatterTool .paneTop{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom: 10px;
+  }
+
+  .iniFormatterTool .paneTitle{
+    color: var(--df-pane-title);
     font-size: 12px;
     font-weight: 950;
-    letter-spacing: .2px;
-    margin-bottom: 10px;
-    opacity: .92;
+    letter-spacing: .18em;
+    text-transform: uppercase;
   }
 
-  /* Textarea editor styling */
-  .ta{
-    width:100%;
-    min-height:240px;
-    resize:vertical;
-    border-radius:14px;
-    border:1px solid rgba(255,255,255,.12);
-    background: rgba(8,10,20,.95);
-    color: var(--fg);
-    padding:12px;
-    outline:none;
-
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
-    font-size:12px;
-    line-height:1.55;
+  .iniFormatterTool .paneHint{
+    color: var(--df-pane-hint);
+    font-size: 11px;
+    font-weight: 800;
   }
 
-  .ta:focus{
-    border-color: rgba(124,58,237,.35);
-    outline: 2px solid rgba(124,58,237,.20);
-    outline-offset: 2px;
+  .iniFormatterTool .ta{
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    resize: none;
+    border-radius: 16px;
+    border: 1px solid var(--df-editor-border);
+    background: var(--df-editor-bg);
+    color: var(--df-editor-fg);
+    padding: 14px;
+    outline: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    font-weight: 700;
+    letter-spacing: .01em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    caret-color: #2563eb;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.20),
+      0 1px 2px rgba(15,23,42,.04);
   }
 
-  /* Output textarea: subtle hint it is output */
-  .ta.out{
-    border-color: rgba(92,255,178,.22);
-    background: rgba(8,10,20,.92);
+  .iniFormatterTool .ta::placeholder{
+    color: var(--df-editor-placeholder);
+    opacity: 1;
+    font-weight: 700;
+  }
+
+  .iniFormatterTool .ta:focus{
+    border-color: rgba(158,243,200,.42);
+    box-shadow:
+      0 0 0 3px rgba(158,243,200,.10),
+      0 8px 30px rgba(117,82,255,.10);
+  }
+
+  .iniFormatterTool .inputTa{
+    pointer-events: auto !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    cursor: text !important;
+  }
+
+  .iniFormatterTool .inputTa[readonly]{
+    pointer-events: auto !important;
+  }
+
+  .iniFormatterTool .out[readonly]{
+    cursor: default;
+  }
+
+  .iniFormatterTool .resizeHandle{
+    margin: 10px auto 0;
+    width: 78px;
+    height: 18px;
+    border: 1px solid rgba(255,255,255,.11);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    cursor: ns-resize;
+    box-shadow: 0 10px 24px rgba(3,8,28,.18);
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    touch-action: none;
+    backdrop-filter: blur(8px);
+  }
+
+  .iniFormatterTool .resizeHandle:hover{
+    transform: translateY(-1px);
+    border-color: rgba(158,243,200,.28);
+    box-shadow: 0 14px 30px rgba(117,82,255,.18);
+  }
+
+  .iniFormatterTool .resizeHandle span{
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(231,237,255,.72);
+    display:block;
+  }
+
+  .theme.theme-light .iniFormatterTool .toolTitle,
+  .theme-light .iniFormatterTool .toolTitle{
+    color: #24324d !important;
+  }
+
+  .theme.theme-light .iniFormatterTool .toolDesc,
+  .theme-light .iniFormatterTool .toolDesc{
+    color: #62708d !important;
+  }
+
+  .theme.theme-light .iniFormatterTool .paneTitle,
+  .theme-light .iniFormatterTool .paneTitle{
+    color: #1f2a44 !important;
+  }
+
+  .theme.theme-light .iniFormatterTool .paneHint,
+  .theme-light .iniFormatterTool .paneHint{
+    color: #5b6786 !important;
+  }
+
+  .theme.theme-light .iniFormatterTool .btn.ghost,
+  .theme-light .iniFormatterTool .btn.ghost{
+    color: #334155;
+  }
+
+  .theme.theme-light .iniFormatterTool .resizeHandle,
+  .theme-light .iniFormatterTool .resizeHandle{
+    border-color: rgba(74,88,132,.14);
+    background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(244,247,255,.88));
+  }
+
+  .theme.theme-light .iniFormatterTool .resizeHandle span,
+  .theme-light .iniFormatterTool .resizeHandle span{
+    background: rgba(76,87,125,.55);
+  }
+
+  @media (max-width: 980px){
+    .iniFormatterTool .statusBar{
+      align-items:flex-start;
+    }
+
+    .iniFormatterTool .editorWrap{
+      min-height: 420px;
+      height: 60vh;
+    }
   }
 `]
-
 })
 export class IniFormatterToolComponent {
   constructor(@Inject(DOCUMENT) private doc: any) {}
@@ -220,24 +487,44 @@ export class IniFormatterToolComponent {
   input = '';
   output = '';
 
-  clear(){ this.input=''; this.output=''; }
+  activeAction: ActionType = '';
+  statusText = '';
+  isDirty = false;
 
-  format() {
+  panelHeightPx = Math.round((typeof window !== 'undefined' ? window.innerHeight : 900) * 0.6);
+  isResizing = false;
+
+  private actionTimer: any = null;
+  private statusTimer: any = null;
+
+  onInputChange(): void {
+    this.statusText = '';
+    this.activeAction = '';
+    this.isDirty = !!this.input;
+  }
+
+  clear(): void {
+    this.input = '';
+    this.output = '';
+    this.statusText = '🧹 Input and output cleared.';
+    this.isDirty = false;
+    this.setAction('clear', this.statusText);
+  }
+
+  format(): void {
     const lines = (this.input || '').split(/\r?\n/);
     const out: string[] = [];
 
     for (const raw of lines) {
       const line = raw.trimEnd();
 
-      // keep empty, comments, sections
       if (!line.trim() || line.trim().startsWith(';') || line.trim().startsWith('#') || /^\[.*\]$/.test(line.trim())) {
         out.push(line.trim());
         continue;
       }
 
-      // key=value normalization
       const idx = line.indexOf('=');
-      const idx2 = line.indexOf(':'); // for properties style "key: value"
+      const idx2 = line.indexOf(':');
       const splitAt =
         idx >= 0 && (idx2 < 0 || idx < idx2) ? idx :
         idx2 >= 0 ? idx2 : -1;
@@ -250,39 +537,116 @@ export class IniFormatterToolComponent {
       const key = line.slice(0, splitAt).trim();
       const val = line.slice(splitAt + 1).trim();
 
-      out.push(`${key} = ${val}`);
+      out.push(key + ' = ' + val);
     }
 
     this.output = out.join('\n').trim() + '\n';
+    this.isDirty = false;
+    this.setAction('format', '✨ INI / properties formatted successfully.');
   }
 
- async copy() {
-  const text = this.output || '';
-  if (!text) return;
+  async copy(): Promise<void> {
+    const text = this.output || '';
+    if (!text) return;
 
-  // ✅ Modern clipboard (only if available)
- try {
-  const nav: any = navigator;
-  if (nav?.clipboard?.writeText) {
-    await nav.clipboard.writeText(text);
-    return;
+    try {
+      const nav: any = navigator;
+      if (nav?.clipboard?.writeText) {
+        await nav.clipboard.writeText(text);
+        this.setAction('copy', '📋 Output copied to clipboard.');
+        this.setTempStatus('📋 Output copied to clipboard.');
+        return;
+      }
+    } catch {}
+
+    try {
+      const ta = this.doc.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      this.doc.body.appendChild(ta);
+      ta.select();
+      this.doc.execCommand('copy');
+      this.doc.body.removeChild(ta);
+
+      this.setAction('copy', '📋 Output copied to clipboard.');
+      this.setTempStatus('📋 Output copied to clipboard.');
+    } catch {}
   }
-} catch {}
 
+  @HostListener('window:mouseup')
+  stopResizeMouse(): void {
+    this.isResizing = false;
+  }
 
-  // ✅ Fallback copy (older browsers)
-  try {
-   const ta = this.doc.createElement('textarea');
-ta.value = text;
-ta.setAttribute('readonly', '');
-ta.style.position = 'fixed';
-ta.style.left = '-9999px';
-this.doc.body.appendChild(ta);
-ta.select();
-this.doc.execCommand('copy');
-this.doc.body.removeChild(ta);
+  @HostListener('window:touchend')
+  stopResizeTouch(): void {
+    this.isResizing = false;
+  }
 
-  } catch {}
-}
+  @HostListener('window:mousemove', ['$event'])
+  onMouseMove(event: MouseEvent): void {
+    if (!this.isResizing) return;
+    this.applyResize(event.clientY);
+  }
 
+  @HostListener('window:touchmove', ['$event'])
+  onTouchMove(event: TouchEvent): void {
+    if (!this.isResizing || !event.touches?.length) return;
+    this.applyResize(event.touches[0].clientY);
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    const max = this.getMaxHeight();
+    if (this.panelHeightPx > max) {
+      this.panelHeightPx = max;
+    }
+  }
+
+  startResize(event: MouseEvent): void {
+    event.preventDefault();
+    this.isResizing = true;
+  }
+
+  startResizeTouch(event: TouchEvent): void {
+    event.preventDefault();
+    this.isResizing = true;
+  }
+
+  private applyResize(pointerY: number): void {
+    const el = this.doc?.querySelector?.('app-ini-formatter-tool .editorWrap');
+    const topOffset = el?.getBoundingClientRect?.().top ?? 0;
+    const nextHeight = pointerY - topOffset;
+    const min = 360;
+    const max = this.getMaxHeight();
+    this.panelHeightPx = Math.max(min, Math.min(nextHeight, max));
+  }
+
+  private getMaxHeight(): number {
+    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
+    return Math.round(h * 0.9);
+  }
+
+  private setAction(action: ActionType, message = ''): void {
+    this.activeAction = action;
+    this.statusText = message;
+
+    clearTimeout(this.actionTimer);
+    this.actionTimer = setTimeout(() => {
+      this.activeAction = '';
+    }, 1400);
+  }
+
+  private setTempStatus(message: string, ms = 2400): void {
+    this.statusText = message;
+    clearTimeout(this.statusTimer);
+    this.statusTimer = setTimeout(() => {
+      if (!this.isDirty) {
+        this.statusText = '';
+      }
+    }, ms);
+  }
 }

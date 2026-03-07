@@ -1,20 +1,22 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, Inject, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DataFormattersStore } from '../data-formatters.store';
 
 type Row = string[];
+type ActionType = 'render' | 'copy' | 'download' | 'clear' | '';
 
 @Component({
   selector: 'app-csv-viewer-tool',
   standalone: true,
-  imports: [CommonModule, FormsModule,],
+  imports: [CommonModule, FormsModule],
+  encapsulation: ViewEncapsulation.None,
   template: `
-  <div class="toolCard">
+  <div class="toolCard csvViewerTool">
     <div class="toolHead">
       <div>
         <div class="toolTitle">CSV Formatter / Viewer</div>
-        <div class="toolDesc">Paste CSV and view it as a table. Switch delimiter.</div>
+        <div class="toolDesc">Paste CSV, choose delimiter, render preview, copy, and download the current CSV.</div>
       </div>
 
       <div class="actions">
@@ -25,102 +27,207 @@ type Row = string[];
           <option value="|">Pipe (|)</option>
         </select>
 
-        <button class="btn" type="button" (click)="parse()">Render Table</button>
-        <button class="btn danger" type="button" (click)="clear()">Clear</button>
+        <button
+          class="btn primary"
+          type="button"
+          [class.isActive]="activeAction === 'render'"
+          (click)="parse()"
+        >
+          <span>{{ activeAction === 'render' ? '✅' : '📊' }}</span>
+          <span>{{ activeAction === 'render' ? 'Rendered' : 'Render Table' }}</span>
+        </button>
+
+        <button
+          class="btn ghost"
+          type="button"
+          [disabled]="!hasContent()"
+          [class.isActive]="activeAction === 'copy'"
+          (click)="copy()"
+        >
+          <span>{{ activeAction === 'copy' ? '✅' : '📋' }}</span>
+          <span>{{ activeAction === 'copy' ? 'Copied' : 'Copy' }}</span>
+        </button>
+
+        <button
+          class="btn ghost"
+          type="button"
+          [disabled]="!hasContent()"
+          [class.isActive]="activeAction === 'download'"
+          (click)="download()"
+        >
+          <span>{{ activeAction === 'download' ? '✅' : '⬇️' }}</span>
+          <span>{{ activeAction === 'download' ? 'Downloaded' : 'Download CSV' }}</span>
+        </button>
+
+        <button
+          class="btn danger"
+          type="button"
+          [disabled]="!input && !headers.length && !rows.length"
+          [class.isActive]="activeAction === 'clear'"
+          (click)="clear()"
+        >
+          <span>{{ activeAction === 'clear' ? '✅' : '🧹' }}</span>
+          <span>{{ activeAction === 'clear' ? 'Cleared' : 'Clear' }}</span>
+        </button>
       </div>
     </div>
 
-    <div class="grid">
-      <div class="pane">
-        <div class="paneTitle">Input</div>
-        <textarea [(ngModel)]="input" class="ta" spellcheck="false"
-          placeholder="name,age&#10;Santosh,30&#10;Sohum,4"></textarea>
-        <div class="error" *ngIf="error">{{ error }}</div>
+    <div class="statusBar" *ngIf="statusText || isDirty || error">
+      <div class="statusMsg" [class.errorMsg]="!!error" [class.warnMsg]="isDirty && !error">
+        <span *ngIf="error">⚠️ {{ error }}</span>
+        <span *ngIf="!error && isDirty">✍️ Input changed. Click Render Table to refresh the preview.</span>
+        <span *ngIf="!error && !isDirty && statusText">{{ statusText }}</span>
       </div>
 
-      <div class="pane">
-        <div class="paneTitle">Table Preview</div>
+      <div class="metaPills">
+        <span class="pill" *ngIf="input">Input: {{ input.length | number }} chars</span>
+        <span class="pill" *ngIf="headers.length">Columns: {{ headers.length }}</span>
+        <span class="pill" *ngIf="rows.length">Rows: {{ rows.length }}</span>
+        <span class="pill">Panel: {{ panelHeightPx }}px</span>
+      </div>
+    </div>
 
-        <div class="tableWrap" *ngIf="rows.length; else empty">
-          <table class="tbl">
-            <thead *ngIf="headers.length">
-              <tr>
-                @for (h of headers; track $index) {
-                  <th>{{ h }}</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (r of rows; track $index) {
-                <tr>
-                  @for (c of r; track $index) {
-                    <td>{{ c }}</td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
+    <div
+      class="editorWrap"
+      [style.height.px]="panelHeightPx"
+      [class.resizing]="isResizing"
+    >
+      <div class="grid">
+        <div class="pane">
+          <div class="paneTop">
+            <div class="paneTitle">Input</div>
+            <div class="paneHint">Paste raw CSV here</div>
+          </div>
+
+          <textarea
+            [(ngModel)]="input"
+            (ngModelChange)="onInputChange()"
+            class="ta"
+            spellcheck="false"
+            placeholder="name,age
+Santosh,30
+Sohum,4"
+          ></textarea>
         </div>
 
-        <ng-template #empty>
-          <div class="empty">Paste CSV and click “Render Table”.</div>
-        </ng-template>
+        <div class="pane">
+          <div class="paneTop">
+            <div class="paneTitle">Output Preview</div>
+            <div class="paneHint">
+              {{ rows.length || headers.length ? 'Rendered table ready' : 'Paste CSV and render the preview' }}
+            </div>
+          </div>
+
+          <div class="previewCard" *ngIf="rows.length || headers.length; else empty">
+            <div class="previewTop">
+              <div class="previewBadge">Table View</div>
+              <div class="previewMeta">{{ headers.length }} cols · {{ rows.length }} rows</div>
+            </div>
+
+            <div class="tableWrap">
+              <table class="tbl">
+                <thead *ngIf="headers.length">
+                  <tr>
+                    @for (h of headers; track $index) {
+                      <th>{{ h }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of rows; track $index) {
+                    <tr>
+                      @for (c of r; track $index) {
+                        <td>{{ c }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <ng-template #empty>
+            <div class="empty">
+              <div class="emptyIcon">📄</div>
+              <div class="emptyTitle">No preview yet</div>
+              <div class="emptyText">Paste CSV and click “Render Table”.</div>
+            </div>
+          </ng-template>
+        </div>
       </div>
+
+      <button
+        type="button"
+        class="resizeHandle"
+        (mousedown)="startResize($event)"
+        (touchstart)="startResizeTouch($event)"
+        aria-label="Resize editor panel"
+        title="Drag to resize"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
     </div>
   </div>
   `,
   styles: [`
-  :host{
+  .csvViewerTool{
     display:block;
 
-    /* inherits from page/tool-shell if set */
-    --fg: var(--fg, rgba(245,248,255,.92));
-    --fg2: var(--fg2, rgba(226,232,240,.78));
-    --muted: var(--muted, rgba(226,232,240,.65));
-    --line: var(--line, rgba(255,255,255,.10));
-    --line2: var(--line2, rgba(255,255,255,.14));
+    --df-editor-bg: var(--df-editor-bg, linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05)));
+    --df-editor-fg: var(--df-editor-fg, rgba(239,244,255,.96));
+    --df-editor-placeholder: var(--df-editor-placeholder, rgba(220,226,240,.58));
+    --df-editor-border: var(--df-editor-border, rgba(255,255,255,.12));
 
-    --glass: var(--glass, rgba(255,255,255,.035));
-    --glass2: var(--glass2, rgba(255,255,255,.02));
+    --df-pane-bg: var(--df-pane-bg, linear-gradient(180deg, rgba(10,20,48,.72), rgba(17,20,54,.62)));
+    --df-pane-border: var(--df-pane-border, rgba(255,255,255,.10));
+    --df-pane-title: var(--df-pane-title, rgba(245,248,255,.96));
+    --df-pane-hint: var(--df-pane-hint, rgba(204,213,232,.74));
 
-    --accent: var(--accent, rgba(92,255,178,.78));
-    --accentBg: var(--accentBg, rgba(92,255,178,.14));
-    --accentText: var(--accentText, rgba(232,255,246,.98));
+    --df-status-bg: var(--df-status-bg, linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.035)));
+    --df-status-border: var(--df-status-border, rgba(255,255,255,.10));
+    --df-pill-bg: var(--df-pill-bg, rgba(255,255,255,.06));
+    --df-pill-text: var(--df-pill-text, rgba(235,240,255,.88));
+
+    --df-shadow-1: 0 8px 24px rgba(2,6,23,.18);
+    --df-shadow-2: 0 14px 36px rgba(3,8,28,.24);
+    --df-shadow-3: 0 18px 42px rgba(3,8,28,.24);
+
+    border: 0;
+    background: transparent;
+    border-radius: 18px;
+    padding: 0;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
-  /* Outer container: lighter, not double-boxed */
-  .toolCard{
-    border:1px solid var(--line);
-    background: var(--glass2);
-    border-radius:18px;
-    padding:14px;
-    backdrop-filter: blur(10px);
-  }
-
-  .toolHead{
+  .csvViewerTool .toolHead{
     display:flex;
     gap:12px;
     align-items:flex-start;
     justify-content:space-between;
     flex-wrap:wrap;
-    margin-bottom:12px;
+    margin-bottom:10px;
   }
 
-  .toolTitle{
-    font-weight:950;
-    color:var(--fg);
-    font-size:14px;
-    letter-spacing:.2px;
+  .csvViewerTool .toolTitle{
+    color: var(--df-pane-title);
+    font-weight: 950;
+    font-size: 15px;
+    letter-spacing: .2px;
   }
 
-  .toolDesc{
-    color:var(--fg2);
-    font-size:12px;
-    margin-top:4px;
-    line-height:1.4;
+  .csvViewerTool .toolDesc{
+    color: var(--df-pane-hint);
+    font-size: 12px;
+    margin-top: 3px;
+    line-height: 1.5;
   }
 
-  .actions{
+  .csvViewerTool .actions{
     display:flex;
     gap:8px;
     flex-wrap:wrap;
@@ -128,259 +235,378 @@ type Row = string[];
     justify-content:flex-end;
   }
 
-  /* Select matches tool inputs */
-  .sel{
-    border:1px solid rgba(255,255,255,.12);
-    background: rgba(10,12,30,.55);
-    color:var(--fg);
-    padding:8px 10px;
-    border-radius:999px;
-    font-size:12px;
-    outline:none;
-  }
-  .sel:focus{
-    outline:2px solid rgba(124,58,237,.30);
-    outline-offset:2px;
+  .csvViewerTool .sel{
+    height: 38px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.06);
+    color: var(--df-editor-fg);
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    outline: none;
+    box-shadow: var(--df-shadow-1);
+    backdrop-filter: blur(10px);
   }
 
-  /* Buttons: primary = green accent, ghost = glass */
-  .btn{
-    border:1px solid rgba(255,255,255,.14);
-    background: rgba(255,255,255,.04);
-    color: var(--fg);
-    padding:8px 12px;
-    border-radius:999px;
-    font-size:12px;
-    font-weight:900;
-    cursor:pointer;
-    user-select:none;
-    white-space:nowrap;
-    transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+  .csvViewerTool .sel:focus{
+    border-color: rgba(158,243,200,.42);
+    box-shadow: 0 0 0 3px rgba(158,243,200,.10), var(--df-shadow-1);
   }
-  .btn:hover{
-    background: rgba(255,255,255,.08);
-    border-color: rgba(255,255,255,.22);
+
+  .csvViewerTool .btn{
+    height: 38px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.06);
+    color: rgba(239,244,255,.94);
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: .2px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease, opacity .16s ease;
+    box-shadow: var(--df-shadow-1);
+    backdrop-filter: blur(10px);
+  }
+
+  .csvViewerTool .btn:hover{
     transform: translateY(-1px);
+    border-color: rgba(255,255,255,.20);
+    background: rgba(255,255,255,.09);
   }
 
-  /* "Render Table" should look primary (green accent) */
-  .btn:not(.danger){
-    border-color: rgba(92,255,178,.55);
-    background: rgba(92,255,178,.10);
-    color: var(--accentText);
-  }
-  .btn:not(.danger):hover{
-    border-color: rgba(92,255,178,.75);
-    background: rgba(92,255,178,.14);
+  .csvViewerTool .btn:disabled{
+    opacity: .48;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
   }
 
-  /* Clear stays subtle red */
-  .btn.danger{
-    border-color: rgba(239,68,68,.35);
-    background: rgba(239,68,68,.10);
-    color: rgba(255,210,210,.98);
-  }
-  .btn.danger:hover{
-    border-color: rgba(239,68,68,.55);
-    background: rgba(239,68,68,.14);
+  .csvViewerTool .btn.primary{
+    color: #073b2a;
+    border-color: rgba(158,243,200,.36);
+    background: linear-gradient(180deg, rgba(227,255,240,.98), rgba(201,248,220,.95));
   }
 
-  /* Input + Preview layout */
-  .grid{ display:grid; gap:12px; }
+  .csvViewerTool .btn.ghost{
+    background: rgba(255,255,255,.10);
+    color: rgba(239,244,255,.96);
+  }
+
+  .csvViewerTool .btn.danger{
+    color: #6f1024;
+    border-color: rgba(255,138,160,.32);
+    background: linear-gradient(180deg, rgba(255,227,233,.96), rgba(248,205,216,.92));
+  }
+
+  .csvViewerTool .btn.isActive{
+    box-shadow: 0 0 0 3px rgba(158,243,200,.14), 0 10px 28px rgba(117,82,255,.22);
+    border-color: rgba(158,243,200,.45);
+  }
+
+  .csvViewerTool .statusBar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin: 2px 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--df-status-border);
+    border-radius: 14px;
+    background: var(--df-status-bg);
+    backdrop-filter: blur(8px);
+  }
+
+  .csvViewerTool .statusMsg{
+    color: #15803d;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .csvViewerTool .statusMsg.errorMsg{ color: #b45309; }
+  .csvViewerTool .statusMsg.warnMsg{ color: #92400e; }
+
+  .csvViewerTool .metaPills{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+
+  .csvViewerTool .pill{
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--df-pill-text);
+    background: var(--df-pill-bg);
+    border: 1px solid rgba(255,255,255,.08);
+  }
+
+  .csvViewerTool .editorWrap{
+    position: relative;
+    height: 60vh;
+    min-height: 360px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .csvViewerTool .editorWrap.resizing{
+    user-select: none;
+  }
+
+  .csvViewerTool .grid{
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    display:grid;
+    gap:14px;
+  }
+
   @media (min-width: 960px){
-    .grid{ grid-template-columns: 1fr 1fr; }
+    .csvViewerTool .grid{ grid-template-columns: 1fr 1fr; }
   }
 
-  /* Pane: solid-ish panels like your latest request */
-  .pane{
-    border:1px solid rgba(255,255,255,.12);
-    background: rgba(10, 14, 30, 0.92);
-    border-radius:18px;
-    padding:12px;
-    box-shadow: 0 14px 34px rgba(0,0,0,.18);
-    overflow:hidden;
+  .csvViewerTool .pane{
+    border: 1px solid var(--df-pane-border);
+    background: var(--df-pane-bg);
+    border-radius: 20px;
+    padding: 12px;
+    display:flex;
+    flex-direction: column;
+    min-height: 0;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05), var(--df-shadow-2);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
   }
 
-  .paneTitle{
-    color: var(--fg);
-    font-size:12px;
-    font-weight:950;
-    letter-spacing:.2px;
-    margin-bottom:10px;
-    opacity:.92;
+  .csvViewerTool .paneTop{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom: 10px;
   }
 
-  /* Textarea = editor style */
-  .ta{
-    width:100%;
-    min-height:240px;
-    resize:vertical;
-    border-radius:14px;
-    border:1px solid rgba(255,255,255,.12);
-    background: rgba(8,10,20,.95);
-    color: var(--fg);
-    padding:12px;
-    outline:none;
-
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
-    font-size:12px;
-    line-height:1.55;
-  }
-  .ta:focus{
-    border-color: rgba(124,58,237,.35);
-    outline:2px solid rgba(124,58,237,.20);
-    outline-offset:2px;
+  .csvViewerTool .paneTitle{
+    color: var(--df-pane-title);
+    font-size: 12px;
+    font-weight: 950;
+    letter-spacing: .18em;
+    text-transform: uppercase;
   }
 
-  /* Table container */
-  .tableWrap{
-    border:1px solid rgba(255,255,255,.12);
-    border-radius:14px;
-    overflow:auto;
-    max-height: 340px;
-    background: rgba(8,10,20,.92);
+  .csvViewerTool .paneHint{
+    color: var(--df-pane-hint);
+    font-size: 11px;
+    font-weight: 800;
   }
 
-  .tbl{
-    border-collapse:separate;
-    border-spacing:0;
-    width:100%;
-    min-width:520px;
+  .csvViewerTool .ta{
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    resize: none;
+    border-radius: 16px;
+    border: 1px solid var(--df-editor-border);
+    background: var(--df-editor-bg);
+    color: var(--df-editor-fg);
+    padding: 14px;
+    outline: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.20), 0 1px 2px rgba(15,23,42,.04);
   }
 
-  th, td{
-    padding:10px 12px;
-    border-bottom:1px solid rgba(255,255,255,.06);
-    font-size:12px;
-    color: rgba(226,232,240,.85);
-    white-space:nowrap;
+  .csvViewerTool .ta::placeholder{
+    color: var(--df-editor-placeholder);
+    opacity: 1;
+    font-weight: 700;
   }
 
-  th{
-    position:sticky;
-    top:0;
-    background: rgba(12,16,40,.92);
-    z-index:1;
-    text-align:left;
-    font-weight:950;
-    letter-spacing:.2px;
-    border-bottom:1px solid rgba(255,255,255,.10);
+  .csvViewerTool .ta:focus{
+    border-color: rgba(158,243,200,.42);
+    box-shadow: 0 0 0 3px rgba(158,243,200,.10), 0 8px 30px rgba(117,82,255,.10);
   }
 
-  tr:hover td{
+  .csvViewerTool .previewCard{
+    flex: 1 1 auto;
+    min-height: 0;
+    display:flex;
+    flex-direction:column;
+    border: 1px solid var(--df-editor-border);
+    border-radius: 16px;
+    background: var(--df-editor-bg);
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.20), 0 1px 2px rgba(15,23,42,.04);
+  }
+
+  .csvViewerTool .previewTop{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--df-editor-border);
+    background: rgba(255,255,255,.04);
+  }
+
+  .csvViewerTool .previewBadge{
+    font-size: 11px;
+    font-weight: 900;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(158,243,200,.30);
+    background: rgba(158,243,200,.10);
+    color: var(--df-editor-fg);
+  }
+
+  .csvViewerTool .previewMeta{
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--df-pane-hint);
+  }
+
+  .csvViewerTool .tableWrap{
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .csvViewerTool .tbl{
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    min-width: 520px;
+  }
+
+  .csvViewerTool th,
+  .csvViewerTool td{
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    font-size: 12px;
+    color: var(--df-editor-fg);
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  .csvViewerTool th{
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    font-weight: 950;
+    letter-spacing: .2px;
+    background: color-mix(in oklab, var(--df-editor-bg) 88%, rgba(0,0,0,.12));
+    border-bottom: 1px solid rgba(255,255,255,.10);
+  }
+
+  .csvViewerTool tr:hover td{
     background: rgba(255,255,255,.03);
   }
 
-  /* Empty state (matches your "emptyText" style) */
-  .empty{
-    color: rgba(245,248,255,.55);
-    font-size:12px;
-    padding:12px;
-    border:1px dashed rgba(255,255,255,.14);
-    border-radius:14px;
-    background: rgba(8,10,20,.90);
-    font-weight:800;
-    letter-spacing:.15px;
+  .csvViewerTool .empty{
+    flex: 1 1 auto;
+    min-height: 0;
+    display:grid;
+    place-items:center;
+    text-align:center;
+    border: 1px dashed var(--df-editor-border);
+    border-radius: 16px;
+    background: var(--df-editor-bg);
+    padding: 20px;
   }
 
-  /* Error state */
-  .error{
-    margin-top:10px;
-    color: rgba(253,186,116,.95);
+  .csvViewerTool .emptyIcon{
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+
+  .csvViewerTool .emptyTitle{
+    color: var(--df-editor-fg);
+    font-size: 15px;
+    font-weight: 900;
+  }
+
+  .csvViewerTool .emptyText{
+    color: var(--df-editor-placeholder);
     font-size: 12px;
-    border: 1px solid rgba(253,186,116,.25);
-    background: rgba(253,186,116,.08);
-    padding: 10px;
-    border-radius: 14px;
-    white-space: pre-wrap;
+    font-weight: 700;
+    margin-top: 4px;
   }
-  /* ===========================
-   LIGHT THEME FIX
-   If your app uses .theme-light wrapper, this will apply automatically.
-   =========================== */
-:host-context(.theme-light) .toolCard{
-  background: rgba(255,255,255,.75);
-  border-color: rgba(0,0,0,.10);
-}
 
-:host-context(.theme-light) .toolTitle{
-  color: rgba(15,23,42,.96);
-}
-:host-context(.theme-light) .toolDesc{
-  color: rgba(15,23,42,.70);
-}
+  .csvViewerTool .resizeHandle{
+    margin: 10px auto 0;
+    width: 78px;
+    height: 18px;
+    border: 1px solid rgba(255,255,255,.11);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    cursor: ns-resize;
+    box-shadow: 0 10px 24px rgba(3,8,28,.18);
+    touch-action: none;
+  }
 
-:host-context(.theme-light) .pane{
-  background: rgba(255,255,255,.92);
-  border-color: rgba(0,0,0,.10);
-}
+  .csvViewerTool .resizeHandle span{
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(231,237,255,.72);
+    display:block;
+  }
 
-:host-context(.theme-light) .paneTitle{
-  color: rgba(15,23,42,.88);
-}
+  .theme.theme-light .csvViewerTool .toolTitle,
+  .theme-light .csvViewerTool .toolTitle{ color: #24324d !important; }
 
-:host-context(.theme-light) .ta{
-  background: rgba(255,255,255,.98);
-  border-color: rgba(0,0,0,.12);
-  color: rgba(15,23,42,.95);       /* ✅ text visible */
-}
+  .theme.theme-light .csvViewerTool .toolDesc,
+  .theme-light .csvViewerTool .toolDesc{ color: #62708d !important; }
 
-:host-context(.theme-light) .ta::placeholder{
-  color: rgba(15,23,42,.45);
-}
+  .theme.theme-light .csvViewerTool .paneTitle,
+  .theme-light .csvViewerTool .paneTitle{ color: #1f2a44 !important; }
 
-:host-context(.theme-light) .tableWrap{
-  background: rgba(255,255,255,.98);
-  border-color: rgba(0,0,0,.10);
-}
+  .theme.theme-light .csvViewerTool .paneHint,
+  .theme-light .csvViewerTool .paneHint{ color: #5b6786 !important; }
 
-:host-context(.theme-light) th{
-  background: rgba(248,250,252,.98);
-  color: rgba(15,23,42,.92);
-  border-bottom-color: rgba(0,0,0,.10);
-}
+  .theme.theme-light .csvViewerTool .sel,
+  .theme-light .csvViewerTool .sel{ color: #334155; }
 
-:host-context(.theme-light) td{
-  color: rgba(15,23,42,.82);
-  border-bottom-color: rgba(0,0,0,.06);
-}
+  .theme.theme-light .csvViewerTool .btn.ghost,
+  .theme-light .csvViewerTool .btn.ghost{ color: #334155; }
 
-:host-context(.theme-light) .sel{
-  background: rgba(255,255,255,.98);
-  border-color: rgba(0,0,0,.12);
-  color: rgba(15,23,42,.92);
-}
+  .theme.theme-light .csvViewerTool th,
+  .theme-light .csvViewerTool th,
+  .theme.theme-light .csvViewerTool td,
+  .theme-light .csvViewerTool td{ color: #172033; }
 
-:host-context(.theme-light) .btn{
-  border-color: rgba(0,0,0,.12);
-  background: rgba(0,0,0,.03);
-  color: rgba(15,23,42,.92);
-}
+  .theme.theme-light .csvViewerTool .resizeHandle,
+  .theme-light .csvViewerTool .resizeHandle{
+    border-color: rgba(74,88,132,.14);
+    background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(244,247,255,.88));
+  }
 
-:host-context(.theme-light) .btn:not(.danger){
-  border-color: rgba(16,185,129,.45);
-  background: rgba(16,185,129,.10);
-  color: rgba(15,23,42,.92);
-}
+  .theme.theme-light .csvViewerTool .resizeHandle span,
+  .theme-light .csvViewerTool .resizeHandle span{
+    background: rgba(76,87,125,.55);
+  }
 
-:host-context(.theme-light) .btn.danger{
-  border-color: rgba(239,68,68,.35);
-  background: rgba(239,68,68,.08);
-  color: rgba(127,29,29,.92);
-}
-
-:host-context(.theme-light) .empty{
-  background: rgba(255,255,255,.98);
-  border-color: rgba(0,0,0,.14);
-  color: rgba(15,23,42,.70);
-}
-
-:host-context(.theme-light) .error{
-  background: rgba(253,186,116,.16);
-  border-color: rgba(253,186,116,.40);
-  color: rgba(124,45,18,.92);
-}
-
+  @media (max-width: 980px){
+    .csvViewerTool .statusBar{ align-items:flex-start; }
+    .csvViewerTool .editorWrap{ min-height: 420px; height: 60vh; }
+  }
 `]
 })
 export class CsvViewerToolComponent implements OnInit, OnDestroy {
@@ -392,12 +618,21 @@ export class CsvViewerToolComponent implements OnInit, OnDestroy {
   headers: string[] = [];
   rows: Row[] = [];
   error = '';
+  statusText = '';
+
+  activeAction: ActionType = '';
+  isDirty = false;
+
+  panelHeightPx = Math.round((typeof window !== 'undefined' ? window.innerHeight : 900) * 0.6);
+  isResizing = false;
 
   private off: any = null;
+  private actionTimer: any = null;
+  private statusTimer: any = null;
 
   ngOnInit(): void {
-    // ✅ Listen for browse-file load event from DataFormattersPage
     const win: any = this.doc?.defaultView || window;
+    this.panelHeightPx = this.getDefaultHeight();
 
     const handler = (ev: any) => {
       const d = ev?.detail;
@@ -405,8 +640,8 @@ export class CsvViewerToolComponent implements OnInit, OnDestroy {
 
       this.input = String(d.text ?? '');
       this.error = '';
-
-      // Optional: auto render when file loaded
+      this.statusText = this.input ? '📥 CSV file loaded. Ready to render the table.' : '';
+      this.isDirty = !!this.input;
       this.parse();
     };
 
@@ -421,29 +656,166 @@ export class CsvViewerToolComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     try { this.off?.(); } catch {}
     this.off = null;
+    clearTimeout(this.actionTimer);
+    clearTimeout(this.statusTimer);
   }
 
-  clear(){
+  @HostListener('window:mouseup')
+  stopResizeMouse(): void {
+    this.isResizing = false;
+  }
+
+  @HostListener('window:touchend')
+  stopResizeTouch(): void {
+    this.isResizing = false;
+  }
+
+  @HostListener('window:mousemove', ['$event'])
+  onMouseMove(event: MouseEvent): void {
+    if (!this.isResizing) return;
+    this.applyResize(event.clientY);
+  }
+
+  @HostListener('window:touchmove', ['$event'])
+  onTouchMove(event: TouchEvent): void {
+    if (!this.isResizing || !event.touches?.length) return;
+    this.applyResize(event.touches[0].clientY);
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    const max = this.getMaxHeight();
+    if (this.panelHeightPx > max) this.panelHeightPx = max;
+  }
+
+  onInputChange(): void {
+    this.error = '';
+    this.statusText = '';
+    this.activeAction = '';
+    this.isDirty = !!this.input;
+  }
+
+  clear(): void {
     this.input = '';
     this.headers = [];
     this.rows = [];
-     this.error = '';
-    this.publish(''); // ✅ so "Download current" disables correctly
-   
+    this.error = '';
+    this.statusText = '🧹 Input and table preview cleared.';
+    this.isDirty = false;
+    this.setAction('clear', this.statusText);
+    this.publish('');
   }
-private publish(content: string) {
-  try {
-    this.store.set({
-      id: 'csv',
-      title: 'CSV Viewer / Formatter',
-      ext: 'csv',
-      mime: 'text/csv',
-      content: content || ''
-    });
-  } catch {}
-}
+
+  parse(): void {
+    this.error = '';
+    this.headers = [];
+    this.rows = [];
+
+    const txt = (this.input || '').trim();
+    if (!txt) {
+      this.publish('');
+      return;
+    }
+
+    try {
+      const delim = this.delimiter === '\\t' ? '\t' : this.delimiter;
+      const lines = txt.split(/\r?\n/).filter(l => l.trim().length > 0);
+      const data = lines.map(l => this.splitCsvLine(l, delim));
+
+      this.headers = data[0] || [];
+      this.rows = data.slice(1);
+      this.isDirty = false;
+      this.setAction('render', '📊 CSV rendered successfully.');
+      this.publish(txt);
+    } catch (e: any) {
+      this.error = `CSV parse failed: ${e?.message || e}`;
+      this.publish('');
+      this.activeAction = '';
+      this.isDirty = true;
+    }
+  }
+
+  hasContent(): boolean {
+    return !!this.getCsvText();
+  }
+
+  async copy(): Promise<void> {
+    const text = this.getCsvText();
+    if (!text) return;
+
+    try {
+      if (typeof navigator !== 'undefined' && (navigator as any)?.clipboard?.writeText) {
+        await (navigator as any).clipboard.writeText(text);
+        this.setAction('copy', '📋 CSV copied to clipboard.');
+        this.setTempStatus('📋 CSV copied to clipboard.');
+        return;
+      }
+    } catch {}
+
+    try {
+      const ta = this.doc.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      this.doc.body.appendChild(ta);
+      ta.select();
+      this.doc.execCommand('copy');
+      this.doc.body.removeChild(ta);
+
+      this.setAction('copy', '📋 CSV copied to clipboard.');
+      this.setTempStatus('📋 CSV copied to clipboard.');
+    } catch {
+      this.error = 'Copy failed. Please copy manually.';
+    }
+  }
+
+  download(): void {
+    const text = this.getCsvText();
+    if (!text) return;
+
+    try {
+      const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = this.doc.createElement('a');
+      a.href = url;
+      a.download = 'formatted-data.csv';
+      this.doc.body.appendChild(a);
+      a.click();
+      this.doc.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      this.setAction('download', '⬇️ CSV downloaded successfully.');
+      this.setTempStatus('⬇️ CSV downloaded successfully.');
+    } catch {
+      this.error = 'Download failed. Please try again.';
+    }
+  }
+
+  startResize(event: MouseEvent): void {
+    event.preventDefault();
+    this.isResizing = true;
+  }
+
+  startResizeTouch(event: TouchEvent): void {
+    event.preventDefault();
+    this.isResizing = true;
+  }
+
+  private publish(content: string): void {
+    try {
+      this.store.set({
+        id: 'csv',
+        title: 'CSV Viewer / Formatter',
+        ext: 'csv',
+        mime: 'text/csv',
+        content: content || ''
+      });
+    } catch {}
+  }
+
   private splitCsvLine(line: string, delim: string): string[] {
-    // minimal CSV parser supporting quotes
     const out: string[] = [];
     let cur = '';
     let inQ = false;
@@ -451,8 +823,12 @@ private publish(content: string) {
     for (let i = 0; i < line.length; i++) {
       const ch = line[i];
       if (ch === '"') {
-        if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
-        else inQ = !inQ;
+        if (inQ && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else {
+          inQ = !inQ;
+        }
         continue;
       }
       if (!inQ && ch === delim) {
@@ -466,28 +842,49 @@ private publish(content: string) {
     return out.map(s => s.trim());
   }
 
-  parse() {
-    this.error = '';
-    this.headers = [];
-    this.rows = [];
-
-    const txt = (this.input || '').trim();
-   if (!txt) {
-    this.publish('');
-    return;
+  private getCsvText(): string {
+    return (this.input || '').trim();
   }
 
-    try {
-      const delim = this.delimiter === '\\t' ? '\t' : this.delimiter;
-      const lines = txt.split(/\r?\n/).filter(l => l.trim().length > 0);
+  private applyResize(pointerY: number): void {
+    const topOffset = this.getEditorTopOffset();
+    const nextHeight = pointerY - topOffset;
+    const min = 360;
+    const max = this.getMaxHeight();
+    this.panelHeightPx = Math.max(min, Math.min(nextHeight, max));
+  }
 
-      const data = lines.map(l => this.splitCsvLine(l, delim));
+  private getEditorTopOffset(): number {
+    const el = this.doc?.querySelector?.('app-csv-viewer-tool .editorWrap');
+    if (el?.getBoundingClientRect) return el.getBoundingClientRect().top;
+    return 0;
+  }
 
-      // first line headers (keep as-is)
-      this.headers = data[0] || [];
-      this.rows = data.slice(1);
-    } catch (e: any) {
-      this.error = `CSV parse failed: ${e?.message || e}`;
-    }
+  private getDefaultHeight(): number {
+    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
+    return Math.max(360, Math.round(h * 0.6));
+  }
+
+  private getMaxHeight(): number {
+    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
+    return Math.round(h * 0.9);
+  }
+
+  private setAction(action: ActionType, message = ''): void {
+    this.activeAction = action;
+    this.statusText = message;
+
+    clearTimeout(this.actionTimer);
+    this.actionTimer = setTimeout(() => {
+      this.activeAction = '';
+    }, 1400);
+  }
+
+  private setTempStatus(message: string, ms = 2400): void {
+    this.statusText = message;
+    clearTimeout(this.statusTimer);
+    this.statusTimer = setTimeout(() => {
+      if (!this.error && !this.isDirty) this.statusText = '';
+    }, ms);
   }
 }

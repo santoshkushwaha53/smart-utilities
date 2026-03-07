@@ -1,47 +1,127 @@
 <div class="segPage">
-  <!-- HERO -->
   <section class="hero">
-    <div class="pill">
-      <span class="dot"></span>
-      <span>Tools • Color Lab • Runs locally</span>
-    </div>
-
-    <h1>Color Lab</h1>
-    <p class="sub">
-      Pick colors, extract palettes from images, and export CSS variables — all in your browser (no uploads).
-    </p>
-
-    <div class="ctaRow">
-      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
-      <button class="btn primary" type="button" (click)="triggerUpload()">Upload Image</button>
-      <button class="btn ghost" type="button" (click)="generatePalette()" [disabled]="!imgLoaded">Re-Generate Palette</button>
-    </div>
-
-    <div class="toast" *ngIf="toast">{{ toast }}</div>
-  </section>
-
-  <!-- GRID -->
-  <section class="grid">
-    <!-- LEFT: PICKER + VALUES -->
-    <div class="card">
-      <div class="cardHead">
-        <h2>Color Picker</h2>
-        <p>Choose a color or pick from your uploaded image.</p>
+    <div class="topRow">
+      <div class="pill">
+        <span class="dot"></span>
+        <span>Tools • Color Lab • Runs locally</span>
       </div>
 
-      <div class="pickerRow">
-        <input class="nativePicker" type="color" [ngModel]="hex" (ngModelChange)="onColorPickerChange($event)" />
-        <div class="swatch" [style.background]="hex">
-          <span class="swatchText" [style.color]="bestTextColor(rgb)">{{ hex }}</span>
+      <a class="backLink" routerLink="/tools">← Back to Tools</a>
+    </div>
+
+    <div class="heroCard">
+      <div class="heroText">
+        <div class="eyebrow">🎨 Designer + Developer Workspace</div>
+        <h1>Color Lab</h1>
+        <p class="sub">
+          Pick colors, inspect contrast, extract palettes from images, generate 50–900 scales,
+          and export production-ready design tokens — all locally in your browser.
+        </p>
+
+        <div class="ctaRow">
+          <button class="btn primary" type="button" (click)="triggerUpload()">🖼️ Upload Image</button>
+          <button class="btn ghost" type="button" (click)="generatePalette()" [disabled]="!imgLoaded">
+            ♻️ Re-Generate Palette
+          </button>
+          <button class="btn ghost" type="button" (click)="generateScaleFromActive()">
+            🌈 Generate Scale
+          </button>
+        </div>
+
+        <div class="miniStats">
+          <div class="miniStat">
+            <div class="miniIco">🔒</div>
+            <div>
+              <b>100% Local</b>
+              <span>No uploads</span>
+            </div>
+          </div>
+
+          <div class="miniStat">
+            <div class="miniIco">🧪</div>
+            <div>
+              <b>Accessibility</b>
+              <span>Contrast-aware workflow</span>
+            </div>
+          </div>
+
+          <div class="miniStat">
+            <div class="miniIco">💻</div>
+            <div>
+              <b>Dev Export</b>
+              <span>CSS, SCSS, JSON, Tailwind</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="toast" *ngIf="toast">{{ toast }}</div>
+      </div>
+
+      <div class="heroPreview">
+        <div class="heroPreviewCard" [style.background]="hex">
+          <div class="heroPreviewTop" [style.color]="bestTextColor(rgb)">
+            <span class="heroHex">{{ hex }}</span>
+            <span class="heroRgb">rgb({{ rgb.r }}, {{ rgb.g }}, {{ rgb.b }})</span>
+          </div>
+
+          <div class="heroPreviewBottom" [style.color]="bestTextColor(rgb)">
+            <span>HSL {{ hsl.h }}° {{ hsl.s }}% {{ hsl.l }}%</span>
+            <span>Text: {{ bestTextColor(rgb) }}</span>
+          </div>
+        </div>
+
+        <div class="tokenCard">
+          <div class="tokenHead">Quick token preview</div>
+          <pre><code>{{ quickTokenPreview }}</code></pre>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card pickerCard">
+      <div class="cardHead">
+        <h2>Active Color</h2>
+        <p>Choose a color, inspect all formats, and use it as the source for shades and token exports.</p>
+      </div>
+
+      <div class="pickerShell">
+        <div class="pickerMain">
+          <label class="pickerBtn">
+            <input
+              class="nativePicker"
+              type="color"
+              [ngModel]="hex"
+              (ngModelChange)="onColorPickerChange($event)"
+            />
+            <span class="pickerIcon">🎯</span>
+            <span class="pickerLabel">Pick Color</span>
+          </label>
+
+          <div class="swatch" [style.background]="hex">
+            <span class="swatchText" [style.color]="bestTextColor(rgb)">{{ hex }}</span>
+          </div>
+        </div>
+
+        <div class="pickerMeta">
+          <div class="metaBadge">
+            <span class="metaDot" [style.background]="hex"></span>
+            <span>Active color</span>
+          </div>
+          <div class="metaBadge">Suggested text: <b>{{ bestTextColor(rgb) }}</b></div>
+        </div>
+      </div>
+
+      <div class="sectionLabel">Formats</div>
 
       <div class="kv">
         <div class="row">
           <label>HEX</label>
           <div class="val">
             <input class="in" [(ngModel)]="hex" (ngModelChange)="setFromHex($event)" />
-            <button class="mini" type="button" (click)="copy(hex)">Copy</button>
+            <button class="mini" [class.copied]="copied.hex" type="button" (click)="copy(hex, 'hex')">
+              {{ copied.hex ? 'Copied ✓' : 'Copy' }}
+            </button>
           </div>
         </div>
 
@@ -53,7 +133,10 @@
               <input class="in" type="number" [(ngModel)]="rgb.g" (ngModelChange)="onRgbChange()" min="0" max="255" />
               <input class="in" type="number" [(ngModel)]="rgb.b" (ngModelChange)="onRgbChange()" min="0" max="255" />
             </div>
-            <button class="mini" type="button" (click)="copy('rgb(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ')')">Copy</button>
+            <button class="mini" [class.copied]="copied.rgb" type="button"
+                    (click)="copy('rgb(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ')', 'rgb')">
+              {{ copied.rgb ? 'Copied ✓' : 'Copy' }}
+            </button>
           </div>
         </div>
 
@@ -65,33 +148,56 @@
               <input class="in" type="number" [(ngModel)]="hsl.s" (ngModelChange)="onHslChange()" min="0" max="100" />
               <input class="in" type="number" [(ngModel)]="hsl.l" (ngModelChange)="onHslChange()" min="0" max="100" />
             </div>
-            <button class="mini" type="button" (click)="copy('hsl(' + hsl.h + ' ' + hsl.s + '% ' + hsl.l + '%)')">Copy</button>
+            <button class="mini" [class.copied]="copied.hsl" type="button"
+                    (click)="copy('hsl(' + hsl.h + ' ' + hsl.s + '% ' + hsl.l + '%)', 'hsl')">
+              {{ copied.hsl ? 'Copied ✓' : 'Copy' }}
+            </button>
           </div>
         </div>
       </div>
 
-      <div class="contrastBox">
-        <div class="chip">
-          <span class="dot" [style.background]="hex"></span>
-          <span>Suggested text: <b>{{ bestTextColor(rgb) }}</b></span>
+      <div class="sectionLabel">Contrast & previews</div>
+
+      <div class="contrastGrid">
+        <div class="contrastCard">
+          <div class="cLabel">Suggested text</div>
+          <div class="cValue">{{ bestTextColor(rgb) }}</div>
         </div>
-        <div class="chip">
-          Contrast on White:
-          <b>{{ contrast(rgb, {r:255,g:255,b:255}) | number:'1.2-2' }}</b>
+
+        <div class="contrastCard">
+          <div class="cLabel">Contrast on white</div>
+          <div class="cValue">{{ contrast(rgb, {r:255,g:255,b:255}) | number:'1.2-2' }}</div>
         </div>
-        <div class="chip">
-          Contrast on Black:
-          <b>{{ contrast(rgb, {r:0,g:0,b:0}) | number:'1.2-2' }}</b>
+
+        <div class="contrastCard">
+          <div class="cLabel">Contrast on black</div>
+          <div class="cValue">{{ contrast(rgb, {r:0,g:0,b:0}) | number:'1.2-2' }}</div>
+        </div>
+      </div>
+
+      <div class="previewRow">
+        <div class="previewChip">
+          <div class="previewTitle">Aa preview</div>
+          <div class="previewBox" [style.background]="hex" [style.color]="bestTextColor(rgb)">Aa</div>
+        </div>
+
+        <div class="previewChip">
+          <div class="previewTitle">Button preview</div>
+          <div class="previewBtn" [style.background]="hex" [style.color]="bestTextColor(rgb)">Primary Action</div>
         </div>
       </div>
     </div>
 
-    <!-- RIGHT: IMAGE + EYEDROPPER -->
-    <div class="card">
+    <div class="card imageCard">
       <div class="cardHead">
         <h2>Image Eyedropper</h2>
         <p *ngIf="!imgLoaded">Upload an image to pick colors and generate a palette.</p>
         <p *ngIf="imgLoaded">Hover to preview, click to pick. ({{ imgName }})</p>
+      </div>
+
+      <div class="imgToolbar">
+        <button class="btn ghost" type="button" (click)="triggerUpload()">Upload</button>
+        <button class="btn ghost" type="button" (click)="generatePalette()" [disabled]="!imgLoaded">Generate Palette</button>
       </div>
 
       <div class="imgWrap" [class.disabled]="!imgLoaded">
@@ -102,35 +208,43 @@
           (click)="onCanvasClick($event)"
         ></canvas>
 
+        <div class="canvasEmpty" *ngIf="!imgLoaded">
+          <div class="canvasEmptyIcon">🖼️</div>
+          <div class="canvasEmptyText">Upload an image to inspect colors</div>
+          <div class="canvasEmptySub">Click any pixel to set it as the active color.</div>
+        </div>
+
         <div class="hoverHud" *ngIf="imgLoaded && hoveredHex">
           <span class="hudSw" [style.background]="hoveredHex"></span>
           <span class="hudTxt">{{ hoveredHex }}</span>
           <span class="hudXY">({{ hoveredXY.x }}, {{ hoveredXY.y }})</span>
-          <button class="mini" type="button" (click)="copy(hoveredHex)">Copy</button>
+          <button class="mini" [class.copied]="copied.hovered" type="button" (click)="copy(hoveredHex, 'hovered')">
+            {{ copied.hovered ? 'Copied ✓' : 'Copy' }}
+          </button>
         </div>
       </div>
 
       <input #fileInput type="file" accept="image/*" (change)="onFilePicked($event)" hidden />
     </div>
 
-    <!-- FULL WIDTH: PALETTE -->
-    <div class="card wide">
+    <div class="card wide paletteCard">
       <div class="cardHead rowHead">
         <div>
           <h2>Extracted Palette</h2>
-          <p>Dominant colors from your image. Click any swatch to set it as active.</p>
+          <p>Dominant colors from your image. Click any swatch to set it as the active color.</p>
         </div>
 
         <div class="rightControls">
           <label class="lbl">Colors</label>
           <input class="in small" type="number" [(ngModel)]="paletteSize" min="3" max="12" />
           <button class="btn ghost" type="button" (click)="generatePalette()" [disabled]="!imgLoaded">Generate</button>
-
-          <button class="btn ghost" type="button" (click)="downloadText('smartutilitiesai-palette.css', paletteAsCssVars(), 'text/css')" [disabled]="!palette.length">
-            Export CSS
+          <button class="btn ghost" [class.copied]="copied.paletteCss" type="button"
+                  (click)="copy(paletteAsCssVars(), 'paletteCss')" [disabled]="!palette.length">
+            {{ copied.paletteCss ? 'Copied CSS ✓' : 'Copy CSS' }}
           </button>
-          <button class="btn ghost" type="button" (click)="downloadText('smartutilitiesai-palette.json', paletteAsJson(), 'application/json')" [disabled]="!palette.length">
-            Export JSON
+          <button class="btn ghost" [class.copied]="copied.paletteJson" type="button"
+                  (click)="copy(paletteAsJson(), 'paletteJson')" [disabled]="!palette.length">
+            {{ copied.paletteJson ? 'Copied JSON ✓' : 'Copy JSON' }}
           </button>
         </div>
       </div>
@@ -141,16 +255,18 @@
           *ngFor="let p of palette; let i = index"
           type="button"
           [style.background]="p.hex"
-          (click)="setFromHex(p.hex)"
+          (click)="setActiveAndScale(p.hex)"
         >
           <div class="palTop" [style.color]="p.text">
             <span class="idx">#{{ i + 1 }}</span>
             <span class="hex">{{ p.hex }}</span>
           </div>
+
           <div class="palMeta" [style.color]="p.text">
-            <span>rgb({{ p.rgb.r }},{{ p.rgb.g }},{{ p.rgb.b }})</span>
+            <span>rgb({{ p.rgb.r }}, {{ p.rgb.g }}, {{ p.rgb.b }})</span>
             <span>Text: {{ p.text }}</span>
           </div>
+
           <div class="palMeta" [style.color]="p.text">
             <span>On White: {{ p.contrastOnWhite }}</span>
             <span>On Black: {{ p.contrastOnBlack }}</span>
@@ -168,15 +284,189 @@
         </div>
       </ng-template>
     </div>
+
+    <div class="card wide scaleCard">
+      <div class="cardHead rowHead">
+        <div>
+          <h2>Generated Shade Scale (50–900)</h2>
+          <p>Smart scale from the active color. Great for app themes, Tailwind palettes, and design systems.</p>
+        </div>
+
+        <div class="rightControls">
+          <button class="btn ghost" type="button" (click)="generateScaleFromActive()">Generate Scale</button>
+          <button class="btn ghost" [class.copied]="copied.scaleCss" type="button"
+                  (click)="copy(scaleAsCssVars(), 'scaleCss')" [disabled]="!scale.length">
+            {{ copied.scaleCss ? 'Copied CSS ✓' : 'Copy Scale CSS' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="scaleGrid" *ngIf="scale.length; else emptyScale">
+        <button
+          class="scaleSwatch"
+          *ngFor="let s of scale"
+          type="button"
+          [style.background]="s.hex"
+          (click)="setFromHex(s.hex)"
+        >
+          <div class="scaleTop" [style.color]="s.text">
+            <span>{{ s.step }}</span>
+            <span>{{ s.hex }}</span>
+          </div>
+          <div class="scaleMeta" [style.color]="s.text">
+            rgb({{ s.rgb.r }}, {{ s.rgb.g }}, {{ s.rgb.b }})
+          </div>
+        </button>
+      </div>
+
+      <ng-template #emptyScale>
+        <div class="empty">
+          <div class="emptyIcon">🌈</div>
+          <div class="emptyText">
+            <b>No generated scale yet.</b>
+            <div>Pick a color and click “Generate Scale”.</div>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+
+    <div class="card wide fxCard">
+      <div class="cardHead rowHead">
+        <div>
+          <h2>Gradient & Glass Lab</h2>
+          <p>Create premium gradients, glassmorphism panels, and tri-color SmartUtilitiesAI-style accents.</p>
+        </div>
+
+        <div class="rightControls">
+          <button class="btn ghost" type="button" (click)="applyActiveToGradient(1)">Use Active in Center</button>
+          <button class="btn ghost" [class.copied]="copied.scaleCss" type="button" (click)="copy(gradientCss, 'scaleCss')">
+            {{ copied.scaleCss ? 'Copied Gradient ✓' : 'Copy Gradient CSS' }}
+          </button>
+          <button class="btn ghost" [class.copied]="copied.scaleScss" type="button" (click)="copy(glassCss, 'scaleScss')">
+            {{ copied.scaleScss ? 'Copied Glass ✓' : 'Copy Glass CSS' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="fxGrid">
+        <div class="fxControls">
+          <div class="sectionLabel">Gradient controls</div>
+
+          <div class="fxRow">
+            <label>Angle</label>
+            <input class="in smallWide" type="number" [(ngModel)]="gradientAngle" min="0" max="360" />
+          </div>
+
+          <div class="stopList">
+            <div class="stopItem" *ngFor="let stop of gradientStops; let i = index">
+              <label class="pickerBtn smallPicker">
+                <input class="nativePicker" type="color" [ngModel]="stop.hex" (ngModelChange)="setGradientStop(i, $event)" />
+                <span class="pickerIcon">🎨</span>
+                <span class="pickerLabel">Stop {{ i + 1 }}</span>
+              </label>
+
+              <input class="in" [ngModel]="stop.hex" (ngModelChange)="setGradientStop(i, $event)" />
+              <input class="in smallWide" type="number" [ngModel]="stop.pos" (ngModelChange)="setGradientPos(i, $event)" min="0" max="100" />
+            </div>
+          </div>
+
+          <div class="triAccentBar" aria-hidden="true">
+            <span class="tri saff"></span>
+            <span class="tri navy"></span>
+            <span class="tri green"></span>
+          </div>
+        </div>
+
+        <div class="fxPreviewCol">
+          <div class="fxPreview gradientPreview" [style.background]="gradientCss">
+            <div class="fxLabel">Gradient Preview</div>
+            <div class="fxSub">linear-gradient preview for hero, CTA, banner, or cover sections</div>
+          </div>
+
+          <div class="fxPreview glassPreviewWrap" [style.background]="gradientCss">
+            <div class="glassCardPreview">
+              <div class="glassTitle">Glassmorphism Preview</div>
+              <div class="glassSub">Premium frosted card on top of your gradient</div>
+              <div class="glassPills">
+                <span>Glass</span>
+                <span>UI Card</span>
+                <span>Pro Style</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="exportGrid fxCodeGrid">
+        <div class="codePane">
+          <div class="codeHead">Gradient CSS</div>
+          <pre><code>{{ gradientCss }}</code></pre>
+        </div>
+
+        <div class="codePane">
+          <div class="codeHead">Glass CSS</div>
+          <pre><code>{{ glassCss }}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="card wide exportCard">
+      <div class="cardHead rowHead">
+        <div>
+          <h2>Developer Export</h2>
+          <p>Copy and use tokens directly in CSS, SCSS, JSON, or Tailwind config.</p>
+        </div>
+
+        <div class="rightControls">
+          <button class="btn ghost" [class.copied]="copied.scaleCss" type="button"
+                  (click)="copy(scaleAsCssVars(), 'scaleCss')" [disabled]="!scale.length">
+            {{ copied.scaleCss ? 'Copied CSS ✓' : 'Copy CSS' }}
+          </button>
+          <button class="btn ghost" [class.copied]="copied.scaleScss" type="button"
+                  (click)="copy(scaleAsScssVars(), 'scaleScss')" [disabled]="!scale.length">
+            {{ copied.scaleScss ? 'Copied SCSS ✓' : 'Copy SCSS' }}
+          </button>
+          <button class="btn ghost" [class.copied]="copied.scaleTailwind" type="button"
+                  (click)="copy(scaleAsTailwind(), 'scaleTailwind')" [disabled]="!scale.length">
+            {{ copied.scaleTailwind ? 'Copied Tailwind ✓' : 'Copy Tailwind' }}
+          </button>
+          <button class="btn ghost" [class.copied]="copied.scaleJson" type="button"
+                  (click)="copy(scaleAsJson(), 'scaleJson')" [disabled]="!scale.length">
+            {{ copied.scaleJson ? 'Copied JSON ✓' : 'Copy JSON' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="exportGrid">
+        <div class="codePane">
+          <div class="codeHead">CSS Variables</div>
+          <pre><code>{{ scaleAsCssVars() }}</code></pre>
+        </div>
+
+        <div class="codePane">
+          <div class="codeHead">SCSS Variables</div>
+          <pre><code>{{ scaleAsScssVars() }}</code></pre>
+        </div>
+
+        <div class="codePane">
+          <div class="codeHead">Tailwind Palette</div>
+          <pre><code>{{ scaleAsTailwind() }}</code></pre>
+        </div>
+
+        <div class="codePane">
+          <div class="codeHead">JSON Tokens</div>
+          <pre><code>{{ scaleAsJson() }}</code></pre>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <!-- TRUST / SEO SAFE CONTENT -->
   <section class="adSafe">
     <h3>Designer & Developer Tips</h3>
     <ul>
       <li><b>Accessibility:</b> For normal text, aim for contrast ≥ 4.5:1. For large text, ≥ 3:1.</li>
-      <li><b>UI systems:</b> Export CSS variables and map them to your theme tokens (bg/surface/accent/border).</li>
-      <li><b>Brand palettes:</b> Keep 1–2 primary, 1 accent, plus 5–8 neutrals (light → dark).</li>
+      <li><b>UI systems:</b> Use 50–900 scales for subtle surfaces, borders, hover states, accents, and strong CTAs.</li>
+      <li><b>Design systems:</b> Keep one strong brand accent and generate the scale around it for consistency.</li>
       <li><b>Privacy-first:</b> Your image never leaves the device; extraction runs in the browser.</li>
     </ul>
   </section>

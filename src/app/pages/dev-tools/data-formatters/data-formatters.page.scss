@@ -1,66 +1,181 @@
 /* =========================================================
    FILE: src/app/pages/dev-tools/data-formatters/data-formatters.page.scss
-   (FULL REPLACE) — PRO WORKSPACE (More space + Taller Editors)
+   FULL REPLACE — PRO WORKSPACE (Clean + Theme Tokens + Taller Editors)
    ========================================================= */
 
 :host { display:block; }
 :host, :host * { box-sizing: border-box; }
 :host a { text-decoration:none; color: inherit; }
 
-.theme{ position: relative; color: var(--text); }
+/* =========================================================
+   PAGE THEME + TOKENS
+   These tokens are inherited by child formatter tool components
+   ========================================================= */
+.theme{
+  position: relative;
+  color: var(--text);
 
-/* ===== premium backdrop ===== */
-.bgFx{ position: fixed; inset: 0; pointer-events:none; z-index: 0; overflow:hidden; }
-.blob{
-  position:absolute; width:420px; height:420px; border-radius:999px;
-  filter: blur(60px); opacity:.55; animation: float 3.2s ease-in-out infinite;
+  /* child tool tokens - dark/default */
+  --df-editor-bg: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05));
+  --df-editor-fg: rgba(239,244,255,.96);
+  --df-editor-muted: rgba(201,210,230,.74);
+  --df-editor-placeholder: rgba(220,226,240,.60);
+  --df-editor-border: rgba(255,255,255,.12);
+
+  --df-pane-bg:
+    radial-gradient(circle at top right, rgba(122,92,255,.10), transparent 30%),
+    radial-gradient(circle at bottom left, rgba(53,208,186,.08), transparent 26%),
+    linear-gradient(180deg, rgba(10,20,48,.72), rgba(17,20,54,.62));
+
+  --df-pane-border: rgba(255,255,255,.10);
+  --df-pane-title: rgba(245,248,255,.96);
+  --df-pane-hint: rgba(204,213,232,.74);
+
+  --df-status-bg: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.035));
+  --df-status-border: rgba(255,255,255,.10);
+  --df-pill-bg: rgba(255,255,255,.06);
+  --df-pill-text: rgba(235,240,255,.88);
 }
+
+/* exact page light theme */
+.theme.theme-light{
+  --df-editor-bg: linear-gradient(180deg, rgba(255,255,255,.99), rgba(247,249,255,.98));
+  --df-editor-fg: #172033;
+  --df-editor-muted: #4b5876;
+  --df-editor-placeholder: #7b869f;
+  --df-editor-border: rgba(74,88,132,.18);
+
+  --df-pane-bg:
+    radial-gradient(circle at top right, rgba(127,86,217,.10), transparent 30%),
+    radial-gradient(circle at bottom left, rgba(16,185,129,.06), transparent 26%),
+    linear-gradient(180deg, rgba(79,88,122,.98), rgba(95,82,126,.96));
+
+  --df-pane-border: rgba(88,98,140,.18);
+  --df-pane-title: #ffffff;
+  --df-pane-hint: rgba(244,247,255,.92);
+
+  --df-status-bg: linear-gradient(180deg, rgba(255,255,255,.95), rgba(246,248,255,.94));
+  --df-status-border: rgba(74,88,132,.14);
+  --df-pill-bg: rgba(84,97,140,.08);
+  --df-pill-text: #334155;
+}
+
+/* =========================================================
+   PREMIUM BACKDROP
+   ========================================================= */
+.bgFx{
+  position: fixed;
+  inset: 0;
+  pointer-events:none;
+  z-index: 0;
+  overflow:hidden;
+}
+
+.blob{
+  position:absolute;
+  width:420px;
+  height:420px;
+  border-radius:999px;
+  filter: blur(60px);
+  opacity:.55;
+  animation: float 3.2s ease-in-out infinite;
+}
+
 .theme.theme-light .blob{ opacity:.22; }
-.blob.b1{ left:-120px; top:-120px; background: rgba(99,102,241,.75); }
-.blob.b2{ right:-140px; top:35%; width:360px; height:360px; background: rgba(147,51,234,.75); animation-delay: 1s; }
-.blob.b3{ left:30%; bottom:-180px; width:320px; height:320px; background: rgba(236,72,153,.70); animation-delay: 2s; }
+
+.blob.b1{
+  left:-120px;
+  top:-120px;
+  background: rgba(99,102,241,.75);
+}
+
+.blob.b2{
+  right:-140px;
+  top:35%;
+  width:360px;
+  height:360px;
+  background: rgba(147,51,234,.75);
+  animation-delay: 1s;
+}
+
+.blob.b3{
+  left:30%;
+  bottom:-180px;
+  width:320px;
+  height:320px;
+  background: rgba(236,72,153,.70);
+  animation-delay: 2s;
+}
+
 .gridGlow{
-  position:absolute; inset:-20%;
+  position:absolute;
+  inset:-20%;
   background: radial-gradient(60% 40% at 50% 0%, rgba(56,189,248,.10), transparent 55%);
   opacity: .9;
 }
-@keyframes float{ 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-10px); } }
 
-/* ===== right safe area (floating share icons) ===== */
+@keyframes float{
+  0%,100%{ transform: translateY(0); }
+  50%{ transform: translateY(-10px); }
+}
+
+/* =========================================================
+   RIGHT SAFE AREA
+   ========================================================= */
 :root{ --rightSafe: 86px; }
 
-/* ✅ PAGE WIDTH CAP (1024) */
+/* =========================================================
+   PAGE WRAP
+   ========================================================= */
 .pageWrap{
   position: relative;
   z-index: 1;
-  width: min(1024px, 100%);
+  width: min(1280px, 100%);
   margin: 0 auto;
   padding: 14px 12px 26px;
   padding-right: calc(12px + var(--rightSafe));
 }
+
 @media (max-width: 820px){
   .pageWrap{ padding-right: 12px; }
 }
 
-/* ===== top mini ===== */
+/* =========================================================
+   TOP MINI
+   ========================================================= */
 .topMini{
-  display:flex; gap:12px; flex-wrap: wrap; align-items:center;
+  display:flex;
+  gap:12px;
+  flex-wrap: wrap;
+  align-items:center;
   margin-bottom: 10px;
 }
+
 .miniBack{
-  padding: 9px 12px; border-radius: 999px;
+  padding: 9px 12px;
+  border-radius: 999px;
   border: 1px solid var(--borderSoft);
   background: var(--btnGhostBg);
-  font-weight: 900; font-size: 12px;
+  font-weight: 900;
+  font-size: 12px;
   transition: background .15s ease, transform .15s ease, border-color .15s ease;
   cursor: pointer;
 }
-.miniBack:hover{ background: var(--surfaceHover); transform: translateY(-1px); border-color: rgba(124,58,237,.35); }
 
-/* ===== hero (compact) ===== */
-.hubHero{ text-align:center; padding: 4px 0 8px; }
+.miniBack:hover{
+  background: var(--surfaceHover);
+  transform: translateY(-1px);
+  border-color: rgba(124,58,237,.35);
+}
 
-/* heroControls */
+/* =========================================================
+   HERO
+   ========================================================= */
+.hubHero{
+  text-align:center;
+  padding: 4px 0 8px;
+}
+
 .heroControls{
   margin: 8px auto 0;
   display:flex;
@@ -74,22 +189,45 @@
   border: 1px solid var(--borderSoft);
   box-shadow: var(--shadow);
 }
+
 .search{
   flex: 1 1 520px;
   min-width: 240px;
-  display:flex; align-items:center; gap: 10px;
+  display:flex;
+  align-items:center;
+  gap: 10px;
   padding: 11px 12px;
   border-radius: 14px;
   border: 1px solid var(--borderSoft);
   background: var(--btnGhostBg);
 }
-.sicon{ width:18px; height:18px; color: var(--muted); display:grid; place-items:center; }
-.sicon svg{ width:18px; height:18px; display:block; }
-.search input{
-  width:100%; border:0; outline:0; background:transparent;
-  color: var(--text); font-size: 14px;
+
+.sicon{
+  width:18px;
+  height:18px;
+  color: var(--muted);
+  display:grid;
+  place-items:center;
 }
-.search input::placeholder{ color: var(--muted2); }
+
+.sicon svg{
+  width:18px;
+  height:18px;
+  display:block;
+}
+
+.search input{
+  width:100%;
+  border:0;
+  outline:0;
+  background:transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.search input::placeholder{
+  color: var(--muted2);
+}
 
 .actionsRow{
   display:flex;
@@ -99,7 +237,9 @@
   align-items: center;
 }
 
-/* buttons */
+/* =========================================================
+   BUTTONS
+   ========================================================= */
 .btn{
   border-radius: 12px;
   padding: 9px 11px;
@@ -112,16 +252,44 @@
   transition: transform .15s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
   white-space: nowrap;
 }
-.btn:hover{ background: rgba(92,255,178,.14); border-color: rgba(92,255,178,.35); transform: translateY(-1px); }
-.btn:disabled{ opacity:.55; cursor:not-allowed; transform:none; }
-.btn.ghost{ background: var(--btnGhostBg); }
-.btn.ghost:hover{ background: var(--surfaceHover); border-color: rgba(99,102,241,.35); }
 
-/* options button */
-.optToggle{ display:inline-flex; align-items:center; cursor:pointer; user-select:none; }
+.btn:hover{
+  background: rgba(92,255,178,.14);
+  border-color: rgba(92,255,178,.35);
+  transform: translateY(-1px);
+}
+
+.btn:disabled{
+  opacity:.55;
+  cursor:not-allowed;
+  transform:none;
+}
+
+.btn.ghost{
+  background: var(--btnGhostBg);
+}
+
+.btn.ghost:hover{
+  background: var(--surfaceHover);
+  border-color: rgba(99,102,241,.35);
+}
+
+/* =========================================================
+   OPTIONS BUTTON
+   ========================================================= */
+.optToggle{
+  display:inline-flex;
+  align-items:center;
+  cursor:pointer;
+  user-select:none;
+}
+
 .optToggle input{ display:none; }
+
 .optBtn{
-  display:inline-flex; align-items:center; gap:10px;
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
   padding: 9px 11px;
   border-radius: 12px;
   border: 1px solid var(--borderSoft);
@@ -130,24 +298,50 @@
   transition: transform .15s ease, background .15s ease, border-color .15s ease;
   white-space: nowrap;
 }
-.optToggle:hover .optBtn{ background: var(--surfaceHover); border-color: rgba(99,102,241,.35); transform: translateY(-1px); }
-.dots{ display:inline-flex; gap:4px; }
-.dots span{ width:5px; height:5px; border-radius:50%; background: color-mix(in oklab, var(--text) 65%, transparent); opacity:.9; }
-.optText{ font-size: 12px; color: var(--muted2); }
 
-/* ===== workspace ===== */
-.workspaceTop{ margin-top: 12px; display: grid; gap: 12px; }
+.optToggle:hover .optBtn{
+  background: var(--surfaceHover);
+  border-color: rgba(99,102,241,.35);
+  transform: translateY(-1px);
+}
 
-/* top tool nav */
+.dots{
+  display:inline-flex;
+  gap:4px;
+}
+
+.dots span{
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background: color-mix(in oklab, var(--text) 65%, transparent);
+  opacity:.9;
+}
+
+.optText{
+  font-size: 12px;
+  color: var(--muted2);
+}
+
+/* =========================================================
+   WORKSPACE
+   ========================================================= */
+.workspaceTop{
+  margin-top: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+/* =========================================================
+   TOP TOOL NAV
+   ========================================================= */
 .toolTopNav{
   position: sticky;
   top: 64px;
   z-index: 10;
-
   display:flex;
   gap: 10px;
   align-items:center;
-
   padding: 8px 10px;
   border-radius: 16px;
   border: 1px solid var(--borderSoft);
@@ -156,16 +350,21 @@
   box-shadow: var(--shadow);
   overflow: hidden;
 }
+
 .toolTopNav__left{
   display:flex;
   align-items: baseline;
   gap: 10px;
   min-width: 120px;
 }
-.toolTopNav__title{ font-weight: 950; }
-.toolTopNav__hint{ font-size: 12px; color: var(--muted2); }
 
-/* scroll buttons */
+.toolTopNav__title{ font-weight: 950; }
+
+.toolTopNav__hint{
+  font-size: 12px;
+  color: var(--muted2);
+}
+
 .scrollBtn{
   flex: 0 0 auto;
   width: 34px;
@@ -182,13 +381,11 @@
   line-height: 1;
   transition: transform .14s ease, background .14s ease, border-color .14s ease;
 }
+
 .scrollBtn:hover{
   transform: translateY(-1px);
   background: var(--surfaceHover);
   border-color: rgba(99,102,241,.35);
-}
-@media (max-width: 720px){
-  .scrollBtn{ display:none; } /* mobile uses dropdown */
 }
 
 .toolTopNav__tabs{
@@ -201,8 +398,12 @@
   min-width: 0;
   scroll-behavior: smooth;
 }
+
 .toolTopNav__tabs::-webkit-scrollbar{ height: 8px; }
-.toolTopNav__tabs::-webkit-scrollbar-thumb{ background: rgba(255,255,255,.10); border-radius: 999px; }
+.toolTopNav__tabs::-webkit-scrollbar-thumb{
+  background: rgba(255,255,255,.10);
+  border-radius: 999px;
+}
 
 .toolChip{
   scroll-snap-align: start;
@@ -216,9 +417,23 @@
   transition: transform .14s ease, background .14s ease, border-color .14s ease;
   white-space: nowrap;
 }
-.toolChip:hover{ transform: translateY(-1px); background: var(--surfaceHover); border-color: rgba(99,102,241,.25); }
-.toolChip.active{ border-color: rgba(92,255,178,.70); background: rgba(92,255,178,.10); }
-.toolChip__name{ font-weight: 950; font-size: 12px; }
+
+.toolChip:hover{
+  transform: translateY(-1px);
+  background: var(--surfaceHover);
+  border-color: rgba(99,102,241,.25);
+}
+
+.toolChip.active{
+  border-color: rgba(92,255,178,.70);
+  background: rgba(92,255,178,.10);
+}
+
+.toolChip__name{
+  font-weight: 950;
+  font-size: 12px;
+}
+
 .toolChip__badge{
   font-size: 10px;
   padding: 3px 7px;
@@ -230,6 +445,7 @@
 }
 
 .toolTopNav__select{ display:none; }
+
 .toolTopNav__select select{
   border-radius: 12px;
   padding: 10px 12px;
@@ -239,10 +455,15 @@
   outline: none;
 }
 
-/* center */
-.centerFull{ min-width: 0; display:grid; gap: 12px; }
+/* =========================================================
+   MAIN CENTER
+   ========================================================= */
+.centerFull{
+  min-width: 0;
+  display:grid;
+  gap: 12px;
+}
 
-/* head */
 .centerHead{
   padding: 10px 12px;
   border-radius: 16px;
@@ -256,42 +477,104 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-.centerHead__left{ min-width: 260px; flex: 1 1 520px; }
-.centerHead__right{ display:flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; flex: 0 1 auto; }
 
-.ctitle{ font-weight: 950; font-size: 16px; }
-.csub{ margin-top: 2px; color: var(--muted2); font-size: 12px; line-height: 1.45; }
+.centerHead__left{
+  min-width: 260px;
+  flex: 1 1 520px;
+}
 
-.statusRow{ margin-top: 6px; display:flex; gap: 8px; align-items:center; flex-wrap: wrap; color: var(--muted2); font-size: 12px; }
-.statusPill{ font-size: 10px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--borderSoft); background: var(--btnGhostBg); font-weight: 900; }
-.statusPill.ok{ border-color: rgba(92,255,178,.35); background: rgba(92,255,178,.10); }
+.centerHead__right{
+  display:flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+}
+
+.ctitle{
+  font-weight: 950;
+  font-size: 16px;
+}
+
+.csub{
+  margin-top: 2px;
+  color: var(--muted2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.statusRow{
+  margin-top: 6px;
+  display:flex;
+  gap: 8px;
+  align-items:center;
+  flex-wrap: wrap;
+  color: var(--muted2);
+  font-size: 12px;
+}
+
+.statusPill{
+  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--borderSoft);
+  background: var(--btnGhostBg);
+  font-weight: 900;
+}
+
+.statusPill.ok{
+  border-color: rgba(92,255,178,.35);
+  background: rgba(92,255,178,.10);
+}
+
 .statusSep{ opacity:.7; }
 
-/* tool container */
+/* =========================================================
+   TOOL CONTAINER
+   ========================================================= */
 .centerBody{
   border: 1px solid color-mix(in oklab, var(--borderSoft) 85%, transparent);
   border-radius: 16px;
-  background: color-mix(in oklab, var(--surface) 95%, transparent);
   box-shadow: var(--shadow);
   overflow: hidden;
-
-  /* ✅ at least 40% of screen height */
-  min-height: 40vh;
-
-  /* (optional) better feel on big screens */
-  height: auto;
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
 }
 
-.mount{ padding: 8px; } /* ✅ less padding => more editor space */
+.mount{
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
 
-/* info + opts */
+/* make mounted child tool fill available area */
+#tool-body .toolMount > *{
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* =========================================================
+   INFO / OPTIONS
+   ========================================================= */
 .infoCard{
   border: 0;
   background: transparent;
   padding: 4px 2px 0;
 }
+
 .infoTitle{ font-weight: 950; }
-.infoText{ margin-top: 4px; color: var(--muted2); font-size: 13px; line-height: 1.55; }
+
+.infoText{
+  margin-top: 4px;
+  color: var(--muted2);
+  font-size: 13px;
+  line-height: 1.55;
+}
 
 .optsCard{
   border: 1px solid var(--borderSoft);
@@ -300,39 +583,72 @@
   box-shadow: var(--shadow);
   overflow: hidden;
 }
-.optsHead{ padding: 10px 12px; border-bottom: 1px solid var(--borderSoft); display:grid; gap: 3px; }
+
+.optsHead{
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--borderSoft);
+  display:grid;
+  gap: 3px;
+}
+
 .optsTitle{ font-weight: 950; }
-.optsSub{ color: var(--muted2); font-size: 12px; }
-.optsGrid{ padding: 12px; display:grid; gap: 10px; }
+
+.optsSub{
+  color: var(--muted2);
+  font-size: 12px;
+}
+
+.optsGrid{
+  padding: 12px;
+  display:grid;
+  gap: 10px;
+}
+
 .optRow{
-  display:flex; gap: 10px; align-items:center;
+  display:flex;
+  gap: 10px;
+  align-items:center;
   padding: 10px 10px;
   border-radius: 14px;
   border: 1px solid var(--borderSoft);
   background: var(--tileBg);
 }
-.optRow input{ width: 16px; height: 16px; }
-.optText2{ font-weight: 850; font-size: 12px; }
-.optHint{ color: var(--muted2); font-size: 12px; line-height: 1.45; }
+
+.optRow input{
+  width: 16px;
+  height: 16px;
+}
+
+.optText2{
+  font-weight: 850;
+  font-size: 12px;
+}
+
+.optHint{
+  color: var(--muted2);
+  font-size: 12px;
+  line-height: 1.45;
+}
 
 /* =========================================================
-   ✅ MAIN FIX: Taller Input/Output + remove box-in-box
+   CHILD TOOL HEIGHT + LAYOUT HELPERS
+   Clean, minimal overrides only
    ========================================================= */
-
-/* Use a responsive standard height (big on desktop, safe on laptops) */
 :host{
   --ioMinH: clamp(560px, 72vh, 860px);
 }
 
-/* Split IO into two equal columns */
+/* generic side-by-side panels if child tool uses su-io structure */
 :host ::ng-deep #tool-body .su-io{
   display:grid !important;
   grid-template-columns: 1fr 1fr !important;
   gap: 10px !important;
   align-items: stretch !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
 }
 
-/* Flatten inner wrappers (tool shells/cards inside the mount) */
+/* flatten common inner shells */
 :host ::ng-deep #tool-body .su-tool,
 :host ::ng-deep #tool-body .toolCard,
 :host ::ng-deep #tool-body .toolShell,
@@ -345,32 +661,29 @@
   box-shadow: none !important;
 }
 
-/* Panels: header + body, and TALL */
+/* only for old tools that still use su-panel structure */
 :host ::ng-deep #tool-body .su-panel{
   display:grid !important;
   grid-template-rows: auto 1fr !important;
   min-height: var(--ioMinH) !important;
   border-radius: 14px !important;
   border: 1px solid color-mix(in oklab, var(--borderSoft) 80%, transparent) !important;
-  background: color-mix(in oklab, var(--tileBg) 92%, transparent) !important;
   overflow: hidden !important;
 }
 
-/* Panel head slimmer */
 :host ::ng-deep #tool-body .su-panelHead{
   padding: 8px 10px !important;
   border-bottom: 1px solid color-mix(in oklab, var(--borderSoft) 70%, transparent) !important;
   background: color-mix(in oklab, var(--surface) 92%, transparent) !important;
 }
 
-/* Panel body: minimal padding so editor grows */
 :host ::ng-deep #tool-body .su-body{
   padding: 8px !important;
   min-height: 0 !important;
   display:grid !important;
+  height: 100% !important;
 }
 
-/* Editors fill full height */
 :host ::ng-deep #tool-body textarea,
 :host ::ng-deep #tool-body .cm-editor,
 :host ::ng-deep #tool-body pre,
@@ -381,213 +694,67 @@
   border-radius: 12px !important;
 }
 
-/* Optional: soften inner borders if tools add them */
 :host ::ng-deep #tool-body textarea,
 :host ::ng-deep #tool-body pre{
   border: 1px solid color-mix(in oklab, var(--borderSoft) 55%, transparent) !important;
-  background: color-mix(in oklab, var(--surface) 55%, transparent) !important;
 }
 
 /* =========================================================
-   Responsive
+   RESPONSIVE
    ========================================================= */
 @media (max-width: 980px){
+  :host{
+    --ioMinH: clamp(440px, 56vh, 620px);
+  }
+
   :host ::ng-deep #tool-body .su-io{
     display:flex !important;
     flex-direction: column !important;
     gap: 10px !important;
   }
-  :host{ --ioMinH: clamp(440px, 56vh, 620px); }
 }
 
 @media (max-width: 720px){
-  .toolTopNav{ top: 56px; flex-wrap: wrap; }
+  .toolTopNav{
+    top: 56px;
+    flex-wrap: wrap;
+  }
+
   .toolTopNav__left{ display:none; }
   .toolTopNav__tabs{ display:none; }
-  .toolTopNav__select{ display:block; width:100%; }
+  .toolTopNav__select{
+    display:block;
+    width:100%;
+  }
+
   .toolTopNav__select select{ width:100%; }
+
+  .scrollBtn{ display:none; }
 }
 
-/* short laptops */
 @media (max-height: 760px){
-  :host{ --ioMinH: clamp(520px, 68vh, 760px); }
+  :host{
+    --ioMinH: clamp(520px, 68vh, 760px);
+  }
 }
-/* 1) Let the outer tool container become a "height context" */
-.centerBody{
-  min-height: 40vh;
-  display: flex;            /* ✅ important */
-  flex-direction: column;
-}
+.theme.theme-light{
+  --df-editor-bg: linear-gradient(180deg, rgba(255,255,255,.99), rgba(247,249,255,.98));
+  --df-editor-fg: #172033;
+  --df-editor-muted: #4b5876;
+  --df-editor-placeholder: #7b869f;
+  --df-editor-border: rgba(74,88,132,.18);
 
-/* 2) Mount must stretch */
-.mount{
-  flex: 1 1 auto;           /* ✅ fills centerBody */
-  min-height: 0;            /* ✅ allows children to stretch without overflow issues */
-  display: flex;
-  flex-direction: column;
-}
+  --df-pane-bg:
+    radial-gradient(circle at top right, rgba(127,86,217,.12), transparent 30%),
+    radial-gradient(circle at bottom left, rgba(16,185,129,.07), transparent 26%),
+    linear-gradient(180deg, rgba(92,100,136,.98), rgba(106,90,136,.97));
 
-/* 3) IO area should fill remaining height */
-:host ::ng-deep #tool-body .su-io{
-  flex: 1 1 auto;
-  min-height: 0;
-  align-items: stretch !important;
-}
+  --df-pane-border: rgba(88,98,140,.18);
+  --df-pane-title: #1f2a44;
+  --df-pane-hint: #5f6b88;
 
-/* 4) Panels should stretch (not only min-height) */
-
-
-/* 5) Editor fills the panel body */
-:host ::ng-deep #tool-body .su-body{
-  min-height: 0 !important;
-  height: 100% !important;
-}
-:host ::ng-deep #tool-body textarea,
-:host ::ng-deep #tool-body .cm-editor,
-:host ::ng-deep #tool-body pre{
-  height: 100% !important;
-  min-height: 0 !important;
-}
-/* =========================================================
-   ✅ FINAL HEIGHT OVERRIDE (LAST IN FILE)
-   Makes IO at least 40% viewport height AND big enough on desktop
-   ========================================================= */
-
-.centerBody{
-  min-height: 40vh;          /* ✅ at least 40% of screen */
-  display: flex;
-  flex-direction: column;
-}
-
-.mount{
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* IO grid fills available tool area */
-:host ::ng-deep #tool-body .su-io{
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-/* ✅ Panels: keep tall min-height (DON'T set min-height:0) */
-:host ::ng-deep #tool-body .su-panel{
-  height: auto !important; /* let min-height control */
-  min-height: max(40vh, var(--ioMinH)) !important; /* ✅ key */
-  display: grid !important;
-  grid-template-rows: auto 1fr !important;
-}
-
-/* Ensure editor area stretches inside */
-:host ::ng-deep #tool-body .su-body{
-  min-height: 0 !important;
-  display: grid !important;
-}
-
-:host ::ng-deep #tool-body textarea,
-:host ::ng-deep #tool-body .cm-editor,
-:host ::ng-deep #tool-body pre,
-:host ::ng-deep #tool-body .su-editor,
-:host ::ng-deep #tool-body .su-output{
-  height: 100% !important;
-  min-height: 0 !important;
-}
-/* =========================================================
-   ✅ FORCE TALL TOOL AREA (PUT THIS LAST)
-   Works even if tool has extra wrappers/cards
-   ========================================================= */
-
-/* Make the tool container itself tall */
-#tool-body.centerBody{
-  min-height: 40vh !important; /* your request */
-  height: auto !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-
-/* Make mount fill the centerBody height */
-#tool-body .toolMount{
-  flex: 1 1 auto !important;
-  min-height: 40vh !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-
-/* Force the immediate tool component to stretch */
-#tool-body .toolMount > *{
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-
-/* The IO wrapper must grow */
-#tool-body .toolMount .su-io{
-  flex: 1 1 auto !important;
-  min-height: 40vh !important;
-  height: auto !important;
-  align-items: stretch !important;
-}
-
-/* ✅ Panels: force them tall (this is the main win) */
-#tool-body .toolMount .su-io .su-panel{
-  min-height: 60vh !important;          /* stronger than 40vh for panels */
-  height: auto !important;
-  display: grid !important;
-  grid-template-rows: auto 1fr !important;
-}
-
-/* Body/editor must fill */
-#tool-body .toolMount .su-panel .su-body{
-  min-height: 0 !important;
-  height: 100% !important;
-  display: grid !important;
-}
-
-#tool-body .toolMount textarea,
-#tool-body .toolMount .cm-editor,
-#tool-body .toolMount pre,
-#tool-body .toolMount .su-editor,
-#tool-body .toolMount .su-output{
-  height: 100% !important;
-  min-height: 0 !important;
-}
-#tool-body .toolMount .su-panel{ outline: 2px solid red !important; }
-/* =========================================================
-   ✅ FORCE HEIGHT INSIDE CHILD TOOL COMPONENTS
-   (works with Angular view encapsulation)
-   ========================================================= */
-
-:host ::ng-deep #tool-body .su-io{
-  min-height: 40vh !important;
-  height: auto !important;
-  align-items: stretch !important;
-}
-
-:host ::ng-deep #tool-body .su-io .su-panel{
-  min-height: 60vh !important;
-  height: auto !important;
-  display: grid !important;
-  grid-template-rows: auto 1fr !important;
-}
-
-:host ::ng-deep #tool-body .su-panel .su-body{
-  min-height: 0 !important;
-  height: 100% !important;
-}
-
-:host ::ng-deep #tool-body textarea,
-:host ::ng-deep #tool-body .cm-editor,
-:host ::ng-deep #tool-body pre,
-:host ::ng-deep #tool-body .su-editor,
-:host ::ng-deep #tool-body .su-output{
-  height: 100% !important;
-  min-height: 0 !important;
-}
-
-/* debug proof */
-:host ::ng-deep #tool-body .su-panel{
-  outline: 2px solid red !important;
+  --df-status-bg: linear-gradient(180deg, rgba(255,255,255,.95), rgba(246,248,255,.94));
+  --df-status-border: rgba(74,88,132,.14);
+  --df-pill-bg: rgba(84,97,140,.08);
+  --df-pill-text: #334155;
 }

@@ -1,13 +1,16 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { Component, Inject } from '@angular/core';
+import { Component, HostListener, Inject, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+
+type ActionType = 'clean' | 'removeBlank' | 'copy' | 'clear' | '';
 
 @Component({
   selector: 'app-text-cleaner-tool',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  encapsulation: ViewEncapsulation.None,
   template: `
-  <div class="toolCard">
+  <div class="toolCard textCleanerTool">
     <div class="toolHead">
       <div>
         <div class="toolTitle">Text Cleaner</div>
@@ -15,77 +18,188 @@ import { FormsModule } from '@angular/forms';
       </div>
 
       <div class="actions">
-        <button class="btn" type="button" (click)="clean()">Clean</button>
-        <button class="btn" type="button" (click)="removeBlankLines()">Remove blank lines</button>
-        <button class="btn ghost" type="button" (click)="copy()">Copy</button>
-        <button class="btn danger" type="button" (click)="clear()">Clear</button>
+        <button
+          class="btn primary"
+          type="button"
+          [class.isActive]="activeAction === 'clean'"
+          (click)="clean()"
+        >
+          <span>{{ activeAction === 'clean' ? '✅' : '✨' }}</span>
+          <span>{{ activeAction === 'clean' ? 'Cleaned' : 'Clean' }}</span>
+        </button>
+
+        <button
+          class="btn primary"
+          type="button"
+          [class.isActive]="activeAction === 'removeBlank'"
+          (click)="removeBlankLines()"
+        >
+          <span>{{ activeAction === 'removeBlank' ? '✅' : '🧽' }}</span>
+          <span>{{ activeAction === 'removeBlank' ? 'Removed' : 'Remove blank lines' }}</span>
+        </button>
+
+        <button
+          class="btn ghost"
+          type="button"
+          [disabled]="!output"
+          [class.isActive]="activeAction === 'copy'"
+          (click)="copy()"
+        >
+          <span>{{ activeAction === 'copy' ? '✅' : '📋' }}</span>
+          <span>{{ activeAction === 'copy' ? 'Copied' : 'Copy' }}</span>
+        </button>
+
+        <button
+          class="btn danger"
+          type="button"
+          [disabled]="!input && !output"
+          [class.isActive]="activeAction === 'clear'"
+          (click)="clear()"
+        >
+          <span>{{ activeAction === 'clear' ? '✅' : '🧹' }}</span>
+          <span>{{ activeAction === 'clear' ? 'Cleared' : 'Clear' }}</span>
+        </button>
       </div>
     </div>
 
-    <div class="grid">
-      <div class="pane">
-        <div class="paneTitle">Input</div>
-        <textarea [(ngModel)]="input" class="ta" spellcheck="false" placeholder="Paste text here..."></textarea>
+    <div class="statusBar" *ngIf="statusText || isDirty">
+      <div class="statusMsg" [class.warnMsg]="isDirty">
+        <span *ngIf="isDirty">✍️ Input changed. Click Clean or Remove blank lines to refresh the output.</span>
+        <span *ngIf="!isDirty && statusText">{{ statusText }}</span>
+      </div>
 
-        <div class="opts">
-          <label class="chk"><input type="checkbox" [(ngModel)]="trimLines" /> <span>Trim each line</span></label>
-          <label class="chk"><input type="checkbox" [(ngModel)]="collapseSpaces" /> <span>Collapse multiple spaces</span></label>
+      <div class="metaPills">
+        <span class="pill" *ngIf="input">Input: {{ input.length | number }} chars</span>
+        <span class="pill" *ngIf="output">Output: {{ output.length | number }} chars</span>
+        <span class="pill">Panel: {{ panelHeightPx }}px</span>
+      </div>
+    </div>
+
+    <div
+      class="editorWrap"
+      [style.height.px]="panelHeightPx"
+      [class.resizing]="isResizing"
+    >
+      <div class="grid">
+        <div class="pane">
+          <div class="paneTop">
+            <div class="paneTitle">Input</div>
+            <div class="paneHint">Paste raw text here</div>
+          </div>
+
+          <textarea
+            [(ngModel)]="input"
+            (ngModelChange)="onInputChange()"
+            class="ta"
+            spellcheck="false"
+            placeholder="Paste text here..."
+          ></textarea>
+
+          <div class="opts">
+            <label class="chk">
+              <input type="checkbox" [(ngModel)]="trimLines" />
+              <span>Trim each line</span>
+            </label>
+            <label class="chk">
+              <input type="checkbox" [(ngModel)]="collapseSpaces" />
+              <span>Collapse multiple spaces</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="paneTop">
+            <div class="paneTitle">Output</div>
+            <div class="paneHint">
+              {{ output ? 'Cleaned result ready' : 'Cleaned text output...' }}
+            </div>
+          </div>
+
+          <textarea
+            [(ngModel)]="output"
+            class="ta out"
+            [class.hasOutput]="!!output"
+            spellcheck="false"
+            placeholder="Cleaned text output will appear here..."
+            readonly
+          ></textarea>
         </div>
       </div>
 
-      <div class="pane">
-        <div class="paneTitle">Output</div>
-        <textarea [(ngModel)]="output" class="ta out" spellcheck="false" placeholder="Cleaned text output..."></textarea>
-      </div>
+      <button
+        type="button"
+        class="resizeHandle"
+        (mousedown)="startResize($event)"
+        (touchstart)="startResizeTouch($event)"
+        aria-label="Resize editor panel"
+        title="Drag to resize"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
     </div>
   </div>
   `,
   styles: [`
-  :host{ display:block; }
+  .textCleanerTool{
+    display:block;
 
-  .toolCard{
-    /* inherit tokens from page; includes fallbacks */
-    --fg: var(--fg, rgba(245,248,255,.92));
-    --fg2: var(--fg2, rgba(245,248,255,.74));
-    --line: var(--line, rgba(255,255,255,.12));
-    --glass: var(--glass, rgba(255,255,255,.045));
-    --glass2: var(--glass2, rgba(255,255,255,.028));
+    --df-editor-bg: var(--df-editor-bg, linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05)));
+    --df-editor-fg: var(--df-editor-fg, rgba(239,244,255,.96));
+    --df-editor-muted: var(--df-editor-muted, rgba(201,210,230,.74));
+    --df-editor-placeholder: var(--df-editor-placeholder, rgba(220,226,240,.58));
+    --df-editor-border: var(--df-editor-border, rgba(255,255,255,.12));
 
-    --accent: var(--accent, rgba(92,255,178,.78));
-    --accentBg: var(--accentBg, rgba(92,255,178,.16));
-    --accentText: var(--accentText, rgba(232,255,246,.98));
+    --df-pane-bg: var(--df-pane-bg, linear-gradient(180deg, rgba(10,20,48,.72), rgba(17,20,54,.62)));
+    --df-pane-border: var(--df-pane-border, rgba(255,255,255,.10));
+    --df-pane-title: var(--df-pane-title, rgba(245,248,255,.96));
+    --df-pane-hint: var(--df-pane-hint, rgba(204,213,232,.74));
 
-    border: 1px solid rgba(255,255,255,.10);
-    background: rgba(255,255,255,.03);
+    --df-status-bg: var(--df-status-bg, linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.035)));
+    --df-status-border: var(--df-status-border, rgba(255,255,255,.10));
+    --df-pill-bg: var(--df-pill-bg, rgba(255,255,255,.06));
+    --df-pill-text: var(--df-pill-text, rgba(235,240,255,.88));
+    --df-option-text: var(--df-option-text, rgba(235,240,255,.92));
+
+    --df-shadow-1: 0 8px 24px rgba(2,6,23,.18);
+    --df-shadow-2: 0 14px 36px rgba(3,8,28,.24);
+    --df-shadow-3: 0 18px 42px rgba(3,8,28,.24);
+
+    border: 0;
+    background: transparent;
     border-radius: 18px;
-    padding: 14px;
-    backdrop-filter: blur(10px);
+    padding: 0;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
-  .toolHead{
+  .textCleanerTool .toolHead{
     display:flex;
     gap:12px;
     align-items:flex-start;
     justify-content:space-between;
     flex-wrap:wrap;
-    margin-bottom:12px;
+    margin-bottom:10px;
   }
 
-  .toolTitle{
+  .textCleanerTool .toolTitle{
+    color: var(--df-pane-title);
     font-weight: 950;
-    color: var(--fg);
     font-size: 15px;
     letter-spacing: .2px;
   }
 
-  .toolDesc{
-    color: rgba(226,232,240,.72);
+  .textCleanerTool .toolDesc{
+    color: var(--df-pane-hint);
     font-size: 12px;
     margin-top: 3px;
     line-height: 1.5;
   }
 
-  .actions{
+  .textCleanerTool .actions{
     display:flex;
     gap:8px;
     flex-wrap:wrap;
@@ -93,134 +207,349 @@ import { FormsModule } from '@angular/forms';
     justify-content:flex-end;
   }
 
-  /* Buttons: pill + green primary */
-  .btn{
-    height: 34px;
+  .textCleanerTool .btn{
+    height: 38px;
     display:inline-flex;
     align-items:center;
     justify-content:center;
     gap:8px;
-
-    padding: 0 12px;
-    border-radius: 999px;
-
     border: 1px solid rgba(255,255,255,.12);
-    background: rgba(255,255,255,.04);
-    color: rgba(226,232,240,.92);
-
+    background: rgba(255,255,255,.06);
+    color: rgba(239,244,255,.94);
+    padding: 0 16px;
+    border-radius: 999px;
     font-size: 12px;
     font-weight: 900;
     letter-spacing: .2px;
-    cursor:pointer;
+    cursor: pointer;
     user-select:none;
     white-space: nowrap;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease, opacity .16s ease;
+    box-shadow: var(--df-shadow-1);
+    backdrop-filter: blur(10px);
   }
-  .btn:hover{
-    background: rgba(255,255,255,.08);
+
+  .textCleanerTool .btn:hover{
+    transform: translateY(-1px);
     border-color: rgba(255,255,255,.20);
+    background: rgba(255,255,255,.09);
   }
 
-  /* Primary buttons (Clean / Remove blank lines) */
-  .btn:not(.ghost):not(.danger){
-    border-color: rgba(92,255,178,.55);
-    background: rgba(92,255,178,.10);
-    color: var(--accentText);
-  }
-  .btn:not(.ghost):not(.danger):hover{
-    border-color: rgba(92,255,178,.75);
-    background: rgba(92,255,178,.14);
+  .textCleanerTool .btn:active{
+    transform: translateY(0);
   }
 
-  /* Ghost (Copy) */
-  .btn.ghost{
-    border-color: rgba(255,255,255,.14);
-    background: rgba(255,255,255,.04);
-    color: rgba(245,248,255,.92);
-  }
-  .btn.ghost:hover{
-    background: rgba(255,255,255,.08);
-    border-color: rgba(255,255,255,.22);
+  .textCleanerTool .btn:disabled{
+    opacity: .48;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
   }
 
-  /* Danger (Clear) */
-  .btn.danger{
-    border-color: rgba(255,255,255,.14);
-    background: rgba(239,68,68,.14);
-    color: rgba(255,235,235,.96);
-  }
-  .btn.danger:hover{
-    background: rgba(239,68,68,.20);
+  .textCleanerTool .btn.primary{
+    color: #073b2a;
+    border-color: rgba(158,243,200,.36);
+    background: linear-gradient(180deg, rgba(227,255,240,.98), rgba(201,248,220,.95));
   }
 
-  .grid{ display:grid; gap:12px; }
-  @media (min-width: 960px){
-    .grid{ grid-template-columns: 1fr 1fr; }
+  .textCleanerTool .btn.ghost{
+    background: rgba(255,255,255,.10);
+    color: rgba(239,244,255,.96);
   }
 
-  .pane{
-    border: 1px solid rgba(255,255,255,.10);
-    background: rgba(10,14,30,.62);
-    border-radius: 18px;
-    padding: 12px;
-    min-width: 0;
+  .textCleanerTool .btn.danger{
+    color: #6f1024;
+    border-color: rgba(255,138,160,.32);
+    background: linear-gradient(180deg, rgba(255,227,233,.96), rgba(248,205,216,.92));
   }
 
-  .paneTitle{
-    color: rgba(245,248,255,.88);
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    margin-bottom: 8px;
+  .textCleanerTool .btn.isActive{
+    box-shadow:
+      0 0 0 3px rgba(158,243,200,.14),
+      0 10px 28px rgba(117,82,255,.22);
+    border-color: rgba(158,243,200,.45);
   }
 
-  .ta{
-    width:100%;
-    min-height:240px;
-    resize:vertical;
-
+  .textCleanerTool .statusBar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin: 2px 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--df-status-border);
     border-radius: 14px;
-    border: 1px solid rgba(255,255,255,.12);
-    background: rgba(8,10,20,.92);
-    color: rgba(245,248,255,.92);
+    background: var(--df-status-bg);
+    backdrop-filter: blur(8px);
+  }
 
+  .textCleanerTool .statusMsg{
+    color: #15803d;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .textCleanerTool .statusMsg.warnMsg{ color: #92400e; }
+
+  .textCleanerTool .metaPills{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+
+  .textCleanerTool .pill{
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--df-pill-text);
+    background: var(--df-pill-bg);
+    border: 1px solid rgba(255,255,255,.08);
+  }
+
+  .textCleanerTool .editorWrap{
+    position: relative;
+    height: 60vh;
+    min-height: 360px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .textCleanerTool .editorWrap.resizing{
+    user-select: none;
+  }
+
+  .textCleanerTool .grid{
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    display:grid;
+    gap:14px;
+  }
+
+  @media (min-width: 960px){
+    .textCleanerTool .grid{ grid-template-columns: 1fr 1fr; }
+  }
+
+  .textCleanerTool .pane{
+    border: 1px solid var(--df-pane-border);
+    background: var(--df-pane-bg);
+    border-radius: 20px;
     padding: 12px;
-    outline:none;
+    display:flex;
+    flex-direction: column;
+    min-height: 0;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.05),
+      var(--df-shadow-2);
+    backdrop-filter: blur(10px);
+    transition: box-shadow .22s ease, border-color .22s ease, transform .22s ease;
+    overflow: hidden;
+  }
 
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+  .textCleanerTool .pane:hover{
+    border-color: rgba(255,255,255,.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.05),
+      var(--df-shadow-3);
+  }
+
+  .textCleanerTool .paneTop{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom: 10px;
+  }
+
+  .textCleanerTool .paneTitle{
+    color: var(--df-pane-title);
+    font-size: 12px;
+    font-weight: 950;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+  }
+
+  .textCleanerTool .paneHint{
+    color: var(--df-pane-hint);
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .textCleanerTool .ta{
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    resize: none;
+    border-radius: 16px;
+    border: 1px solid var(--df-editor-border);
+    background: var(--df-editor-bg);
+    color: var(--df-editor-fg);
+    padding: 14px;
+    outline: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     font-size: 13px;
-    line-height: 1.55;
-  }
-  .ta:focus{
-    border-color: rgba(92,255,178,.55);
-    box-shadow: 0 0 0 3px rgba(92,255,178,.12);
+    line-height: 1.65;
+    font-weight: 700;
+    letter-spacing: .01em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    caret-color: #2563eb;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.20),
+      0 1px 2px rgba(15,23,42,.04);
   }
 
-  .opts{
+  .textCleanerTool .ta::placeholder{
+    color: var(--df-editor-placeholder);
+    opacity: 1;
+    font-weight: 700;
+  }
+
+  .textCleanerTool .ta:focus{
+    border-color: rgba(158,243,200,.42);
+    box-shadow:
+      0 0 0 3px rgba(158,243,200,.10),
+      0 8px 30px rgba(117,82,255,.10);
+  }
+
+  .textCleanerTool .out.hasOutput{
+    background: var(--df-editor-bg);
+    color: var(--df-editor-fg);
+  }
+
+  .textCleanerTool .opts{
     display:flex;
     flex-wrap:wrap;
     gap:12px;
     margin-top:10px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,.08);
   }
 
-  .chk{
+  .textCleanerTool .chk{
     display:flex;
     gap:8px;
     align-items:center;
-    color: rgba(226,232,240,.78);
+    color: var(--df-option-text);
     font-size: 12px;
+    font-weight: 800;
     user-select:none;
   }
 
-  /* ✅ green accent checkbox */
-  .chk input{ accent-color: rgba(92,255,178,.90); }
+  .textCleanerTool .chk span{
+    color: inherit;
+  }
 
-  /* Mobile: keep buttons tight */
-  @media (max-width: 760px){
-    .btn{ padding: 0 10px; }
+  .textCleanerTool .chk input{
+    accent-color: #7ef0be;
+  }
+
+  .textCleanerTool .resizeHandle{
+    margin: 10px auto 0;
+    width: 78px;
+    height: 18px;
+    border: 1px solid rgba(255,255,255,.11);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    cursor: ns-resize;
+    box-shadow: 0 10px 24px rgba(3,8,28,.18);
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    touch-action: none;
+    backdrop-filter: blur(8px);
+  }
+
+  .textCleanerTool .resizeHandle:hover{
+    transform: translateY(-1px);
+    border-color: rgba(158,243,200,.28);
+    box-shadow: 0 14px 30px rgba(117,82,255,.18);
+  }
+
+  .textCleanerTool .resizeHandle span{
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(231,237,255,.72);
+    display:block;
+  }
+
+  .theme.theme-light .textCleanerTool .toolTitle,
+  .theme-light .textCleanerTool .toolTitle{
+    color: #24324d !important;
+  }
+
+  .theme.theme-light .textCleanerTool .toolDesc,
+  .theme-light .textCleanerTool .toolDesc{
+    color: #62708d !important;
+  }
+
+  .theme.theme-light .textCleanerTool .paneTitle,
+  .theme-light .textCleanerTool .paneTitle{
+    color: #1f2a44 !important;
+  }
+
+  .theme.theme-light .textCleanerTool .paneHint,
+  .theme-light .textCleanerTool .paneHint{
+    color: #5b6786 !important;
+  }
+
+  .theme.theme-light .textCleanerTool .chk,
+  .theme-light .textCleanerTool .chk{
+    color: #334155 !important;
+  }
+
+  .theme.theme-light .textCleanerTool .chk span,
+  .theme-light .textCleanerTool .chk span{
+    color: #334155 !important;
+  }
+
+  .theme.theme-light .textCleanerTool .opts,
+  .theme-light .textCleanerTool .opts{
+    border-top-color: rgba(74,88,132,.14) !important;
+  }
+
+  .theme.theme-light .textCleanerTool .btn.ghost,
+  .theme-light .textCleanerTool .btn.ghost{
+    color: #334155;
+  }
+
+  .theme.theme-light .textCleanerTool .resizeHandle,
+  .theme-light .textCleanerTool .resizeHandle{
+    border-color: rgba(74,88,132,.14);
+    background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(244,247,255,.88));
+  }
+
+  .theme.theme-light .textCleanerTool .resizeHandle span,
+  .theme-light .textCleanerTool .resizeHandle span{
+    background: rgba(76,87,125,.55);
+  }
+
+  .theme.theme-light .textCleanerTool .pane,
+  .theme-light .textCleanerTool .pane{
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.18),
+      0 12px 30px rgba(76,87,125,.10) !important;
+  }
+
+  @media (max-width: 980px){
+    .textCleanerTool .statusBar{
+      align-items:flex-start;
+    }
+
+    .textCleanerTool .editorWrap{
+      min-height: 420px;
+      height: 60vh;
+    }
   }
 `]
-
 })
 export class TextCleanerToolComponent {
   constructor(@Inject(DOCUMENT) private doc: any) {}
@@ -231,37 +560,63 @@ export class TextCleanerToolComponent {
   trimLines = true;
   collapseSpaces = false;
 
-  clear(){ this.input=''; this.output=''; }
+  activeAction: ActionType = '';
+  statusText = '';
+  isDirty = false;
 
-  clean() {
+  panelHeightPx = Math.round((typeof window !== 'undefined' ? window.innerHeight : 900) * 0.6);
+  isResizing = false;
+
+  private actionTimer: any = null;
+  private statusTimer: any = null;
+
+  onInputChange(): void {
+    this.statusText = '';
+    this.activeAction = '';
+    this.isDirty = !!this.input;
+  }
+
+  clear(): void {
+    this.input = '';
+    this.output = '';
+    this.statusText = '🧹 Input and output cleared.';
+    this.isDirty = false;
+    this.setAction('clear', this.statusText);
+  }
+
+  clean(): void {
     let t = this.input || '';
     t = t.replace(/\r\n/g, '\n');
 
     if (this.trimLines) t = t.split('\n').map(l => l.trim()).join('\n');
     if (this.collapseSpaces) t = t.replace(/[ \t]{2,}/g, ' ');
 
-    t = t.replace(/\n{3,}/g, '\n\n'); // 3+ -> 2
+    t = t.replace(/\n{3,}/g, '\n\n');
     this.output = t.trim() + '\n';
+    this.isDirty = false;
+    this.setAction('clean', '✨ Text cleaned successfully.');
   }
 
-  removeBlankLines() {
+  removeBlankLines(): void {
     const t = (this.input || '').replace(/\r\n/g, '\n');
     this.output = t.split('\n').filter(l => l.trim().length > 0).join('\n') + '\n';
+    this.isDirty = false;
+    this.setAction('removeBlank', '🧽 Blank lines removed successfully.');
   }
 
-  async copy() {
+  async copy(): Promise<void> {
     const text = this.output || '';
     if (!text) return;
 
-    // ✅ Clipboard API (guarded)
     try {
       if (typeof navigator !== 'undefined' && (navigator as any)?.clipboard?.writeText) {
         await (navigator as any).clipboard.writeText(text);
+        this.setAction('copy', '📋 Output copied to clipboard.');
+        this.setTempStatus('📋 Output copied to clipboard.');
         return;
       }
     } catch {}
 
-    // ✅ Fallback
     try {
       const ta = this.doc.createElement('textarea');
       ta.value = text;
@@ -273,6 +628,83 @@ export class TextCleanerToolComponent {
       ta.select();
       this.doc.execCommand('copy');
       this.doc.body.removeChild(ta);
+
+      this.setAction('copy', '📋 Output copied to clipboard.');
+      this.setTempStatus('📋 Output copied to clipboard.');
     } catch {}
+  }
+
+  @HostListener('window:mouseup')
+  stopResizeMouse(): void {
+    this.isResizing = false;
+  }
+
+  @HostListener('window:touchend')
+  stopResizeTouch(): void {
+    this.isResizing = false;
+  }
+
+  @HostListener('window:mousemove', ['$event'])
+  onMouseMove(event: MouseEvent): void {
+    if (!this.isResizing) return;
+    this.applyResize(event.clientY);
+  }
+
+  @HostListener('window:touchmove', ['$event'])
+  onTouchMove(event: TouchEvent): void {
+    if (!this.isResizing || !event.touches?.length) return;
+    this.applyResize(event.touches[0].clientY);
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    const max = this.getMaxHeight();
+    if (this.panelHeightPx > max) {
+      this.panelHeightPx = max;
+    }
+  }
+
+  startResize(event: MouseEvent): void {
+    event.preventDefault();
+    this.isResizing = true;
+  }
+
+  startResizeTouch(event: TouchEvent): void {
+    event.preventDefault();
+    this.isResizing = true;
+  }
+
+  private applyResize(pointerY: number): void {
+    const el = this.doc?.querySelector?.('app-text-cleaner-tool .editorWrap');
+    const topOffset = el?.getBoundingClientRect?.().top ?? 0;
+    const nextHeight = pointerY - topOffset;
+    const min = 360;
+    const max = this.getMaxHeight();
+    this.panelHeightPx = Math.max(min, Math.min(nextHeight, max));
+  }
+
+  private getMaxHeight(): number {
+    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
+    return Math.round(h * 0.9);
+  }
+
+  private setAction(action: ActionType, message = ''): void {
+    this.activeAction = action;
+    this.statusText = message;
+
+    clearTimeout(this.actionTimer);
+    this.actionTimer = setTimeout(() => {
+      this.activeAction = '';
+    }, 1400);
+  }
+
+  private setTempStatus(message: string, ms = 2400): void {
+    this.statusText = message;
+    clearTimeout(this.statusTimer);
+    this.statusTimer = setTimeout(() => {
+      if (!this.isDirty) {
+        this.statusText = '';
+      }
+    }, ms);
   }
 }

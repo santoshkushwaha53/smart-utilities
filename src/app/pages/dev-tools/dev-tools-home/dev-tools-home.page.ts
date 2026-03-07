@@ -16,7 +16,7 @@ type IconKey =
   | 'beautify'
   | 'db'
   | 'convert'
-  | 'validate'
+  | 'validation-lint'
   | 'handy'
   | 'favicon'
   | 'sitemap'
@@ -87,12 +87,12 @@ export class DevToolsHomePage {
       category: 'Converters',
     },
     {
-      id: 'validation',
+      id: 'validation-lint',
       title: 'Validation & Lint',
       badge: 'Pro',
-      href: '/dev-tools/validation',
+      href: '/dev-tools/validation-lint',
       desc: 'Validate inputs, show clear errors, and reduce failures before using payloads elsewhere.',
-      icon: 'validate',
+      icon: 'validation-lint',
       accent: 'orange',
       category: 'Validation',
     },
@@ -136,6 +136,16 @@ export class DevToolsHomePage {
       accent: 'cyan',
       category: 'Design',
     },
+    {
+  id: "emoji-categories-designer",
+  title: "Emoji Categories Designer",
+  badge: "Premium",
+  href: "/dev-tools/emoji-categories-designer",
+  desc: "Browse and design all emoji categories in one premium workspace for content, UI, and social use.",
+  icon: "palette",
+  accent: "pink",
+  category: "Design",
+}
   ];
 
   get categories(): Array<typeof this.selected> {

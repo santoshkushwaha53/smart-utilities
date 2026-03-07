@@ -1,9 +1,4 @@
-// =========================================================
-// FILE: src/app/pages/tools/tools-directory.builder.ts
-// (FULL REPLACE) - Fix TS2345 (Route.path can be undefined)
-// =========================================================
-
-import type { Route } from "@angular/router";
+import rawDirectory from "./tools-directory.data.json";
 
 export type ToolCategory =
   | "Popular"
@@ -15,145 +10,129 @@ export type ToolCategory =
   | "Security"
   | "Text"
   | "Converters"
-  | "Other";
+  | "Other"
+  | "Page";
 
 export type ToolAccent = "blue" | "purple" | "green" | "pink" | "orange" | "cyan";
 
-export type SubTool = {
+export type DirectoryNode = {
   id: string;
   title: string;
   desc: string;
   path: string;
-  keywords?: string[];
-};
-
-export type ToolItem = {
-  id: string;
-  title: string;
-  desc: string;
-  path: string;
+  icon: string;
   category: ToolCategory;
-  keywords: string[];
-  accent?: ToolAccent;
-  children?: SubTool[];
-};
-
-export type DirMeta = {
-  title: string;
-  desc: string;
-  category: ToolCategory;
-  keywords?: string[];
-  accent?: ToolAccent;
-  kind?: "module" | "subtool";
-  parent?: string;
+  accent: ToolAccent;
   popular?: boolean;
-  hide?: boolean;
+  children?: DirectoryNode[];
 };
 
-type DirRow = { path: string; meta: DirMeta };
+export type FlatDirectoryItem = {
+  id: string;
+  title: string;
+  desc: string;
+  path: string;
+  icon: string;
+  category: ToolCategory;
+  accent: ToolAccent;
+  popular?: boolean;
+  level: 0 | 1 | 2 | 3;
+  trail: string[];
+};
 
-// ✅ accept unknown so Route.path (string|undefined) is OK
-const clean = (s: unknown): string => String(s ?? "").trim();
+const clean = (v: unknown): string => String(v ?? "").trim();
 
-const slugId = (p: unknown): string =>
-  clean(p)
+const toAccent = (v: unknown): ToolAccent => {
+  const x = clean(v) as ToolAccent;
+  return ["blue", "purple", "green", "pink", "orange", "cyan"].includes(x) ? x : "purple";
+};
+
+const toCategory = (v: unknown): ToolCategory => {
+  const x = clean(v) as ToolCategory;
+  return [
+    "Popular",
+    "PDF",
+    "Dev Tools",
+    "Data Formatters",
+    "QR",
+    "Image",
+    "Security",
+    "Text",
+    "Converters",
+    "Other",
+    "Page",
+  ].includes(x)
+    ? x
+    : "Other";
+};
+
+const slugId = (value: unknown): string =>
+  clean(value)
     .replace(/[^\w]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .toLowerCase() || "item";
 
-function joinPath(base: unknown, seg: unknown): string {
-  const b = clean(base).replace(/^\/+|\/+$/g, "");
-  const s = clean(seg).replace(/^\/+|\/+$/g, "");
-  const combined = [b, s].filter(Boolean).join("/");
-  return combined ? "/" + combined : "";
-}
+function normalizeNode(node: any, parent?: DirectoryNode): DirectoryNode {
+  const base: DirectoryNode = {
+    id: clean(node?.id) || slugId(node?.path || node?.title),
+    title: clean(node?.title) || "Untitled",
+    desc: clean(node?.desc) || "Runs locally in your browser.",
+    path: clean(node?.path),
+    icon: clean(node?.icon) || parent?.icon || "🧰",
+    category: toCategory(node?.category ?? parent?.category ?? "Other"),
+    accent: toAccent(node?.accent ?? parent?.accent ?? "purple"),
+    popular: !!node?.popular,
+  };
 
-export function collectDirRows(routes: Route[], base: string = ""): DirRow[] {
-  const out: DirRow[] = [];
-
-  for (const r of routes) {
-    // ignore redirects
-    if (r.redirectTo) continue;
-
-    const seg = clean(r.path);
-    // ignore wildcards
-    if (seg === "**") continue;
-
-    const full = joinPath(base, seg);
-
-    const meta = (r.data as any)?.dir as DirMeta | undefined;
-
-    // include only tagged routes (and not hidden)
-    if (meta?.title && meta?.desc && meta?.category && !meta.hide) {
-      // ignore dynamic :param routes here (they’ll be expanded via registries)
-      if (!full.includes("/:")) out.push({ path: full || "/", meta });
-    }
-
-    if (r.children?.length) out.push(...collectDirRows(r.children, full));
+  if (Array.isArray(node?.children) && node.children.length) {
+    base.children = node.children
+      .map((x: unknown) => normalizeNode(x, base))
+      .filter((x: DirectoryNode) => !!x.path);
   }
 
+  return base;
+}
+
+export function getDirectoryTree(): DirectoryNode[] {
+  const rows = Array.isArray(rawDirectory) ? rawDirectory : [];
+  return rows
+    .map((x: unknown) => normalizeNode(x))
+    .filter((x: DirectoryNode) => !!x.path);
+}
+
+export function flattenDirectory(items: DirectoryNode[]): FlatDirectoryItem[] {
+  const out: FlatDirectoryItem[] = [];
+
+  const walk = (
+    nodes: DirectoryNode[],
+    level: 0 | 1 | 2 | 3 = 0,
+    trail: string[] = []
+  ) => {
+    for (const node of nodes) {
+      out.push({
+        id: node.id,
+        title: node.title,
+        desc: node.desc,
+        path: node.path,
+        icon: node.icon,
+        category: node.category,
+        accent: node.accent,
+        popular: node.popular,
+        level,
+        trail,
+      });
+
+      if (node.children?.length) {
+        const nextLevel: 0 | 1 | 2 | 3 =
+          level === 0 ? 1 :
+          level === 1 ? 2 :
+          level === 2 ? 3 : 3;
+
+        walk(node.children, nextLevel, [...trail, node.title]);
+      }
+    }
+  };
+
+  walk(items);
   return out;
-}
-
-export function buildDirectoryFromRows(
-  rows: DirRow[],
-  extraSubtools: Array<{ parent: string; items: SubTool[] }> = []
-): ToolItem[] {
-  const modMap = new Map<string, ToolItem>();
-
-  // modules first
-  for (const r of rows) {
-    const kind = r.meta.kind ?? "module";
-    if (kind !== "subtool") {
-      modMap.set(r.path, {
-        id: slugId(r.path),
-        title: r.meta.title,
-        desc: r.meta.desc,
-        path: r.path,
-        category: r.meta.category,
-        keywords: r.meta.keywords ?? [],
-        accent: r.meta.accent,
-        children: [],
-      });
-    }
-  }
-
-  // attach subtools from route meta
-  for (const r of rows) {
-    const kind = r.meta.kind ?? "module";
-    if (kind === "subtool" && r.meta.parent) {
-      const parent = modMap.get(r.meta.parent);
-      if (!parent) continue;
-
-      parent.children!.push({
-        id: slugId(r.path),
-        title: r.meta.title,
-        desc: r.meta.desc,
-        path: r.path,
-        keywords: r.meta.keywords ?? [],
-      });
-    }
-  }
-
-  // attach registry/dynamic items
-  for (const pack of extraSubtools) {
-    const parent = modMap.get(pack.parent);
-    if (!parent) continue;
-
-    for (const it of pack.items) {
-      if (!it?.path) continue;
-      if (!parent.children!.some((x) => x.path === it.path)) parent.children!.push(it);
-    }
-  }
-
-  // finalize
-  const modules = Array.from(modMap.values());
-
-  for (const m of modules) {
-    m.children = (m.children ?? []).sort((a, b) => a.title.localeCompare(b.title));
-    if (!m.children.length) delete m.children;
-  }
-
-  modules.sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
-  return modules;
 }

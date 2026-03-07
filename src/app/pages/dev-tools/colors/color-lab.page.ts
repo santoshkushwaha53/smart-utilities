@@ -1,9 +1,36 @@
 import { CommonModule } from "@angular/common";
-import { Component, ElementRef, ViewChild } from "@angular/core";
+import { AfterViewInit, Component, ElementRef, ViewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
 type RGB = { r: number; g: number; b: number };
 type HSL = { h: number; s: number; l: number };
+
+type PaletteItem = {
+  hex: string;
+  rgb: RGB;
+  text: "#000" | "#fff";
+  contrastOnWhite: number;
+  contrastOnBlack: number;
+};
+
+type ScaleItem = {
+  step: number;
+  hex: string;
+  rgb: RGB;
+  text: "#000" | "#fff";
+};
+
+type CopyKey =
+  | "hex"
+  | "rgb"
+  | "hsl"
+  | "hovered"
+  | "paletteCss"
+  | "paletteJson"
+  | "scaleCss"
+  | "scaleScss"
+  | "scaleTailwind"
+  | "scaleJson";
 
 @Component({
   standalone: true,
@@ -12,41 +39,75 @@ type HSL = { h: number; s: number; l: number };
   templateUrl: "./color-lab.page.html",
   styleUrls: ["./color-lab.page.scss"],
 })
-export class ColorLabPage {
-  // UI state
+export class ColorLabPage implements AfterViewInit {
   hex = "#22c55e";
   rgb: RGB = { r: 34, g: 197, b: 94 };
   hsl: HSL = { h: 145, s: 71, l: 45 };
 
-  // Image
   imgName = "";
   imgLoaded = false;
   imgW = 0;
   imgH = 0;
 
-  // Canvas refs
   @ViewChild("canvas", { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild("fileInput", { static: true }) fileInputRef!: ElementRef<HTMLInputElement>;
 
-  // Palette
   paletteSize = 8;
-  palette: { hex: string; rgb: RGB; text: "#000" | "#fff"; contrastOnWhite: number; contrastOnBlack: number }[] = [];
+  palette: PaletteItem[] = [];
+  scale: ScaleItem[] = [];
 
-  // Eyedropper
   hoveredHex = "";
   hoveredXY = { x: 0, y: 0 };
 
-  // Messages
   toast = "";
 
+  copied: Record<CopyKey, boolean> = {
+    hex: false,
+    rgb: false,
+    hsl: false,
+    hovered: false,
+    paletteCss: false,
+    paletteJson: false,
+    scaleCss: false,
+    scaleScss: false,
+    scaleTailwind: false,
+    scaleJson: false,
+  };
+
+  gradientAngle = 135;
+  gradientStops = [
+    { hex: "#ff7a18", pos: 0 },
+    { hex: this.hex, pos: 50 },
+    { hex: "#22c55e", pos: 100 },
+  ];
+
   ngAfterViewInit() {
-    // init from hex
     this.setFromHex(this.hex);
+    this.generateScaleFromActive();
   }
 
-  // -----------------------------
-  // Color conversions
-  // -----------------------------
+  get quickTokenPreview(): string {
+    return `:root {
+  --su-accent: ${this.hex};
+  --su-accent-rgb: ${this.rgb.r}, ${this.rgb.g}, ${this.rgb.b};
+  --su-text-on-accent: ${this.bestTextColor(this.rgb)};
+}`;
+  }
+
+  get gradientCss(): string {
+    const sorted = [...this.gradientStops].sort((a, b) => a.pos - b.pos);
+    const stops = sorted.map((s) => `${s.hex} ${s.pos}%`).join(", ");
+    return `linear-gradient(${this.gradientAngle}deg, ${stops})`;
+  }
+
+  get glassCss(): string {
+    return `background: color-mix(in srgb, ${this.hex} 18%, transparent);
+backdrop-filter: blur(18px) saturate(150%);
+-webkit-backdrop-filter: blur(18px) saturate(150%);
+border: 1px solid rgba(255,255,255,0.18);
+box-shadow: 0 10px 30px rgba(0,0,0,0.12);`;
+  }
+
   clampByte(n: number) {
     return Math.max(0, Math.min(255, Math.round(n)));
   }
@@ -109,9 +170,6 @@ export class ColorLabPage {
     };
   }
 
-  // -----------------------------
-  // Contrast + accessibility
-  // -----------------------------
   relLum({ r, g, b }: RGB) {
     const f = (u: number) => {
       const v = u / 255;
@@ -134,24 +192,33 @@ export class ColorLabPage {
     return this.contrast(bg, white) >= this.contrast(bg, black) ? "#fff" : "#000";
   }
 
-  // -----------------------------
-  // UI handlers
-  // -----------------------------
   setFromHex(hex: string) {
     const rgb = this.hexToRgb(hex);
     if (!rgb) return;
     this.hex = this.rgbToHex(rgb);
     this.rgb = rgb;
     this.hsl = this.rgbToHsl(rgb);
+    this.gradientStops[1].hex = this.hex;
+  }
+
+  setActiveAndScale(hex: string) {
+    this.setFromHex(hex);
+    this.generateScaleFromActive();
   }
 
   onColorPickerChange(v: string) {
     this.setFromHex(v);
+    this.generateScaleFromActive();
   }
 
   onRgbChange() {
-    const rgb: RGB = { r: this.clampByte(this.rgb.r), g: this.clampByte(this.rgb.g), b: this.clampByte(this.rgb.b) };
+    const rgb: RGB = {
+      r: this.clampByte(this.rgb.r),
+      g: this.clampByte(this.rgb.g),
+      b: this.clampByte(this.rgb.b),
+    };
     this.setFromHex(this.rgbToHex(rgb));
+    this.generateScaleFromActive();
   }
 
   onHslChange() {
@@ -160,15 +227,24 @@ export class ColorLabPage {
     const l = Math.max(0, Math.min(100, Math.round(this.hsl.l)));
     const rgb = this.hslToRgb({ h, s, l });
     this.setFromHex(this.rgbToHex(rgb));
+    this.generateScaleFromActive();
   }
 
-  async copy(text: string) {
+  async copy(text: string, key?: CopyKey) {
     try {
       await navigator.clipboard.writeText(text);
       this.showToast("Copied ✅");
+      if (key) this.flashCopied(key);
     } catch {
-      this.showToast("Copy failed (browser blocked clipboard)");
+      this.showToast("Copy failed");
     }
+  }
+
+  flashCopied(key: CopyKey) {
+    this.copied[key] = true;
+    window.setTimeout(() => {
+      this.copied[key] = false;
+    }, 1400);
   }
 
   showToast(msg: string) {
@@ -176,9 +252,6 @@ export class ColorLabPage {
     window.setTimeout(() => (this.toast = ""), 1600);
   }
 
-  // -----------------------------
-  // Image upload + canvas
-  // -----------------------------
   triggerUpload() {
     this.fileInputRef.nativeElement.click();
   }
@@ -214,7 +287,6 @@ export class ColorLabPage {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
 
-    // Fit inside max box for performance (keeps aspect ratio)
     const MAX = 900;
     const scale = Math.min(1, MAX / img.width, MAX / img.height);
 
@@ -232,7 +304,6 @@ export class ColorLabPage {
     this.generatePalette();
   }
 
-  // Eyedropper from canvas
   onCanvasMove(ev: MouseEvent) {
     if (!this.imgLoaded) return;
     const canvas = this.canvasRef.nativeElement;
@@ -253,6 +324,7 @@ export class ColorLabPage {
     const rgb = this.samplePixel(x, y);
     if (!rgb) return;
     this.setFromHex(this.rgbToHex(rgb));
+    this.generateScaleFromActive();
     this.showToast(`Picked ${this.hex}`);
   }
 
@@ -264,9 +336,6 @@ export class ColorLabPage {
     return { r: d[0], g: d[1], b: d[2] };
   }
 
-  // -----------------------------
-  // Palette extraction (K-means)
-  // -----------------------------
   generatePalette() {
     if (!this.imgLoaded) return;
     const canvas = this.canvasRef.nativeElement;
@@ -276,72 +345,78 @@ export class ColorLabPage {
     const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const data = img.data;
 
-    // Sample pixels for speed
     const samples: RGB[] = [];
-    const step = Math.max(4, Math.floor((canvas.width * canvas.height) / 12000)); // adaptive
+    const step = Math.max(4, Math.floor((canvas.width * canvas.height) / 12000));
+
     for (let i = 0; i < data.length; i += 4 * step) {
       const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
-      if (a < 200) continue; // ignore near-transparent
-      // ignore near-white/near-black background noise a bit (still allows if image is mostly that)
+      if (a < 200) continue;
       samples.push({ r, g, b });
     }
 
     const k = Math.max(3, Math.min(12, Math.round(this.paletteSize)));
     const centers = this.kmeans(samples, k, 10);
-
-    // Sort by perceived luminance (nice for designers)
     centers.sort((a, b) => this.relLum(a) - this.relLum(b));
 
     const white: RGB = { r: 255, g: 255, b: 255 };
     const black: RGB = { r: 0, g: 0, b: 0 };
 
-    this.palette = centers.map((rgb) => {
-      const hex = this.rgbToHex(rgb);
-      const text = this.bestTextColor(rgb);
-      const contrastOnWhite = Number(this.contrast(rgb, white).toFixed(2));
-      const contrastOnBlack = Number(this.contrast(rgb, black).toFixed(2));
-      return { hex, rgb, text, contrastOnWhite, contrastOnBlack };
-    });
+    this.palette = centers.map((rgb) => ({
+      hex: this.rgbToHex(rgb),
+      rgb,
+      text: this.bestTextColor(rgb),
+      contrastOnWhite: Number(this.contrast(rgb, white).toFixed(2)),
+      contrastOnBlack: Number(this.contrast(rgb, black).toFixed(2)),
+    }));
+
+    if (this.palette.length) {
+      this.setFromHex(this.palette[0].hex);
+      this.generateScaleFromActive();
+    }
 
     this.showToast("Palette generated ✅");
   }
 
-  // K-means on RGB
   kmeans(points: RGB[], k: number, iterations: number): RGB[] {
     if (!points.length) return [];
-    // init centers from random samples
+
     const centers: RGB[] = [];
     const used = new Set<number>();
+
     while (centers.length < k && centers.length < points.length) {
       const idx = Math.floor(Math.random() * points.length);
       if (used.has(idx)) continue;
       used.add(idx);
       centers.push({ ...points[idx] });
     }
+
     if (!centers.length) centers.push({ ...points[0] });
 
     for (let it = 0; it < iterations; it++) {
       const sums = centers.map(() => ({ r: 0, g: 0, b: 0, n: 0 }));
+
       for (const p of points) {
         let best = 0;
         let bestD = Infinity;
+
         for (let c = 0; c < centers.length; c++) {
           const d =
-            (p.r - centers[c].r) * (p.r - centers[c].r) +
-            (p.g - centers[c].g) * (p.g - centers[c].g) +
-            (p.b - centers[c].b) * (p.b - centers[c].b);
+            (p.r - centers[c].r) ** 2 +
+            (p.g - centers[c].g) ** 2 +
+            (p.b - centers[c].b) ** 2;
+
           if (d < bestD) {
             bestD = d;
             best = c;
           }
         }
+
         sums[best].r += p.r;
         sums[best].g += p.g;
         sums[best].b += p.b;
         sums[best].n++;
       }
 
-      // update centers
       for (let c = 0; c < centers.length; c++) {
         if (sums[c].n === 0) continue;
         centers[c] = {
@@ -352,7 +427,6 @@ export class ColorLabPage {
       }
     }
 
-    // de-duplicate near-equal centers
     const out: RGB[] = [];
     const isNear = (a: RGB, b: RGB) =>
       Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 18;
@@ -360,12 +434,66 @@ export class ColorLabPage {
     for (const c of centers) {
       if (!out.some((x) => isNear(x, c))) out.push(c);
     }
+
     return out;
   }
 
-  // -----------------------------
-  // Export helpers
-  // -----------------------------
+  generateScaleFromActive() {
+    const source = this.rgbToHsl(this.rgb);
+    const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+
+    const lightnessMap: Record<number, number> = {
+      50: 97,
+      100: 93,
+      200: 86,
+      300: 76,
+      400: 64,
+      500: source.l,
+      600: Math.max(20, source.l - 8),
+      700: Math.max(16, source.l - 16),
+      800: Math.max(12, source.l - 24),
+      900: Math.max(8, source.l - 32),
+    };
+
+    const satBoost = (step: number) => {
+      if (step <= 200) return Math.max(24, source.s - 18);
+      if (step <= 400) return Math.max(28, source.s - 6);
+      if (step === 500) return source.s;
+      if (step >= 700) return Math.min(96, source.s + 4);
+      return source.s;
+    };
+
+    this.scale = steps.map((step) => {
+      const rgb = this.hslToRgb({
+        h: source.h,
+        s: satBoost(step),
+        l: lightnessMap[step],
+      });
+
+      return {
+        step,
+        rgb,
+        hex: this.rgbToHex(rgb),
+        text: this.bestTextColor(rgb),
+      };
+    });
+  }
+
+  setGradientStop(index: number, hex: string) {
+    if (!this.gradientStops[index]) return;
+    this.gradientStops[index].hex = hex;
+  }
+
+  setGradientPos(index: number, pos: number) {
+    if (!this.gradientStops[index]) return;
+    this.gradientStops[index].pos = Math.max(0, Math.min(100, Math.round(pos)));
+  }
+
+  applyActiveToGradient(index: number) {
+    if (!this.gradientStops[index]) return;
+    this.gradientStops[index].hex = this.hex;
+  }
+
   paletteAsCssVars() {
     const lines = this.palette.map((p, i) => `  --su-palette-${String(i + 1).padStart(2, "0")}: ${p.hex};`);
     return `:root {\n${lines.join("\n")}\n}\n`;
@@ -383,6 +511,38 @@ export class ColorLabPage {
           contrastOnWhite: p.contrastOnWhite,
           contrastOnBlack: p.contrastOnBlack,
         })),
+      },
+      null,
+      2
+    );
+  }
+
+  scaleAsCssVars() {
+    if (!this.scale.length) return "";
+    const lines = this.scale.map((s) => `  --su-accent-${s.step}: ${s.hex};`);
+    return `:root {\n${lines.join("\n")}\n}\n`;
+  }
+
+  scaleAsScssVars() {
+    if (!this.scale.length) return "";
+    return this.scale.map((s) => `$su-accent-${s.step}: ${s.hex};`).join("\n") + "\n";
+  }
+
+  scaleAsTailwind() {
+    if (!this.scale.length) return "";
+    const body = this.scale.map((s) => `    ${s.step}: "${s.hex}"`).join(",\n");
+    return `colors: {\n  brand: {\n${body}\n  }\n}`;
+  }
+
+  scaleAsJson() {
+    if (!this.scale.length) return "";
+    const obj: Record<string, string> = {};
+    this.scale.forEach((s) => (obj[String(s.step)] = s.hex));
+    return JSON.stringify(
+      {
+        brand: "SmartUtilitiesAI",
+        generatedAt: new Date().toISOString(),
+        scale: obj,
       },
       null,
       2

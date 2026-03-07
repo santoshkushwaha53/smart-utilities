@@ -1,8 +1,11 @@
 import { Component, computed, signal, Inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Title, Meta } from '@angular/platform-browser';
 import { sha3_256, sha3_512 } from 'js-sha3';
 import bcrypt from 'bcryptjs';
+
 // ❌ DO NOT import argon2-browser in Angular build (breaks Vercel build)
 // import argon2 from 'argon2-browser/dist/argon2.js';
 // import * as argon2 from 'argon2-browser';
@@ -62,23 +65,36 @@ async function copyText(text: string) {
   if (!text) return;
 
   const nav = globalThis.navigator as any;
-  if (nav?.clipboard?.writeText) {
+
+  if (nav?.clipboard?.writeText && globalThis.isSecureContext) {
     await nav.clipboard.writeText(text);
     return;
   }
 
   const doc = (globalThis as any).document;
-  const ta = doc.createElement('textarea');
+  if (!doc?.body) {
+    throw new Error("Document not available for fallback copy.");
+  }
+
+  const ta = doc.createElement("textarea");
   ta.value = text;
-  ta.setAttribute('readonly', '');
-  ta.style.position = 'fixed';
-  ta.style.left = '-9999px';
-  ta.style.top = '0';
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  ta.style.opacity = "0";
+
   doc.body.appendChild(ta);
   ta.focus();
   ta.select();
-  doc.execCommand('copy');
+  ta.setSelectionRange(0, ta.value.length);
+
+  const ok = doc.execCommand("copy");
   doc.body.removeChild(ta);
+
+  if (!ok) {
+    throw new Error("execCommand copy failed.");
+  }
 }
 
 let _isBrowser = false;
@@ -108,7 +124,7 @@ export class HashGeneratorPage {
   // Input/output
   input = signal<string>('');
   output = signal<string>('');
-
+copyState = signal<"" | "copied" | "failed">("");
   // UI
   auto = signal<boolean>(true);
   toast = signal<string>('');
@@ -128,15 +144,39 @@ export class HashGeneratorPage {
 
   // Optional tuning
   pbkdf2Iterations = signal<number>(100_000);
+private algoIdToSlug(id: AlgoId): string {
+  return id.replace(/_/g, '-');
+}
 
+private slugToAlgoId(slug: string): AlgoId | null {
+  const id = slug.replace(/-/g, '_') as AlgoId;
+  return this.algos.some(a => a.id === id) ? id : null;
+}
   // Hide Document typing issues
   constructor(
-    @Inject(DOCUMENT) private doc: any,
-    @Inject(PLATFORM_ID) platformId: Object
-  ) {
-    setBrowserFlag(isPlatformBrowser(platformId));
-  }
+  @Inject(DOCUMENT) private doc: any,
+  @Inject(PLATFORM_ID) platformId: Object,
+  private route: ActivatedRoute,
+  private router: Router,
+  private title: Title
+) {
+  setBrowserFlag(isPlatformBrowser(platformId));
 
+  this.route.paramMap.subscribe((params) => {
+    const slug = params.get('algo') || 'sha256';
+    const algoId = this.slugToAlgoId(slug);
+
+    if (algoId) {
+      this.selected.set(algoId);
+      this.updateBrowserTitle(algoId);
+      if (this.auto() && this.input().trim()) {
+        this.generate();
+      }
+    } else {
+      this.router.navigate(['/tools/hash-generator/sha256'], { replaceUrl: true });
+    }
+  });
+}
   charCount = computed(() => this.input().length);
 
   algos: Algo[] = [
@@ -380,16 +420,19 @@ export class HashGeneratorPage {
     if (this.auto()) this.generate();
   }
 
-  selectAlgo(id: AlgoId) {
-    this.selected.set(id);
+selectAlgo(id: AlgoId) {
+  this.selected.set(id);
+  this.updateBrowserTitle(id);
 
-    // Heavy algos: don’t auto-run unless user wants
-    if (id === 'bcrypt' || id === 'argon2' || id.startsWith('rsa_')) {
-      this.auto.set(false);
-    }
+  const slug = this.algoIdToSlug(id);
+  this.router.navigate(['/tools/hash-generator', slug]);
 
-    if (this.auto()) this.generate();
+  if (id === 'bcrypt' || id === 'argon2' || id.startsWith('rsa_')) {
+    this.auto.set(false);
   }
+
+  if (this.auto()) this.generate();
+}
 
   openLearn(a: Algo) {
     this.learnAlgo.set(a);
@@ -397,12 +440,9 @@ export class HashGeneratorPage {
     this.doc.body.style.overflow = 'hidden';
   }
 
-  selectAlgoQuick(id: AlgoId) {
-    this.selectAlgo(id);
-    if (this.input().trim().length) {
-      this.generate();
-    }
-  }
+ selectAlgoQuick(id: AlgoId) {
+  this.selectAlgo(id);
+}
 
   closeLearn() {
     this.learnOpen.set(false);
@@ -420,17 +460,37 @@ export class HashGeneratorPage {
     this.output.set('');
   }
 
-  async copy() {
-    const text = this.output();
-    if (!text) return;
-    await copyText(text);
-    this.showToast('Copied!');
+async copy() {
+  const text = this.output();
+  if (!text?.trim()) {
+    this.copyState.set("failed");
+    this.showToast("Nothing to copy");
+    return;
   }
 
-  private showToast(msg: string) {
-    this.toast.set(msg);
-    globalThis.setTimeout(() => this.toast.set(''), 1200);
+  try {
+    await copyText(text);
+    this.copyState.set("copied");
+    this.showToast("Copied to clipboard");
+  } catch (error) {
+    console.error("Copy failed:", error);
+    this.copyState.set("failed");
+    this.showToast("Copy failed");
   }
+
+  window.clearTimeout((this as any)._copyStateTimer);
+  (this as any)._copyStateTimer = window.setTimeout(() => {
+    this.copyState.set("");
+  }, 1800);
+}
+
+private showToast(msg: string) {
+  this.toast.set(msg);
+  window.clearTimeout((this as any)._toastTimer);
+  (this as any)._toastTimer = window.setTimeout(() => {
+    this.toast.set("");
+  }, 1800);
+}
 
   async generate() {
     try {
@@ -473,6 +533,11 @@ export class HashGeneratorPage {
       this.output.set('Error: ' + (e?.message || String(e)));
     }
   }
+  private updateBrowserTitle(id: AlgoId) {
+  const algo = this.algos.find(a => a.id === id);
+  const name = algo?.name || 'Hash Generator';
+  this.title.setTitle(`${name} Generator | Smart Utilities`);
+}
 
   // -------------------------
   // Core computations
@@ -964,4 +1029,5 @@ function md5(input: string): string {
     const b1 = x & 0xff, b2 = (x >>> 8) & 0xff, b3 = (x >>> 16) & 0xff, b4 = (x >>> 24) & 0xff;
     return [b1, b2, b3, b4].map(n => n.toString(16).padStart(2, '0')).join('');
   }).join('');
+  
 }

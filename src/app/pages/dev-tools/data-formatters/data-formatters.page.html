@@ -14,9 +14,9 @@
 
   <div class="pageWrap">
     <!-- TOP MINI -->
-    <div class="topMini">
+    <!-- <div class="topMini">
       <a class="miniBack" (click)="goDevToolsHome()" role="button" tabindex="0">← Dev Tools</a>
-    </div>
+    </div> -->
 
     <!-- HERO (compact) -->
     <header class="hubHero">
@@ -74,57 +74,7 @@
     <!-- WORKSPACE -->
     <section class="workspaceTop" id="tool-host" aria-label="Formatter workspace">
       <!-- TOP TOOL MENU -->
-      <nav class="toolTopNav" aria-label="Formatter tools">
-        <div class="toolTopNav__left">
-          <div class="toolTopNav__title">Tools</div>
-          <div class="toolTopNav__hint">Shareable URLs</div>
-        </div>
-
-        <!-- left scroll -->
-        <button
-          class="scrollBtn"
-          type="button"
-          aria-label="Scroll tools left"
-          (click)="tabsEl.scrollBy({ left: -320, behavior: 'smooth' })"
-        >
-          ‹
-        </button>
-
-        <div class="toolTopNav__tabs" #tabsEl role="list" aria-label="Tool tabs">
-          @for (t of filteredNav; track t.id) {
-            <a
-              class="toolChip"
-              role="listitem"
-              [class.active]="isActive(t.id)"
-              [routerLink]="['/dev-tools/data-formatters', t.id]"
-              [attr.aria-current]="isActive(t.id) ? 'page' : null"
-              [title]="t.desc"
-            >
-              <span class="toolChip__name">{{ t.title }}</span>
-              <span class="toolChip__badge" *ngIf="t.badge">{{ t.badge }}</span>
-            </a>
-          }
-        </div>
-
-        <!-- right scroll -->
-        <button
-          class="scrollBtn"
-          type="button"
-          aria-label="Scroll tools right"
-          (click)="tabsEl.scrollBy({ left: 320, behavior: 'smooth' })"
-        >
-          ›
-        </button>
-
-        <!-- dropdown for very small screens -->
-        <div class="toolTopNav__select">
-          <select (change)="select(($any($event.target).value))" [value]="activeId" aria-label="Select tool">
-            @for (t of nav; track t.id) {
-              <option [value]="t.id">{{ t.title }}</option>
-            }
-          </select>
-        </div>
-      </nav>
+      
 
       <!-- MAIN -->
       <main class="centerFull">
@@ -186,6 +136,57 @@
             </div>
           </div>
         </section>
+        <nav class="toolTopNav" aria-label="Formatter tools">
+        <div class="toolTopNav__left">
+          <div class="toolTopNav__title">Tools</div>
+          <div class="toolTopNav__hint">Shareable URLs</div>
+        </div>
+
+        <!-- left scroll -->
+        <button
+          class="scrollBtn"
+          type="button"
+          aria-label="Scroll tools left"
+          (click)="tabsEl.scrollBy({ left: -320, behavior: 'smooth' })"
+        >
+          ‹
+        </button>
+
+        <div class="toolTopNav__tabs" #tabsEl role="list" aria-label="Tool tabs">
+          @for (t of filteredNav; track t.id) {
+            <a
+              class="toolChip"
+              role="listitem"
+              [class.active]="isActive(t.id)"
+              [routerLink]="['/dev-tools/data-formatters', t.id]"
+              [attr.aria-current]="isActive(t.id) ? 'page' : null"
+              [title]="t.desc"
+            >
+              <span class="toolChip__name">{{ t.title }}</span>
+              <span class="toolChip__badge" *ngIf="t.badge">{{ t.badge }}</span>
+            </a>
+          }
+        </div>
+
+        <!-- right scroll -->
+        <button
+          class="scrollBtn"
+          type="button"
+          aria-label="Scroll tools right"
+          (click)="tabsEl.scrollBy({ left: 320, behavior: 'smooth' })"
+        >
+          ›
+        </button>
+
+        <!-- dropdown for very small screens -->
+        <div class="toolTopNav__select">
+          <select (change)="select(($any($event.target).value))" [value]="activeId" aria-label="Select tool">
+            @for (t of nav; track t.id) {
+              <option [value]="t.id">{{ t.title }}</option>
+            }
+          </select>
+        </div>
+      </nav>
       </main>
     </section>
   </div>

@@ -16,7 +16,9 @@ type Icon =
   | "qr"
   | "calc"
   | "social"
-  | "office";
+  | "office"
+  |"ai"
+  |"camera";
 
 type Card = {
   title: string;
@@ -158,6 +160,8 @@ export class HomeComponent {
       case "repeat": return "🔁";
       case "search": return "🔎";
       case "social": return "💬";
+       case "ai": return "🤖";
+       case "camera": return "🎬";
       default: return "✨";
     }
   }
@@ -256,5 +260,23 @@ export class HomeComponent {
       icon: "office",
       keywords: "office excel csv json markdown table",
     },
+    {
+  title: "AI Tools Hub",
+  desc: "Resume helpers, captions, SEO meta/schema, business copy — smart utilities with a privacy-first workflow.",
+  cta: "Open AI Tools",
+  path: "/ai-tools",                 // ✅ or "/tools/ai-tools" if you prefer inside Tools
+  accent: "purple",
+  icon: "ai",
+  keywords: "ai tools resume ats checker caption bio hashtag summarizer rewrite seo meta schema keyword generator",
+},
+{
+  title: "Audio + Video Studio",
+  desc: "Trim videos, extract MP3, convert formats, resize to Reels/Shorts, merge clips, make GIFs — 100% local in your browser (no uploads).",
+  cta: "Open Studio",
+  path: "/tools/audio-video-studio",
+  accent: "purple",
+  icon: "camera",
+  keywords: "video trim cut split audio trim extract audio mp3 from video convert video mp4 webm mov convert audio mp3 wav aac m4a ogg reels shorts tiktok whatsapp resize aspect ratio merge video merge audio gif maker thumbnail captions srt vtt metadata cleaner local no upload privacy"
+}
   ];
 }

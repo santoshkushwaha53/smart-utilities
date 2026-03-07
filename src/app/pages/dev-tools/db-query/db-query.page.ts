@@ -1,5 +1,13 @@
 import { AsyncPipe, NgFor, NgIf } from "@angular/common";
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from "@angular/core";
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  ViewEncapsulation,
+  inject
+} from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { Subscription } from "rxjs";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
@@ -10,6 +18,7 @@ import { CodeEditorComponent } from "../../../shared/code-editor/code-editor.com
 import type { DbQueryOptions, SqlDialect } from "./types";
 import { TrustHeroService } from "../../../shared/trust-hero/trust-hero.service";
 import { effect } from "@angular/core";
+
 type WorkerResponse =
   | { id: string; ok: true; code: string }
   | { id: string; ok: false; error: string };
@@ -21,6 +30,7 @@ type WorkerResponse =
   providers: [DbQueryStore],
   templateUrl: "./db-query.page.html",
   styleUrl: "./db-query.page.scss",
+  encapsulation: ViewEncapsulation.None
 })
 export class DbQueryPage implements OnInit, OnDestroy {
   private readonly store = inject(DbQueryStore);
@@ -580,4 +590,212 @@ private trustHero = inject(TrustHeroService);
     // Just call it here so it stays working.
     // If you want, paste your SeoService file and I’ll tighten it further.
   }
+  get activeToolDetails(): {
+  heading: string;
+  intro: string;
+  features: string[];
+  useCases: string[];
+} {
+  const toolId = this.store.snapshot.activeTool?.id ?? "sql-beautifier";
+
+  switch (toolId) {
+    case "postgresql-formatter":
+      return {
+        heading: "What can the PostgreSQL Query Formatter do?",
+        intro:
+          "This utility formats PostgreSQL queries into a cleaner, easier-to-read structure. It helps developers and analysts review PostgreSQL statements faster by improving spacing, indentation, clause layout, and overall readability.",
+        features: [
+          "Formats PostgreSQL SELECT, JOIN, WHERE, GROUP BY, ORDER BY and nested queries",
+          "Makes interval-based, date-based, and reporting queries easier to scan",
+          "Improves readability for team reviews, debugging, and documentation",
+          "Useful for pasted SQL from logs, tickets, or backend code"
+        ],
+        useCases: [
+          "Clean up PostgreSQL reports and dashboard queries",
+          "Review complex filters and join logic more easily",
+          "Prepare readable SQL before code review or handover"
+        ]
+      };
+
+    case "sqlserver-formatter":
+      return {
+        heading: "What can the SQL Server Query Formatter do?",
+        intro:
+          "This tool formats Microsoft SQL Server and T-SQL queries into a clean, work-ready layout. It is especially useful for improving the readability of stored procedure logic, SELECT statements, joins, conditions, and maintenance scripts.",
+        features: [
+          "Formats T-SQL queries with better line breaks and indentation",
+          "Helps make TOP, JOIN, WHERE, CASE, and ORDER BY logic easier to read",
+          "Useful for stored procedures, scripts, and support investigation queries",
+          "Reduces visual clutter in long SQL Server statements"
+        ],
+        useCases: [
+          "Review T-SQL during debugging and issue fixes",
+          "Prepare readable SQL Server scripts for documentation",
+          "Improve maintainability of support and production queries"
+        ]
+      };
+
+    case "sql-explain-helper":
+      return {
+        heading: "What can the SQL EXPLAIN Helper do?",
+        intro:
+          "This helper makes EXPLAIN and EXPLAIN ANALYZE queries easier to read by formatting the SQL clearly before performance review. It helps you inspect joins, filters, and ordering logic before diving into execution-plan details.",
+        features: [
+          "Cleans up EXPLAIN and EXPLAIN ANALYZE query text",
+          "Improves readability of performance-analysis SQL",
+          "Makes joins, sort logic, and filter conditions easier to inspect",
+          "Helps identify query structure before deeper tuning work"
+        ],
+        useCases: [
+          "Read and review performance-focused SQL more clearly",
+          "Prepare queries before execution plan analysis",
+          "Inspect heavy joins and filtering conditions"
+        ]
+      };
+
+    case "json-to-sql":
+      return {
+        heading: "What can the JSON → SQL Converter do?",
+        intro:
+          "This utility converts JSON array data into SQL INSERT statements. It is helpful for creating test data, preparing sample records, generating seed scripts, and quickly moving simple structured data into SQL format.",
+        features: [
+          "Converts JSON array rows into SQL INSERT statements",
+          "Supports optional schema and table name values",
+          "Useful for test data, proof-of-concept work, and quick setup scripts",
+          "Helps reduce manual INSERT writing for structured JSON"
+        ],
+        useCases: [
+          "Generate test data inserts from JSON samples",
+          "Create quick seed scripts for development",
+          "Transform simple exported JSON into SQL-ready data"
+        ]
+      };
+
+    case "sql-beautifier":
+    default:
+      return {
+        heading: "What can the SQL Beautifier do?",
+        intro:
+          "The SQL Beautifier formats messy SQL into a cleaner and more readable structure. It improves indentation, line breaks, spacing, and clause layout so queries are easier to understand, debug, review, and share with teammates.",
+        features: [
+          "Beautifies SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, and ORDER BY clauses",
+          "Makes nested queries and long conditions easier to read",
+          "Useful for debugging, review, handover, and documentation",
+          "Helps turn compact or poorly formatted SQL into work-ready output"
+        ],
+        useCases: [
+          "Clean up pasted SQL from tickets or logs",
+          "Review query logic before testing or optimization",
+          "Prepare readable SQL for team discussion"
+        ]
+      };
+  }
+}
+
+get activeFaqs(): Array<{ q: string; a: string }> {
+  const toolId = this.store.snapshot.activeTool?.id ?? "sql-beautifier";
+
+  const common = [
+    {
+      q: "Is my SQL or JSON uploaded to a server?",
+      a: "No. This page works locally in your browser, so your SQL and JSON are processed client-side."
+    },
+    {
+      q: "Can I save the input or output?",
+      a: "Yes. You can use the Save buttons to download the current input or generated output."
+    },
+    {
+      q: "Can I share the same input with someone else?",
+      a: "Yes. The Link button creates a shareable URL that includes the current input."
+    }
+  ];
+
+  switch (toolId) {
+    case "postgresql-formatter":
+      return [
+        {
+          q: "What does the PostgreSQL Query Formatter do?",
+          a: "It formats PostgreSQL SQL into a cleaner and more readable layout, helping you review query logic faster."
+        },
+        {
+          q: "Is it useful for long PostgreSQL queries?",
+          a: "Yes. It helps especially with larger queries containing joins, filters, intervals, sorting, and nested logic."
+        },
+        {
+          q: "Who is this useful for?",
+          a: "It is useful for backend developers, analysts, DB users, support teams, and learners working with PostgreSQL."
+        },
+        ...common
+      ];
+
+    case "sqlserver-formatter":
+      return [
+        {
+          q: "What does the SQL Server Query Formatter do?",
+          a: "It formats SQL Server and T-SQL queries into a cleaner structure for easier reading and maintenance."
+        },
+        {
+          q: "Can it help with stored procedure readability?",
+          a: "Yes. It is useful for reviewing procedure queries, joins, filters, conditions, and support scripts."
+        },
+        {
+          q: "Who is this useful for?",
+          a: "It is useful for SQL developers, support engineers, DB teams, and anyone maintaining SQL Server scripts."
+        },
+        ...common
+      ];
+
+    case "sql-explain-helper":
+      return [
+        {
+          q: "What does the SQL EXPLAIN Helper do?",
+          a: "It formats EXPLAIN-style SQL into a clearer layout so joins, filters, and query structure are easier to inspect."
+        },
+        {
+          q: "Does it replace a database execution plan?",
+          a: "No. It improves the readability of the SQL text before or during performance review, but it does not replace the actual execution plan."
+        },
+        {
+          q: "Who is this useful for?",
+          a: "It is useful for developers, DBAs, and analysts investigating query performance."
+        },
+        ...common
+      ];
+
+    case "json-to-sql":
+      return [
+        {
+          q: "What does the JSON → SQL Converter do?",
+          a: "It converts JSON array data into SQL INSERT statements for quick setup, testing, and data seeding."
+        },
+        {
+          q: "Can I set a schema and table name?",
+          a: "Yes. You can provide optional schema and table values from the settings panel."
+        },
+        {
+          q: "Who is this useful for?",
+          a: "It is useful for developers, testers, learners, and support teams who need sample SQL inserts from structured JSON."
+        },
+        ...common
+      ];
+
+    case "sql-beautifier":
+    default:
+      return [
+        {
+          q: "What does the SQL Beautifier do?",
+          a: "It reformats messy SQL into a cleaner, more readable structure with improved indentation and clause layout."
+        },
+        {
+          q: "When is it most useful?",
+          a: "It is useful when SQL is pasted from logs, old scripts, tickets, or compressed code blocks that are hard to read."
+        },
+        {
+          q: "Who is this useful for?",
+          a: "It is useful for developers, analysts, DB users, testers, and support engineers working with SQL regularly."
+        },
+        ...common
+      ];
+  }
+}
 }

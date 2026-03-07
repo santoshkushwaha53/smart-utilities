@@ -1,0 +1,301 @@
+<div class="svl-page">
+  <div class="svl-bg" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="grid-glow"></span>
+  </div>
+
+  <div class="svl-shell">
+    <!-- HERO -->
+    <section class="svl-hero">
+      <div class="svl-heroCard">
+        <div class="svl-flag" aria-hidden="true">
+          <span class="saff"></span>
+          <span class="white"></span>
+          <span class="green"></span>
+        </div>
+
+        <div class="svl-heroInner">
+          <div class="svl-heroLeft">
+            <div class="svl-iconWrap" aria-hidden="true">
+              <div class="svl-iconBox">
+                <span>🛡️</span>
+              </div>
+            </div>
+
+            <div class="svl-copy">
+              <div class="svl-topMeta">
+                <span class="svl-kicker">{{ pageKicker }}</span>
+                <span class="svl-badge">{{ pageBadge }}</span>
+              </div>
+
+              <h1 class="svl-title">{{ heroTitle }}</h1>
+
+              <p class="svl-desc">
+                {{ heroDesc }}
+              </p>
+
+              <div class="svl-chipRow">
+                <span class="svl-chip" *ngFor="let chip of chips">{{ chip }}</span>
+              </div>
+
+              <div class="svl-ctaRow">
+                <a class="svl-btn svl-btn--primary" routerLink="/dev-tools">
+                  ← Back to Dev Tools
+                </a>
+
+                <a class="svl-btn svl-btn--ghost" href="#features">
+                  Explore Features
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="svl-heroRight">
+            <div class="svl-previewCard">
+              <div class="svl-previewTop">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <div class="svl-previewLabel">{{ pageTitle }} Preview</div>
+              </div>
+
+              <div class="svl-previewBody">
+                <div class="codeLine w96"></div>
+                <div class="codeLine w68"></div>
+                <div class="codeLine w88"></div>
+                <div class="codeLine w72 err"></div>
+                <div class="codeLine w54"></div>
+
+                <div class="svl-issueBox">
+                  <div class="svl-issueHead">
+                    <strong>3 issues found</strong>
+                    <span>Needs attention</span>
+                  </div>
+
+                  <ul>
+                    <li>Missing required field: <strong>email</strong></li>
+                    <li>Invalid type for <strong>quantity</strong></li>
+                    <li>Trailing comma detected in payload</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HIGHLIGHTS -->
+    <section class="svl-miniStats">
+      <div
+        class="svl-statCard"
+        *ngFor="let stat of stats; trackBy: trackByStat"
+      >
+        <div class="svl-statValue">{{ stat.value }}</div>
+        <div class="svl-statLabel">{{ stat.label }}</div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="svl-section" id="features">
+      <div class="svl-sectionHead">
+        <div class="eyebrow">Capabilities</div>
+        <h2>Built for modern validation workflows</h2>
+        <p>
+          A premium SmartUtilitiesAI utility page for developers, testers, analysts,
+          and teams who need fast, readable, privacy-first validation.
+        </p>
+      </div>
+
+      <div class="svl-featureGrid">
+        <article
+          class="svl-featureCard"
+          *ngFor="let feature of features; trackBy: trackByTitle"
+        >
+          <div class="svl-featureIcon">{{ feature.icon }}</div>
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.desc }}</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- USE CASES -->
+    <section class="svl-section">
+      <div class="svl-sectionHead">
+        <div class="eyebrow">Use Cases</div>
+        <h2>Why developers keep coming back</h2>
+        <p>
+          The best dev tools solve real daily problems. This page is designed to become
+          a repeat-use utility for debugging, validation, cleanup, and pre-check workflows.
+        </p>
+      </div>
+
+      <div class="svl-featureGrid">
+        <article
+          class="svl-featureCard"
+          *ngFor="let item of useCases; trackBy: trackByUseCase"
+        >
+          <div class="svl-featureIcon">{{ item.icon }}</div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.desc }}</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- RULES + BENEFITS -->
+    <section class="svl-section">
+      <div class="svl-twoCol">
+        <div class="svl-panel">
+          <div class="svl-panelHead">
+            <div class="eyebrow">Checks</div>
+            <h2>Example validation and lint rules</h2>
+          </div>
+
+          <div class="svl-ruleTable">
+            <div class="svl-ruleHead">
+              <span>Rule</span>
+              <span>Type</span>
+              <span>Status</span>
+            </div>
+
+            <div
+              class="svl-ruleRow"
+              *ngFor="let rule of rules; trackBy: trackByRule"
+            >
+              <span>{{ rule.name }}</span>
+              <span>{{ rule.type }}</span>
+              <span class="ruleStatus" [class.opt]="rule.status === 'Optional'">
+                {{ rule.status }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="svl-panel svl-panel--glow">
+          <div class="svl-panelHead">
+            <div class="eyebrow">Why It Matters</div>
+            <h2>Practical value for real workflows</h2>
+          </div>
+
+          <div class="svl-benefits">
+            <div class="svl-benefit">
+              <strong>Less debugging</strong>
+              <p>Catch broken input early before it reaches APIs, parsers, or backend services.</p>
+            </div>
+
+            <div class="svl-benefit">
+              <strong>Better team clarity</strong>
+              <p>Show readable, actionable issues instead of raw parser failures and confusion.</p>
+            </div>
+
+            <div class="svl-benefit">
+              <strong>Cleaner payloads</strong>
+              <p>Improve consistency, quality, and readability before sharing or storing structured data.</p>
+            </div>
+
+            <div class="svl-benefit">
+              <strong>More deployment confidence</strong>
+              <p>Validate request bodies and config content before release, testing, or production usage.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRUST -->
+    <section class="svl-section">
+      <div class="svl-sectionHead">
+        <div class="eyebrow">Trust</div>
+        <h2>Built for developer confidence</h2>
+        <p>
+          A high-value tool gets revisited when it feels fast, safe, and practical.
+        </p>
+      </div>
+
+      <div class="svl-featureGrid">
+        <article
+          class="svl-featureCard"
+          *ngFor="let item of trustPoints; trackBy: trackByTrust"
+        >
+          <div class="svl-featureIcon">{{ item.icon }}</div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.desc }}</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- REVISIT REASONS -->
+    <section class="svl-section">
+      <div class="svl-ctaPanel">
+        <div class="svl-ctaCopy">
+          <div class="eyebrow">Developer Value</div>
+          <h2>Reasons users will revisit this page</h2>
+          <p>
+            Make this page feel like a daily-use developer utility, not just a static landing page.
+          </p>
+
+          <div class="svl-chipRow svl-chipRow--compact">
+            <span
+              class="svl-chip"
+              *ngFor="let reason of revisitReasons; trackBy: trackByReason"
+            >
+              {{ reason }}
+            </span>
+          </div>
+        </div>
+
+        <div class="svl-ctaActions">
+          <a class="svl-btn svl-btn--primary" routerLink="/dev-tools">
+            Open Dev Tools
+          </a>
+          <a class="svl-btn svl-btn--ghost" href="#faq">
+            Read FAQ
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="svl-section">
+      <div class="svl-ctaPanel">
+        <div class="svl-ctaCopy">
+          <div class="eyebrow">SmartUtilitiesAI</div>
+          <h2>Premium look, practical validation workflow</h2>
+          <p>
+            You can now connect this page to real validation logic for JSON, XML, YAML,
+            CSV, INI, ENV, and config payload workflows.
+          </p>
+        </div>
+
+        <div class="svl-ctaActions">
+          <a class="svl-btn svl-btn--primary" routerLink="/dev-tools">
+            Back to Dev Tools
+          </a>
+          <a class="svl-btn svl-btn--ghost" href="#features">
+            Explore More
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="svl-section" id="faq">
+      <div class="svl-sectionHead">
+        <div class="eyebrow">FAQ</div>
+        <h2>{{ pageTitle }}</h2>
+      </div>
+
+      <div class="svl-faqList">
+        <details
+          class="svl-faqItem"
+          *ngFor="let item of faqs; trackBy: trackByFaq"
+        >
+          <summary>{{ item.q }}</summary>
+          <p>{{ item.a }}</p>
+        </details>
+      </div>
+    </section>
+  </div>
+</div>

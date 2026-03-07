@@ -1,0 +1,264 @@
+<div class="ecd-page">
+  <div class="ecd-bg" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="grid-glow"></span>
+  </div>
+
+  <div class="ecd-shell">
+    <section class="ecd-hero">
+      <div class="ecd-heroCard">
+        <div class="ecd-flag" aria-hidden="true">
+          <span class="saff"></span>
+          <span class="white"></span>
+          <span class="green"></span>
+        </div>
+
+        <div class="ecd-heroInner">
+          <div class="ecd-copy">
+            <div class="ecd-topMeta">
+              <span class="ecd-kicker">{{ pageKicker }}</span>
+              <span class="ecd-badge">{{ pageBadge }}</span>
+            </div>
+
+            <h1 class="ecd-title">{{ pageTitle }}</h1>
+
+            <p class="ecd-desc">
+              Explore, search, group, favorite, and build emoji combinations across all major categories
+              in a premium SmartUtilitiesAI-style workspace.
+            </p>
+
+            <div class="ecd-chipRow">
+              <span class="ecd-chip">Smileys</span>
+              <span class="ecd-chip">People</span>
+              <span class="ecd-chip">Animals</span>
+              <span class="ecd-chip">Food</span>
+              <span class="ecd-chip">Travel</span>
+              <span class="ecd-chip">Objects</span>
+              <span class="ecd-chip">Symbols</span>
+              <span class="ecd-chip">Flags</span>
+            </div>
+          </div>
+
+          <div class="ecd-heroPreview">
+            <div class="ecd-previewCard">
+              <div class="ecd-previewTop">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <div class="ecd-previewLabel">Live Combo Preview</div>
+              </div>
+
+              <div class="ecd-previewBody">
+                <div class="ecd-previewCombo">{{ comboText() || "🔥 🚀 💡 🎯" }}</div>
+                <div class="ecd-previewHint">
+                  Build emoji packs for UI, social media, titles, festival pages, and marketing cards.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ecd-toolbar">
+      <div class="ecd-searchWrap">
+        <input
+          class="ecd-search"
+          type="text"
+          placeholder="Search emoji, meaning, or keyword..."
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+        <button class="ecd-searchBtn" type="button">🔎</button>
+      </div>
+
+      <div class="ecd-mobileFilter">
+        <select
+          class="ecd-select"
+          [ngModel]="activeCategory()"
+          (ngModelChange)="setCategory($event)"
+        >
+          <option *ngFor="let c of categories; trackBy: trackByCategory" [ngValue]="c.key">
+            {{ c.icon }} {{ c.label }}
+          </option>
+        </select>
+      </div>
+    </section>
+
+    <section class="ecd-workspace">
+      <!-- LEFT MENU -->
+      <aside class="ecd-sidebar">
+        <div class="ecd-sideCard">
+          <div class="ecd-sideHead">
+            <div class="eyebrow">Categories</div>
+            <h2>Browse emoji groups</h2>
+          </div>
+
+          <button
+            type="button"
+            class="ecd-catBtn"
+            *ngFor="let c of categories; trackBy: trackByCategory"
+            [class.active]="activeCategory() === c.key"
+            (click)="setCategory(c.key)"
+          >
+            <span class="ecd-catBtn__icon">{{ c.icon }}</span>
+            <span class="ecd-catBtn__text">
+              <strong>{{ c.label }}</strong>
+              <small>{{ c.desc }}</small>
+            </span>
+          </button>
+        </div>
+
+        <div class="ecd-sideCard">
+          <div class="ecd-sideHead">
+            <div class="eyebrow">Favorites</div>
+            <h2>Saved emojis</h2>
+          </div>
+
+          <div class="ecd-miniEmojiGrid">
+            <button
+              type="button"
+              class="ecd-miniEmoji"
+              *ngFor="let item of favoriteItems(); trackBy: trackByEmoji"
+              (click)="addEmoji(item.emoji)"
+              [title]="item.name"
+            >
+              {{ item.emoji }}
+            </button>
+          </div>
+        </div>
+
+        <div class="ecd-sideCard">
+          <div class="ecd-sideHead">
+            <div class="eyebrow">Recent</div>
+            <h2>Last used</h2>
+          </div>
+
+          <div class="ecd-miniEmojiGrid">
+            <button
+              type="button"
+              class="ecd-miniEmoji"
+              *ngFor="let item of recentItems(); trackBy: trackByEmoji"
+              (click)="addEmoji(item.emoji)"
+              [title]="item.name"
+            >
+              {{ item.emoji }}
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN -->
+      <div class="ecd-main">
+        <div class="ecd-sectionCard">
+          <div class="ecd-sectionTop">
+            <div>
+              <div class="eyebrow">Selected Category</div>
+              <h2>{{ activeCategoryMeta().icon }} {{ activeCategoryMeta().label }}</h2>
+              <p>{{ activeCategoryMeta().desc }}</p>
+            </div>
+
+            <div class="ecd-metaPill">
+              {{ filteredEmojis().length }} emojis
+            </div>
+          </div>
+
+          <div class="ecd-emojiGrid">
+            <button
+              type="button"
+              class="ecd-emojiCard"
+              *ngFor="let item of filteredEmojis(); trackBy: trackByEmoji"
+              [class.selected]="isSelected(item.emoji)"
+              (click)="toggleSelect(item.emoji)"
+              [title]="item.name"
+            >
+              <div class="ecd-emojiTop">
+                <span class="ecd-emojiChar">{{ item.emoji }}</span>
+
+                <button
+                  type="button"
+                  class="ecd-favBtn"
+                  [class.active]="isFavorite(item.emoji)"
+                  (click)="$event.stopPropagation(); toggleFavorite(item.emoji)"
+                  aria-label="Toggle favorite"
+                >
+                  ★
+                </button>
+              </div>
+
+              <div class="ecd-emojiName">{{ item.name }}</div>
+              <div class="ecd-emojiTags">
+                <span>{{ item.keywords[0] }}</span>
+                <span>{{ item.keywords[1] }}</span>
+              </div>
+
+              <div class="ecd-emojiActions">
+                <button
+                  type="button"
+                  class="ecd-actionBtn"
+                  (click)="$event.stopPropagation(); copyEmoji(item.emoji)"
+                >
+                  Copy
+                </button>
+                <button
+                  type="button"
+                  class="ecd-actionBtn ghost"
+                  (click)="$event.stopPropagation(); addEmoji(item.emoji)"
+                >
+                  Add
+                </button>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="ecd-sectionCard">
+          <div class="ecd-sectionTop">
+            <div>
+              <div class="eyebrow">Combo Builder</div>
+              <h2>Create your emoji pack</h2>
+              <p>Build a reusable combo for titles, captions, cards, UI tags, and shareable content.</p>
+            </div>
+
+            <div class="ecd-builderActions">
+              <button type="button" class="ecd-actionBtn" (click)="sampleCombos()">Load Sample</button>
+              <button type="button" class="ecd-actionBtn ghost" (click)="clearCombo()">Clear</button>
+              <button type="button" class="ecd-actionBtn accent" (click)="copyCombo()">Copy Combo</button>
+            </div>
+          </div>
+
+          <div class="ecd-comboBox">
+            <div class="ecd-comboPreview">
+              {{ comboText() || "Select emojis to build your combo..." }}
+            </div>
+
+            <div class="ecd-comboList" *ngIf="selectedEmojis().length; else emptyCombo">
+            <button
+  type="button"
+  class="ecd-comboChip"
+  *ngFor="let emoji of selectedEmojis(); trackBy: trackByEmojiChar"
+  (click)="removeEmoji(emoji)"
+  [title]="'Remove ' + emoji"
+>
+  <span>{{ emoji }}</span>
+  <small>×</small>
+</button>
+            </div>
+
+            <ng-template #emptyCombo>
+              <div class="ecd-emptyState">
+                Pick emojis from the grid above to create a custom set.
+              </div>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ecd-toast" *ngIf="copyToast()">
+      {{ copyToast() }}
+    </div>
+  </div>
+</div>

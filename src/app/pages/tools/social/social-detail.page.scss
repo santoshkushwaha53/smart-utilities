@@ -1,15 +1,7 @@
-/* =========================================================
-   SOCIAL DETAIL — GLOBAL THEME DRIVEN
-   ✅ No custom per-page theme tokens
-   ✅ Uses your global tokens: --bg, --surface, --borderSoft, etc.
-   ✅ Keeps your premium backdrop but theme-controlled
-   ========================================================= */
-
 :host{ display:block; }
 :host, :host *{ box-sizing:border-box; }
 :host a{ text-decoration:none; color:inherit; }
 
-/* Wrapper already exists in HTML */
 .theme{
   position: relative;
   width: 100%;
@@ -18,9 +10,6 @@
   background: var(--bg);
 }
 
-/* =========================================================
-   BACKDROP FX — now uses global tokens (NO hardcoded colors)
-   ========================================================= */
 .bgFx{
   position: fixed;
   inset: 0;
@@ -39,7 +28,6 @@
   animation: floaty 8s ease-in-out infinite;
 }
 
-/* Use theme glows / primaries (works in dark + light automatically) */
 .b1{ left:-160px; top:-180px; background: var(--heroGlow2); }
 .b2{ right:-180px; top:20%; background: var(--heroGlow1); animation-delay: 1.2s; }
 .b3{ left:25%; bottom:-220px; background: rgba(34,197,94,.16); animation-delay: 2.4s; }
@@ -58,9 +46,6 @@
   50%{ transform: translate3d(0,-18px,0); }
 }
 
-/* =========================================================
-   PAGE WRAPS
-   ========================================================= */
 .segPage.socialDetail{
   position: relative;
   z-index: 1;
@@ -72,9 +57,8 @@
   width: 100%;
 }
 
-/* Main layout */
 .shell{
-  width: min(1100px, 100%);
+  width: min(1120px, 100%);
   margin: 0 auto;
   padding: 18px 14px 26px;
   display: grid;
@@ -83,40 +67,89 @@
   align-items: start;
 }
 
-.main{ min-width: 0; }
-.side{ min-width: 0; position: sticky; top: 14px; align-self: start; }
+.main{ min-width: 0; display:grid; gap:14px; }
+.side{ min-width: 0; position: sticky; top: 14px; align-self: start; display:grid; gap:14px; }
 
-/* =========================================================
-   HERO — global theme glows
-   ========================================================= */
 .hero{
   text-align:center;
   margin: 0;
-  padding: 18px 0 16px;
+  padding: 26px 0 18px;
   background:
     radial-gradient(950px 460px at 50% 12%, var(--heroGlow1), transparent 60%),
     radial-gradient(950px 460px at 50% 12%, var(--heroGlow2), transparent 62%);
   border-bottom: 1px solid var(--borderSoft);
 }
 
+.heroInner{
+  width:min(1000px, calc(100% - 28px));
+  margin:0 auto;
+}
+
+.heroTopPill{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 14px;
+  border-radius:999px;
+  border:1px solid var(--borderSoft);
+  background: var(--surfaceHover);
+  color: var(--text-soft);
+  font-weight:900;
+  box-shadow: var(--shadow);
+}
+
+.pillDot{
+  width:8px;
+  height:8px;
+  border-radius:999px;
+  background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
+}
+
 .heroTitle{
-  margin: 0;
-  font-size: clamp(28px, 4.6vw, 56px);
+  margin: 16px 0 10px;
+  font-size: clamp(30px, 4.8vw, 58px);
   font-weight: 950;
   letter-spacing: .2px;
   color: var(--text-main);
-  line-height: 1.06;
+  line-height: 1.04;
 }
 
 .sub{
-  max-width: 900px;
-  margin: 10px auto 0;
+  max-width: 860px;
+  margin: 0 auto;
   color: var(--text-soft);
   font-size: clamp(14px, 1.8vw, 18px);
-  line-height: 1.55;
+  line-height: 1.6;
 }
 
-/* CTA row uses your legacy .btn mapping globally */
+.heroStats{
+  margin-top:16px;
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.heroStat{
+  min-width:140px;
+  padding:12px 14px;
+  border-radius:16px;
+  background: var(--surface);
+  border:1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
+}
+
+.heroStatNum{
+  font-size:20px;
+  line-height:1;
+}
+.heroStatTxt{
+  margin-top:6px;
+  font-weight:900;
+  color:var(--text-main);
+  font-size:13px;
+}
+
 .ctaRow{
   margin-top: 16px;
   display:flex;
@@ -125,10 +158,6 @@
   flex-wrap: wrap;
 }
 
-/* =========================================================
-   CARDS — use global card look
-   (Your global mapping already makes .card = .ui-card)
-   ========================================================= */
 .card,
 .sideCard,
 .adCard{
@@ -142,7 +171,6 @@
   overflow: hidden;
 }
 
-/* Soft glow on hover */
 .card::before,
 .sideCard::before,
 .adCard::before{
@@ -154,9 +182,14 @@
   transition: opacity .12s ease;
   pointer-events:none;
 }
+
 .card:hover::before,
 .sideCard:hover::before,
 .adCard:hover::before{ opacity: 1; }
+
+.toolCard{
+  scroll-margin-top: 24px;
+}
 
 .cardHead h2{
   margin: 0;
@@ -165,6 +198,7 @@
   line-height: 1.15;
   color: var(--text-main);
 }
+
 .cardHead p{
   margin: 8px 0 0;
   color: var(--text-soft);
@@ -172,9 +206,23 @@
   font-weight: 700;
 }
 
-/* =========================================================
-   "Use it like a pro" grid
-   ========================================================= */
+.helperStrip{
+  margin-top:12px;
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+.helperStrip span{
+  padding:8px 12px;
+  border-radius:999px;
+  background: var(--bg-panel);
+  border:1px solid var(--borderSoft);
+  color: var(--muted2);
+  font-weight:800;
+  font-size:12px;
+}
+
 .proHow .howGrid{
   margin-top: 14px;
   display:grid;
@@ -217,9 +265,6 @@
   line-height: 1.55;
 }
 
-/* =========================================================
-   FORMS — use global tokens (match all tools)
-   ========================================================= */
 .grid2{
   display:grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -236,10 +281,10 @@
 .grid3 .full{ grid-column: 1 / -1; }
 
 .field{ display:flex; flex-direction:column; gap: 6px; min-width:0; }
+.field.full{ grid-column: 1 / -1; }
 .field > span{ font-weight: 950; color: var(--text-main); font-size: 13px; }
 .hint{ color: var(--muted2); font-weight: 700; line-height: 1.35; }
 
-/* map .input to global input look */
 .input{
   width:100%;
   padding: 12px 12px;
@@ -255,12 +300,25 @@
   box-shadow: 0 0 0 4px rgba(99,102,241,.12);
 }
 
-/* Chips */
+.rowInline{
+  display:flex;
+  gap:10px;
+  align-items:center;
+}
+
+.chk{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  color:var(--text-main);
+  font-weight:800;
+}
+
 .chipRow{
   display:flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 12px;
   align-items:center;
 }
 
@@ -271,7 +329,6 @@
   margin: 0 2px;
 }
 
-/* Use global pill styles */
 .chip{
   padding: 10px 12px;
   border-radius: 999px;
@@ -282,18 +339,19 @@
   cursor:pointer;
   transition: transform .12s ease, background .12s ease, border-color .12s ease;
 }
+
 .chip:hover{
   transform: translateY(-1px);
   background: var(--surfaceHover);
   border-color: var(--border);
 }
+
 .chip.ghost{ opacity: .95; }
 .chip.active{
   border-color: rgba(99,102,241,.45);
   box-shadow: 0 0 0 4px rgba(99,102,241,.10);
 }
 
-/* Buttons row */
 .rowBtns{
   margin-top: 14px;
   display:flex;
@@ -301,7 +359,6 @@
   flex-wrap: wrap;
 }
 
-/* Results */
 .result{
   margin-top: 14px;
   padding: 14px;
@@ -341,9 +398,218 @@
   line-height: 1.55;
 }
 
+.resultTips{
+  margin-top:12px;
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.tipChip{
+  padding:7px 10px;
+  border-radius:999px;
+  background: var(--surfaceHover);
+  border:1px solid var(--borderSoft);
+  font-size:12px;
+  font-weight:800;
+  color:var(--muted2);
+}
+
+.list{
+  margin-top:14px;
+  display:grid;
+  gap:10px;
+}
+
+.listItem{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px;
+  border-radius:14px;
+  background: var(--bg-panel);
+  border:1px solid var(--borderSoft);
+}
+
+.listText{
+  display:flex;
+  gap:12px;
+  min-width:0;
+}
+
+.idx{
+  min-width:34px;
+  height:34px;
+  border-radius:12px;
+  display:grid;
+  place-items:center;
+  background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
+  color:#fff;
+  font-weight:900;
+  font-size:12px;
+}
+
+.txt{
+  color:var(--text-main);
+  font-weight:700;
+  line-height:1.55;
+}
+
+.emptyState{
+  margin-top:14px;
+  display:flex;
+  gap:14px;
+  align-items:flex-start;
+  padding:16px;
+  border-radius:16px;
+  background: var(--bg-panel);
+  border:1px dashed var(--borderSoft);
+}
+
+.emptyIcon{
+  width:42px;
+  height:42px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  background: var(--surfaceHover);
+  font-size:22px;
+  flex:0 0 auto;
+}
+
+.emptyTitle{
+  font-weight:950;
+  color:var(--text-main);
+}
+
+.emptyDesc{
+  margin-top:5px;
+  color:var(--muted2);
+  font-weight:700;
+  line-height:1.5;
+}
+
+.emptyExamples{
+  margin-top:10px;
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.ex{
+  padding:7px 10px;
+  border-radius:999px;
+  background: var(--surfaceHover);
+  border:1px solid var(--borderSoft);
+  font-size:12px;
+  font-weight:800;
+  color:var(--muted2);
+}
+
 .mono{ font-family: var(--font-mono); }
 
-/* Sidebar links */
+.seoBlock h2,
+.faq h2{
+  margin:0;
+}
+
+.seoBlock h3{
+  margin:18px 0 8px;
+  color:var(--text-main);
+}
+
+.muted{
+  color:var(--text-soft);
+  line-height:1.65;
+}
+
+.seoBlock ul{
+  margin:0;
+  padding-left:18px;
+  color:var(--text-main);
+}
+.seoBlock li{
+  margin:6px 0;
+  line-height:1.6;
+}
+
+.qa{
+  margin-top:10px;
+  border:1px solid var(--borderSoft);
+  border-radius:14px;
+  background: var(--bg-panel);
+  overflow:hidden;
+}
+
+.qa summary{
+  padding:14px;
+  cursor:pointer;
+  font-weight:900;
+  color:var(--text-main);
+}
+
+.qa .a{
+  padding:0 14px 14px;
+  color:var(--muted2);
+  line-height:1.6;
+}
+
+.sideHead h3{
+  margin:0;
+  font-size:18px;
+  font-weight:950;
+}
+.sideHead p{
+  margin:6px 0 0;
+  color:var(--muted2);
+  line-height:1.55;
+  font-weight:700;
+}
+
+.sideBtns{
+  justify-content:flex-start;
+}
+
+.stickySummary{
+  background:
+    radial-gradient(420px 180px at 20% 0%, var(--heroGlow1), transparent 60%),
+    var(--surface);
+}
+
+.miniSteps{
+  margin-top:12px;
+  display:grid;
+  gap:10px;
+}
+
+.miniStep{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:14px;
+  background:var(--bg-panel);
+  border:1px solid var(--borderSoft);
+}
+
+.miniStep span{
+  width:28px;
+  height:28px;
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
+  color:#fff;
+  font-weight:900;
+  font-size:12px;
+}
+
+.miniStep b{
+  font-size:13px;
+  color:var(--text-main);
+}
+
 .sideLink{
   display:block;
   padding: 10px 12px;
@@ -355,13 +621,13 @@
   margin-top: 10px;
   transition: transform .12s ease, background .12s ease, border-color .12s ease;
 }
+
 .sideLink:hover{
   transform: translateY(-1px);
   background: var(--surfaceHover);
   border-color: var(--border);
 }
 
-/* Toast */
 .toast{
   margin-top: 10px;
   padding: 10px 12px;
@@ -372,7 +638,6 @@
   font-weight: 900;
 }
 
-/* Ads */
 .adLabel{ font-weight: 950; color: var(--text-soft); }
 .adSlot{
   margin-top: 10px;
@@ -387,9 +652,6 @@
 }
 .adNote{ margin-top: 10px; color: var(--muted2); font-weight: 700; }
 
-/* =========================================================
-   Responsive
-   ========================================================= */
 @media (max-width: 980px){
   .shell{ grid-template-columns: 1fr; }
   .side{ position: static; top:auto; }
@@ -400,4 +662,262 @@
   .shell{ padding-left: 10px; padding-right: 10px; }
   .grid2{ grid-template-columns: 1fr; }
   .grid3{ grid-template-columns: 1fr; }
+  .heroStats{ gap:8px; }
+  .heroStat{ min-width:unset; }
+  .emptyState{ flex-direction:column; }
+}
+/* =========================================================
+   MOBILE-FIRST IMPROVEMENTS
+   ========================================================= */
+
+.mobileJump{
+  display:none;
+}
+
+@media (max-width: 980px){
+  .shell{
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .main{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+
+  .side{
+    position: static;
+    top: auto;
+    order: 3;
+  }
+
+  /* keep helper lower on mobile */
+  .proHow{
+    order: 2;
+  }
+
+  .toolCard{
+    order: 1;
+  }
+
+  .hero{
+    padding: 14px 0 10px;
+  }
+
+  .heroInner{
+    width:min(100%, calc(100% - 20px));
+  }
+
+  .heroTitle{
+    margin: 8px 0 6px;
+    font-size: clamp(24px, 7vw, 34px);
+    line-height: 1.08;
+  }
+
+  .sub{
+    font-size: 13px;
+    line-height: 1.5;
+    max-width: 100%;
+    margin-top: 4px;
+  }
+
+  /* hide extra top info on mobile */
+  .heroStats{
+    display:none;
+  }
+
+  .mobileJump{
+    display:flex;
+    gap:8px;
+    margin-top:12px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+
+  .jumpBtn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--borderSoft);
+    background: var(--surfaceHover);
+    color: var(--text-main);
+    font-weight: 900;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+  }
+
+  .ctaRow{
+    margin-top: 10px;
+    gap: 8px;
+  }
+
+  .ctaRow .btn{
+    min-height: 38px;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .card,
+  .sideCard,
+  .adCard{
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .cardHead h2{
+    font-size: 18px;
+  }
+
+  .cardHead p{
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .helperStrip{
+    gap:8px;
+  }
+
+  .helperStrip span{
+    font-size: 11px;
+    padding: 7px 10px;
+  }
+
+  .chipRow{
+    gap: 8px;
+  }
+
+  .chip{
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .chipSep{
+    display:none;
+  }
+
+  .grid2,
+  .grid3{
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .field > span{
+    font-size: 12px;
+  }
+
+  .input{
+    min-height: 44px;
+    padding: 11px 12px;
+    font-size: 14px;
+  }
+
+  .rowBtns{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .rowBtns .btn,
+  .rowBtns a.btn{
+    width:100%;
+    justify-content:center;
+    min-height: 42px;
+    font-size: 13px;
+  }
+
+  .resultHead{
+    flex-direction:column;
+    align-items:flex-start;
+  }
+
+  .resultTips{
+    gap:6px;
+  }
+
+  .tipChip{
+    font-size: 11px;
+    padding: 6px 9px;
+  }
+
+  .listItem{
+    flex-direction:column;
+    align-items:stretch;
+  }
+
+  .listText{
+    gap:10px;
+  }
+
+  .emptyState{
+    flex-direction:column;
+    padding:14px;
+  }
+
+  .emptyExamples{
+    gap:6px;
+  }
+
+  .ex{
+    font-size: 11px;
+  }
+
+  .sideBtns{
+    justify-content:stretch;
+  }
+
+  .sideBtns .btn{
+    width:100%;
+  }
+
+  /* optional: push ad to bottom on mobile */
+  .adCard{
+    order: 99;
+  }
+}
+
+@media (max-width: 560px){
+  .hero{
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+
+  .heroTitle{
+    font-size: 22px;
+  }
+
+  .sub{
+    font-size: 12.5px;
+  }
+
+  /* show only the most useful top actions */
+  .ctaRow{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    width:100%;
+  }
+
+  .ctaRow .btn:nth-child(n+3){
+    display:none;
+  }
+
+  .proHow .howGrid{
+    grid-template-columns: 1fr;
+  }
+
+  .proHow .howItem{
+    padding: 12px;
+  }
+
+  .side{
+    display:grid;
+    gap:12px;
+  }
+
+  .stickySummary{
+    display:none;
+  }
 }

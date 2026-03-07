@@ -37,24 +37,27 @@ export const routes: Routes = [
         },
       },
 
-      {
-        path: "tools/hash-generator",
-        title: "Hash Generator – SHA-256, SHA-512, HMAC, PBKDF2 | SmartUtilities",
-        loadComponent: () =>
-          import("./pages/hash-generator/hash-generator.page").then(
-            (m) => m.HashGeneratorPage
-          ),
-
-        // ✅ page-level override (content local)
-        data: {
-          trustHero: {
-            enabled: true,
-            title: "Hash Generator — Popular Hashing Algorithms",
-            subtitle:
-              "Generate SHA-256, SHA-512 and more locally in your browser — nothing is uploaded or stored.",
-          },
-        },
-      },
+     {
+  path: "tools/hash-generator",
+  pathMatch: "full",
+  redirectTo: "tools/hash-generator/sha256"
+},
+{
+  path: "tools/hash-generator/:algo",
+  title: "Hash Generator, Encoder & Encryption Tool",
+  loadComponent: () =>
+    import("./pages/hash-generator/hash-generator.page").then(
+      (m) => m.HashGeneratorPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Hash Generator — Popular Hashing Algorithms",
+      subtitle:
+        "Generate SHA-256, SHA-512 and more locally in your browser — nothing is uploaded or stored.",
+    },
+  },
+},
 
       // ✅ Dev Tools
       {
@@ -143,7 +146,20 @@ export const routes: Routes = [
           },
         },
       },
-
+{
+  path: "dev-tools/validation-lint",
+  loadComponent: () =>
+    import("./pages/dev-tools/validation-lint/validation-lint.page").then(
+      (m) => m.ValidationLintPage
+    ),
+},
+{
+  path: "dev-tools/emoji-categories-designer",
+  loadComponent: () =>
+    import("./pages/dev-tools/emoji-categories-designer/emoji-categories-designer.page").then(
+      (m) => m.EmojiCategoriesDesignerPage
+    ),
+},
       // ✅ SEO / Trust Pages
       {
         path: "contact",
@@ -613,6 +629,19 @@ export const routes: Routes = [
         "Add text or image watermark to your PDF locally — private, fast, and no uploads.",
     },
   },
+},
+{
+  path: "tools/pdf/compress",
+  title: "Compress PDF — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/compress/pdf-compress.page").then((m) => m.PdfCompressPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Compress PDF",
+      subtitle: "Reduce PDF size locally — no uploads, privacy-first.",
+    },
+  },
 },  // ✅ QR
       {
         path: "tools/qr",
@@ -794,9 +823,9 @@ export const routes: Routes = [
         data: {
           trustHero: {
             enabled: true,
-            title: "Favicon Generator",
+            title: "Favicon, App Icon & PWA Pack Generator",
             subtitle:
-              "Generate favicons locally from your image — no uploads, instant download.",
+              "Upload one square logo and generate a complete production-ready favicon pack for your website or web app. You’ll get favicon.ico, PNG favicons, Apple touch icon, Android launcher icons, maskable icons, site.webmanifest, browserconfig.xml, and ready-to-copy install code — all in one place.",
           },
         },
       },
@@ -809,9 +838,9 @@ export const routes: Routes = [
         data: {
           trustHero: {
             enabled: true,
-            title: "Logo Maker",
+            title: "Logo Designer",
             subtitle:
-              "Design a logo locally with drag-and-drop — export fast, privacy-first.",
+              "Create a logo like a pro: upload an image or build a custom icon, add brand + domain, and export. Drag Icon / Brand / Domain in preview. Scroll on icon to resize. No uploads..",
           },
         },
       },
@@ -1092,7 +1121,45 @@ export const routes: Routes = [
     import("./pages/blog/blog-post.page").then((m) => m.BlogPostPage),
   data: { trustHero: { enabled: false } },
 },
+//ai
+{
+  path: "ai-tools",
+  title: "AI Tools — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/ai-tools/ai-tools-home.page")
+      .then((m) => m.AiToolsHomePage),
+},
 
+{
+  path: "tools/audio-video-studio",
+  title: "Audio + Video Studio — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/audio-video-studio.page").then(
+      (m) => m.AudioVideoStudioPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Audio + Video Studio",
+      subtitle: "Trim, convert, extract audio, resize to reels — 100% local, no uploads.",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio/:slug",
+  title: "Audio/Video Tool — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/audio-video-studio.page").then(
+      (m) => m.AudioVideoStudioPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Audio/Video Tool",
+      subtitle: "Local processing — your files stay in your browser.",
+    },
+  },
+},
       { path: "**", redirectTo: "" },
     ],
   },
