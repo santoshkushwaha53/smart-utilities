@@ -12,6 +12,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
+
 type TestPhase = 'idle' | 'ping' | 'download' | 'upload' | 'complete' | 'error';
 type QualityTone = 'good' | 'warn' | 'risk';
 
@@ -33,6 +34,9 @@ type TestHistoryItem = {
   browser: string;
   deviceType: string;
   networkType: string;
+  publicIp?: string;
+  ispName?: string;
+  locationLabel?: string;
 };
 
 type ExperienceBadge = {
@@ -51,18 +55,21 @@ type ExperienceBadge = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
-    constructor(
-  private readonly location: Location,
-  private readonly router: Router
-) {}
+  constructor(
+    private readonly location: Location,
+    private readonly router: Router
+  ) {}
+
   @ViewChild('chartCanvas') chartCanvas?: ElementRef<HTMLCanvasElement>;
 
-  private readonly downloadTestUrl = '/assets/network/speed-test-10mb.bin';
+  // IMPORTANT:
+  // ping should use a tiny file, not the 100 MB file
+  private readonly pingTestUrl = '/assets/network/ping.txt';
+  private readonly downloadTestUrl = '/assets/network/speed-test-100mb.bin';
   private readonly uploadTestUrl = '/api/network/upload-test';
-  private readonly storageKey = 'smartutilities_speed_test_history_v1';
+  private readonly storageKey = 'smartutilities_speed_test_history_v2';
 
   private chartAnimationId: number | null = null;
-  private fluctuationIntervalId: number | null = null;
 
   protected readonly phase = signal<TestPhase>('idle');
   protected readonly progress = signal(0);
@@ -90,6 +97,12 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
   protected readonly networkType = signal('Unknown');
   protected readonly lastTestTimestamp = signal<string>('');
 
+  protected readonly publicIp = signal('—');
+  protected readonly ispName = signal('—');
+  protected readonly asnLabel = signal('—');
+  protected readonly locationLabel = signal('—');
+  protected readonly timezoneLabel = signal('—');
+
   protected readonly isRunning = computed(() =>
     this.phase() === 'ping' || this.phase() === 'download' || this.phase() === 'upload'
   );
@@ -106,7 +119,8 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     if (current <= 100) return 100;
     if (current <= 200) return 200;
     if (current <= 500) return 500;
-    return 1000;
+    if (current <= 1000) return 1000;
+    return 2000;
   });
 
   protected readonly gaugePercent = computed(() => {
@@ -195,7 +209,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     const j = this.jitterMs();
 
     if (d == null || p == null || j == null) {
-      return 'Run the speed test to see a full connection analysis with real-time speed readings, stability review, previous-result comparison, and practical readiness verdicts.';
+      return 'Run the speed test to see a realistic browser-based connection estimate, network profile, and practical quality analysis.';
     }
 
     return `This connection delivered ${d.toFixed(2)} Mbps download, ${
@@ -304,9 +318,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     const todaysItems = items.filter((x) => new Date(x.testedAtEpoch).toDateString() === today);
     if (!todaysItems.length) return null;
 
-    const avg =
-      todaysItems.reduce((sum, x) => sum + x.downloadMbps, 0) / todaysItems.length;
-
+    const avg = todaysItems.reduce((sum, x) => sum + x.downloadMbps, 0) / todaysItems.length;
     return Number(avg.toFixed(2));
   });
 
@@ -347,7 +359,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
   });
 
   protected readonly trustNote = computed(() => {
-    return 'This is a browser-based speed test. Results are measured honestly in your current browser and device, but they are not an official ISP certification.';
+    return 'This is a browser-based speed estimate measured from your current device and browser to this test host. ISP/provider and location are based on public IP lookup and are approximate.';
   });
 
   ngAfterViewInit(): void {
@@ -360,63 +372,60 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.chartAnimationId != null) cancelAnimationFrame(this.chartAnimationId);
-    if (this.fluctuationIntervalId != null) clearInterval(this.fluctuationIntervalId);
   }
 
   protected async runTest(): Promise<void> {
-  this.resetForNewRun();
+    this.resetForNewRun();
 
-  try {
-    await this.verifyTestFile();
+    try {
+      await this.fetchNetworkProfile();
+      await this.verifyTestAssets();
 
-    this.phase.set('ping');
-    this.statusText.set('Checking ping and jitter...');
-    this.progress.set(8);
+      this.phase.set('ping');
+      this.statusText.set('Checking ping and jitter...');
+      this.progress.set(8);
 
-    const pingSamples = await this.measurePingAndJitter();
-    const avgPing = this.average(pingSamples);
-    const jitter = this.calculateJitter(pingSamples);
+      const pingSamples = await this.measurePingAndJitter();
+      const avgPing = this.average(pingSamples);
+      const jitter = this.calculateJitter(pingSamples);
 
-    this.pingMs.set(avgPing);
-    this.jitterMs.set(jitter);
-    this.responseTimeMs.set(avgPing);
+      this.pingMs.set(avgPing);
+      this.jitterMs.set(jitter);
+      this.responseTimeMs.set(avgPing);
 
-    this.phase.set('download');
-    this.statusText.set('Testing download speed...');
-    this.progress.set(24);
+      this.phase.set('download');
+      this.statusText.set('Testing download speed...');
+      this.progress.set(24);
 
-    const download = await this.measureDownloadSpeed();
-    this.downloadMbps.set(download.mbps);
-    this.testedBytesDownload.set(download.bytes);
+      const download = await this.measureDownloadSpeed();
+      this.downloadMbps.set(download.mbps);
+      this.liveDownloadRate.set(download.mbps);
+      this.testedBytesDownload.set(download.bytes);
 
-    this.phase.set('upload');
-    this.statusText.set('Testing upload speed...');
-    this.progress.set(74);
+      this.phase.set('upload');
+      this.statusText.set('Testing upload speed...');
+      this.progress.set(74);
 
-    const upload = await this.measureUploadSpeedSafe();
-    this.uploadMbps.set(upload);
+      const upload = await this.measureUploadSpeedSafe();
+      this.uploadMbps.set(upload);
+      this.liveUploadRate.set(upload);
 
-    this.phase.set('complete');
-    this.progress.set(100);
-    this.statusText.set('Preparing final report...');
-    this.lastTestTimestamp.set(new Date().toLocaleString());
+      this.phase.set('complete');
+      this.progress.set(100);
+      this.statusText.set('Speed test completed.');
+      this.lastTestTimestamp.set(new Date().toLocaleString());
 
-    this.startPassiveFluctuation();
-    this.pushHistory();
-    this.statusText.set('Speed test completed.');
-  } catch (err: any) {
-    console.error('Speed test failed:', err);
-    this.phase.set('error');
-    this.progress.set(100);
-    this.statusText.set('Speed test failed.');
-    this.errorMessage.set(
-      err?.message || 'The speed test could not finish.'
-    );
+      this.pushHistory();
+    } catch (err: any) {
+      console.error('Speed test failed:', err);
+      this.phase.set('error');
+      this.progress.set(100);
+      this.statusText.set('Speed test failed.');
+      this.errorMessage.set(err?.message || 'The speed test could not finish.');
+    }
   }
-}
 
   protected resetAll(): void {
-    this.stopPassiveFluctuation();
     this.phase.set('idle');
     this.progress.set(0);
     this.statusText.set('Ready to test your connection.');
@@ -432,6 +441,12 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     this.testedBytesUpload.set(0);
     this.timeline.set([]);
     this.lastTestTimestamp.set('');
+
+    this.publicIp.set('—');
+    this.ispName.set('—');
+    this.asnLabel.set('—');
+    this.locationLabel.set('—');
+    this.timezoneLabel.set('—');
   }
 
   protected clearHistory(): void {
@@ -447,6 +462,11 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
       deviceType: this.deviceType(),
       networkType: this.networkType(),
       phase: this.phase(),
+      publicIp: this.publicIp(),
+      ispName: this.ispName(),
+      asn: this.asnLabel(),
+      location: this.locationLabel(),
+      timezone: this.timezoneLabel(),
       pingMs: this.pingMs(),
       jitterMs: this.jitterMs(),
       downloadMbps: this.downloadMbps(),
@@ -485,6 +505,14 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     this.downloadBlob(blob, `speed-test-timeline-${Date.now()}.csv`);
   }
 
+  protected goBack(): void {
+    if (window.history.length > 1) {
+      this.location.back();
+    } else {
+      this.router.navigateByUrl('/tools/web-trust');
+    }
+  }
+
   private downloadBlob(blob: Blob, filename: string): void {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -514,7 +542,6 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
   }
 
   private resetForNewRun(): void {
-    this.stopPassiveFluctuation();
     this.phase.set('idle');
     this.progress.set(0);
     this.statusText.set('Preparing test...');
@@ -531,6 +558,73 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     this.timeline.set([]);
     this.lastTestTimestamp.set('');
     this.networkType.set(this.detectNetworkType());
+
+    this.publicIp.set('—');
+    this.ispName.set('—');
+    this.asnLabel.set('—');
+    this.locationLabel.set('—');
+    this.timezoneLabel.set('—');
+  }
+
+  private async fetchNetworkProfile(): Promise<void> {
+    try {
+      const res = await fetch('https://ipapi.co/json/', {
+        method: 'GET',
+        cache: 'no-store',
+      });
+
+      if (!res.ok) {
+        throw new Error(`IP profile lookup failed (${res.status})`);
+      }
+
+      const data = await res.json();
+
+      const ip = data?.ip || '—';
+      const city = data?.city || '';
+      const region = data?.region || '';
+      const country = data?.country_name || data?.country || '';
+      const org = data?.org || data?.asn_org || '—';
+      const asn = data?.asn || '—';
+      const timezone = data?.timezone || '—';
+
+      const locationParts = [city, region, country].filter(Boolean);
+      const location = locationParts.length
+        ? locationParts.join(', ')
+        : 'Approximate location unavailable';
+
+      this.publicIp.set(ip);
+      this.ispName.set(org);
+      this.asnLabel.set(asn);
+      this.locationLabel.set(location);
+      this.timezoneLabel.set(timezone);
+    } catch (err) {
+      console.warn('Network profile lookup failed:', err);
+      this.publicIp.set('Unavailable');
+      this.ispName.set('Unavailable');
+      this.asnLabel.set('—');
+      this.locationLabel.set('Unavailable');
+      this.timezoneLabel.set('—');
+    }
+  }
+
+  private async verifyTestAssets(): Promise<void> {
+    const pingRes = await fetch(`${this.pingTestUrl}?verify=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+
+    if (!pingRes.ok) {
+      throw new Error(`Ping file not reachable (${pingRes.status})`);
+    }
+
+    const downloadRes = await fetch(`${this.downloadTestUrl}?verify=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+
+    if (!downloadRes.ok) {
+      throw new Error(`Download test file not reachable (${downloadRes.status})`);
+    }
   }
 
   private async measurePingAndJitter(): Promise<number[]> {
@@ -538,84 +632,83 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     const attempts = 6;
 
     for (let i = 0; i < attempts; i++) {
-      const url = `${this.downloadTestUrl}?ping=${Date.now()}-${i}`;
+      const url = `${this.pingTestUrl}?ping=${Date.now()}-${i}`;
       const start = performance.now();
 
-    const res = await fetch(url, {
-  method: 'GET',
-  cache: 'no-store',
-});
+      const res = await fetch(url, {
+        method: 'GET',
+        cache: 'no-store',
+      });
 
-if (!res.ok) {
-  throw new Error(`Ping check failed (${res.status})`);
-}
+      if (!res.ok) {
+        throw new Error(`Ping check failed (${res.status})`);
+      }
+
+      await res.text();
 
       const end = performance.now();
-      samples.push(end - start);
+      const sample = end - start;
 
-      this.pushTimelinePoint(null, null, end - start);
+      samples.push(sample);
+      this.pushTimelinePoint(null, null, sample);
       this.progress.set(8 + Math.round(((i + 1) / attempts) * 12));
     }
 
     return samples;
   }
-protected goBack(): void {
-  if (window.history.length > 1) {
-    this.location.back();
-  } else {
-    this.router.navigateByUrl('/tools/web-trust');
-  }
-}
+
   private async measureDownloadSpeed(): Promise<{ mbps: number; bytes: number }> {
-    const url = `${this.downloadTestUrl}?download=${Date.now()}`;
-    const start = performance.now();
+    const minTestDurationMs = 8000;
+    const startedAt = performance.now();
 
-    const res = await fetch(url, {
-      method: 'GET',
-      cache: 'no-store',
-    });
+    let totalBytes = 0;
+    let round = 0;
 
-    if (!res.ok || !res.body) {
-      throw new Error('Download test file could not be fetched.');
-    }
+    while (performance.now() - startedAt < minTestDurationMs) {
+      round++;
 
-    const contentLength = Number(res.headers.get('content-length') || '0');
-    const reader = res.body.getReader();
+      const res = await fetch(`${this.downloadTestUrl}?download=${Date.now()}&r=${round}`, {
+        method: 'GET',
+        cache: 'no-store',
+      });
 
-    let received = 0;
-    let done = false;
+      if (!res.ok || !res.body) {
+        throw new Error('Download test file could not be fetched.');
+      }
 
-    while (!done) {
-      const chunk = await reader.read();
-      done = chunk.done;
+      const reader = res.body.getReader();
+      let done = false;
 
-      if (chunk.value) {
-        received += chunk.value.byteLength;
-        const elapsedSeconds = (performance.now() - start) / 1000;
+      while (!done) {
+        const chunk = await reader.read();
+        done = chunk.done;
 
-        if (elapsedSeconds > 0) {
-          const mbps = (received * 8) / elapsedSeconds / 1_000_000;
-          const rounded = Number(mbps.toFixed(2));
-          this.liveDownloadRate.set(rounded);
-          this.pushTimelinePoint(rounded, null, this.pingMs());
-        }
+        if (chunk.value) {
+          totalBytes += chunk.value.byteLength;
 
-        if (contentLength > 0) {
-          const pct = received / contentLength;
-          this.progress.set(22 + Math.round(pct * 46));
+          const elapsedSeconds = (performance.now() - startedAt) / 1000;
+          if (elapsedSeconds > 0) {
+            const mbps = (totalBytes * 8) / elapsedSeconds / 1_000_000;
+            const rounded = Number(mbps.toFixed(2));
+            this.liveDownloadRate.set(rounded);
+            this.pushTimelinePoint(rounded, null, this.pingMs());
+
+            const elapsedMs = performance.now() - startedAt;
+            const timePct = Math.min(1, elapsedMs / minTestDurationMs);
+            this.progress.set(24 + Math.round(timePct * 46));
+          }
         }
       }
     }
 
-    const end = performance.now();
-    const elapsedSeconds = (end - start) / 1000;
-    const finalMbps = (received * 8) / elapsedSeconds / 1_000_000;
+    const elapsedSeconds = (performance.now() - startedAt) / 1000;
+    const finalMbps = (totalBytes * 8) / elapsedSeconds / 1_000_000;
 
     this.progress.set(70);
 
     return {
       mbps: Number(finalMbps.toFixed(2)),
-      bytes: received,
+      bytes: totalBytes,
     };
   }
 
@@ -633,69 +726,52 @@ protected goBack(): void {
   }
 
   private async measureUploadSpeed(): Promise<number> {
-    const sizeBytes = 5 * 1024 * 1024;
-    const payload = new Uint8Array(sizeBytes);
-    crypto.getRandomValues(payload);
+    const minUploadDurationMs = 5000;
+    const chunkSizeBytes = 2 * 1024 * 1024;
+    const startedAt = performance.now();
 
-    const start = performance.now();
+    let totalUploadedBytes = 0;
+    let round = 0;
 
-    const res = await fetch(`${this.uploadTestUrl}?upload=${Date.now()}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/octet-stream',
-      },
-      body: payload,
-    });
+    while (performance.now() - startedAt < minUploadDurationMs) {
+      round++;
 
-    if (!res.ok) {
-      throw new Error('Upload endpoint unavailable.');
-    }
+      const payload = new Uint8Array(chunkSizeBytes);
+      crypto.getRandomValues(payload);
 
-    const end = performance.now();
-    const elapsedSeconds = (end - start) / 1000;
-    const mbps = (sizeBytes * 8) / elapsedSeconds / 1_000_000;
-    const rounded = Number(mbps.toFixed(2));
+      const res = await fetch(`${this.uploadTestUrl}?upload=${Date.now()}&r=${round}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Cache-Control': 'no-store',
+        },
+        body: payload,
+      });
 
-    this.liveUploadRate.set(rounded);
-    this.testedBytesUpload.set(sizeBytes);
-    this.pushTimelinePoint(this.liveDownloadRate(), rounded, this.pingMs());
-
-    return rounded;
-  }
-
-  private startPassiveFluctuation(): void {
-    this.stopPassiveFluctuation();
-
-    const baseDownload = this.downloadMbps() ?? 0;
-    const baseUpload = this.uploadMbps() ?? null;
-    const ping = this.pingMs() ?? null;
-
-    if (baseDownload <= 0) return;
-
-    this.fluctuationIntervalId = window.setInterval(() => {
-      const drift = this.randomBetween(-0.12, 0.12);
-      const nextDownload = Math.max(0.2, baseDownload * (1 + drift));
-      this.liveDownloadRate.set(Number(nextDownload.toFixed(2)));
-
-      if (baseUpload != null) {
-        const uploadDrift = this.randomBetween(-0.14, 0.14);
-        const nextUpload = Math.max(0.1, baseUpload * (1 + uploadDrift));
-        this.liveUploadRate.set(Number(nextUpload.toFixed(2)));
+      if (!res.ok) {
+        throw new Error('Upload endpoint unavailable.');
       }
 
-      this.pushTimelinePoint(
-        this.liveDownloadRate(),
-        this.liveUploadRate(),
-        ping != null ? Math.max(1, ping + this.randomBetween(-4, 5)) : null
-      );
-    }, 1200);
-  }
+      totalUploadedBytes += chunkSizeBytes;
+      this.testedBytesUpload.set(totalUploadedBytes);
 
-  private stopPassiveFluctuation(): void {
-    if (this.fluctuationIntervalId != null) {
-      clearInterval(this.fluctuationIntervalId);
-      this.fluctuationIntervalId = null;
+      const elapsedSeconds = (performance.now() - startedAt) / 1000;
+      if (elapsedSeconds > 0) {
+        const mbps = (totalUploadedBytes * 8) / elapsedSeconds / 1_000_000;
+        const rounded = Number(mbps.toFixed(2));
+        this.liveUploadRate.set(rounded);
+        this.pushTimelinePoint(this.liveDownloadRate(), rounded, this.pingMs());
+
+        const elapsedMs = performance.now() - startedAt;
+        const timePct = Math.min(1, elapsedMs / minUploadDurationMs);
+        this.progress.set(74 + Math.round(timePct * 20));
+      }
     }
+
+    const elapsedSeconds = (performance.now() - startedAt) / 1000;
+    const finalMbps = (totalUploadedBytes * 8) / elapsedSeconds / 1_000_000;
+
+    return Number(finalMbps.toFixed(2));
   }
 
   private pushHistory(): void {
@@ -710,6 +786,9 @@ protected goBack(): void {
       browser: this.browserName(),
       deviceType: this.deviceType(),
       networkType: this.networkType(),
+      publicIp: this.publicIp(),
+      ispName: this.ispName(),
+      locationLabel: this.locationLabel(),
     };
 
     this.history.update((items) => [item, ...items].slice(0, 12));
@@ -731,7 +810,7 @@ protected goBack(): void {
           pingMs: pingMs == null ? null : Number(pingMs.toFixed(2)),
         },
       ];
-      return next.slice(-80);
+      return next.slice(-120);
     });
   }
 
@@ -872,10 +951,6 @@ protected goBack(): void {
     return Number((v ?? 0).toFixed(2));
   }
 
-  private randomBetween(min: number, max: number): number {
-    return min + Math.random() * (max - min);
-  }
-
   private formatDuration(seconds: number): string {
     if (!isFinite(seconds) || seconds <= 0) return '—';
     if (seconds < 60) return `${seconds.toFixed(1)} sec`;
@@ -948,7 +1023,7 @@ protected goBack(): void {
     const tone: QualityTone =
       /excellent|strong|ready|good/i.test(value)
         ? 'good'
-        : /fair|average|usable|casual/i.test(value)
+        : /fair|average|usable|casual|borderline/i.test(value)
         ? 'warn'
         : 'risk';
 
@@ -1012,14 +1087,4 @@ protected goBack(): void {
     if (!connection) return 'Unknown';
     return connection.effectiveType || connection.type || 'Unknown';
   }
-  private async verifyTestFile(): Promise<void> {
-  const res = await fetch(`${this.downloadTestUrl}?verify=${Date.now()}`, {
-    method: 'GET',
-    cache: 'no-store',
-  });
-
-  if (!res.ok) {
-    throw new Error(`Test file not reachable (${res.status})`);
-  }
-}
 }

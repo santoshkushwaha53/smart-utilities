@@ -19,11 +19,11 @@
         <div>
           <div class="eyebrow">Live network test</div>
           <h2>Real-time speed dashboard</h2>
-          <p>
-            This page runs a real browser-based network test, shows a live speedometer while the
-            test runs, continues to display speed fluctuations while you stay on the page, and lets
-            you export the analysis.
-          </p>
+         <p>
+  This page runs an honest browser-based network speed estimate, shows live speed while the
+  test is running, includes provider and approximate IP location details, and lets you export
+  the analysis.
+</p>
         </div>
 
         <div class="actionRow actionRowTop">
@@ -168,13 +168,32 @@
         </article>
 
         <article class="summaryCard cardGlass">
-          <div class="resultLabel">🕒 Test details</div>
-          <div class="resultValue">{{ lastTestTimestamp() || '—' }}</div>
-          <p>
-            Browser: <strong>{{ browserName() }}</strong> • Device: <strong>{{ deviceType() }}</strong>
-            • Network: <strong>{{ networkType() }}</strong>
-          </p>
-        </article>
+  <div class="resultLabel">🕒 Test details</div>
+  <div class="resultValue">{{ lastTestTimestamp() || '—' }}</div>
+  <p>
+    Browser: <strong>{{ browserName() }}</strong> •
+    Device: <strong>{{ deviceType() }}</strong> •
+    Network hint: <strong>{{ networkType() }}</strong>
+  </p>
+</article>
+
+<article class="summaryCard cardGlass">
+  <div class="resultLabel">🌐 Public network profile</div>
+  <div class="resultValue">{{ publicIp() }}</div>
+  <p>
+    Provider: <strong>{{ ispName() }}</strong><br />
+    ASN: <strong>{{ asnLabel() }}</strong>
+  </p>
+</article>
+
+<article class="summaryCard cardGlass">
+  <div class="resultLabel">📍 Approximate location</div>
+  <div class="resultValue">{{ locationLabel() }}</div>
+  <p>
+    Time zone: <strong>{{ timezoneLabel() }}</strong><br />
+    Based on public IP lookup, so this is approximate.
+  </p>
+</article>
 
         <article class="summaryCard cardGlass" *ngIf="previousComparison() as cmp">
           <div class="resultLabel">📉 Compare with previous</div>
@@ -418,21 +437,21 @@
       <article class="infoCard cardGlass">
         <div class="eyebrow">How this works</div>
         <h3>🛰️ Real browser-side measurements</h3>
-        <p>
-          Ping and jitter are measured using repeated network requests. Download speed is measured
-          by timing a real file transfer. Upload speed becomes real when your backend upload test
-          endpoint is enabled.
-        </p>
+      <p>
+  Ping and jitter are estimated using repeated HTTP requests. Download and upload are measured
+  by timing real data transfer in your browser over several seconds for a steadier result.
+  Provider and approximate location come from public-IP lookup, not exact GPS location.
+</p>
       </article>
 
       <article class="infoCard cardGlass">
         <div class="eyebrow">Setup note</div>
         <h3>🗂️ Required test file</h3>
-        <p>
-          Place <code>speed-test-10mb.bin</code> in <code>src/assets/network/</code>. Bigger files
-          give steadier download measurements. This page is built to feel live, detailed, and
-          production-ready rather than just showing a simple result box.
-        </p>
+       <p>
+  Place <code>speed-test-10mb.bin</code> in <code>src/assets/network/</code>. A larger random
+  binary file such as 25 MB, 50 MB, or 100 MB can improve stability for fast connections.
+  Keep the file non-compressible and avoid caching for more honest results.
+</p>
       </article>
     </section>
   </div>
