@@ -6,14 +6,12 @@
 <div class="qrDetailPage">
   <!-- HERO -->
   <header class="hero">
- 
- <div class="bgFx" aria-hidden="true">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
-    <span class="gridGlow"></span>
-  </div>
-   
+    <div class="bgFx" aria-hidden="true">
+      <span class="blob b1"></span>
+      <span class="blob b2"></span>
+      <span class="blob b3"></span>
+      <span class="gridGlow"></span>
+    </div>
 
     <div class="heroActions">
       <a class="btn ghost" routerLink="/tools/qr">← Back to QR Hub</a>
@@ -28,7 +26,7 @@
       <div>
         <div class="title">Generate {{ item?.title || "QR Code" }}</div>
         <div class="hint">
-          Fill the details and click <b>Generate</b>. Download <b>PNG</b> or <b>SVG</b>.
+          Fill the details, choose your QR layout, preview it, then download, share, or place it on an image or PDF.
           Everything runs locally (privacy-first).
         </div>
       </div>
@@ -43,44 +41,118 @@
       </div>
     </div>
 
+    <!-- PROGRESS / STEPPER -->
+    <div class="wizardTop">
+      <div class="wizardHead">
+        <div>
+          <div class="wizardEyebrow">QR Studio Builder</div>
+          <div class="wizardTitle">Create your QR in guided steps</div>
+        </div>
+
+        <div class="wizardProgress">
+          <div class="wizardProgressMeta">
+            <span>{{ completedSteps() }}/{{ steps.length }}</span>
+            <span>{{ progressPercent() }}%</span>
+          </div>
+          <div class="wizardBar">
+            <span class="wizardBarFill" [style.width.%]="progressPercent()"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="arrowSteps" aria-label="QR builder steps">
+        <ng-container *ngFor="let s of steps; let last = last">
+          <button
+            type="button"
+            class="arrowStep"
+            [class.active]="currentStep === s.id"
+            [class.done]="isStepDone(s.id)"
+            (click)="goStep(s.id)"
+          >
+            <span class="arrowStepNo">{{ s.id }}</span>
+            <span class="arrowStepLabel">{{ s.title }}</span>
+          </button>
+
+          <span class="arrowJoin" *ngIf="!last" aria-hidden="true">→</span>
+        </ng-container>
+      </div>
+    </div>
+
     <!-- MAIN GRID -->
     <div class="grid">
-      <!-- LEFT: QUICK NAV -->
-<!-- LEFT: QUICK NAV -->
-<aside class="types">
-  <div class="panelTitle">More QR types</div>
+      <!-- LEFT -->
+      <aside class="types">
+        <div class="panelTitle">More QR types</div>
 
-  <div class="segSelect">
-    <label class="lblSm">Category</label>
-    <select class="select" [ngModel]="activeSeg" (ngModelChange)="setSegment($event)">
-      <option *ngFor="let s of segments" [ngValue]="s.id">
-        {{ s.title }}
-      </option>
-    </select>
-  </div>
+        <div class="segSelect">
+          <label class="lblSm">Category</label>
+          <select class="select" [ngModel]="activeSeg" (ngModelChange)="setSegment($event)">
+            <option *ngFor="let s of segments" [ngValue]="s.id">
+              {{ s.title }}
+            </option>
+          </select>
+        </div>
 
-  <div class="typesNav" aria-label="QR type quick menu">
-    <a
-      class="navBtn"
-      *ngFor="let x of navItems"
-      [routerLink]="['/tools/qr', x.slug]"
-      [class.active]="x.slug === item?.slug"
-    >
-      <span class="navLeft">{{ x.icon }} {{ x.title }}</span>
-      <span class="navRight">›</span>
-    </a>
-  </div>
+        <div class="typesNav" aria-label="QR type quick menu">
+          <a
+            class="navBtn"
+            *ngFor="let x of navItems"
+            [routerLink]="['/tools/qr', x.slug]"
+            [class.active]="x.slug === item?.slug"
+          >
+            <span class="navLeft">{{ x.icon }} {{ x.title }}</span>
+            <span class="navRight">›</span>
+          </a>
+        </div>
 
-  <div class="adBox" aria-label="Advertisement">
-    <div class="adTitle">Sponsored</div>
-    <div class="adHint">Ad space</div>
-  </div>
-</aside>
+        <div class="adBox" aria-label="Advertisement">
+          <div class="adTitle">Sponsored</div>
+          <div class="adHint">Ad space</div>
+        </div>
+      </aside>
 
-
-
-      <!-- ===================== MIDDLE: FORM + DESIGN ===================== -->
+      <!-- MIDDLE -->
       <div class="form">
+        <!-- STEP 2: QR LAYOUT / TEMPLATE CHOOSER -->
+        <div class="proSection">
+          <div class="formTop">
+            <div>
+              <div class="panelTitle">Choose QR layout</div>
+              <div class="microHint">Pick a ready QR layout first. Advanced styling is optional.</div>
+            </div>
+            <div class="stepBadge">Step 2</div>
+          </div>
+
+          <div class="templateGrid">
+            <button
+              type="button"
+              class="templateCard"
+              *ngFor="let t of qrTemplates"
+              [class.active]="selectedTemplateId === t.id"
+              (click)="applyQrTemplate(t)"
+            >
+              <div class="templateThumb" [ngStyle]="getTemplatePreviewStyle(t)">
+                <div class="miniQr">
+                  <span></span><span></span><span></span><span></span>
+                  <div class="miniEye e1"></div>
+                  <div class="miniEye e2"></div>
+                  <div class="miniEye e3"></div>
+                </div>
+                <div class="thumbTag">{{ t.thumbLabel }}</div>
+              </div>
+
+              <div class="templateBody">
+                <div class="templateTop">
+                  <div class="templateName">{{ t.name }}</div>
+                  <span class="templatePill" *ngIf="t.needsLogo">Logo</span>
+                </div>
+                <div class="templateDesc">{{ t.desc }}</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- DETAILS -->
         <div class="formTop">
           <div class="panelTitle">Details</div>
 
@@ -123,7 +195,7 @@
               </div>
             </div>
 
-            <div class="microHint">Scan → “Join Wi-Fi” appears automatically.</div>
+            <div class="microHint">Scan → join instantly.</div>
           </ng-container>
 
           <!-- CONTACT -->
@@ -142,33 +214,22 @@
             <div class="row2">
               <div>
                 <label class="lbl">Email</label>
-                <input
-                  class="input"
-                  placeholder="you@email.com"
-                  [(ngModel)]="m.email"
-                  (ngModelChange)="onInputChange()"
-                />
+                <input class="input" placeholder="you@email.com" [(ngModel)]="m.email" (ngModelChange)="onInputChange()" />
               </div>
               <div>
                 <label class="lbl">Company</label>
-                <input
-                  class="input"
-                  placeholder="Company (optional)"
-                  [(ngModel)]="m.company"
-                  (ngModelChange)="onInputChange()"
-                />
+                <input class="input" placeholder="Company (optional)" [(ngModel)]="m.company" (ngModelChange)="onInputChange()" />
               </div>
             </div>
 
             <label class="lbl">Website</label>
             <input class="input" placeholder="https://" [(ngModel)]="m.website" (ngModelChange)="onInputChange()" />
 
-            <div class="microHint">Scan → “Add contact”. Great for visiting cards.</div>
+            <div class="microHint">Scan → add contact.</div>
           </ng-container>
 
           <!-- UPI -->
           <ng-container *ngIf="item?.slug === 'upi'">
-            <!-- Detected Provider (trust) -->
             <div class="upiProv" *ngIf="upiProviderName">
               <div class="upiProv__left">
                 <span class="upiProv__badge">UPI</span>
@@ -177,7 +238,7 @@
                   <span class="upiProv__muted" *ngIf="upiProviderHandle">({{ upiProviderHandle }})</span>
                 </span>
               </div>
-              <div class="upiProv__right">✓ Trusted format</div>
+              <div class="upiProv__right">✓ Trusted</div>
             </div>
 
             <label class="lbl">Payee Name</label>
@@ -197,12 +258,12 @@
               </div>
             </div>
 
-            <div class="microHint">Works with most UPI apps. Use SVG for printing.</div>
+            <div class="microHint">Use SVG for print. Best with error correction H for logo QR.</div>
           </ng-container>
 
           <!-- WHATSAPP -->
           <ng-container *ngIf="item?.slug === 'whatsapp'">
-            <label class="lbl">WhatsApp Number (with country code)</label>
+            <label class="lbl">WhatsApp Number</label>
             <input
               class="input"
               placeholder="91XXXXXXXXXX"
@@ -218,12 +279,12 @@
               (ngModelChange)="onInputChange()"
             ></textarea>
 
-            <div class="microHint">Scan → opens WhatsApp chat instantly.</div>
+            <div class="microHint">Scan → opens WhatsApp chat.</div>
           </ng-container>
 
-          <!-- LOCATION (MAP) -->
+          <!-- LOCATION -->
           <ng-container *ngIf="item?.slug === 'location'">
-            <label class="lbl">Search place on map (optional)</label>
+            <label class="lbl">Search place on map</label>
             <div class="row2">
               <input
                 class="input"
@@ -236,9 +297,7 @@
               </button>
             </div>
 
-            <div class="microHint">
-              Search → select result → address auto-fills. You can also click on map to pick.
-            </div>
+            <div class="microHint">Search → choose result → map updates.</div>
 
             <div class="locSuggest" *ngIf="locSuggestions?.length">
               <button class="locItem" type="button" *ngFor="let s of locSuggestions" (click)="selectLocSuggestion(s)">
@@ -260,12 +319,10 @@
               (ngModelChange)="onAddressManualChange($event)"
             ></textarea>
 
-            <div class="microHint">
-              Even if map doesn’t find it, typed text still works — QR opens Google Maps search.
-            </div>
+            <div class="microHint">You can also click the map marker area to refine location.</div>
           </ng-container>
 
-          <!-- ✅ URL TOOL GROUP -->
+          <!-- URL TOOL GROUP -->
           <ng-container
             *ngIf="
               item?.slug === 'url' ||
@@ -286,10 +343,10 @@
                 <span *ngSwitchCase="'menu'">Menu Link (PDF / Web)</span>
                 <span *ngSwitchCase="'brochure'">Brochure / PDF Link</span>
                 <span *ngSwitchCase="'business-website'">Business Website URL</span>
-                <span *ngSwitchCase="'attendance'">Attendance Form Link (Google/Microsoft Form, LMS)</span>
-                <span *ngSwitchCase="'assignment'">Assignment Submission Link (Drive/Classroom/LMS)</span>
+                <span *ngSwitchCase="'attendance'">Attendance Form Link</span>
+                <span *ngSwitchCase="'assignment'">Assignment Submission Link</span>
                 <span *ngSwitchCase="'appointment'">Appointment Booking Link</span>
-                <span *ngSwitchCase="'report'">Report / Result Link (Portal/PDF)</span>
+                <span *ngSwitchCase="'report'">Report / Result Link</span>
                 <span *ngSwitchCase="'app-link'">App Deep Link / Store Link</span>
                 <span *ngSwitchDefault>Website URL</span>
               </ng-container>
@@ -302,9 +359,9 @@
                 : item?.slug === 'menu' ? 'Paste menu link (PDF/Website)'
                 : item?.slug === 'brochure' ? 'Paste brochure PDF link'
                 : item?.slug === 'attendance' ? 'Paste attendance form link'
-                : item?.slug === 'assignment' ? 'Paste submission link (Drive/LMS)'
+                : item?.slug === 'assignment' ? 'Paste submission link'
                 : item?.slug === 'appointment' ? 'Paste booking page link'
-                : item?.slug === 'report' ? 'Paste report/result link (public or token link)'
+                : item?.slug === 'report' ? 'Paste report/result link'
                 : item?.slug === 'app-link' ? 'Paste deep link / Play Store / App Store link'
                 : 'https://example.com'
               "
@@ -312,64 +369,54 @@
               (ngModelChange)="onInputChange()"
             />
 
-            <div class="microHint">
-              Tip: use a full <b>https://</b> link for best scanning on mobile.
-              <ng-container *ngIf="item?.slug === 'brochure' || item?.slug === 'menu' || item?.slug === 'report'">
-                Make sure the link is <b>public</b> (anyone with link can view) or accessible to your intended audience.
-              </ng-container>
-              <ng-container *ngIf="item?.slug === 'attendance' || item?.slug === 'assignment'">
-                Use a school-approved link (Google Form / Classroom / LMS) for smooth student access.
-              </ng-container>
-            </div>
+            <div class="microHint">Use a full https:// link for best scanning.</div>
           </ng-container>
 
-          <!-- ✅ UTM -->
+          <!-- UTM -->
           <ng-container *ngIf="item?.slug === 'utm'">
-            <label class="lbl">Base URL (landing page)</label>
+            <label class="lbl">Base URL</label>
             <input class="input" placeholder="https://example.com/offer" [(ngModel)]="m.utmBaseUrl" (ngModelChange)="onInputChange()" />
 
             <div class="row2">
               <div>
-                <label class="lbl">utm_source (required)</label>
-                <input class="input" placeholder="e.g., poster / flyer / store" [(ngModel)]="m.utmSource" (ngModelChange)="onInputChange()" />
+                <label class="lbl">utm_source</label>
+                <input class="input" placeholder="e.g., poster" [(ngModel)]="m.utmSource" (ngModelChange)="onInputChange()" />
               </div>
               <div>
-                <label class="lbl">utm_medium (required)</label>
-                <input class="input" placeholder="e.g., qr / print / outdoor" [(ngModel)]="m.utmMedium" (ngModelChange)="onInputChange()" />
+                <label class="lbl">utm_medium</label>
+                <input class="input" placeholder="e.g., qr" [(ngModel)]="m.utmMedium" (ngModelChange)="onInputChange()" />
               </div>
             </div>
 
-            <label class="lbl">utm_campaign (required)</label>
+            <label class="lbl">utm_campaign</label>
             <input class="input" placeholder="e.g., summer_sale_2026" [(ngModel)]="m.utmCampaign" (ngModelChange)="onInputChange()" />
 
             <div class="row2" *ngIf="advanced">
               <div>
-                <label class="lbl">utm_term (optional)</label>
+                <label class="lbl">utm_term</label>
                 <input class="input" placeholder="keyword / audience" [(ngModel)]="m.utmTerm" (ngModelChange)="onInputChange()" />
               </div>
               <div>
-                <label class="lbl">utm_content (optional)</label>
+                <label class="lbl">utm_content</label>
                 <input class="input" placeholder="variant A/B" [(ngModel)]="m.utmContent" (ngModelChange)="onInputChange()" />
               </div>
             </div>
 
-            <div class="microHint">
-              This generates a tracking URL QR. Scans show up in analytics as campaign traffic (when users open the link).
-            </div>
+            <div class="microHint">Tracking QR for campaign traffic.</div>
           </ng-container>
 
-          <!-- ✅ SMS -->
+          <!-- SMS -->
           <ng-container *ngIf="item?.slug === 'sms'">
-            <label class="lbl">Phone Number (with country code)</label>
+            <label class="lbl">Phone Number</label>
             <input class="input" placeholder="e.g., 60123456789 / 91XXXXXXXXXX" [(ngModel)]="m.smsPhone" (ngModelChange)="onInputChange()" />
 
             <label class="lbl">Message (optional)</label>
             <textarea class="textarea" placeholder="Type the SMS message (optional)" [(ngModel)]="m.smsBody" (ngModelChange)="onInputChange()"></textarea>
 
-            <div class="microHint">Scan → opens SMS app with number and message (user taps send).</div>
+            <div class="microHint">Scan → opens SMS app.</div>
           </ng-container>
 
-          <!-- ✅ TEXT + CLASS NOTES -->
+          <!-- TEXT -->
           <ng-container *ngIf="item?.slug === 'text' || item?.slug === 'class-notes'">
             <label class="lbl">
               <ng-container *ngIf="item?.slug === 'class-notes'; else normalTextLbl">
@@ -377,11 +424,10 @@
               </ng-container>
               <ng-template #normalTextLbl>Text</ng-template>
             </label>
+
             <textarea class="textarea" placeholder="Write anything…" [(ngModel)]="m.text" (ngModelChange)="onInputChange()"></textarea>
 
-            <div class="microHint" *ngIf="item?.slug === 'class-notes'">
-              Keep it short for best scanning. For long notes, upload to Drive and use “URL QR”.
-            </div>
+            <div class="microHint" *ngIf="item?.slug === 'class-notes'">Keep it short for best scan speed.</div>
           </ng-container>
 
           <!-- EMAIL -->
@@ -402,11 +448,11 @@
             <input class="input" placeholder="+91… / +60…" [(ngModel)]="m.callPhone" (ngModelChange)="onInputChange()" />
           </ng-container>
 
-          <!-- ✅ EMERGENCY -->
+          <!-- EMERGENCY -->
           <ng-container *ngIf="item?.slug === 'emergency'">
             <label class="lbl">Emergency Phone Number</label>
             <input class="input" placeholder="e.g., 999 / 112 / hospital number" [(ngModel)]="m.callPhone" (ngModelChange)="onInputChange()" />
-            <div class="microHint">Scan → opens dialer with the emergency number (user confirms call).</div>
+            <div class="microHint">Scan → opens dialer.</div>
           </ng-container>
 
           <!-- EVENT -->
@@ -416,7 +462,7 @@
 
             <div class="row2">
               <div>
-                <label class="lbl">Start (required)</label>
+                <label class="lbl">Start</label>
                 <input class="input" type="datetime-local" [(ngModel)]="m.eventStart" (ngModelChange)="onInputChange()" />
               </div>
               <div>
@@ -428,7 +474,7 @@
             <label class="lbl">Event Details (optional)</label>
             <textarea class="textarea" placeholder="Short message / instructions" [(ngModel)]="m.eventNote" (ngModelChange)="onInputChange()"></textarea>
 
-            <label class="lbl">Event Location (optional)</label>
+            <label class="lbl">Event Location</label>
             <div class="row2">
               <input
                 class="input"
@@ -441,9 +487,7 @@
               </button>
             </div>
 
-            <div class="microHint">
-              Search → select result → location auto-fills. You can also click on map to pick.
-            </div>
+            <div class="microHint">Search → choose result → map updates.</div>
 
             <div class="locSuggest" *ngIf="eventLocSuggestions?.length">
               <button class="locItem" type="button" *ngFor="let s of eventLocSuggestions" (click)="selectEventLocSuggestion(s)">
@@ -479,94 +523,11 @@
             <label class="lbl" *ngIf="advanced">WhatsApp group link (optional)</label>
             <input class="input" *ngIf="advanced" placeholder="https://chat.whatsapp.com/..." [(ngModel)]="m.eventGroup" (ngModelChange)="onInputChange()" />
 
-            <div class="microHint">Generates a Calendar Event QR (iCalendar/VEVENT).</div>
+            <div class="microHint">Generates a calendar event QR.</div>
           </ng-container>
         </div>
 
-        <!-- ACTIONS -->
-        <div class="actions">
-          <button class="btn primary" type="button" (click)="generate()" [disabled]="busy || !canGenerate()">
-            Generate QR
-          </button>
-          <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
-            Download PNG
-          </button>
-          <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
-            Download SVG
-          </button>
-
-          <!-- ✅ Share widget -->
-          <app-share-widget
-            [compact]="true"
-            [enabled]="!!qrShareFile"
-            [payload]="sharePayload">
-          </app-share-widget>
-        </div>
-
-        <!-- ✅ MOBILE PREVIEW -->
-        <div class="mPreview">
-          <div class="panelTitle" style="margin-top: 12px">Preview</div>
-
-          <div class="previewBox" [class.empty]="!qrPngUrl && !showDesign">
-            <!-- 1) DESIGN OFF: show normal PNG QR -->
-            <ng-container *ngIf="!showDesign">
-              <ng-container *ngIf="qrPngUrl; else emptyMobNormal">
-                <img class="qrImg" [src]="qrPngUrl" alt="QR code preview" loading="lazy" />
-              </ng-container>
-
-              <ng-template #emptyMobNormal>
-                <div class="emptyState">
-                  <div class="emptyTitle">No QR yet</div>
-                  <div class="emptySub">Enter details and click Generate.</div>
-                </div>
-              </ng-template>
-            </ng-container>
-
-            <!-- 2) DESIGN ON: show styled QR canvas -->
-            <ng-container *ngIf="showDesign">
-              <ng-container *ngIf="qrPngUrl; else emptyMobDesign">
-                <!-- ✅ Styled QR host for MOBILE -->
-                <div class="qrCanvasMobile" #qrCanvasMobile></div>
-
-                <div class="qrLabel" *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()">
-                  {{ design.labelText }}
-                </div>
-                <div class="qrCaption" *ngIf="design?.captionText?.trim()">
-                  {{ design.captionText }}
-                </div>
-              </ng-container>
-
-              <ng-template #emptyMobDesign>
-                <div class="emptyState">
-                  <div class="emptyTitle">No QR yet</div>
-                  <div class="emptySub">Click Generate to preview the QR.</div>
-                </div>
-              </ng-template>
-            </ng-container>
-          </div>
-
-          <!-- ✅ NEW: download row under mobile preview (like Image-2) -->
-          <div class="pvActionRow" aria-label="Preview actions">
-            <button class="btn ghost" type="button" (click)="copyValue()" [disabled]="!qrValue()">
-              🔗 Copy link
-            </button>
-
-            <button class="btn primary" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
-              ⬇️ Download
-            </button>
-
-            <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
-              ⬇️ SVG
-            </button>
-          </div>
-
-          <div class="meta" *ngIf="qrValue()">
-            <div class="metaLbl">QR Content</div>
-            <div class="metaVal mono">{{ qrValue() }}</div>
-          </div>
-        </div>
-
-        <!-- Caption under QR (Preview Poster) -->
+        <!-- CAPTION -->
         <div class="captionBox">
           <label class="lbl">Caption under QR (optional)</label>
           <input
@@ -575,19 +536,19 @@
             [(ngModel)]="design.captionText"
             (ngModelChange)="refreshStyledQr(true)"
           />
-          <div class="microHint">Caption shows under preview only when you type it.</div>
+          <div class="microHint">Shown under preview when added.</div>
         </div>
 
-        <!-- DESIGN TOGGLE -->
+        <!-- CUSTOMIZE -->
         <div class="formTop" style="margin-top: 14px">
-          <div class="panelTitle">Customize</div>
+          <div class="panelTitle">Customize design</div>
           <label class="toggle">
             <input type="checkbox" [(ngModel)]="showDesign" (ngModelChange)="refreshStyledQr(true)" />
-            <span>Design the QR</span>
+            <span>Show advanced design settings</span>
           </label>
         </div>
 
-        <!-- DESIGN PANEL -->
+        <!-- ONLY THIS SHOULD STAY HIDDEN BY DEFAULT -->
         <div class="designCard" *ngIf="showDesign">
           <div class="designTitle">Design the QR</div>
 
@@ -596,14 +557,14 @@
               {{ p.name }}
             </button>
           </div>
-          <div class="microHint">Pick a style preset to preview instantly.</div>
+          <div class="microHint">Quick preset styles.</div>
 
           <!-- Frame -->
           <button class="designRow" type="button" (click)="toggleDesign('frame')">
             <div class="designIcon">🖼️</div>
             <div class="designTxt">
               <div class="designH">Frame</div>
-              <div class="designS">Frames improve scans and look premium.</div>
+              <div class="designS">Container style around QR.</div>
             </div>
             <div class="designGo">{{ openDesign?.frame ? "−" : "+" }}</div>
           </button>
@@ -631,7 +592,7 @@
             <div class="designIcon">🔳</div>
             <div class="designTxt">
               <div class="designH">Pattern & Colors</div>
-              <div class="designS">Pick shape and colors for your QR.</div>
+              <div class="designS">Dots, colors, and error correction.</div>
             </div>
             <div class="designGo">{{ openDesign?.pattern ? "−" : "+" }}</div>
           </button>
@@ -656,7 +617,7 @@
                   <option [ngValue]="'L'">L</option>
                   <option [ngValue]="'M'">M</option>
                   <option [ngValue]="'Q'">Q</option>
-                  <option [ngValue]="'H'">H (best for logo)</option>
+                  <option [ngValue]="'H'">H</option>
                 </select>
               </div>
             </div>
@@ -678,7 +639,7 @@
             <div class="designIcon">⛶</div>
             <div class="designTxt">
               <div class="designH">Corners</div>
-              <div class="designS">Style the corner markers.</div>
+              <div class="designS">Finder marker styles.</div>
             </div>
             <div class="designGo">{{ openDesign?.corners ? "−" : "+" }}</div>
           </button>
@@ -708,12 +669,20 @@
             <div class="designIcon">🖼️</div>
             <div class="designTxt">
               <div class="designH">Logo</div>
-              <div class="designS">Add logo to the center of QR.</div>
+              <div class="designS">Center logo for branded QR.</div>
             </div>
             <div class="designGo">{{ openDesign?.logo ? "−" : "+" }}</div>
           </button>
 
           <div class="designPanel" *ngIf="openDesign?.logo">
+            <div class="logoGuide" *ngIf="templateNeedsLogo()">
+              <div class="logoGuideIcon">🖼️</div>
+              <div>
+                <div class="logoGuideTitle">Logo template selected</div>
+                <div class="logoGuideText">Use a square transparent PNG for best results.</div>
+              </div>
+            </div>
+
             <label class="lbl">Upload logo</label>
             <input class="input" type="file" accept="image/*" (change)="onLogoPick($event)" />
 
@@ -730,9 +699,10 @@
           </div>
 
           <div class="designDivider"></div>
+
           <div class="row2">
             <div>
-              <label class="lbl">Default label text</label>
+              <label class="lbl">Label text</label>
               <input class="input" placeholder="Scan me" [(ngModel)]="design.labelText" (ngModelChange)="refreshStyledQr(true)" />
             </div>
             <div>
@@ -745,15 +715,246 @@
           </div>
         </div>
 
-        <!-- ✅ SEO CONTENT (dynamic by selected QR type) -->
-        <!-- (your SEO block continues unchanged below...) -->
+        <!-- ACTIONS -->
+        <div class="actions proActions">
+          <button class="btn primary" type="button" (click)="generate()" [disabled]="busy || !canGenerate()">
+            ⚡ Generate QR
+          </button>
+
+          <button class="btn ghost" type="button" (click)="copyValue()" [disabled]="!qrValue()">
+            📋 Copy
+          </button>
+
+          <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
+            ⬇️ PNG
+          </button>
+
+          <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
+            ⬇️ SVG
+          </button>
+
+          <app-share-widget
+            [compact]="true"
+            [enabled]="!!qrShareFile"
+            [payload]="sharePayload">
+          </app-share-widget>
+        </div>
+
+        <!-- MOBILE PREVIEW -->
+        <div class="mPreview">
+          <div class="panelTitle pvTitleRow">
+            <span>Preview</span>
+            <span class="pvBadge" *ngIf="qrValue()">Ready</span>
+          </div>
+
+          <div
+            class="previewBox mobilePreviewBox"
+            [class.empty]="!qrPngUrl && !showDesign"
+            [class.frameSoft]="design?.frame === 'soft'"
+            [class.frameGlow]="design?.frame === 'glow'"
+            [class.frameBold]="design?.frame === 'bold'"
+            [class.frameNone]="design?.frame === 'none'"
+          >
+            <ng-container *ngIf="qrValue() || showDesign; else emptyMobNormal">
+              <div class="mobilePreviewCard">
+                <div class="mobilePreviewInner">
+                  <div class="qrCanvasMobile" #qrCanvasMobile></div>
+                </div>
+
+                <div class="mobileQrLabel" *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()">
+                  {{ design.labelText }}
+                </div>
+
+                <div class="mobileQrCaption" *ngIf="design?.captionText?.trim()">
+                  {{ design.captionText }}
+                </div>
+              </div>
+            </ng-container>
+
+            <ng-template #emptyMobNormal>
+              <div class="emptyState">
+                <div class="emptyTitle">No QR yet</div>
+                <div class="emptySub">Enter details and click Generate.</div>
+              </div>
+            </ng-template>
+          </div>
+
+          <div class="pvActionRow mobilePvActions" aria-label="Preview actions">
+            <button class="btn primary" type="button" (click)="generate()" [disabled]="busy || !canGenerate()">
+              ⚡ Generate
+            </button>
+
+            <button class="btn ghost" type="button" (click)="copyValue()" [disabled]="!qrValue()">
+              📋 Copy
+            </button>
+
+            <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
+              ⬇️ PNG
+            </button>
+
+            <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
+              ⬇️ SVG
+            </button>
+          </div>
+
+          <div class="meta" *ngIf="qrValue()">
+            <div class="metaLbl">QR Content</div>
+            <div class="metaVal mono">{{ qrValue() }}</div>
+          </div>
+        </div>
+
+        <!-- PLACE ON IMAGE / PDF -->
+        <div class="composeCard" *ngIf="qrPngUrl">
+          <div class="formTop">
+            <div>
+              <div class="panelTitle">Place QR on image or PDF</div>
+              <div class="microHint">Upload file → choose spot ↓ → drag / resize → download.</div>
+            </div>
+            <div class="stepBadge">Step 6</div>
+          </div>
+
+          <div class="composeToolbar">
+            <label class="uploadBtn">
+              <input type="file" accept="image/*,.pdf,application/pdf" (change)="onStudioFilePick($event)" hidden />
+              <span>📁 Browse file</span>
+            </label>
+
+            <div class="composeMeta" *ngIf="studioFileName">
+              {{ studioFileName }}
+            </div>
+          </div>
+
+          <div class="placementBar" *ngIf="studioPreviewUrl">
+            <button class="chip" type="button" (click)="placeQrPreset('top-left')">↖</button>
+            <button class="chip" type="button" (click)="placeQrPreset('top-right')">↗</button>
+            <button class="chip" type="button" (click)="placeQrPreset('center')">•</button>
+            <button class="chip" type="button" (click)="placeQrPreset('bottom-left')">↙</button>
+            <button class="chip" type="button" (click)="placeQrPreset('bottom-right')">↘</button>
+          </div>
+
+          <div class="composeStage" #composeStage *ngIf="studioPreviewUrl">
+            <img class="composeBg" [src]="studioPreviewUrl" alt="Preview background" />
+
+            <div
+              class="composeQrBox"
+              #composeQr
+              [style.left.px]="studio.x"
+              [style.top.px]="studio.y"
+              [style.width.px]="studio.w"
+              [style.height.px]="studio.h"
+              (mousedown)="startDragQr($event)"
+              (touchstart)="startDragQrTouch($event)"
+            >
+              <div class="composeQrTopBar">
+                <span class="composeQrBadge">QR</span>
+                <span class="composeQrSize">{{ studio.w }}px</span>
+              </div>
+
+              <img class="composeQrImg" [src]="qrPngUrl" alt="Placed QR" />
+
+              <button
+                type="button"
+                class="resizeHandle"
+                (mousedown)="startResizeQr($event)"
+                (touchstart)="startResizeQrTouch($event)"
+                aria-label="Resize QR"
+              >
+                ↘
+              </button>
+            </div>
+          </div>
+
+          <div class="composeAdjustBar" *ngIf="studioPreviewUrl && qrPngUrl">
+            <div class="composeAdjustHead">
+              <div class="composeAdjustTitle">Resize & move</div>
+              <div class="composeAdjustMeta">{{ studioQrSizePercent }}%</div>
+            </div>
+
+            <div class="composeAdjustRow">
+              <label class="lbl">Size</label>
+              <input
+                class="sizeRange"
+                type="range"
+                min="90"
+                max="420"
+                step="2"
+                [ngModel]="studio.w"
+                (ngModelChange)="setStudioQrSize($event)"
+              />
+              <div class="sizeValue">{{ studio.w }} px</div>
+            </div>
+
+            <div class="nudgeGrid">
+              <button class="btn ghost sm" type="button" (click)="nudgeQr(0, -5)">↑</button>
+              <button class="btn ghost sm" type="button" (click)="nudgeQr(-5, 0)">←</button>
+              <button class="btn ghost sm" type="button" (click)="nudgeQr(5, 0)">→</button>
+              <button class="btn ghost sm" type="button" (click)="nudgeQr(0, 5)">↓</button>
+            </div>
+          </div>
+
+          <div class="emptyCompose" *ngIf="!studioPreviewUrl">
+            <div class="emptyTitle">No file selected yet</div>
+            <div class="emptySub">Upload an image or PDF to preview and place the QR.</div>
+          </div>
+
+          <div class="composeActions" *ngIf="studioPreviewUrl">
+            <button class="btn primary" type="button" (click)="downloadPlacedFile()">
+              ⬇️ Download final file
+            </button>
+
+            <button class="btn ghost" type="button" (click)="downloadPreviewPng()">
+              🖼️ Download preview image
+            </button>
+          </div>
+
+          <canvas #composeCanvas hidden></canvas>
+        </div>
+
+        <!-- FINAL ACTIONS -->
+        <div class="finalActionsCard" *ngIf="qrPngUrl">
+          <div class="panelTitle">Your QR is ready</div>
+
+          <div class="finalActionsGrid">
+            <div class="finalActionBox">
+              <div class="finalIcon">📋</div>
+              <div class="finalText">
+                <b>Copy</b>
+                <span>Copy QR content instantly</span>
+              </div>
+            </div>
+
+            <div class="finalActionBox">
+              <div class="finalIcon">📤</div>
+              <div class="finalText">
+                <b>Share</b>
+                <span>Send QR image anywhere</span>
+              </div>
+            </div>
+
+            <div class="finalActionBox">
+              <div class="finalIcon">⬇️</div>
+              <div class="finalText">
+                <b>Download</b>
+                <span>Export PNG or SVG</span>
+              </div>
+            </div>
+
+            <div class="finalActionBox">
+              <div class="finalIcon">🖼️</div>
+              <div class="finalText">
+                <b>Place on design</b>
+                <span>Use on poster, card, menu, PDF</span>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <div class="status" *ngIf="busy">Working…</div>
         <div class="status ok" *ngIf="toast">{{ toast }}</div>
         <div class="status err" *ngIf="error">{{ error }}</div>
       </div>
 
-      <!-- ===================== RIGHT: PREVIEW (DESKTOP) ===================== -->
+      <!-- RIGHT PREVIEW -->
       <aside class="preview">
         <div class="panelTitle">Preview</div>
 
@@ -785,19 +986,28 @@
           </ng-template>
         </div>
 
-        <!-- ✅ NEW: download row under desktop preview (like Image-2) -->
-        <div class="pvActionRow" aria-label="Preview actions">
-          <button class="btn ghost" type="button" (click)="copyValue()" [disabled]="!qrValue()">
-            🔗 Copy link
+        <div class="actions proActions">
+          <button class="btn primary" type="button" (click)="generate()" [disabled]="busy || !canGenerate()">
+            ⚡ Generate QR
           </button>
 
-          <button class="btn primary" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
-            ⬇️ Download
+          <button class="btn ghost" type="button" (click)="copyValue()" [disabled]="!qrValue()">
+            📋 Copy
+          </button>
+
+          <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
+            ⬇️ PNG
           </button>
 
           <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
             ⬇️ SVG
           </button>
+
+          <app-share-widget
+            [compact]="true"
+            [enabled]="!!qrShareFile"
+            [payload]="sharePayload">
+          </app-share-widget>
         </div>
 
         <div class="meta" *ngIf="qrValue()">
@@ -808,9 +1018,10 @@
         <div class="helpCard">
           <div class="helpTitle">How to use</div>
           <ol class="helpList">
-            <li>Fill the details for this QR type.</li>
-            <li>Click <b>Generate</b>.</li>
-            <li>Download PNG/SVG or share.</li>
+            <li>Fill details.</li>
+            <li>Pick layout.</li>
+            <li>Generate QR.</li>
+            <li>Download, share, or place on file.</li>
           </ol>
         </div>
       </aside>

@@ -1,0 +1,802 @@
+:host{ display:block; }
+:host, :host *{ box-sizing:border-box; }
+:host a{ text-decoration:none; color:inherit; }
+
+.theme{
+  position: relative;
+  min-height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+  color: var(--text);
+}
+
+/* keep exact layout width */
+.pageWrap{
+  position: relative;
+  z-index: 2;
+  width: min(1100px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 0 0 56px;
+}
+
+/* keep background FX structure but skin it softly */
+.bgFx{
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.blob{
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(50px);
+  opacity: .22;
+}
+
+.b1{
+  width: 260px;
+  height: 260px;
+  background: color-mix(in srgb, var(--primaryA) 18%, transparent);
+  top: 60px;
+  left: -50px;
+}
+
+.b2{
+  width: 320px;
+  height: 320px;
+  background: color-mix(in srgb, var(--primaryB) 14%, transparent);
+  top: 240px;
+  right: -100px;
+}
+
+.b3{
+  width: 260px;
+  height: 260px;
+  background: color-mix(in srgb, #22c55e 12%, transparent);
+  bottom: 40px;
+  left: 12%;
+}
+
+/* ================= HERO ================= */
+.hero{
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 26px 14px 14px;
+  margin: 0 calc((100% - min(1100px, calc(100% - 24px))) / -2);
+  background:
+    radial-gradient(950px 460px at 50% 12%, var(--heroGlow1), transparent 60%),
+    radial-gradient(950px 460px at 50% 12%, var(--heroGlow2), transparent 62%);
+  border-bottom: 1px solid var(--borderSoft);
+}
+
+.heroInner{
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--pillBg, rgba(255,255,255,.04));
+  border: 1px solid var(--pillBorder, rgba(255,255,255,.10));
+  color: var(--muted, rgba(148,163,184,.92));
+  font-weight: 950;
+  font-size: 12.5px;
+  margin: 0 auto 12px;
+}
+
+.dot{
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background:#22c55e;
+  box-shadow:0 0 0 6px rgba(34,197,94,.12);
+}
+
+h1{
+  margin:0;
+  font-size: clamp(30px, 5vw, 54px);
+  font-weight: 950;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+  color: var(--text);
+}
+
+.sub{
+  max-width: 920px;
+  margin: 12px auto 0;
+  color: var(--muted);
+  font-size: clamp(14px, 1.6vw, 17px);
+  line-height: 1.6;
+}
+
+/* ================= SHARED CARD SKIN ================= */
+.cardGlass{
+  background: var(--surface);
+  border: 1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
+  backdrop-filter: none;
+}
+
+.workspace,
+.historySection,
+.infoCard,
+.exportStrip,
+.detailCard,
+.summaryCard,
+.gaugeCard,
+.chartCard{
+  border-radius: 18px;
+}
+
+.workspace{
+  padding: 18px;
+  margin-top: 16px;
+}
+
+.gaugeCard,
+.chartCard,
+.summaryCard,
+.detailCard,
+.exportStrip,
+.infoCard,
+.historySection{
+  padding: 18px;
+}
+
+/* ================= HEAD / TEXT ================= */
+.workspaceHead,
+.statusStrip,
+.sectionTop,
+.exportStrip{
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.eyebrow,
+.resultLabel,
+.metricLabel{
+  font-size: 13px;
+  font-weight: 950;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.workspaceHead h2,
+.sectionTop h2,
+.detailCard h3,
+.infoCard h3,
+.chartCard h3,
+.exportStrip h3{
+  margin: 8px 0 8px;
+  color: var(--text);
+}
+
+.workspaceHead p,
+.statusText,
+.exportStrip p,
+.infoCard p,
+.summaryCard p,
+.detailCard p{
+  margin: 0;
+  color: var(--muted2);
+  line-height: 1.65;
+}
+
+/* ================= BUTTONS ================= */
+.actionRow{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height: 44px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  font-weight: 950;
+  border: 1px solid var(--borderSoft);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  cursor:pointer;
+  text-decoration:none;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease;
+}
+
+.btn:hover{ transform: translateY(-1px); }
+
+.btn:disabled{
+  opacity: .65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn.primary{
+  color:#fff;
+  background: linear-gradient(135deg, var(--primaryA), var(--primaryB));
+  box-shadow: 0 12px 30px rgba(139,92,246,.18);
+  border-color: color-mix(in srgb, var(--primaryA) 35%, var(--borderSoft));
+}
+
+.btn.ghost{
+  color: var(--text);
+  border-color: var(--borderSoft);
+  background: rgba(255,255,255,.04);
+  box-shadow: none;
+}
+
+/* ================= STATUS ================= */
+.phaseChip{
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primaryA) 10%, var(--surface));
+  color: color-mix(in srgb, var(--primaryA) 92%, white 8%);
+  font-weight: 900;
+  text-transform: capitalize;
+  border: 1px solid color-mix(in srgb, var(--primaryA) 22%, var(--borderSoft));
+}
+
+.progressShell{
+  height: 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primaryA) 8%, var(--surface));
+  overflow: hidden;
+  margin-top: 14px;
+  border: 1px solid var(--borderSoft);
+}
+
+.progressBar{
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primaryA), var(--primaryB), #22c55e);
+  transition: width 0.25s ease;
+}
+
+.errorBox{
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(239,68,68,.08);
+  border: 1px solid rgba(239,68,68,.14);
+  color: #b42318;
+  font-weight: 700;
+}
+
+/* ================= LAYOUTS ================= */
+.livePanel{
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.metricGrid,
+.analysisSummary,
+.deepGrid,
+.infoGrid{
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.metricGrid{
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.analysisSummary{
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.deepGrid{
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.infoGrid{
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 24px;
+}
+
+/* ================= MINI HEAD ================= */
+.cardMiniTop{
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.miniMeta{
+  color: var(--muted2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ================= SPEEDOMETER ================= */
+.gaugeWrap{
+  margin-top: 18px;
+}
+
+.gaugeArc{
+  --gauge-percent: 0;
+  position: relative;
+  width: 280px;
+  height: 280px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background:
+    conic-gradient(
+      from 180deg,
+      var(--primaryA) 0deg,
+      var(--primaryB) calc((var(--gauge-percent) / 100) * 180deg),
+      color-mix(in srgb, var(--primaryA) 10%, var(--surface)) calc((var(--gauge-percent) / 100) * 180deg),
+      color-mix(in srgb, var(--primaryA) 10%, var(--surface)) 180deg,
+      transparent 180deg
+    );
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.gaugeArc::before{
+  content: '';
+  position: absolute;
+  inset: 28px;
+  background: var(--surface);
+  border-radius: 50%;
+  border: 1px solid var(--borderSoft);
+}
+
+.gaugeCenter{
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.gaugeValue{
+  font-size: 2.2rem;
+  line-height: 1;
+  font-weight: 950;
+  color: var(--text);
+}
+
+.gaugeUnit{
+  margin-top: 6px;
+  color: var(--muted2);
+  font-weight: 900;
+}
+
+.gaugePhase{
+  margin-top: 8px;
+  color: color-mix(in srgb, var(--primaryA) 92%, white 8%);
+  font-weight: 900;
+  text-transform: capitalize;
+}
+
+.gaugeScale{
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  color: var(--muted2);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+/* ================= CHART ================= */
+.chartMeta{
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.legend{
+  position: relative;
+  padding-left: 16px;
+  font-size: 12.5px;
+  color: var(--muted2);
+  font-weight: 900;
+}
+
+.legend::before{
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+
+.legend.download::before{
+  background: var(--primaryA);
+}
+
+.legend.upload::before{
+  background: var(--primaryB);
+}
+
+.speedChart{
+  width: 100%;
+  height: 220px;
+  display: block;
+  margin-top: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  border: 1px solid var(--borderSoft);
+}
+
+/* ================= METRICS ================= */
+.metricCard{
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
+}
+
+.metricCard[data-tone='good']{
+  border-color: color-mix(in srgb, #16a34a 35%, var(--borderSoft));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #16a34a 5%, var(--surface)),
+    var(--surface)
+  );
+}
+
+.metricCard[data-tone='warn']{
+  border-color: color-mix(in srgb, #f59e0b 35%, var(--borderSoft));
+}
+
+.metricCard[data-tone='risk']{
+  border-color: color-mix(in srgb, #ef4444 35%, var(--borderSoft));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ef4444 4%, var(--surface)),
+    var(--surface)
+  );
+}
+
+.metricValue,
+.resultValue{
+  margin: 10px 0 8px;
+  font-size: 2rem;
+  line-height: 1.05;
+  font-weight: 950;
+  color: var(--text);
+}
+
+.metricValue small{
+  font-size: 0.95rem;
+  color: var(--muted2);
+  font-weight: 900;
+}
+
+.metricSub{
+  margin: 0;
+  color: var(--muted2);
+  line-height: 1.6;
+}
+
+/* ================= ANALYSIS ================= */
+.summaryCard p{
+  margin-top: 10px;
+  color: var(--muted2);
+}
+
+.detailList{
+  margin: 14px 0 0;
+  padding-left: 18px;
+  color: var(--muted2);
+  line-height: 1.85;
+}
+
+/* ================= ESTIMATOR ================= */
+.estimateControls{
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 18px;
+  align-items: end;
+  margin-top: 16px;
+}
+
+.estimateControls label{
+  display: grid;
+  gap: 8px;
+}
+
+.estimateControls span{
+  font-weight: 950;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.estimateControls input{
+  min-height: 52px;
+  border-radius: 14px;
+  border: 1px solid var(--borderSoft);
+  background: var(--tileBg, rgba(0,0,0,.18));
+  padding: 0 14px;
+  outline: 0;
+  color: var(--text);
+}
+
+:host-context(.theme.theme-light) .estimateControls input{
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+}
+
+.estimateControls input:focus{
+  border-color: color-mix(in srgb, var(--primaryA) 55%, var(--borderSoft));
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--primaryA) 14%, transparent);
+}
+
+.estimateResult{
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  border: 1px solid var(--borderSoft);
+}
+
+.estimateValue{
+  font-size: 1.5rem;
+  font-weight: 950;
+  color: var(--text);
+}
+
+.estimateHint{
+  margin-top: 6px;
+  color: var(--muted2);
+}
+
+/* ================= HISTORY ================= */
+.historySection{
+  margin-top: 24px;
+}
+
+.historyTableWrap{
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+.historyTable{
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.historyTable th,
+.historyTable td{
+  padding: 14px 12px;
+  text-align: left;
+  border-bottom: 1px solid color-mix(in srgb, var(--borderSoft) 75%, transparent);
+}
+
+.historyTable th{
+  color: color-mix(in srgb, var(--primaryA) 92%, white 8%);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-weight: 950;
+}
+
+.historyTable td{
+  color: var(--muted2);
+}
+
+/* ================= INFO ================= */
+code{
+  background: color-mix(in srgb, var(--primaryA) 10%, var(--surface));
+  padding: 2px 6px;
+  border-radius: 8px;
+  color: color-mix(in srgb, var(--primaryA) 92%, white 8%);
+}
+
+/* ================= RESPONSIVE ================= */
+@media (max-width: 1024px){
+  .livePanel,
+  .metricGrid,
+  .analysisSummary,
+  .deepGrid,
+  .infoGrid{
+    grid-template-columns: 1fr;
+  }
+
+  .estimateControls{
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px){
+  .pageWrap{
+    width: min(100% - 16px, 100%);
+    padding: 0 0 42px;
+  }
+
+  .hero{
+    margin: 0 calc((100% - min(100% - 16px, 100%)) / -2);
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .workspaceHead,
+  .statusStrip,
+  .sectionTop,
+  .exportStrip{
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gaugeArc{
+    width: 240px;
+    height: 240px;
+  }
+
+  .workspace,
+  .historySection,
+  .infoCard,
+  .exportStrip,
+  .detailCard,
+  .summaryCard,
+  .gaugeCard,
+  .chartCard,
+  .metricCard{
+    border-radius: 16px;
+  }
+
+  .metricValue,
+  .resultValue,
+  .gaugeValue{
+    font-size: 1.6rem;
+  }
+}
+.btnIcon{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.btnEmoji{
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.actionRowTop{
+  align-items: flex-start;
+}
+
+.actionRowTop .btn{
+  min-width: 170px;
+}
+
+.actionRowExport{
+  align-items: center;
+}
+
+.actionRowExport .btn{
+  min-width: 170px;
+}
+
+.btnCompact{
+  min-width: auto;
+  padding-inline: 16px;
+}
+
+/* Make stacked right-side buttons look cleaner */
+.workspaceHead .actionRow{
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.workspaceHead .actionRow .btn{
+  width: 180px;
+}
+
+/* Better export alignment */
+.exportStrip .actionRow{
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.exportStrip .actionRow .btn{
+  width: 180px;
+}
+
+/* Small screens */
+@media (max-width: 720px){
+  .workspaceHead .actionRow,
+  .exportStrip .actionRow{
+    width: 100%;
+  }
+
+  .workspaceHead .actionRow .btn,
+  .exportStrip .actionRow .btn{
+    width: 100%;
+  }
+
+  .actionRowTop .btn,
+  .actionRowExport .btn{
+    min-width: 100%;
+  }
+}
+.phaseChip{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chipEmoji{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 14px;
+}
+.summaryCard[data-tone='good']{
+  border-color: color-mix(in srgb, #16a34a 35%, var(--borderSoft));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #16a34a 5%, var(--surface)),
+    var(--surface)
+  );
+}
+
+.summaryCard[data-tone='warn']{
+  border-color: color-mix(in srgb, #f59e0b 35%, var(--borderSoft));
+}
+
+.summaryCard[data-tone='risk']{
+  border-color: color-mix(in srgb, #ef4444 35%, var(--borderSoft));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ef4444 4%, var(--surface)),
+    var(--surface)
+  );
+}
+.topBarNav{
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 18px 0 12px;
+}
+
+.backBtn{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  color: var(--text);
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+
+.backBtn:hover{
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--primaryA) 24%, var(--borderSoft));
+  background: color-mix(in srgb, var(--primaryA) 8%, var(--surface));
+}
+
+@media (max-width: 640px){
+  .topBarNav{
+    margin: 14px 0 10px;
+  }
+}

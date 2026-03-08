@@ -67,7 +67,7 @@ export type SharePayload = {
             />
           </svg>
         </span>
-        <span class="suLbl">WhatsApp</span>
+        <span class="suLbl"></span>
       </button>
 
       <!-- Email -->
@@ -87,7 +87,7 @@ export type SharePayload = {
             />
           </svg>
         </span>
-        <span class="suLbl">Email</span>
+        <span class="suLbl"></span>
       </button>
 
       <!-- Copy -->

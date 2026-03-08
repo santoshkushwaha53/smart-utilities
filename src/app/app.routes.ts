@@ -148,19 +148,72 @@ export const routes: Routes = [
       },
 {
   path: "dev-tools/validation-lint",
+  title:
+    "Validation & Lint Tools — JSON, HTML, CSS, XML, YAML Validators | SmartUtilities",
   loadComponent: () =>
     import("./pages/dev-tools/validation-lint/validation-lint.page").then(
       (m) => m.ValidationLintPage
     ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Validation & Lint Tools",
+      subtitle:
+        "Validate, lint, and clean code locally in your browser — private, fast, and work-ready.",
+    },
+  },
+},
+{
+  path: "dev-tools/validation-lint/:toolId",
+  title:
+    "Validation & Lint Tools — JSON, HTML, CSS, XML, YAML Validators | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/dev-tools/validation-lint/validation-lint.page").then(
+      (m) => m.ValidationLintPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Validation & Lint Tools",
+      subtitle:
+        "Validate, lint, and clean code locally in your browser — private, fast, and work-ready.",
+    },
+  },
 },
 {
   path: "dev-tools/emoji-categories-designer",
+  title:
+    "Emoji Categories Designer — Emoji Picker, Copy, Organize & Style | SmartUtilities",
   loadComponent: () =>
     import("./pages/dev-tools/emoji-categories-designer/emoji-categories-designer.page").then(
       (m) => m.EmojiCategoriesDesignerPage
     ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Emoji Categories Designer",
+      subtitle:
+        "Browse, organize, style, and copy emojis locally in your browser — private, fun, and creator-friendly.",
+    },
+  },
 },
-      // ✅ SEO / Trust Pages
+{
+  path: "dev-tools/emoji-categories-designer/:toolId",
+  title:
+    "Emoji Categories Designer — Emoji Picker, Copy, Organize & Style | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/dev-tools/emoji-categories-designer/emoji-categories-designer.page").then(
+      (m) => m.EmojiCategoriesDesignerPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Emoji Categories Designer",
+      subtitle:
+        "Browse, organize, style, and copy emojis locally in your browser — private, fun, and creator-friendly.",
+    },
+  },
+},  // ✅ SEO / Trust Pages
       {
         path: "contact",
         title: "Contact — SmartUtilities",
@@ -1157,6 +1210,55 @@ export const routes: Routes = [
       enabled: true,
       title: "Audio/Video Tool",
       subtitle: "Local processing — your files stay in your browser.",
+    },
+  },
+},
+{
+  path: "tools/web-trust",
+  title: "Web Trust & Network",
+  loadComponent: () =>
+    import("./pages/web-trust/web-trust-home.page").then(
+      (m) => m.WebTrustHomePage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Web Trust & Network",
+      subtitle:
+        "Check website trust signals, domain origin, website history, internet speed, and data usage with privacy-friendly, easy-to-understand tools.",
+    },
+  },
+},
+{
+  path: "tools/web-trust/internet-speed-test",
+  title: "Internet Speed Test | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/network-speed-test/internet-speed-test.page").then(
+      (m) => m.InternetSpeedTestPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Internet Speed Test",
+      subtitle:
+        "Measure live download speed, upload speed, ping, jitter, and connection quality in a premium real-time dashboard with speedometer, chart analytics, and exportable results.",
+    },
+  },
+},
+{
+  path: "tools/web-trust/:slug",
+  title:
+    "Web Trust & Network Tools — Website Trust, Domain Info, Speed Test & Data Usage | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/web-trust/web-trust-detail.page").then(
+      (m) => m.WebTrustDetailPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Web Trust & Network",
+      subtitle:
+        "Check website trust signals, domain origin, website history, internet speed, and data usage with privacy-friendly, easy-to-understand tools.",
     },
   },
 },

@@ -1,0 +1,114 @@
+<div class="theme webTrustHome">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+   
+
+    <section class="controlBar cardGlass">
+  <div class="searchBox">
+    <span class="searchIcon">🔎</span>
+    <input
+      #searchInput
+      type="text"
+      [value]="q()"
+      (input)="q.set(searchInput.value)"
+      placeholder="Search tools like website safety, domain origin, speed test..."
+    />
+  </div>
+
+  <div class="chipScroll" aria-label="Tool categories">
+    <div class="chipRow">
+      <button
+        class="chip"
+        [class.active]="activeCategory() === 'All'"
+        (click)="setCategory('All')"
+        type="button"
+      >
+        All
+      </button>
+
+      <button
+        class="chip"
+        [class.active]="activeCategory() === 'Website Safety'"
+        (click)="setCategory('Website Safety')"
+        type="button"
+      >
+        Website Safety
+      </button>
+
+      <button
+        class="chip"
+        [class.active]="activeCategory() === 'Website Intelligence'"
+        (click)="setCategory('Website Intelligence')"
+        type="button"
+      >
+        Website Intelligence
+      </button>
+
+      <button
+        class="chip"
+        [class.active]="activeCategory() === 'Network & Speed'"
+        (click)="setCategory('Network & Speed')"
+        type="button"
+      >
+        Network &amp; Speed
+      </button>
+    </div>
+  </div>
+</section>
+
+    <section class="sectionHead">
+      <div>
+        <div class="eyebrow">Submodule Directory</div>
+        <h2>Explore trust, origin, history and network utilities</h2>
+      </div>
+      <div class="metaCount">{{ filtered().length }} tools</div>
+    </section>
+
+    <section class="toolGrid">
+  <a
+    class="toolCard"
+    *ngFor="let item of filtered()"
+    [routerLink]="getToolRoute(item)"
+    [attr.data-accent]="item.accent"
+  >
+    <div class="toolTop">
+      <div class="toolIcon">{{ item.icon }}</div>
+      <span class="miniBadge" *ngIf="item.badge">{{ item.badge }}</span>
+    </div>
+
+    <div class="toolBody">
+      <div class="toolCategory">{{ item.category }}</div>
+      <h3>{{ item.title }}</h3>
+      <p>{{ item.short }}</p>
+    </div>
+
+    <ul class="featureList">
+      <li *ngFor="let f of item.features | slice:0:3">{{ f }}</li>
+    </ul>
+
+    <div class="cardFoot">
+      <span>Open tool</span>
+      <span aria-hidden="true">→</span>
+    </div>
+  </a>
+</section>
+
+    <section class="contentStrip cardGlass seoStrip">
+      <div class="stripText">
+        <div class="eyebrow">Why this module matters</div>
+        <h2>Help users stay safer online and understand website identity</h2>
+        <p>
+          This submodule combines trust-focused website checks with technical origin
+          insights and practical internet utilities. It is useful for shoppers,
+          job seekers, students, families, and anyone trying to avoid fake or risky websites.
+        </p>
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,9 +1,9 @@
-<div class="ecd-page">
-  <div class="ecd-bg" aria-hidden="true">
+<div class="theme ecd-page">
+  <div class="bgFx" aria-hidden="true">
     <span class="blob b1"></span>
     <span class="blob b2"></span>
     <span class="blob b3"></span>
-    <span class="grid-glow"></span>
+    <span class="gridGlow"></span>
   </div>
 
   <div class="ecd-shell">
@@ -25,19 +25,27 @@
             <h1 class="ecd-title">{{ pageTitle }}</h1>
 
             <p class="ecd-desc">
-              Explore, search, group, favorite, and build emoji combinations across all major categories
-              in a premium SmartUtilitiesAI-style workspace.
+              Explore all major emoji types in one premium studio — faces, hands, body parts,
+              animals, jungle, food, vehicles, office, music, dance, symbols, country flags,
+              festivals, sports, and activity moods — with lazy loading, global search, paging,
+              and builder tools.
             </p>
 
             <div class="ecd-chipRow">
-              <span class="ecd-chip">Smileys</span>
-              <span class="ecd-chip">People</span>
+              <span class="ecd-chip">Faces</span>
+              <span class="ecd-chip">Hands</span>
+              <span class="ecd-chip">Body</span>
               <span class="ecd-chip">Animals</span>
               <span class="ecd-chip">Food</span>
-              <span class="ecd-chip">Travel</span>
-              <span class="ecd-chip">Objects</span>
+              <span class="ecd-chip">Vehicles</span>
+              <span class="ecd-chip">Office</span>
               <span class="ecd-chip">Symbols</span>
               <span class="ecd-chip">Flags</span>
+              <span class="ecd-chip">Festival</span>
+              <span class="ecd-chip">Dance</span>
+              <span class="ecd-chip">Music</span>
+              <span class="ecd-chip">Jungle</span>
+              <span class="ecd-chip">Sports</span>
             </div>
           </div>
 
@@ -51,9 +59,16 @@
               </div>
 
               <div class="ecd-previewBody">
-                <div class="ecd-previewCombo">{{ comboText() || "🔥 🚀 💡 🎯" }}</div>
+                <div
+                  class="ecd-previewCombo"
+                  [class.pulse]="pulseBuilder()"
+                  [attr.data-size]="previewSize()"
+                >
+                  {{ comboText() || "🔥 🚀 💡 🎯" }}
+                </div>
+
                 <div class="ecd-previewHint">
-                  Build emoji packs for UI, social media, titles, festival pages, and marketing cards.
+                  Use presets, pro filters, global search, and builder actions to create premium emoji output.
                 </div>
               </div>
             </div>
@@ -62,23 +77,65 @@
       </div>
     </section>
 
+    <section class="ecd-proFilters">
+      <div class="ecd-proFiltersRow">
+        <button
+          type="button"
+          class="ecd-filterChip"
+          *ngFor="let f of studioFilters"
+          [class.active]="activeStudioFilter() === f.key"
+          (click)="setStudioFilter(f.key)"
+        >
+          <span class="ecd-filterChip__icon">{{ f.icon }}</span>
+          <span>{{ f.label }}</span>
+        </button>
+      </div>
+    </section>
+
     <section class="ecd-toolbar">
-      <div class="ecd-searchWrap">
+      <div
+        class="ecd-searchWrap"
+        role="search"
+        aria-label="Search emojis"
+        (keydown)="onSearchKeydown($event)"
+      >
         <input
           class="ecd-search"
           type="text"
-          placeholder="Search emoji, meaning, or keyword..."
+          placeholder="Search smileys, hands, body parts, animals, food, vehicles, office, symbols, country, flag, festival..."
           [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
+          (ngModelChange)="onSearchChange($event)"
+          (focus)="openSearchSuggestions()"
+          (blur)="closeSearchSuggestionsSoon()"
         />
         <button class="ecd-searchBtn" type="button">🔎</button>
+
+        <div class="ecd-suggest" *ngIf="searchOpen() && searchSuggestions().length">
+          <button
+            type="button"
+            class="ecd-suggestItem"
+            *ngFor="let item of searchSuggestions(); let i = index; trackBy: trackBySuggestion"
+            [class.active]="i === activeSuggestionIndex()"
+            (mousedown)="applySearchSuggestionToBuilder(item, $event)"
+          >
+            <div class="ecd-suggestTop">
+              <span class="ecd-suggestEmoji">{{ item.emoji }}</span>
+              <span class="ecd-suggestType">{{ item.variantType }}</span>
+            </div>
+
+            <div class="ecd-suggestTitle">{{ item.name }}</div>
+            <div class="ecd-suggestMeta">
+              {{ item.category }} • {{ item.output }}
+            </div>
+          </button>
+        </div>
       </div>
 
       <div class="ecd-mobileFilter">
         <select
           class="ecd-select"
           [ngModel]="activeCategory()"
-          (ngModelChange)="setCategory($event)"
+          (ngModelChange)="loadCategory($event)"
         >
           <option *ngFor="let c of categories; trackBy: trackByCategory" [ngValue]="c.key">
             {{ c.icon }} {{ c.label }}
@@ -88,7 +145,6 @@
     </section>
 
     <section class="ecd-workspace">
-      <!-- LEFT MENU -->
       <aside class="ecd-sidebar">
         <div class="ecd-sideCard">
           <div class="ecd-sideHead">
@@ -101,7 +157,7 @@
             class="ecd-catBtn"
             *ngFor="let c of categories; trackBy: trackByCategory"
             [class.active]="activeCategory() === c.key"
-            (click)="setCategory(c.key)"
+            (click)="loadCategory(c.key)"
           >
             <span class="ecd-catBtn__icon">{{ c.icon }}</span>
             <span class="ecd-catBtn__text">
@@ -122,8 +178,8 @@
               type="button"
               class="ecd-miniEmoji"
               *ngFor="let item of favoriteItems(); trackBy: trackByEmoji"
-              (click)="addEmoji(item.emoji)"
               [title]="item.name"
+              (click)="addEmoji(item.emoji)"
             >
               {{ item.emoji }}
             </button>
@@ -141,8 +197,8 @@
               type="button"
               class="ecd-miniEmoji"
               *ngFor="let item of recentItems(); trackBy: trackByEmoji"
-              (click)="addEmoji(item.emoji)"
               [title]="item.name"
+              (click)="addEmoji(item.emoji)"
             >
               {{ item.emoji }}
             </button>
@@ -150,18 +206,35 @@
         </div>
       </aside>
 
-      <!-- MAIN -->
       <div class="ecd-main">
         <div class="ecd-sectionCard">
           <div class="ecd-sectionTop">
             <div>
               <div class="eyebrow">Selected Category</div>
-              <h2>{{ activeCategoryMeta().icon }} {{ activeCategoryMeta().label }}</h2>
-              <p>{{ activeCategoryMeta().desc }}</p>
+              <h2>{{ activeCategoryInfo().icon }} {{ activeCategoryInfo().label }}</h2>
+              <p>{{ activeCategoryInfo().desc }}. Loaded on demand for fast performance.</p>
             </div>
 
             <div class="ecd-metaPill">
-              {{ filteredEmojis().length }} emojis
+              {{ loading() ? "Loading..." : filteredEmojis().length + " emojis" }}
+            </div>
+          </div>
+
+          <div class="ecd-gridControls">
+            <div class="ecd-gridMeta">
+              Showing {{ pagedEmojis().length }} of {{ filteredEmojis().length }} emojis
+            </div>
+
+            <div class="ecd-gridActions">
+              <button
+                type="button"
+                class="ecd-pillBtn"
+                *ngFor="let n of pageSizeOptions"
+                [class.active]="pageSize() === n"
+                (click)="setPageSize(n)"
+              >
+                {{ n }}/page
+              </button>
             </div>
           </div>
 
@@ -169,7 +242,7 @@
             <button
               type="button"
               class="ecd-emojiCard"
-              *ngFor="let item of filteredEmojis(); trackBy: trackByEmoji"
+              *ngFor="let item of pagedEmojis(); trackBy: trackByEmoji"
               [class.selected]="isSelected(item.emoji)"
               (click)="toggleSelect(item.emoji)"
               [title]="item.name"
@@ -189,9 +262,9 @@
               </div>
 
               <div class="ecd-emojiName">{{ item.name }}</div>
+
               <div class="ecd-emojiTags">
-                <span>{{ item.keywords[0] }}</span>
-                <span>{{ item.keywords[1] }}</span>
+                <span *ngFor="let kw of item.keywords.slice(0, 2)">{{ kw }}</span>
               </div>
 
               <div class="ecd-emojiActions">
@@ -200,16 +273,23 @@
                   class="ecd-actionBtn"
                   (click)="$event.stopPropagation(); copyEmoji(item.emoji)"
                 >
-                  Copy
+                  {{ lastAction() === 'copy' && animatedEmoji() === item.emoji ? 'Copied ✓' : 'Copy' }}
                 </button>
+
                 <button
                   type="button"
                   class="ecd-actionBtn ghost"
                   (click)="$event.stopPropagation(); addEmoji(item.emoji)"
                 >
-                  Add
+                  {{ lastAction() === 'add' && animatedEmoji() === item.emoji ? 'Added ✓' : 'Add' }}
                 </button>
               </div>
+            </button>
+          </div>
+
+          <div class="ecd-loadMoreRow" *ngIf="hasMore()">
+            <button type="button" class="ecd-actionBtn ghost" (click)="loadMore()">
+              Load More
             </button>
           </div>
         </div>
@@ -217,41 +297,105 @@
         <div class="ecd-sectionCard">
           <div class="ecd-sectionTop">
             <div>
-              <div class="eyebrow">Combo Builder</div>
-              <h2>Create your emoji pack</h2>
-              <p>Build a reusable combo for titles, captions, cards, UI tags, and shareable content.</p>
+              <div class="eyebrow">Emoji Builder</div>
+              <h2>Create premium emoji output</h2>
+              <p>Pick emojis, change size, change format, and copy headline-ready output.</p>
             </div>
 
             <div class="ecd-builderActions">
-              <button type="button" class="ecd-actionBtn" (click)="sampleCombos()">Load Sample</button>
-              <button type="button" class="ecd-actionBtn ghost" (click)="clearCombo()">Clear</button>
-              <button type="button" class="ecd-actionBtn accent" (click)="copyCombo()">Copy Combo</button>
+              <button type="button" class="ecd-actionBtn" (click)="sampleCombo('dev')">
+                Dev Pack
+              </button>
+              <button type="button" class="ecd-actionBtn ghost" (click)="sampleCombo('festival')">
+                Festival
+              </button>
+              <button type="button" class="ecd-actionBtn ghost" (click)="sampleCombo('marketing')">
+                Marketing
+              </button>
+              <button type="button" class="ecd-actionBtn ghost" (click)="sampleCombo('travel')">
+                Travel
+              </button>
+              <button type="button" class="ecd-actionBtn ghost" (click)="sampleCombo('cute')">
+                Cute
+              </button>
+            </div>
+          </div>
+
+          <div class="ecd-builderToolbar">
+            <div class="ecd-optionGroup">
+              <div class="ecd-optionLabel">Preview Size</div>
+              <div class="ecd-pillRow">
+                <button
+                  type="button"
+                  class="ecd-pillBtn"
+                  *ngFor="let s of sizeOptions"
+                  [class.active]="previewSize() === s.key"
+                  (click)="setPreviewSize(s.key)"
+                >
+                  {{ s.label }}
+                </button>
+              </div>
+            </div>
+
+            <div class="ecd-optionGroup">
+              <div class="ecd-optionLabel">Output Style</div>
+              <div class="ecd-pillRow">
+                <button
+                  type="button"
+                  class="ecd-pillBtn"
+                  *ngFor="let s of styleOptions"
+                  [class.active]="outputStyle() === s.key"
+                  (click)="setOutputStyle(s.key)"
+                >
+                  {{ s.label }}
+                </button>
+              </div>
             </div>
           </div>
 
           <div class="ecd-comboBox">
-            <div class="ecd-comboPreview">
+            <div
+              class="ecd-comboPreview"
+              [class.pulse]="pulseBuilder()"
+              [attr.data-size]="previewSize()"
+            >
               {{ comboText() || "Select emojis to build your combo..." }}
             </div>
 
             <div class="ecd-comboList" *ngIf="selectedEmojis().length; else emptyCombo">
-            <button
-  type="button"
-  class="ecd-comboChip"
-  *ngFor="let emoji of selectedEmojis(); trackBy: trackByEmojiChar"
-  (click)="removeEmoji(emoji)"
-  [title]="'Remove ' + emoji"
->
-  <span>{{ emoji }}</span>
-  <small>×</small>
-</button>
+              <button
+                type="button"
+                class="ecd-comboChip"
+                *ngFor="let emoji of selectedEmojis(); trackBy: trackByEmojiChar"
+                (click)="removeEmoji(emoji)"
+                [title]="'Remove ' + emoji"
+              >
+                <span>{{ emoji }}</span>
+                <small>×</small>
+              </button>
             </div>
 
             <ng-template #emptyCombo>
               <div class="ecd-emptyState">
-                Pick emojis from the grid above to create a custom set.
+                Pick emojis from the grid above or from global search to create a custom set.
               </div>
             </ng-template>
+
+            <div class="ecd-builderActions ecd-builderActions--bottom">
+              <button type="button" class="ecd-actionBtn accent" (click)="copyCombo()">
+                Copy Combo
+              </button>
+              <button
+                type="button"
+                class="ecd-actionBtn ghost"
+                (click)="copyAsHeadline('SmartUtilitiesAI')"
+              >
+                Copy Headline
+              </button>
+              <button type="button" class="ecd-actionBtn ghost" (click)="clearCombo()">
+                Clear
+              </button>
+            </div>
           </div>
         </div>
       </div>

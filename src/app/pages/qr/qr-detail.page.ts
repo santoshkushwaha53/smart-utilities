@@ -13,14 +13,22 @@ import {
   AfterViewInit,
   ElementRef,
   ViewChild,
+  computed,
+  HostListener,
 } from "@angular/core";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import * as L from "leaflet";
-
+import { PDFDocument } from "pdf-lib";
+import * as pdfjsLib from "pdfjs-dist";
 import { QR_CATALOG, QrCatalogItem, QrSlug } from "./qr-catalog";
 import { QrService } from "../../shared/seo/qr.service";
-import { QR_SEGMENTS, QrSegmentId, segmentNavItems, inferSegmentFromSlug } from "./qr-segments";
+import {
+  QR_SEGMENTS,
+  QrSegmentId,
+  segmentNavItems,
+  inferSegmentFromSlug,
+} from "./qr-segments";
 import { Subscription, take } from "rxjs";
 import { NgZone } from "@angular/core";
 
@@ -28,7 +36,11 @@ import QRCodeStyling from "qr-code-styling";
 import { ShareWidgetComponent, SharePayload } from "../../shared/share-widget.component";
 import { TrustHeroService } from "../../shared/trust-hero/trust-hero.service";
 
+(pdfjsLib as any).GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+
 type WorkerFriendly = string;
+type PlacePreset = "top-left" | "top-right" | "center" | "bottom-left" | "bottom-right";
 
 @Component({
   standalone: true,
@@ -44,7 +56,7 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
   private router = inject(Router);
   private sub = new Subscription();
   private zone = inject(NgZone);
-private trustHero = inject(TrustHeroService);
+  private trustHero = inject(TrustHeroService);
 
   item!: QrCatalogItem;
 
@@ -52,30 +64,31 @@ private trustHero = inject(TrustHeroService);
   activeSeg: QrSegmentId = "basic";
   navItems: QrCatalogItem[] = [];
 
-  // UI state
   busy = false;
   toast = "";
   error = "";
   advanced = false;
 
-  showDesign = false; // Design toggle
-  private readonly previewSample = "https://example.com"; // preview before generate
+  showDesign = false;
+  private readonly previewSample = "https://example.com";
 
-  // Output (kept for your existing buttons)
-  qrPngUrl: string | null = null; // object URL of PNG blob
-  qrSvg: string | null = null; // SVG string
-
+  qrPngUrl: string | null = null;
+  qrSvg: string | null = null;
   private hasGenerated = false;
 
-  // raw payload used to generate QR (shown in UI)
   private _qrValue = signal<string>("");
   qrValue = this._qrValue.asReadonly();
 
-  // FAQ open states
   faqOpen: boolean[] = [];
 
-  // ------- Styled QR -------
- @ViewChild("qrCanvas", { read: ElementRef }) qrCanvas?: ElementRef<HTMLElement>;
+  @ViewChild("qrCanvas", { read: ElementRef }) qrCanvas?: ElementRef<HTMLElement>;
+  @ViewChild("qrCanvasMobile", { read: ElementRef }) qrCanvasMobile?: ElementRef<HTMLElement>;
+  @ViewChild("composeStage", { static: false }) composeStage?: ElementRef<HTMLDivElement>;
+  @ViewChild("composeQr", { static: false }) composeQr?: ElementRef<HTMLDivElement>;
+  @ViewChild("composeCanvas", { static: false }) composeCanvas?: ElementRef<HTMLCanvasElement>;
+  @ViewChild("locMap", { static: false }) locMap?: ElementRef<HTMLDivElement>;
+  @ViewChild("eventLocMap", { static: false }) eventLocMap!: ElementRef<HTMLDivElement>;
+
   private viewReady = false;
 
   openDesign = { frame: false, pattern: true, corners: false, logo: false };
@@ -90,11 +103,11 @@ private trustHero = inject(TrustHeroService);
     frame: "soft" as "none" | "soft" | "glow" | "bold",
     framePad: 14,
     logoDataUrl: "",
-    logoSize: 22, // %
+    logoSize: 22,
     logoMargin: 4,
     labelText: "Scan me",
     labelPos: "below" as "below" | "none",
-    captionText: "", // optional caption under QR (poster only)
+    captionText: "",
   };
 
   qrShareFile: File | null = null;
@@ -106,8 +119,581 @@ private trustHero = inject(TrustHeroService);
     file: null,
   };
 
+  presets = [
+    {
+      id: "classic",
+      name: "Classic",
+      fg: "#111827",
+      bg: "#ffffff",
+      dots: "rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+    },
+    {
+      id: "night",
+      name: "Night",
+      fg: "#E5E7EB",
+      bg: "#0B1220",
+      dots: "rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "glow",
+    },
+    {
+      id: "violet",
+      name: "Violet",
+      fg: "#7C3AED",
+      bg: "#ffffff",
+      dots: "classy-rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+    },
+    {
+      id: "teal",
+      name: "Teal",
+      fg: "#14B8A6",
+      bg: "#081018",
+      dots: "rounded",
+      cornerSquare: "dot",
+      cornerDot: "dot",
+      frame: "glow",
+    },
+  ];
+
+  private qrStyled = new QRCodeStyling({
+    width: 320,
+    height: 320,
+    type: "svg",
+    data: "",
+    margin: 8,
+    qrOptions: { errorCorrectionLevel: "H" },
+    dotsOptions: { type: "rounded", color: "#111827" },
+    backgroundOptions: { color: "#ffffff" },
+    cornersSquareOptions: { type: "extra-rounded", color: "#111827" },
+    cornersDotOptions: { type: "dot", color: "#111827" },
+  });
+
+  upiProviderHandle = "";
+  upiProviderName = "";
+
+  private readonly UPI_LOGO_DATA_URL = this.svgToDataUrl(`
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="44" fill="#ffffff"/>
+  <g transform="translate(34,88)">
+    <path d="M0 0h26v22c0 14 7 22 20 22s20-8 20-22V0h26v23c0 28-18 47-46 47S0 51 0 23V0z" fill="#111827"/>
+    <path d="M118 0h26v66h-26V0z" fill="#111827"/>
+    <path d="M160 0h24l18 28 18-28h24l-30 46v20h-24V46L160 0z" fill="#111827"/>
+    <path d="M94 54h76" stroke="#F97316" stroke-width="10" stroke-linecap="round"/>
+    <path d="M94 54h46" stroke="#22C55E" stroke-width="10" stroke-linecap="round"/>
+  </g>
+</svg>
+`);
+
+  private _pngObjectUrl: string | null = null;
+
+  m: any = {
+    url: "",
+    text: "",
+
+    wifiSsid: "",
+    wifiPassword: "",
+    wifiSecurity: "WPA",
+
+    name: "",
+    phone: "",
+    email: "",
+    company: "",
+    website: "",
+
+    address: "",
+
+    payName: "",
+    upi: "",
+    amount: "",
+    note: "",
+
+    toEmail: "",
+    subject: "",
+    message: "",
+
+    callPhone: "",
+
+    waPhone: "",
+    waText: "",
+
+    eventTitle: "",
+    eventNote: "",
+    eventLocation: "",
+    eventGroup: "",
+    eventStart: "",
+    eventEnd: "",
+    eventTz: "Asia/Kuala_Lumpur",
+    eventUrl: "",
+
+    smsPhone: "",
+    smsBody: "",
+
+    utmBaseUrl: "",
+    utmSource: "",
+    utmMedium: "",
+    utmCampaign: "",
+    utmTerm: "",
+    utmContent: "",
+  };
+
+  currentStep = 1;
+
+  qrTemplates = [
+    {
+      id: "clean",
+      name: "Clean",
+      desc: "Minimal black & white",
+      thumbLabel: "⬛",
+      needsLogo: false,
+      fg: "#111827",
+      bg: "#ffffff",
+      dots: "rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+      label: "Scan me",
+    },
+    {
+      id: "brand",
+      name: "Brand Card",
+      desc: "Soft card with label",
+      thumbLabel: "🏷️",
+      needsLogo: false,
+      fg: "#1d4ed8",
+      bg: "#ffffff",
+      dots: "classy-rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+      label: "Open now",
+    },
+    {
+      id: "glow",
+      name: "Glow Pro",
+      desc: "Premium dark glowing style",
+      thumbLabel: "✨",
+      needsLogo: false,
+      fg: "#e5e7eb",
+      bg: "#0b1220",
+      dots: "rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "glow",
+      label: "Scan here",
+    },
+    {
+      id: "poster",
+      name: "Poster Style",
+      desc: "Marketing style with caption",
+      thumbLabel: "📣",
+      needsLogo: false,
+      fg: "#7c3aed",
+      bg: "#ffffff",
+      dots: "classy-rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "bold",
+      label: "Discover more",
+    },
+    {
+      id: "logo",
+      name: "Logo Center",
+      desc: "Best for brand identity",
+      thumbLabel: "🖼️",
+      needsLogo: true,
+      fg: "#111827",
+      bg: "#ffffff",
+      dots: "rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+      label: "Scan with logo",
+    },
+  ];
+
+  selectedTemplateId = "clean";
+
+  steps = [
+    { id: 1, title: "Type", hint: "Pick QR type" },
+    { id: 2, title: "Details", hint: "Fill content" },
+    { id: 3, title: "Design", hint: "Choose template" },
+    { id: 4, title: "Logo", hint: "Optional branding" },
+    { id: 5, title: "Preview", hint: "Generate QR" },
+    { id: 6, title: "Place & Export", hint: "Download/share/use on image" },
+  ];
+
+  readonly completedSteps = computed(() => {
+    let count = 0;
+    if (this.item?.slug) count++;
+    if (this.canGenerate()) count++;
+    if (this.selectedTemplateId) count++;
+    if (!this.templateNeedsLogo() || !!this.design.logoDataUrl) count++;
+    if (!!this.qrPngUrl) count++;
+    if (!!this.qrPngUrl) count++;
+    return count;
+  });
+
+  readonly progressPercent = computed(() =>
+    Math.round((this.completedSteps() / this.steps.length) * 100)
+  );
+
+  studioFileName = "";
+  studioFileType: "none" | "image" | "pdf" = "none";
+  studioBgUrl: string | null = null;
+  studioPreviewUrl: string | null = null;
+  studioSourceFile: File | null = null;
+
+  studio = {
+    x: 40,
+    y: 40,
+    w: 180,
+    h: 180,
+    dragging: false,
+    resizing: false,
+    startX: 0,
+    startY: 0,
+    startLeft: 40,
+    startTop: 40,
+    startW: 180,
+    startH: 180,
+  };
+
+  locQuery = "";
+  locBusy = false;
+  locSuggestions: Array<{ display_name: string; lat: string; lon: string }> = [];
+  private _locTimer: any = null;
+  private _map: L.Map | null = null;
+  private _marker: L.Marker | null = null;
+
+  eventLocQuery = "";
+  eventLocBusy = false;
+  eventLocSuggestions: Array<{ display_name: string; lat: string; lon: string }> = [];
+  private _eventLocTimer: any = null;
+  private _eventMap: L.Map | null = null;
+  private _eventMarker: L.Marker | null = null;
+
+  constructor() {
+    this.sub.add(
+      this.route.paramMap.subscribe((pm) => {
+        const slug = (pm.get("slug") || "wifi") as QrSlug;
+        this.item = QR_CATALOG.find((x) => x.slug === slug) || QR_CATALOG[0];
+
+        this.trustHero.set({
+          enabled: true,
+          title: this.item?.title || "QR Code Generator",
+          subtitle:
+            this.item?.desc ||
+            "Create a QR code locally in your browser. Download PNG/SVG and share instantly.",
+          showFeatures: true,
+        });
+
+        this.clearOutput();
+
+        if (this.item?.slug === "upi") {
+          this.updateUpiProviderFromId(this.m.upi);
+          this.applyDefaultLogoIfNeeded();
+        }
+
+        const faqLen = (this.item.faq || []).length;
+        this.faqOpen = Array.from({ length: faqLen }, (_, i) => i === 0);
+
+        this.seo.setTitle(this.item.seoTitle || this.item.title);
+        this.seo.setDescription(this.item.desc || "");
+        this.seo.setCanonical(location.origin + "/tools/qr/" + this.item.slug);
+
+        if (this.item.faq?.length) {
+          this.seo.setJsonLd({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: this.item.faq.map((f) => ({
+              "@type": "Question",
+              name: f.q,
+              acceptedAnswer: { "@type": "Answer", text: f.a },
+            })),
+          });
+        } else {
+          this.seo.setJsonLd({
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            name: this.item.title,
+            applicationCategory: "UtilitiesApplication",
+            operatingSystem: "Web",
+            description: this.item.desc || "",
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          });
+        }
+
+        const seg = inferSegmentFromSlug(this.item.slug);
+        this.updateLeftNav(seg);
+
+        this.safeClearCanvas();
+
+       queueMicrotask(() => {
+        this.syncCurrentStep();
+        this.scheduleMapRefresh();
+        this.initLocationMapIfNeeded(true);
+        this.initEventLocationMapIfNeeded(true);
+      });
+      })
+    );
+  }
+
+  private _onResize = () => {
+    this.refreshStyledQr(true);
+  };
+ngAfterViewInit(): void {
+  this.viewReady = true;
+  window.addEventListener("resize", this._onResize, { passive: true });
+
+  queueMicrotask(() => {
+    requestAnimationFrame(() => {
+      this.refreshStyledQr(true);
+      this.initLocationMapIfNeeded();
+      this.initEventLocationMapIfNeeded();
+      this.syncCurrentStep();
+    });
+  });
+
+  this.renderAfterDom();
+}
+
+  ngOnDestroy(): void {
+    this.sub.unsubscribe();
+    this.revokePngUrl();
+    this.trustHero.clear();
+
+    if (this._map) {
+      this._map.remove();
+      this._map = null;
+      this._marker = null;
+    }
+    if (this._eventMap) {
+      this._eventMap.remove();
+      this._eventMap = null;
+      this._eventMarker = null;
+    }
+
+    if (this.studioBgUrl) {
+      URL.revokeObjectURL(this.studioBgUrl);
+      this.studioBgUrl = null;
+    }
+    if (this.studioPreviewUrl && this.studioPreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(this.studioPreviewUrl);
+    }
+
+    window.removeEventListener("resize", this._onResize);
+  }
+
+  private updateLeftNav(seg: QrSegmentId) {
+    const items = segmentNavItems(seg);
+    this.navItems = items.length ? items : QR_CATALOG;
+    this.activeSeg = seg;
+  }
+
+  setSegment(segId: QrSegmentId) {
+    const seg = this.segments.find((s) => s.id === segId);
+    if (!seg) return;
+
+    this.activeSeg = segId;
+    this.navItems = segmentNavItems(segId);
+
+    const shouldMove = !!seg.slugs?.length && !seg.slugs.includes(this.item.slug);
+    const targetSlug = shouldMove ? seg.slugs[0] : this.item.slug;
+
+    this.router.navigate(["/tools/qr", targetSlug]);
+  }
+
+  toggleFaq(i: number) {
+    if (!this.faqOpen?.length) return;
+    this.faqOpen[i] = !this.faqOpen[i];
+  }
+
+  toggleDesign(key: keyof typeof this.openDesign) {
+    this.openDesign[key] = !this.openDesign[key];
+  }
+
+  applyPreset(p: any) {
+    this.design.fg = p.fg;
+    this.design.bg = p.bg;
+    this.design.dots = p.dots;
+    this.design.cornerSquare = p.cornerSquare;
+    this.design.cornerDot = p.cornerDot;
+    this.design.frame = p.frame;
+    this.refreshStyledQr(true);
+  }
+
+  goStep(step: number) {
+    this.currentStep = step;
+  }
+
+  isStepDone(step: number): boolean {
+    switch (step) {
+      case 1:
+        return !!this.item?.slug;
+      case 2:
+        return this.canGenerate();
+      case 3:
+        return !!this.selectedTemplateId;
+      case 4:
+        return !this.templateNeedsLogo() || !!this.design.logoDataUrl;
+      case 5:
+        return !!this.qrPngUrl;
+      case 6:
+        return !!this.qrPngUrl;
+      default:
+        return false;
+    }
+  }
+
+  templateNeedsLogo(): boolean {
+    return this.selectedTemplateId === "logo";
+  }
+
+  applyQrTemplate(t: any) {
+  this.selectedTemplateId = t.id;
+  this.showDesign = true;
+
+  this.design.fg = t.fg;
+  this.design.bg = t.bg;
+  this.design.dots = t.dots as any;
+  this.design.cornerSquare = t.cornerSquare as any;
+  this.design.cornerDot = t.cornerDot as any;
+  this.design.frame = t.frame as any;
+  this.design.labelText = t.label || "Scan me";
+  this.design.labelPos = "below";
+  this.design.ecc = t.needsLogo ? "H" : "Q";
+
+  if (!t.needsLogo && this.item?.slug !== "upi") {
+    this.design.logoDataUrl = "";
+  }
+
+  this.currentStep = t.needsLogo ? 4 : 3;
+  this.syncCurrentStep();
+
+  // wait for DOM to render preview host, then draw QR
+  queueMicrotask(() => {
+    requestAnimationFrame(() => {
+      this.refreshStyledQr(true);
+    });
+  });
+}
+
+  getTemplatePreviewStyle(t: any) {
+    return {
+      "--tp-fg": t.fg,
+      "--tp-bg": t.bg,
+    };
+  }
+
+  onLogoPick(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.design.logoDataUrl = String(reader.result || "");
+      this.design.ecc = "H";
+      this.currentStep = 5;
+      this.refreshStyledQr(true);
+      this.syncCurrentStep();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  private svgToDataUrl(svg: string): string {
+    const s = svg.trim().replace(/\s{2,}/g, " ");
+    return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(s)));
+  }
+
+  private updateUpiProviderFromId(upiId: string) {
+    const raw = String(upiId || "").trim().toLowerCase();
+    const handle = raw.includes("@") ? raw.split("@").pop()!.trim() : "";
+    this.upiProviderHandle = handle || "";
+    this.upiProviderName = this.inferUpiProviderName(handle);
+  }
+
+  private inferUpiProviderName(handle: string): string {
+    const h = (handle || "").toLowerCase();
+    if (!h) return "";
+
+    const map: Record<string, string> = {
+      ybl: "PhonePe",
+      axl: "PhonePe",
+      okhdfcbank: "Google Pay",
+      okicici: "Google Pay",
+      oksbi: "Google Pay",
+      okaxis: "Google Pay",
+      okyesbank: "Google Pay",
+      okbizaxis: "Google Pay",
+      paytm: "Paytm",
+      ptsbi: "Paytm",
+      pnb: "Paytm",
+      apl: "Amazon Pay",
+      upi: "UPI",
+      icici: "ICICI Bank",
+      hdfcbank: "HDFC Bank",
+      sbi: "State Bank of India",
+      axisbank: "Axis Bank",
+      yesbank: "YES Bank",
+      kotak: "Kotak Bank",
+      indus: "IndusInd Bank",
+    };
+
+    if (map[h]) return map[h];
+    return h.length <= 2 ? h.toUpperCase() : h.charAt(0).toUpperCase() + h.slice(1);
+  }
+
+  private applyDefaultLogoIfNeeded() {
+    if (this.item?.slug !== "upi") return;
+    if ((this.design.logoDataUrl || "").trim()) return;
+
+    this.design.logoDataUrl = this.UPI_LOGO_DATA_URL;
+    this.design.ecc = "H";
+    this.design.logoSize = Math.min(Math.max(this.design.logoSize || 22, 18), 26);
+    this.design.logoMargin = Math.min(Math.max(this.design.logoMargin || 4, 2), 6);
+  }
+
+  private getActiveQrHost(): HTMLElement | null {
+    const isMobile = window.matchMedia("(max-width: 980px)").matches;
+
+    if (isMobile) {
+      return this.qrCanvasMobile?.nativeElement || this.qrCanvas?.nativeElement || null;
+    }
+
+    return this.qrCanvas?.nativeElement || this.qrCanvasMobile?.nativeElement || null;
+  }
+
+  private syncCurrentStep() {
+    if (this.qrPngUrl) {
+      this.currentStep = this.studioPreviewUrl ? 6 : 5;
+      return;
+    }
+
+    if (this.templateNeedsLogo() && this.selectedTemplateId && !this.design.logoDataUrl) {
+      this.currentStep = 4;
+      return;
+    }
+
+    if (this.selectedTemplateId) {
+      this.currentStep = 3;
+    }
+
+    if (this.canGenerate()) {
+      this.currentStep = Math.max(this.currentStep, 2);
+    } else {
+      this.currentStep = 1;
+    }
+  }
+
   private async syncShareFromPngUrl(): Promise<void> {
-    // If PNG not ready, disable share
     if (!this.qrPngUrl) {
       this.qrShareFile = null;
       this.sharePayload = {
@@ -136,7 +722,6 @@ private trustHero = inject(TrustHeroService);
         file: this.qrShareFile,
       };
     } catch {
-      // If fetch fails, keep share disabled (no crash)
       this.qrShareFile = null;
       this.sharePayload = {
         title: this.item?.title || "QR Code",
@@ -147,384 +732,59 @@ private trustHero = inject(TrustHeroService);
     }
   }
 
-  presets = [
-    { id: "classic", name: "Classic", fg: "#111827", bg: "#ffffff", dots: "rounded", cornerSquare: "extra-rounded", cornerDot: "dot", frame: "soft" },
-    { id: "night", name: "Night", fg: "#E5E7EB", bg: "#0B1220", dots: "rounded", cornerSquare: "extra-rounded", cornerDot: "dot", frame: "glow" },
-    { id: "violet", name: "Violet", fg: "#7C3AED", bg: "#ffffff", dots: "classy-rounded", cornerSquare: "extra-rounded", cornerDot: "dot", frame: "soft" },
-    { id: "teal", name: "Teal", fg: "#14B8A6", bg: "#081018", dots: "rounded", cornerSquare: "dot", cornerDot: "dot", frame: "glow" },
-  ];
-
-  applyPreset(p: any) {
-    this.design.fg = p.fg;
-    this.design.bg = p.bg;
-    this.design.dots = p.dots;
-    this.design.cornerSquare = p.cornerSquare;
-    this.design.cornerDot = p.cornerDot;
-    this.design.frame = p.frame;
-    this.refreshStyledQr(true);
-  }
-
-  private qrStyled = new QRCodeStyling({
-    width: 320,
-    height: 320,
-    type: "svg",
-    data: "",
-    margin: 8,
-    qrOptions: { errorCorrectionLevel: "H" },
-    dotsOptions: { type: "rounded", color: "#111827" },
-    backgroundOptions: { color: "#ffffff" },
-    cornersSquareOptions: { type: "extra-rounded", color: "#111827" },
-    cornersDotOptions: { type: "dot", color: "#111827" },
-  });
-// ✅ UPI provider detection (trust)
-upiProviderHandle = "";
-upiProviderName = "";
-// ✅ Minimal, clean UPI logo (inline SVG) — no network calls, privacy-safe
-private readonly UPI_LOGO_DATA_URL = this.svgToDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="44" fill="#ffffff"/>
-  <g transform="translate(34,88)">
-    <path d="M0 0h26v22c0 14 7 22 20 22s20-8 20-22V0h26v23c0 28-18 47-46 47S0 51 0 23V0z" fill="#111827"/>
-    <path d="M118 0h26v66h-26V0z" fill="#111827"/>
-    <path d="M160 0h24l18 28 18-28h24l-30 46v20h-24V46L160 0z" fill="#111827"/>
-    <path d="M94 54h76" stroke="#F97316" stroke-width="10" stroke-linecap="round"/>
-    <path d="M94 54h46" stroke="#22C55E" stroke-width="10" stroke-linecap="round"/>
-  </g>
-</svg>
-`);
-
-private svgToDataUrl(svg: string): string {
-  const s = svg.trim().replace(/\s{2,}/g, " ");
-  return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(s)));
-}
-
-private updateUpiProviderFromId(upiId: string) {
-  const raw = String(upiId || "").trim().toLowerCase();
-  const handle = raw.includes("@") ? raw.split("@").pop()!.trim() : "";
-  this.upiProviderHandle = handle || "";
-  this.upiProviderName = this.inferUpiProviderName(handle);
-}
-private mountStyledQr() {
-  const hosts: HTMLElement[] = [];
-
-  if (this.qrCanvas?.nativeElement) hosts.push(this.qrCanvas.nativeElement);
-  if (this.qrCanvasMobile?.nativeElement) hosts.push(this.qrCanvasMobile.nativeElement);
-
-  for (const host of hosts) {
-    host.innerHTML = "";               // clear old
-    this.qrStyled.append(host);        // ✅ append styled QR here
-  }
-}
-
-private inferUpiProviderName(handle: string): string {
-  const h = (handle || "").toLowerCase();
-  if (!h) return "";
-
-  // Common India UPI PSP handles (best-effort mapping)
-  const map: Record<string, string> = {
-    // PhonePe
-    ybl: "PhonePe",
-    axl: "PhonePe",
-    // Google Pay
-    okhdfcbank: "Google Pay",
-    okicici: "Google Pay",
-    oksbi: "Google Pay",
-    okaxis: "Google Pay",
-    okyesbank: "Google Pay",
-    okbizaxis: "Google Pay",
-    // Paytm
-    paytm: "Paytm",
-    ptsbi: "Paytm",
-    pnb: "Paytm",
-    // Amazon Pay
-    apl: "Amazon Pay",
-    // BHIM / NPCI style (generic)
-    upi: "UPI",
-    // Banks (generic display)
-    icici: "ICICI Bank",
-    hdfcbank: "HDFC Bank",
-    sbi: "State Bank of India",
-    axisbank: "Axis Bank",
-    yesbank: "YES Bank",
-    kotak: "Kotak Bank",
-    indus: "IndusInd Bank",
-  };
-
-  if (map[h]) return map[h];
-
-  // If unknown, show as a nice readable provider label
-  // Example: "okxyzbank" -> "Okxyzbank"
-  return h.length <= 2 ? h.toUpperCase() : h.charAt(0).toUpperCase() + h.slice(1);
-}
-private applyDefaultLogoIfNeeded() {
-  // Only auto-logo for UPI
-  if (this.item?.slug !== "upi") return;
-
-  // If user already uploaded a logo, do not override
-  if ((this.design.logoDataUrl || "").trim()) return;
-
-  // Apply UPI logo
-  this.design.logoDataUrl = this.UPI_LOGO_DATA_URL;
-  this.design.ecc = "H";
-  // good defaults for logo scannability
-  this.design.logoSize = Math.min(Math.max(this.design.logoSize || 22, 18), 26);
-  this.design.logoMargin = Math.min(Math.max(this.design.logoMargin || 4, 2), 6);
-}
-
-  private _pngObjectUrl: string | null = null;
-
-  // ------- Model (must match HTML fields) -------
-  m: any = {
-    // shared URL/text
-    url: "",
-    text: "",
-
-    // wifi
-    wifiSsid: "",
-    wifiPassword: "",
-    wifiSecurity: "WPA",
-
-    // contact
-    name: "",
-    phone: "",
-    email: "",
-    company: "",
-    website: "",
-
-    // location
-    address: "",
-
-    // upi
-    payName: "",
-    upi: "",
-    amount: "",
-    note: "",
-
-    // email
-    toEmail: "",
-    subject: "",
-    message: "",
-
-    // phone
-    callPhone: "",
-
-    // whatsapp
-    waPhone: "",
-    waText: "",
-
-    // event
-    eventTitle: "",
-    eventNote: "",
-    eventLocation: "",
-    eventGroup: "",
-    eventStart: "",
-    eventEnd: "",
-    eventTz: "Asia/Kuala_Lumpur",
-    eventUrl: "",
-
-    // ✅ SMS (smart)
-    smsPhone: "",
-    smsBody: "",
-
-    // ✅ UTM (smart)
-    utmBaseUrl: "",
-    utmSource: "",
-    utmMedium: "",
-    utmCampaign: "",
-    utmTerm: "",
-    utmContent: "",
-  };
-
-  constructor() {
-    this.sub.add(
-      this.route.paramMap.subscribe((pm) => {
-        const slug = (pm.get("slug") || "wifi") as QrSlug;
-        this.item = QR_CATALOG.find((x) => x.slug === slug) || QR_CATALOG[0];
-// ✅ Update global TrustHero for this QR tool page
-this.trustHero.set({
-  enabled: true,
-  title: this.item?.title || "QR Code Generator",
-  subtitle: this.item?.desc || "Create a QR code locally in your browser. Download PNG/SVG and share instantly.",
-  showFeatures: true,
-});
-
-        // clear outputs when switching tools
-        this.clearOutput();
-// ✅ UPI trust: detect provider + set default UPI logo
-if (this.item?.slug === "upi") {
-  this.updateUpiProviderFromId(this.m.upi);
-  this.applyDefaultLogoIfNeeded();
-}
-
-        // FAQ open states
-        const faqLen = (this.item.faq || []).length;
-        this.faqOpen = Array.from({ length: faqLen }, (_, i) => i === 0);
-
-        // SEO
-        this.seo.setTitle(this.item.seoTitle || this.item.title);
-        this.seo.setDescription(this.item.desc || "");
-        this.seo.setCanonical(location.origin + "/tools/qr/" + this.item.slug);
-
-        // JSON-LD (FAQ if available; otherwise app schema)
-        if (this.item.faq?.length) {
-          this.seo.setJsonLd({
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: this.item.faq.map((f) => ({
-              "@type": "Question",
-              name: f.q,
-              acceptedAnswer: { "@type": "Answer", text: f.a },
-            })),
-          });
-        } else {
-          this.seo.setJsonLd({
-            "@context": "https://schema.org",
-            "@type": "SoftwareApplication",
-            name: this.item.title,
-            applicationCategory: "UtilitiesApplication",
-            operatingSystem: "Web",
-            description: this.item.desc || "",
-            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-          });
-        }
-
-        // left nav segment
-        const seg = inferSegmentFromSlug(this.item.slug);
-        this.updateLeftNav(seg);
-
-        // if page changes after view init, ensure canvas is empty
-        this.safeClearCanvas();
-
-        // ✅ When tool changes, initialize the correct map (location/event)
-        queueMicrotask(() => {
-          this.initLocationMapIfNeeded(true);
-          this.initEventLocationMapIfNeeded(true);
-        });
-      })
-    );
-  }
-private _onResize = () => {
-  // when user rotates phone, host switches & sizes change
-  this.refreshStyledQr(true);
-};
-
-  ngAfterViewInit(): void {
-    this.viewReady = true;
-window.addEventListener("resize", this._onResize, { passive: true });
-
-    queueMicrotask(() => {
-      this.refreshStyledQr();
-      this.initLocationMapIfNeeded();
-      this.initEventLocationMapIfNeeded();
-    });
-
-    this.renderAfterDom();
-  }
-
-  ngOnDestroy(): void {
-    this.sub.unsubscribe();
-    this.revokePngUrl();
-this.trustHero.clear();
-
-    if (this._map) {
-      this._map.remove();
-      this._map = null;
-      this._marker = null;
-    }
-    if (this._eventMap) {
-      this._eventMap.remove();
-      this._eventMap = null;
-      this._eventMarker = null;
-    }
-    window.removeEventListener("resize", this._onResize);
-
-  }
-
-  private updateLeftNav(seg: QrSegmentId) {
-    const items = segmentNavItems(seg);
-    this.navItems = items.length ? items : QR_CATALOG;
-    this.activeSeg = seg;
-  }
-
-  setSegment(segId: QrSegmentId) {
-    const seg = this.segments.find((s) => s.id === segId);
-    if (!seg) return;
-
-    this.activeSeg = segId;
-    this.navItems = segmentNavItems(segId);
-
-    const shouldMove = !!seg.slugs?.length && !seg.slugs.includes(this.item.slug);
-    const targetSlug = shouldMove ? seg.slugs[0] : this.item.slug;
-
-    this.router.navigate(["/tools/qr", targetSlug]);
-  }
-
-  // ---------- FAQ ----------
-  toggleFaq(i: number) {
-    if (!this.faqOpen?.length) return;
-    this.faqOpen[i] = !this.faqOpen[i];
-  }
-
-  // ---------- Design UI ----------
-  toggleDesign(key: keyof typeof this.openDesign) {
-    this.openDesign[key] = !this.openDesign[key];
-  }
-
-  onLogoPick(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      this.design.logoDataUrl = String(reader.result || "");
-      this.design.ecc = "H";
-      this.refreshStyledQr();
-    };
-    reader.readAsDataURL(file);
-  }
-
-  /**
-   * IMPORTANT:
-   * - If user hasn't generated yet, we show preview only if showDesign=true
-   * - After generate(), we always show real data
-   */
   async refreshStyledQr(forcePreview = false) {
-    const hasReal = !!this.qrValue();
-    const canPreview = this.showDesign || forcePreview;
-this.applyDefaultLogoIfNeeded();
-    const value = hasReal ? this.qrValue() : (canPreview ? this.previewSample : "");
-    if (!value) return;
+  const hasReal = !!this.qrValue();
+  const canPreview = this.showDesign || forcePreview;
 
-    if (!this.viewReady) return;
-    if (!this.qrCanvas?.nativeElement) return;
+  this.applyDefaultLogoIfNeeded();
 
-    this.qrStyled.update({
-      data: value,
-      margin: 8,
-      qrOptions: { errorCorrectionLevel: this.design.ecc },
-      dotsOptions: { type: this.design.dots, color: this.design.fg },
-      backgroundOptions: { color: this.design.bg },
-      cornersSquareOptions: { type: this.design.cornerSquare, color: this.design.fg },
-      cornersDotOptions: { type: this.design.cornerDot, color: this.design.fg },
-      image: this.design.logoDataUrl || undefined,
-      imageOptions: {
-        margin: this.design.logoMargin,
-        imageSize: this.design.logoSize / 100,
-        crossOrigin: "anonymous",
-      },
-    });
-  this.mountStyledQr();
-   const host = this.getActiveQrHost();
-if (!host) return;
+  const value = hasReal ? this.qrValue() : canPreview ? this.previewSample : "";
+  if (!value || !this.viewReady) return;
 
-host.innerHTML = "";
-this.qrStyled.append(host);
+  const isMobile = window.matchMedia("(max-width: 980px)").matches;
+  const size = isMobile ? 240 : 320;
+  const margin = isMobile ? 4 : 8;
 
+  this.qrStyled.update({
+    width: size,
+    height: size,
+    data: value,
+    margin,
+    qrOptions: { errorCorrectionLevel: this.design.ecc },
+    dotsOptions: { type: this.design.dots, color: this.design.fg },
+    backgroundOptions: { color: this.design.bg },
+    cornersSquareOptions: { type: this.design.cornerSquare, color: this.design.fg },
+    cornersDotOptions: { type: this.design.cornerDot, color: this.design.fg },
+    image: this.design.logoDataUrl || undefined,
+    imageOptions: {
+      margin: this.design.logoMargin,
+      imageSize: this.design.logoSize / 100,
+      crossOrigin: "anonymous",
+    },
+  });
 
-    // Keep share state in sync (safe)
-    this.syncShareFromPngUrl().catch(() => {});
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
+
+  const host = this.getActiveQrHost();
+  if (!host) return;
+
+  host.innerHTML = "";
+  this.qrStyled.append(host);
+
+  const el = host.querySelector("canvas,svg") as HTMLElement | null;
+  if (el) {
+    el.style.display = "block";
+    el.style.margin = "0 auto";
+    el.style.maxWidth = "100%";
+    el.style.height = "auto";
+    el.style.background = "#ffffff";
+    el.style.borderRadius = isMobile ? "20px" : "16px";
   }
+
+  this.syncShareFromPngUrl().catch(() => {});
+}
 
   private renderAfterDom() {
     this.zone.onStable.pipe(take(1)).subscribe(() => {
@@ -532,7 +792,6 @@ this.qrStyled.append(host);
     });
   }
 
-  // ✅ NEW: wait until DOM settles, then render the REAL QR (prevents empty exports)
   private async ensureQrRendered(): Promise<void> {
     if (!this.viewReady) return;
 
@@ -541,25 +800,23 @@ this.qrStyled.append(host);
     });
 
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
     await this.refreshStyledQr(true);
   }
 
-  // ---------- Input ----------
   onInputChange() {
     if (this.item?.slug === "upi") {
-  this.updateUpiProviderFromId(this.m.upi);
-  // keep the logo unless user uploaded something else
-  this.applyDefaultLogoIfNeeded();
-}
+      this.updateUpiProviderFromId(this.m.upi);
+      this.applyDefaultLogoIfNeeded();
+    }
 
     if (this.hasGenerated) {
       this.clearOutput();
       this.toastMsg("Edited — generate again ✅");
     }
+
+    this.syncCurrentStep();
   }
 
-  // ---------- Validation ----------
   canGenerate(): boolean {
     const s = this.item?.slug as QrSlug;
 
@@ -582,7 +839,6 @@ this.qrStyled.append(host);
       case "location":
         return !!this.m.address?.trim();
 
-      // ✅ URL-style tools
       case "url":
       case "google-review":
       case "menu":
@@ -595,7 +851,6 @@ this.qrStyled.append(host);
       case "app-link":
         return !!this.m.url?.trim();
 
-      // ✅ Text-style tools
       case "text":
       case "class-notes":
         return !!this.m.text?.trim();
@@ -610,11 +865,9 @@ this.qrStyled.append(host);
       case "event":
         return !!this.m.eventTitle?.trim() && !!this.m.eventStart?.trim();
 
-      // ✅ SMS
       case "sms":
         return !!this.normalizePhone(this.m.smsPhone);
 
-      // ✅ UTM
       case "utm":
         return (
           !!this.m.utmBaseUrl?.trim() &&
@@ -624,8 +877,6 @@ this.qrStyled.append(host);
         );
 
       default: {
-        // ✅ SAFE fallback so new slugs don't break your button
-        // (does NOT enable for empty tel:/sms:/mailto:)
         const v = (this.buildValue() || "").trim();
         if (!v) return false;
         if (v === "tel:" || v === "sms:" || v === "mailto:") return false;
@@ -637,7 +888,6 @@ this.qrStyled.append(host);
     }
   }
 
-  // ---------- Build QR content ----------
   private buildValue(): WorkerFriendly {
     const s = this.item?.slug as QrSlug;
 
@@ -828,7 +1078,6 @@ this.qrStyled.append(host);
     return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   }
 
-  // ---------- Generate ----------
   async generate() {
     this.error = "";
     this.toast = "";
@@ -847,21 +1096,17 @@ this.qrStyled.append(host);
       }
 
       this._qrValue.set(value);
-// ✅ ensure default logo applied before exporting (UPI only)
-this.applyDefaultLogoIfNeeded();
-        // refresh styled QR with real data
-      // ✅ CRITICAL FIX: wait for qrStyled to be updated with latest data before exports
-      await this.ensureQrRendered();
+      this.applyDefaultLogoIfNeeded();
 
-      // ✅ export PNG/SVG for download + share
+      await this.ensureQrRendered();
       await this.buildExportsForDownloadAndShare();
 
       this.hasGenerated = true;
-
-      // ensure share widget gets a real file (even if browser blocks blob fetch, it won’t crash)
       this.syncShareFromPngUrl().catch(() => {});
 
       this.toastMsg("QR generated ✅");
+      this.currentStep = 5;
+      this.syncCurrentStep();
     } catch (e: any) {
       this.error = e?.message ? String(e.message) : "Failed to generate QR.";
       this.qrPngUrl = null;
@@ -872,40 +1117,36 @@ this.applyDefaultLogoIfNeeded();
     }
   }
 
-  // ✅ FIXED: Convert Blob|Buffer -> real browser Blob before using
   private async buildExportsForDownloadAndShare() {
     this.revokePngUrl();
 
-    // PNG
     const rawPng = await this.qrStyled.getRawData("png");
     const pngBlob = await this.toBrowserBlob(rawPng, "image/png");
 
     if (pngBlob) {
-      const posterBlob = await this.buildPosterPng(pngBlob);
+      const file = new File([pngBlob], `qr-${this.item?.slug || "code"}.png`, {
+        type: "image/png",
+      });
 
-      const file = new File([posterBlob], `qr-${this.item?.slug || "code"}-poster.png`, { type: "image/png" });
-const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avoids localhost in shared msg
+      const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`;
 
       this.sharePayload = {
         title: `${this.item?.title || "QR Code"} • SmartUtilitiesAI`,
         text:
-            `✅ Your QR code is ready!\n` +
-            `Type: ${this.item?.title || "QR Code"}\n\n` +
-            `Tip: Open the image and scan using your phone camera.\n\n` +
-            `— Made with SmartUtilitiesAI`,
+          `✅ Your QR code is ready!\n` +
+          `Type: ${this.item?.title || "QR Code"}`,
         url: pageUrl,
         file,
-        };
+      };
 
       this.revokePngUrl();
-      this._pngObjectUrl = URL.createObjectURL(posterBlob);
+      this._pngObjectUrl = URL.createObjectURL(pngBlob);
       this.qrPngUrl = this._pngObjectUrl;
     } else {
       this.sharePayload = { ...this.sharePayload, file: null };
       this.qrPngUrl = null;
     }
 
-    // SVG
     const svgRaw = await this.qrStyled.getRawData("svg");
     const svgBlob = await this.toBrowserBlob(svgRaw, "image/svg+xml");
 
@@ -925,16 +1166,18 @@ const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avo
     if (this.isBlob(x)) return x;
 
     const u8 =
-      x instanceof ArrayBuffer ? new Uint8Array(x)
-      : x instanceof Uint8Array ? x
-      : (typeof x?.buffer !== "undefined") ? new Uint8Array(x.buffer)
-      : null;
+      x instanceof ArrayBuffer
+        ? new Uint8Array(x)
+        : x instanceof Uint8Array
+        ? x
+        : typeof x?.buffer !== "undefined"
+        ? new Uint8Array(x.buffer)
+        : null;
 
     if (!u8) return null;
     return new Blob([u8], { type: mime });
   }
 
-  // ---------- Downloads ----------
   downloadPng() {
     if (!this.qrPngUrl) return;
     const a = document.createElement("a");
@@ -956,7 +1199,6 @@ const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avo
     this.toastMsg("SVG downloaded ✅");
   }
 
-  // ---------- Copy ----------
   async copyValue() {
     const v = this.qrValue();
     if (!v) return;
@@ -968,7 +1210,6 @@ const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avo
     }
   }
 
-  // ---------- Reset / Clear ----------
   resetAll() {
     this.error = "";
     this.toast = "";
@@ -997,17 +1238,32 @@ const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avo
       file: null,
     };
 
+    this.studioFileName = "";
+    this.studioFileType = "none";
+    this.studioSourceFile = null;
+
+    if (this.studioBgUrl) {
+      URL.revokeObjectURL(this.studioBgUrl);
+      this.studioBgUrl = null;
+    }
+    if (this.studioPreviewUrl && this.studioPreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(this.studioPreviewUrl);
+    }
+    this.studioPreviewUrl = null;
+
     this.safeClearCanvas();
 
     queueMicrotask(() => {
       this.initLocationMapIfNeeded(true);
       this.initEventLocationMapIfNeeded(true);
     });
+
+    this.currentStep = this.canGenerate() ? 2 : 1;
   }
 
   private safeClearCanvas() {
-    if (!this.qrCanvas?.nativeElement) return;
-    this.qrCanvas.nativeElement.innerHTML = "";
+    if (this.qrCanvas?.nativeElement) this.qrCanvas.nativeElement.innerHTML = "";
+    if (this.qrCanvasMobile?.nativeElement) this.qrCanvasMobile.nativeElement.innerHTML = "";
   }
 
   private revokePngUrl() {
@@ -1017,7 +1273,6 @@ const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avo
     }
   }
 
-  // ---------- Helpers ----------
   private toastMsg(msg: string) {
     this.toast = msg;
     window.clearTimeout((this as any)._t);
@@ -1079,7 +1334,6 @@ const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avo
       .replace(/;/g, "\\;");
   }
 
-  // ---------- Poster PNG (your existing logic, kept) ----------
   private async blobToImageBitmap(blob: Blob): Promise<ImageBitmap> {
     if ("createImageBitmap" in window) {
       return await createImageBitmap(blob);
@@ -1101,7 +1355,14 @@ const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avo
     }
   }
 
-  private roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  private roundRect(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number
+  ) {
     const radius = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
     ctx.moveTo(x + radius, y);
@@ -1113,7 +1374,7 @@ const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avo
   }
 
   private async buildPosterPng(qrPngBlob: Blob): Promise<Blob> {
-    const label = (this.design?.labelPos === "below" ? (this.design?.labelText || "") : "").trim();
+    const label = (this.design?.labelPos === "below" ? this.design?.labelText || "" : "").trim();
     const caption = (this.design?.captionText || "").trim();
 
     const qrBmp = await this.blobToImageBitmap(qrPngBlob);
@@ -1148,11 +1409,11 @@ const pageUrl = `${location.origin}/tools/qr/${this.item?.slug || "qr"}`; // avo
     const cardY = pad;
 
     ctx.save();
-   const baseLabel = (this.item?.title || "QR Code").trim();
-const typeLabel =
-  this.item?.slug === "upi" && this.upiProviderName
-    ? `${baseLabel} • ${this.upiProviderName}`
-    : baseLabel;
+    const baseLabel = (this.item?.title || "QR Code").trim();
+    const typeLabel =
+      this.item?.slug === "upi" && this.upiProviderName
+        ? `${baseLabel} • ${this.upiProviderName}`
+        : baseLabel;
 
     ctx.font = "700 14px system-ui, -apple-system, Segoe UI, Roboto, Arial";
     ctx.fillStyle = "rgba(148,163,184,.9)";
@@ -1162,7 +1423,8 @@ const typeLabel =
     ctx.shadowColor = "rgba(0,0,0,.35)";
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 8;
-    ctx.fillStyle = this.design?.frame === "glow" ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.06)";
+    ctx.fillStyle =
+      this.design?.frame === "glow" ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.06)";
     this.roundRect(ctx, cardX, cardY, cardW, cardH, 18);
     ctx.fill();
     ctx.restore();
@@ -1175,7 +1437,6 @@ const typeLabel =
     let y = cardY + 10 + cardPad;
 
     ctx.drawImage(qrBmp, qrX, y);
-
     y += qrH + gap;
 
     ctx.fillStyle = this.design?.fg || "#111827";
@@ -1188,68 +1449,35 @@ const typeLabel =
     }
 
     if (caption) {
-     // ---------- Footer brand bar ----------
-const footerH = 34;
-
-// subtle footer background
-ctx.save();
-ctx.globalAlpha = 0.9;
-ctx.fillStyle = "rgba(2,6,23,.55)";
-this.roundRect(ctx, 12, outH - footerH - 10, outW - 24, footerH, 12);
-ctx.fill();
-ctx.restore();
-
-// thin top separator
-ctx.save();
-ctx.globalAlpha = 0.25;
-ctx.fillStyle = "#ffffff";
-ctx.fillRect(22, outH - footerH - 10, outW - 44, 1);
-ctx.restore();
-
-// Brand text (center)
-ctx.textAlign = "center";
-ctx.textBaseline = "middle";
-ctx.font = "700 12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-ctx.fillStyle = "rgba(226,232,240,.95)";
-ctx.fillText("SmartUtilitiesAI", outW / 2, outH - footerH / 2 - 10);
-
-// Small tagline (below brand)
-ctx.font = "600 11px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-ctx.fillStyle = "rgba(148,163,184,.95)";
-ctx.fillText("Fast • Privacy-first • Runs in your browser", outW / 2, outH - 11);
-
+      ctx.font = "600 13px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillStyle = "rgba(71,85,105,.95)";
+      ctx.fillText(caption, cardX + cardW / 2, y + 14);
     }
 
-  // ---------- Footer brand bar ----------
-const footerH = 34;
+    const footerH = 34;
 
-// subtle footer background
-ctx.save();
-ctx.globalAlpha = 0.9;
-ctx.fillStyle = "rgba(2,6,23,.55)";
-this.roundRect(ctx, 12, outH - footerH - 10, outW - 24, footerH, 12);
-ctx.fill();
-ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "rgba(2,6,23,.55)";
+    this.roundRect(ctx, 12, outH - footerH - 10, outW - 24, footerH, 12);
+    ctx.fill();
+    ctx.restore();
 
-// thin top separator
-ctx.save();
-ctx.globalAlpha = 0.25;
-ctx.fillStyle = "#ffffff";
-ctx.fillRect(22, outH - footerH - 10, outW - 44, 1);
-ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(22, outH - footerH - 10, outW - 44, 1);
+    ctx.restore();
 
-// Brand text (center)
-ctx.textAlign = "center";
-ctx.textBaseline = "middle";
-ctx.font = "700 12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-ctx.fillStyle = "rgba(226,232,240,.95)";
-ctx.fillText("SmartUtilitiesAI", outW / 2, outH - footerH / 2 - 10);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "700 12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillStyle = "rgba(226,232,240,.95)";
+    ctx.fillText("SmartUtilitiesAI", outW / 2, outH - footerH / 2 - 10);
 
-// Small tagline (below brand)
-ctx.font = "600 11px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-ctx.fillStyle = "rgba(148,163,184,.95)";
-ctx.fillText("Fast • Privacy-first • Runs in your browser", outW / 2, outH - 11);
-
+    ctx.font = "600 11px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillStyle = "rgba(148,163,184,.95)";
+    ctx.fillText("Fast • Privacy-first • Runs in your browser", outW / 2, outH - 11);
 
     const outBlob: Blob = await new Promise((resolve, reject) => {
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Failed to export PNG"))), "image/png");
@@ -1258,56 +1486,59 @@ ctx.fillText("Fast • Privacy-first • Runs in your browser", outW / 2, outH -
     return outBlob;
   }
 
-  // =====================================================================
-  // ✅ LOCATION MAP (your existing code) + EVENT MAP (your existing code)
-  // =====================================================================
-
-@ViewChild("qrCanvasMobile", { read: ElementRef }) qrCanvasMobile?: ElementRef<HTMLElement>;
-
-
-  locQuery = "";
-  locBusy = false;
-  locSuggestions: Array<{ display_name: string; lat: string; lon: string }> = [];
-
-  private _locTimer: any = null;
-  private _map: L.Map | null = null;
-  private _marker: L.Marker | null = null;
-
   private initLocationMapIfNeeded(force = false) {
-    if (!this.viewReady) return;
-    if (this.item?.slug !== "location") return;
-    if (!this.locMap?.nativeElement) return;
+  if (!this.viewReady) return;
+  if (this.item?.slug !== "location") return;
 
-    if (this._map && !force) return;
+  const host = this.locMap?.nativeElement;
+  if (!host) {
+    requestAnimationFrame(() => this.initLocationMapIfNeeded(force));
+    return;
+  }
+
+  const ensureVisibleAndBuild = () => {
+    const rect = host.getBoundingClientRect();
+    const hasSize = rect.width > 40 && rect.height > 40;
+
+    if (!hasSize) {
+      requestAnimationFrame(() => this.initLocationMapIfNeeded(force));
+      return;
+    }
+
+    if (this._map && !force) {
+      setTimeout(() => this._map?.invalidateSize(), 0);
+      setTimeout(() => this._map?.invalidateSize(), 180);
+      requestAnimationFrame(() => this._map?.invalidateSize());
+      return;
+    }
 
     if (this._map && force) {
+      this._map.off();
       this._map.remove();
       this._map = null;
       this._marker = null;
     }
 
-    const center: L.LatLngExpression = [3.139, 101.6869];
-    this.locMap.nativeElement.innerHTML = "";
+    host.innerHTML = "";
 
-    this._map = L.map(this.locMap.nativeElement, {
+    const fallbackCenter: L.LatLngExpression = [3.139, 101.6869];
+
+    this._map = L.map(host, {
       zoomControl: true,
       attributionControl: true,
-    }).setView(center, 13);
+      preferCanvas: true,
+    }).setView(fallbackCenter, 13);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: "&copy; OpenStreetMap contributors",
     }).addTo(this._map);
 
-    setTimeout(() => this._map?.invalidateSize(), 0);
-    setTimeout(() => this._map?.invalidateSize(), 250);
-    requestAnimationFrame(() => this._map?.invalidateSize());
+    this._marker = L.marker(fallbackCenter, { draggable: true }).addTo(this._map);
 
-    this._marker = L.marker(center, { draggable: true }).addTo(this._map);
-
-    this._map.on("click", (e: any) => {
-      const lat = e?.latlng?.lat;
-      const lon = e?.latlng?.lng;
+    this._map.on("click", (e: L.LeafletMouseEvent) => {
+      const lat = e.latlng?.lat;
+      const lon = e.latlng?.lng;
       if (typeof lat === "number" && typeof lon === "number") {
         this.setMarker(lat, lon);
         this.reverseGeocode(lat, lon);
@@ -1319,26 +1550,47 @@ ctx.fillText("Fast • Privacy-first • Runs in your browser", outW / 2, outH -
       if (p) this.reverseGeocode(p.lat, p.lng);
     });
 
-    if ((this.m.address || "").trim()) {
-      this.locQuery = this.m.address;
-      this.geocode(this.locQuery, true);
+    const invalidate = () => this._map?.invalidateSize();
+    setTimeout(invalidate, 0);
+    setTimeout(invalidate, 120);
+    setTimeout(invalidate, 320);
+    requestAnimationFrame(invalidate);
+
+    const existingAddress = String(this.m.address || "").trim();
+    if (existingAddress) {
+      this.locQuery = existingAddress;
+      this.geocode(existingAddress, true);
     }
+  };
+
+  if (typeof IntersectionObserver !== "undefined") {
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((e) => e.isIntersecting || e.intersectionRatio > 0);
+        if (visible) {
+          io.disconnect();
+          ensureVisibleAndBuild();
+        }
+      },
+      { threshold: 0.01 }
+    );
+
+    io.observe(host);
+
+    setTimeout(() => {
+      io.disconnect();
+      ensureVisibleAndBuild();
+    }, 500);
+  } else {
+    ensureVisibleAndBuild();
   }
+}
 
   private setMarker(lat: number, lon: number) {
     if (!this._map || !this._marker) return;
     this._marker.setLatLng([lat, lon]);
     this._map.setView([lat, lon], Math.max(this._map.getZoom(), 15));
   }
-private getActiveQrHost(): HTMLElement | null {
-  // On mobile, .preview is display:none and .mPreview is visible
-  const isMobile = window.matchMedia("(max-width: 860px)").matches;
-
-  if (isMobile && this.qrCanvasMobile?.nativeElement) return this.qrCanvasMobile.nativeElement;
-  if (this.qrCanvas?.nativeElement) return this.qrCanvas.nativeElement;
-
-  return null;
-}
 
   onLocQueryChange(v: string) {
     this.locQuery = v;
@@ -1432,7 +1684,7 @@ private getActiveQrHost(): HTMLElement | null {
         this.onInputChange();
       }
     } catch {
-      // ok
+      // ignore
     } finally {
       this.locBusy = false;
     }
@@ -1460,21 +1712,6 @@ private getActiveQrHost(): HTMLElement | null {
       { enableHighAccuracy: true, timeout: 8000 }
     );
   }
-
-  // =====================================================================
-  // ✅ EVENT LOCATION MAP (your existing code)
-  // =====================================================================
-
-  @ViewChild("eventLocMap", { static: false }) eventLocMap!: ElementRef<HTMLDivElement>;
-@ViewChild("locMap", { static: false }) locMap?: ElementRef<HTMLDivElement>;
-
-  eventLocQuery = "";
-  eventLocBusy = false;
-  eventLocSuggestions: Array<{ display_name: string; lat: string; lon: string }> = [];
-
-  private _eventLocTimer: any = null;
-  private _eventMap: L.Map | null = null;
-  private _eventMarker: L.Marker | null = null;
 
   private initEventLocationMapIfNeeded(force = false) {
     if (!this.viewReady) return;
@@ -1626,7 +1863,7 @@ private getActiveQrHost(): HTMLElement | null {
         this.onInputChange();
       }
     } catch {
-      // ok
+      // ignore
     } finally {
       this.eventLocBusy = false;
     }
@@ -1654,4 +1891,421 @@ private getActiveQrHost(): HTMLElement | null {
       { enableHighAccuracy: true, timeout: 8000 }
     );
   }
+
+  async onStudioFilePick(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.studioFileName = file.name;
+    this.studioSourceFile = file;
+
+    if (this.studioBgUrl) {
+      URL.revokeObjectURL(this.studioBgUrl);
+      this.studioBgUrl = null;
+    }
+
+    if (this.studioPreviewUrl && this.studioPreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(this.studioPreviewUrl);
+    }
+    this.studioPreviewUrl = null;
+
+    if (file.type.startsWith("image/")) {
+      this.studioFileType = "image";
+      this.studioBgUrl = URL.createObjectURL(file);
+      this.studioPreviewUrl = this.studioBgUrl;
+
+      setTimeout(() => {
+        this.fitQrInsideStage();
+        this.placeQrPreset("bottom-right");
+      }, 60);
+
+      this.currentStep = 6;
+      this.syncCurrentStep();
+      return;
+    }
+
+    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+      this.studioFileType = "pdf";
+      await this.renderPdfFirstPage(file);
+
+      setTimeout(() => {
+        this.fitQrInsideStage();
+        this.placeQrPreset("bottom-right");
+      }, 60);
+
+      this.currentStep = 6;
+      this.syncCurrentStep();
+      return;
+    }
+
+    this.studioFileType = "none";
+    this.toastMsg("Please upload an image or PDF file.");
+  }
+
+  private async renderPdfFirstPage(file: File) {
+    const arr = await file.arrayBuffer();
+    const loadingTask = pdfjsLib.getDocument({ data: arr });
+    const pdf = await loadingTask.promise;
+    const page = await pdf.getPage(1);
+
+    const viewport = page.getViewport({ scale: 1.5 });
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas not supported");
+
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+
+    await page.render({
+      canvasContext: ctx,
+      viewport,
+    }).promise;
+
+    this.studioPreviewUrl = canvas.toDataURL("image/png");
+  }
+
+  placeQrPreset(pos: PlacePreset) {
+    const stage = this.composeStage?.nativeElement;
+    if (!stage) return;
+
+    const pad = 18;
+    const sw = stage.clientWidth || 600;
+    const sh = stage.clientHeight || 420;
+
+    switch (pos) {
+      case "top-left":
+        this.studio.x = pad;
+        this.studio.y = pad;
+        break;
+      case "top-right":
+        this.studio.x = Math.max(pad, sw - this.studio.w - pad);
+        this.studio.y = pad;
+        break;
+      case "center":
+        this.studio.x = Math.max(pad, Math.floor((sw - this.studio.w) / 2));
+        this.studio.y = Math.max(pad, Math.floor((sh - this.studio.h) / 2));
+        break;
+      case "bottom-left":
+        this.studio.x = pad;
+        this.studio.y = Math.max(pad, sh - this.studio.h - pad);
+        break;
+      case "bottom-right":
+        this.studio.x = Math.max(pad, sw - this.studio.w - pad);
+        this.studio.y = Math.max(pad, sh - this.studio.h - pad);
+        break;
+    }
+  }
+
+  async downloadPlacedFile() {
+    if (!this.studioSourceFile || !this.qrPngUrl) {
+      this.toastMsg("Upload a file and generate QR first.");
+      return;
+    }
+
+    if (this.studioFileType === "image") {
+      await this.downloadPlacedImageFile();
+      return;
+    }
+
+    if (this.studioFileType === "pdf") {
+      await this.downloadPlacedPdfFile();
+      return;
+    }
+
+    this.toastMsg("Unsupported file type.");
+  }
+
+  private async downloadPlacedImageFile() {
+    if (!this.studioPreviewUrl || !this.qrPngUrl) {
+      this.toastMsg("Upload an image and generate QR first.");
+      return;
+    }
+
+    const canvas = this.composeCanvas?.nativeElement;
+    const stage = this.composeStage?.nativeElement;
+    if (!canvas || !stage) return;
+
+    const bg = await this.loadImage(this.studioPreviewUrl);
+    const qr = await this.loadImage(this.qrPngUrl);
+
+    const rectW = stage.clientWidth || 800;
+    const rectH = stage.clientHeight || 600;
+
+    canvas.width = rectW;
+    canvas.height = rectH;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, rectW, rectH);
+    ctx.drawImage(bg, 0, 0, rectW, rectH);
+    ctx.drawImage(qr, this.studio.x, this.studio.y, this.studio.w, this.studio.h);
+
+    const blob: Blob = await new Promise((resolve, reject) => {
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Failed to export"))), "image/png");
+    });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `qr-placed-${this.item?.slug || "design"}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    this.toastMsg("Final image downloaded ✅");
+  }
+
+  private async downloadPlacedPdfFile() {
+    if (!this.studioSourceFile || !this.qrPngUrl || !this.composeStage?.nativeElement) return;
+
+    const pdfBytes = await this.studioSourceFile.arrayBuffer();
+    const pdfDoc = await PDFDocument.load(pdfBytes);
+
+    const page = pdfDoc.getPages()[0];
+    const pngBytes = await fetch(this.qrPngUrl).then((r) => r.arrayBuffer());
+    const pngImage = await pdfDoc.embedPng(pngBytes);
+
+    const stage = this.composeStage.nativeElement;
+    const stageW = stage.clientWidth || 800;
+    const stageH = stage.clientHeight || 600;
+
+    const pageW = page.getWidth();
+    const pageH = page.getHeight();
+
+    const xRatio = pageW / stageW;
+    const yRatio = pageH / stageH;
+
+    const pdfX = this.studio.x * xRatio;
+    const pdfW = this.studio.w * xRatio;
+    const pdfH = this.studio.h * yRatio;
+    const pdfY = pageH - (this.studio.y * yRatio + pdfH);
+
+    page.drawImage(pngImage, {
+      x: pdfX,
+      y: pdfY,
+      width: pdfW,
+      height: pdfH,
+    });
+
+    const outBytes = await pdfDoc.save();
+    const blob = new Blob([outBytes], { type: "application/pdf" });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `qr-placed-${this.item?.slug || "design"}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    this.toastMsg("Final PDF downloaded ✅");
+  }
+
+  async downloadPreviewPng() {
+    if (!this.studioPreviewUrl || !this.qrPngUrl) return;
+    await this.downloadPlacedImageFile();
+  }
+
+  private fitQrInsideStage() {
+    const stage = this.composeStage?.nativeElement;
+    if (!stage) return;
+
+    const sw = stage.clientWidth || 600;
+    const sh = stage.clientHeight || 420;
+
+    const size = Math.max(120, Math.min(220, Math.floor(Math.min(sw, sh) * 0.28)));
+
+    this.studio.w = size;
+    this.studio.h = size;
+    this.studio.x = Math.max(16, Math.floor((sw - size) / 2));
+    this.studio.y = Math.max(16, Math.floor((sh - size) / 2));
+  }
+
+  startDragQr(ev: MouseEvent) {
+    if (!this.qrPngUrl || !this.studioPreviewUrl) return;
+    ev.preventDefault();
+
+    this.studio.dragging = true;
+    this.studio.startX = ev.clientX;
+    this.studio.startY = ev.clientY;
+    this.studio.startLeft = this.studio.x;
+    this.studio.startTop = this.studio.y;
+  }
+
+  startResizeQr(ev: MouseEvent) {
+    ev.preventDefault();
+    ev.stopPropagation();
+
+    this.studio.resizing = true;
+    this.studio.startX = ev.clientX;
+    this.studio.startY = ev.clientY;
+    this.studio.startW = this.studio.w;
+    this.studio.startH = this.studio.h;
+  }
+
+  @HostListener("window:mousemove", ["$event"])
+  onStudioMouseMove(ev: MouseEvent) {
+    const stage = this.composeStage?.nativeElement;
+    if (!stage) return;
+
+    if (this.studio.dragging) {
+      const dx = ev.clientX - this.studio.startX;
+      const dy = ev.clientY - this.studio.startY;
+
+      const maxX = Math.max(0, stage.clientWidth - this.studio.w);
+      const maxY = Math.max(0, stage.clientHeight - this.studio.h);
+
+      this.studio.x = Math.max(0, Math.min(maxX, this.studio.startLeft + dx));
+      this.studio.y = Math.max(0, Math.min(maxY, this.studio.startTop + dy));
+    }
+
+    if (this.studio.resizing) {
+      const dx = ev.clientX - this.studio.startX;
+      const next = Math.max(90, Math.min(420, this.studio.startW + dx));
+      this.studio.w = next;
+      this.studio.h = next;
+
+      const maxX = Math.max(0, stage.clientWidth - this.studio.w);
+      const maxY = Math.max(0, stage.clientHeight - this.studio.h);
+
+      this.studio.x = Math.min(this.studio.x, maxX);
+      this.studio.y = Math.min(this.studio.y, maxY);
+    }
+  }
+
+  @HostListener("window:mouseup")
+  endStudioDrag() {
+    this.studio.dragging = false;
+    this.studio.resizing = false;
+  }
+
+  async downloadComposedImage() {
+    await this.downloadPlacedImageFile();
+  }
+
+  private loadImage(src: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Image load failed"));
+      img.src = src;
+    });
+  }
+  setStudioQrSize(next: number) {
+  const stage = this.composeStage?.nativeElement;
+  const safe = Math.max(90, Math.min(420, Number(next) || 180));
+
+  this.studio.w = safe;
+  this.studio.h = safe;
+
+  if (stage) {
+    const maxX = Math.max(0, stage.clientWidth - this.studio.w);
+    const maxY = Math.max(0, stage.clientHeight - this.studio.h);
+    this.studio.x = Math.min(this.studio.x, maxX);
+    this.studio.y = Math.min(this.studio.y, maxY);
+  }
+}
+
+get studioQrSizePercent(): number {
+  const stage = this.composeStage?.nativeElement;
+  if (!stage) return 0;
+  return Math.round((this.studio.w / stage.clientWidth) * 100);
+}
+
+nudgeQr(dx: number, dy: number) {
+  const stage = this.composeStage?.nativeElement;
+  if (!stage) return;
+
+  const maxX = Math.max(0, stage.clientWidth - this.studio.w);
+  const maxY = Math.max(0, stage.clientHeight - this.studio.h);
+
+  this.studio.x = Math.max(0, Math.min(maxX, this.studio.x + dx));
+  this.studio.y = Math.max(0, Math.min(maxY, this.studio.y + dy));
+}
+
+startResizeQrTouch(ev: TouchEvent) {
+  ev.preventDefault();
+  ev.stopPropagation();
+
+  const t = ev.touches?.[0];
+  if (!t) return;
+
+  this.studio.resizing = true;
+  this.studio.startX = t.clientX;
+  this.studio.startY = t.clientY;
+  this.studio.startW = this.studio.w;
+  this.studio.startH = this.studio.h;
+}
+
+startDragQrTouch(ev: TouchEvent) {
+  if (!this.qrPngUrl || !this.studioPreviewUrl) return;
+
+  const t = ev.touches?.[0];
+  if (!t) return;
+
+  this.studio.dragging = true;
+  this.studio.startX = t.clientX;
+  this.studio.startY = t.clientY;
+  this.studio.startLeft = this.studio.x;
+  this.studio.startTop = this.studio.y;
+}
+
+@HostListener("window:touchmove", ["$event"])
+onStudioTouchMove(ev: TouchEvent) {
+  const stage = this.composeStage?.nativeElement;
+  const t = ev.touches?.[0];
+  if (!stage || !t) return;
+
+  if (this.studio.dragging) {
+    const dx = t.clientX - this.studio.startX;
+    const dy = t.clientY - this.studio.startY;
+
+    const maxX = Math.max(0, stage.clientWidth - this.studio.w);
+    const maxY = Math.max(0, stage.clientHeight - this.studio.h);
+
+    this.studio.x = Math.max(0, Math.min(maxX, this.studio.startLeft + dx));
+    this.studio.y = Math.max(0, Math.min(maxY, this.studio.startTop + dy));
+  }
+
+  if (this.studio.resizing) {
+    const dx = t.clientX - this.studio.startX;
+    const next = Math.max(90, Math.min(420, this.studio.startW + dx));
+    this.studio.w = next;
+    this.studio.h = next;
+
+    const maxX = Math.max(0, stage.clientWidth - this.studio.w);
+    const maxY = Math.max(0, stage.clientHeight - this.studio.h);
+
+    this.studio.x = Math.min(this.studio.x, maxX);
+    this.studio.y = Math.min(this.studio.y, maxY);
+  }
+}
+
+@HostListener("window:touchend")
+endStudioTouch() {
+  this.studio.dragging = false;
+  this.studio.resizing = false;
+}
+onDesignToggle(checked: boolean) {
+  this.showDesign = !!checked;
+
+  if (this.showDesign) {
+    this.refreshStyledQr(true);
+  }
+}
+private scheduleMapRefresh() {
+  this.zone.onStable.pipe(take(1)).subscribe(() => {
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        this._map?.invalidateSize(true);
+        this._eventMap?.invalidateSize(true);
+      }, 120);
+
+      setTimeout(() => {
+        this._map?.invalidateSize(true);
+        this._eventMap?.invalidateSize(true);
+      }, 420);
+    });
+  });
+}
 }

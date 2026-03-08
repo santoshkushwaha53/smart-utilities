@@ -1,0 +1,230 @@
+<div class="theme webTrustDetail">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap" *ngIf="tool() as t">
+    <section class="hero">
+      <div class="heroInner">
+        <a class="backLink" routerLink="/tools/web-trust">← Back to Web Trust &amp; Network</a>
+
+        <div class="heroMetaRow">
+          <span class="kicker">{{ t.heroKicker }}</span>
+          <span class="miniBadge" *ngIf="t.badge">{{ t.badge }}</span>
+        </div>
+
+        <div class="heroTitleRow">
+          <div class="heroIcon">{{ t.icon }}</div>
+          <div>
+            <h1>{{ t.title }}</h1>
+            <p class="sub">{{ t.seoDescription }}</p>
+          </div>
+        </div>
+
+        <div class="ctaRow">
+          <a class="btn primary" href="#workspace">Use Tool</a>
+          <a class="btn ghost" routerLink="/tools">All Tools</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="topGrid">
+      <article class="cardGlass statCard">
+        <div class="cardEyebrow">What this tool does</div>
+        <h2>Clear signals, simple explanations</h2>
+        <p>{{ t.description }}</p>
+      </article>
+
+      <article class="cardGlass statCard">
+        <div class="cardEyebrow">Best for</div>
+        <h2>Everyday trust decisions</h2>
+        <p>
+          Useful for users checking online shops, unknown links, suspicious websites,
+          new domains, app landing pages, and websites asking for payments or personal details.
+        </p>
+      </article>
+
+      <article class="cardGlass statCard">
+        <div class="cardEyebrow">Important note</div>
+        <h2>No false certainty</h2>
+        <p>
+          This page should help users understand signals, not declare absolute truth.
+          Present findings as trust clues, risk clues, and practical caution advice.
+        </p>
+      </article>
+    </section>
+
+    <section id="workspace" class="workspace cardGlass">
+  <div class="workspaceHead">
+    <div>
+      <div class="eyebrow">Tool Workspace</div>
+      <h2>{{ t.title }}</h2>
+      <p>
+        Analyze a website address and review trust-oriented signals such as protocol quality,
+        URL structure, suspicious wording, domain readability, and basic impersonation hints.
+      </p>
+    </div>
+  </div>
+
+  <div class="workspaceForm">
+    <label class="field">
+      <span>Enter website URL or domain</span>
+      <input
+        type="text"
+        [value]="urlInput()"
+        (input)="urlInput.set($any($event.target).value)"
+        placeholder="example.com or https://example.com"
+      />
+    </label>
+
+    <div class="actionRow">
+      <button type="button" class="btn primary" (click)="analyze()">Analyze</button>
+      <button type="button" class="btn ghost" (click)="clear()">Clear</button>
+    </div>
+
+    <div class="inputError" *ngIf="inputError()">
+      {{ inputError() }}
+    </div>
+  </div>
+
+  <div class="resultGrid">
+    <article class="resultCard" [attr.data-tone]="verdictTone()">
+      <div class="resultLabel">Trust summary</div>
+      <div class="resultValue">{{ trustSummary() }}</div>
+      <p>{{ trustSummaryDesc() }}</p>
+    </article>
+
+    <article class="resultCard">
+      <div class="resultLabel">Core signals</div>
+      <div class="resultValue">{{ coreSignalsTitle() }}</div>
+      <p>{{ coreSignalsDesc() }}</p>
+    </article>
+
+    <article class="resultCard">
+      <div class="resultLabel">User guidance</div>
+      <div class="resultValue">{{ userGuidanceTitle() }}</div>
+      <p>{{ userGuidanceDesc() }}</p>
+    </article>
+  </div>
+
+  <div class="analysisHero cardGlass" *ngIf="hasAnalyzed()">
+    <div class="analysisHero__left">
+      <div class="analysisHero__eyebrow">Detailed analysis</div>
+      <h3>{{ analysisHeadline() }}</h3>
+      <p>{{ analysisNarrative() }}</p>
+    </div>
+
+    <div class="analysisScore" [attr.data-tone]="verdictTone()">
+      <div class="analysisScore__label">Risk Score</div>
+      <div class="analysisScore__value">{{ riskScore() }}/100</div>
+      <div class="analysisScore__hint">
+        Lower score usually means fewer warning signals in this quick structural review.
+      </div>
+    </div>
+  </div>
+
+  <div class="analysisMeta cardGlass" *ngIf="hasAnalyzed()">
+    <div class="metaBlock">
+      <div class="metaLabel">Normalized URL</div>
+      <div class="metaValue">{{ normalizedUrl() || '—' }}</div>
+    </div>
+
+    <div class="metaBlock">
+      <div class="metaLabel">Domain</div>
+      <div class="metaValue">{{ parsedDomain() || '—' }}</div>
+    </div>
+
+    <div class="metaBlock">
+      <div class="metaLabel">Protocol</div>
+      <div class="metaValue">{{ parsedProtocol() || '—' }}</div>
+    </div>
+
+    <div class="metaBlock">
+      <div class="metaLabel">Top-level domain</div>
+      <div class="metaValue">{{ parsedTld() ? '.' + parsedTld() : '—' }}</div>
+    </div>
+
+    <div class="metaBlock">
+      <div class="metaLabel">Path</div>
+      <div class="metaValue">{{ parsedPath() || '—' }}</div>
+    </div>
+  </div>
+
+  <div class="analysisLists" *ngIf="hasAnalyzed()">
+    <article class="listCard toneGood" *ngIf="safeLines().length">
+      <div class="listTitle">Positive signals</div>
+      <ul>
+        <li *ngFor="let item of safeLines()">{{ item }}</li>
+      </ul>
+    </article>
+
+    <article class="listCard toneWarn" *ngIf="reviewLines().length">
+      <div class="listTitle">Review signals</div>
+      <ul>
+        <li *ngFor="let item of reviewLines()">{{ item }}</li>
+      </ul>
+    </article>
+
+    <article class="listCard toneRisk" *ngIf="riskLines().length">
+      <div class="listTitle">Warning signals</div>
+      <ul>
+        <li *ngFor="let item of riskLines()">{{ item }}</li>
+      </ul>
+    </article>
+  </div>
+
+  <div class="analysisLists" *ngIf="hasAnalyzed()">
+    <article class="listCard" *ngIf="technicalLines().length">
+      <div class="listTitle">Technical notes</div>
+      <ul>
+        <li *ngFor="let item of technicalLines()">{{ item }}</li>
+      </ul>
+    </article>
+
+    <article class="listCard" *ngIf="recommendations().length">
+      <div class="listTitle">Recommended next steps</div>
+      <ul>
+        <li *ngFor="let item of recommendations()">{{ item }}</li>
+      </ul>
+    </article>
+  </div>
+</section>
+    <section class="faqBlock cardGlass">
+      <div class="eyebrow">FAQ</div>
+      <h2>Common questions</h2>
+
+      <div class="faqList">
+        <article class="faqItem" *ngFor="let faq of t.faqs">
+          <h3>{{ faq.q }}</h3>
+          <p>{{ faq.a }}</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="relatedBlock">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">Related tools</div>
+          <h2>Continue exploring</h2>
+        </div>
+      </div>
+
+      <div class="relatedGrid">
+        <a
+          class="relatedCard cardGlass"
+          *ngFor="let item of related()"
+          [routerLink]="['/tools/web-trust', item.slug]"
+        >
+          <div class="relatedIcon">{{ item.icon }}</div>
+          <div>
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.short }}</p>
+          </div>
+        </a>
+      </div>
+    </section>
+  </div>
+</div>

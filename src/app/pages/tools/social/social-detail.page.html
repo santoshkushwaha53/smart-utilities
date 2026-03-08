@@ -10,12 +10,10 @@
     <div class="pageWrap">
       <section class="hero">
         <div class="heroInner">
-        
-
-        <div class="mobileJump" *ngIf="slug">
-  <a class="jumpBtn" href="#toolStart">Start Tool</a>
-  <a class="jumpBtn" href="#quickTips">Quick Tips</a>
-</div>
+          <div class="mobileJump" *ngIf="slug">
+            <a class="jumpBtn" href="#toolStart">Start Tool</a>
+            <a class="jumpBtn" href="#quickTips">Quick Tips</a>
+          </div>
 
           <div class="ctaRow">
             <a class="btn ghost" routerLink="/tools/social">← Back to Social Hub</a>
@@ -28,125 +26,99 @@
 
       <section class="shell">
         <main class="main">
-          <section class="card proHow" id="quickTips">
-            <div class="cardHead">
-              <h2>Use it like a pro</h2>
-              <p>Three tiny changes that make the results much better.</p>
-            </div>
 
-            <div class="howGrid">
-              <div class="howItem">
-                <div class="howIcon">1</div>
-                <div class="howText">
-                  <div class="howTitle">Be specific</div>
-                  <div class="howDesc">Add niche + audience + benefit. “Angular tools for devs” works better than “coding”.</div>
-                </div>
-              </div>
-
-              <div class="howItem">
-                <div class="howIcon">2</div>
-                <div class="howText">
-                  <div class="howTitle">Match the platform</div>
-                  <div class="howDesc">Reels and Shorts need stronger hooks. Business content needs clarity and trust.</div>
-                </div>
-              </div>
-
-              <div class="howItem">
-                <div class="howIcon">3</div>
-                <div class="howText">
-                  <div class="howTitle">Edit the final 10%</div>
-                  <div class="howDesc">Keep the structure, but swap a few words to match your real voice and brand.</div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- INSTAGRAM BIO -->
-          <section class="card toolCard" *ngIf="slug==='instagram-bio-generator'" id="toolStart">
-            <div class="cardHead">
+          <!-- =========================
+               INSTAGRAM BIO GENERATOR
+               ========================= -->
+          <section class="card toolCard toolPrimary" *ngIf="slug==='instagram-bio-generator'" id="toolStart">
+            <div class="cardHead compactHead">
               <h2>Instagram Bio Generator</h2>
-              <p>Write a clear bio with niche keywords, CTA, and optional website line.</p>
+              <p>Create a ready-to-paste bio in 3 simple steps.</p>
             </div>
 
-            <div class="helperStrip">
-              <span>Best for: creators, personal brands, small businesses</span>
-              <span>Goal: profile clarity + profile clicks</span>
+            <div class="mobileSteps">
+              <div class="mStep active">
+                <span>1</span>
+                <b>Fill details</b>
+              </div>
+              <div class="mStep" [class.active]="!!bioResult">
+                <span>2</span>
+                <b>Generate</b>
+              </div>
+              <div class="mStep" [class.active]="!!bioResult">
+                <span>3</span>
+                <b>Copy</b>
+              </div>
             </div>
 
-            <div class="chipRow" aria-label="Quick presets">
-              <button class="chip" type="button" [class.active]="bioTone==='Professional'" (click)="bioTone='Professional'">Professional</button>
-              <button class="chip" type="button" [class.active]="bioTone==='Cool'" (click)="bioTone='Cool'">Cool</button>
-              <button class="chip" type="button" [class.active]="bioTone==='Funny'" (click)="bioTone='Funny'">Funny</button>
-              <button class="chip" type="button" [class.active]="bioTone==='Motivational'" (click)="bioTone='Motivational'">Motivational</button>
-              <button class="chip" type="button" [class.active]="bioTone==='Aesthetic'" (click)="bioTone='Aesthetic'">Aesthetic</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 1 · Enter profile details</div>
 
-              <span class="chipSep" aria-hidden="true"></span>
+              <div class="grid2">
+                <label class="field">
+                  <span>Name</span>
+                  <input class="input" [(ngModel)]="bioName" placeholder="e.g., Santosh" />
+                  <small class="hint">Use your real name or brand name.</small>
+                </label>
 
-              <button class="chip ghost" type="button" [class.active]="bioCTA==='DM for collabs'" (click)="bioCTA='DM for collabs'">DM for collabs</button>
-              <button class="chip ghost" type="button" [class.active]="bioCTA==='Book a call'" (click)="bioCTA='Book a call'">Book a call</button>
-              <button class="chip ghost" type="button" [class.active]="bioCTA==='Shop now'" (click)="bioCTA='Shop now'">Shop now</button>
-              <button class="chip ghost" type="button" [class.active]="bioCTA==='Follow for tips'" (click)="bioCTA='Follow for tips'">Follow for tips</button>
+                <label class="field">
+                  <span>Niche / role</span>
+                  <input class="input" [(ngModel)]="bioNiche" placeholder="e.g., Developer • Creator" />
+                  <small class="hint">Who you are + what you do.</small>
+                </label>
+
+                <label class="field">
+                  <span>Keywords</span>
+                  <input class="input" [(ngModel)]="bioKeywords" placeholder="angular, tools, productivity" />
+                  <small class="hint">Keep it to 3–5 good keywords.</small>
+                </label>
+
+                <label class="field">
+                  <span>Website</span>
+                  <input class="input" [(ngModel)]="bioWebsite" placeholder="smartutilitiesai.com" />
+                  <small class="hint">Optional — useful for profile clicks.</small>
+                </label>
+              </div>
             </div>
 
-            <div class="grid2">
-              <label class="field">
-                <span>Name</span>
-                <input class="input" [(ngModel)]="bioName" placeholder="e.g., Santosh" />
-                <small class="hint">Use your real name or brand name.</small>
-              </label>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 2 · Choose style</div>
 
-              <label class="field">
-                <span>Niche / role</span>
-                <input class="input" [(ngModel)]="bioNiche" placeholder="e.g., Developer • Creator" />
-                <small class="hint">Who you are + what you do.</small>
-              </label>
+              <div class="chipRow" aria-label="Bio tone presets">
+                <button class="chip" type="button" [class.active]="bioTone==='Professional'" (click)="bioTone='Professional'">Professional</button>
+                <button class="chip" type="button" [class.active]="bioTone==='Cool'" (click)="bioTone='Cool'">Cool</button>
+                <button class="chip" type="button" [class.active]="bioTone==='Funny'" (click)="bioTone='Funny'">Funny</button>
+                <button class="chip" type="button" [class.active]="bioTone==='Motivational'" (click)="bioTone='Motivational'">Motivational</button>
+                <button class="chip" type="button" [class.active]="bioTone==='Aesthetic'" (click)="bioTone='Aesthetic'">Aesthetic</button>
+              </div>
 
-              <label class="field">
-                <span>Keywords</span>
-                <input class="input" [(ngModel)]="bioKeywords" placeholder="angular, tools, productivity" />
-                <small class="hint">Keep it to 3–5 good keywords.</small>
-              </label>
-
-              <label class="field">
-                <span>Tone</span>
-                <select class="input" [(ngModel)]="bioTone">
-                  <option>Professional</option>
-                  <option>Cool</option>
-                  <option>Funny</option>
-                  <option>Motivational</option>
-                  <option>Aesthetic</option>
-                </select>
-                <small class="hint">Pick the vibe your audience should feel.</small>
-              </label>
-
-              <label class="field">
-                <span>Website</span>
-                <input class="input" [(ngModel)]="bioWebsite" placeholder="smartutilitiesai.com" />
-                <small class="hint">Optional — useful for profile clicks.</small>
-              </label>
-
-              <label class="field">
-                <span>CTA</span>
-                <input class="input" [(ngModel)]="bioCTA" placeholder="DM for collabs" />
-                <small class="hint">One simple action works best.</small>
-              </label>
+              <div class="chipRow">
+                <button class="chip ghost" type="button" [class.active]="bioCTA==='DM for collabs'" (click)="bioCTA='DM for collabs'">DM for collabs</button>
+                <button class="chip ghost" type="button" [class.active]="bioCTA==='Book a call'" (click)="bioCTA='Book a call'">Book a call</button>
+                <button class="chip ghost" type="button" [class.active]="bioCTA==='Shop now'" (click)="bioCTA='Shop now'">Shop now</button>
+                <button class="chip ghost" type="button" [class.active]="bioCTA==='Follow for tips'" (click)="bioCTA='Follow for tips'">Follow for tips</button>
+              </div>
             </div>
 
-            <div class="rowBtns">
-              <button class="btn primary" (click)="generateBio()">Generate</button>
-              <button class="btn ghost" [disabled]="!bioResult" (click)="copy(bioResult)">Copy</button>
-              <button class="btn ghost" type="button" (click)="shareNative(bioResult)" [disabled]="!bioResult">Share</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 3 · Generate your bio</div>
+
+              <div class="rowBtns">
+                <button class="btn primary" (click)="generateBio()">Generate</button>
+                <button class="btn ghost" [disabled]="!bioResult" (click)="copy(bioResult)">Copy</button>
+                <button class="btn ghost" type="button" (click)="shareNative(bioResult)" [disabled]="!bioResult">Share</button>
+              </div>
             </div>
 
-            <div class="emptyState" *ngIf="!bioResult">
+            <div class="emptyState compactEmpty" *ngIf="!bioResult">
               <div class="emptyIcon">✨</div>
               <div class="emptyText">
-                <div class="emptyTitle">Ready to paste bio in 1 click</div>
-                <div class="emptyDesc">Fill name + niche + keywords, choose a tone, then generate.</div>
+                <div class="emptyTitle">Fill details → choose tone → generate</div>
+                <div class="emptyDesc">Best results come from a clear niche and 3–5 keywords.</div>
                 <div class="emptyExamples">
-                  <span class="ex">Try: <b>Angular tools</b></span>
-                  <span class="ex">Try: <b>Productivity tips</b></span>
-                  <span class="ex">Try: <b>Small business</b></span>
+                  <span class="ex">Angular tools</span>
+                  <span class="ex">Productivity tips</span>
+                  <span class="ex">Small business</span>
                 </div>
               </div>
             </div>
@@ -154,7 +126,7 @@
             <div class="result" *ngIf="bioResult">
               <div class="resultHead">
                 <div>
-                  <div class="resultTitle">Result</div>
+                  <div class="resultTitle">Your bio is ready</div>
                   <div class="resultMeta">Approx length: {{ bioResult?.length || 0 }} chars</div>
                 </div>
                 <button class="mini" type="button" (click)="copy(bioResult)">Copy</button>
@@ -165,95 +137,114 @@
               <div class="resultTips">
                 <span class="tipChip">Keep line 1 clear</span>
                 <span class="tipChip">Use only one CTA</span>
-                <span class="tipChip">Edit 1–2 words to match your voice</span>
+                <span class="tipChip">Edit 1–2 words</span>
               </div>
             </div>
           </section>
 
-          <!-- HASHTAGS -->
-          <section class="card toolCard" *ngIf="slug==='hashtag-generator'">
-            <div class="cardHead">
+          <!-- =========================
+               HASHTAG GENERATOR
+               ========================= -->
+          <section class="card toolCard toolPrimary" *ngIf="slug==='hashtag-generator'" id="toolStart">
+            <div class="cardHead compactHead">
               <h2>Hashtag Generator</h2>
-              <p>Generate relevant hashtags by platform and optionally add your brand hashtag.</p>
+              <p>Generate platform-ready hashtags in 3 simple steps.</p>
             </div>
 
-            <div class="helperStrip">
-              <span>Best for: reach + discovery</span>
-              <span>Tip: mix niche + medium hashtags</span>
+            <div class="mobileSteps">
+              <div class="mStep active">
+                <span>1</span>
+                <b>Topic</b>
+              </div>
+              <div class="mStep" [class.active]="!!hashtagResult">
+                <span>2</span>
+                <b>Generate</b>
+              </div>
+              <div class="mStep" [class.active]="!!hashtagResult">
+                <span>3</span>
+                <b>Copy</b>
+              </div>
             </div>
 
-            <div class="chipRow" aria-label="Hashtag presets">
-              <button class="chip" type="button" [class.active]="hashtagPlatform==='Instagram'" (click)="hashtagPlatform='Instagram'">Instagram</button>
-              <button class="chip" type="button" [class.active]="hashtagPlatform==='Reels'" (click)="hashtagPlatform='Reels'">Reels</button>
-              <button class="chip" type="button" [class.active]="hashtagPlatform==='YouTube'" (click)="hashtagPlatform='YouTube'">YouTube</button>
-              <button class="chip" type="button" [class.active]="hashtagPlatform==='Business'" (click)="hashtagPlatform='Business'">Business</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 1 · Enter topic and platform</div>
 
-              <span class="chipSep"></span>
+              <div class="grid2">
+                <label class="field">
+                  <span>Keyword</span>
+                  <input class="input" [(ngModel)]="hashtagKeyword" placeholder="travel, fitness, coding" />
+                  <small class="hint">Use the real topic of your post.</small>
+                </label>
 
-              <button class="chip ghost" type="button" [class.active]="hashtagCount===10" (click)="hashtagCount=10">10</button>
-              <button class="chip ghost" type="button" [class.active]="hashtagCount===15" (click)="hashtagCount=15">15</button>
-              <button class="chip ghost" type="button" [class.active]="hashtagCount===20" (click)="hashtagCount=20">20</button>
-              <button class="chip ghost" type="button" [class.active]="hashtagCount===25" (click)="hashtagCount=25">25</button>
+                <label class="field">
+                  <span>Platform</span>
+                  <select class="input" [(ngModel)]="hashtagPlatform">
+                    <option>Instagram</option>
+                    <option>Reels</option>
+                    <option>YouTube</option>
+                    <option>Business</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Count</span>
+                  <input class="input" type="number" [(ngModel)]="hashtagCount" min="5" max="30" />
+                  <small class="hint">Usually 10–20 good tags is enough.</small>
+                </label>
+
+                <label class="field">
+                  <span>Brand hashtag</span>
+                  <div class="rowInline">
+                    <label class="chk">
+                      <input type="checkbox" [(ngModel)]="hashtagIncludeBrand" />
+                      <span>Include</span>
+                    </label>
+                    <input class="input" [(ngModel)]="hashtagBrand" placeholder="smartutilitiesai" />
+                  </div>
+                </label>
+              </div>
             </div>
 
-            <div class="grid2">
-              <label class="field">
-                <span>Keyword</span>
-                <input class="input" [(ngModel)]="hashtagKeyword" placeholder="travel, fitness, coding" />
-                <small class="hint">Use the real topic of your post.</small>
-              </label>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 2 · Quick presets</div>
 
-              <label class="field">
-                <span>Platform</span>
-                <select class="input" [(ngModel)]="hashtagPlatform">
-                  <option>Instagram</option>
-                  <option>Reels</option>
-                  <option>YouTube</option>
-                  <option>Business</option>
-                </select>
-              </label>
+              <div class="chipRow" aria-label="Hashtag presets">
+                <button class="chip" type="button" [class.active]="hashtagPlatform==='Instagram'" (click)="hashtagPlatform='Instagram'">Instagram</button>
+                <button class="chip" type="button" [class.active]="hashtagPlatform==='Reels'" (click)="hashtagPlatform='Reels'">Reels</button>
+                <button class="chip" type="button" [class.active]="hashtagPlatform==='YouTube'" (click)="hashtagPlatform='YouTube'">YouTube</button>
+                <button class="chip" type="button" [class.active]="hashtagPlatform==='Business'" (click)="hashtagPlatform='Business'">Business</button>
+              </div>
 
-              <label class="field">
-                <span>Count</span>
-                <input class="input" type="number" [(ngModel)]="hashtagCount" min="5" max="30" />
-                <small class="hint">Usually 10–20 good tags is enough.</small>
-              </label>
-
-              <label class="field">
-                <span>Brand hashtag</span>
-                <div class="rowInline">
-                  <label class="chk">
-                    <input type="checkbox" [(ngModel)]="hashtagIncludeBrand" />
-                    <span>Include</span>
-                  </label>
-                  <input class="input" [(ngModel)]="hashtagBrand" placeholder="smartutilitiesai" />
-                </div>
-              </label>
+              <div class="chipRow">
+                <button class="chip ghost" type="button" [class.active]="hashtagCount===10" (click)="hashtagCount=10">10</button>
+                <button class="chip ghost" type="button" [class.active]="hashtagCount===15" (click)="hashtagCount=15">15</button>
+                <button class="chip ghost" type="button" [class.active]="hashtagCount===20" (click)="hashtagCount=20">20</button>
+                <button class="chip ghost" type="button" [class.active]="hashtagCount===25" (click)="hashtagCount=25">25</button>
+              </div>
             </div>
 
-            <div class="rowBtns">
-              <button class="btn primary" (click)="generateHashtags()">Generate</button>
-              <button class="btn ghost" [disabled]="!hashtagResult" (click)="copy(hashtagResult)">Copy</button>
-              <button class="btn ghost" type="button" (click)="shareNative(hashtagResult)" [disabled]="!hashtagResult">Share</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 3 · Generate hashtags</div>
+
+              <div class="rowBtns">
+                <button class="btn primary" (click)="generateHashtags()">Generate</button>
+                <button class="btn ghost" [disabled]="!hashtagResult" (click)="copy(hashtagResult)">Copy</button>
+                <button class="btn ghost" type="button" (click)="shareNative(hashtagResult)" [disabled]="!hashtagResult">Share</button>
+              </div>
             </div>
 
-            <div class="emptyState" *ngIf="!hashtagResult">
+            <div class="emptyState compactEmpty" *ngIf="!hashtagResult">
               <div class="emptyIcon">#️⃣</div>
               <div class="emptyText">
-                <div class="emptyTitle">Better tags = more relevant reach</div>
-                <div class="emptyDesc">Use one clear keyword and choose the right platform.</div>
-                <div class="emptyExamples">
-                  <span class="ex">Try: <b>fitness tips</b></span>
-                  <span class="ex">Try: <b>travel malaysia</b></span>
-                  <span class="ex">Try: <b>angular dev</b></span>
-                </div>
+                <div class="emptyTitle">Pick a topic → set count → generate</div>
+                <div class="emptyDesc">Best hashtags are relevant, not random or too broad.</div>
               </div>
             </div>
 
             <div class="result" *ngIf="hashtagResult">
               <div class="resultHead">
                 <div>
-                  <div class="resultTitle">Hashtags</div>
+                  <div class="resultTitle">Hashtags ready</div>
                   <div class="resultMeta">{{ (hashtagResult?.split('#')?.length || 1) - 1 }} tags</div>
                 </div>
                 <button class="mini" type="button" (click)="copy(hashtagResult)">Copy</button>
@@ -262,87 +253,106 @@
               <div class="mono tagsBox">{{ hashtagResult }}</div>
 
               <div class="resultTips">
+                <span class="tipChip">Use niche + medium tags</span>
                 <span class="tipChip">Avoid random trending tags</span>
-                <span class="tipChip">Keep them relevant</span>
                 <span class="tipChip">Add one brand tag</span>
               </div>
             </div>
           </section>
 
-          <!-- CAPTIONS -->
-          <section class="card toolCard" *ngIf="slug==='caption-generator'">
-            <div class="cardHead">
+          <!-- =========================
+               CAPTION GENERATOR
+               ========================= -->
+          <section class="card toolCard toolPrimary" *ngIf="slug==='caption-generator'" id="toolStart">
+            <div class="cardHead compactHead">
               <h2>Caption Generator</h2>
-              <p>Create multiple captions with tone and optional CTA for better engagement.</p>
+              <p>Create captions in a simple 3-step workflow.</p>
             </div>
 
-            <div class="helperStrip">
-              <span>Best for: posts, reels, launches</span>
-              <span>Tip: strongest idea should be in the first 6–10 words</span>
+            <div class="mobileSteps">
+              <div class="mStep active">
+                <span>1</span>
+                <b>Topic</b>
+              </div>
+              <div class="mStep" [class.active]="captionResults.length>0">
+                <span>2</span>
+                <b>Generate</b>
+              </div>
+              <div class="mStep" [class.active]="captionResults.length>0">
+                <span>3</span>
+                <b>Copy</b>
+              </div>
             </div>
 
-            <div class="chipRow" aria-label="Caption presets">
-              <button class="chip" type="button" [class.active]="captionTone==='Professional'" (click)="captionTone='Professional'">Professional</button>
-              <button class="chip" type="button" [class.active]="captionTone==='Cool'" (click)="captionTone='Cool'">Cool</button>
-              <button class="chip" type="button" [class.active]="captionTone==='Funny'" (click)="captionTone='Funny'">Funny</button>
-              <button class="chip" type="button" [class.active]="captionTone==='Motivational'" (click)="captionTone='Motivational'">Motivational</button>
-              <button class="chip" type="button" [class.active]="captionTone==='Aesthetic'" (click)="captionTone='Aesthetic'">Aesthetic</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 1 · Enter caption details</div>
 
-              <span class="chipSep"></span>
-
-              <button class="chip ghost" type="button" [class.active]="captionCount===5" (click)="captionCount=5">5</button>
-              <button class="chip ghost" type="button" [class.active]="captionCount===8" (click)="captionCount=8">8</button>
-              <button class="chip ghost" type="button" [class.active]="captionCount===12" (click)="captionCount=12">12</button>
-            </div>
-
-            <div class="grid2">
-              <label class="field">
-                <span>Topic</span>
-                <input class="input" [(ngModel)]="captionKeyword" placeholder="new project, travel, gym" />
-                <small class="hint">Be specific for better captions.</small>
-              </label>
-
-              <label class="field">
-                <span>Tone</span>
-                <select class="input" [(ngModel)]="captionTone">
-                  <option>Professional</option>
-                  <option>Cool</option>
-                  <option>Funny</option>
-                  <option>Motivational</option>
-                  <option>Aesthetic</option>
-                </select>
-              </label>
-
-              <label class="field">
-                <span>Count</span>
-                <input class="input" type="number" [(ngModel)]="captionCount" min="3" max="20" />
-              </label>
-
-              <label class="field">
-                <span>CTA</span>
-                <label class="chk">
-                  <input type="checkbox" [(ngModel)]="captionIncludeCTA" />
-                  <span>Add CTA lines</span>
+              <div class="grid2">
+                <label class="field">
+                  <span>Topic</span>
+                  <input class="input" [(ngModel)]="captionKeyword" placeholder="new project, travel, gym" />
+                  <small class="hint">Be specific for better captions.</small>
                 </label>
-              </label>
+
+                <label class="field">
+                  <span>Tone</span>
+                  <select class="input" [(ngModel)]="captionTone">
+                    <option>Professional</option>
+                    <option>Cool</option>
+                    <option>Funny</option>
+                    <option>Motivational</option>
+                    <option>Aesthetic</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Count</span>
+                  <input class="input" type="number" [(ngModel)]="captionCount" min="3" max="20" />
+                </label>
+
+                <label class="field">
+                  <span>CTA</span>
+                  <label class="chk">
+                    <input type="checkbox" [(ngModel)]="captionIncludeCTA" />
+                    <span>Add CTA lines</span>
+                  </label>
+                </label>
+              </div>
             </div>
 
-            <div class="rowBtns">
-              <button class="btn primary" (click)="generateCaptions()">Generate</button>
-              <button class="btn ghost" [disabled]="captionResults.length===0" (click)="copy(captionResults.join('\n'))">Copy all</button>
-              <button class="btn ghost" type="button" (click)="shareNative(captionResults.join('\n'))" [disabled]="captionResults.length===0">Share</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 2 · Quick presets</div>
+
+              <div class="chipRow" aria-label="Caption presets">
+                <button class="chip" type="button" [class.active]="captionTone==='Professional'" (click)="captionTone='Professional'">Professional</button>
+                <button class="chip" type="button" [class.active]="captionTone==='Cool'" (click)="captionTone='Cool'">Cool</button>
+                <button class="chip" type="button" [class.active]="captionTone==='Funny'" (click)="captionTone='Funny'">Funny</button>
+                <button class="chip" type="button" [class.active]="captionTone==='Motivational'" (click)="captionTone='Motivational'">Motivational</button>
+                <button class="chip" type="button" [class.active]="captionTone==='Aesthetic'" (click)="captionTone='Aesthetic'">Aesthetic</button>
+              </div>
+
+              <div class="chipRow">
+                <button class="chip ghost" type="button" [class.active]="captionCount===5" (click)="captionCount=5">5</button>
+                <button class="chip ghost" type="button" [class.active]="captionCount===8" (click)="captionCount=8">8</button>
+                <button class="chip ghost" type="button" [class.active]="captionCount===12" (click)="captionCount=12">12</button>
+              </div>
             </div>
 
-            <div class="emptyState" *ngIf="captionResults.length===0">
+            <div class="stepBlock">
+              <div class="stepTitle">Step 3 · Generate captions</div>
+
+              <div class="rowBtns">
+                <button class="btn primary" (click)="generateCaptions()">Generate</button>
+                <button class="btn ghost" [disabled]="captionResults.length===0" (click)="copy(captionResults.join('\n'))">Copy all</button>
+                <button class="btn ghost" type="button" (click)="shareNative(captionResults.join('\n'))" [disabled]="captionResults.length===0">Share</button>
+              </div>
+            </div>
+
+            <div class="emptyState compactEmpty" *ngIf="captionResults.length===0">
               <div class="emptyIcon">📝</div>
               <div class="emptyText">
-                <div class="emptyTitle">Generate 3–5 captions, then keep the best 1</div>
-                <div class="emptyDesc">One clear topic gets much better results than generic input.</div>
-                <div class="emptyExamples">
-                  <span class="ex">Try: <b>PDF tool launch</b></span>
-                  <span class="ex">Try: <b>gym progress</b></span>
-                  <span class="ex">Try: <b>travel reel</b></span>
-                </div>
+                <div class="emptyTitle">Choose topic → set tone → generate</div>
+                <div class="emptyDesc">Generate 3–5 captions and keep the best one.</div>
               </div>
             </div>
 
@@ -357,87 +367,106 @@
             </div>
           </section>
 
-          <!-- HOOKS -->
-          <section class="card toolCard" *ngIf="slug==='viral-hook-generator'">
-            <div class="cardHead">
+          <!-- =========================
+               VIRAL HOOK GENERATOR
+               ========================= -->
+          <section class="card toolCard toolPrimary" *ngIf="slug==='viral-hook-generator'" id="toolStart">
+            <div class="cardHead compactHead">
               <h2>Viral Hook Generator</h2>
-              <p>Create hooks for Reels and Shorts that improve watch time in the first seconds.</p>
+              <p>Create stronger short-form hooks in 3 easy steps.</p>
             </div>
 
-            <div class="helperStrip">
-              <span>Best for: video openings, carousel headlines</span>
-              <span>Tip: promise a clear benefit fast</span>
-            </div>
-
-            <div class="chipRow" aria-label="Hook presets">
-              <button class="chip" type="button" [class.active]="hookPlatform==='Instagram'" (click)="hookPlatform='Instagram'">Instagram</button>
-              <button class="chip" type="button" [class.active]="hookPlatform==='Reels'" (click)="hookPlatform='Reels'">Reels</button>
-              <button class="chip" type="button" [class.active]="hookPlatform==='YouTube'" (click)="hookPlatform='YouTube'">YouTube</button>
-              <button class="chip" type="button" [class.active]="hookPlatform==='Business'" (click)="hookPlatform='Business'">Business</button>
-
-              <span class="chipSep"></span>
-
-              <button class="chip ghost" type="button" [class.active]="hookTone==='Cool'" (click)="hookTone='Cool'">Cool</button>
-              <button class="chip ghost" type="button" [class.active]="hookTone==='Professional'" (click)="hookTone='Professional'">Pro</button>
-              <button class="chip ghost" type="button" [class.active]="hookTone==='Funny'" (click)="hookTone='Funny'">Funny</button>
-              <button class="chip ghost" type="button" [class.active]="hookTone==='Motivational'" (click)="hookTone='Motivational'">Motivate</button>
-            </div>
-
-            <div class="grid2">
-              <label class="field">
-                <span>Topic</span>
-                <input class="input" [(ngModel)]="hookTopic" placeholder="Angular tips, fitness, money habits" />
-              </label>
-
-              <label class="field">
-                <span>Audience</span>
-                <input class="input" [(ngModel)]="hookAudience" placeholder="beginners, small business owners" />
-              </label>
-
-              <label class="field">
-                <span>Platform</span>
-                <select class="input" [(ngModel)]="hookPlatform">
-                  <option>Instagram</option>
-                  <option>Reels</option>
-                  <option>YouTube</option>
-                  <option>Business</option>
-                </select>
-              </label>
-
-              <label class="field">
-                <span>Tone</span>
-                <select class="input" [(ngModel)]="hookTone">
-                  <option>Professional</option>
-                  <option>Cool</option>
-                  <option>Funny</option>
-                  <option>Motivational</option>
-                  <option>Aesthetic</option>
-                </select>
-              </label>
-
-              <label class="field full">
-                <span>Count</span>
-                <input class="input" type="number" [(ngModel)]="hookCount" min="5" max="25" />
-              </label>
-            </div>
-
-            <div class="emptyState" *ngIf="hookResults.length===0">
-              <div class="emptyIcon">🔥</div>
-              <div class="emptyText">
-                <div class="emptyTitle">Hooks decide whether people stay</div>
-                <div class="emptyDesc">Specific topic + audience usually gives much stronger hooks.</div>
-                <div class="emptyExamples">
-                  <span class="ex">Try: <b>PDF to Word</b></span>
-                  <span class="ex">Try: <b>fat loss habits</b></span>
-                  <span class="ex">Try: <b>money tips</b></span>
-                </div>
+            <div class="mobileSteps">
+              <div class="mStep active">
+                <span>1</span>
+                <b>Topic</b>
+              </div>
+              <div class="mStep" [class.active]="hookResults.length>0">
+                <span>2</span>
+                <b>Generate</b>
+              </div>
+              <div class="mStep" [class.active]="hookResults.length>0">
+                <span>3</span>
+                <b>Copy</b>
               </div>
             </div>
 
-            <div class="rowBtns">
-              <button class="btn primary" (click)="generateHooks()">Generate</button>
-              <button class="btn ghost" [disabled]="hookResults.length===0" (click)="copy(hookResults.join('\n'))">Copy all</button>
-              <button class="btn ghost" type="button" (click)="shareNative(hookResults.join('\n'))" [disabled]="hookResults.length===0">Share</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 1 · Enter hook details</div>
+
+              <div class="grid2">
+                <label class="field">
+                  <span>Topic</span>
+                  <input class="input" [(ngModel)]="hookTopic" placeholder="Angular tips, fitness, money habits" />
+                </label>
+
+                <label class="field">
+                  <span>Audience</span>
+                  <input class="input" [(ngModel)]="hookAudience" placeholder="beginners, small business owners" />
+                </label>
+
+                <label class="field">
+                  <span>Platform</span>
+                  <select class="input" [(ngModel)]="hookPlatform">
+                    <option>Instagram</option>
+                    <option>Reels</option>
+                    <option>YouTube</option>
+                    <option>Business</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Tone</span>
+                  <select class="input" [(ngModel)]="hookTone">
+                    <option>Professional</option>
+                    <option>Cool</option>
+                    <option>Funny</option>
+                    <option>Motivational</option>
+                    <option>Aesthetic</option>
+                  </select>
+                </label>
+
+                <label class="field full">
+                  <span>Count</span>
+                  <input class="input" type="number" [(ngModel)]="hookCount" min="5" max="25" />
+                </label>
+              </div>
+            </div>
+
+            <div class="stepBlock">
+              <div class="stepTitle">Step 2 · Quick presets</div>
+
+              <div class="chipRow" aria-label="Hook presets">
+                <button class="chip" type="button" [class.active]="hookPlatform==='Instagram'" (click)="hookPlatform='Instagram'">Instagram</button>
+                <button class="chip" type="button" [class.active]="hookPlatform==='Reels'" (click)="hookPlatform='Reels'">Reels</button>
+                <button class="chip" type="button" [class.active]="hookPlatform==='YouTube'" (click)="hookPlatform='YouTube'">YouTube</button>
+                <button class="chip" type="button" [class.active]="hookPlatform==='Business'" (click)="hookPlatform='Business'">Business</button>
+              </div>
+
+              <div class="chipRow">
+                <button class="chip ghost" type="button" [class.active]="hookTone==='Cool'" (click)="hookTone='Cool'">Cool</button>
+                <button class="chip ghost" type="button" [class.active]="hookTone==='Professional'" (click)="hookTone='Professional'">Pro</button>
+                <button class="chip ghost" type="button" [class.active]="hookTone==='Funny'" (click)="hookTone='Funny'">Funny</button>
+                <button class="chip ghost" type="button" [class.active]="hookTone==='Motivational'" (click)="hookTone='Motivational'">Motivate</button>
+              </div>
+            </div>
+
+            <div class="stepBlock">
+              <div class="stepTitle">Step 3 · Generate hooks</div>
+
+              <div class="rowBtns">
+                <button class="btn primary" (click)="generateHooks()">Generate</button>
+                <button class="btn ghost" [disabled]="hookResults.length===0" (click)="copy(hookResults.join('\n'))">Copy all</button>
+                <button class="btn ghost" type="button" (click)="shareNative(hookResults.join('\n'))" [disabled]="hookResults.length===0">Share</button>
+              </div>
+            </div>
+
+            <div class="emptyState compactEmpty" *ngIf="hookResults.length===0">
+              <div class="emptyIcon">🔥</div>
+              <div class="emptyText">
+                <div class="emptyTitle">Topic → tone → generate</div>
+                <div class="emptyDesc">Specific topics and clear audiences usually create stronger hooks.</div>
+              </div>
             </div>
 
             <div class="list" *ngIf="hookResults.length">
@@ -451,25 +480,50 @@
             </div>
           </section>
 
-          <!-- FANCY TEXT -->
-          <section class="card toolCard" *ngIf="slug==='fancy-text-generator'">
-            <div class="cardHead">
+          <!-- =========================
+               FANCY TEXT GENERATOR
+               ========================= -->
+          <section class="card toolCard toolPrimary" *ngIf="slug==='fancy-text-generator'" id="toolStart">
+            <div class="cardHead compactHead">
               <h2>Fancy Text Generator</h2>
-              <p>Create stylish text for headings, bio names, or highlight labels.</p>
+              <p>Type text, generate styles, then copy your favorite.</p>
             </div>
 
-            <div class="grid2">
-              <label class="field full">
-                <span>Text</span>
-                <input class="input" [(ngModel)]="fancyInput" placeholder="Type something..." />
-                <small class="hint">Best used lightly for headings and names.</small>
-              </label>
+            <div class="mobileSteps">
+              <div class="mStep active">
+                <span>1</span>
+                <b>Enter text</b>
+              </div>
+              <div class="mStep" [class.active]="fancyResults.length>0">
+                <span>2</span>
+                <b>Generate</b>
+              </div>
+              <div class="mStep" [class.active]="fancyResults.length>0">
+                <span>3</span>
+                <b>Copy</b>
+              </div>
             </div>
 
-            <div class="rowBtns">
-              <button class="btn primary" (click)="generateFancy()">Generate</button>
-              <button class="btn ghost" [disabled]="!fancyInput" (click)="copy(fancyInput)">Copy original</button>
-              <button class="btn ghost" type="button" (click)="shareNative(fancyInput)" [disabled]="!fancyInput">Share</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 1 · Enter text</div>
+
+              <div class="grid2">
+                <label class="field full">
+                  <span>Text</span>
+                  <input class="input" [(ngModel)]="fancyInput" placeholder="Type something..." />
+                  <small class="hint">Best used lightly for headings and names.</small>
+                </label>
+              </div>
+            </div>
+
+            <div class="stepBlock">
+              <div class="stepTitle">Step 2 · Generate styles</div>
+
+              <div class="rowBtns">
+                <button class="btn primary" (click)="generateFancy()">Generate</button>
+                <button class="btn ghost" [disabled]="!fancyInput" (click)="copy(fancyInput)">Copy original</button>
+                <button class="btn ghost" type="button" (click)="shareNative(fancyInput)" [disabled]="!fancyInput">Share</button>
+              </div>
             </div>
 
             <div class="list" *ngIf="fancyResults.length">
@@ -482,44 +536,64 @@
             </div>
           </section>
 
-          <!-- WHATSAPP -->
-          <section class="card toolCard" *ngIf="slug==='whatsapp-link-generator'">
-            <div class="cardHead">
+          <!-- =========================
+               WHATSAPP LINK GENERATOR
+               ========================= -->
+          <section class="card toolCard toolPrimary" *ngIf="slug==='whatsapp-link-generator'" id="toolStart">
+            <div class="cardHead compactHead">
               <h2>WhatsApp Link Generator</h2>
-              <p>Create a click-to-chat link with an optional prefilled message.</p>
+              <p>Create your click-to-chat link in 3 steps.</p>
             </div>
 
-            <div class="helperStrip">
-              <span>Best for: bio links, support links, lead capture</span>
-              <span>Tip: keep the prefilled message short</span>
+            <div class="mobileSteps">
+              <div class="mStep active">
+                <span>1</span>
+                <b>Enter number</b>
+              </div>
+              <div class="mStep" [class.active]="!!waLink">
+                <span>2</span>
+                <b>Generate</b>
+              </div>
+              <div class="mStep" [class.active]="!!waLink">
+                <span>3</span>
+                <b>Copy</b>
+              </div>
             </div>
 
-            <div class="grid3">
-              <label class="field">
-                <span>Country code</span>
-                <input class="input" [(ngModel)]="waCountry" placeholder="91" />
-              </label>
-              <label class="field">
-                <span>Phone</span>
-                <input class="input" [(ngModel)]="waNumber" placeholder="9999999999" />
-              </label>
-              <label class="field full">
-                <span>Message</span>
-                <input class="input" [(ngModel)]="waMessage" placeholder="Hi! I found you on SmartUtilitiesAI" />
-              </label>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 1 · Enter WhatsApp details</div>
+
+              <div class="grid3">
+                <label class="field">
+                  <span>Country code</span>
+                  <input class="input" [(ngModel)]="waCountry" placeholder="91" />
+                </label>
+                <label class="field">
+                  <span>Phone</span>
+                  <input class="input" [(ngModel)]="waNumber" placeholder="9999999999" />
+                </label>
+                <label class="field full">
+                  <span>Message</span>
+                  <input class="input" [(ngModel)]="waMessage" placeholder="Hi! I found you on SmartUtilitiesAI" />
+                </label>
+              </div>
             </div>
 
-            <div class="rowBtns">
-              <button class="btn primary" (click)="generateWhatsApp()">Generate</button>
-              <a class="btn ghost" *ngIf="waLink" [href]="waLink" target="_blank" rel="noopener">Open</a>
-              <button class="btn ghost" [disabled]="!waLink" (click)="copy(waLink)">Copy</button>
-              <button class="btn ghost" type="button" (click)="shareNative(waLink)" [disabled]="!waLink">Share</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 2 · Generate link</div>
+
+              <div class="rowBtns">
+                <button class="btn primary" (click)="generateWhatsApp()">Generate</button>
+                <a class="btn ghost" *ngIf="waLink" [href]="waLink" target="_blank" rel="noopener">Open</a>
+                <button class="btn ghost" [disabled]="!waLink" (click)="copy(waLink)">Copy</button>
+                <button class="btn ghost" type="button" (click)="shareNative(waLink)" [disabled]="!waLink">Share</button>
+              </div>
             </div>
 
             <div class="result" *ngIf="waLink">
               <div class="resultHead">
                 <div>
-                  <div class="resultTitle">Your link</div>
+                  <div class="resultTitle">Your link is ready</div>
                   <div class="resultMeta">Use this in bio, buttons, QR, or support pages</div>
                 </div>
                 <button class="mini" type="button" (click)="copy(waLink)">Copy</button>
@@ -528,36 +602,61 @@
             </div>
           </section>
 
-          <!-- UTM -->
-          <section class="card toolCard" *ngIf="slug==='utm-builder'">
-            <div class="cardHead">
+          <!-- =========================
+               UTM BUILDER
+               ========================= -->
+          <section class="card toolCard toolPrimary" *ngIf="slug==='utm-builder'" id="toolStart">
+            <div class="cardHead compactHead">
               <h2>UTM Builder</h2>
-              <p>Create analytics-ready links to track campaigns, reels, stories, and bio traffic.</p>
+              <p>Create tracking links in a simple step-by-step flow.</p>
             </div>
 
-            <div class="grid2">
-              <label class="field full">
-                <span>Base URL</span>
-                <input class="input" [(ngModel)]="utmBaseUrl" placeholder="https://smartutilitiesai.com/tools/social" />
-              </label>
-
-              <label class="field"><span>utm_source</span><input class="input" [(ngModel)]="utmSource" placeholder="instagram" /></label>
-              <label class="field"><span>utm_medium</span><input class="input" [(ngModel)]="utmMedium" placeholder="social" /></label>
-              <label class="field"><span>utm_campaign</span><input class="input" [(ngModel)]="utmCampaign" placeholder="launch_feb_2026" /></label>
-              <label class="field"><span>utm_content</span><input class="input" [(ngModel)]="utmContent" placeholder="reel_01" /></label>
-              <label class="field"><span>utm_term</span><input class="input" [(ngModel)]="utmTerm" placeholder="keyword" /></label>
+            <div class="mobileSteps">
+              <div class="mStep active">
+                <span>1</span>
+                <b>Base URL</b>
+              </div>
+              <div class="mStep" [class.active]="!!utmUrl">
+                <span>2</span>
+                <b>Build</b>
+              </div>
+              <div class="mStep" [class.active]="!!utmUrl">
+                <span>3</span>
+                <b>Copy</b>
+              </div>
             </div>
 
-            <div class="rowBtns">
-              <button class="btn primary" (click)="buildUtm()">Build</button>
-              <button class="btn ghost" [disabled]="!utmUrl" (click)="copy(utmUrl)">Copy</button>
-              <button class="btn ghost" type="button" (click)="shareNative(utmUrl)" [disabled]="!utmUrl">Share</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 1 · Enter campaign details</div>
+
+              <div class="grid2">
+                <label class="field full">
+                  <span>Base URL</span>
+                  <input class="input" [(ngModel)]="utmBaseUrl" placeholder="https://smartutilitiesai.com/tools/social" />
+                </label>
+
+                <label class="field"><span>utm_source</span><input class="input" [(ngModel)]="utmSource" placeholder="instagram" /></label>
+                <label class="field"><span>utm_medium</span><input class="input" [(ngModel)]="utmMedium" placeholder="social" /></label>
+                <label class="field"><span>utm_campaign</span><input class="input" [(ngModel)]="utmCampaign" placeholder="launch_feb_2026" /></label>
+                <label class="field"><span>utm_content</span><input class="input" [(ngModel)]="utmContent" placeholder="reel_01" /></label>
+                <label class="field"><span>utm_term</span><input class="input" [(ngModel)]="utmTerm" placeholder="keyword" /></label>
+              </div>
+            </div>
+
+            <div class="stepBlock">
+              <div class="stepTitle">Step 2 · Build tracking URL</div>
+
+              <div class="rowBtns">
+                <button class="btn primary" (click)="buildUtm()">Build</button>
+                <button class="btn ghost" [disabled]="!utmUrl" (click)="copy(utmUrl)">Copy</button>
+                <button class="btn ghost" type="button" (click)="shareNative(utmUrl)" [disabled]="!utmUrl">Share</button>
+              </div>
             </div>
 
             <div class="result" *ngIf="utmUrl">
               <div class="resultHead">
                 <div>
-                  <div class="resultTitle">Tracking URL</div>
+                  <div class="resultTitle">Tracking URL ready</div>
                   <div class="resultMeta">Useful for bio links, stories, ads, and campaigns</div>
                 </div>
                 <button class="mini" type="button" (click)="copy(utmUrl)">Copy</button>
@@ -566,42 +665,67 @@
             </div>
           </section>
 
-          <!-- LINK PREVIEW -->
-          <section class="card toolCard" *ngIf="slug==='link-preview-helper'">
-            <div class="cardHead">
+          <!-- =========================
+               LINK PREVIEW HELPER
+               ========================= -->
+          <section class="card toolCard toolPrimary" *ngIf="slug==='link-preview-helper'" id="toolStart">
+            <div class="cardHead compactHead">
               <h2>Link Preview Helper</h2>
-              <p>Draft Open Graph title and description copy for better clicks when sharing links.</p>
+              <p>Write OG title and description in 3 simple steps.</p>
             </div>
 
-            <div class="grid2">
-              <label class="field full">
-                <span>URL</span>
-                <input class="input" [(ngModel)]="prevUrl" />
-              </label>
-              <label class="field full">
-                <span>OG Title</span>
-                <input class="input" [(ngModel)]="prevTitle" />
-              </label>
-              <label class="field full">
-                <span>OG Description</span>
-                <input class="input" [(ngModel)]="prevDesc" />
-              </label>
-              <label class="field full">
-                <span>OG Image URL</span>
-                <input class="input" [(ngModel)]="prevImage" placeholder="https://.../og.png" />
-              </label>
+            <div class="mobileSteps">
+              <div class="mStep active">
+                <span>1</span>
+                <b>Enter details</b>
+              </div>
+              <div class="mStep" [class.active]="!!previewSnippet">
+                <span>2</span>
+                <b>Build</b>
+              </div>
+              <div class="mStep" [class.active]="!!previewSnippet">
+                <span>3</span>
+                <b>Copy</b>
+              </div>
             </div>
 
-            <div class="rowBtns">
-              <button class="btn primary" (click)="buildPreviewSnippet()">Build</button>
-              <button class="btn ghost" [disabled]="!previewSnippet" (click)="copy(previewSnippet)">Copy</button>
-              <button class="btn ghost" type="button" (click)="shareNative(previewSnippet)" [disabled]="!previewSnippet">Share</button>
+            <div class="stepBlock">
+              <div class="stepTitle">Step 1 · Enter preview details</div>
+
+              <div class="grid2">
+                <label class="field full">
+                  <span>URL</span>
+                  <input class="input" [(ngModel)]="prevUrl" />
+                </label>
+                <label class="field full">
+                  <span>OG Title</span>
+                  <input class="input" [(ngModel)]="prevTitle" />
+                </label>
+                <label class="field full">
+                  <span>OG Description</span>
+                  <input class="input" [(ngModel)]="prevDesc" />
+                </label>
+                <label class="field full">
+                  <span>OG Image URL</span>
+                  <input class="input" [(ngModel)]="prevImage" placeholder="https://.../og.png" />
+                </label>
+              </div>
+            </div>
+
+            <div class="stepBlock">
+              <div class="stepTitle">Step 2 · Build preview copy</div>
+
+              <div class="rowBtns">
+                <button class="btn primary" (click)="buildPreviewSnippet()">Build</button>
+                <button class="btn ghost" [disabled]="!previewSnippet" (click)="copy(previewSnippet)">Copy</button>
+                <button class="btn ghost" type="button" (click)="shareNative(previewSnippet)" [disabled]="!previewSnippet">Share</button>
+              </div>
             </div>
 
             <div class="result" *ngIf="previewSnippet">
               <div class="resultHead">
                 <div>
-                  <div class="resultTitle">Preview copy</div>
+                  <div class="resultTitle">Preview copy ready</div>
                   <div class="resultMeta">Use this in your OG meta implementation</div>
                 </div>
                 <button class="mini" type="button" (click)="copy(previewSnippet)">Copy</button>
@@ -610,6 +734,45 @@
             </div>
           </section>
 
+          <!-- QUICK TIPS -->
+          <section class="card proHow" id="quickTips">
+            <div class="cardHead">
+              <h2>Quick tips</h2>
+              <p>Useful, but not required.</p>
+            </div>
+
+            <details class="mobileTipsWrap">
+              <summary>Show quick tips</summary>
+
+              <div class="howGrid">
+                <div class="howItem">
+                  <div class="howIcon">1</div>
+                  <div class="howText">
+                    <div class="howTitle">Be specific</div>
+                    <div class="howDesc">Add niche + audience + benefit.</div>
+                  </div>
+                </div>
+
+                <div class="howItem">
+                  <div class="howIcon">2</div>
+                  <div class="howText">
+                    <div class="howTitle">Match platform</div>
+                    <div class="howDesc">Short-form content needs stronger hooks.</div>
+                  </div>
+                </div>
+
+                <div class="howItem">
+                  <div class="howIcon">3</div>
+                  <div class="howText">
+                    <div class="howTitle">Edit lightly</div>
+                    <div class="howDesc">Change a few words to match your voice.</div>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <!-- SEO -->
           <section class="card seoBlock" *ngIf="detail">
             <h2>{{ detail.title }}</h2>
             <p class="muted">{{ detail.intro }}</p>
@@ -634,6 +797,7 @@
             </p>
           </section>
 
+          <!-- FAQ -->
           <section class="card faq" *ngIf="detail?.faq?.length">
             <div class="cardHead">
               <h2>FAQ</h2>

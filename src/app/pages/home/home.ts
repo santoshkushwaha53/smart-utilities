@@ -18,7 +18,8 @@ type Icon =
   | "social"
   | "office"
   |"ai"
-  |"camera";
+  |"camera"
+  | "shield";
 
 type Card = {
   title: string;
@@ -162,6 +163,8 @@ export class HomeComponent {
       case "social": return "💬";
        case "ai": return "🤖";
        case "camera": return "🎬";
+       case "shield":
+  return "🛡️";
       default: return "✨";
     }
   }
@@ -260,23 +263,34 @@ export class HomeComponent {
       icon: "office",
       keywords: "office excel csv json markdown table",
     },
-    {
-  title: "AI Tools Hub",
-  desc: "Resume helpers, captions, SEO meta/schema, business copy — smart utilities with a privacy-first workflow.",
-  cta: "Open AI Tools",
-  path: "/ai-tools",                 // ✅ or "/tools/ai-tools" if you prefer inside Tools
-  accent: "purple",
-  icon: "ai",
-  keywords: "ai tools resume ats checker caption bio hashtag summarizer rewrite seo meta schema keyword generator",
-},
+//     {
+//   title: "AI Tools Hub",
+//   desc: "Resume helpers, captions, SEO meta/schema, business copy — smart utilities with a privacy-first workflow.",
+//   cta: "Open AI Tools",
+//   path: "/ai-tools",                 // ✅ or "/tools/ai-tools" if you prefer inside Tools
+//   accent: "purple",
+//   icon: "ai",
+//   keywords: "ai tools resume ats checker caption bio hashtag summarizer rewrite seo meta schema keyword generator",
+// },
+// {
+//   title: "Audio + Video Studio",
+//   desc: "Trim videos, extract MP3, convert formats, resize to Reels/Shorts, merge clips, make GIFs — 100% local in your browser (no uploads).",
+//   cta: "Open Studio",
+//   path: "/tools/audio-video-studio",
+//   accent: "purple",
+//   icon: "camera",
+//   keywords: "video trim cut split audio trim extract audio mp3 from video convert video mp4 webm mov convert audio mp3 wav aac m4a ogg reels shorts tiktok whatsapp resize aspect ratio merge video merge audio gif maker thumbnail captions srt vtt metadata cleaner local no upload privacy"
+// },
 {
-  title: "Audio + Video Studio",
-  desc: "Trim videos, extract MP3, convert formats, resize to Reels/Shorts, merge clips, make GIFs — 100% local in your browser (no uploads).",
-  cta: "Open Studio",
-  path: "/tools/audio-video-studio",
-  accent: "purple",
-  icon: "camera",
-  keywords: "video trim cut split audio trim extract audio mp3 from video convert video mp4 webm mov convert audio mp3 wav aac m4a ogg reels shorts tiktok whatsapp resize aspect ratio merge video merge audio gif maker thumbnail captions srt vtt metadata cleaner local no upload privacy"
-}
+  title: "Web Trust & Network",
+  desc: "Check website safety signals, domain origin, website history, internet speed, and data usage with privacy-friendly tools.",
+  cta: "Open Web Trust Tools",
+  path: "/tools/web-trust",
+  accent: "blue",
+  icon: "shield",
+  badge: "New",
+  keywords:
+    "website safety checker fake website fraud scam phishing domain origin website history whois ssl https website trust network speed test internet speed download upload ping jitter data usage bandwidth site checker",
+},
   ];
 }
