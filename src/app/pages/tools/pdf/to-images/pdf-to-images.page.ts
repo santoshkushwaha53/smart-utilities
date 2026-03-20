@@ -1,8 +1,14 @@
-// FILE: src/app/pages/tools/file-conversion/pdf/to-images/pdf-to-images.page.ts
 /// <reference lib="dom" />
 
 import { CommonModule } from "@angular/common";
-import { Component, computed, signal } from "@angular/core";
+import {
+  Component,
+  OnDestroy,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
+import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { RouterLink } from "@angular/router";
 import JSZip from "jszip";
 
@@ -31,6 +37,7 @@ type PdfItem = {
   outZipUrl?: string;
   outZipName?: string;
 };
+
 type PdfJsModule = {
   GlobalWorkerOptions: { workerSrc: string };
   getDocument: (src: any) => { promise: Promise<PdfDoc> };
@@ -45,9 +52,13 @@ type PdfDoc = {
 
 type PdfPage = {
   getViewport: (o: { scale: number }) => { width: number; height: number };
-  render: (o: { canvasContext: CanvasRenderingContext2D; viewport: any }) => { promise: Promise<any> };
+  render: (o: {
+    canvasContext: CanvasRenderingContext2D;
+    viewport: any;
+  }) => { promise: Promise<any> };
   cleanup?: () => void;
 };
+
 const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
 
 @Component({
@@ -57,26 +68,27 @@ const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
   templateUrl: "./pdf-to-images.page.html",
   styleUrls: ["./pdf-to-images.page.scss"],
 })
-export class PdfToImagesPage {
-  // options
+export class PdfToImagesPage implements OnDestroy {
+  private sanitizer = inject(DomSanitizer);
+
   format = signal<ImgFormat>("png");
   scale = signal<number>(2);
   jpgQuality = signal<number>(0.85);
 
-  // toast
+  doneAny = computed(() => {
+    return this.mobileDone() || this.items().some((i) => i.state === "done");
+  });
+
   toast = signal<Toast | null>(null);
 
-  // device limits
   isMobile = signal(false);
   maxFiles = signal(10);
   maxPerFileMB = signal(100);
 
-  // items
   items = signal<PdfItem[]>([]);
   busyAll = computed(() => this.items().some((i) => i.state === "processing"));
   canConvertAll = computed(() => this.items().length > 0 && !this.busyAll());
 
-  // mobile progress
   mobileDone = signal(false);
   mobileStatus = signal("Preparing…");
   doneAll = signal(0);
@@ -87,23 +99,42 @@ export class PdfToImagesPage {
     return t ? Math.round((this.doneAll() / t) * 100) : 0;
   });
 
-  // settings modal (mobile)
   settingsOpen = signal(false);
   draftFormat = signal<ImgFormat>("png");
   draftScale = signal<number>(1.5);
   draftJpgQuality = signal<number>(0.85);
 
-  // pdf.js cache
-  private _pdfjsLoaded: any | null = null;
+  firstPreviewUrl = signal<SafeResourceUrl | null>(null);
+  private rawFirstPreviewUrl = "";
+
+  processModalOpen = signal(false);
+  processDone = signal(false);
+  processStatus = signal("Preparing…");
+  processDoneBlob = signal<Blob | null>(null);
+  processDoneUrl = signal("");
+  processDoneName = signal("pdf-images.zip");
+
+  processProgressPct = computed(() => {
+    const t = this.totalAll();
+    return t ? Math.round((this.doneAll() / t) * 100) : 0;
+  });
+
+  private _pdfjsLoaded: PdfJsModule | null = null;
+  private onResize = () => this.detectDeviceLimits();
 
   constructor() {
     this.detectDeviceLimits();
     this.syncDraftFromMain();
+    window.addEventListener("resize", this.onResize, { passive: true });
   }
 
-  // -------------------------
-  // Device limits
-  // -------------------------
+  ngOnDestroy() {
+    window.removeEventListener("resize", this.onResize);
+    this.revokePreviewUrl();
+    this.revokeProcessDoneUrl();
+    for (const it of this.items()) this.revokeItemUrls(it.id);
+  }
+
   private detectDeviceLimits() {
     const m = window.matchMedia?.("(max-width: 820px)")?.matches ?? false;
     this.isMobile.set(!!m);
@@ -111,7 +142,6 @@ export class PdfToImagesPage {
     this.maxFiles.set(10);
     this.maxPerFileMB.set(m ? 30 : 100);
 
-    // safer defaults on mobile (real devices freeze easily at high scale)
     if (m) {
       if (this.scale() > 1.5) this.scale.set(1.5);
       if (this.scale() < 1) this.scale.set(1);
@@ -120,19 +150,9 @@ export class PdfToImagesPage {
     }
   }
 
-  limitText() {
-    return this.isMobile()
-      ? `Mobile: max ${this.maxPerFileMB()} MB per PDF`
-      : `Desktop: max ${this.maxPerFileMB()} MB per PDF`;
-  }
-
-  // -------------------------
-  // Mobile settings modal
-  // -------------------------
   openSettings() {
     this.syncDraftFromMain();
     this.settingsOpen.set(true);
-    // prevent body scroll on iOS
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
   }
@@ -150,7 +170,6 @@ export class PdfToImagesPage {
   }
 
   applySettings() {
-    // apply + clamp
     this.format.set(this.draftFormat());
     this.scale.set(this.clamp(this.draftScale(), 1, this.isMobile() ? 1.5 : 3));
     this.jpgQuality.set(this.clamp(this.draftJpgQuality(), 0.6, 1));
@@ -158,9 +177,6 @@ export class PdfToImagesPage {
     this.showToast("ok", "Settings applied ✅");
   }
 
-  // -------------------------
-  // Template helpers (errors you saw)
-  // -------------------------
   fmtBytes(bytes?: number | null): string {
     const b = Math.max(0, Number(bytes ?? 0));
     const units = ["B", "KB", "MB", "GB"];
@@ -174,7 +190,6 @@ export class PdfToImagesPage {
     return `${n} ${units[i]}`;
   }
 
-  // Used by template: (click)="convertOne(it.id)"
   async convertOne(id: string): Promise<void> {
     if (this.busyAll()) return;
     const it = this.items().find((x) => x.id === id);
@@ -188,9 +203,6 @@ export class PdfToImagesPage {
     }
   }
 
-  // -------------------------
-  // Pick multiple PDFs
-  // -------------------------
   async onPickMulti(ev: Event) {
     const input = ev.target as HTMLInputElement;
     const list = Array.from(input.files || []);
@@ -233,7 +245,6 @@ export class PdfToImagesPage {
       this.showToast("warn", `Skipped ${rejected.length} file(s) over size limit.`);
     }
 
-    // keep existing files and append
     const current = this.items();
     const room = Math.max(0, maxN - current.length);
     const toAdd = ok.slice(0, room);
@@ -258,7 +269,13 @@ export class PdfToImagesPage {
     this.items.set([...current, ...newItems]);
     this.mobileDone.set(false);
 
-    // best-effort page count
+    if (!this.rawFirstPreviewUrl && toAdd.length > 0) {
+      this.rawFirstPreviewUrl = URL.createObjectURL(toAdd[0]);
+      this.firstPreviewUrl.set(
+        this.sanitizer.bypassSecurityTrustResourceUrl(this.rawFirstPreviewUrl)
+      );
+    }
+
     try {
       const { pdfjs } = await this.loadPdfJs();
       for (const it of newItems) {
@@ -280,9 +297,6 @@ export class PdfToImagesPage {
     }
   }
 
-  // -------------------------
-  // Convert (Mobile => ONE ZIP)
-  // -------------------------
   async convertAllMobile() {
     if (!this.canConvertAll()) return;
 
@@ -290,11 +304,9 @@ export class PdfToImagesPage {
     this.mobileStatus.set("Preparing…");
     this.doneAll.set(0);
 
-    // total pages count (best effort)
     const totalPages = this.items().reduce((a, it) => a + (it.pages || 0), 0);
     this.totalAll.set(totalPages || 1);
 
-    // hard cap for mobile stability (avoid “hang at 3/10”)
     const MAX_TOTAL_PAGES_MOBILE = 80;
     if (this.isMobile() && totalPages && totalPages > MAX_TOTAL_PAGES_MOBILE) {
       this.showToast(
@@ -304,6 +316,14 @@ export class PdfToImagesPage {
       return;
     }
 
+    this.processModalOpen.set(true);
+    this.processDone.set(false);
+    this.processStatus.set("Preparing files…");
+    this.revokeProcessDoneUrl();
+    this.processDoneBlob.set(null);
+    this.processDoneUrl.set("");
+    this.processDoneName.set("pdf-images.zip");
+
     const startedAt = performance.now();
 
     try {
@@ -311,12 +331,14 @@ export class PdfToImagesPage {
 
       const zip = new JSZip();
 
-      // convert each file into ONE zip
       for (const it of this.items()) {
         if (it.state !== "ready" && it.state !== "error") continue;
+        this.processStatus.set(`Converting ${it.name}…`);
         await this.convertIntoZip(zip, it.id);
         await this.yieldUI(0);
       }
+
+      this.processStatus.set("Building ZIP…");
 
       const zipBlob = await this.withTimeout(
         zip.generateAsync({
@@ -331,7 +353,6 @@ export class PdfToImagesPage {
       const zipName = `pdf-images-${this.format()}.zip`;
       const zipUrl = URL.createObjectURL(zipBlob);
 
-      // revoke old urls, store in first item for download/share
       for (const it of this.items()) this.revokeItemUrls(it.id);
       if (this.items()[0]) {
         this.patchItem(this.items()[0].id, {
@@ -341,17 +362,27 @@ export class PdfToImagesPage {
         });
       }
 
-      // min 1s UI visibility
-      const elapsed = performance.now() - startedAt;
-      if (elapsed < 1000) await this.sleep(1000 - elapsed);
+      this.processDoneBlob.set(zipBlob);
+      this.processDoneUrl.set(zipUrl);
+      this.processDoneName.set(zipName);
 
+      const MIN_MODAL_MS = 120000;
+      const elapsed = performance.now() - startedAt;
+      if (elapsed < MIN_MODAL_MS) await this.sleep(MIN_MODAL_MS - elapsed);
+
+      this.processStatus.set("Ready");
+      this.processDone.set(true);
       this.mobileStatus.set("Ready ✅");
       this.mobileDone.set(true);
+
+      this.downloadProcessedZip();
       this.showToast("ok", "Converted ✅ Download your ZIP");
     } catch (e: any) {
       this.mobileStatus.set("Failed");
+      this.processModalOpen.set(false);
+      this.processDone.set(false);
       this.showToast("bad", e?.message || "Conversion failed.");
-      // reset processing states back to ready for retry
+
       this.items.set(
         this.items().map((x) =>
           x.state === "processing" ? { ...x, state: "ready", progressPct: 0, done: 0 } : x
@@ -360,9 +391,6 @@ export class PdfToImagesPage {
     }
   }
 
-  // -------------------------
-  // Convert (Desktop => ZIP per file)
-  // -------------------------
   async convertAll() {
     if (!this.canConvertAll()) return;
 
@@ -379,7 +407,6 @@ export class PdfToImagesPage {
   }
 
   private async convertSingleItemDesktop(it: PdfItem) {
-    // revoke old zip url first
     this.revokeItemUrls(it.id);
 
     const zip = new JSZip();
@@ -406,14 +433,10 @@ export class PdfToImagesPage {
     });
   }
 
-  // -------------------------
-  // Core conversion (renders pages into a JSZip)
-  // -------------------------
   private async convertIntoZip(zip: JSZip, id: string) {
     const it = this.items().find((x) => x.id === id);
     if (!it) return;
 
-    // per-item state
     this.patchItem(id, {
       state: "processing",
       error: undefined,
@@ -427,7 +450,11 @@ export class PdfToImagesPage {
 
       const buf = await it.file.arrayBuffer();
       const loadingTask = pdfjs.getDocument({ data: buf });
-  const pdf: PdfDoc = await this.withTimeout(loadingTask.promise as Promise<PdfDoc>, 30000, "Open PDF");
+      const pdf: PdfDoc = await this.withTimeout(
+        loadingTask.promise as Promise<PdfDoc>,
+        30000,
+        "Open PDF"
+      );
 
       const totalPages = pdf.numPages;
       this.patchItem(id, { total: totalPages, pages: it.pages ?? totalPages });
@@ -437,8 +464,11 @@ export class PdfToImagesPage {
       const quality = this.clamp(this.jpgQuality(), 0.6, 1);
 
       for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-        // get page (timeout helps with stuck worker)
-      const page: PdfPage = await this.withTimeout(pdf.getPage(pageNum), 20000, "Load page");
+        const page: PdfPage = await this.withTimeout(
+          pdf.getPage(pageNum),
+          20000,
+          "Load page"
+        );
 
         const viewport = page.getViewport({ scale });
 
@@ -454,40 +484,33 @@ export class PdfToImagesPage {
           ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
 
-        // render (timeout + cleanup prevents mobile hangs)
         await this.withTimeout(
           page.render({ canvasContext: ctx as any, viewport }).promise,
           30000,
           "Render"
         );
 
-        // blob with fallback (iOS sometimes fails toBlob)
         const blob = await this.canvasToBlobSafe(canvas, fmt, quality);
 
         const ext = fmt === "png" ? "png" : "jpg";
         const name = `${this.baseName(it.name)}/page-${String(pageNum).padStart(3, "0")}.${ext}`;
         zip.file(name, blob);
 
-        // update UI
         const pct = Math.round((pageNum / totalPages) * 100);
         this.patchItem(id, { done: pageNum, progressPct: pct });
 
-        // global progress (mobile UI uses this)
         this.doneAll.set(this.doneAll() + 1);
 
-        // memory cleanup
         page.cleanup?.();
         canvas.width = 0;
         canvas.height = 0;
 
-        // ✅ yield so the UI keeps updating (prevents “stuck at 3/10”)
         await this.yieldUI(0);
       }
 
       pdf.cleanup?.();
       await pdf.destroy?.();
 
-      // keep "done" for desktop (mobile sets it later too, but safe)
       this.patchItem(id, { state: "done" });
     } catch (e: any) {
       this.patchItem(id, {
@@ -498,13 +521,23 @@ export class PdfToImagesPage {
     }
   }
 
-  // -------------------------
-  // Download / Share (mobile ZIP)
-  // -------------------------
   downloadMobile() {
     const first = this.items()[0];
     if (!first?.outZipUrl) return;
     this.downloadUrl(first.outZipUrl, first.outZipName || "pdf-images.zip");
+  }
+
+  downloadProcessedZip() {
+    const url = this.processDoneUrl();
+    const name = this.processDoneName();
+    if (!url) return;
+    this.downloadUrl(url, name);
+    this.processModalOpen.set(false);
+  }
+
+  closeProcessModal() {
+    if (this.busyAll()) return;
+    this.processModalOpen.set(false);
   }
 
   canShareMobile = computed(() => {
@@ -539,17 +572,31 @@ export class PdfToImagesPage {
     a.click();
   }
 
-  // -------------------------
-  // Remove / Reset
-  // -------------------------
   removeItem(id: string) {
     if (this.busyAll()) return;
     this.revokeItemUrls(id);
     this.items.set(this.items().filter((x) => x.id !== id));
+
+    if (!this.items().length) {
+      this.revokePreviewUrl();
+      this.firstPreviewUrl.set(null);
+    }
   }
 
   resetAll(clearItems = true) {
     for (const it of this.items()) this.revokeItemUrls(it.id);
+
+    this.revokePreviewUrl();
+    this.firstPreviewUrl.set(null);
+
+    this.revokeProcessDoneUrl();
+    this.processDoneBlob.set(null);
+    this.processDoneUrl.set("");
+    this.processDoneName.set("pdf-images.zip");
+    this.processModalOpen.set(false);
+    this.processDone.set(false);
+    this.processStatus.set("Preparing…");
+
     if (clearItems) this.items.set([]);
     this.toast.set(null);
     this.mobileDone.set(false);
@@ -569,33 +616,39 @@ export class PdfToImagesPage {
     this.patchItem(id, { outZipUrl: undefined, outZipBlob: undefined, outZipName: undefined });
   }
 
+  private revokePreviewUrl() {
+    if (this.rawFirstPreviewUrl) {
+      URL.revokeObjectURL(this.rawFirstPreviewUrl);
+      this.rawFirstPreviewUrl = "";
+    }
+  }
+
+  private revokeProcessDoneUrl() {
+    const u = this.processDoneUrl();
+    if (u) URL.revokeObjectURL(u);
+  }
+
   private patchItem(id: string, patch: Partial<PdfItem>) {
     this.items.set(this.items().map((x) => (x.id === id ? { ...x, ...patch } : x)));
   }
 
   trackById = (_: number, it: PdfItem) => it.id;
 
-  // -------------------------
-  // pdf.js loader (REAL DEVICE SAFE)
-  // -------------------------
   private async loadPdfJs(): Promise<{ pdfjs: PdfJsModule }> {
-  if (this._pdfjsLoaded) return { pdfjs: this._pdfjsLoaded as PdfJsModule };
+    if (this._pdfjsLoaded) return { pdfjs: this._pdfjsLoaded };
 
-  const mod: any = await import("pdfjs-dist/build/pdf");
-  const pdfjs = mod as PdfJsModule;
+    const mod: any = await import("pdfjs-dist/build/pdf");
+    const pdfjs = mod as PdfJsModule;
 
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-    "assets/pdfjs/pdf.worker.min.mjs",
-    document.baseURI
-  ).toString();
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+      "assets/pdfjs/pdf.worker.min.mjs",
+      document.baseURI
+    ).toString();
 
-  this._pdfjsLoaded = pdfjs;
-  return { pdfjs };
-}
+    this._pdfjsLoaded = pdfjs;
+    return { pdfjs };
+  }
 
-  // -------------------------
-  // helpers
-  // -------------------------
   private baseName(filename: string) {
     return (filename || "file").replace(/\.pdf$/i, "") || "file";
   }
@@ -608,17 +661,19 @@ export class PdfToImagesPage {
     return new Promise<void>((r) => setTimeout(r, ms));
   }
 
-  private async canvasToBlobSafe(canvas: HTMLCanvasElement, fmt: ImgFormat, quality: number) {
+  private async canvasToBlobSafe(
+    canvas: HTMLCanvasElement,
+    fmt: ImgFormat,
+    quality: number
+  ) {
     const mime = fmt === "png" ? "image/png" : "image/jpeg";
 
-    // try toBlob first
     const blob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob((b) => resolve(b), mime, fmt === "jpg" ? quality : undefined);
     });
 
     if (blob) return blob;
 
-    // iOS fallback
     const dataUrl = canvas.toDataURL(mime, fmt === "jpg" ? quality : (undefined as any));
     const res = await fetch(dataUrl);
     return await res.blob();
@@ -630,12 +685,10 @@ export class PdfToImagesPage {
     (this as any)._t = window.setTimeout(() => this.toast.set(null), 2600);
   }
 
-  // ✅ keeps UI responsive on mobile
   private async yieldUI(ms = 0) {
     await new Promise<void>((r) => setTimeout(r, ms));
   }
 
-  // ✅ prevents “stuck forever” promises (render/getPage/getDocument)
   private async withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
     let t: any;
     const timeout = new Promise<T>((_, rej) => {

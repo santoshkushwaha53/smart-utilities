@@ -1,237 +1,366 @@
-<div class="theme">
-  <!-- Premium background blobs -->
-  <div class="bgBlobs" aria-hidden="true">
-    <div class="blob b1"></div>
-    <div class="blob b2"></div>
-    <div class="blob b3"></div>
-    <div class="gridGlow"></div>
-  </div>
+<div class="theme premiumWordToPdfPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
 
-  <div class="pageWrap">
-    <!-- HERO -->
-    <header class="hubHero">
-      <div class="pill">
-        <span class="dot" aria-hidden="true"></span>
-        <span>Word → PDF Pro • Batch ready • Runs locally • Privacy-first</span>
-      </div>
-
-      <h1>Convert Word to PDF</h1>
-
+    <section class="heroMini">
+      <h1>Word to PDF</h1>
       <p class="sub">
-        Convert <b>.docx</b> documents to <b>PDF</b> fully in your browser.
-        <b>No server upload</b>. Everything stays on your device.
+        Convert <b>.docx</b> files to <b>PDF</b> directly in your browser.
+        Everything stays local on your device — no upload required.
       </p>
 
       <div class="heroActions">
-        <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
-        <a class="btn ghost" routerLink="/tools/pdf">All PDF Tools</a>
-        <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
+        <a class="btn ghost sm" routerLink="/tools">← All Tools</a>
+
+        <button class="btn primary sm" type="button" (click)="filePick.click()">
+          Upload Word File
+        </button>
+        <input
+          #filePick
+          type="file"
+          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          multiple
+          hidden
+          (change)="onPickFiles($event)"
+        />
       </div>
-    </header>
+    </section>
 
-    <!-- MAIN -->
-    <section class="layout">
-      <!-- LEFT / WORK -->
-      <main class="work cardGlass" aria-label="Word to PDF workspace">
-        <div class="workHead">
-          <div class="whLeft">
-            <div class="whTitle">Word → PDF</div>
-            <div class="whSub">Drop DOCX files, convert, then download single PDFs or a ZIP.</div>
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="items().length > 0">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Browse</span>
+      </div>
 
-            <div class="whMeta">
-              <span class="mChip">Convert</span>
-              <span class="mChip">Batch</span>
-              <span class="mChip">Output: PDF</span>
-            </div>
-          </div>
+      <span class="stepConnector" aria-hidden="true"></span>
 
-          <div class="whRight">
-            <button class="btn ghost" type="button" (click)="clearAll()" [disabled]="busy() || items().length===0">
+      <div class="stepNode" [class.done]="busy() || doneCount() > 0">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Convert</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="doneCount() > 0">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <!-- LEFT -->
+      <div class="leftCol">
+        <!-- Upload -->
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button
+              class="btn ghost sm"
+              type="button"
+              (click)="clearAll()"
+              [disabled]="busy()"
+              *ngIf="items().length || doneCount()"
+            >
               Clear
             </button>
-
-            <button class="btn soft" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
-              {{ downloadAllLabel() }}
-            </button>
-
-            <button class="btn primary" type="button" (click)="convertAll()" [disabled]="busy() || items().length===0">
-              {{ busy() ? ('Converting… ' + progress() + '%') : 'Convert Now' }}
-            </button>
-          </div>
-        </div>
-
-        <div class="miniNote cardSoft">
-          <b>Heads-up:</b> This local converter renders DOCX → HTML → PDF. Some PDFs may be image-based, so text selection/editing can vary.
-          For “true text PDFs”, use the <b>Print → Save as PDF</b> method (button in settings).
-        </div>
-
-        <section class="workGrid">
-          <div class="panel">
-            <!-- Dropzone -->
-            <div class="dropzone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
-              <div class="dzIcon" aria-hidden="true">📄</div>
-
-              <div class="dzText">
-                <div class="dzBig">Drop .docx files here</div>
-                <div class="dzSmall">Batch supported • Fully local processing</div>
-              </div>
-
-              <label class="btn soft">
-                <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple (change)="onPickFiles($event)" />
-                Select Files
-              </label>
-            </div>
-
-            <div class="listHead" *ngIf="items().length">
-              <div class="lhLeft">
-                <div class="chip2">Batch</div>
-                <div class="lhText">Preview • Convert • Download</div>
-              </div>
-              <div class="lhRight">
-                <div class="miniStat">
-                  <span class="k">Files:</span> {{ items().length }}
-                  <span class="sep">•</span>
-                  <span class="k">Original:</span> {{ prettyBytes(totalOriginalBytes()) }}
-                </div>
-              </div>
-            </div>
-
-            <!-- Items -->
-            <div class="items" *ngIf="items().length; else emptyState">
-              <article class="item" *ngFor="let it of items()">
-                <div class="thumb">
-                  <div class="docIcon" aria-hidden="true">W</div>
-
-                  <div class="badge2 ok" *ngIf="it.state==='done'">✓</div>
-
-                  <div class="overlay" *ngIf="it.state==='processing'">
-                    <div class="ovCard">
-                      <div class="ovTitle">{{ it.statusText || 'Converting…' }}</div>
-                      <div class="ovBar"><div class="ovFill" [style.width.%]="it.progress || 0"></div></div>
-                      <div class="ovMeta">{{ it.progress || 0 }}%</div>
-                    </div>
-                  </div>
-
-                  <div class="overlay overlay--done" *ngIf="it.state==='done'">
-                    <div class="tick" aria-label="Completed" title="Completed">✓</div>
-                  </div>
-                </div>
-
-                <div class="meta">
-                  <div class="name" [title]="it.name">{{ it.name }}</div>
-
-                  <div class="sizes">
-                    <span class="k">Before:</span> {{ prettyBytes(it.originalBytes) }}
-                    <span class="sep">•</span>
-                    <span class="k">After:</span> {{ it.outBytes ? prettyBytes(it.outBytes) : "—" }}
-                  </div>
-
-                  <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
-
-                  <div class="rowBtns">
-                    <button class="btn ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
-
-                    <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">
-                      Download
-                    </button>
-
-                    <button
-                      class="btn primary"
-                      type="button"
-                      *ngIf="items().length === 1"
-                      (click)="convertItem(it.id)"
-                      [disabled]="busy()"
-                    >
-                      Convert
-                    </button>
-                  </div>
-                </div>
-              </article>
-            </div>
-
-            <ng-template #emptyState>
-              <div class="empty cardSoft">
-                <div class="eTitle">No files yet</div>
-                <div class="eSub">Drop a DOCX file to convert it into a PDF locally.</div>
-              </div>
-            </ng-template>
           </div>
 
-          <!-- Settings -->
-          <aside class="panel settings">
-            <div class="panelHead">
-              <div class="title">PDF settings</div>
-              <div class="muted">Applies to all conversions</div>
+          <label class="heroPick" [class.hasFile]="items().length > 0" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+            <input
+              type="file"
+              accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              multiple
+              (change)="onPickFiles($event)"
+            />
+
+            <div class="pickGlow"></div>
+
+            <div class="pickIconWrap">
+              <div class="pickIcon">📘</div>
             </div>
 
-            <div class="block">
-              <div class="bTitle">Page</div>
-
-              <label class="fld">
-                <span>Size</span>
-                <select [ngModel]="pageSize()" (ngModelChange)="pageSize.set($event)">
-                  <option value="a4">A4</option>
-                  <option value="letter">Letter</option>
-                </select>
-              </label>
-
-              <label class="fld">
-                <span>Orientation</span>
-                <select [ngModel]="orientation()" (ngModelChange)="orientation.set($event)">
-                  <option value="portrait">Portrait</option>
-                  <option value="landscape">Landscape</option>
-                </select>
-              </label>
-
-              <label class="fld">
-                <span>Margins (mm)</span>
-                <input type="number" min="0" step="1" [ngModel]="marginMm()" (ngModelChange)="setMargin($event)" />
-              </label>
-
-              <div class="hint">Tip: 10–14mm is clean for most docs.</div>
+            <div class="pickTitle">
+              {{ items().length ? 'Browse or drop more DOCX files' : 'Browse or drop DOCX files' }}
             </div>
 
-            <div class="block">
-              <div class="bTitle">Quality</div>
+            <div class="pickSub">
+              Convert Word documents locally in your browser • Private • No uploads
+            </div>
+          </label>
 
-              <label class="toggle">
-                <input type="checkbox" [checked]="highQuality()" (change)="highQuality.set(!!$any($event.target).checked)" />
-                <span>High quality (slower)</span>
-              </label>
-
-              <div class="hint">High quality is best for screenshots / mixed content. Normal is faster.</div>
+          <div class="fileMetaCard" *ngIf="items().length">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ items().length }} file(s) selected</div>
+              <div class="fileBadge">{{ prettyBytes(totalOriginalBytes()) }}</div>
             </div>
 
-            <div class="block">
-              <div class="bTitle">True-text PDF option</div>
-              <div class="hint">
-                If you need selectable text, open the rendered preview and use your browser’s print dialog:
-                <b>Print → Save as PDF</b>.
-              </div>
-
-              <button class="btn soft big" type="button" (click)="openPrintPreview()" [disabled]="busy() || items().length!==1">
-                Print / Save as PDF (single file)
-              </button>
-
-              <div class="hint" *ngIf="items().length!==1">
-                Tip: Add only 1 file to use Print Preview.
-              </div>
+            <div class="fileMetaRow">
+              <span>Batch ready</span>
+              <span>Preview available for single file</span>
             </div>
-
-            <div class="ctaCol">
-              <button class="btn primary big" type="button" (click)="convertAll()" [disabled]="busy() || items().length===0">
-                {{ busy() ? ('Converting… ' + progress() + '%') : 'Convert All' }}
-              </button>
-
-              <button class="btn soft big" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
-                {{ downloadAllLabel() }}
-              </button>
-
-              <div class="miniHint">100% local processing. Nothing is uploaded.</div>
-            </div>
-          </aside>
+          </div>
         </section>
-      </main>
-    </section>
+
+        <!-- Preview -->
+        <section class="card previewCard" *ngIf="items().length === 1">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Preview</div>
+              <div class="help">Preview of the selected Word document rendered locally.</div>
+            </div>
+          </div>
+
+          <div #previewHost class="docxPreviewHost"></div>
+
+          <div class="help small">
+            This preview appears immediately after browsing the DOCX file.
+          </div>
+        </section>
+
+        <!-- Files list -->
+        <section class="card orderCard" *ngIf="items().length">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Files</div>
+              <div class="help">Convert one by one or run batch conversion for all files.</div>
+            </div>
+
+            <button
+              class="btn primary actionBtn"
+              type="button"
+              (click)="convertAll()"
+              [disabled]="busy() || items().length===0"
+            >
+              {{ busy() ? ('Converting… ' + progressPct() + '%') : 'Convert All' }}
+            </button>
+          </div>
+
+          <div class="list">
+            <div class="rowItem docRow" *ngFor="let it of items()">
+              <div class="rowMain">
+                <div class="idx">W</div>
+
+                <div class="nameBlock">
+                  <div class="name" [title]="it.name">{{ it.name }}</div>
+                  <div class="meta">
+                    {{ prettyBytes(it.originalBytes) }}
+                    <span *ngIf="it.outBytes"> • {{ prettyBytes(it.outBytes) }}</span>
+                  </div>
+
+                  <div class="statusLine" *ngIf="it.state === 'processing'">
+                    <span>{{ it.statusText || 'Converting…' }}</span>
+                    <span>{{ it.progress || 0 }}%</span>
+                  </div>
+
+                  <div class="miniProgress" *ngIf="it.state === 'processing'">
+                    <div class="miniProgressFill" [style.width.%]="it.progress || 0"></div>
+                  </div>
+
+                  <div class="errMsg" *ngIf="it.state === 'error'">{{ it.error }}</div>
+                </div>
+              </div>
+
+              <div class="rowActions">
+                <button class="miniBtn" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
+                <button class="miniBtn" type="button" (click)="downloadOne(it)" [disabled]="it.state !== 'done'">Download</button>
+                <button
+                  class="miniBtn primaryMini"
+                  type="button"
+                  (click)="convertItem(it.id)"
+                  [disabled]="busy()"
+                >
+                  Convert
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT -->
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+
+            <div class="statusPill" [class.ready]="doneCount() > 0" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && doneCount()===0">Waiting</span>
+              <span *ngIf="doneCount() > 0">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="doneCount()===0; else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">📄</div>
+              </div>
+
+              <div class="emptyTitle">Your converted PDF will appear here</div>
+              <div class="emptyText">
+                Add one or more DOCX files, then convert and download the final PDF output.
+              </div>
+
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Files</div>
+                  <div class="previewStatVal">{{ items().length }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Done</div>
+                  <div class="previewStatVal">{{ doneCount() }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Ready to convert</div>
+                  <div class="previewStatVal">{{ items().length ? 'Yes' : 'No' }}</div>
+                </div>
+              </div>
+
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" type="button" (click)="convertAll()" [disabled]="busy() || items().length===0">
+                  {{ busy() ? ('Converting… ' + progressPct() + '%') : 'Convert All' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+
+              <div class="resultTitle">PDF ready</div>
+              <div class="help centerHelp">
+                {{ doneCount() > 1 ? 'Your converted PDFs are ready to download.' : 'Your converted PDF is ready to download.' }}
+              </div>
+            </div>
+
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Files added</div>
+                <div class="statVal">{{ items().length }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Files converted</div>
+                <div class="statVal">{{ doneCount() }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Mode</div>
+                <div class="statVal">{{ doneCount() > 1 ? 'Batch' : 'Single' }}</div>
+              </div>
+            </div>
+
+            <div class="resultActions">
+              <button class="btn primary bigDownload" type="button" (click)="downloadAll()">
+                {{ doneCount() > 1 ? 'Download ZIP' : 'Download PDF' }}
+              </button>
+            </div>
+          </ng-template>
+        </section>
+
+        <section class="card sideCard">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">PDF Settings</div>
+              <div class="help">Applies to all conversions.</div>
+            </div>
+          </div>
+
+          <div class="settingsGrid">
+            <label class="field">
+              <span class="miniLbl">Page Size</span>
+              <select class="select" [ngModel]="pageSize()" (ngModelChange)="pageSize.set($event)">
+                <option value="a4">A4</option>
+                <option value="letter">Letter</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="miniLbl">Orientation</span>
+              <select class="select" [ngModel]="orientation()" (ngModelChange)="orientation.set($event)">
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="miniLbl">Margins (mm)</span>
+              <input class="input" type="number" min="0" step="1" [ngModel]="marginMm()" (ngModelChange)="setMargin($event)" />
+            </label>
+          </div>
+
+          <div class="toggleRow">
+            <label class="toggleLine">
+              <input type="checkbox" [checked]="highQuality()" (change)="highQuality.set(!!$any($event.target).checked)" />
+              <span>High quality (slower)</span>
+            </label>
+          </div>
+
+          <div class="help small">
+            Use <b>Print → Save as PDF</b> for single-file export if you want a browser print-style result.
+          </div>
+
+          <div class="resultActions topGap">
+            <button class="btn soft bigDownload" type="button" (click)="openPrintPreview()" [disabled]="busy() || items().length!==1">
+              Print / Save as PDF
+            </button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <div class="processOverlay" *ngIf="processModalOpen()">
+    <div class="processModal">
+      <ng-container *ngIf="!processDone(); else processDoneTpl">
+        <div class="processIcon">📘</div>
+        <div class="processTitle">Converting Word to PDF</div>
+        <div class="processText">
+          Please keep this page open while your DOCX files are converted locally in your browser.
+        </div>
+
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span *ngIf="statusText()">{{ statusText() }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap">
+          <div class="doneRing"></div>
+          <div class="doneCenter">✅</div>
+        </div>
+
+        <div class="processTitle">Conversion completed</div>
+        <div class="processText">
+          {{ doneCount() > 1 ? 'Your PDFs are ready.' : 'Your PDF is ready.' }}
+        </div>
+
+        <div class="doneActions">
+          <button class="btn primary bigDownload" type="button" (click)="downloadAndCloseModal()">
+            {{ doneCount() > 1 ? 'Download ZIP' : 'Download PDF' }}
+          </button>
+
+          <button class="btn ghost sm" type="button" (click)="closeProcessModal()">
+            Close
+          </button>
+        </div>
+      </ng-template>
+    </div>
   </div>
 </div>

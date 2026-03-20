@@ -1,0 +1,374 @@
+<div class="theme imagePromptGeneratorPage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <!-- HERO -->
+    <section class="hero cardGlass">
+      <div class="heroContent">
+        <div class="heroBadge">🖼️ AI Image Studio</div>
+
+        <h1>AI Image Prompt Generator</h1>
+
+        <p class="heroDesc">
+          Create polished prompts for posters, thumbnails, portraits, logos, product visuals,
+          festive creatives, social media designs, and cinematic concepts for popular AI image tools.
+        </p>
+
+        <div class="heroChips">
+          <span class="chip">Prompt builder</span>
+          <span class="chip">Negative prompts</span>
+          <span class="chip">Tool-ready output</span>
+          <span class="chip">Fast + beginner-friendly</span>
+        </div>
+
+        <div class="heroActions">
+          <button type="button" class="btn gradBtn" (click)="fillDemo('festival')">
+            🎉 Festival Demo
+          </button>
+          <button type="button" class="btn softBtn" (click)="fillDemo('thumbnail')">
+            ▶️ Thumbnail Demo
+          </button>
+          <button type="button" class="btn softBtn" (click)="fillDemo('product')">
+            📦 Product Demo
+          </button>
+        </div>
+      </div>
+
+      <div class="heroInfo">
+        <div class="infoCard">
+          <div class="infoTitle">Works best for</div>
+          <div class="infoText">Poster • Thumbnail • Portrait • Logo • Social • Product</div>
+        </div>
+
+        <div class="infoCard">
+          <div class="infoTitle">Supports</div>
+          <div class="infoText">Midjourney • DALL·E • FLUX • SD • Leonardo • Firefly</div>
+        </div>
+
+        <div class="infoCard">
+          <div class="infoTitle">Output</div>
+          <div class="infoText">Main prompt + negative prompt + smart guidance</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOL SELECT -->
+    <section class="section cardGlass">
+      <div class="sectionHead">
+        <div>
+          <h2 class="h2">Choose AI image tool</h2>
+          <div class="meta">Select the platform you want to generate prompts for</div>
+        </div>
+      </div>
+
+      <div class="hScrollRow">
+        <button
+          *ngFor="let tool of tools"
+          type="button"
+          class="chipBtn"
+          [class.activeChip]="selectedTool() === tool.id"
+          (click)="selectedTool.set(tool.id)"
+        >
+          <span class="chipEmoji">{{ tool.emoji }}</span>
+          <span>{{ tool.label }}</span>
+        </button>
+      </div>
+
+      <div class="helperBox">
+        {{ toolTips() }}
+      </div>
+    </section>
+
+    <!-- USE CASE -->
+    <section class="section cardGlass">
+      <div class="sectionHead">
+        <div>
+          <h2 class="h2">Choose prompt type</h2>
+          <div class="meta">Pick what kind of image you want to generate</div>
+        </div>
+      </div>
+
+      <div class="hScrollRow">
+        <button
+          *ngFor="let item of useCases"
+          type="button"
+          class="chipBtn"
+          [class.activeChip]="selectedUseCase() === item.id"
+          (click)="selectedUseCase.set(item.id)"
+        >
+          <span class="chipEmoji">{{ item.emoji }}</span>
+          <span>{{ item.label }}</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- WORKSPACE -->
+    <section class="workspace">
+      <!-- LEFT -->
+      <div class="leftCol">
+        <section class="section cardGlass">
+          <div class="sectionHead">
+            <div>
+              <h2 class="h2">Creative brief</h2>
+              <div class="meta">Describe what you want in simple, natural words</div>
+            </div>
+          </div>
+
+          <div class="formGrid">
+            <label class="field fieldFull">
+              <span>Subject</span>
+              <textarea
+                rows="3"
+                [ngModel]="subject()"
+                (ngModelChange)="subject.set($event)"
+                placeholder="Example: luxury perfume bottle on reflective glass, festive Diwali greeting poster, cinematic portrait..."
+              ></textarea>
+            </label>
+
+            <label class="field fieldFull">
+              <span>Concept / goal</span>
+              <textarea
+                rows="3"
+                [ngModel]="concept()"
+                (ngModelChange)="concept.set($event)"
+                placeholder="Describe the purpose clearly: ad visual, social post, brand campaign, poster, thumbnail..."
+              ></textarea>
+            </label>
+
+            <label class="field">
+              <span>Background</span>
+              <input
+                type="text"
+                [ngModel]="background()"
+                (ngModelChange)="background.set($event)"
+                placeholder="Soft studio, clean gradient, festive lights..."
+              />
+            </label>
+
+            <label class="field">
+              <span>Color palette</span>
+              <input
+                type="text"
+                [ngModel]="colorPalette()"
+                (ngModelChange)="colorPalette.set($event)"
+                placeholder="Gold, navy, saffron, white..."
+              />
+            </label>
+
+            <label class="field">
+              <span>Brand keywords</span>
+              <input
+                type="text"
+                [ngModel]="brandKeywords()"
+                (ngModelChange)="brandKeywords.set($event)"
+                placeholder="Premium, elegant, playful, minimal..."
+              />
+            </label>
+
+            <label class="field">
+              <span>Text area / headline</span>
+              <input
+                type="text"
+                [ngModel]="textOverlay()"
+                (ngModelChange)="textOverlay.set($event)"
+                placeholder="Happy Diwali, New Launch, Sale..."
+              />
+            </label>
+
+            <label class="field fieldFull">
+              <span>Composition</span>
+              <input
+                type="text"
+                [ngModel]="composition()"
+                (ngModelChange)="composition.set($event)"
+                placeholder="Centered hero shot, left-aligned subject with text space..."
+              />
+            </label>
+
+            <label class="field fieldFull">
+              <span>Extra details</span>
+              <textarea
+                rows="3"
+                [ngModel]="extraDetails()"
+                (ngModelChange)="extraDetails.set($event)"
+                placeholder="Soft glow, premium materials, realistic reflections, detailed textures..."
+              ></textarea>
+            </label>
+          </div>
+
+          <div class="quickWrap">
+            <div class="quickTitle">Quick add styles</div>
+            <div class="hScrollRow compactRow">
+              <button
+                *ngFor="let item of quickStyles"
+                type="button"
+                class="chipBtn"
+                (click)="applyQuickStyle(item)"
+              >
+                + {{ item }}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="section cardGlass">
+          <div class="sectionHead">
+            <div>
+              <h2 class="h2">Visual controls</h2>
+              <div class="meta">Fine-tune style, mood, lighting, ratio, and detail</div>
+            </div>
+          </div>
+
+          <div class="formGrid">
+            <label class="field">
+              <span>Art style</span>
+              <select [ngModel]="artStyle()" (ngModelChange)="artStyle.set($event)">
+                <option *ngFor="let item of artStyles" [value]="item">{{ item }}</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Lighting</span>
+              <select [ngModel]="lighting()" (ngModelChange)="lighting.set($event)">
+                <option *ngFor="let item of lightingStyles" [value]="item">{{ item }}</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Camera / angle</span>
+              <select [ngModel]="camera()" (ngModelChange)="camera.set($event)">
+                <option *ngFor="let item of cameraStyles" [value]="item">{{ item }}</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Mood</span>
+              <select [ngModel]="mood()" (ngModelChange)="mood.set($event)">
+                <option *ngFor="let item of moods" [value]="item">{{ item }}</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Aspect ratio</span>
+              <select [ngModel]="aspectRatio()" (ngModelChange)="aspectRatio.set($event)">
+                <option *ngFor="let item of aspectRatios" [value]="item">{{ item }}</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Quality</span>
+              <select [ngModel]="quality()" (ngModelChange)="quality.set($event)">
+                <option *ngFor="let item of qualityLevels" [value]="item">{{ item }}</option>
+              </select>
+            </label>
+
+            <label class="field fieldFull">
+              <span>Detail level</span>
+              <select [ngModel]="detailLevel()" (ngModelChange)="detailLevel.set($event)">
+                <option *ngFor="let item of detailLevels" [value]="item">{{ item }}</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="section cardGlass">
+          <div class="sectionHead">
+            <div>
+              <h2 class="h2">Negative prompt</h2>
+              <div class="meta">Remove common mistakes for cleaner results</div>
+            </div>
+          </div>
+
+          <label class="toggleRow">
+            <input
+              type="checkbox"
+              [ngModel]="includeNegative()"
+              (ngModelChange)="includeNegative.set($event)"
+            />
+            <span>Include negative prompt</span>
+          </label>
+
+          <div class="negChips" *ngIf="includeNegative()">
+            <span class="negChip" *ngFor="let item of negativeItems()">
+              {{ item }}
+              <button type="button" (click)="removeNegative(item)">×</button>
+            </span>
+          </div>
+
+          <div class="negAdd" *ngIf="includeNegative()">
+            <input #negInput type="text" placeholder="Add custom negative term" />
+            <button class="btn gradBtn smallBtn" type="button" (click)="addNegative(negInput)">
+              Add
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="rightCol">
+        <section class="section cardGlass stickyCard">
+          <div class="sectionHead">
+            <div>
+              <h2 class="h2">Generated output</h2>
+              <div class="meta">Copy the prompt and use it directly in your selected AI tool</div>
+            </div>
+          </div>
+
+          <div class="resultCard mainResult">
+            <div class="resultHead">
+              <div>
+                <div class="resultLabel">Main prompt</div>
+                <div class="resultSub">Studio-ready prompt</div>
+              </div>
+
+              <button
+                class="btn gradBtn smallBtn"
+                type="button"
+                (click)="copyPrompt('main')"
+              >
+                {{ copiedState() === 'main' ? 'Copied!' : 'Copy' }}
+              </button>
+            </div>
+
+            <div class="resultBox">{{ promptText() }}</div>
+          </div>
+
+          <div class="resultCard" *ngIf="includeNegative()">
+            <div class="resultHead">
+              <div>
+                <div class="resultLabel">Negative prompt</div>
+                <div class="resultSub">Cleaner output control</div>
+              </div>
+
+              <button
+                class="btn softBtn smallBtn"
+                type="button"
+                (click)="copyPrompt('negative')"
+              >
+                {{ copiedState() === 'negative' ? 'Copied!' : 'Copy' }}
+              </button>
+            </div>
+
+            <div class="resultBox subtle">{{ negativePrompt() }}</div>
+          </div>
+
+          <div class="tipsCard">
+            <div class="tipsTitle">How to get better results</div>
+            <ul>
+              <li>Write the main subject first.</li>
+              <li>Add style, lighting, and composition for stronger outputs.</li>
+              <li>Keep logo prompts simpler and cleaner.</li>
+              <li>For posters and thumbnails, mention reserved text area.</li>
+              <li>Use the negative prompt to avoid blur and distortion.</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+</div>

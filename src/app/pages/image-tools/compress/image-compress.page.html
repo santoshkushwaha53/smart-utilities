@@ -1,550 +1,729 @@
-<section class="page">
-  <header class="head">
-   
-    <p class="sub">
-      Compress images in your browser. Adjust quality + optional resize. No files are uploaded.
-    </p>
+<div class="theme premiumImageCompressPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/image-tools">← Back to Image Tools</a>
 
-    <div class="topLinks">
-      <a class="linkBtn" routerLink="/tools/image-tools">← Back to Image Tools</a>
-      <a class="linkBtn" routerLink="/tools">All Tools</a>
-    </div>
-
-
-<!-- Help Modal -->
-<div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
-  <div class="helpModal" (click)="$event.stopPropagation()">
-    <div class="helpHead">
-      <div class="helpTitle">How Image Compressor Works</div>
-      <button class="helpClose" (click)="helpOpen.set(false)">✕</button>
-    </div>
-
-    <div class="helpBody">
-  <div class="helpIntro">
-    Quick guide to compress images safely — single or batch (ZIP).
-  </div>
-
-  <div class="helpList">
-    <div class="helpItem">
-      <div class="helpIcon" aria-hidden="true">🖼️</div>
-      <div class="helpText">
-        <div class="helpItemTitle">Single Image</div>
-        <div class="helpItemDesc">
-          Upload one image, adjust quality or size, preview instantly, then download.
-        </div>
+      <div class="topRight">
+        <button class="btn ghost sm" type="button" (click)="helpOpen.set(true)">💡 Help</button>
+        <a class="btn ghost sm" routerLink="/tools">All Tools</a>
       </div>
     </div>
 
-    <div class="helpItem">
-      <div class="helpIcon" aria-hidden="true">📦</div>
-      <div class="helpText">
-        <div class="helpItemTitle">Batch (ZIP)</div>
-        <div class="helpItemDesc">
-          Add multiple images, apply common settings, optionally customize each file, then download everything as one ZIP.
-        </div>
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="mode() === 'single' ? !!file() : batchItems().length > 0">
+        <span class="stepCircle">1</span>
+        <span class="stepText">{{ mode() === 'single' ? 'Browse' : 'Add Images' }}</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="mode() === 'single' ? (!!file() && !!outBlob()) : zipReady()">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Compress</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="mode() === 'single' ? !!outBlob() : zipReady()">
+        <span class="stepCircle">3</span>
+        <span class="stepText">{{ mode() === 'single' ? 'Download' : 'Download ZIP' }}</span>
       </div>
     </div>
 
-    <div class="helpItem">
-      <div class="helpIcon" aria-hidden="true">🎯</div>
-      <div class="helpText">
-        <div class="helpItemTitle">Suggested Tips</div>
-        <div class="helpItemDesc">
-          Tips help you choose the right size for websites, resumes, LinkedIn, Facebook, or YouTube. Tips are suggestions only.
+    <section class="card imageMenuCard">
+      <div class="imageMenuHead">
+        <div>
+          <div class="cardTitle">All Image Tools</div>
+          <div class="help">Quickly switch to other image tools.</div>
         </div>
       </div>
-    </div>
 
-    <div class="helpItem">
-      <div class="helpIcon" aria-hidden="true">🔒</div>
-      <div class="helpText">
-        <div class="helpItemTitle">Privacy</div>
-        <div class="helpItemDesc">
-          All processing happens in your browser. Files are never uploaded.
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+      <app-image-tools-quicknav activePath="/tools/image-tools/compress"></app-image-tools-quicknav>
+    </section>
 
-
-    <div class="helpFoot">
-      <button class="btn primary sm" (click)="helpOpen.set(false)">
-        Got it
+    <div class="modeRow">
+      <button class="modeBtn" type="button"
+              [class.active]="mode() === 'single'"
+              (click)="setMode('single')">
+        Single Image
       </button>
-    </div>
-  </div>
-</div>
 
-  </header>
-<app-image-tools-quicknav activePath="/tools/image-tools/resize"></app-image-tools-quicknav>
-  <!-- MODE -->
-  <div class="modeRow">
-    <button class="modeBtn" type="button"
-            [class.active]="mode() === 'single'"
-            (click)="setMode('single')">
-      Single
-    </button>
+      <button class="modeBtn" type="button"
+              [class.active]="mode() === 'batch'"
+              (click)="setMode('batch')">
+        Batch (ZIP)
+      </button>
 
-    <button class="modeBtn" type="button"
-            [class.active]="mode() === 'batch'"
-            (click)="setMode('batch')">
-      Batch (ZIP)
-    </button>
+      <span class="modeHint" *ngIf="mode() === 'single'">
+        Compress one image and download instantly
+      </span>
 
-    <span class="modeHint" *ngIf="mode() === 'batch'">
-      Compress multiple files sequentially + download as ZIP.
-    </span>
-  </div>
-
-  <!-- =======================
-       SINGLE MODE
-       ======================= -->
-
-  <!-- Upload (SINGLE ONLY) -->
-  <section class="card" *ngIf="mode() === 'single'">
-    <div class="cardTitleRow">
-      <div>
-        <div class="cardTitle">Upload Image</div>
-        <div class="help">Drag & drop or choose a file (PNG/JPG/WEBP).</div>
-      </div>
-
-      <div class="topActions">
-        <button class="btn ghost sm" type="button" (click)="clearAll()" [disabled]="busy()">Clear</button>
-            <!-- Help Button -->
-<button class="helpBtn" type="button" (click)="helpOpen.set(true)">
-  ❓ How it works
-</button>
-      </div>
+      <span class="modeHint" *ngIf="mode() === 'batch'">
+        Compress many images into one ZIP
+      </span>
     </div>
 
-    <div class="drop"
-         (drop)="onDrop($event)"
-         (dragover)="onDragOver($event)"
-         [class.active]="!!srcUrl()">
-      <div class="dropInner">
-        <div class="dropTitle">Drop image here</div>
-        <div class="dropSub">or</div>
+    <div class="mainGrid">
+      <div class="leftCol">
+        <!-- SINGLE MODE -->
+        <ng-container *ngIf="mode() === 'single'">
+          <section class="card uploadCard">
+            <div class="uploadTopRow">
+              <button
+                class="btn ghost sm"
+                type="button"
+                (click)="clearAll()"
+                [disabled]="busy()"
+                *ngIf="file() || outBlob()"
+              >
+                Clear
+              </button>
+            </div>
 
-        <label class="pick">
-          <input type="file" accept="image/*" (change)="onPickFile($event)">
-          Choose file
-        </label>
+            <label
+              class="heroPick"
+              [class.hasFile]="!!file()"
+              (drop)="onDrop($event)"
+              (dragover)="onDragOver($event)"
+            >
+              <input type="file" accept="image/*" (change)="onPickFile($event)" />
 
-        <div class="fileMeta" *ngIf="file() as f">
-          <div><b>{{ fileName() }}</b></div>
-          <div class="metaLine">
-            {{ fmtBytes(origBytes()) }} • {{ origW() }}×{{ origH() }}
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+              <div class="pickGlow"></div>
 
-  <!-- Controls (SINGLE ONLY when file selected) -->
-  <section class="card" *ngIf="mode() === 'single' && file()">
-    <div class="cardTitle">Compression Settings</div>
+              <div class="pickIconWrap">
+                <div class="pickIcon">🗜️</div>
+              </div>
 
-    <div class="controls">
-      <div class="control">
-        <div class="lblRow">
-          <div class="lbl">Quality</div>
-          <div class="val">{{ quality() }}%</div>
-        </div>
-        <input class="range" type="range" min="1" max="100"
-               [value]="quality()"
-               (input)="quality.set(+$any($event.target).value); compress()">
-        <div class="hint">Lower = smaller file. WEBP is usually best.</div>
-      </div>
+              <div class="pickTitle">
+                {{ file() ? 'Browse or drop another image' : 'Browse or drop image file' }}
+              </div>
 
-      <div class="control">
-        <div class="lbl">Output format</div>
-        <select class="select" [ngModel]="format()" (ngModelChange)="format.set($event); compress()">
-          <option [ngValue]="'image/webp'">WEBP (recommended)</option>
-          <option [ngValue]="'image/jpeg'">JPEG</option>
-          <option [ngValue]="'image/png'">PNG (keeps transparency)</option>
-        </select>
-      </div>
-
-      <div class="control">
-        <div class="lblRow">
-          <div class="lbl">Resize</div>
-
-          <label class="toggle">
-            <input type="checkbox" [checked]="enableResize()" (change)="toggleResize()">
-            <span>Enable</span>
-          </label>
-        </div>
-
-        <div class="resizeGrid" *ngIf="enableResize()">
-          <div class="mini">
-            <div class="miniLbl">Width</div>
-            <input class="miniInput" type="number" [ngModel]="width()"
-                   (ngModelChange)="onWidthChange($event)" min="1">
-          </div>
-
-          <div class="mini">
-            <div class="miniLbl">Height</div>
-            <input class="miniInput" type="number" [ngModel]="height()"
-                   (ngModelChange)="onHeightChange($event)" min="1">
-          </div>
-
-          <label class="toggle keep">
-            <input type="checkbox" [checked]="keepAspect()" (change)="keepAspect.set(!keepAspect())">
-            <span>Keep aspect</span>
-          </label>
-        </div>
-
-        <div class="hint" *ngIf="!enableResize()">Optional: reduce dimensions to save more size.</div>
-      </div>
-    </div>
-
-    <!-- Suggested tips (not forced) -->
-    <div class="tips">
-      <div class="tipsHead">
-        <div class="tipsTitle">Suggested for…</div>
-        <div class="tipsSub">Tips only — you can still choose any settings.</div>
-      </div>
-
-      <div class="tipsGrid">
-        <div class="tip" *ngFor="let tip of suggestions()"
-             [class.tip--active]="tip.active">
-          <div class="tipTop">
-            <div class="tipTitle">{{ tip.title }}</div>
-            <div class="tipBadge" *ngIf="tip.badge">{{ tip.badge }}</div>
-          </div>
-
-          <div class="tipDesc">{{ tip.desc }}</div>
-
-          <div class="tipMeta">
-            <span>{{ tip.sizeHint }}</span>
-            <span *ngIf="tip.dimHint">• {{ tip.dimHint }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Preview (SINGLE ONLY) -->
-  <section class="card" *ngIf="mode() === 'single' && file()">
-    <div class="cardTitleRow">
-      <div>
-        <div class="cardTitle">Preview</div>
-        <div class="help">Compare original vs compressed output.</div>
-      </div>
-
-      <div class="topActions">
-        <button class="btn primary sm" type="button" (click)="compress()" [disabled]="busy()">Re-compress</button>
-        <button class="btn ghost sm" type="button" (click)="download()" [disabled]="!outBlob()">Download</button>
-      </div>
-    </div>
-
-    <div class="statsRow">
-      <div class="stat">
-        <div class="k">Original</div>
-        <div class="v">{{ fmtBytes(origBytes()) }}</div>
-        <div class="s">{{ origW() }}×{{ origH() }}</div>
-      </div>
-
-      <div class="stat mid">
-        <div class="k">Savings</div>
-        <div class="v green">-{{ savingsPct() }}%</div>
-        <div class="s">Smaller file</div>
-      </div>
-
-      <div class="stat">
-        <div class="k">Compressed</div>
-        <div class="v">{{ fmtBytes(outBytes()) }}</div>
-        <div class="s">{{ outW() }}×{{ outH() }} • {{ outExt().toUpperCase() }}</div>
-      </div>
-    </div>
-
-    <div class="previews">
-      <div class="pv">
-        <div class="pvTitle">Original</div>
-        <div class="imgBox" *ngIf="srcUrl()">
-          <img [src]="srcUrl()" alt="Original image preview">
-        </div>
-      </div>
-
-      <div class="pv">
-        <div class="pvTitle">Compressed</div>
-        <div class="imgBox" *ngIf="outUrl()">
-          <img [src]="outUrl()" alt="Compressed image preview">
-        </div>
-        <div class="busy" *ngIf="busy()">Compressing…</div>
-      </div>
-    </div>
-
-    <div class="toast" *ngIf="toast()">{{ toast() }}</div>
-  </section>
-
-  <!-- =======================
-       BATCH MODE
-       ======================= -->
-  <section class="card" *ngIf="mode() === 'batch'">
-    <div class="cardTitleRow">
-      <div>
-        <div class="cardTitle">Batch Compression</div>
-        <div class="help">
-          Add many images, run sequential compression, download ZIP.
-          <span class="miniNote">Limits: {{ batchLimitsLabel() }}</span>
-        </div>
-      </div>
-
-      <div class="topActions">
-        <button class="btn ghost sm" type="button" (click)="clearBatch()" [disabled]="batchBusy()">Clear</button>
-      </div>
-    </div>
-
-    <!-- Batch drop zone -->
-    <div class="drop batchDrop"
-         (drop)="onDropBatch($event)"
-         (dragover)="onDragOver($event)"
-         [class.active]="batchItems().length > 0">
-      <div class="dropInner">
-        <div class="dropTitle">Drop multiple images here</div>
-        <div class="dropSub">or</div>
-
-        <label class="pick">
-          <input type="file" accept="image/*" multiple (change)="onPickBatch($event)">
-          Choose files
-        </label>
-
-        <div class="fileMeta" *ngIf="batchItems().length">
-          <div><b>{{ batchItems().length }}</b> files added</div>
-          <div class="metaLine">Total: {{ fmtBytes(batchTotalBytes()) }}</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Batch Output Options (global defaults) -->
-    <div class="batchOutput">
-      <div class="batchOutputTitle">Batch Output Options</div>
-      <div class="batchOutputSub">Apply to all files (you can override per file below)</div>
-
-      <div class="batchOutputGrid">
-        <div class="bo">
-          <div class="miniLbl">Convert to</div>
-          <select class="select"
-                  [ngModel]="batchOutFormat()"
-                  (ngModelChange)="batchOutFormat.set($event)">
-            <option [ngValue]="'image/webp'">WEBP (recommended)</option>
-            <option [ngValue]="'image/jpeg'">JPEG</option>
-            <option [ngValue]="'image/png'">PNG</option>
-          </select>
-          <div class="hint">This controls output file type inside ZIP.</div>
-        </div>
-
-        <div class="bo">
-          <div class="miniLbl">Max size (KB) — optional</div>
-          <input class="miniInput" type="number"
-                 [ngModel]="batchMaxKB()"
-                 (ngModelChange)="batchMaxKB.set($event === '' ? null : +$event)"
-                 min="10" placeholder="e.g. 300">
-          <div class="hint">Soft goal: we reduce quality until ≤ this size (if possible).</div>
-        </div>
-
-        <div class="bo">
-          <div class="lblRow">
-            <div class="miniLbl">Resize all</div>
-            <label class="toggle">
-              <input type="checkbox"
-                     [checked]="batchResizeOn()"
-                     (change)="batchResizeOn.set(!batchResizeOn())">
-              <span>Enable</span>
+              <div class="pickSub">
+                Compress images locally in your browser • No uploads • 100% private
+              </div>
             </label>
-          </div>
 
-          <div class="resizeGrid" *ngIf="batchResizeOn()">
-            <div class="mini">
-              <div class="miniLbl">Width</div>
-              <input class="miniInput" type="number"
-                     [ngModel]="batchResizeW()"
-                     (ngModelChange)="batchResizeW.set($event === '' ? null : +$event)"
-                     min="1" placeholder="e.g. 1280">
+            <div class="fileMetaCard" *ngIf="file()">
+              <div class="fileMetaTop">
+                <div class="fileName">{{ fileName() }}</div>
+                <div class="fileBadge">{{ fmtBytes(origBytes()) }}</div>
+              </div>
+
+              <div class="fileMetaRow">
+                <span>{{ origW() }} × {{ origH() }}</span>
+                <span>Runs locally on your device</span>
+              </div>
             </div>
+          </section>
 
-            <div class="mini">
-              <div class="miniLbl">Height</div>
-              <input class="miniInput" type="number"
-                     [ngModel]="batchResizeH()"
-                     (ngModelChange)="batchResizeH.set($event === '' ? null : +$event)"
-                     min="1" placeholder="e.g. 720">
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Settings summary + actions -->
-    <div class="batchControls">
-      <div class="batchRow">
-        <div class="batchInfo">
-          <div class="batchInfoTitle">Settings apply sequentially (safe for mobile)</div>
-          <div class="batchInfoSub">
-            Start quality {{ quality() }}% • Default output: {{ (batchOutFormat() || format()).toUpperCase() }}
-            <span *ngIf="batchResizeOn()">• Resize {{ batchResizeW() }}×{{ batchResizeH() }}</span>
-            <span *ngIf="batchMaxKB()">• Target ≤ {{ batchMaxKB() }} KB</span>
-          </div>
-        </div>
-
-        <div class="batchActions">
-          <button class="btn primary sm" type="button"
-                  (click)="runBatch()"
-                  [disabled]="batchBusy() || !batchItems().length">
-            {{ batchBusy() ? 'Compressing…' : 'Start Batch' }}
-          </button>
-
-          <button class="btn ghost sm" type="button"
-                  (click)="downloadZip()"
-                  [disabled]="!zipReady()">
-            Download ZIP
-          </button>
-
-          <button class="btn ghost sm" type="button"
-                  (click)="cancelBatch()"
-                  [disabled]="!batchBusy()">
-            Cancel
-          </button>
-        </div>
-      </div>
-
-      <!-- Overall progress -->
-      <div class="overall" *ngIf="batchItems().length">
-        <div class="overallTop">
-          <div class="overallK">
-            Progress: {{ batchDoneCount() }}/{{ batchItems().length }}
-          </div>
-          <div class="overallV">
-            Saved: {{ fmtBytes(batchSavedBytes()) }}
-          </div>
-        </div>
-
-        <div class="bar">
-          <div class="barFill" [style.width.%]="batchProgressPct()"></div>
-        </div>
-
-        <div class="overallSub" *ngIf="batchBusy()">
-          Current: {{ batchCurrentName() }}
-        </div>
-      </div>
-    </div>
-
-    <!-- Items list -->
-    <div class="batchList" *ngIf="batchItems().length">
-      <div class="batchHead">
-        <div>File</div>
-        <div class="right">Original</div>
-        <div class="right">Compressed</div>
-        <div class="right">Savings</div>
-      </div>
-
-      <div class="batchItem" *ngFor="let it of batchItems(); let i = index">
-        <div class="nameCol">
-          <div class="nm">{{ it.name }}</div>
-          <div class="miniLine">{{ it.w }}×{{ it.h }}</div>
-
-          <div class="miniTip" *ngIf="it.tip">
-            {{ it.tip }}
-          </div>
-
-          <div class="miniErr" *ngIf="it.status === 'error'">
-            {{ it.error || 'Failed' }}
-          </div>
-
-          <!-- Per-file options toggle -->
-          <div class="rowOps">
-            <button class="miniBtn" type="button" (click)="toggleItemOps(i)">
-              {{ it.showOps ? 'Hide options' : 'Options' }}
-            </button>
-
-            <button class="miniBtn ghost" type="button"
-                    (click)="resetItemOverrides(i)"
-                    *ngIf="hasOverrides(it)">
-              Reset overrides
-            </button>
-          </div>
-
-          <!-- Per-file options -->
-          <div class="itemOps" *ngIf="it.showOps">
-            <div class="itemOpsGrid">
+          <section class="card previewCard" *ngIf="file() && srcUrl()">
+            <div class="cardHead">
               <div>
-                <div class="miniLbl">Convert to</div>
+                <div class="cardTitle">Image preview</div>
+                <div class="help">Preview of your selected image before compression.</div>
+              </div>
+            </div>
+
+            <div class="previewImgWrap">
+              <img class="previewImg" [src]="srcUrl()" alt="Selected image preview" />
+            </div>
+          </section>
+
+          <section class="card orderCard" *ngIf="file()">
+            <div class="cardHead">
+              <div>
+                <div class="cardTitle">Compression settings</div>
+                <div class="help">Adjust quality, format, and optional resize.</div>
+              </div>
+
+              <button
+                class="btn primary actionBtn"
+                type="button"
+                (click)="compress()"
+                [disabled]="busy()"
+              >
+                {{ busy() ? 'Compressing…' : 'Compress Image' }}
+              </button>
+            </div>
+
+            <div class="settingsGrid">
+              <div class="settingBlock">
+                <div class="settingLabelRow">
+                  <div class="settingLabel">Quality</div>
+                  <div class="settingHint">{{ quality() }}%</div>
+                </div>
+
+                <input class="range" type="range" min="1" max="100"
+                       [value]="quality()"
+                       (input)="quality.set(+$any($event.target).value); compress()">
+
+                <div class="settingNote">Lower value = smaller file size.</div>
+              </div>
+
+              <div class="settingBlock">
+                <div class="settingLabelRow">
+                  <div class="settingLabel">Output format</div>
+                  <div class="settingHint">Convert</div>
+                </div>
+
+                <select class="select" [ngModel]="format()" (ngModelChange)="format.set($event); compress()">
+                  <option [ngValue]="'image/webp'">WEBP (recommended)</option>
+                  <option [ngValue]="'image/jpeg'">JPEG</option>
+                  <option [ngValue]="'image/png'">PNG</option>
+                </select>
+              </div>
+
+              <div class="settingBlock">
+                <div class="settingLabelRow">
+                  <div class="settingLabel">Resize</div>
+                  <div class="settingHint">
+                    <label class="toggle">
+                      <input type="checkbox" [checked]="enableResize()" (change)="toggleResize()">
+                      <span>Enable</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="resizeGrid" *ngIf="enableResize()">
+                  <div class="mini">
+                    <div class="miniLbl">Width</div>
+                    <input class="miniInput" type="number" [ngModel]="width()"
+                           (ngModelChange)="onWidthChange($event)" min="1">
+                  </div>
+
+                  <div class="mini">
+                    <div class="miniLbl">Height</div>
+                    <input class="miniInput" type="number" [ngModel]="height()"
+                           (ngModelChange)="onHeightChange($event)" min="1">
+                  </div>
+
+                  <label class="toggle keep">
+                    <input type="checkbox" [checked]="keepAspect()" (change)="keepAspect.set(!keepAspect())">
+                    <span>Keep aspect</span>
+                  </label>
+                </div>
+
+                <div class="settingNote" *ngIf="!enableResize()">Optional: reduce dimensions to save more space.</div>
+              </div>
+
+              <div class="tips">
+                <div class="tipsHead">
+                  <div class="tipsTitle">Suggested for…</div>
+                  <div class="tipsSub">Based on current output</div>
+                </div>
+
+                <div class="tipsGrid">
+                  <div class="tip" *ngFor="let tip of suggestions()" [class.tip--active]="tip.active">
+                    <div class="tipTop">
+                      <div class="tipTitle">{{ tip.title }}</div>
+                      <div class="tipBadge" *ngIf="tip.badge">{{ tip.badge }}</div>
+                    </div>
+
+                    <div class="tipDesc">{{ tip.desc }}</div>
+
+                    <div class="tipMeta">
+                      <span>{{ tip.sizeHint }}</span>
+                      <span *ngIf="tip.dimHint">• {{ tip.dimHint }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </ng-container>
+
+        <!-- BATCH MODE -->
+        <ng-container *ngIf="mode() === 'batch'">
+          <section class="card uploadCard">
+            <div class="uploadTopRow">
+              <button
+                class="btn ghost sm"
+                type="button"
+                (click)="clearBatch()"
+                [disabled]="batchBusy()"
+                *ngIf="batchItems().length || zipReady()"
+              >
+                Clear
+              </button>
+            </div>
+
+            <label
+              class="heroPick"
+              [class.hasFile]="batchItems().length > 0"
+              (drop)="onDropBatch($event)"
+              (dragover)="onDragOver($event)"
+            >
+              <input type="file" accept="image/*" multiple (change)="onPickBatch($event)" />
+
+              <div class="pickGlow"></div>
+
+              <div class="pickIconWrap">
+                <div class="pickIcon">📦</div>
+              </div>
+
+              <div class="pickTitle">
+                {{ batchItems().length ? 'Browse or drop more image files' : 'Browse or drop image files' }}
+              </div>
+
+              <div class="pickSub">
+                Compress multiple images locally in your browser • Download as ZIP
+              </div>
+            </label>
+
+            <div class="fileMetaCard" *ngIf="batchItems().length">
+              <div class="fileMetaTop">
+                <div class="fileName">{{ batchItems().length }} image file(s) selected</div>
+                <div class="fileBadge">Total {{ fmtBytes(batchTotalBytes()) }}</div>
+              </div>
+
+              <div class="fileMetaRow">
+                <span>Limits: {{ batchLimitsLabel() }}</span>
+                <span>Runs locally on your device</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card orderCard" *ngIf="batchItems().length">
+            <div class="cardHead">
+              <div>
+                <div class="cardTitle">Batch compression settings</div>
+                <div class="help">Set defaults for all images. You can override each one below.</div>
+              </div>
+
+              <button
+                class="btn primary actionBtn"
+                type="button"
+                (click)="runBatch()"
+                [disabled]="batchBusy() || !batchItems().length"
+              >
+                {{ batchBusy() ? 'Compressing…' : 'Start Batch' }}
+              </button>
+            </div>
+
+            <div class="settingsGrid">
+              <div class="settingBlock">
+                <div class="settingLabelRow">
+                  <div class="settingLabel">Start quality</div>
+                  <div class="settingHint">{{ quality() }}%</div>
+                </div>
+
+                <input class="range" type="range" min="1" max="100"
+                       [value]="quality()"
+                       (input)="quality.set(+$any($event.target).value)">
+
+                <div class="settingNote">Used as the starting quality for each image.</div>
+              </div>
+
+              <div class="settingBlock">
+                <div class="settingLabelRow">
+                  <div class="settingLabel">Convert to</div>
+                  <div class="settingHint">ZIP output</div>
+                </div>
+
                 <select class="select"
-                        [ngModel]="it.oFormat ?? null"
-                        (ngModelChange)="setItemFormat(i, $event)">
-                  <option [ngValue]="null">Use Batch Setting</option>
+                        [ngModel]="batchOutFormat()"
+                        (ngModelChange)="batchOutFormat.set($event)">
                   <option [ngValue]="'image/webp'">WEBP</option>
                   <option [ngValue]="'image/jpeg'">JPEG</option>
                   <option [ngValue]="'image/png'">PNG</option>
                 </select>
               </div>
 
-              <div>
-                <div class="miniLbl">Max size (KB)</div>
-                <input class="miniInput" type="number"
-                       [ngModel]="it.oMaxKB ?? null"
-                       (ngModelChange)="setItemMaxKB(i, $event)"
-                       min="10" placeholder="Use Batch Setting">
+              <div class="settingBlock">
+                <div class="settingLabelRow">
+                  <div class="settingLabel">Max size (KB)</div>
+                  <div class="settingHint">Optional</div>
+                </div>
+
+                <input class="input" type="number"
+                       [ngModel]="batchMaxKB()"
+                       (ngModelChange)="batchMaxKB.set($event === '' ? null : +$event)"
+                       min="10" placeholder="e.g. 300">
+
+                <div class="settingNote">Best-effort target size for each image.</div>
               </div>
 
-              <div>
-                <div class="lblRow">
-                  <div class="miniLbl">Resize</div>
-                  <label class="toggle">
-                    <input type="checkbox"
-                           [checked]="(it.oResizeOn ?? null) === true"
-                           (change)="toggleItemResize(i)">
-                    <span>Override</span>
-                  </label>
+              <div class="settingBlock">
+                <div class="settingLabelRow">
+                  <div class="settingLabel">Resize all</div>
+                  <div class="settingHint">
+                    <label class="toggle">
+                      <input type="checkbox"
+                             [checked]="batchResizeOn()"
+                             (change)="batchResizeOn.set(!batchResizeOn())">
+                      <span>Enable</span>
+                    </label>
+                  </div>
                 </div>
 
-                <div class="resizeGrid" *ngIf="it.oResizeOn === true">
+                <div class="resizeGrid" *ngIf="batchResizeOn()">
                   <div class="mini">
-                    <div class="miniLbl">W</div>
+                    <div class="miniLbl">Width</div>
                     <input class="miniInput" type="number"
-                           [ngModel]="it.oW ?? null"
-                           (ngModelChange)="setItemW(i, $event)"
+                           [ngModel]="batchResizeW()"
+                           (ngModelChange)="batchResizeW.set($event === '' ? null : +$event)"
                            min="1">
                   </div>
 
                   <div class="mini">
-                    <div class="miniLbl">H</div>
+                    <div class="miniLbl">Height</div>
                     <input class="miniInput" type="number"
-                           [ngModel]="it.oH ?? null"
-                           (ngModelChange)="setItemH(i, $event)"
+                           [ngModel]="batchResizeH()"
+                           (ngModelChange)="batchResizeH.set($event === '' ? null : +$event)"
                            min="1">
                   </div>
                 </div>
+
+                <div class="settingNote" *ngIf="!batchResizeOn()">Optional: reduce dimensions for all files.</div>
               </div>
             </div>
 
-            <div class="hint">
-              “Convert to” decides output type in ZIP. “Max size” tries to hit the KB goal by lowering quality.
+            <div class="batchList" *ngIf="batchItems().length">
+              <div class="batchHead">
+                <div>File</div>
+                <div class="right">Original</div>
+                <div class="right">Compressed</div>
+                <div class="right">Savings</div>
+              </div>
+
+              <div class="batchItem" *ngFor="let it of batchItems(); let i = index">
+                <div class="nameCol">
+                  <div class="nm">{{ it.name }}</div>
+                  <div class="miniLine">{{ it.w }}×{{ it.h }}</div>
+
+                  <div class="miniTip" *ngIf="it.tip">{{ it.tip }}</div>
+                  <div class="miniErr" *ngIf="it.status === 'error'">{{ it.error || 'Failed' }}</div>
+
+                  <div class="rowOps">
+                    <button class="miniBtn" type="button" (click)="toggleItemOps(i)">
+                      {{ it.showOps ? 'Hide options' : 'Options' }}
+                    </button>
+
+                    <button class="miniBtn ghost" type="button" (click)="resetItemOverrides(i)" *ngIf="hasOverrides(it)">
+                      Reset overrides
+                    </button>
+                  </div>
+
+                  <div class="itemOps" *ngIf="it.showOps">
+                    <div class="itemOpsGrid">
+                      <div>
+                        <div class="miniLbl">Convert to</div>
+                        <select class="select"
+                                [ngModel]="it.oFormat ?? null"
+                                (ngModelChange)="setItemFormat(i, $event)">
+                          <option [ngValue]="null">Use Batch Setting</option>
+                          <option [ngValue]="'image/webp'">WEBP</option>
+                          <option [ngValue]="'image/jpeg'">JPEG</option>
+                          <option [ngValue]="'image/png'">PNG</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <div class="miniLbl">Max size (KB)</div>
+                        <input class="miniInput" type="number"
+                               [ngModel]="it.oMaxKB ?? null"
+                               (ngModelChange)="setItemMaxKB(i, $event)"
+                               min="10" placeholder="Use Batch Setting">
+                      </div>
+
+                      <div>
+                        <div class="settingLabelRow">
+                          <div class="miniLbl">Resize</div>
+                          <label class="toggle">
+                            <input type="checkbox"
+                                   [checked]="(it.oResizeOn ?? null) === true"
+                                   (change)="toggleItemResize(i)">
+                            <span>Override</span>
+                          </label>
+                        </div>
+
+                        <div class="resizeGrid" *ngIf="it.oResizeOn === true">
+                          <div class="mini">
+                            <div class="miniLbl">W</div>
+                            <input class="miniInput" type="number"
+                                   [ngModel]="it.oW ?? null"
+                                   (ngModelChange)="setItemW(i, $event)"
+                                   min="1">
+                          </div>
+
+                          <div class="mini">
+                            <div class="miniLbl">H</div>
+                            <input class="miniInput" type="number"
+                                   [ngModel]="it.oH ?? null"
+                                   (ngModelChange)="setItemH(i, $event)"
+                                   min="1">
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="settingNote">
+                      Convert chooses output type in ZIP. Max size tries to hit the size goal by lowering quality.
+                    </div>
+                  </div>
+                </div>
+
+                <div class="right">{{ fmtBytes(it.origBytes) }}</div>
+                <div class="right">
+                  <span *ngIf="it.status === 'done'">{{ fmtBytes(it.outBytes || 0) }}</span>
+                  <span *ngIf="it.status !== 'done'">—</span>
+                </div>
+                <div class="right">
+                  <span *ngIf="it.status === 'done'" class="green">-{{ it.savingsPct }}%</span>
+                  <span *ngIf="it.status !== 'done'">—</span>
+                </div>
+
+                <div class="rowBar" *ngIf="it.status !== 'queued'">
+                  <div class="rowBarFill"
+                       [class.ok]="it.status === 'done'"
+                       [class.bad]="it.status === 'error'"
+                       [style.width.%]="it.status === 'work' ? 60 : 100"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </ng-container>
+      </div>
+
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+
+            <div class="statusPill"
+                 [class.ready]="mode() === 'single' ? !!outBlob() : zipReady()"
+                 [class.working]="mode() === 'single' ? busy() : batchBusy()">
+              <span *ngIf="mode() === 'single' ? busy() : batchBusy()">Processing</span>
+              <span *ngIf="mode() === 'single' ? (!busy() && !outBlob()) : (!batchBusy() && !zipReady())">Waiting</span>
+              <span *ngIf="mode() === 'single' ? !!outBlob() : zipReady()">Ready</span>
             </div>
           </div>
+
+          <ng-container *ngIf="mode() === 'single' ? !outBlob() : !zipReady(); else outputReadyTpl">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">{{ mode() === 'single' ? '🖼️' : '📦' }}</div>
+              </div>
+
+              <div class="emptyTitle">
+                {{ mode() === 'single' ? 'Your compressed image will appear here' : 'Your ZIP will appear here' }}
+              </div>
+
+              <div class="emptyText">
+                {{ mode() === 'single'
+                  ? 'Choose an image, adjust settings, then compress it locally in your browser.'
+                  : 'Add multiple images, apply settings, then compress them into one ZIP.' }}
+              </div>
+
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Files</div>
+                  <div class="previewStatVal">{{ mode() === 'single' ? (file() ? 1 : 0) : batchItems().length }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Total size</div>
+                  <div class="previewStatVal">{{ mode() === 'single' ? fmtBytes(origBytes()) : fmtBytes(batchTotalBytes()) }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Ready</div>
+                  <div class="previewStatVal">{{ mode() === 'single' ? (file() ? 'Yes' : 'No') : (batchItems().length ? 'Yes' : 'No') }}</div>
+                </div>
+              </div>
+
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload"
+                        type="button"
+                        *ngIf="mode() === 'single'"
+                        (click)="compress()"
+                        [disabled]="!file() || busy()">
+                  {{ busy() ? 'Compressing…' : 'Compress Image' }}
+                </button>
+
+                <button class="btn primary bigDownload"
+                        type="button"
+                        *ngIf="mode() === 'batch'"
+                        (click)="runBatch()"
+                        [disabled]="!batchItems().length || batchBusy()">
+                  {{ batchBusy() ? 'Compressing…' : 'Start Batch' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReadyTpl>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+
+              <div class="resultTitle">
+                {{ mode() === 'single' ? 'Compressed image ready' : 'ZIP ready' }}
+              </div>
+              <div class="help centerHelp">Your output is ready to download.</div>
+            </div>
+
+            <div class="statsGrid">
+              <ng-container *ngIf="mode() === 'single'">
+                <div class="stat">
+                  <div class="statLabel">Original</div>
+                  <div class="statVal">{{ fmtBytes(origBytes()) }}</div>
+                </div>
+
+                <div class="stat">
+                  <div class="statLabel">Compressed</div>
+                  <div class="statVal">{{ fmtBytes(outBytes()) }}</div>
+                </div>
+
+                <div class="stat">
+                  <div class="statLabel">Savings</div>
+                  <div class="statVal green">-{{ savingsPct() }}%</div>
+                </div>
+              </ng-container>
+
+              <ng-container *ngIf="mode() === 'batch'">
+                <div class="stat">
+                  <div class="statLabel">Files</div>
+                  <div class="statVal">{{ batchItems().length }}</div>
+                </div>
+
+                <div class="stat">
+                  <div class="statLabel">Saved</div>
+                  <div class="statVal green">{{ fmtBytes(batchSavedBytes()) }}</div>
+                </div>
+
+                <div class="stat">
+                  <div class="statLabel">Progress</div>
+                  <div class="statVal">{{ batchDoneCount() }}/{{ batchItems().length }}</div>
+                </div>
+              </ng-container>
+            </div>
+
+            <div class="resultActions">
+              <label class="btn primary bigDownload"
+                     for="dlModal"
+                     *ngIf="mode() === 'single'"
+                     (click)="download()">
+                Download Image
+              </label>
+
+              <label class="btn primary bigDownload"
+                     for="dlModal"
+                     *ngIf="mode() === 'batch'"
+                     (click)="downloadZip()">
+                Download ZIP
+              </label>
+
+              <button class="btn ghost sm"
+                      type="button"
+                      *ngIf="mode() === 'single'"
+                      (click)="clearAll()">
+                Reset
+              </button>
+
+              <button class="btn ghost sm"
+                      type="button"
+                      *ngIf="mode() === 'batch'"
+                      (click)="clearBatch()">
+                Reset
+              </button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+
+    <div class="toast" *ngIf="toast()">{{ toast() }}</div>
+    <div class="toast" *ngIf="batchToast()">{{ batchToast() }}</div>
+  </section>
+
+  <!-- DOWNLOAD MODAL -->
+  <input id="dlModal" class="modalToggle" type="checkbox" />
+
+  <div class="dlOverlay">
+    <label class="dlBackdrop" for="dlModal" aria-hidden="true"></label>
+
+    <div class="dlModal" role="dialog" aria-modal="true" aria-labelledby="dlTitle">
+      <div class="dlStage dlStage--work">
+        <div class="dlIcon">⬇️</div>
+        <div id="dlTitle" class="dlTitle">Starting download</div>
+        <div class="dlText">Please wait…</div>
+
+        <div class="dlBar">
+          <div class="dlBarFill"></div>
         </div>
 
-        <div class="right">{{ fmtBytes(it.origBytes) }}</div>
-        <div class="right">
-          <span *ngIf="it.status === 'done'">{{ fmtBytes(it.outBytes || 0) }}</span>
-          <span *ngIf="it.status !== 'done'">—</span>
+        <div class="dlMeta">
+          <span>0%</span>
+          <span>Preparing…</span>
         </div>
-        <div class="right">
-          <span *ngIf="it.status === 'done'" class="green">-{{ it.savingsPct }}%</span>
-          <span *ngIf="it.status !== 'done'">—</span>
+      </div>
+
+      <div class="dlStage dlStage--done">
+        <div class="doneRingWrap">
+          <div class="doneRing"></div>
+          <div class="doneCenter">✅</div>
         </div>
 
-        <div class="rowBar" *ngIf="it.status !== 'queued'">
-          <div class="rowBarFill"
-               [class.ok]="it.status === 'done'"
-               [class.bad]="it.status === 'error'"
-               [style.width.%]="it.status === 'work' ? 60 : 100"></div>
+        <div class="dlTitle">Download started</div>
+        <div class="dlText">You can close this now.</div>
+
+        <div class="doneActions">
+          <label class="btn primary bigDownload" for="dlModal">OK</label>
         </div>
       </div>
     </div>
+  </div>
 
-    <div class="toast" *ngIf="batchToast()">{{ batchToast() }}</div>
-  </section>
-</section>
+  <!-- HELP MODAL -->
+  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
+    <div class="helpModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">How Image Compressor Works</div>
+        <button class="helpClose" (click)="helpOpen.set(false)">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="helpIntro">
+          Quick guide to compress images safely — single image or batch ZIP.
+        </div>
+
+        <div class="helpList">
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">🖼️</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Single Image</div>
+              <div class="helpItemDesc">Upload one image, adjust settings, preview, and download.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">📦</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Batch ZIP</div>
+              <div class="helpItemDesc">Add many images, compress sequentially, and download one ZIP.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon" aria-hidden="true">🔒</div>
+            <div class="helpText">
+              <div class="helpItemTitle">Privacy</div>
+              <div class="helpItemDesc">Everything runs locally in your browser. Nothing is uploaded.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="helpFoot">
+        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
+      </div>
+    </div>
+  </div>
+</div>

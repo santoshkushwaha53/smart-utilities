@@ -1,22 +1,26 @@
-/* =========================================================
-   FILE: src/app/pages/dev-tools/dev-tools-home/dev-tools-home.page.ts
-   (FULL REPLACE) — pro hub logic (search + tabs)
-   ========================================================= */
-
 import { CommonModule } from '@angular/common';
-import { Component, ViewEncapsulation } from '@angular/core';
+import { Component, HostListener, OnInit, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 
 type Accent = 'blue' | 'pink' | 'orange' | 'cyan' | 'purple' | 'green';
-type DevCategory = 'Formatters' | 'Code' | 'Database' | 'Converters' | 'Validation' | 'SEO' | 'Design';
+type DevCategory =
+  | 'Formatters'
+  | 'Code'
+  | 'Database'
+  | 'Converters'
+  | 'Validation'
+  | 'SEO'
+  | 'Design';
+
+type ViewMode = 'card' | 'list';
 
 type IconKey =
   | 'format'
   | 'beautify'
   | 'db'
   | 'convert'
-  | 'validation-lint'
+  | 'validate'
   | 'handy'
   | 'favicon'
   | 'sitemap'
@@ -41,17 +45,19 @@ type HubCard = {
   styleUrl: './dev-tools-home.page.scss',
   encapsulation: ViewEncapsulation.None,
 })
-export class DevToolsHomePage {
+export class DevToolsHomePage implements OnInit {
   q = '';
   selected: 'All' | DevCategory = 'All';
+  viewMode: ViewMode = 'card';
+  isMobile = false;
 
-  cards: readonly HubCard[] = [
+  readonly cards: readonly HubCard[] = [
     {
       id: 'formatters',
       title: 'Data Formatters',
       badge: 'Popular',
       href: '/dev-tools/data-formatters',
-      desc: 'JSON, XML, YAML, CSV table viewer, Markdown preview, and text cleaner.',
+      desc: 'JSON, XML, YAML, CSV viewer, Markdown preview, and text cleanup tools.',
       icon: 'format',
       accent: 'blue',
       category: 'Formatters',
@@ -61,7 +67,7 @@ export class DevToolsHomePage {
       title: 'Code Beautifiers',
       badge: 'Daily',
       href: '/dev-tools/code-beautifiers',
-      desc: 'Beautify JS, TS, HTML, CSS, C#, Java, Python, and SQL styles.',
+      desc: 'Beautify JS, TS, HTML, CSS, SQL, C#, Java, Python, and more.',
       icon: 'beautify',
       accent: 'purple',
       category: 'Code',
@@ -71,7 +77,7 @@ export class DevToolsHomePage {
       title: 'Database & Query Tools',
       badge: 'Pro',
       href: '/dev-tools/db-query/sql-beautifier',
-      desc: 'SQL readability helpers, indentation, EXPLAIN helper and keyword highlighting.',
+      desc: 'SQL readability helpers, query cleanup, formatting, and productivity utilities.',
       icon: 'db',
       accent: 'cyan',
       category: 'Database',
@@ -81,7 +87,7 @@ export class DevToolsHomePage {
       title: 'Converters',
       badge: 'Most Used',
       href: '/dev-tools/converters',
-      desc: 'Convert between formats for integrations (JSON↔XML, JSON↔YAML, CSV↔JSON).',
+      desc: 'Convert JSON, XML, YAML, CSV, Base64, and other common dev formats.',
       icon: 'convert',
       accent: 'green',
       category: 'Converters',
@@ -91,8 +97,8 @@ export class DevToolsHomePage {
       title: 'Validation & Lint',
       badge: 'Pro',
       href: '/dev-tools/validation-lint',
-      desc: 'Validate inputs, show clear errors, and reduce failures before using payloads elsewhere.',
-      icon: 'validation-lint',
+      desc: 'Validate payloads, find input errors, and reduce issues before integration.',
+      icon: 'validate',
       accent: 'orange',
       category: 'Validation',
     },
@@ -101,7 +107,7 @@ export class DevToolsHomePage {
       title: 'Sitemap & Robots Generator',
       badge: 'SEO',
       href: '/dev-tools/sitemap-generator',
-      desc: 'Generate sitemap.xml + robots.txt locally. Clean URLs, SEO tips + FAQ, AdSense-friendly.',
+      desc: 'Generate sitemap.xml and robots.txt locally with clean URL-ready output.',
       icon: 'sitemap',
       accent: 'blue',
       category: 'SEO',
@@ -111,7 +117,7 @@ export class DevToolsHomePage {
       title: 'Favicon & App Icons',
       badge: 'New',
       href: '/tools/dev-tools/favicon',
-      desc: 'Generate favicon.ico + PNG set + Android (maskable) + iOS + manifest + copy-paste head tags.',
+      desc: 'Create favicon sets, app icons, manifest-ready exports, and head tags.',
       icon: 'favicon',
       accent: 'pink',
       category: 'Design',
@@ -121,62 +127,102 @@ export class DevToolsHomePage {
       title: 'Logo Maker',
       badge: 'New',
       href: '/tools/dev-tools/logo-maker',
-      desc: 'Upload an image, generate a clean logo, export PNG/SVG locally.',
+      desc: 'Design simple logos, preview instantly, and export PNG or SVG locally.',
       icon: 'logo',
       accent: 'purple',
       category: 'Design',
     },
     {
       id: 'color-lab',
-      title: 'Color Lab (Picker + Image Palette)',
+      title: 'Color Lab',
       badge: 'Pro',
       href: '/tools/dev-tools/color-lab',
-      desc: 'Pick HEX/RGB/HSL, extract palettes from images, contrast checks, export CSS/JSON — runs locally.',
+      desc: 'Pick colors, generate palettes, test contrast, and export CSS tokens.',
       icon: 'palette',
       accent: 'cyan',
       category: 'Design',
     },
     {
-  id: "emoji-categories-designer",
-  title: "Emoji Categories Designer",
-  badge: "Premium",
-  href: "/dev-tools/emoji-categories-designer",
-  desc: "Browse and design all emoji categories in one premium workspace for content, UI, and social use.",
-  icon: "palette",
-  accent: "pink",
-  category: "Design",
-}
+      id: 'emoji-categories-designer',
+      title: 'Emoji Categories Designer',
+      badge: 'Premium',
+      href: '/dev-tools/emoji-categories-designer',
+      desc: 'Browse and organize emoji categories for UI, social, content, and branding.',
+      icon: 'palette',
+      accent: 'pink',
+      category: 'Design',
+    },
   ];
 
-  get categories(): Array<typeof this.selected> {
+  ngOnInit(): void {
+    this.updateViewportMode();
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.updateViewportMode();
+  }
+
+  private updateViewportMode(): void {
+    this.isMobile = typeof window !== 'undefined' ? window.innerWidth <= 720 : false;
+
+    if (this.isMobile && this.viewMode !== 'list') {
+      this.viewMode = 'list';
+      return;
+    }
+
+    if (!this.isMobile && this.viewMode !== 'card' && this.viewMode !== 'list') {
+      this.viewMode = 'card';
+    }
+
+    if (!this.isMobile && this.viewMode === 'list') {
+      return;
+    }
+
+    if (!this.isMobile && this.viewMode !== 'card') {
+      this.viewMode = 'card';
+    }
+  }
+
+  setView(mode: ViewMode): void {
+    this.viewMode = mode;
+  }
+
+  get categories(): Array<'All' | DevCategory> {
     return ['All', 'Formatters', 'Code', 'Database', 'Converters', 'Validation', 'SEO', 'Design'];
   }
 
   get filtered(): readonly HubCard[] {
-    const q = this.q.trim().toLowerCase();
+    const query = this.q.trim().toLowerCase();
 
     return this.cards.filter((c) => {
       const matchCat = this.selected === 'All' || c.category === this.selected;
-
-      const matchQ =
-        !q ||
-        (c.title + ' ' + c.desc + ' ' + (c.badge || '') + ' ' + c.category).toLowerCase().includes(q);
-
+      const haystack = `${c.title} ${c.desc} ${c.badge ?? ''} ${c.category}`.toLowerCase();
+      const matchQ = !query || haystack.includes(query);
       return matchCat && matchQ;
     });
   }
 
-  reset() {
-    this.q = '';
-    this.selected = 'All';
+  get totalTools(): number {
+    return this.cards.length;
   }
 
-  trackById(_: number, c: HubCard) {
+  get visibleTools(): number {
+    return this.filtered.length;
+  }
+
+  reset(): void {
+    this.q = '';
+    this.selected = 'All';
+    this.viewMode = this.isMobile ? 'list' : 'card';
+  }
+
+  trackById(_: number, c: HubCard): string {
     return c.id;
   }
 
-  categoryEmoji(c: typeof this.selected): string {
-    if (c === 'All') return '🎯';
+  categoryEmoji(c: 'All' | DevCategory): string {
+    if (c === 'All') return '✨';
     if (c === 'Formatters') return '📄';
     if (c === 'Code') return '🧩';
     if (c === 'Database') return '🗄️';

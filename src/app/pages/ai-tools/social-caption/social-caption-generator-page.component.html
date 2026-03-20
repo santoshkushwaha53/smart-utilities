@@ -1,0 +1,360 @@
+<div class="theme socialCaptionStudioPage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <!-- HERO -->
+    <section class="hero cardGlass">
+      <div class="heroCopy">
+        <div class="eyebrow">⚡ AI Social Studio</div>
+        <h1>AI Social Post & Caption Generator</h1>
+        <p class="heroText">
+          Create scroll-stopping captions, viral social posts, hooks, hashtags, and call-to-actions
+          for Instagram, LinkedIn, X, Facebook, YouTube, TikTok, Pinterest, and more — all in one
+          premium workspace.
+        </p>
+
+        <div class="heroChips">
+          <span class="chip">Instagram</span>
+          <span class="chip">LinkedIn</span>
+          <span class="chip">X / Twitter</span>
+          <span class="chip">Facebook</span>
+          <span class="chip">TikTok</span>
+          <span class="chip">YouTube</span>
+          <span class="chip">Pinterest</span>
+          <span class="chip">Threads</span>
+        </div>
+
+        <div class="heroActions">
+          <button class="btn primary" type="button" (click)="scrollToGenerator()">
+            ✨ Start Generating
+          </button>
+          <button class="btn ghost" type="button" (click)="loadDemo()">
+            🚀 Load Demo
+          </button>
+        </div>
+      </div>
+
+      <div class="heroPanel">
+        <div class="miniCard">
+          <div class="miniTop">
+            <span class="badge hot">Viral-ready</span>
+            <span class="badge">Multi-platform</span>
+          </div>
+          <h3>Everything in one place</h3>
+          <ul class="miniList">
+            <li>✅ Platform-aware captions</li>
+            <li>✅ Hooks and engagement starters</li>
+            <li>✅ CTA suggestions</li>
+            <li>✅ Hashtag packs</li>
+            <li>✅ Clean copy-ready output</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICK INFO -->
+    <section class="statsGrid">
+      <article class="infoStat cardGlass">
+        <div class="infoIcon">📝</div>
+        <h3>Captions</h3>
+        <p>Create short, medium, or long captions for every network.</p>
+      </article>
+
+      <article class="infoStat cardGlass">
+        <div class="infoIcon">🎯</div>
+        <h3>Goals</h3>
+        <p>Write for clicks, engagement, shares, awareness, leads, or sales.</p>
+      </article>
+
+      <article class="infoStat cardGlass">
+        <div class="infoIcon">🔥</div>
+        <h3>Hooks</h3>
+        <p>Generate openers that instantly grab attention and stop scrolling.</p>
+      </article>
+
+      <article class="infoStat cardGlass">
+        <div class="infoIcon">#️⃣</div>
+        <h3>Hashtags</h3>
+        <p>Get smart hashtag sets and topic ideas for better reach.</p>
+      </article>
+    </section>
+
+    <!-- GENERATOR -->
+    <section class="workspace cardGlass" id="generatorSection">
+      <div class="workspaceHead">
+        <div>
+          <div class="eyebrow">SmartUtilitiesAI Generator</div>
+          <h2>Create the perfect social post</h2>
+          <p>
+            Select the platform, content goal, tone, and topic. Then instantly generate a polished
+            caption structure your users can copy and use.
+          </p>
+        </div>
+      </div>
+
+      <div class="workspaceGrid">
+        <!-- LEFT SIDE -->
+        <div class="editorPanel">
+          <div class="fieldCard">
+            <label class="label">Social network</label>
+            <div class="chipRow horizontalScroll">
+              <button
+                type="button"
+                class="selectChip"
+                *ngFor="let item of platforms"
+                [class.active]="selectedPlatform === item"
+                (click)="selectedPlatform = item"
+              >
+                {{ item }}
+              </button>
+            </div>
+          </div>
+
+          <div class="fieldGrid twoCol">
+            <div class="fieldCard">
+              <label class="label">Tone</label>
+              <div class="chipRow horizontalScroll">
+                <button
+                  type="button"
+                  class="selectChip small"
+                  *ngFor="let item of tones"
+                  [class.active]="selectedTone === item"
+                  (click)="selectedTone = item"
+                >
+                  {{ item }}
+                </button>
+              </div>
+            </div>
+
+            <div class="fieldCard">
+              <label class="label">Goal</label>
+              <div class="chipRow horizontalScroll">
+                <button
+                  type="button"
+                  class="selectChip small"
+                  *ngFor="let item of goals"
+                  [class.active]="selectedGoal === item"
+                  (click)="selectedGoal = item"
+                >
+                  {{ item }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="fieldGrid twoCol">
+            <div class="fieldCard">
+              <label class="label">Caption length</label>
+              <select [(ngModel)]="selectedLength" class="input selectInput">
+                <option *ngFor="let item of lengths" [value]="item">{{ item }}</option>
+              </select>
+            </div>
+
+            <div class="fieldCard">
+              <label class="label">Audience</label>
+              <input
+                type="text"
+                class="input"
+                [(ngModel)]="audience"
+                placeholder="Example: creators, job seekers, small businesses"
+              />
+            </div>
+          </div>
+
+          <div class="fieldCard">
+            <label class="label">Topic / Product / Content idea</label>
+            <textarea
+              class="input textarea"
+              rows="5"
+              [(ngModel)]="topic"
+              placeholder="Example: Launching our new AI image prompt generator that helps creators write better prompts for Midjourney, DALL·E, and other AI tools."
+            ></textarea>
+          </div>
+
+          <div class="fieldCard">
+            <label class="label">Keywords to include</label>
+            <input
+              type="text"
+              class="input"
+              [(ngModel)]="keywords"
+              placeholder="Example: AI tools, productivity, free online, privacy-first"
+            />
+          </div>
+
+          <div class="fieldCard">
+            <label class="label">Call to action</label>
+            <input
+              type="text"
+              class="input"
+              [(ngModel)]="cta"
+              placeholder="Example: Try it now, visit the tool, comment below, save this post"
+            />
+          </div>
+
+          <div class="actionBar">
+            <button class="btn primary big" type="button" (click)="generateContent()">
+              ✨ Generate Caption
+            </button>
+            <button class="btn secondary" type="button" (click)="resetForm()">
+              ↺ Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT SIDE -->
+        <div class="outputPanel">
+          <div class="resultCard cardInner">
+            <div class="resultHead">
+              <div>
+                <div class="resultTitle">Generated social caption</div>
+                <div class="resultMeta">
+                  {{ selectedPlatform }} • {{ selectedTone }} • {{ selectedGoal }}
+                </div>
+              </div>
+
+              <button class="btn copyBtn" type="button" (click)="copyGenerated()">
+                {{ copiedGenerated ? '✅ Copied' : '📋 Copy' }}
+              </button>
+            </div>
+
+            <div class="resultBody">
+              <pre>{{ generatedCaption }}</pre>
+            </div>
+          </div>
+
+          <div class="cardInner splitCard">
+            <div class="subCard">
+              <div class="subHead">
+                <h3>Hooks</h3>
+                <button class="textBtn" type="button" (click)="copyHooks()">
+                  {{ copiedHooks ? 'Copied' : 'Copy' }}
+                </button>
+              </div>
+              <ul class="bulletList">
+                <li *ngFor="let hook of generatedHooks">{{ hook }}</li>
+              </ul>
+            </div>
+
+            <div class="subCard">
+              <div class="subHead">
+                <h3>CTA ideas</h3>
+                <button class="textBtn" type="button" (click)="copyCtas()">
+                  {{ copiedCtas ? 'Copied' : 'Copy' }}
+                </button>
+              </div>
+              <ul class="bulletList">
+                <li *ngFor="let item of generatedCtas">{{ item }}</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="cardInner">
+            <div class="subHead">
+              <h3>Hashtags</h3>
+              <button class="textBtn" type="button" (click)="copyHashtags()">
+                {{ copiedHashtags ? 'Copied' : 'Copy' }}
+              </button>
+            </div>
+            <div class="hashWrap">
+              <span class="hashTag" *ngFor="let tag of generatedHashtags">{{ tag }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLATFORM IDEAS -->
+    <section class="section cardGlass">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">Best use cases</div>
+          <h2>Optimized for every major platform</h2>
+          <p>
+            Different networks need different writing styles. This page helps users shape the same
+            idea for each audience.
+          </p>
+        </div>
+      </div>
+
+      <div class="platformGrid">
+        <article class="platformCard">
+          <div class="platformEmoji">📸</div>
+          <h3>Instagram</h3>
+          <p>Short hooks, story-driven captions, relatable tone, save/share CTA.</p>
+        </article>
+
+        <article class="platformCard">
+          <div class="platformEmoji">💼</div>
+          <h3>LinkedIn</h3>
+          <p>Professional posts, value-first writing, authority building, thought leadership.</p>
+        </article>
+
+        <article class="platformCard">
+          <div class="platformEmoji">🐦</div>
+          <h3>X / Twitter</h3>
+          <p>Sharp, punchy, high-impact text with strong first-line attention.</p>
+        </article>
+
+        <article class="platformCard">
+          <div class="platformEmoji">📘</div>
+          <h3>Facebook</h3>
+          <p>Friendly storytelling, community engagement, comments and reactions focus.</p>
+        </article>
+
+        <article class="platformCard">
+          <div class="platformEmoji">🎵</div>
+          <h3>TikTok</h3>
+          <p>Fast hooks, trend-aware phrasing, conversational language, viral energy.</p>
+        </article>
+
+        <article class="platformCard">
+          <div class="platformEmoji">🎥</div>
+          <h3>YouTube</h3>
+          <p>Title-support captions, community post ideas, teaser hooks, strong curiosity.</p>
+        </article>
+
+        <article class="platformCard">
+          <div class="platformEmoji">📌</div>
+          <h3>Pinterest</h3>
+          <p>Search-friendly style, practical wording, inspirational and niche-focused content.</p>
+        </article>
+
+        <article class="platformCard">
+          <div class="platformEmoji">🧵</div>
+          <h3>Threads</h3>
+          <p>Casual, expressive, opinion-led social writing that feels natural and current.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TIPS -->
+    <section class="tipsGrid">
+      <article class="tipCard cardGlass">
+        <h3>How to make posts go viral</h3>
+        <ul>
+          <li>Start with a strong hook in the first line.</li>
+          <li>Keep the message clear and emotionally relevant.</li>
+          <li>Use one strong CTA instead of too many asks.</li>
+          <li>Write for humans first, algorithms second.</li>
+          <li>Match tone to platform culture.</li>
+        </ul>
+      </article>
+
+      <article class="tipCard cardGlass">
+        <h3>What users want from this page</h3>
+        <ul>
+          <li>Fast caption ideas</li>
+          <li>Better hooks</li>
+          <li>High-performing hashtags</li>
+          <li>Multi-platform content help</li>
+          <li>Simple copy-ready output</li>
+        </ul>
+      </article>
+    </section>
+  </div>
+</div>

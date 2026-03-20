@@ -375,55 +375,59 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
   }
 
   protected async runTest(): Promise<void> {
-    this.resetForNewRun();
+  this.resetForNewRun();
+  this.errorMessage.set('');
 
-    try {
-      await this.fetchNetworkProfile();
-      await this.verifyTestAssets();
+  try {
+    await this.fetchNetworkProfile();
+    await this.verifyTestAssets();
 
-      this.phase.set('ping');
-      this.statusText.set('Checking ping and jitter...');
-      this.progress.set(8);
+    this.phase.set('ping');
+    this.errorMessage.set('');
+    this.statusText.set('Checking ping and jitter...');
+    this.progress.set(8);
 
-      const pingSamples = await this.measurePingAndJitter();
-      const avgPing = this.average(pingSamples);
-      const jitter = this.calculateJitter(pingSamples);
+    const pingSamples = await this.measurePingAndJitter();
+    const avgPing = this.average(pingSamples);
+    const jitter = this.calculateJitter(pingSamples);
 
-      this.pingMs.set(avgPing);
-      this.jitterMs.set(jitter);
-      this.responseTimeMs.set(avgPing);
+    this.pingMs.set(avgPing);
+    this.jitterMs.set(jitter);
+    this.responseTimeMs.set(avgPing);
 
-      this.phase.set('download');
-      this.statusText.set('Testing download speed...');
-      this.progress.set(24);
+    this.phase.set('download');
+    this.errorMessage.set('');
+    this.statusText.set('Testing download speed...');
+    this.progress.set(24);
 
-      const download = await this.measureDownloadSpeed();
-      this.downloadMbps.set(download.mbps);
-      this.liveDownloadRate.set(download.mbps);
-      this.testedBytesDownload.set(download.bytes);
+    const download = await this.measureDownloadSpeed();
+    this.downloadMbps.set(download.mbps);
+    this.liveDownloadRate.set(download.mbps);
+    this.testedBytesDownload.set(download.bytes);
 
-      this.phase.set('upload');
-      this.statusText.set('Testing upload speed...');
-      this.progress.set(74);
+    this.phase.set('upload');
+    this.errorMessage.set('');
+    this.statusText.set('Testing upload speed...');
+    this.progress.set(74);
 
-      const upload = await this.measureUploadSpeedSafe();
-      this.uploadMbps.set(upload);
-      this.liveUploadRate.set(upload);
+    const upload = await this.measureUploadSpeedSafe();
+    this.uploadMbps.set(upload);
+    this.liveUploadRate.set(upload);
 
-      this.phase.set('complete');
-      this.progress.set(100);
-      this.statusText.set('Speed test completed.');
-      this.lastTestTimestamp.set(new Date().toLocaleString());
+    this.phase.set('complete');
+    this.errorMessage.set('');
+    this.progress.set(100);
+    this.statusText.set('Speed test completed.');
+    this.lastTestTimestamp.set(new Date().toLocaleString());
 
-      this.pushHistory();
-    } catch (err: any) {
-      console.error('Speed test failed:', err);
-      this.phase.set('error');
-      this.progress.set(100);
-      this.statusText.set('Speed test failed.');
-      this.errorMessage.set(err?.message || 'The speed test could not finish.');
-    }
+    this.pushHistory();
+  } catch (err: any) {
+    this.phase.set('error');
+    this.progress.set(100);
+    this.statusText.set('Speed test failed.');
+    this.errorMessage.set(err?.message || 'The speed test could not finish.');
   }
+}
 
   protected resetAll(): void {
     this.phase.set('idle');
@@ -658,60 +662,57 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
   }
 
   private async measureDownloadSpeed(): Promise<{ mbps: number; bytes: number }> {
-    const minTestDurationMs = 8000;
-    const startedAt = performance.now();
+  const minTestDurationMs = 8000;
+  const startedAt = performance.now();
 
-    let totalBytes = 0;
-    let round = 0;
+  let totalBytes = 0;
+  let round = 0;
 
-    while (performance.now() - startedAt < minTestDurationMs) {
-      round++;
+  while (performance.now() - startedAt < minTestDurationMs) {
+    round++;
 
-      const res = await fetch(`${this.downloadTestUrl}?download=${Date.now()}&r=${round}`, {
-        method: 'GET',
-        cache: 'no-store',
-      });
+    const res = await fetch(`${this.downloadTestUrl}?download=${Date.now()}&r=${round}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
 
-      if (!res.ok || !res.body) {
-        throw new Error('Download test file could not be fetched.');
-      }
+    if (!res.ok || !res.body) {
+      throw new Error(`Download test file fetch failed (${res.status})`);
+    }
 
-      const reader = res.body.getReader();
-      let done = false;
+    const reader = res.body.getReader();
+    let done = false;
 
-      while (!done) {
-        const chunk = await reader.read();
-        done = chunk.done;
+    while (!done) {
+      const chunk = await reader.read();
+      done = chunk.done;
 
-        if (chunk.value) {
-          totalBytes += chunk.value.byteLength;
+      if (chunk.value) {
+        totalBytes += chunk.value.byteLength;
 
-          const elapsedSeconds = (performance.now() - startedAt) / 1000;
-          if (elapsedSeconds > 0) {
-            const mbps = (totalBytes * 8) / elapsedSeconds / 1_000_000;
-            const rounded = Number(mbps.toFixed(2));
-            this.liveDownloadRate.set(rounded);
-            this.pushTimelinePoint(rounded, null, this.pingMs());
+        const elapsedSeconds = (performance.now() - startedAt) / 1000;
+        if (elapsedSeconds > 0) {
+          const mbps = (totalBytes * 8) / elapsedSeconds / 1_000_000;
+          const rounded = Number(mbps.toFixed(2));
+          this.liveDownloadRate.set(rounded);
+          this.pushTimelinePoint(rounded, null, this.pingMs());
 
-            const elapsedMs = performance.now() - startedAt;
-            const timePct = Math.min(1, elapsedMs / minTestDurationMs);
-            this.progress.set(24 + Math.round(timePct * 46));
-          }
+          const elapsedMs = performance.now() - startedAt;
+          const timePct = Math.min(1, elapsedMs / minTestDurationMs);
+          this.progress.set(24 + Math.round(timePct * 46));
         }
       }
     }
-
-    const elapsedSeconds = (performance.now() - startedAt) / 1000;
-    const finalMbps = (totalBytes * 8) / elapsedSeconds / 1_000_000;
-
-    this.progress.set(70);
-
-    return {
-      mbps: Number(finalMbps.toFixed(2)),
-      bytes: totalBytes,
-    };
   }
 
+  const elapsedSeconds = (performance.now() - startedAt) / 1000;
+  const finalMbps = (totalBytes * 8) / elapsedSeconds / 1_000_000;
+
+  return {
+    mbps: Number(finalMbps.toFixed(2)),
+    bytes: totalBytes,
+  };
+}
   private async measureUploadSpeedSafe(): Promise<number | null> {
     try {
       return await this.measureUploadSpeed();

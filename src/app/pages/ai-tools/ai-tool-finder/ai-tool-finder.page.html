@@ -1,0 +1,500 @@
+<div class="theme aiFinderPage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <!-- COMPACT FINDER -->
+    <section class="finderShell cardGlass" id="match">
+      <div class="finderTop">
+        <div>
+          <div class="eyebrow">AI Recommendation Wizard</div>
+          <h1>Get your AI recommendation</h1>
+          <p>
+            Stop guessing. Choose your goal, budget, skill level, and output type to
+            find the best AI for your real workflow.
+          </p>
+        </div>
+
+        <div class="searchWrap compact">
+          <div class="searchBox">
+            <span>🔎</span>
+            <input
+              type="text"
+              [value]="searchText()"
+              (input)="onSearch($any($event.target).value)"
+              placeholder="Search AI tools, features, or use cases" />
+          </div>
+        </div>
+      </div>
+
+      <div class="finderGrid" *ngIf="!loading() || bestMatch()">
+        <!-- LEFT -->
+        <div class="finderControls">
+          <div class="controlCard">
+            <div class="stepHead">
+              <span class="stepNo">1</span>
+              <h3>What do you want to do?</h3>
+            </div>
+
+            <div class="chipRow compact">
+              <button
+                *ngFor="let item of categories"
+                type="button"
+                class="chip compact"
+                [class.active]="selectedCategory() === item.key"
+                (click)="setCategory(item.key)">
+                <span>{{ item.emoji }}</span>
+                <span>{{ item.label }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="controlCard">
+            <div class="stepHead">
+              <span class="stepNo">2</span>
+              <h3>Who are you?</h3>
+            </div>
+
+            <div class="chipRow compact">
+              <button
+                *ngFor="let item of userTypes"
+                type="button"
+                class="chip compact"
+                [class.active]="selectedUserType() === item.key"
+                (click)="setUserType(item.key)">
+                <span>{{ item.emoji }}</span>
+                <span>{{ item.label }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="controlCard">
+            <div class="stepHead">
+              <span class="stepNo">3</span>
+              <h3>What matters most?</h3>
+            </div>
+
+            <div class="chipRow compact">
+              <button
+                *ngFor="let item of priorities"
+                type="button"
+                class="chip compact"
+                [class.active]="selectedPriority() === item.key"
+                (click)="setPriority(item.key)">
+                <span>{{ item.emoji }}</span>
+                <span>{{ item.label }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="controlSplit">
+            <div class="controlCard">
+              <div class="stepHead">
+                <span class="stepNo">4</span>
+                <h3>Output type</h3>
+              </div>
+
+              <div class="chipRow compact">
+                <button
+                  *ngFor="let item of outputTypes"
+                  type="button"
+                  class="chip compact"
+                  [class.active]="selectedOutput() === item.key"
+                  (click)="setOutput(item.key)">
+                  <span>{{ item.emoji }}</span>
+                  <span>{{ item.label }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="controlCard">
+              <div class="stepHead">
+                <span class="stepNo">5</span>
+                <h3>Budget</h3>
+              </div>
+
+              <div class="chipRow compact">
+                <button
+                  *ngFor="let item of budgets"
+                  type="button"
+                  class="chip compact"
+                  [class.active]="selectedBudget() === item.key"
+                  (click)="setBudget(item.key)">
+                  <span>{{ item.emoji }}</span>
+                  <span>{{ item.label }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <aside class="finderResult cardInset" *ngIf="bestMatch() as best">
+          <div class="resultTopBar">
+            <span class="resultLabel">Best Match</span>
+            <span class="resultScore">{{ best.matchScore }}%</span>
+          </div>
+
+          <div class="resultHero">
+            <div class="toolEmoji large">{{ best.emoji }}</div>
+            <div>
+              <h2>{{ best.name }}</h2>
+              <p>{{ best.tagline }}</p>
+            </div>
+          </div>
+
+          <div class="badgeRow">
+            <span class="badge primary">{{ best.badge || 'Recommended' }}</span>
+            <span class="badge soft">{{ best.priceLabel }}</span>
+            <span class="badge success" *ngIf="best.freePlan">Free plan</span>
+            <span class="badge soft" *ngIf="best.beginnerFriendly">Beginner-friendly</span>
+          </div>
+
+          <div class="resultSection">
+            <h4>Why this fits you</h4>
+            <p>{{ best.description }}</p>
+          </div>
+
+          <div class="resultSection">
+            <h4>Top reasons</h4>
+            <ul class="cleanList">
+              <li *ngFor="let reason of best.reasons">{{ reason }}</li>
+            </ul>
+          </div>
+
+          <div class="resultSection">
+            <h4>Best for</h4>
+            <div class="miniPillRow">
+              <span class="miniPill" *ngFor="let item of best.bestFor">{{ item }}</span>
+            </div>
+          </div>
+
+          <div class="scoreGrid compact">
+            <div class="scoreBox">
+              <span>Quality</span>
+              <strong>{{ best.qualityScore }}</strong>
+            </div>
+            <div class="scoreBox">
+              <span>Ease</span>
+              <strong>{{ best.easeScore }}</strong>
+            </div>
+            <div class="scoreBox">
+              <span>Speed</span>
+              <strong>{{ best.speedScore }}</strong>
+            </div>
+            <div class="scoreBox">
+              <span>Value</span>
+              <strong>{{ best.valueScore }}</strong>
+            </div>
+          </div>
+
+          <div class="miniTop3" *ngIf="topThree().length > 1">
+            <h4>Also worth considering</h4>
+
+            <button
+              *ngFor="let tool of topThree().slice(1); trackBy: trackById"
+              type="button"
+              class="miniTop3Card"
+              (click)="promoteTool(tool)">
+              <div class="miniTop3Left">
+                <span class="miniTop3Emoji">{{ tool.emoji }}</span>
+                <div>
+                  <strong>{{ tool.name }}</strong>
+                  <span>{{ tool.tagline }}</span>
+                </div>
+              </div>
+              <div class="miniTop3Score">{{ tool.matchScore }}%</div>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="stateCard cardGlass" *ngIf="loading()">
+      <div class="spinner"></div>
+      <p>Loading AI recommendations...</p>
+    </section>
+
+    <section class="stateCard cardGlass" *ngIf="!loading() && !rankedTools().length">
+      <h3>No matching tools found</h3>
+      <p>Try changing your search text or selection filters.</p>
+    </section>
+
+    <!-- TOP MATCHES -->
+    <section class="sectionBlock" *ngIf="!loading() && rankedTools().length">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">Top AI Matches</div>
+          <h2>Your best AI matches</h2>
+          <p>
+            These recommendations are based on your current task, user type,
+            priorities, output, and budget.
+          </p>
+        </div>
+      </div>
+
+      <div class="topGrid">
+        <article class="toolCard cardGlass" *ngFor="let tool of topThree(); trackBy: trackById">
+          <div class="toolTop">
+            <div class="toolIdentity">
+              <div class="toolIcon">{{ tool.emoji }}</div>
+              <div>
+                <h3>{{ tool.name }}</h3>
+                <p>{{ tool.tagline }}</p>
+              </div>
+            </div>
+            <div class="fitScore">{{ tool.matchScore }}%</div>
+          </div>
+
+          <div class="badgeRow">
+            <span class="badge primary">{{ tool.badge || 'Recommended' }}</span>
+            <span class="badge soft">{{ tool.priceLabel }}</span>
+            <span class="badge success" *ngIf="tool.beginnerFriendly">Beginner-friendly</span>
+          </div>
+
+          <div class="contentBlock">
+            <h4>Why it matches</h4>
+            <p>{{ tool.description }}</p>
+          </div>
+
+          <div class="contentBlock">
+            <h4>Top reasons</h4>
+            <ul class="cleanList">
+              <li *ngFor="let reason of tool.reasons">{{ reason }}</li>
+            </ul>
+          </div>
+
+          <div class="contentBlock">
+            <h4>Best for</h4>
+            <div class="miniPillRow">
+              <span class="miniPill" *ngFor="let item of tool.bestFor">{{ item }}</span>
+            </div>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <span>Quality</span>
+              <strong>{{ tool.qualityScore }}</strong>
+            </div>
+            <div class="metric">
+              <span>Ease</span>
+              <strong>{{ tool.easeScore }}</strong>
+            </div>
+            <div class="metric">
+              <span>Speed</span>
+              <strong>{{ tool.speedScore }}</strong>
+            </div>
+            <div class="metric">
+              <span>Free?</span>
+              <strong>{{ tool.freePlan ? 'Yes' : 'No' }}</strong>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- USE CASES -->
+    <section class="sectionBlock" id="use-cases">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">Browse by Use Case</div>
+          <h2>Best AI for different tasks</h2>
+          <p>Choose a popular use case to quickly refine the recommendations.</p>
+        </div>
+      </div>
+
+      <div class="useCaseGrid">
+        <button
+          type="button"
+          class="useCaseCard cardGlass"
+          *ngFor="let card of useCaseCards"
+          (click)="applyUseCase(card)">
+          <div class="useCaseEmoji">{{ card.emoji }}</div>
+          <div class="useCaseText">{{ card.title }}</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- COMPARE -->
+    <section class="sectionBlock" id="compare" *ngIf="!loading() && rankedTools().length">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">Comparison Section</div>
+          <h2>Compare top AI tools</h2>
+          <p>Use the tabs below to compare tools by category.</p>
+        </div>
+      </div>
+
+      <div class="tabRow">
+        <button class="tabBtn" [class.active]="compareTab() === 'all'" (click)="setCompareTab('all')">All-rounders</button>
+        <button class="tabBtn" [class.active]="compareTab() === 'writing'" (click)="setCompareTab('writing')">Writing</button>
+        <button class="tabBtn" [class.active]="compareTab() === 'coding'" (click)="setCompareTab('coding')">Coding</button>
+        <button class="tabBtn" [class.active]="compareTab() === 'design'" (click)="setCompareTab('design')">Design</button>
+        <button class="tabBtn" [class.active]="compareTab() === 'research'" (click)="setCompareTab('research')">Research</button>
+        <button class="tabBtn" [class.active]="compareTab() === 'business'" (click)="setCompareTab('business')">Business</button>
+      </div>
+
+      <div class="compareWrap cardGlass inner">
+        <table class="compareTable">
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>Best for</th>
+              <th>Ease of use</th>
+              <th>Free plan</th>
+              <th>Output quality</th>
+              <th>Speed</th>
+              <th>Privacy</th>
+              <th>Team features</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let tool of compareList(); trackBy: trackById">
+              <td>{{ tool.emoji }} {{ tool.name }}</td>
+              <td>{{ tool.bestFor[0] }}</td>
+              <td>{{ tool.easeScore }}/100</td>
+              <td>{{ tool.freePlan ? 'Yes' : 'No' }}</td>
+              <td>{{ tool.qualityScore }}/100</td>
+              <td>{{ tool.speedScore }}/100</td>
+              <td>{{ tool.privacyFriendly ? 'Better' : 'Standard' }}</td>
+              <td>{{ tool.userTypes.includes('business') ? 'Available' : 'Limited' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TRENDING -->
+    <section class="sectionBlock">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">Trending Searches</div>
+          <h2>Popular “best AI for...” topics</h2>
+          <p>Good topics for SEO growth and content expansion.</p>
+        </div>
+      </div>
+
+      <div class="trendGrid">
+        <article class="trendCard cardGlass">Best AI for students in 2026</article>
+        <article class="trendCard cardGlass">Best free AI tools for beginners</article>
+        <article class="trendCard cardGlass">Best AI for writing emails</article>
+        <article class="trendCard cardGlass">Best AI for coding and debugging</article>
+        <article class="trendCard cardGlass">Best AI for research and summarizing PDFs</article>
+        <article class="trendCard cardGlass">Best AI for social media content</article>
+        <article class="trendCard cardGlass">Best AI for presentations and slides</article>
+        <article class="trendCard cardGlass">Best AI for image creation</article>
+        <article class="trendCard cardGlass">Best AI for video generation</article>
+      </div>
+    </section>
+
+    <!-- HONEST -->
+    <section class="sectionBlock">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">Honest Guidance</div>
+          <h2>There is no single best AI for everyone</h2>
+          <p>Users trust pages that are clear, practical, and non-hyped.</p>
+        </div>
+      </div>
+
+      <div class="honestGrid">
+        <article class="honestCard cardGlass" *ngFor="let item of honestCards()">
+          <div class="honestIcon">{{ item.emoji }}</div>
+          <h3>{{ item.title }}</h3>
+          <div class="honestTool">{{ item.tool }}</div>
+          <p>{{ item.desc }}</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- HELPER -->
+    <section class="sectionBlock">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">AI Decision Helper</div>
+          <h2>If this, choose that</h2>
+          <p>A fast visual shortcut for first-time users.</p>
+        </div>
+      </div>
+
+      <div class="helperGrid">
+        <article class="helperCard cardGlass" *ngFor="let item of decisionHelper()">
+          {{ item }}
+        </article>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="sectionBlock">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">FAQ</div>
+          <h2>Common questions about choosing AI</h2>
+        </div>
+      </div>
+
+      <div class="faqGrid">
+        <article class="faqCard cardGlass">
+          <h3>Which AI is best for beginners?</h3>
+          <p>Beginner users usually do best with flexible tools that are easy to use and useful across many tasks.</p>
+        </article>
+
+        <article class="faqCard cardGlass">
+          <h3>Which AI is best for coding?</h3>
+          <p>Developers often choose either an explanation-focused assistant or a code-focused tool inside the IDE.</p>
+        </article>
+
+        <article class="faqCard cardGlass">
+          <h3>Which AI is best for writing?</h3>
+          <p>All-purpose AI tools are good for everyday writing, while document-focused tools are better for long reports.</p>
+        </article>
+
+        <article class="faqCard cardGlass">
+          <h3>Which AI is best for students?</h3>
+          <p>Students usually benefit most from tools that explain clearly, summarize well, and stay easy to use.</p>
+        </article>
+
+        <article class="faqCard cardGlass">
+          <h3>Which AI has a free plan?</h3>
+          <p>Many popular AI tools offer free plans for learning, writing, research, and light daily use.</p>
+        </article>
+
+        <article class="faqCard cardGlass">
+          <h3>Which AI is best for business work?</h3>
+          <p>Business users often prefer AI tools for writing, summaries, presentations, planning, and productivity support.</p>
+        </article>
+
+        <article class="faqCard cardGlass">
+          <h3>Should I use one AI or multiple AI tools?</h3>
+          <p>Many users start with one strong all-rounder and later add specialized tools only when needed.</p>
+        </article>
+
+        <article class="faqCard cardGlass">
+          <h3>How do I choose the right AI tool?</h3>
+          <p>Choose based on your goal, budget, skill level, and preferred output instead of online hype.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="finalCta cardGlass">
+      <div>
+        <div class="eyebrow">Still not sure?</div>
+        <h2>Answer a few quick questions and get your best AI match</h2>
+        <p>
+          Help users choose the right AI with confidence, without endless scrolling,
+          confusing pricing pages, or hype-driven guesswork.
+        </p>
+      </div>
+
+      <div class="ctaActions">
+        <a class="btn primary" href="#match">Start AI Match</a>
+        <a class="btn ghost" href="#compare">Compare AI Tools</a>
+      </div>
+    </section>
+  </div>
+</div>

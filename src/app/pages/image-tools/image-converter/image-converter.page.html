@@ -1,9 +1,4 @@
-<!-- =========================================================
-     FILE: src/app/pages/image-tools/image-converter/image-converter.page.html
-     (FULL REPLACE)
-     ========================================================= -->
-
-<div class="theme">
+<div class="theme premiumImageConverterPage">
   <div class="bgBlobs" aria-hidden="true">
     <div class="blob b1"></div>
     <div class="blob b2"></div>
@@ -12,16 +7,56 @@
   </div>
 
   <div class="pageWrap">
-    <header class="hubHero">
-      <div class="heroActions">
-        <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
-        <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
-        <a class="btn primary" routerLink="/tools/image-tools/image-compressor">Try Image Compressor</a>
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools">← Back to Tools</a>
+
+      <div class="topRight">
+        <a class="btn ghost sm" routerLink="/privacy">Privacy &amp; Trust</a>
+        <a class="btn primary sm" routerLink="/tools/image-tools/image-compressor">Try Image Compressor</a>
+      </div>
+    </div>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="items().length > 0">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Browse</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="busy() || canDownloadAll()">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Convert</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="canDownloadAll()">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <header class="heroBand">
+      <div class="heroMini">
+        <div class="heroEyebrow">SmartUtilitiesAI • Image Converter</div>
+        <h1>{{ activeTool()?.title || "Image Converter" }}</h1>
+        <p class="sub">
+          {{ activeTool()?.desc || "Convert between JPG, PNG, WebP, AVIF and more — privately in your browser." }}
+        </p>
+      </div>
+
+      
+
+      <div class="noteRow">
+        <div class="note">
+          <b>Heads-up:</b> Some conversions depend on browser support. If something is unsupported, this page shows a friendly message instead of breaking.
+        </div>
       </div>
     </header>
 
     <section class="layout">
-      <!-- LEFT -->
+      <!-- LEFT HUB -->
       <aside class="hub cardGlass" aria-label="Conversion hub">
         <div class="hubTop">
           <div class="hubTitle">Conversion Hub</div>
@@ -46,7 +81,7 @@
           </div>
 
           <div class="miniNote">
-            <b>Heads-up:</b> Some formats depend on browser support (HEIC / some AVIF). If unsupported, we show a friendly message.
+            <b>Tip:</b> Search by format like “png”, “gif”, “mp4”, “webp”, or “heic”.
           </div>
         </div>
 
@@ -61,6 +96,7 @@
           >
             <div class="hiTop">
               <div class="hiIcon" aria-hidden="true">{{ t.icon }}</div>
+
               <div class="hiText">
                 <div class="hiTitle">
                   {{ t.title }}
@@ -88,7 +124,7 @@
         </div>
       </aside>
 
-      <!-- RIGHT -->
+      <!-- RIGHT WORKSPACE -->
       <main class="work cardGlass" aria-label="Converter workspace">
         <div class="workHead">
           <div class="whLeft">
@@ -96,6 +132,7 @@
             <div class="whSub">
               {{ activeTool()?.desc || "Pick a conversion on the left and convert locally." }}
             </div>
+
             <div class="whMeta">
               <span class="mChip">{{ activeTool()?.kind || "Convert" }}</span>
               <span class="mChip">{{ activeTool()?.mode || "Batch" }}</span>
@@ -104,17 +141,15 @@
           </div>
 
           <div class="whRight">
-            <!-- ✅ MOBILE: Settings modal (center popup) -->
+            <!-- mobile settings popup -->
             <details #mobSet class="mSettingsInRow">
-              <summary class="btn ghost iconBtn mIconBtn" aria-label="Settings" title="Settings">
+              <summary class="btn ghost mIconBtn" aria-label="Settings" title="Settings">
                 <span class="mIco" aria-hidden="true">⚙️</span>
                 <span class="mTxt">Settings</span>
               </summary>
 
-              <!-- Backdrop (no blur) -->
               <div class="mBackdrop" aria-hidden="true" (click)="mobSet.open=false"></div>
 
-              <!-- Center Modal -->
               <div class="mSheet" role="dialog" aria-label="Conversion settings" (click)="$event.stopPropagation()">
                 <div class="mSheetHead">
                   <div class="mSheetTitle">Conversion settings</div>
@@ -122,7 +157,7 @@
                 </div>
 
                 <div class="mSheetBody">
-                  <ng-container *ngTemplateOutlet="settingsTpl"></ng-container>
+                  <ng-container *ngTemplateOutlet="settingsControlsTpl"></ng-container>
                 </div>
 
                 <div class="mSheetActions">
@@ -132,7 +167,6 @@
               </div>
             </details>
 
-            <!-- ✅ MOBILE ICON BUTTONS -->
             <button class="btn ghost mIconBtn" type="button"
               (click)="clearAll()"
               [disabled]="busy() || items().length===0"
@@ -162,30 +196,43 @@
         <div class="warn cardSoft" *ngIf="!activeSupported()">
           <b>Not supported in this browser.</b>
           <div class="warnSub">
-            This conversion needs a codec/engine that your browser doesn’t provide.
-            Try Chrome/Edge desktop, or choose another conversion.
+            This conversion needs a codec or engine your browser does not provide. Try Chrome or Edge desktop, or choose another conversion.
           </div>
         </div>
 
         <div class="miniNote cardSoft" *ngIf="isGifToMp4()">
-          <b>Note:</b> GIF → MP4 uses a local video engine (ffmpeg.wasm).
-          The <b>first run</b> may take a bit longer while it loads (then it’s cached).
+          <b>Note:</b> GIF → MP4 uses a local video engine. The first run may take longer while it loads, then it is cached.
         </div>
 
         <section class="workGrid">
+          <!-- LEFT PANEL -->
           <div class="panel">
-            <div class="dropzone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
-              <div class="dzIcon" aria-hidden="true">🖼️</div>
-              <div class="dzText">
-                <div class="dzBig">Drop images here</div>
-                <div class="dzSmall">Batch supported • Works fully locally</div>
-              </div>
+            <div class="dropzone heroBrowse" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+  <label class="browsePick">
+    <input type="file" [accept]="acceptMime()" multiple (change)="onPickFiles($event)" />
 
-              <label class="btn soft">
-                <input type="file" [accept]="acceptMime()" multiple (change)="onPickFiles($event)" />
-                Select Files
-              </label>
-            </div>
+    <span class="browseAura aura1" aria-hidden="true"></span>
+    <span class="browseAura aura2" aria-hidden="true"></span>
+
+    <div class="browseIconShell">
+      <div class="browseIcon">🖼️</div>
+    </div>
+
+    <div class="browseTitle">
+      {{ items().length ? 'Browse or add more images' : 'Browse Images' }}
+    </div>
+
+    <div class="browseSub">
+      Drop images here or click to select files • Batch supported • Works fully locally
+    </div>
+
+    <div class="browseMiniPills">
+      <span class="browsePill">Private</span>
+      <span class="browsePill">Batch ready</span>
+      <span class="browsePill">No uploads</span>
+    </div>
+  </label>
+</div>
 
             <div class="listHead" *ngIf="items().length">
               <div class="lhLeft">
@@ -282,106 +329,91 @@
             </ng-template>
           </div>
 
-          <!-- Settings template (desktop sidebar + mobile modal reuse) -->
-          <!-- =========================================================
-     Settings templates (desktop sidebar + mobile modal reuse)
-     ========================================================= -->
+          <!-- SETTINGS TEMPLATES -->
+          <ng-template #settingsControlsTpl>
+            <div class="block">
+              <div class="bTitle">Output</div>
+              <div class="hint">
+                Output format is fixed by the selected conversion:
+                <b>{{ activeTool()?.toExt?.toUpperCase() || "—" }}</b>
+              </div>
 
-<!-- ✅ Controls only (used inside mobile modal) -->
-<ng-template #settingsControlsTpl>
+              <label class="toggle" *ngIf="activeTool()?.lossy">
+                <input type="checkbox" [checked]="useQuality()" (change)="useQuality.set(($any($event.target).checked))" />
+                <span>Enable quality control</span>
+              </label>
 
-  <div class="block">
-    <div class="bTitle">Output</div>
-    <div class="hint">
-      Output format is fixed by the selected conversion:
-      <b>{{ activeTool()?.toExt?.toUpperCase() || "—" }}</b>
-    </div>
+              <div class="sliderRow" *ngIf="activeTool()?.lossy && useQuality()">
+                <input type="range" min="0.6" max="1" step="0.01" [value]="quality()"
+                       (input)="setQualityFromInput($any($event.target).value)" />
+                <div class="qVal">{{ toPercent(quality()) }}%</div>
+              </div>
 
-    <label class="toggle" *ngIf="activeTool()?.lossy">
-      <input type="checkbox" [checked]="useQuality()" (change)="useQuality.set(($any($event.target).checked))" />
-      <span>Enable quality control</span>
-    </label>
+              <div class="hint" *ngIf="activeTool()?.lossy && useQuality()">
+                Higher = better quality and bigger size.
+              </div>
+            </div>
 
-    <div class="sliderRow" *ngIf="activeTool()?.lossy && useQuality()">
-      <input type="range" min="0.6" max="1" step="0.01" [value]="quality()"
-             (input)="setQualityFromInput($any($event.target).value)" />
-      <div class="qVal">{{ toPercent(quality()) }}%</div>
-    </div>
+            <div class="block">
+              <div class="bTitle">Resize</div>
 
-    <div class="hint" *ngIf="activeTool()?.lossy && useQuality()">
-      Higher = better quality & bigger size (JPG/WebP/AVIF/MP4).
-    </div>
-  </div>
+              <label class="toggle">
+                <input type="checkbox" [checked]="resizeEnabled()" (change)="resizeEnabled.set(($any($event.target).checked))" />
+                <span>Smart resize (never upscale)</span>
+              </label>
 
-  <div class="block">
-    <div class="bTitle">Resize</div>
+              <div class="twoCols" [class.disabled]="!resizeEnabled()">
+                <label class="fld">
+                  <span>Max width</span>
+                  <input type="number" min="320" step="10" [ngModel]="maxWidth()" (ngModelChange)="setMaxWidth($event)" />
+                </label>
 
-    <label class="toggle">
-      <input type="checkbox" [checked]="resizeEnabled()" (change)="resizeEnabled.set(($any($event.target).checked))" />
-      <span>Smart resize (never upscale)</span>
-    </label>
+                <label class="fld">
+                  <span>Max height</span>
+                  <input type="number" min="320" step="10" [ngModel]="maxHeight()" (ngModelChange)="setMaxHeight($event)" />
+                </label>
+              </div>
 
-    <div class="twoCols" [class.disabled]="!resizeEnabled()">
-      <label class="fld">
-        <span>Max width</span>
-        <input type="number" min="320" step="10" [ngModel]="maxWidth()" (ngModelChange)="setMaxWidth($event)" />
-      </label>
+              <div class="hint">Tip: 1280–1920px is usually perfect for web and email.</div>
+            </div>
 
-      <label class="fld">
-        <span>Max height</span>
-        <input type="number" min="320" step="10" [ngModel]="maxHeight()" (ngModelChange)="setMaxHeight($event)" />
-      </label>
-    </div>
+            <div class="block" *ngIf="activeTool()?.needsBg">
+              <div class="bTitle">Background</div>
 
-    <div class="hint">Tip: 1280–1920px is perfect for web/email.</div>
-  </div>
+              <div class="seg">
+                <button type="button" class="segBtn" [class.on]="bgMode()==='white'" (click)="bgMode.set('white')">White</button>
+                <button type="button" class="segBtn" [class.on]="bgMode()==='black'" (click)="bgMode.set('black')">Black</button>
+                <button type="button" class="segBtn" [class.on]="bgMode()==='checker'" (click)="bgMode.set('checker')">Checker</button>
+              </div>
 
-  <div class="block" *ngIf="activeTool()?.needsBg">
-    <div class="bTitle">Background (for formats without transparency)</div>
-    <div class="seg">
-      <button type="button" class="segBtn" [class.on]="bgMode()==='white'" (click)="bgMode.set('white')">White</button>
-      <button type="button" class="segBtn" [class.on]="bgMode()==='black'" (click)="bgMode.set('black')">Black</button>
-      <button type="button" class="segBtn" [class.on]="bgMode()==='checker'" (click)="bgMode.set('checker')">Checker</button>
-    </div>
-    <div class="hint">Used when converting PNG/WebP (with alpha) → JPG/BMP.</div>
-  </div>
+              <div class="hint">Used when converting transparent images into formats without transparency.</div>
+            </div>
+          </ng-template>
 
-</ng-template>
-
-<!-- ✅ Desktop template (header + controls + CTA) -->
-<ng-template #settingsTpl>
-  <div class="panelHead">
-    <div class="title">Conversion settings</div>
-    <div class="muted">Applies to this conversion</div>
-  </div>
-
-  <ng-container *ngTemplateOutlet="settingsControlsTpl"></ng-container>
-
-  <div class="ctaCol">
-    <button class="btn primary big" type="button"
-            (click)="convertAll()"
-            [disabled]="busy() || items().length===0 || !activeSupported()">
-      {{ busy() ? ('Converting… ' + progress() + '%') : 'Convert All' }}
-    </button>
-
-    <button class="btn soft big" type="button"
-            (click)="downloadAll()"
-            [disabled]="busy() || !canDownloadAll()">
-      {{ downloadAllLabel() }}
-    </button>
-
-    <div class="miniHint">100% local processing. Nothing is uploaded.</div>
-  </div>
-</ng-template>
-
-<!-- ✅ Desktop sidebar should render settingsTpl (NOT settingsControlsTpl) -->
-<aside class="panel settings settingsDesktop">
-  <ng-container *ngTemplateOutlet="settingsTpl"></ng-container>
-</aside>
-
-          <!-- ✅ Desktop sidebar (unchanged) -->
+          <!-- DESKTOP SETTINGS SIDEBAR -->
           <aside class="panel settings settingsDesktop">
-        <ng-container *ngTemplateOutlet="settingsControlsTpl"></ng-container>
+            <div class="panelHead">
+              <div class="title">Conversion settings</div>
+              <div class="muted">Applies to this conversion</div>
+            </div>
+
+            <ng-container *ngTemplateOutlet="settingsControlsTpl"></ng-container>
+
+            <div class="ctaCol">
+              <button class="btn primary big" type="button"
+                      (click)="convertAll()"
+                      [disabled]="busy() || items().length===0 || !activeSupported()">
+                {{ busy() ? ('Converting… ' + progress() + '%') : 'Convert All' }}
+              </button>
+
+              <button class="btn soft big" type="button"
+                      (click)="downloadAll()"
+                      [disabled]="busy() || !canDownloadAll()">
+                {{ downloadAllLabel() }}
+              </button>
+
+              <div class="miniHint">100% local processing. Nothing is uploaded.</div>
+            </div>
           </aside>
         </section>
       </main>

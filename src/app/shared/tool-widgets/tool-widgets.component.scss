@@ -1,395 +1,728 @@
 /* =========================================================
-   FILE: tool-seo-faq.widget.scss
-   FULL REPLACE — Token-first (light/dark safe)
+   FILE: tool-widgets.component.scss
+   FULL REPLACE
+   PDF-hub-like premium widget + colorful icons
    ========================================================= */
 
-:host{ display:block; width:100%; }
-:host, :host *{ box-sizing:border-box; }
+:host {
+  display: block;
+  width: 100%;
+}
 
-:host a{ color: inherit; text-decoration:none; }
+:host,
+:host * {
+  box-sizing: border-box;
+}
 
-/* ---------------------------
-   Outer blocks: About + FAQ
-   --------------------------- */
+:host a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------------------------------------------------------
+   Theme wrapper
+   --------------------------------------------------------- */
+.toolWidgetsPremium {
+  --tw-bg: #f5f7fb;
+  --tw-surface: rgba(255, 255, 255, 0.72);
+  --tw-surface-strong: rgba(255, 255, 255, 0.88);
+  --tw-border: rgba(16, 24, 40, 0.08);
+  --tw-border-strong: rgba(16, 24, 40, 0.1);
+  --tw-text: #1f2a44;
+  --tw-text-strong: #1c2740;
+  --tw-muted: #667085;
+  --tw-muted-2: #5c6880;
+  --tw-accent: #7c86ff;
+  --tw-accent-2: #5ed0ff;
+  --tw-shadow:
+    0 10px 30px rgba(17, 24, 39, 0.06),
+    0 2px 10px rgba(17, 24, 39, 0.035);
+}
+
+/* dark theme */
+.theme-dark .toolWidgetsPremium,
+.dark .toolWidgetsPremium,
+[data-theme="dark"] .toolWidgetsPremium {
+  --tw-bg: #0d1425;
+  --tw-surface: rgba(15, 23, 42, 0.78);
+  --tw-surface-strong: rgba(20, 30, 50, 0.9);
+  --tw-border: rgba(255, 255, 255, 0.09);
+  --tw-border-strong: rgba(255, 255, 255, 0.12);
+  --tw-text: #eef3ff;
+  --tw-text-strong: #ffffff;
+  --tw-muted: #b8c3d9;
+  --tw-muted-2: #d2dbeb;
+  --tw-accent: #8fa2ff;
+  --tw-accent-2: #67d8ff;
+  --tw-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.28),
+    0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+/* ---------------------------------------------------------
+   Outer blocks
+   --------------------------------------------------------- */
 .toolSeo.contentBlock,
-.toolSeo.faq{
-  width: 100%;
-  max-width: 1100px;
+.toolSeo.faq {
+  width: 80%;
+  max-width: none;
   margin: 18px auto 0;
-  padding: clamp(12px, 1.6vw, 18px);
-  border-radius: 22px;
-
-  /* premium tint that follows theme */
+  padding: clamp(16px, 1.7vw, 20px);
+  border-radius: 30px;
+  border: 1px solid var(--tw-border);
   background:
-    radial-gradient(1200px 520px at 10% -25%, color-mix(in srgb, var(--primaryA) 14%, transparent), transparent 60%),
-    radial-gradient(900px 420px at 100% 0%, color-mix(in srgb, var(--primaryB) 12%, transparent), transparent 62%),
-    var(--surface);
-
-  border: 1px solid var(--borderSoft);
-
-  /* use token-based shadow feel */
-  box-shadow:
-    0 10px 30px color-mix(in srgb, var(--text) 10%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--primaryA) 10%, transparent);
-
-  backdrop-filter: blur(10px);
+    radial-gradient(900px 280px at 0% 0%, rgba(124, 134, 255, 0.08), transparent 60%),
+    radial-gradient(700px 240px at 100% 0%, rgba(94, 208, 255, 0.08), transparent 60%),
+    var(--tw-surface);
+  box-shadow: var(--tw-shadow);
+  backdrop-filter: blur(12px);
 }
 
-/* mobile perf safety */
-@media (max-width: 768px){
-  .toolSeo.contentBlock,
-  .toolSeo.faq{
-    backdrop-filter: none;
-  }
-}
-
-/* inner wrap */
-.cbWrap{
+.cbWrap {
   width: 100%;
-  max-width: 1024px;
+  max-width: 100%;
   margin: 0 auto;
 }
 
-/* ---------------------------
-   Header row
-   --------------------------- */
-.cbHead{
-  display:flex;
-  align-items:flex-start;
+/* ---------------------------------------------------------
+   Header
+   --------------------------------------------------------- */
+.cbHead {
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: 14px;
+  margin-bottom: 12px;
 }
 
-.cbHeadLeft{
-  display:flex;
-  gap: 12px;
-  align-items:flex-start;
+.cbHeadLeft {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
   min-width: 0;
 }
 
-.cbIcon{
-  width: 40px;
-  height: 40px;
+.cbHeadText {
+  min-width: 0;
+}
+
+/* colorful main icons */
+.cbIcon {
+  width: 52px;
+  height: 52px;
   flex: 0 0 auto;
-  border-radius: 14px;
-  display:grid;
-  place-items:center;
-
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in srgb, var(--surfaceHover) 80%, transparent);
-
-  box-shadow: 0 10px 22px color-mix(in srgb, var(--text) 10%, transparent);
-}
-
-.cbIcon svg{
-  width: 22px;
-  height: 22px;
-  color: var(--primaryA);
-}
-
-/* ---------------------------
-   Titles / intro
-   --------------------------- */
-.cbTitle{
-  margin: 2px 0 6px;
-  font-weight: 950;
-  font-size: clamp(18px, 1.5vw, 20px);
-  letter-spacing: .2px;
-  color: var(--text);
-}
-
-.cbText{
-  margin: 0;
-  color: var(--muted2);
-  line-height: 1.7;
-  font-size: 14px;
-}
-
-/* ---------------------------
-   Mini info note
-   --------------------------- */
-.miniNote{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap: 6px;
-
-  margin-top: 10px;
-  padding: 9px 12px;
-  border-radius: 14px;
-
-  background: color-mix(in srgb, var(--surfaceHover) 85%, transparent);
-  border: 1px dashed var(--borderSoft);
-
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.dotSep{ margin: 0 6px; opacity: .7; }
-
-.miniBadge{
-  display:inline-flex;
-  align-items:center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in srgb, var(--surfaceHover) 70%, transparent);
-  color: var(--text);
-}
-
-.miniDot{
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--primaryA);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primaryA) 18%, transparent);
-}
-
-/* ---------------------------
-   Bullets
-   --------------------------- */
-.seoBullets{
-  margin: 12px 0 0;
-  padding-left: 18px;
-}
-
-.seoBullets li{
-  color: var(--muted2);
-  line-height: 1.65;
-  font-size: 13px;
-  margin: 6px 0;
-}
-
-/* ---------------------------
-   Adsense review cards grid
-   --------------------------- */
-.cbGrid{
-  display:grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 16px;
-}
-
-@media (max-width: 1100px){
-  .cbGrid{ grid-template-columns: repeat(2, minmax(0,1fr)); }
-}
-@media (max-width: 760px){
-  .cbGrid{ grid-template-columns: 1fr; }
-}
-
-.cbCard{
-  padding: 16px;
   border-radius: 18px;
-  border: 1px solid var(--borderSoft);
-
-  background:
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--surfaceHover) 88%, transparent),
-      color-mix(in srgb, var(--surfaceHover) 70%, transparent)
-    );
-
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(124, 134, 255, 0.18);
+  box-shadow:
+    0 12px 28px rgba(93, 110, 255, 0.18),
+    inset 0 1px 0 rgba(255,255,255,0.45);
   position: relative;
   overflow: hidden;
 }
 
-.cbCard::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  background: radial-gradient(circle at 10% 10%, color-mix(in srgb, var(--primaryA) 18%, transparent), transparent 60%);
-  opacity: .55;
-  pointer-events:none;
+.toolSeo.contentBlock .cbHead .cbIcon {
+  background:
+    linear-gradient(135deg, #6d7cff 0%, #4fc3ff 55%, #67e8f9 100%);
 }
 
-.cardTop{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-bottom: 6px;
+.toolSeo.faq .cbHead .cbIcon {
+  background:
+    linear-gradient(135deg, #ff7a59 0%, #ff4d8d 55%, #a855f7 100%);
 }
 
-.cardIcon{
-  width: 30px;
-  height: 30px;
-  border-radius: 12px;
-  display:grid;
-  place-items:center;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in srgb, var(--surfaceHover) 70%, transparent);
+.cbIcon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255,255,255,.34), transparent 35%),
+    radial-gradient(circle at 80% 100%, rgba(255,255,255,.12), transparent 40%);
+  pointer-events: none;
 }
 
-.cardIcon svg{
+.cbIcon svg {
+  width: 24px;
+  height: 24px;
+  color: #fff;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.18));
+}
+
+/* ---------------------------------------------------------
+   Text styling
+   --------------------------------------------------------- */
+.cbTitle {
+  margin: 2px 0 6px;
+  color: var(--tw-text-strong);
+  font-size: clamp(24px, 2vw, 34px);
+  line-height: 1.12;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.cbText {
+  margin: 0;
+  color: var(--tw-muted-2);
+  font-size: clamp(15px, 1.05vw, 18px);
+  line-height: 1.72;
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------
+   Note row
+   --------------------------------------------------------- */
+.miniNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--tw-border);
+  background: var(--tw-surface-strong);
+  color: var(--tw-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.miniBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--tw-border);
+  background: rgba(124, 134, 255, 0.08);
+  color: var(--tw-text-strong);
+}
+
+.miniDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--tw-accent), var(--tw-accent-2));
+  box-shadow: 0 0 0 4px rgba(124, 134, 255, 0.12);
+}
+
+.dotSep {
+  margin: 0 6px;
+  color: var(--tw-muted);
+  opacity: 0.8;
+}
+
+/* ---------------------------------------------------------
+   Bullet list
+   --------------------------------------------------------- */
+.seoBullets {
+  margin: 18px 0 0;
+  padding-left: 22px;
+}
+
+.seoBullets li {
+  margin: 10px 0;
+  color: var(--tw-muted-2);
+  font-size: 15px;
+  line-height: 1.8;
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------
+   Review cards
+   --------------------------------------------------------- */
+.cbGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.cbCard {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 20px;
+  border-radius: 24px;
+  border: 1px solid var(--tw-border);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.72), rgba(255,255,255,0.58)),
+    var(--tw-surface-strong);
+  box-shadow:
+    0 12px 28px rgba(17, 24, 39, 0.05),
+    inset 0 1px 0 rgba(255,255,255,0.5);
+}
+
+.theme-dark .cbCard,
+.dark .cbCard,
+[data-theme="dark"] .cbCard {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)),
+    var(--tw-surface-strong);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+.cbCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(124, 134, 255, 0.08), transparent 42%),
+    radial-gradient(circle at 100% 100%, rgba(94, 208, 255, 0.06), transparent 42%);
+  pointer-events: none;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cardIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(124, 134, 255, 0.14);
+  box-shadow:
+    0 10px 22px rgba(17,24,39,.10),
+    inset 0 1px 0 rgba(255,255,255,.38);
+  position: relative;
+  overflow: hidden;
+}
+
+.cardIcon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255,255,255,.34), transparent 38%),
+    radial-gradient(circle at 80% 100%, rgba(255,255,255,.12), transparent 42%);
+  pointer-events: none;
+}
+
+.cardIcon svg {
   width: 18px;
   height: 18px;
-  color: var(--primaryA);
+  color: #fff;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.18));
 }
 
-.cbCard h3{
-  margin: 0 0 8px;
-  font-weight: 950;
-  font-size: 15px;
-  color: var(--text);
+/* colorful icon tiles */
+.cbGrid .cbCard:nth-child(1) .cardIcon {
+  background: linear-gradient(135deg, #6d7cff 0%, #4fc3ff 100%);
+}
+
+.cbGrid .cbCard:nth-child(2) .cardIcon {
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+}
+
+.cbGrid .cbCard:nth-child(3) .cardIcon {
+  background: linear-gradient(135deg, #10b981 0%, #22c55e 52%, #84cc16 100%);
+}
+
+.cbGrid .cbCard:nth-child(4) .cardIcon {
+  background: linear-gradient(135deg, #f59e0b 0%, #fb7185 100%);
+}
+
+.cbGrid .cbCard:nth-child(5) .cardIcon {
+  background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+}
+
+.cbGrid .cbCard:nth-child(6) .cardIcon {
+  background: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+}
+
+.cbCard h3 {
+  margin: 0;
+  color: var(--tw-text-strong);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
 }
 
 .cbCard p,
-.cbCard li{
-  color: var(--muted2);
-  line-height: 1.65;
-  font-size: 13px;
-}
-
-.cbCard ul{
-  margin: 0;
-  padding-left: 18px;
-}
-
-/* ---------------------------
-   Guides
-   --------------------------- */
-.guides{
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--borderSoft);
-}
-
-.miniHead{
-  margin: 0 0 10px;
-  font-weight: 950;
+.cbCard li {
+  color: var(--tw-muted-2);
   font-size: 15px;
-  color: var(--text);
-  display:flex;
-  align-items:center;
+  line-height: 1.8;
+  font-weight: 500;
+}
+
+.cbCard p {
+  margin: 0;
+}
+
+.cbCard ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* ---------------------------------------------------------
+   Guides
+   --------------------------------------------------------- */
+.guides {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--tw-border-strong);
+}
+
+.miniHead {
+  display: flex;
+  align-items: center;
   gap: 10px;
+  margin: 0 0 14px;
+  color: var(--tw-text-strong);
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -0.02em;
 }
 
-.miniHeadIcon{
-  width: 28px;
-  height: 28px;
-  border-radius: 12px;
-  display:grid;
-  place-items:center;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in srgb, var(--surfaceHover) 70%, transparent);
-}
-
-.miniHeadIcon svg{
-  width: 16px;
-  height: 16px;
-  color: var(--primaryA);
-}
-
-.guide{
-  margin-top: 10px;
-  padding: 10px 12px;
+.miniHeadIcon {
+  width: 38px;
+  height: 38px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--surfaceHover) 78%, transparent);
-  border: 1px solid var(--borderSoft);
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(124, 134, 255, 0.18);
+  background:
+    linear-gradient(135deg, #f59e0b 0%, #fb7185 55%, #ef4444 100%);
+  box-shadow:
+    0 10px 22px rgba(245,158,11,.18),
+    inset 0 1px 0 rgba(255,255,255,.42);
+  position: relative;
+  overflow: hidden;
 }
 
-.gTitle{
-  font-weight: 950;
-  font-size: 13px;
-  color: var(--text);
+.miniHeadIcon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255,255,255,.34), transparent 38%),
+    radial-gradient(circle at 80% 100%, rgba(255,255,255,.12), transparent 42%);
+  pointer-events: none;
 }
 
-.gText{
-  margin-top: 4px;
-  color: var(--muted2);
-  font-size: 13px;
-  line-height: 1.6;
+.miniHeadIcon svg {
+  width: 17px;
+  height: 17px;
+  color: #fff;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.18));
 }
 
-/* ---------------------------
+.guide {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  border: 1px solid var(--tw-border);
+  background: var(--tw-surface-strong);
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.04);
+}
+
+.gTitle {
+  color: var(--tw-text-strong);
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.gText {
+  margin-top: 6px;
+  color: var(--tw-muted-2);
+  font-size: 15px;
+  line-height: 1.75;
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------
    FAQ
-   --------------------------- */
-.faqList{
-  display:grid;
-  gap: 12px;
+   --------------------------------------------------------- */
+.faqList {
+  display: grid;
+  gap: 14px;
   margin-top: 12px;
 }
 
-.faqItem{
-  padding: 14px 16px;
-  border-radius: 18px;
-  border: 1px solid var(--borderSoft);
-
-  background:
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--surfaceHover) 88%, transparent),
-      color-mix(in srgb, var(--surfaceHover) 72%, transparent)
-    );
-
-  transition: transform .12s ease, box-shadow .18s ease, border-color .18s ease;
+.faqItem {
+  overflow: hidden;
+  padding: 16px 18px;
+  border-radius: 22px;
+  border: 1px solid var(--tw-border);
+  background: var(--tw-surface-strong);
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.04);
+  transition: transform .16s ease, box-shadow .18s ease, border-color .18s ease;
 }
 
-.faqItem:hover{
-  border-color: color-mix(in srgb, var(--primaryA) 35%, var(--borderSoft));
-  box-shadow: 0 10px 26px color-mix(in srgb, var(--text) 10%, transparent);
-  transform: translateY(-1px);
+.faqItem:hover {
+  transform: translateY(-2px);
+  border-color: rgba(124, 134, 255, 0.22);
+  box-shadow:
+    0 14px 28px rgba(17, 24, 39, 0.06),
+    0 0 0 1px rgba(124, 134, 255, 0.08);
 }
 
-/* summary */
-.faqItem summary{
-  cursor:pointer;
-  list-style:none;
-  font-weight: 950;
-  color: var(--text);
+.faqItem summary {
   position: relative;
-
-  display:flex;
-  align-items:flex-start;
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding-right: 26px; /* room for +/– */
+  padding-right: 28px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--tw-text-strong);
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 850;
+  letter-spacing: -0.01em;
 }
 
-.faqItem summary::-webkit-details-marker{ display:none; }
-
-.faqItem summary .qText{
-  flex: 1 1 auto;
-  min-width: 0;
-  line-height: 1.35;
-  font-size: 14px;
+.faqItem summary::-webkit-details-marker {
+  display: none;
 }
 
-/* + / – indicator */
-.faqItem summary::after{
-  content:"+";
-  position:absolute;
+.faqItem summary::after {
+  content: "+";
+  position: absolute;
   right: 0;
   top: 0;
-  color: var(--primaryA);
-  font-weight: 950;
-  font-size: 18px;
+  color: var(--tw-accent);
+  font-size: 22px;
+  font-weight: 900;
   line-height: 1;
 }
 
-.faqItem[open] summary::after{ content:"–"; }
-
-/* answer */
-.faqItem p{
-  margin: 10px 0 0;
-  color: var(--muted2);
-  line-height: 1.7;
-  font-size: 13px;
+.faqItem[open] summary::after {
+  content: "–";
 }
 
-/* keyboard focus */
-.faqItem summary:focus-visible{
+.qText {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.faqItem p {
+  margin: 12px 0 0;
+  color: var(--tw-muted-2);
+  font-size: 15px;
+  line-height: 1.8;
+  font-weight: 500;
+}
+
+.faqItem summary:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primaryA) 18%, transparent);
-  border-radius: 12px;
+  box-shadow: 0 0 0 4px rgba(124, 134, 255, 0.12);
+  border-radius: 14px;
 }
 
-/* small screens */
-@media (max-width: 520px){
+/* ---------------------------------------------------------
+   Optional colorful emoji support
+   --------------------------------------------------------- */
+.emoji,
+.tEmoji,
+.iconEmoji,
+.cbEmoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.18em;
+  line-height: 1;
+  filter:
+    drop-shadow(0 4px 8px rgba(0,0,0,.14))
+    saturate(1.15)
+    contrast(1.05);
+  transform: translateZ(0);
+}
+
+.emojiTile,
+.colorEmojiTile {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(135deg, #6d7cff 0%, #4fc3ff 50%, #67e8f9 100%);
+  box-shadow:
+    0 10px 22px rgba(93,110,255,.18),
+    inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+/* ---------------------------------------------------------
+   Responsive
+   --------------------------------------------------------- */
+@media (max-width: 1100px) {
   .toolSeo.contentBlock,
-  .toolSeo.faq{
+  .toolSeo.faq {
+    width: 90%;
+  }
+
+  .cbGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .toolSeo.contentBlock,
+  .toolSeo.faq {
+    width: calc(100% - 24px);
+    margin: 14px auto 0;
+    padding: 14px;
+    border-radius: 22px;
+    backdrop-filter: none;
+  }
+
+  .cbGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .cbTitle {
+    font-size: 22px;
+  }
+
+  .cbText,
+  .cbCard p,
+  .cbCard li,
+  .gText,
+  .faqItem p,
+  .seoBullets li {
+    font-size: 14px;
+  }
+
+  .miniHead {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .cbHeadLeft {
+    gap: 12px;
+  }
+
+  .cbIcon {
+    width: 44px;
+    height: 44px;
+    border-radius: 16px;
+  }
+
+  .cbIcon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .cardIcon {
+    width: 36px;
+    height: 36px;
+    border-radius: 13px;
+  }
+
+  .miniHeadIcon {
+    width: 34px;
+    height: 34px;
+    border-radius: 13px;
+  }
+
+  .cbCard,
+  .guide,
+  .faqItem {
     border-radius: 18px;
   }
-  .cbIcon{ width: 36px; height: 36px; border-radius: 13px; }
-  .cbIcon svg{ width: 20px; height: 20px; }
+
+  .miniNote {
+    padding: 12px;
+  }
+}
+/* =========================================================
+   COLORFUL BULLETS PATCH
+   Add below existing styles
+   ========================================================= */
+
+/* normal bullet lists */
+.seoBullets,
+.cbCard ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.seoBullets li,
+.cbCard ul li {
+  position: relative;
+  padding-left: 24px;
+}
+
+/* default colorful bullet */
+.seoBullets li::before,
+.cbCard ul li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: linear-gradient(135deg, #6d7cff 0%, #4fc3ff 100%);
+  box-shadow:
+    0 0 0 4px rgba(109, 124, 255, 0.10),
+    0 3px 8px rgba(79, 195, 255, 0.22);
+}
+
+/* Purpose / Who it helps / Why it's useful bullet colors */
+.cbGrid .cbCard:nth-child(1) ul li::before {
+  background: linear-gradient(135deg, #6d7cff 0%, #4fc3ff 100%);
+  box-shadow:
+    0 0 0 4px rgba(109, 124, 255, 0.10),
+    0 3px 8px rgba(79, 195, 255, 0.22);
+}
+
+.cbGrid .cbCard:nth-child(2) ul li::before {
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  box-shadow:
+    0 0 0 4px rgba(139, 92, 246, 0.10),
+    0 3px 8px rgba(236, 72, 153, 0.22);
+}
+
+.cbGrid .cbCard:nth-child(3) ul li::before {
+  background: linear-gradient(135deg, #10b981 0%, #84cc16 100%);
+  box-shadow:
+    0 0 0 4px rgba(16, 185, 129, 0.10),
+    0 3px 8px rgba(132, 204, 22, 0.22);
+}
+
+/* FAQ answer bullets if any future list is added */
+.faqItem ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.faqItem ul li {
+  position: relative;
+  padding-left: 24px;
+}
+
+.faqItem ul li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: linear-gradient(135deg, #ff7a59 0%, #a855f7 100%);
+  box-shadow:
+    0 0 0 4px rgba(168, 85, 247, 0.08),
+    0 3px 8px rgba(255, 122, 89, 0.18);
 }

@@ -1,9 +1,4 @@
-<!-- =========================================================
-     FILE: src/app/pages/tools/image/image-compressor/image-compressor.page.html
-     (FULL REPLACE)
-     ========================================================= -->
-
-<div class="theme">
+<div class="theme premiumImageCompressorPage">
   <div class="bgBlobs" aria-hidden="true">
     <div class="blob b1"></div>
     <div class="blob b2"></div>
@@ -12,305 +7,436 @@
   </div>
 
   <div class="pageWrap">
-    <header class="hubHero">
-     
-      <div class="heroActions">
-        <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
-        <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/image-tools">← Back to Image Tools</a>
+    </div>
 
-        <button class="btn primary" type="button" (click)="compressAll()" [disabled]="busy() || items().length===0">
-          {{ busy() ? ('Compressing… ' + progress() + '%') : 'Compress Now' }}
-        </button>
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="items().length > 0">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Browse</span>
       </div>
 
-      <div class="heroStats" *ngIf="items().length">
-        <div class="stat">
-          <div class="k">Files</div>
-          <div class="v">{{ items().length }}</div>
-        </div>
-        <div class="stat">
-          <div class="k">Original</div>
-          <div class="v">{{ prettyBytes(totalOriginalBytes()) }}</div>
-        </div>
-        <div class="stat">
-          <div class="k">After</div>
-          <div class="v">{{ prettyBytes(totalOutBytes()) }}</div>
-        </div>
-        <div class="stat">
-          <div class="k">Saved</div>
-          <div class="v">{{ prettyBytes(totalSavingsBytes()) }}</div>
-        </div>
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="busy() || canDownloadAll()">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Compress</span>
       </div>
 
-      <div class="noteRow">
-        <div class="note">
-          <b>About “no quality loss”:</b> PNG/WebP lossless can be truly lossless; JPEG can be
-          <b>visually lossless</b> (very high quality) but re-encoding is technically lossy.
-        </div>
-      </div>
-    </header>
+      <span class="stepConnector" aria-hidden="true"></span>
 
-    <section class="grid2">
+      <div class="stepNode" [class.done]="canDownloadAll()">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+
+    
+
+    <section class="mainGrid">
       <!-- LEFT -->
-      <div class="panel cardGlass">
-        <div class="panelHead">
-          <div class="title">Add images</div>
-          <div class="muted">Drag & drop or select multiple files.</div>
-        </div>
-
-        <div class="dropzone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
-          <div class="dzIcon" aria-hidden="true">🖼️</div>
-          <div class="dzText">
-            <div class="dzBig">Drop images here</div>
-            <div class="dzSmall">JPG, PNG, WebP (AVIF depends on browser)</div>
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <div class="cardHead cardHead--stack">
+            <div>
+              <div class="cardTitle">Upload your Images</div>
+              <div class="help">Everything stays in your browser. No uploads. No server processing.</div>
+            </div>
           </div>
 
-          <label class="btn soft">
+          <label
+            class="heroPick"
+            [class.hasFile]="items().length > 0"
+            (drop)="onDrop($event)"
+            (dragover)="onDragOver($event)"
+          >
             <input type="file" accept="image/*" multiple (change)="onPickFiles($event)" />
-            Select Images
+
+            <div class="pickGlow"></div>
+
+            <div class="pickIconWrap">
+              <div class="pickIcon">🖼️</div>
+            </div>
+
+            <div class="pickTitle">
+              {{ items().length ? 'Browse or drop more images' : 'Browse Images' }}
+            </div>
+
+            <div class="pickSub">
+              Add JPG, PNG, WebP and more — compress safely on your device.
+            </div>
           </label>
 
-          <button class="btn ghost" type="button" (click)="clearAll()" [disabled]="busy() || items().length===0">
-            Clear
-          </button>
-        </div>
+          <div class="fileMetaCard" *ngIf="items().length">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ items().length }} image file(s) selected</div>
+              <div class="fileBadge">Total {{ prettyBytes(totalOriginalBytes()) }}</div>
+            </div>
 
-        <div class="listHead" *ngIf="items().length">
-          <div class="lhLeft">
-            <div class="chip">Batch</div>
-            <div class="lhText">Preview • Compress • Download</div>
+            <div class="fileMetaRow">
+              <span>Tip: compress all at once, then download individually or together</span>
+            </div>
           </div>
 
-          <div class="lhRight">
-            <button class="btn ghost" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+          <div class="actionBar" *ngIf="items().length">
+            <button
+              class="btn primary"
+              type="button"
+              (click)="compressAll()"
+              [disabled]="busy() || items().length===0"
+            >
+              {{ busy() ? ('Compressing… ' + progress() + '%') : 'Compress Now' }}
+            </button>
+
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="downloadAll()"
+              [disabled]="busy() || !canDownloadAll()"
+            >
               Download All
             </button>
+
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="clearAll()"
+              [disabled]="busy() || items().length===0"
+            >
+              Clear
+            </button>
           </div>
-        </div>
+        </section>
 
-        <div class="items" *ngIf="items().length; else emptyState">
-          <article class="item" *ngFor="let it of items()">
-            <div class="thumb">
-              <img [src]="it.previewUrl" [alt]="it.name" />
-
-              <!-- ✅ Only small state badge stays (no big text overlay) -->
-              <div class="badge" [class.ok]="it.state==='done'" [class.err]="it.state==='error'">
-                {{ it.state }}
-              </div>
+        <section class="card listCard" *ngIf="items().length; else emptyFilesState">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Selected Images</div>
+              <div class="help">Preview, recompress, download, or share each result.</div>
             </div>
+          </div>
 
-            <div class="meta">
-              <div class="name" [title]="it.name">{{ it.name }}</div>
+          <div class="items">
+            <article class="item" *ngFor="let it of items()">
+              <div class="thumb">
+                <img [src]="it.previewUrl" [alt]="it.name" />
 
-              <!-- ✅ Progress UI moved OUTSIDE image -->
-              <div class="statusRow" *ngIf="it.state==='processing'">
-                <div class="statusText">{{ it.statusText || 'Compressing…' }}</div>
-                <div class="miniBar" aria-label="Compression progress">
-                  <div class="miniFill" [style.width.%]="it.progress || 0"></div>
+                <div class="badge" [class.ok]="it.state==='done'" [class.err]="it.state==='error'">
+                  {{ it.state }}
                 </div>
-                <div class="statusPct">{{ it.progress || 0 }}%</div>
               </div>
 
-              <!-- ✅ Done message also outside image -->
-              <div class="doneRow" *ngIf="it.state==='done'">
-                <span class="donePill">Completed • Ready to share</span>
+              <div class="meta">
+                <div class="name" [title]="it.name">{{ it.name }}</div>
+
+                <div class="statusRow" *ngIf="it.state==='processing'">
+                  <div class="statusText">{{ it.statusText || 'Compressing…' }}</div>
+                  <div class="miniBar" aria-label="Compression progress">
+                    <div class="miniFill" [style.width.%]="it.progress || 0"></div>
+                  </div>
+                  <div class="statusPct">{{ it.progress || 0 }}%</div>
+                </div>
+
+                <div class="doneRow" *ngIf="it.state==='done'">
+                  <span class="donePill">Completed • Ready to download</span>
+                </div>
+
+                <div class="dims" *ngIf="it.w && it.h">
+                  {{ it.w }}×{{ it.h }}
+                  <span *ngIf="it.outW && it.outH">→ {{ it.outW }}×{{ it.outH }}</span>
+                </div>
+
+                <div class="sizes">
+                  <span class="k">Before:</span> {{ prettyBytes(it.originalBytes) }}
+                  <span class="sep">•</span>
+                  <span class="k">After:</span> {{ it.outBytes ? prettyBytes(it.outBytes) : "—" }}
+                  <span class="sep" *ngIf="it.savingsPct!=null">•</span>
+                  <span class="save" *ngIf="it.savingsPct!=null">Saved {{ it.savingsPct }}%</span>
+                </div>
+
+                <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
+
+                <div class="rowBtns">
+                  <button class="btn ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">
+                    Remove
+                  </button>
+
+                  <button class="btn primary" type="button" (click)="compressAll()" [disabled]="busy()">
+                    Re-run
+                  </button>
+
+                  <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">
+                    Download
+                  </button>
+
+                  <app-share-widget
+                    *ngIf="it.state==='done'"
+                    [compact]="true"
+                    [enabled]="it.state==='done'"
+                    [payload]="it.sharePayload!"
+                  ></app-share-widget>
+                </div>
               </div>
-
-              <div class="dims" *ngIf="it.w && it.h">
-                {{ it.w }}×{{ it.h }}
-                <span *ngIf="it.outW && it.outH">→ {{ it.outW }}×{{ it.outH }}</span>
-              </div>
-
-              <div class="sizes">
-                <span class="k">Before:</span> {{ prettyBytes(it.originalBytes) }}
-                <span class="sep">•</span>
-                <span class="k">After:</span> {{ it.outBytes ? prettyBytes(it.outBytes) : "—" }}
-                <span class="sep" *ngIf="it.savingsPct!=null">•</span>
-                <span class="save" *ngIf="it.savingsPct!=null">Saved {{ it.savingsPct }}%</span>
-              </div>
-
-              <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
-
-              <div class="rowBtns">
-                <button class="btn ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">
-                  Remove
-                </button>
-
-                <button class="btn primary" type="button" (click)="compressAll()" [disabled]="busy()">
-                  Re-run
-                </button>
-
-                <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">
-                  Download
-                </button>
-
-                <app-share-widget
-                  *ngIf="it.state==='done'"
-                  [compact]="true"
-                  [enabled]="it.state==='done'"
-                  [payload]="it.sharePayload!"
-                ></app-share-widget>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <ng-template #emptyState>
-          <div class="empty cardSoft">
-            <div class="eTitle">No images yet</div>
-            <div class="eSub">Add multiple photos, choose a preset, and compress in one click.</div>
+            </article>
           </div>
+        </section>
+
+        <ng-template #emptyFilesState>
+          <section class="card listCard">
+            <div class="empty cardSoft">
+              <div class="eTitle">No images selected yet</div>
+              <div class="eSub">Upload one or more images, choose settings, and compress in one click.</div>
+            </div>
+          </section>
         </ng-template>
       </div>
 
       <!-- RIGHT -->
-      <aside class="panel cardGlass">
-        <div class="panelHead">
-          <div class="title">Premium settings</div>
-          <div class="muted">Optimized for social + email sharing</div>
-        </div>
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
 
-        <!-- Presets -->
-        <div class="block">
-          <div class="bTitle">Preset</div>
-          <div class="presetGrid">
-            <button class="pbtn" type="button" [class.on]="preset()==='email_1mb'" (click)="applyPreset('email_1mb')">
-              <div class="pTop">📧 Email</div>
-              <div class="pSub">~1MB target</div>
-            </button>
-
-            <button class="pbtn" type="button" [class.on]="preset()==='whatsapp'" (click)="applyPreset('whatsapp')">
-              <div class="pTop">💬 WhatsApp</div>
-              <div class="pSub">fast share</div>
-            </button>
-
-            <button class="pbtn" type="button" [class.on]="preset()==='instagram'" (click)="applyPreset('instagram')">
-              <div class="pTop">📸 Instagram</div>
-              <div class="pSub">clean HQ</div>
-            </button>
-
-            <button class="pbtn" type="button" [class.on]="preset()==='facebook'" (click)="applyPreset('facebook')">
-              <div class="pTop">👥 Facebook</div>
-              <div class="pSub">balanced</div>
-            </button>
-
-            <button class="pbtn" type="button" [class.on]="preset()==='x'" (click)="applyPreset('x')">
-              <div class="pTop">✖️ X</div>
-              <div class="pSub">share safe</div>
-            </button>
-
-            <button class="pbtn" type="button" [class.on]="preset()==='linkedin'" (click)="applyPreset('linkedin')">
-              <div class="pTop">💼 LinkedIn</div>
-              <div class="pSub">professional</div>
-            </button>
-
-            <button class="pbtn" type="button" [class.on]="preset()==='web_hd'" (click)="applyPreset('web_hd')">
-              <div class="pTop">🌐 Web</div>
-              <div class="pSub">HD + light</div>
-            </button>
-
-            <button class="pbtn" type="button" [class.on]="preset()==='custom'" (click)="applyPreset('custom')">
-              <div class="pTop">⚙️ Custom</div>
-              <div class="pSub">manual</div>
-            </button>
+            <div class="statusPill" [class.ready]="canDownloadAll()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !canDownloadAll()">Waiting</span>
+              <span *ngIf="canDownloadAll()">Ready</span>
+            </div>
           </div>
-        </div>
 
-        <!-- Quality mode -->
-        <div class="block">
-          <div class="bTitle">Quality mode</div>
-          <div class="seg">
-            <button type="button" class="segBtn" [class.on]="qualityMode()==='lossless_best'" (click)="setQualityMode('lossless_best')">Lossless*</button>
-            <button type="button" class="segBtn" [class.on]="qualityMode()==='visually_lossless'" (click)="setQualityMode('visually_lossless')">Visually Lossless</button>
-            <button type="button" class="segBtn" [class.on]="qualityMode()==='balanced'" (click)="setQualityMode('balanced')">Balanced</button>
-            <button type="button" class="segBtn" [class.on]="qualityMode()==='smallest'" (click)="setQualityMode('smallest')">Smallest</button>
+          <ng-container *ngIf="!canDownloadAll(); else outputReadyTpl">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">⬇️</div>
+              </div>
+
+              <div class="emptyTitle">Your compressed images will appear here</div>
+              <div class="emptyText">
+                Upload one or more images, choose settings, and start compression to generate your output.
+              </div>
+
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Files</div>
+                  <div class="previewStatVal">{{ items().length }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Total size</div>
+                  <div class="previewStatVal">{{ prettyBytes(totalOriginalBytes()) }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Ready</div>
+                  <div class="previewStatVal">{{ items().length ? 'Yes' : 'No' }}</div>
+                </div>
+              </div>
+
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" type="button" (click)="compressAll()" [disabled]="busy() || items().length===0">
+                  {{ busy() ? ('Compressing… ' + progress() + '%') : 'Compress Images' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReadyTpl>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+
+              <div class="resultTitle">Compressed images ready</div>
+              <div class="help centerHelp">Your compressed files are ready to download or share.</div>
+            </div>
+
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Files</div>
+                <div class="statVal">{{ items().length }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Original</div>
+                <div class="statVal">{{ prettyBytes(totalOriginalBytes()) }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">After</div>
+                <div class="statVal">{{ prettyBytes(totalOutBytes()) }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Saved</div>
+                <div class="statVal green">{{ prettyBytes(totalSavingsBytes()) }}</div>
+              </div>
+            </div>
+
+            <div class="resultActions">
+              <button class="btn primary bigDownload" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+                Download All
+              </button>
+
+              <button class="btn ghost sm" type="button" (click)="compressAll()" [disabled]="busy() || items().length===0">
+                Re-compress
+              </button>
+
+              <button class="btn ghost sm" type="button" (click)="clearAll()" [disabled]="busy() || items().length===0">
+                Clear
+              </button>
+            </div>
+          </ng-template>
+        </section>
+
+        <section class="card settingsCard">
+          <div class="cardHead cardHead--stack">
+            <div>
+              <div class="cardTitle">Compression settings</div>
+              <div class="help">Choose a preset or fine-tune image output.</div>
+            </div>
           </div>
-          <div class="hint">*True lossless depends on format/browser.</div>
-        </div>
 
-        <!-- Output format -->
-        <div class="block">
-          <div class="bTitle">Output format</div>
-          <div class="seg">
-            <button type="button" class="segBtn" [class.on]="outputFormat()==='auto'" (click)="setFormat('auto')">Auto</button>
-            <button type="button" class="segBtn" [class.on]="outputFormat()==='jpeg'" (click)="setFormat('jpeg')">JPG</button>
-            <button type="button" class="segBtn" [class.on]="outputFormat()==='png'" (click)="setFormat('png')">PNG</button>
-            <button type="button" class="segBtn" [class.on]="outputFormat()==='webp'" (click)="setFormat('webp')">WebP</button>
-            <button type="button" class="segBtn" [class.on]="outputFormat()==='avif'" (click)="setFormat('avif')">AVIF</button>
+          <div class="block">
+            <div class="bTitle">Preset</div>
+            <div class="presetGrid">
+              <button class="pbtn" type="button" [class.on]="preset()==='email_1mb'" (click)="applyPreset('email_1mb')">
+                <div class="pTop">📧 Email</div>
+                <div class="pSub">~1MB target</div>
+              </button>
+
+              <button class="pbtn" type="button" [class.on]="preset()==='whatsapp'" (click)="applyPreset('whatsapp')">
+                <div class="pTop">💬 WhatsApp</div>
+                <div class="pSub">fast share</div>
+              </button>
+
+              <button class="pbtn" type="button" [class.on]="preset()==='instagram'" (click)="applyPreset('instagram')">
+                <div class="pTop">📸 Instagram</div>
+                <div class="pSub">clean HQ</div>
+              </button>
+
+              <button class="pbtn" type="button" [class.on]="preset()==='facebook'" (click)="applyPreset('facebook')">
+                <div class="pTop">👥 Facebook</div>
+                <div class="pSub">balanced</div>
+              </button>
+
+              <button class="pbtn" type="button" [class.on]="preset()==='x'" (click)="applyPreset('x')">
+                <div class="pTop">✖️ X</div>
+                <div class="pSub">share safe</div>
+              </button>
+
+              <button class="pbtn" type="button" [class.on]="preset()==='linkedin'" (click)="applyPreset('linkedin')">
+                <div class="pTop">💼 LinkedIn</div>
+                <div class="pSub">professional</div>
+              </button>
+
+              <button class="pbtn" type="button" [class.on]="preset()==='web_hd'" (click)="applyPreset('web_hd')">
+                <div class="pTop">🌐 Web</div>
+                <div class="pSub">HD + light</div>
+              </button>
+
+              <button class="pbtn" type="button" [class.on]="preset()==='custom'" (click)="applyPreset('custom')">
+                <div class="pTop">⚙️ Custom</div>
+                <div class="pSub">manual</div>
+              </button>
+            </div>
           </div>
-          <div class="hint">Auto keeps PNG only if transparency is needed.</div>
-        </div>
 
-        <!-- Resize -->
-        <div class="block">
-          <div class="bTitle">Resize</div>
+          <div class="block">
+            <div class="bTitle">Quality mode</div>
+            <div class="seg">
+              <button type="button" class="segBtn" [class.on]="qualityMode()==='lossless_best'" (click)="setQualityMode('lossless_best')">Lossless*</button>
+              <button type="button" class="segBtn" [class.on]="qualityMode()==='visually_lossless'" (click)="setQualityMode('visually_lossless')">Visually Lossless</button>
+              <button type="button" class="segBtn" [class.on]="qualityMode()==='balanced'" (click)="setQualityMode('balanced')">Balanced</button>
+              <button type="button" class="segBtn" [class.on]="qualityMode()==='smallest'" (click)="setQualityMode('smallest')">Smallest</button>
+            </div>
+            <div class="hint">*True lossless depends on format and browser support.</div>
+          </div>
 
-          <label class="toggle">
-            <input type="checkbox" [checked]="resizeEnabled()" (change)="setResizeEnabled(($any($event.target).checked))" />
-            <span>Smart resize (never upscale)</span>
-          </label>
+          <div class="block">
+            <div class="bTitle">Output format</div>
+            <div class="seg">
+              <button type="button" class="segBtn" [class.on]="outputFormat()==='auto'" (click)="setFormat('auto')">Auto</button>
+              <button type="button" class="segBtn" [class.on]="outputFormat()==='jpeg'" (click)="setFormat('jpeg')">JPG</button>
+              <button type="button" class="segBtn" [class.on]="outputFormat()==='png'" (click)="setFormat('png')">PNG</button>
+              <button type="button" class="segBtn" [class.on]="outputFormat()==='webp'" (click)="setFormat('webp')">WebP</button>
+              <button type="button" class="segBtn" [class.on]="outputFormat()==='avif'" (click)="setFormat('avif')">AVIF</button>
+            </div>
+            <div class="hint">Auto keeps PNG only when transparency is needed.</div>
+          </div>
 
-          <div class="twoCols" [class.disabled]="!resizeEnabled()">
-            <label class="fld">
-              <span>Max width</span>
-              <input type="number" min="320" step="10" [ngModel]="maxWidth()" (ngModelChange)="setMaxWidth($event)" />
+          <div class="block">
+            <div class="bTitle">Resize</div>
+
+            <label class="toggle">
+              <input type="checkbox" [checked]="resizeEnabled()" (change)="setResizeEnabled(($any($event.target).checked))" />
+              <span>Smart resize (never upscale)</span>
             </label>
 
-            <label class="fld">
-              <span>Max height</span>
-              <input type="number" min="320" step="10" [ngModel]="maxHeight()" (ngModelChange)="setMaxHeight($event)" />
+            <div class="twoCols" [class.disabled]="!resizeEnabled()">
+              <label class="fld">
+                <span>Max width</span>
+                <input type="number" min="320" step="10" [ngModel]="maxWidth()" (ngModelChange)="setMaxWidth($event)" />
+              </label>
+
+              <label class="fld">
+                <span>Max height</span>
+                <input type="number" min="320" step="10" [ngModel]="maxHeight()" (ngModelChange)="setMaxHeight($event)" />
+              </label>
+            </div>
+
+            <div class="hint">Best for email/social: 1280–1600px is usually ideal.</div>
+          </div>
+
+          <div class="block">
+            <div class="bTitle">Fine quality control</div>
+
+            <div class="sliderRow">
+              <input type="range" min="0.6" max="1" step="0.01" [value]="quality()" (input)="setQualityFromInput($any($event.target).value)" />
+              <div class="qVal">{{ toPercent(quality()) }}%</div>
+            </div>
+
+            <div class="hint">Higher = better quality and bigger size.</div>
+            <div class="hint" *ngIf="outputFormat()==='png' || (outputFormat()==='auto' && keepTransparency())">
+              PNG is lossless. Quality slider will not reduce size much. Choose WebP/JPG for smaller files.
+            </div>
+          </div>
+
+          <div class="block">
+            <div class="bTitle">Extras</div>
+
+            <label class="toggle">
+              <input type="checkbox" [checked]="removeMetadata()" (change)="removeMetadata.set(($any($event.target).checked))" />
+              <span>Remove metadata (EXIF) where possible</span>
             </label>
+
+            <label class="toggle">
+              <input type="checkbox" [checked]="keepTransparency()" (change)="keepTransparency.set(($any($event.target).checked))" />
+              <span>Keep transparency (PNG)</span>
+            </label>
+
+            <div class="proTip cardSoft">
+              <b>Pro tip:</b> PNG with transparency may not shrink much. If you do not need transparency, choose <b>WebP</b>.
+            </div>
           </div>
 
-          <div class="hint">Best for email/social: 1280–1600px is usually perfect.</div>
-        </div>
+          <div class="ctaCol">
+            <button class="btn primary big" type="button" (click)="compressAll()" [disabled]="busy() || items().length===0">
+              {{ busy() ? ('Compressing… ' + progress() + '%') : 'Compress All Images' }}
+            </button>
 
-        <!-- Quality slider -->
-        <div class="block">
-          <div class="bTitle">Fine quality control</div>
+            <button class="btn soft big" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
+              Download All
+            </button>
 
-          <div class="sliderRow">
-            <input type="range" min="0.6" max="1" step="0.01" [value]="quality()" (input)="setQualityFromInput($any($event.target).value)" />
-            <div class="qVal">{{ toPercent(quality()) }}%</div>
+            <div class="miniHint">100% local processing. Nothing is uploaded.</div>
           </div>
-
-          <div class="hint">Higher = better quality & bigger size (JPG/WebP/AVIF). PNG ignores this.</div>
-          <div class="hint" *ngIf="outputFormat()==='png' || (outputFormat()==='auto' && keepTransparency())">
-  PNG is lossless. Quality slider won’t reduce size much. For smaller files choose WebP/JPG or disable “Keep transparency”.
-</div>
-
-        </div>
-
-        <!-- Extras -->
-        <div class="block">
-          <div class="bTitle">Extras</div>
-
-          <label class="toggle">
-            <input type="checkbox" [checked]="removeMetadata()" (change)="removeMetadata.set(($any($event.target).checked))" />
-            <span>Remove metadata (EXIF) where possible</span>
-          </label>
-
-          <label class="toggle">
-            <input type="checkbox" [checked]="keepTransparency()" (change)="keepTransparency.set(($any($event.target).checked))" />
-            <span>Keep transparency (PNG)</span>
-          </label>
-
-          <div class="proTip cardSoft">
-            <b>Pro tip:</b> PNG with transparency may not shrink much. If you don’t need transparency, choose <b>WebP</b>.
-          </div>
-        </div>
-
-        <div class="ctaCol">
-          <button class="btn primary big" type="button" (click)="compressAll()" [disabled]="busy() || items().length===0">
-            {{ busy() ? ('Compressing… ' + progress() + '%') : 'Compress All Images' }}
-          </button>
-
-          <button class="btn soft big" type="button" (click)="downloadAll()" [disabled]="busy() || !canDownloadAll()">
-            Download All
-          </button>
-
-          <div class="miniHint">100% local processing. Nothing is uploaded.</div>
-        </div>
+        </section>
       </aside>
     </section>
   </div>

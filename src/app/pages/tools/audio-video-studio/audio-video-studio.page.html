@@ -1,187 +1,168 @@
 <!-- =========================================================
 FILE: src/app/pages/tools/audio-video-studio/audio-video-studio.page.html
-(FULL REPLACE) — Premium Studio Hub (fixed markup)
+(FULL REPLACE) — PDF-style colorful emoji tiles for video hub
 ========================================================= -->
 
 <div class="theme avTheme">
-  <!-- PREMIUM BACKDROP -->
-  <div class="bgFx" aria-hidden="true">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
-    <span class="gridGlow"></span>
-  </div>
-
   <div class="pageWrap">
-    <!-- TOP MINI -->
-    <div class="topMini">
-      <div class="miniLeft">
-        <span class="miniDot" aria-hidden="true"></span>
-        <span class="miniText">SmartUtilitiesAI • Audio + Video Studio</span>
-      </div>
-      <div class="miniRight">
-        <span class="miniPill">100% Local • No Uploads</span>
-      </div>
-    </div>
+    <section class="hubShell">
+      <!-- TOP MINI -->
+      <div class="topMini">
+        <div class="miniLeft">
+          <span class="miniDot" aria-hidden="true"></span>
+          <span class="miniText">SmartUtilitiesAI • Audio + Video Studio</span>
+        </div>
 
-    <!-- HERO -->
-    <header class="hubHero">
-      <div class="heroTop">
-        <h1>Audio + Video Studio</h1>
-        <p class="sub">
-          Trim, convert, extract audio, resize for reels, merge clips, and export — all locally in your browser.
-        </p>
+        <div class="miniRight">
+          <span class="miniPill">100% Local</span>
+        </div>
       </div>
 
-      <!-- CONTROLS -->
-      <div class="heroControls" role="navigation" aria-label="Studio actions">
-        <div class="search" role="search">
-          <span class="sicon" aria-hidden="true">🔎</span>
+      <!-- HERO -->
+      <header class="hubHero">
+        <div class="heroIntro">
+          <div class="eyebrow">Audio + Video Tools</div>
+          <h1>Audio + Video Studio</h1>
+          <p class="sub">
+            Trim, convert, extract, resize, and export media locally in your browser.
+          </p>
+        </div>
 
-          <input
-            type="text"
-            [(ngModel)]="qModel"
-            placeholder="Search tools: trim, mp3, reels, gif…"
-            aria-label="Search tools"
-          />
-
-          <button
-            class="clear"
-            type="button"
-            *ngIf="q()"
-            (click)="q.set('')"
-            aria-label="Clear search"
+        <a
+          class="heroFeature"
+          *ngIf="featuredTool() as ft"
+          [routerLink]="ft.route"
+          aria-label="Open featured tool"
+        >
+          <div
+            class="heroFeature__iconTile"
+            [style.background]="ft.iconBg || 'linear-gradient(135deg, #8b5cf6, #22d3ee)'"
+            aria-hidden="true"
           >
-            ✕
-          </button>
-        </div>
+            <span class="emoji">{{ ft.icon }}</span>
+          </div>
 
-        <div class="chips" role="tablist" aria-label="Tool categories">
-          <button class="chip" type="button" [class.on]="active()==='all'" (click)="setCat('all')">All</button>
-          <button class="chip" type="button" [class.on]="active()==='video'" (click)="setCat('video')">Video</button>
-          <button class="chip" type="button" [class.on]="active()==='audio'" (click)="setCat('audio')">Audio</button>
-          <button class="chip" type="button" [class.on]="active()==='creator'" (click)="setCat('creator')">Creator</button>
-        </div>
-      </div>
+          <div class="heroFeature__body">
+            <div class="heroFeature__eyebrow">Featured</div>
+            <div class="heroFeature__title">{{ ft.title }}</div>
+            <div class="heroFeature__desc">{{ ft.desc }}</div>
 
-      <!-- QUICK ACTIONS -->
-      <div class="quickRow" aria-label="Quick actions">
+            <div class="heroFeature__tags" *ngIf="ft.badges?.length">
+              <span class="heroTag" *ngFor="let b of ft.badges" [hidden]="!b?.trim()">{{ b }}</span>
+            </div>
+          </div>
+
+          <div class="heroFeature__arrow" aria-hidden="true">→</div>
+        </a>
+
+        <div class="heroControls" role="navigation" aria-label="Studio controls">
+          <div class="search" role="search">
+            <span class="sicon" aria-hidden="true">🔎</span>
+
+            <input
+              type="text"
+              [(ngModel)]="qModel"
+              placeholder="Search tools: trim, mp3, reels, gif…"
+              aria-label="Search tools"
+            />
+
+            <button
+              class="clear"
+              type="button"
+              *ngIf="q()"
+              (click)="q.set('')"
+              aria-label="Clear search"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div class="chips" role="tablist" aria-label="Tool categories">
+            <button class="chip" type="button" [class.on]="active()==='all'" (click)="setCat('all')">All</button>
+            <button class="chip" type="button" [class.on]="active()==='video'" (click)="setCat('video')">Video</button>
+            <button class="chip" type="button" [class.on]="active()==='audio'" (click)="setCat('audio')">Audio</button>
+            <button class="chip" type="button" [class.on]="active()==='creator'" (click)="setCat('creator')">Creator</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- QUICK LINKS -->
+      <section class="quickRow" aria-label="Quick actions">
         <a class="qbtn" *ngFor="let t of quick()" [routerLink]="t.route">
-          <span class="qi" aria-hidden="true">{{ t.icon }}</span>
+          <div
+            class="qIconTile"
+            [style.background]="t.iconBg || 'linear-gradient(135deg, #8b5cf6, #22d3ee)'"
+            aria-hidden="true"
+          >
+            <span class="emoji">{{ t.icon }}</span>
+          </div>
+
           <span class="qt">
             <span class="qtitle">{{ t.title }}</span>
             <span class="qdesc">{{ t.desc }}</span>
           </span>
+
           <span class="qarrow" aria-hidden="true">→</span>
         </a>
-      </div>
+      </section>
 
-      <!-- TRUST STRIP -->
-      <div class="trustStrip" aria-label="Privacy and performance notes">
-        <div class="trustItem">
-          <span class="ti" aria-hidden="true">🛡️</span>
-          <div>
-            <div class="tt">Privacy-first</div>
-            <div class="td">Runs locally — your files stay on your device.</div>
-          </div>
-        </div>
+      <!-- TOOL GRID -->
+      <section class="grid">
+        <a
+          class="toolCard"
+          [class.featured]="t.slug === 'video-editor'"
+          *ngFor="let t of filtered()"
+          [routerLink]="t.route"
+        >
+          <div class="cardTop">
+            <div
+              class="iconTile"
+              [style.background]="t.iconBg || 'linear-gradient(135deg, #8b5cf6, #22d3ee)'"
+              aria-hidden="true"
+            >
+              <span class="emoji">{{ t.icon }}</span>
+            </div>
 
-        <div class="trustItem">
-          <span class="ti" aria-hidden="true">⚡</span>
-          <div>
-            <div class="tt">Fast workflow</div>
-            <div class="td">Preview → trim/convert → export with presets.</div>
-          </div>
-        </div>
+            <div class="cardHead">
+              <div class="titleRow">
+                <div class="title">{{ t.title }}</div>
 
-        <div class="trustItem">
-          <span class="ti" aria-hidden="true">🧠</span>
-          <div>
-            <div class="tt">Smart limits</div>
-            <div class="td">Shows recommended max size and export estimates.</div>
-          </div>
-        </div>
-      </div>
-    </header>
+                <div class="badges" *ngIf="t.badges?.length">
+                  <span class="badge" *ngFor="let b of t.badges" [hidden]="!b?.trim()">{{ b }}</span>
+                </div>
+              </div>
 
-    <!-- MAIN GRID -->
-    <section class="grid">
-      <a class="toolCard" *ngFor="let t of filtered()" [routerLink]="t.route">
-        <div class="cardTop">
-          <div class="icon" aria-hidden="true">{{ t.icon }}</div>
-          <div class="badges" *ngIf="t.badges?.length">
-            <span class="badge" *ngFor="let b of t.badges">{{ b }}</span>
-          </div>
-        </div>
-
-        <div class="title">{{ t.title }}</div>
-        <div class="desc">{{ t.desc }}</div>
-
-        <div class="go">
-          <span>Open</span>
-          <span aria-hidden="true">→</span>
-        </div>
-      </a>
-    </section>
-
-    <!-- RECENTS -->
-    <section class="recents" *ngIf="recents().length">
-      <div class="secHead">
-        <h2>Recent files (local history)</h2>
-        <button class="btn ghost" type="button" (click)="clearRecents()">Clear</button>
-      </div>
-
-      <div class="recentList">
-    <div class="recentRow" *ngFor="let r of recents(); trackBy: trackRecent">
-          <div class="rMain">
-            <div class="rName">{{ r.name }}</div>
-            <div class="rMeta">
-              {{ fmtBytes(r.size) }} • {{ r.type }} • {{ fmtWhen(r.when) }}
+              <div class="desc">{{ t.desc }}</div>
             </div>
           </div>
-          <div class="rHint">Re-open the tool and pick the file again</div>
+
+          <div class="go">
+            <span class="linkText">Open</span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </div>
+        </a>
+      </section>
+
+      <!-- RECENTS -->
+      <section class="recents" *ngIf="recents().length">
+        <div class="secHead">
+          <h2>Recent files</h2>
+          <button class="btn ghost" type="button" (click)="clearRecents()">Clear</button>
         </div>
-      </div>
+
+        <div class="recentList">
+          <div class="recentRow" *ngFor="let r of recents(); trackBy: trackRecent">
+            <div class="rMain">
+              <div class="rName">{{ r.name }}</div>
+              <div class="rMeta">
+                {{ fmtBytes(r.size) }} • {{ r.type }} • {{ fmtWhen(r.when) }}
+              </div>
+            </div>
+            <div class="rHint">Re-open the tool and select the file again</div>
+          </div>
+        </div>
+      </section>
     </section>
-
-    <!-- SEO / TRUST CONTENT -->
-    <section class="seo">
-      <h2>Local Audio/Video Tools — No Uploads</h2>
-      <p>
-        SmartUtilitiesAI Audio + Video Studio is built for normal users and creators who want quick edits without
-        uploading files. Trim clips, extract MP3 from video, convert audio/video formats, resize for Reels/Shorts/TikTok,
-        and export with quality presets — all locally in your browser.
-      </p>
-
-      <div class="seoGrid">
-        <div class="seoCard">
-          <div class="sTitle">How it works</div>
-          <ul>
-            <li>Step 1: Choose a tool</li>
-            <li>Step 2: Select your file (stays on device)</li>
-            <li>Step 3: Preview + settings</li>
-            <li>Step 4: Export + download</li>
-          </ul>
-        </div>
-
-        <div class="seoCard">
-          <div class="sTitle">Best for creators</div>
-          <ul>
-            <li>Social presets (Reels/Shorts/TikTok/WhatsApp)</li>
-            <li>Aspect ratios + safe margins</li>
-            <li>Volume boost + normalize</li>
-            <li>GIF maker + thumbnails</li>
-          </ul>
-        </div>
-
-        <div class="seoCard">
-          <div class="sTitle">Privacy note</div>
-          <p class="muted">
-            Files are processed locally. Exported files download directly to your device. Some metadata may remain
-            depending on format/codecs — use Metadata Cleaner for extra privacy.
-          </p>
-        </div>
-      </div>
-    </section>
+    
   </div>
 </div>

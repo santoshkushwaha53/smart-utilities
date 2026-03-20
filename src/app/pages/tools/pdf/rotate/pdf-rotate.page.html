@@ -1,20 +1,354 @@
-<div class="theme">
-  <!-- HERO -->
-  <section class="hero">
-    
-    <p class="sub">
-      Rotate pages in your PDF (90°, 180°, 270°) directly in your browser.
-      Your file never leaves your device.
-    </p>
+<div class="theme premiumRotatePdfPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/file-conversion/pdf">← Back to PDF Tools</a>
+    </div>
 
-    <div class="ctaRow">
-      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
-      <a class="btn ghost" routerLink="/tools">← All Tools</a>
-      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
+   
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="!!fileName()">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Browse</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="previewReady() || busy() || hasOutput()">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Rotate</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="hasOutput()">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <div class="leftCol">
+        <!-- Upload -->
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button
+              class="btn ghost sm"
+              type="button"
+              (click)="resetAll()"
+              [disabled]="busy()"
+              *ngIf="fileName() || hasOutput()"
+            >
+              Clear
+            </button>
+          </div>
+
+          <label class="heroPick" [class.hasFile]="!!fileName()">
+            <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)" />
+
+            <div class="pickGlow"></div>
+
+            <div class="pickIconWrap">
+              <div class="pickIcon">🔄</div>
+            </div>
+
+            <div class="pickTitle">
+              {{ fileName() ? 'Browse another PDF file' : 'Browse or drop a PDF file' }}
+            </div>
+
+            <div class="pickSub">
+              Rotate PDF pages locally in your browser • Private • No uploads
+            </div>
+          </label>
+
+          <div class="fileMetaCard" *ngIf="fileName()">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ fileName() }}</div>
+              <div class="fileBadge" *ngIf="fileBytes()">{{ fmtBytes(fileBytes()) }}</div>
+            </div>
+
+            <div class="fileMetaRow">
+              <span *ngIf="pageCount()">Pages: {{ pageCount() }}</span>
+              <span>Preview updates instantly</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Preview -->
+        <section class="card previewCard" *ngIf="fileName()">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Preview</div>
+              <div class="help">Live preview of page 1 with your selected rotation.</div>
+            </div>
+
+            <div class="previewActions">
+              <button class="iconBtn" type="button" (click)="rotateLeft()" [disabled]="busy()">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M7 7H3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M3 11c1.2-4.6 5.4-8 10.5-8 5.8 0 10.5 4.7 10.5 10.5S19.3 24 13.5 24"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+
+              <div class="anglePill">{{ angle() }}°</div>
+
+              <button class="iconBtn" type="button" (click)="rotateRight()" [disabled]="busy()">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M17 7h4v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M21 11c-1.2-4.6-5.4-8-10.5-8C4.7 3 0 7.7 0 13.5S4.7 24 10.5 24"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="previewFrame" #previewFrame>
+            <canvas #previewCanvas></canvas>
+          </div>
+
+          <div class="help small" *ngIf="!previewReady()">Loading preview…</div>
+          <div class="help small" *ngIf="previewReady()">
+            This preview matches the rotation that will be applied during export.
+          </div>
+        </section>
+
+        <!-- Rotate settings -->
+        <section class="card settingsCard" *ngIf="fileName()">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Rotation settings</div>
+              <div class="help">Choose angle and apply to all pages or a selected range.</div>
+            </div>
+
+            <button
+              class="btn primary actionBtn"
+              type="button"
+              (click)="rotateAndExport()"
+              [disabled]="!canRotate()"
+            >
+              {{ busy() ? 'Rotating…' : 'Rotate PDF' }}
+            </button>
+          </div>
+
+          <div class="rotGrid">
+            <div class="rotField">
+              <div class="miniLbl">Rotate</div>
+              <select
+                class="select"
+                [value]="angle()"
+                (change)="onAngleChange($event)"
+                [disabled]="busy()"
+              >
+                <option value="90">90° (right)</option>
+                <option value="180">180°</option>
+                <option value="270">270° (left)</option>
+              </select>
+            </div>
+
+            <div class="rotField">
+              <div class="miniLbl">Apply to</div>
+              <select
+                class="select"
+                [value]="applyTo()"
+                (change)="onApplyToChange($event)"
+                [disabled]="busy()"
+              >
+                <option value="all">All pages</option>
+                <option value="range">Page range</option>
+              </select>
+            </div>
+
+            <div class="rotField" *ngIf="applyTo() === 'range'">
+              <div class="miniLbl">From</div>
+              <input
+                class="input"
+                type="number"
+                min="1"
+                [max]="pageCount() || 1"
+                [value]="rangeFrom()"
+                (input)="rangeFrom.set(($any($event.target).value * 1) || 1)"
+                [disabled]="busy()"
+              />
+            </div>
+
+            <div class="rotField" *ngIf="applyTo() === 'range'">
+              <div class="miniLbl">To</div>
+              <input
+                class="input"
+                type="number"
+                min="1"
+                [max]="pageCount() || 1"
+                [value]="rangeTo()"
+                (input)="rangeTo.set(($any($event.target).value * 1) || 1)"
+                [disabled]="busy()"
+              />
+            </div>
+          </div>
+
+          <div class="privacyInline">
+            🔒 Privacy protected — your PDF is processed locally in the browser.
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Output -->
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+
+            <div class="statusPill" [class.ready]="hasOutput()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !hasOutput()">Waiting</span>
+              <span *ngIf="hasOutput()">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!hasOutput(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">📄</div>
+              </div>
+
+              <div class="emptyTitle">Your rotated PDF will appear here</div>
+              <div class="emptyText">
+                Choose a PDF, select a rotation angle, then export the updated file.
+              </div>
+
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">File selected</div>
+                  <div class="previewStatVal">{{ fileName() ? 'Yes' : 'No' }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Pages</div>
+                  <div class="previewStatVal">{{ pageCount() || 0 }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Rotation</div>
+                  <div class="previewStatVal">{{ angle() }}°</div>
+                </div>
+              </div>
+
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" type="button" (click)="rotateAndExport()" [disabled]="!canRotate()">
+                  {{ busy() ? 'Rotating…' : 'Rotate PDF' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+
+              <div class="resultTitle">Rotated PDF ready</div>
+              <div class="help centerHelp">Your rotated PDF is ready to download or share.</div>
+            </div>
+
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Source pages</div>
+                <div class="statVal">{{ pageCount() || 0 }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Rotation</div>
+                <div class="statVal">{{ angle() }}°</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Output</div>
+                <div class="statVal">{{ outBlob() ? fmtBytes(outBlob()!.size) : '0 B' }}</div>
+              </div>
+            </div>
+
+            <div class="resultFile">
+              Ready file: <b>{{ outName() }}</b>
+            </div>
+
+            <div class="resultActions">
+              <button class="btn primary bigDownload" type="button" (click)="download()">
+                Download PDF
+              </button>
+
+              <button class="btn ghost sm" type="button" (click)="shareNative()" [disabled]="!canShare()">
+                Share (native)
+              </button>
+
+              <button class="btn ghost sm" type="button" (click)="shareEmail()">
+                Email
+              </button>
+
+              <button class="btn ghost sm" type="button" (click)="shareWhatsApp()">
+                WhatsApp
+              </button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
     </div>
   </section>
 
-  <!-- HELP MODAL -->
+  <!-- Process modal -->
+  <div class="processOverlay" *ngIf="processModalOpen()">
+    <div class="processModal">
+      <ng-container *ngIf="!processDone(); else processDoneTpl">
+        <div class="processIcon">🔄</div>
+        <div class="processTitle">Rotating your PDF</div>
+        <div class="processText">
+          Please keep this page open while your PDF is rotated locally in your browser.
+        </div>
+
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span *ngIf="statusText()">{{ statusText() }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap">
+          <div class="doneRing"></div>
+          <div class="doneCenter">✅</div>
+        </div>
+
+        <div class="processTitle">Rotation completed</div>
+        <div class="processText">
+          Your rotated PDF is ready. You can download it now.
+        </div>
+
+        <div class="doneActions">
+          <button class="btn primary bigDownload" type="button" (click)="downloadAndCloseModal()">
+            Download PDF
+          </button>
+
+          <button class="btn ghost sm" type="button" (click)="closeProcessModal()">
+            Close
+          </button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
+  <!-- Help modal -->
   <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
     <div class="helpModal" (click)="$event.stopPropagation()">
       <div class="helpHead">
@@ -24,7 +358,7 @@
 
       <div class="helpBody">
         <div class="helpIntro">
-          This tool rotates your PDF pages without uploading anything.
+          Quick steps to rotate PDF pages safely on your device.
         </div>
 
         <div class="helpList">
@@ -32,15 +366,15 @@
             <div class="helpIcon" aria-hidden="true">1️⃣</div>
             <div class="helpText">
               <div class="helpItemTitle">Choose a PDF</div>
-              <div class="helpItemDesc">We open it locally and read the page count.</div>
+              <div class="helpItemDesc">Pick one PDF file from your device.</div>
             </div>
           </div>
 
           <div class="helpItem">
             <div class="helpIcon" aria-hidden="true">2️⃣</div>
             <div class="helpText">
-              <div class="helpItemTitle">Pick rotation</div>
-              <div class="helpItemDesc">Rotate all pages or only a selected range.</div>
+              <div class="helpItemTitle">Set rotation</div>
+              <div class="helpItemDesc">Rotate all pages or only a selected page range.</div>
             </div>
           </div>
 
@@ -48,7 +382,7 @@
             <div class="helpIcon" aria-hidden="true">3️⃣</div>
             <div class="helpText">
               <div class="helpItemTitle">Export new PDF</div>
-              <div class="helpItemDesc">We save a new PDF with the new page rotations.</div>
+              <div class="helpItemDesc">Download or share the rotated PDF instantly.</div>
             </div>
           </div>
 
@@ -56,7 +390,7 @@
             <div class="helpIcon" aria-hidden="true">🔒</div>
             <div class="helpText">
               <div class="helpItemTitle">Privacy</div>
-              <div class="helpItemDesc">No uploads. Everything happens in your browser.</div>
+              <div class="helpItemDesc">All processing happens in your browser. Nothing is uploaded.</div>
             </div>
           </div>
         </div>
@@ -67,182 +401,4 @@
       </div>
     </div>
   </div>
-
-  <!-- CONTENT -->
-  <section class="wrap">
-
-    <!-- CARD: PICK PDF -->
-    <section class="card">
-      <div class="cardTitleRow">
-        <div>
-          <div class="cardTitle">Choose PDF</div>
-          <div class="help">Pick any PDF (.pdf). We will rotate pages locally.</div>
-        </div>
-
-        <div class="topActions">
-          <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
-        </div>
-      </div>
-
-      <div class="pickRow">
-        <label class="pick">
-          <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)" />
-          Choose PDF
-        </label>
-
-        <div class="fileMeta" *ngIf="fileName()">
-          <div><b>{{ fileName() }}</b></div>
-          <div class="miniNote" *ngIf="fileBytes()">{{ fmtBytes(fileBytes()) }}</div>
-          <div class="miniNote" *ngIf="pageCount()">Pages: <b>{{ pageCount() }}</b></div>
-        </div>
-      </div>
-<div class="preview" *ngIf="fileName()">
-  <div class="previewTop">
-    <div class="previewTitle">Preview (page 1)</div>
-
-    <div class="previewActions">
-      <button class="iconBtn" type="button" (click)="rotateLeft()" [disabled]="busy()">
-        <!-- rotate left icon -->
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M7 7H3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          <path d="M3 11c1.2-4.6 5.4-8 10.5-8 5.8 0 10.5 4.7 10.5 10.5S19.3 24 13.5 24"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-      </button>
-
-      <div class="anglePill">{{ angle() }}°</div>
-
-      <button class="iconBtn" type="button" (click)="rotateRight()" [disabled]="busy()">
-        <!-- rotate right icon -->
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M17 7h4v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          <path d="M21 11c-1.2-4.6-5.4-8-10.5-8C4.7 3 0 7.7 0 13.5S4.7 24 10.5 24"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <div class="previewFrame" #previewFrame>
-    <canvas #previewCanvas></canvas>
-  </div>
-
-  <div class="help small" *ngIf="!previewReady()">
-    Loading preview…
-  </div>
-
-  <div class="help small" *ngIf="previewReady()">
-    Preview updates instantly. Export will apply the same rotation.
-  </div>
-</div>
-
-
-    </section>
-
-    <!-- CARD: ROTATE SETTINGS -->
-    <section class="card" *ngIf="fileName()">
-      <div class="cardTitleRow">
-        <div>
-          <div class="cardTitle">Rotation</div>
-          <div class="help">Choose how much to rotate (clockwise).</div>
-        </div>
-      </div>
-
-      <div class="rotGrid">
-        <div class="rotField">
-          <div class="miniLbl">Rotate</div>
-         <select class="select"
-        [value]="angle()"
-        (change)="onAngleChange($event)"
-        [disabled]="busy()">
-  <option value="90">90° (right)</option>
-  <option value="180">180°</option>
-  <option value="270">270° (left)</option>
-</select>
-
-        </div>
-
-        <div class="rotField">
-          <div class="miniLbl">Apply to</div>
-          <select class="select"
-        [value]="applyTo()"
-        (change)="onApplyToChange($event)"
-        [disabled]="busy()">
-  <option value="all">All pages</option>
-  <option value="range">Page range</option>
-</select>
-
-        </div>
-
-        <div class="rotField" *ngIf="applyTo() === 'range'">
-          <div class="miniLbl">From</div>
-          <input class="input"
-                 type="number"
-                 min="1"
-                 [max]="pageCount() || 1"
-                 [value]="rangeFrom()"
-                 (input)="rangeFrom.set(($any($event.target).value*1) || 1)"
-                 [disabled]="busy()"/>
-        </div>
-
-        <div class="rotField" *ngIf="applyTo() === 'range'">
-          <div class="miniLbl">To</div>
-          <input class="input"
-                 type="number"
-                 min="1"
-                 [max]="pageCount() || 1"
-                 [value]="rangeTo()"
-                 (input)="rangeTo.set(($any($event.target).value*1) || 1)"
-                 [disabled]="busy()"/>
-        </div>
-      </div>
-
-      <div class="rotActionRow">
-        <button class="btn primary"
-                type="button"
-                (click)="rotateAndExport()"
-                [disabled]="!canRotate()">
-          {{ busy() ? 'Rotating…' : 'Rotate & Export' }}
-        </button>
-
-        <div class="privacyNote">
-          Privacy: Your PDF stays on your device. No upload.
-        </div>
-      </div>
-    </section>
-
-    <!-- CARD: OUTPUT + SHARE -->
-    <section class="card" *ngIf="hasOutput()">
-      <div class="cardTitleRow">
-        <div>
-          <div class="cardTitle">Export Ready</div>
-          <div class="help">Download or share your rotated PDF.</div>
-        </div>
-
-        <div class="topActions">
-          <button class="btn ghost sm" type="button" (click)="download()">Download</button>
-          <button class="btn ghost sm" type="button" (click)="shareNative()" [disabled]="!canShare()">
-            Share (native)
-          </button>
-        </div>
-      </div>
-
-      <div class="shareRow">
-        <button class="btn ghost sm" type="button" (click)="shareEmail()">Email</button>
-        <button class="btn ghost sm" type="button" (click)="shareWhatsApp()">WhatsApp</button>
-        <button class="btn ghost sm" type="button" (click)="resetAll()">Reset all</button>
-      </div>
-
-      <div class="help small">
-        ✅ Tip: On mobile, “Share (native)” may attach the PDF directly.
-        WhatsApp in browser usually can’t auto-attach files — download and attach manually.
-      </div>
-    </section>
-
-    <!-- TOAST -->
-    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
-      {{ t.msg }}
-    </div>
-
-  </section>
 </div>

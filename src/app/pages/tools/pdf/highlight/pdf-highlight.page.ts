@@ -1,4 +1,3 @@
-// FILE: src/app/pages/tools/pdf/highlight/pdf-highlight.page.ts
 import { CommonModule } from "@angular/common";
 import {
   Component,
@@ -23,7 +22,10 @@ type BoxHighlight = {
   id: string;
   kind: "box";
   page: number;
-  x: number; y: number; w: number; h: number; // normalized 0..1
+  x: number;
+  y: number;
+  w: number;
+  h: number;
   remark: string;
   color: HighlightColor;
 };
@@ -33,8 +35,8 @@ type PenStroke = {
   kind: "pen";
   page: number;
   color: HighlightColor;
-  width: number; // viewBox units (0..1000)
-  pts: { x: number; y: number }[]; // normalized 0..1
+  width: number;
+  pts: { x: number; y: number }[];
   remark: string;
 };
 
@@ -67,8 +69,8 @@ export class PdfHighlightPage implements AfterViewInit, OnDestroy {
   boxMode = signal(false);
   penMode = signal(false);
   penWidth = signal(24);
-pickedReady = computed(() => !!this.pickedBytes);
-  // ✅ eraser
+  pickedReady = signal(false);
+
   eraserMode = signal(false);
 
   editorOpen = signal(false);
@@ -102,42 +104,38 @@ pickedReady = computed(() => !!this.pickedBytes);
     this.marks().filter((m): m is PenStroke => m.kind === "pen" && m.page === this.pageNo())
   );
 
-  // ✅ Export result
   exportUrl = signal<string | null>(null);
   exportName = signal<string>("edited.pdf");
   private exportBytes: Uint8Array | null = null;
-
   exportBytesReady = computed(() => !!this.exportBytes);
 
-  // ✅ watermark
+  processModalOpen = signal(false);
+  processDone = signal(false);
+  statusText = signal("");
+
   wmEnabled = signal(false);
   wmText = signal("CONFIDENTIAL");
-  wmOpacity = signal(0.22);
+  wmOpacity = signal(0.38);
   wmRotate = signal(-25);
   wmX = signal(0.5);
   wmY = signal(0.5);
-  wmSize = signal(42);
+  wmSize = signal(52);
 
   canExport = computed(() => !!this.pickedBytes && (this.marks().length > 0 || this.wmEnabled()));
 
-  // watermark drag state
   private wmDragging = false;
   private wmPointerId: number | null = null;
 
-  // pointer state
   private activePointerId: number | null = null;
 
-  // box state
   private dragging = false;
   private startX = 0;
   private startY = 0;
 
-  // pen state
   private penDrawing = false;
   private curPenId: string | null = null;
   private lastPenPt: { x: number; y: number } | null = null;
 
-  // resize observer
   private ro?: ResizeObserver;
   private renderQueued = false;
 
@@ -150,7 +148,9 @@ pickedReady = computed(() => !!this.pickedBytes);
   }
 
   ngOnDestroy(): void {
-    try { this.ro?.disconnect(); } catch {}
+    try {
+      this.ro?.disconnect();
+    } catch {}
     this.ro = undefined;
     this.clearExport();
   }
@@ -158,7 +158,10 @@ pickedReady = computed(() => !!this.pickedBytes);
   toggleEraser() {
     const next = !this.eraserMode();
     this.eraserMode.set(next);
-    if (next) { this.boxMode.set(false); this.penMode.set(false); }
+    if (next) {
+      this.boxMode.set(false);
+      this.penMode.set(false);
+    }
     this.tip.set(null);
   }
 
@@ -169,7 +172,10 @@ pickedReady = computed(() => !!this.pickedBytes);
 
     const next = !this.boxMode();
     this.boxMode.set(next);
-    if (next) { this.penMode.set(false); this.eraserMode.set(false); }
+    if (next) {
+      this.penMode.set(false);
+      this.eraserMode.set(false);
+    }
   }
 
   togglePenMode() {
@@ -179,11 +185,21 @@ pickedReady = computed(() => !!this.pickedBytes);
 
     const next = !this.penMode();
     this.penMode.set(next);
-    if (next) { this.boxMode.set(false); this.eraserMode.set(false); }
+    if (next) {
+      this.boxMode.set(false);
+      this.eraserMode.set(false);
+    }
   }
 
-  incPenWidth() { this.penWidth.set(Math.min(80, this.penWidth() + 6)); this.clearExport(); }
-  decPenWidth() { this.penWidth.set(Math.max(8, this.penWidth() - 6)); this.clearExport(); }
+  incPenWidth() {
+    this.penWidth.set(Math.min(80, this.penWidth() + 6));
+    this.clearExport();
+  }
+
+  decPenWidth() {
+    this.penWidth.set(Math.max(8, this.penWidth() - 6));
+    this.clearExport();
+  }
 
   toggleWatermark() {
     this.wmEnabled.set(!this.wmEnabled());
@@ -208,7 +224,7 @@ pickedReady = computed(() => !!this.pickedBytes);
     });
   }
 
-  private clearExport() {
+  clearExport() {
     const u = this.exportUrl();
     if (u) URL.revokeObjectURL(u);
     this.exportUrl.set(null);
@@ -234,9 +250,13 @@ pickedReady = computed(() => !!this.pickedBytes);
     this.busy.set(true);
     try {
       const buf = await f.arrayBuffer();
-      this.pickedBytes = new Uint8Array(buf);
 
-      const task = (pdfjsLib as any).getDocument({ data: this.pickedBytes });
+      // Separate copies for export and viewer
+      this.pickedBytes = new Uint8Array(buf.slice(0));
+      this.pickedReady.set(true);
+
+      const viewerBytes = new Uint8Array(buf.slice(0));
+      const task = (pdfjsLib as any).getDocument({ data: viewerBytes });
       this.pdfJsDoc = await task.promise;
 
       this.pageCount.set(this.pdfJsDoc.numPages || 0);
@@ -305,7 +325,6 @@ pickedReady = computed(() => !!this.pickedBytes);
     this.editorOpen.set(true);
   }
 
-  // ✅ watermark drag (stops blocking draw)
   wmDragDown(ev: PointerEvent) {
     const host = this.overlay?.nativeElement;
     if (!host || !this.wmEnabled() || this.busy()) return;
@@ -313,7 +332,10 @@ pickedReady = computed(() => !!this.pickedBytes);
     this.wmDragging = true;
     this.wmPointerId = ev.pointerId;
 
-    try { (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId); } catch {}
+    try {
+      (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
+    } catch {}
+
     ev.preventDefault();
     ev.stopPropagation();
 
@@ -341,12 +363,8 @@ pickedReady = computed(() => !!this.pickedBytes);
     window.addEventListener("pointerup", up, { passive: true, capture: true } as any);
   }
 
-  // ===========================
-  // POINTER EVENTS
-  // ===========================
   onPointerDown(ev: PointerEvent) {
     if (this.busy() || this.editorOpen()) return;
-
     if (!this.boxMode() && !this.penMode() && !this.eraserMode()) return;
     if (this.activePointerId !== null) return;
 
@@ -355,10 +373,17 @@ pickedReady = computed(() => !!this.pickedBytes);
     const host = this.overlay?.nativeElement;
     if (!host) return;
 
-    try { host.setPointerCapture(ev.pointerId); } catch {}
+    try {
+      host.setPointerCapture(ev.pointerId);
+    } catch {}
+
     ev.preventDefault();
 
-    if (this.eraserMode()) { this.eraseAtEvent(ev); return; }
+    if (this.eraserMode()) {
+      this.eraseAtEvent(ev);
+      return;
+    }
+
     if (this.penMode()) this.penDown(ev);
     else this.boxDown(ev);
   }
@@ -367,7 +392,11 @@ pickedReady = computed(() => !!this.pickedBytes);
     if (this.activePointerId !== ev.pointerId) return;
     ev.preventDefault();
 
-    if (this.eraserMode()) { this.eraseAtEvent(ev); return; }
+    if (this.eraserMode()) {
+      this.eraseAtEvent(ev);
+      return;
+    }
+
     if (this.penMode()) this.penMove(ev);
     else this.boxMove(ev);
   }
@@ -375,7 +404,6 @@ pickedReady = computed(() => !!this.pickedBytes);
   onPointerUp(ev: PointerEvent) {
     if (this.activePointerId !== ev.pointerId) return;
     this.activePointerId = null;
-
     ev.preventDefault();
 
     if (this.eraserMode()) return;
@@ -398,7 +426,6 @@ pickedReady = computed(() => !!this.pickedBytes);
     setTimeout(() => this.tip.set(null), 1600);
   }
 
-  // ---------- ERASER ----------
   private eraseAtEvent(ev: PointerEvent) {
     const host = this.overlay?.nativeElement;
     if (!host) return;
@@ -412,13 +439,14 @@ pickedReady = computed(() => !!this.pickedBytes);
 
     let removedId: string | null = null;
 
-    // boxes
     for (const m of all) {
       if (m.page !== page || m.kind !== "box") continue;
-      if (nx >= m.x && nx <= (m.x + m.w) && ny >= m.y && ny <= (m.y + m.h)) { removedId = m.id; break; }
+      if (nx >= m.x && nx <= m.x + m.w && ny >= m.y && ny <= m.y + m.h) {
+        removedId = m.id;
+        break;
+      }
     }
 
-    // pen strokes
     if (!removedId) {
       const thr = 0.02;
       for (const m of all) {
@@ -427,21 +455,26 @@ pickedReady = computed(() => !!this.pickedBytes);
           const a = m.pts[i - 1];
           const b = m.pts[i];
           const d = this.distPointToSeg(nx, ny, a.x, a.y, b.x, b.y);
-          if (d <= thr) { removedId = m.id; break; }
+          if (d <= thr) {
+            removedId = m.id;
+            break;
+          }
         }
         if (removedId) break;
       }
     }
 
     if (removedId) {
-      this.marks.set(this.marks().filter(m => m.id !== removedId));
+      this.marks.set(this.marks().filter((m) => m.id !== removedId));
       this.clearExport();
     }
   }
 
   private distPointToSeg(px: number, py: number, x1: number, y1: number, x2: number, y2: number) {
-    const vx = x2 - x1, vy = y2 - y1;
-    const wx = px - x1, wy = py - y1;
+    const vx = x2 - x1;
+    const vy = y2 - y1;
+    const wx = px - x1;
+    const wy = py - y1;
     const c1 = vx * wx + vy * wy;
     if (c1 <= 0) return Math.hypot(px - x1, py - y1);
     const c2 = vx * vx + vy * vy;
@@ -452,7 +485,6 @@ pickedReady = computed(() => !!this.pickedBytes);
     return Math.hypot(px - bx, py - by);
   }
 
-  // ---------- BOX ----------
   private boxDown(ev: PointerEvent) {
     const host = this.overlay?.nativeElement;
     if (!host) return;
@@ -492,11 +524,13 @@ pickedReady = computed(() => !!this.pickedBytes);
     const host = this.overlay?.nativeElement;
     if (!d || !host) return;
 
-    if (d.w < 8 || d.h < 8) { this.draftBox.set(null); return; }
+    if (d.w < 8 || d.h < 8) {
+      this.draftBox.set(null);
+      return;
+    }
 
     const W = host.clientWidth;
     const H = host.clientHeight;
-
     const id = crypto?.randomUUID?.() ?? String(Date.now());
 
     const temp: BoxHighlight = {
@@ -517,7 +551,6 @@ pickedReady = computed(() => !!this.pickedBytes);
     this.clearExport();
   }
 
-  // ---------- PEN ----------
   private penDown(ev: PointerEvent) {
     const host = this.overlay?.nativeElement;
     if (!host) return;
@@ -587,11 +620,12 @@ pickedReady = computed(() => !!this.pickedBytes);
 
     if (id) {
       const s = this.marks().find((m) => m.kind === "pen" && m.id === id) as PenStroke | undefined;
-      if (s && s.pts.length < 3) this.marks.set(this.marks().filter((m) => m.id !== id));
+      if (s && s.pts.length < 3) {
+        this.marks.set(this.marks().filter((m) => m.id !== id));
+      }
     }
   }
 
-  // ---------- EDIT ----------
   editMark(m: Mark, isNew = false) {
     this.tip.set(null);
     this.editorOpen.set(true);
@@ -607,7 +641,11 @@ pickedReady = computed(() => !!this.pickedBytes);
     this.editorColor.set(c);
 
     const id = this.editingId();
-    if (!id) { this.currentColor.set(c); this.clearExport(); return; }
+    if (!id) {
+      this.currentColor.set(c);
+      this.clearExport();
+      return;
+    }
 
     this.marks.set(this.marks().map((m) => (m.id === id ? { ...m, color: c } : m)));
     this.clearExport();
@@ -654,7 +692,6 @@ pickedReady = computed(() => !!this.pickedBytes);
     this.showToast("ok", "Removed.");
   }
 
-  // ---------- SVG helpers ----------
   strokeCssColor(c: HighlightColor) {
     if (c === "yellow") return "#facc15";
     if (c === "green") return "#22c55e";
@@ -670,149 +707,238 @@ pickedReady = computed(() => !!this.pickedBytes);
     }));
 
     let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-    for (let i = 1; i < pts.length; i++) d += ` L ${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      d += ` L ${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)}`;
+    }
     return d;
   }
 
-  // ===========================
-  // EXPORT
-  // ===========================
   private buildExportName() {
     return (this.fileName() || "edited.pdf").replace(/\.pdf$/i, "") + "-edited.pdf";
   }
 
   async prepareExport() {
-    if (!this.pickedBytes) { this.showToast("bad", "Pick a PDF first."); return; }
-    if (!this.canExport()) { this.showToast("bad", "Add highlights or enable watermark first."); return; }
+  if (!this.pickedBytes) {
+    this.showToast("bad", "Pick a PDF first.");
+    return;
+  }
 
-    this.editorOpen.set(false);
-    this.tip.set(null);
+  if (!this.canExport()) {
+    this.showToast("bad", "Add highlights or enable watermark first.");
+    return;
+  }
 
-    this.busy.set(true);
-    try {
-      const pdfDoc = await PDFDocument.load(this.pickedBytes, { ignoreEncryption: true });
-      const pages = pdfDoc.getPages();
+  this.editorOpen.set(false);
+  this.tip.set(null);
 
-      const colorMap: Record<HighlightColor, { r: number; g: number; b: number }> = {
-        yellow: { r: 0.98, g: 0.82, b: 0.08 },
-        green:  { r: 0.13, g: 0.77, b: 0.37 },
-        blue:   { r: 0.23, g: 0.51, b: 0.96 },
-        pink:   { r: 0.93, g: 0.28, b: 0.60 },
-      };
+  this.busy.set(true);
+  this.processModalOpen.set(true);
+  this.processDone.set(false);
+  this.statusText.set("Preparing export…");
 
-      // highlights
-      for (const m of this.marks()) {
-        const page = pages[m.page - 1];
-        if (!page) continue;
+  const startedAt = Date.now();
+  const minModalMs = 2000;
 
-        const { width, height } = page.getSize();
-        const c = colorMap[m.color];
+  try {
+    const safeBytes = new Uint8Array(this.pickedBytes.slice(0));
+    const pdfDoc = await PDFDocument.load(safeBytes, { ignoreEncryption: true });
+    const pages = pdfDoc.getPages();
 
-        if (m.kind === "box") {
-          const x = m.x * width;
-          const w = m.w * width;
+    const colorMap: Record<HighlightColor, { r: number; g: number; b: number }> = {
+      yellow: { r: 0.98, g: 0.82, b: 0.08 },
+      green: { r: 0.13, g: 0.77, b: 0.37 },
+      blue: { r: 0.23, g: 0.51, b: 0.96 },
+      pink: { r: 0.93, g: 0.28, b: 0.60 },
+    };
 
-          const yTop = m.y * height;
-          const hPx = m.h * height;
-          const y = height - (yTop + hPx);
+    this.statusText.set("Applying highlights…");
 
-          page.drawRectangle({
-            x, y, width: w, height: hPx,
-            color: rgb(c.r, c.g, c.b),
-            opacity: 0.25,
-            borderColor: rgb(c.r, c.g, c.b),
-            borderWidth: 1,
-          });
+    for (const m of this.marks()) {
+      const page = pages[m.page - 1];
+      if (!page) continue;
 
-          const remark = (m.remark || "").trim();
-          if (remark) {
-            const text = remark.length > 120 ? remark.slice(0, 120) + "…" : remark;
-            page.drawText(text, {
-              x: x + 4,
-              y: Math.min(height - 12, y + hPx + 4),
-              size: 9,
-              color: rgb(0.92, 0.92, 0.95),
-              opacity: 0.95,
-            });
-          }
-        }
+      const { width, height } = page.getSize();
+      const c = colorMap[m.color];
 
-        if (m.kind === "pen") {
-          if (m.pts.length < 2) continue;
+      if (m.kind === "box") {
+        const x = m.x * width;
+        const w = m.w * width;
+        const yTop = m.y * height;
+        const hPx = m.h * height;
+        const y = height - (yTop + hPx);
 
-          const pts = m.pts.map((p) => ({
-            x: Math.max(0, Math.min(1, p.x)) * width,
-            y: height - Math.max(0, Math.min(1, p.y)) * height,
-          }));
+        page.drawRectangle({
+          x,
+          y,
+          width: w,
+          height: hPx,
+          color: rgb(c.r, c.g, c.b),
+          opacity: 0.38,
+          borderColor: rgb(c.r, c.g, c.b),
+          borderWidth: 1.2,
+        });
 
-          let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
-          for (let i = 1; i < pts.length; i++) d += ` L ${pts[i].x.toFixed(2)} ${pts[i].y.toFixed(2)}`;
-
-          const minDim = Math.min(width, height);
-          const strokeW = Math.max(2, (m.width / 1000) * minDim);
-
-          page.drawSvgPath(d, {
-            borderColor: rgb(c.r, c.g, c.b),
-            borderWidth: strokeW,
-            opacity: 0.25,
-          });
-        }
-      }
-
-      // watermark
-      if (this.wmEnabled()) {
-        const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-        const text = (this.wmText() || "").trim() || "WATERMARK";
-        const opacity = Math.max(0.05, Math.min(1, this.wmOpacity()));
-        const angle = this.wmRotate();
-        const size = Math.max(10, Math.min(160, this.wmSize()));
-
-        for (const page of pages) {
-          const { width, height } = page.getSize();
-          const x = this.wmX() * width;
-          const y = height - this.wmY() * height;
-
+        const remark = (m.remark || "").trim();
+        if (remark) {
+          const text = remark.length > 120 ? remark.slice(0, 120) + "…" : remark;
           page.drawText(text, {
-            x, y, size, font,
-            color: rgb(0.98, 0.82, 0.08),
-            opacity,
-            rotate: degrees(angle),
+            x: x + 4,
+            y: Math.min(height - 12, y + hPx + 4),
+            size: 9,
+            color: rgb(0.92, 0.92, 0.95),
+            opacity: 0.95,
           });
         }
       }
 
-      // ✅ Compatibility: useObjectStreams false helps some viewers
-      const outBytes = await pdfDoc.save({ useObjectStreams: false });
+      if (m.kind === "pen" && m.pts.length >= 2) {
+        // More reliable than drawSvgPath in some PDF viewers
+        const pts = m.pts.map((p) => ({
+          x: Math.max(0, Math.min(1, p.x)) * width,
+          y: height - Math.max(0, Math.min(1, p.y)) * height,
+        }));
 
-      this.exportBytes = outBytes;
+        const minDim = Math.min(width, height);
+        const strokeW = Math.max(2, (m.width / 1000) * minDim);
 
-      const blob = new Blob([outBytes], { type: "application/pdf" });
-      this.clearExport();
-      const url = URL.createObjectURL(blob);
+        for (let i = 1; i < pts.length; i++) {
+          const a = pts[i - 1];
+          const b = pts[i];
 
-      this.exportName.set(this.buildExportName());
-      this.exportUrl.set(url);
+          page.drawLine({
+            start: { x: a.x, y: a.y },
+            end: { x: b.x, y: b.y },
+            thickness: strokeW,
+            color: rgb(c.r, c.g, c.b),
+            opacity: 0.42,
+          });
+        }
 
-      this.showToast("ok", "Export prepared. Tap Download.");
-    } catch (e: any) {
-      console.error(e);
-      const msg = (e?.message || String(e || "")).slice(0, 160);
-      this.showToast("bad", `Export failed: ${msg || "Unknown error"}`);
-      this.clearExport();
-    } finally {
-      this.busy.set(false);
+        const remark = (m.remark || "").trim();
+        if (remark && pts.length) {
+          const end = pts[pts.length - 1];
+          const text = remark.length > 120 ? remark.slice(0, 120) + "…" : remark;
+          page.drawText(text, {
+            x: Math.min(width - 120, end.x + 6),
+            y: Math.min(height - 12, end.y + 6),
+            size: 9,
+            color: rgb(0.92, 0.92, 0.95),
+            opacity: 0.95,
+          });
+        }
+      }
     }
+
+    if (this.wmEnabled()) {
+      this.statusText.set("Applying watermark…");
+
+      const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const text = (this.wmText() || "").trim() || "WATERMARK";
+      const opacity = Math.max(0.05, Math.min(1, this.wmOpacity()));
+      const angle = this.wmRotate();
+      const size = Math.max(10, Math.min(160, this.wmSize()));
+
+      for (const page of pages) {
+        const { width, height } = page.getSize();
+        const x = this.wmX() * width;
+        const y = height - this.wmY() * height;
+
+        page.drawText(text, {
+          x,
+          y,
+          size,
+          font,
+          color: rgb(0.98, 0.82, 0.08),
+          opacity,
+          rotate: degrees(angle),
+        });
+      }
+    }
+
+    this.statusText.set("Finalizing PDF…");
+
+    const outBytes = await pdfDoc.save({ useObjectStreams: false });
+
+    const oldUrl = this.exportUrl();
+    if (oldUrl) URL.revokeObjectURL(oldUrl);
+
+    this.exportBytes = outBytes;
+
+    const blob = new Blob([outBytes], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+
+    this.exportName.set(this.buildExportName());
+    this.exportUrl.set(url);
+
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < minModalMs) {
+      await this.sleep(minModalMs - elapsed);
+    }
+
+    this.processDone.set(true);
+    this.statusText.set("Done");
+    this.showToast("ok", "Export prepared. Download is ready.");
+  } catch (e: any) {
+    console.error(e);
+
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < minModalMs) {
+      await this.sleep(minModalMs - elapsed);
+    }
+
+    const msg = (e?.message || String(e || "")).slice(0, 160);
+    this.showToast("bad", `Export failed: ${msg || "Unknown error"}`);
+    this.processModalOpen.set(false);
+    this.processDone.set(false);
+    this.statusText.set("");
+  } finally {
+    this.busy.set(false);
+  }
+}
+private sleep(ms: number) {
+  return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+}
+  downloadAndCloseModal() {
+    if (!this.exportBytes) {
+      this.showToast("bad", "No export ready.");
+      return;
+    }
+
+    const blob = new Blob([this.exportBytes], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = this.exportName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+    this.showToast("ok", "Download started ✅");
+    this.processModalOpen.set(false);
+  }
+
+  closeProcessModal() {
+    if (this.busy()) return;
+    this.processModalOpen.set(false);
   }
 
   openExportTab() {
     const url = this.exportUrl();
     if (!url) return;
-    try { window.open(url, "_blank", "noopener,noreferrer"); } catch {}
+    try {
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch {}
   }
 
-  // ✅ Force download fallback
   forceDownload() {
-    if (!this.exportBytes) { this.showToast("bad", "Prepare export first."); return; }
+    if (!this.exportBytes) {
+      this.showToast("bad", "Prepare export first.");
+      return;
+    }
+
     const blob = new Blob([this.exportBytes], { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -840,6 +966,7 @@ pickedReady = computed(() => !!this.pickedBytes);
 
     this.pdfJsDoc = null;
     this.pickedBytes = null;
+    this.pickedReady.set(false);
 
     this.marks.set([]);
     this.boxMode.set(false);
@@ -861,11 +988,15 @@ pickedReady = computed(() => !!this.pickedBytes);
 
     this.wmEnabled.set(false);
     this.wmText.set("CONFIDENTIAL");
-    this.wmOpacity.set(0.22);
+    this.wmOpacity.set(0.38);
     this.wmRotate.set(-25);
     this.wmX.set(0.5);
     this.wmY.set(0.5);
-    this.wmSize.set(42);
+    this.wmSize.set(52);
+
+    this.processModalOpen.set(false);
+    this.processDone.set(false);
+    this.statusText.set("");
 
     this.clearExport();
   }
@@ -874,7 +1005,10 @@ pickedReady = computed(() => !!this.pickedBytes);
     if (!n) return "";
     const units = ["B", "KB", "MB", "GB"];
     let v = n, i = 0;
-    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    while (v >= 1024 && i < units.length - 1) {
+      v /= 1024;
+      i++;
+    }
     return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
   }
 

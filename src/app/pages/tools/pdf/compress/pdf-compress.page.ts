@@ -1,8 +1,9 @@
 /// <reference lib="dom" />
 
 import { CommonModule } from "@angular/common";
-import { Component, computed, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { PDFDocument } from "pdf-lib";
 import * as pdfjsLib from "pdfjs-dist";
 
@@ -24,8 +25,8 @@ type Preset = "light" | "balanced" | "strong" | "custom";
 })
 export class PdfCompressPage {
   Math = Math;
+  private sanitizer = inject(DomSanitizer);
 
-  helpOpen = signal(false);
   busy = signal(false);
 
   // input
@@ -36,9 +37,9 @@ export class PdfCompressPage {
   textHeavyWarning = signal(false);
 
   // options
-  preset = signal<Preset>("balanced");
-  scale = signal<number>(0.85);
-  quality = signal<number>(0.8);
+  preset = signal<Preset>("light");
+  scale = signal<number>(2.0);
+  quality = signal<number>(1.0);
 
   // progress
   done = signal(0);
@@ -50,6 +51,15 @@ export class PdfCompressPage {
   outUrl = signal("");
   outName = signal("compressed.pdf");
   outBytes = signal(0);
+
+  // preview
+  previewUrl = signal("");
+  previewSafeUrl = signal<SafeResourceUrl | null>(null);
+  previewPage = signal(1);
+
+  // modal
+  processModalOpen = signal(false);
+  processDone = signal(false);
 
   toast = signal<Toast | null>(null);
 
@@ -66,7 +76,7 @@ export class PdfCompressPage {
     const a = this.inBytes();
     const b = this.outBytes();
     if (!a || !b) return 0;
-    return Math.round(((a - b) / a) * 100);
+    return Math.max(0, Math.round(((a - b) / a) * 100));
   });
 
   async onPick(ev: Event) {
@@ -80,6 +90,7 @@ export class PdfCompressPage {
     }
 
     this.resetAll(false);
+
     this.inFile.set(f);
     this.inName.set(f.name);
     this.inBytes.set(f.size);
@@ -87,33 +98,38 @@ export class PdfCompressPage {
     const base = f.name.replace(/\.pdf$/i, "");
     this.outName.set(`${base}-compressed.pdf`);
 
+    const objectUrl = URL.createObjectURL(f);
+    this.previewUrl.set(objectUrl);
+    this.previewPage.set(1);
+    this.previewSafeUrl.set(
+      this.sanitizer.bypassSecurityTrustResourceUrl(
+        `${objectUrl}#toolbar=1&navpanes=0&scrollbar=1&page=1`
+      )
+    );
+
     try {
       this.busy.set(true);
-      this.statusText.set("Analyzing…");
+      this.statusText.set("Analyzing PDF…");
 
       const bytes = new Uint8Array(await f.arrayBuffer());
       const doc = await (pdfjsLib as any).getDocument({ data: bytes }).promise;
 
       this.pages.set(doc.numPages);
 
-      // heuristic: check text items on first 3 pages
       const sample = Math.min(3, doc.numPages);
       let textItems = 0;
+
       for (let i = 1; i <= sample; i++) {
         const page = await doc.getPage(i);
         const tc = await page.getTextContent();
-        textItems += (tc?.items?.length || 0);
+        textItems += tc?.items?.length || 0;
       }
-      this.textHeavyWarning.set(textItems > 80);
 
+      this.textHeavyWarning.set(textItems > 80);
       this.showToast("ok", `PDF loaded ✅ (${doc.numPages} page(s))`);
     } catch (e: any) {
       this.showToast("bad", e?.message || "Failed to read PDF.");
-      this.inFile.set(null);
-      this.inName.set("");
-      this.inBytes.set(0);
-      this.pages.set(0);
-      this.textHeavyWarning.set(false);
+      this.clearInputOnly();
     } finally {
       this.busy.set(false);
       this.statusText.set("");
@@ -122,13 +138,37 @@ export class PdfCompressPage {
 
   applyPreset(p: Preset) {
     this.preset.set(p);
-    if (p === "light") { this.scale.set(1.0); this.quality.set(0.9); }
-    if (p === "balanced") { this.scale.set(0.85); this.quality.set(0.8); }
-    if (p === "strong") { this.scale.set(0.75); this.quality.set(0.7); }
+
+    if (p === "light") {
+      this.scale.set(2.0);
+      this.quality.set(1.0);
+    }
+
+    if (p === "balanced") {
+      this.scale.set(1.7);
+      this.quality.set(0.98);
+    }
+
+    if (p === "strong") {
+      this.scale.set(1.25);
+      this.quality.set(0.92);
+    }
   }
 
-  onScale(v: number) { this.preset.set("custom"); this.scale.set(this.clamp(v, 0.6, 1.2)); }
-  onQuality(v: number) { this.preset.set("custom"); this.quality.set(this.clamp(v, 0.55, 0.95)); }
+  onScale(v: number) {
+    this.preset.set("custom");
+    this.scale.set(this.clamp(v, 1.2, 2.4));
+  }
+
+  onQuality(v: number) {
+    this.preset.set("custom");
+    this.quality.set(this.clamp(v, 0.92, 1));
+  }
+
+  closeProcessModal() {
+    if (this.busy()) return;
+    this.processModalOpen.set(false);
+  }
 
   async compress() {
     if (!this.canCompress()) return;
@@ -138,15 +178,22 @@ export class PdfCompressPage {
     this.busy.set(true);
     this.toast.set(null);
     this.clearOutputOnly();
+
     this.done.set(0);
     this.total.set(0);
     this.outBytes.set(0);
+    this.statusText.set("Opening PDF…");
+
+    this.processDone.set(false);
+    this.processModalOpen.set(true);
+
+    const startedAt = Date.now();
+    const minModalMs = 2000;
 
     try {
       const inputBytes = new Uint8Array(await f.arrayBuffer());
-      this.statusText.set("Opening PDF…");
-
       const src = await (pdfjsLib as any).getDocument({ data: inputBytes }).promise;
+
       const totalPages = src.numPages;
       this.total.set(totalPages);
 
@@ -157,7 +204,8 @@ export class PdfCompressPage {
       if (!ctx) throw new Error("Canvas not supported.");
 
       for (let i = 1; i <= totalPages; i++) {
-        this.statusText.set(`Rendering ${i}/${totalPages}…`);
+        this.statusText.set(`Rendering page ${i} of ${totalPages}…`);
+
         const page = await src.getPage(i);
         const viewport = page.getViewport({ scale: this.scale() });
 
@@ -169,20 +217,45 @@ export class PdfCompressPage {
 
         await page.render({ canvasContext: ctx, viewport }).promise;
 
-        this.statusText.set(`Encoding ${i}/${totalPages}…`);
-        const dataUrl = canvas.toDataURL("image/jpeg", this.quality());
-        const jpgBytes = this.dataUrlToUint8(dataUrl);
+        this.statusText.set(`Encoding page ${i} of ${totalPages}…`);
 
-        const jpg = await outPdf.embedJpg(jpgBytes);
-        const outPage = outPdf.addPage([viewport.width, viewport.height]);
-        outPage.drawImage(jpg, { x: 0, y: 0, width: viewport.width, height: viewport.height });
+        const usePng =
+          this.textHeavyWarning() ||
+          this.preset() === "light" ||
+          this.preset() === "balanced";
+
+        if (usePng) {
+          const dataUrl = canvas.toDataURL("image/png");
+          const pngBytes = this.dataUrlToUint8(dataUrl);
+          const png = await outPdf.embedPng(pngBytes);
+
+          const outPage = outPdf.addPage([viewport.width, viewport.height]);
+          outPage.drawImage(png, {
+            x: 0,
+            y: 0,
+            width: viewport.width,
+            height: viewport.height,
+          });
+        } else {
+          const dataUrl = canvas.toDataURL("image/jpeg", this.quality());
+          const jpgBytes = this.dataUrlToUint8(dataUrl);
+          const jpg = await outPdf.embedJpg(jpgBytes);
+
+          const outPage = outPdf.addPage([viewport.width, viewport.height]);
+          outPage.drawImage(jpg, {
+            x: 0,
+            y: 0,
+            width: viewport.width,
+            height: viewport.height,
+          });
+        }
 
         this.done.set(i);
       }
 
-      this.statusText.set("Finalizing…");
-      const out = await outPdf.save({ useObjectStreams: true });
+      this.statusText.set("Finalizing compressed PDF…");
 
+      const out = await outPdf.save({ useObjectStreams: true });
       const blob = new Blob([out], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
 
@@ -190,38 +263,59 @@ export class PdfCompressPage {
       this.outUrl.set(url);
       this.outBytes.set(blob.size);
 
-      if (blob.size >= this.inBytes() * 0.98) {
-        this.showToast("warn", "Compression is minimal. Try Strong or reduce scale/quality.");
-      } else {
-        this.showToast("ok", `Compressed ✅ Saved ${this.savedPct()}%`);
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < minModalMs) {
+        await this.sleep(minModalMs - elapsed);
       }
+
+      this.processDone.set(true);
+
+      if (blob.size >= this.inBytes() * 0.98) {
+        this.showToast("warn", "Conversion ready. Size reduction is minimal to protect quality.");
+      } else {
+        this.showToast("ok", "Conversion ready ✅");
+      }
+
+      this.statusText.set("Done");
     } catch (e: any) {
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < minModalMs) {
+        await this.sleep(minModalMs - elapsed);
+      }
+
+      this.processDone.set(false);
+      this.processModalOpen.set(false);
       this.showToast("bad", e?.message || "Compression failed.");
+      this.statusText.set("");
     } finally {
       this.busy.set(false);
-      this.statusText.set("");
     }
   }
 
   download() {
     const url = this.outUrl();
     if (!url) return this.showToast("bad", "No output yet.");
+
     const a = document.createElement("a");
     a.href = url;
     a.download = this.sanitizeName(this.outName());
+    document.body.appendChild(a);
     a.click();
-    this.showToast("ok", "Downloaded ✅");
+    a.remove();
+
+    this.showToast("ok", "Download started ✅");
+  }
+
+  downloadAndCloseModal() {
+    this.download();
+    this.processModalOpen.set(false);
   }
 
   resetAll(showToast = true) {
     if (this.busy()) return;
-    this.inFile.set(null);
-    this.inName.set("");
-    this.inBytes.set(0);
-    this.pages.set(0);
-    this.textHeavyWarning.set(false);
 
-    this.applyPreset("balanced");
+    this.clearInputOnly();
+    this.applyPreset("light");
 
     this.done.set(0);
     this.total.set(0);
@@ -231,27 +325,54 @@ export class PdfCompressPage {
     this.outName.set("compressed.pdf");
     this.outBytes.set(0);
 
+    this.processDone.set(false);
+    this.processModalOpen.set(false);
+
     this.toast.set(null);
     if (showToast) this.showToast("ok", "Reset ✅");
+  }
+
+  clearInputOnly() {
+    const p = this.previewUrl();
+    if (p) URL.revokeObjectURL(p);
+
+    this.inFile.set(null);
+    this.inName.set("");
+    this.inBytes.set(0);
+    this.pages.set(0);
+    this.textHeavyWarning.set(false);
+    this.previewUrl.set("");
+    this.previewSafeUrl.set(null);
+    this.previewPage.set(1);
   }
 
   clearOutputOnly() {
     const u = this.outUrl();
     if (u) URL.revokeObjectURL(u);
+
     this.outBlob.set(null);
     this.outUrl.set("");
     this.outBytes.set(0);
+    this.processDone.set(false);
   }
 
   fmtBytes(n: number) {
     if (!n) return "0 B";
     const u = ["B", "KB", "MB", "GB"];
-    let i = 0, v = n;
-    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    let i = 0;
+    let v = n;
+
+    while (v >= 1024 && i < u.length - 1) {
+      v /= 1024;
+      i++;
+    }
+
     return `${v.toFixed(i === 0 ? 0 : 2)} ${u[i]}`;
   }
 
-  private clamp(v: number, a: number, b: number) { return Math.max(a, Math.min(b, v)); }
+  private clamp(v: number, a: number, b: number) {
+    return Math.max(a, Math.min(b, v));
+  }
 
   private sanitizeName(name: string) {
     const s = (name || "compressed.pdf").trim().replace(/[^\w.\-() ]+/g, "_");
@@ -267,6 +388,10 @@ export class PdfCompressPage {
     return out;
   }
 
+  private sleep(ms: number) {
+    return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+  }
+
   private showToast(kind: ToastKind, msg: string) {
     this.toast.set({ kind, msg });
     window.clearTimeout((this as any)._t);
@@ -274,5 +399,4 @@ export class PdfCompressPage {
   }
 }
 
-// ✅ extra safety: guarantees module status even if edits remove exports later
 export {};

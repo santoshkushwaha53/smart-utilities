@@ -1,0 +1,571 @@
+<div class="theme avTheme extractAudioTheme">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <div class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">SmartUtilitiesAI • Audio + Video Studio • Extract Audio</span>
+      </div>
+
+      <div class="miniRight">
+        <span class="miniPill">Local-first • Multi Export • Safe URL Support</span>
+      </div>
+    </div>
+
+    <section class="heroMiniCard">
+      <div class="heroMiniCopy">
+        <h1>Extract Audio</h1>
+        <p>
+          Upload your own video, load a direct media file URL, trim if needed,
+          preview the result, and download extracted audio locally in your browser.
+        </p>
+      </div>
+
+      <div class="heroMiniBadges">
+        <span class="miniBadge">100% Local</span>
+        <span class="miniBadge">No Uploads</span>
+        <span class="miniBadge">Mobile Friendly</span>
+        <span class="miniBadge">WAV + WEBM</span>
+      </div>
+    </section>
+
+    <section class="stepFlowCard">
+      <div class="stepFlow">
+        <div class="stepFlowItem active">
+          <span class="stepBubble">1</span>
+          <span class="stepLabel">Browse</span>
+        </div>
+
+        <div class="stepLine"></div>
+
+        <div class="stepFlowItem" [class.active]="!!sourceVideoUrl()">
+          <span class="stepBubble">2</span>
+          <span class="stepLabel">Extract</span>
+        </div>
+
+        <div class="stepLine"></div>
+
+        <div class="stepFlowItem" [class.active]="!!outputAudioUrl()">
+          <span class="stepBubble">3</span>
+          <span class="stepLabel">Download</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="studioGrid">
+      <div class="studioMain">
+        <section class="glassCard sourceTabsTopCard">
+          <div class="cardHeadRow">
+            <div>
+              <h2>Choose source</h2>
+              <p>Upload, direct file URL, or embed preview</p>
+            </div>
+
+            <button class="ghostBtn" type="button" (click)="resetAll()">Reset</button>
+          </div>
+
+          <div class="modeTabs modeTabs--top">
+            <button
+              type="button"
+              class="modeBtn"
+              [class.active]="activeMode() === 'upload'"
+              (click)="setMode('upload')"
+            >
+              Upload
+            </button>
+
+            <button
+              type="button"
+              class="modeBtn"
+              [class.active]="activeMode() === 'url'"
+              (click)="setMode('url')"
+            >
+              Direct File URL
+            </button>
+
+            <button
+              type="button"
+              class="modeBtn"
+              [class.active]="activeMode() === 'embed'"
+              (click)="setMode('embed')"
+            >
+              Embed Preview
+            </button>
+          </div>
+        </section>
+
+        <section
+          class="glassCard browseCard"
+          *ngIf="activeMode() === 'upload'"
+          [class.dragging]="isDragging() && !sourceVideoUrl()"
+          (drop)="onDrop($event)"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+        >
+          <div class="cardHeadRow">
+            <div>
+              <h2>{{ sourceVideoUrl() ? 'Media preview' : 'Browse or drop video files' }}</h2>
+              <p>
+                {{
+                  sourceVideoUrl()
+                    ? 'Check the loaded media before extraction'
+                    : 'Extract audio locally in your browser • No uploads'
+                }}
+              </p>
+            </div>
+
+            <button
+              class="ghostBtn"
+              type="button"
+              *ngIf="sourceVideoUrl()"
+              (click)="resetAll()"
+            >
+              Reset
+            </button>
+          </div>
+
+          <input
+            #fileInput
+            class="hiddenInput"
+            type="file"
+            accept="video/*"
+            (change)="onFilePicked($event)"
+          />
+
+          <ng-container *ngIf="!sourceVideoUrl(); else uploadedPreview">
+            <button class="browseDropZone" type="button" (click)="triggerBrowse()">
+              <div class="browseDropZone__icon">🎬</div>
+              <div class="browseDropZone__title">Browse or drop video files</div>
+              <div class="browseDropZone__sub">
+                Supports MP4, MOV, WEBM and browser-supported formats
+              </div>
+            </button>
+
+            <div class="browseHint">or drag and drop your file here</div>
+          </ng-container>
+
+          <ng-template #uploadedPreview>
+            <div class="videoFrame">
+              <video
+                class="videoPlayer"
+                [src]="sourceVideoUrl()!"
+                controls
+                playsinline
+                preload="metadata"
+                crossorigin="anonymous"
+              ></video>
+            </div>
+
+            <div class="resultMeta previewMeta">
+              <div class="metaItem" *ngIf="sourceFile() as file">
+                <span class="metaLabel">File</span>
+                <span class="metaValue">{{ file.name }}</span>
+              </div>
+
+              <div class="metaItem" *ngIf="sourceFile()">
+                <span class="metaLabel">Size</span>
+                <span class="metaValue">{{ sourceSizeText() }}</span>
+              </div>
+
+              <div class="metaItem">
+                <span class="metaLabel">Duration</span>
+                <span class="metaValue">{{ formatDuration(videoDurationSec()) }}</span>
+              </div>
+
+              <div class="metaItem">
+                <span class="metaLabel">Resolution</span>
+                <span class="metaValue">{{ videoWidth() || '—' }} × {{ videoHeight() || '—' }}</span>
+              </div>
+            </div>
+          </ng-template>
+        </section>
+
+        <section class="glassCard urlCard" *ngIf="activeMode() === 'url'">
+          <div class="cardHeadRow">
+            <div>
+              <h2>Direct file URL</h2>
+              <p>Paste a direct video or audio file URL you own or control</p>
+            </div>
+          </div>
+
+          <div class="sourcePanel">
+            <div class="inputRow">
+              <input
+                class="textInput"
+                type="url"
+                [value]="sourceUrlInput()"
+                (input)="sourceUrlInput.set($any($event.target).value)"
+                placeholder="https://example.com/video.mp4"
+              />
+              <button class="primaryBtn" type="button" (click)="loadDirectUrl()">
+                Load URL
+              </button>
+            </div>
+
+            <div class="helperNote">
+              Supports direct file URLs ending in .mp4, .webm, .mov, .m4v, .mp3, .wav, .ogg
+            </div>
+          </div>
+        </section>
+
+        <section class="glassCard urlCard" *ngIf="activeMode() === 'embed'">
+          <div class="cardHeadRow">
+            <div>
+              <h2>Embed preview</h2>
+              <p>Paste a YouTube URL to preview only</p>
+            </div>
+          </div>
+
+          <div class="sourcePanel">
+            <div class="inputRow">
+              <input
+                class="textInput"
+                type="url"
+                [value]="sourceUrlInput()"
+                (input)="sourceUrlInput.set($any($event.target).value)"
+                placeholder="https://www.youtube.com/watch?v=..."
+              />
+              <button class="primaryBtn" type="button" (click)="loadEmbedPreview()">
+                Preview
+              </button>
+            </div>
+
+            <div class="helperNote warn">
+              Embed preview is supported. Audio extraction is not available for embeds.
+            </div>
+          </div>
+        </section>
+
+        <section class="glassCard previewCard" *ngIf="activeMode() !== 'upload' && sourceVideoUrl() as videoUrl">
+          <div class="cardHeadRow">
+            <div>
+              <h2>Media preview</h2>
+              <p>Check the loaded media before extraction</p>
+            </div>
+          </div>
+
+          <div class="videoFrame">
+            <video
+              class="videoPlayer"
+              [src]="videoUrl"
+              controls
+              playsinline
+              preload="metadata"
+              crossorigin="anonymous"
+            ></video>
+          </div>
+        </section>
+
+        <section class="glassCard previewCard" *ngIf="safeEmbedUrl() as embedUrl">
+          <div class="cardHeadRow">
+            <div>
+              <h2>Embed preview</h2>
+              <p>Preview only. Extraction is disabled for embeds</p>
+            </div>
+          </div>
+
+          <div class="embedFrame">
+            <iframe
+              [src]="embedUrl"
+              title="Embed preview"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+          </div>
+        </section>
+      </div>
+
+      <aside class="studioSide">
+        <section class="glassCard outputCard">
+          <div class="cardHeadRow">
+            <div>
+              <h2>Output</h2>
+              <p>Live result panel</p>
+            </div>
+            <div class="outputStatus">
+              {{ outputAudioUrl() ? 'Ready' : 'Waiting' }}
+            </div>
+          </div>
+
+          <div class="outputEmpty" *ngIf="!outputAudioUrl()">
+            <div class="outputEmpty__icon">🎧</div>
+            <div class="outputEmpty__title">Your extracted audio will appear here</div>
+            <div class="outputEmpty__sub">
+              Add a video, trim it if needed, then extract the audio locally.
+            </div>
+
+            <div class="outputStats">
+              <div class="outputStat">
+                <span>Source loaded</span>
+                <strong>{{ sourceVideoUrl() ? 'Yes' : 'No' }}</strong>
+              </div>
+              <div class="outputStat">
+                <span>Duration</span>
+                <strong>{{ formatDuration(videoDurationSec()) }}</strong>
+              </div>
+              <div class="outputStat">
+                <span>Format</span>
+                <strong>{{ formatLabel() }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="outputReady" *ngIf="outputAudioUrl() as audioUrl">
+            <audio class="audioPlayer" [src]="audioUrl" controls preload="metadata"></audio>
+
+            <div class="resultMeta">
+              <div class="metaItem">
+                <span class="metaLabel">Output file</span>
+                <span class="metaValue">{{ outputFileName() }}</span>
+              </div>
+
+              <div class="metaItem">
+                <span class="metaLabel">Format</span>
+                <span class="metaValue">{{ formatLabel() }}</span>
+              </div>
+
+              <div class="metaItem">
+                <span class="metaLabel">Ready to download</span>
+                <span class="metaValue">Yes</span>
+              </div>
+            </div>
+
+            <button class="primaryBtn large" type="button" (click)="downloadOutput()">
+              Download audio
+            </button>
+          </div>
+        </section>
+
+        <section class="glassCard settingsCard">
+          <div class="cardHeadRow">
+            <div>
+              <h2>Export settings</h2>
+              <p>Choose format, quality, and output size profile</p>
+            </div>
+          </div>
+
+          <div class="settingBlock">
+            <label class="settingLabel">Output format</label>
+            <div class="segRow">
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedFormat() === 'wav'"
+                (click)="onFormatChange('wav')"
+              >
+                WAV
+              </button>
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedFormat() === 'webm'"
+                (click)="onFormatChange('webm')"
+              >
+                WEBM
+              </button>
+            </div>
+          </div>
+
+          <div class="settingBlock" *ngIf="selectedFormat() === 'webm'">
+            <label class="settingLabel">Quality</label>
+            <div class="segRow segRow--three">
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedQuality() === 'low'"
+                (click)="onQualityChange('low')"
+              >
+                Low
+              </button>
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedQuality() === 'medium'"
+                (click)="onQualityChange('medium')"
+              >
+                Medium
+              </button>
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedQuality() === 'high'"
+                (click)="onQualityChange('high')"
+              >
+                High
+              </button>
+            </div>
+          </div>
+
+          <div class="settingBlock">
+            <label class="settingLabel">Channels</label>
+            <div class="segRow">
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedChannels() === 'mono'"
+                (click)="onChannelsChange('mono')"
+              >
+                Mono
+              </button>
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedChannels() === 'stereo'"
+                (click)="onChannelsChange('stereo')"
+              >
+                Stereo
+              </button>
+            </div>
+          </div>
+
+          <div class="settingBlock">
+            <label class="settingLabel">Sample rate</label>
+            <div class="segRow segRow--three">
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedSampleRate() === 22050"
+                (click)="onSampleRateChange(22050)"
+              >
+                22.05k
+              </button>
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedSampleRate() === 44100"
+                (click)="onSampleRateChange(44100)"
+              >
+                44.1k
+              </button>
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedSampleRate() === 48000"
+                (click)="onSampleRateChange(48000)"
+              >
+                48k
+              </button>
+            </div>
+          </div>
+
+          <div class="settingBlock">
+            <label class="settingLabel">Estimated output size</label>
+            <div class="singleFormatPill">
+              {{ estimatedOutputText() }} • {{ formatLabel() }}
+            </div>
+          </div>
+
+          <div class="settingBlock">
+            <label class="toggleRow">
+              <input
+                type="checkbox"
+                [checked]="trimEnabled()"
+                (change)="trimEnabled.set($any($event.target).checked)"
+              />
+              <span>Enable trim before extraction</span>
+            </label>
+          </div>
+
+          <div class="trimPanel" *ngIf="trimEnabled() && videoDurationSec() > 0">
+            <div class="trimSliderWrap">
+              <div class="trimTrack"></div>
+              <div
+                class="trimActiveRange"
+                [style.left]="trimRangeStyle().left"
+                [style.width]="trimRangeStyle().width"
+              ></div>
+
+              <input
+                class="trimSlider trimSlider--start"
+                type="range"
+                min="0"
+                [max]="videoDurationSec()"
+                step="1"
+                [value]="trimStartSec()"
+                (input)="onTrimStartInput($event)"
+              />
+
+              <input
+                class="trimSlider trimSlider--end"
+                type="range"
+                min="0"
+                [max]="videoDurationSec()"
+                step="1"
+                [value]="trimEndSec()"
+                (input)="onTrimEndInput($event)"
+              />
+            </div>
+
+            <div class="trimTimesRow">
+              <span>{{ formatDuration(trimStartSec()) }}</span>
+              <span>{{ formatDuration(trimEndSec()) || formatDuration(videoDurationSec()) }}</span>
+            </div>
+
+            <div class="trimGrid">
+              <div class="inputBlock">
+                <label class="settingLabel">Start time</label>
+                <input
+                  class="textInput"
+                  type="text"
+                  [value]="trimStart()"
+                  (input)="onTrimStartTextInput($any($event.target).value)"
+                  placeholder="00:00:00"
+                />
+              </div>
+
+              <div class="inputBlock">
+                <label class="settingLabel">End time</label>
+                <input
+                  class="textInput"
+                  type="text"
+                  [value]="trimEnd()"
+                  (input)="onTrimEndTextInput($any($event.target).value)"
+                  placeholder="00:01:00"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            class="primaryBtn large"
+            type="button"
+            [disabled]="!canExtract()"
+            (click)="extractAudio()"
+          >
+            {{ isBusy() ? "Processing..." : "Extract audio" }}
+          </button>
+        </section>
+      </aside>
+    </section>
+  </div>
+
+  <div class="toastWrap" *ngIf="toast() as t">
+    <div class="toast" [class.ok]="t.kind === 'ok'" [class.warn]="t.kind === 'warn'" [class.bad]="t.kind === 'bad'">
+      <span>{{ t.msg }}</span>
+      <button type="button" (click)="closeToast()">✕</button>
+    </div>
+  </div>
+
+  <div class="modalScrim" *ngIf="showProgressModal()">
+    <div class="progressModal">
+      <div class="modalIcon">🎧</div>
+      <h3>Extracting audio</h3>
+      <p>{{ progressText() }}</p>
+
+      <div class="progressBar">
+        <span class="progressFill" [style.width.%]="progress()"></span>
+      </div>
+
+      <div class="progressMeta">
+        <span>{{ progress() }}%</span>
+        <span>Local browser processing</span>
+      </div>
+    </div>
+  </div>
+</div>

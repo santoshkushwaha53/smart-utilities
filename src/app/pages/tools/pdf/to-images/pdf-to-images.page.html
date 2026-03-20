@@ -1,10 +1,4 @@
-<!-- =========================================================
- FILE: src/app/pages/tools/file-conversion/pdf/to-images/pdf-to-images.page.html
- FULL REPLACE — Mobile settings modal + Desktop settings side-by-side (no settings button)
-========================================================= -->
-
-<div class="theme">
-  <!-- BACKDROP -->
+<div class="theme premiumPdfToImagesPage">
   <div class="bgFx" aria-hidden="true">
     <span class="blob b1"></span>
     <span class="blob b2"></span>
@@ -14,23 +8,44 @@
 
   <div class="pageWrap">
     <section class="wrap">
-      <div class="grid">
-        <!-- =====================================================
-             LEFT COLUMN
-        ====================================================== -->
-        <div class="col">
-          <!-- MAIN CARD -->
-          <section class="card">
-            <div class="cardTitleRow">
-              <div>
-                <div class="cardTitle">Choose PDFs</div>
-                <div class="help">
-                  Select multiple PDFs and convert safely (mobile limits applied automatically).
-                </div>
-              </div>
+      <div class="topBackRow">
+        <a class="backBtn" routerLink="/tools/file-conversion/pdf">← Back to PDF Tools</a>
+      </div>
 
+      <div class="stepFlow plainSteps">
+        <div class="stepNode done">
+          <span class="stepCircle">1</span>
+          <span class="stepText">Browse</span>
+        </div>
+
+        <span class="stepConnector" aria-hidden="true"></span>
+
+        <div class="stepNode" [class.done]="items().length > 0">
+          <span class="stepCircle">2</span>
+          <span class="stepText">Preview</span>
+        </div>
+
+        <span class="stepConnector" aria-hidden="true"></span>
+
+        <div class="stepNode" [class.done]="busyAll() || doneAny()">
+          <span class="stepCircle">3</span>
+          <span class="stepText">Convert</span>
+        </div>
+
+        <span class="stepConnector" aria-hidden="true"></span>
+
+        <div class="stepNode" [class.done]="doneAny()">
+          <span class="stepCircle">4</span>
+          <span class="stepText">Download</span>
+        </div>
+      </div>
+
+      <div class="mainGrid">
+        <!-- LEFT -->
+        <div class="leftCol">
+          <section class="card uploadCard">
+            <div class="uploadTopRow">
               <div class="topActions topActionsRow">
-                <!-- ✅ Settings button only on MOBILE -->
                 <button
                   class="btn ghost sm icoBtn"
                   *ngIf="isMobile()"
@@ -41,20 +56,19 @@
                   ⚙️
                 </button>
 
-                <!-- Reset (all devices) -->
                 <button
-                  class="btn ghost sm icoBtn"
+                  class="btn ghost sm"
                   type="button"
                   (click)="resetAll()"
                   [disabled]="busyAll()"
-                  aria-label="Reset">
-                  🔄
+                  *ngIf="items().length || mobileDone()">
+                  Reset
                 </button>
               </div>
             </div>
 
-            <div class="dropZone" [class.hasFile]="items().length">
-              <!-- ================= MOBILE FLOW ================= -->
+            <div class="heroPick" [class.hasFile]="items().length > 0">
+              <!-- MOBILE -->
               <div class="mCtl" *ngIf="isMobile()">
                 <input
                   #mPick
@@ -65,41 +79,37 @@
                   (change)="onPickMulti($event)"
                 />
 
-                <!-- BEFORE CONVERT -->
                 <div *ngIf="!busyAll() && !mobileDone()">
-                  <button class="mPickBtn" type="button" (click)="mPick.click()">
-                    <span class="pickIcon" aria-hidden="true">📄</span>
-                    <span class="pickText">
-                      <span class="pickTitle">
-                        {{ items().length ? ('Selected: ' + items().length + ' PDF(s)') : 'Tap to choose PDF(s)' }}
+                  <button class="mPickBtn premiumPickBtn" type="button" (click)="mPick.click()">
+                    <span class="pickIconBig" aria-hidden="true">📄</span>
+                    <span class="pickTextBlock">
+                      <span class="pickTitleBig">
+                        {{ items().length ? ('Selected: ' + items().length + ' PDF(s)') : 'Browse or choose PDF files' }}
                       </span>
-                      <span class="pickSub">Up to {{ maxFiles() }} files • max {{ maxPerFileMB() }} MB / PDF</span>
+                      <span class="pickSubBig">
+                        Up to {{ maxFiles() }} files • max {{ maxPerFileMB() }} MB / PDF
+                      </span>
                     </span>
                   </button>
 
-                  <!-- Selected list -->
                   <div class="mList" *ngIf="items().length">
                     <div class="mItem" *ngFor="let it of items(); trackBy: trackById">
                       <div class="mLeft">
                         <span class="badge ok">Ready</span>
                         <b class="mName">{{ it.name }}</b>
                       </div>
-                      <button class="mDel" type="button" (click)="removeItem(it.id)" aria-label="Remove">
-                        ✕
-                      </button>
+                      <button class="mDel" type="button" (click)="removeItem(it.id)" aria-label="Remove">✕</button>
                     </div>
                   </div>
 
-                  <!-- Add more -->
                   <button
                     class="mPlusWide"
                     type="button"
                     *ngIf="items().length > 0 && items().length < maxFiles()"
                     (click)="mPick.click()">
-                    + Add more
+                    + Add more PDFs
                   </button>
 
-                  <!-- Convert (only when files exist) -->
                   <button
                     class="btn primary mConvert"
                     type="button"
@@ -109,7 +119,6 @@
                     {{ items().length > 1 ? 'Convert All' : 'Convert' }}
                   </button>
 
-                  <!-- Hint -->
                   <div class="miniNote" *ngIf="items().length === 0">
                     Choose at least 1 PDF to enable Convert.
                   </div>
@@ -122,7 +131,6 @@
                   </div>
                 </div>
 
-                <!-- DURING CONVERT -->
                 <div class="mProgress" *ngIf="busyAll()">
                   <div class="miniNote">
                     Converting <b>{{ doneAll() }}</b> / <b>{{ totalAll() }}</b> ({{ progressAllPct() }}%)
@@ -133,7 +141,6 @@
                   <div class="miniNote muted">{{ mobileStatus() }}</div>
                 </div>
 
-                <!-- AFTER DONE -->
                 <div class="mDone" *ngIf="!busyAll() && mobileDone()">
                   <button class="btn primary" type="button" (click)="downloadMobile()">
                     Download ZIP
@@ -153,56 +160,94 @@
                 </div>
               </div>
 
-              <!-- ================= DESKTOP PICKER ================= -->
+              <!-- DESKTOP -->
               <ng-container *ngIf="!isMobile()">
-                <label class="pick">
+                <label class="premiumPicker">
                   <input
                     type="file"
                     accept="application/pdf,.pdf"
                     multiple
                     (change)="onPickMulti($event)"
                   />
-                  <span class="pickInner">
-                    <span class="pickIcon" aria-hidden="true">📄</span>
-                    <span class="pickText">
-                      <span class="pickTitle">Click to choose PDF(s)</span>
-                      <span class="pickSub">
-                        Up to {{ maxFiles() }} files • Desktop: max {{ maxPerFileMB() }} MB / PDF
-                      </span>
-                    </span>
-                  </span>
+
+                  <div class="pickGlow"></div>
+
+                  <div class="pickIconWrap">
+                    <div class="pickIconBig">📄</div>
+                  </div>
+
+                  <div class="pickTitleBig">
+                    {{ items().length ? 'Browse or add more PDF files' : 'Browse or choose PDF files' }}
+                  </div>
+
+                  <div class="pickSubBig">
+                    Convert PDF pages into {{ format() | uppercase }} images locally in your browser.
+                  </div>
+
+                  <div class="pickMetaLine">
+                    Up to {{ maxFiles() }} files • max {{ maxPerFileMB() }} MB / PDF
+                  </div>
                 </label>
 
-                <div class="limitNote">
-                  <span class="badge ok">Auto limit:</span>
-                  <span>
-                    <b>Desktop</b> • up to <b>{{ maxFiles() }}</b> PDFs • max <b>{{ maxPerFileMB() }} MB</b> per PDF
-                  </span>
+                <div class="fileMetaCard" *ngIf="items().length">
+                  <div class="fileMetaTop">
+                    <div class="fileName">{{ items().length }} PDF file(s) selected</div>
+                    <div class="fileBadge">Ready to convert</div>
+                  </div>
+
+                  <div class="fileMetaRow">
+                    <span>Format: <b>{{ format() | uppercase }}</b></span>
+                    <span>Scale: <b>{{ scale() }}x</b></span>
+                    <span *ngIf="format() === 'jpg'">Quality: <b>{{ (jpgQuality() * 100) | number:'1.0-0' }}%</b></span>
+                  </div>
+                </div>
+
+                <div class="batchActions" *ngIf="items().length">
+                  <button class="btn primary" type="button" (click)="convertAll()" [disabled]="!canConvertAll()">
+                    {{ busyAll() ? 'Converting…' : 'Convert All' }}
+                  </button>
+                  <button class="btn ghost" type="button" (click)="clearOutputsAll()" [disabled]="busyAll()">
+                    Clear Outputs
+                  </button>
                 </div>
               </ng-container>
             </div>
+          </section>
 
-            <!-- Desktop actions -->
-            <div class="batchActions" *ngIf="!isMobile() && items().length">
-              <button class="btn primary" type="button" (click)="convertAll()" [disabled]="!canConvertAll()">
-                {{ busyAll() ? 'Converting…' : 'Convert All' }}
-              </button>
-              <button class="btn ghost" type="button" (click)="clearOutputsAll()" [disabled]="busyAll()">
-                Clear Outputs
-              </button>
+          <section class="card previewCard" *ngIf="!isMobile() && items().length && firstPreviewUrl()">
+            <div class="cardHead">
+              <div>
+                <div class="cardTitle">PDF Preview</div>
+                <div class="help">Preview the first selected PDF before conversion.</div>
+              </div>
+            </div>
+
+            <div class="previewFrameWrap">
+              <iframe
+                class="previewFrame"
+                [src]="firstPreviewUrl()"
+                title="PDF preview">
+              </iframe>
             </div>
           </section>
 
-          <!-- Desktop file list -->
-          <section class="card" *ngIf="!isMobile() && items().length">
-            <div class="cardTitle">Files</div>
-            <div class="fileList">
-              <div class="fileItem" *ngFor="let it of items(); trackBy: trackById">
-                <div class="fileNameRow">
-                  <span class="badge ok" *ngIf="it.state === 'ready'">Ready</span>
-                  <span class="badge" *ngIf="it.state === 'done'">Done</span>
-                  <span class="badge" *ngIf="it.state === 'error'">Error</span>
-                  <b class="fn">{{ it.name }}</b>
+          <section class="card orderCard" *ngIf="!isMobile() && items().length">
+            <div class="cardHead">
+              <div>
+                <div class="cardTitle">Files</div>
+                <div class="help">Convert one by one or process all together.</div>
+              </div>
+            </div>
+
+            <div class="fileList premiumFileList">
+              <div class="fileItem premiumFileItem" *ngFor="let it of items(); trackBy: trackById">
+                <div class="fileHeadRow">
+                  <div class="fileNameRow">
+                    <span class="badge ok" *ngIf="it.state === 'ready'">Ready</span>
+                    <span class="badge" *ngIf="it.state === 'done'">Done</span>
+                    <span class="badge" *ngIf="it.state === 'error'">Error</span>
+                    <b class="fn">{{ it.name }}</b>
+                  </div>
                 </div>
 
                 <div class="miniNote">
@@ -256,16 +301,32 @@
           </section>
         </div>
 
-        <!-- =====================================================
-             RIGHT COLUMN (DESKTOP ONLY — ALWAYS VISIBLE SETTINGS)
-             ✅ No Settings button on desktop
-        ====================================================== -->
-        <div class="col" *ngIf="!isMobile()">
-          <section class="card sticky">
-            <div class="cardTitle">Output Options</div>
+        <!-- RIGHT -->
+        <div class="rightCol" *ngIf="!isMobile()">
+          <section class="card sideCard stickyCard">
+            <div class="sideTop">
+              <div>
+                <div class="sideTitle">Output Options</div>
+                <div class="sideMini">Live settings panel</div>
+              </div>
 
-            <div class="help" *ngIf="!items().length">
-              Select PDF(s) on the left — settings will apply when you convert.
+              <div class="statusPill" [class.ready]="items().length > 0" [class.working]="busyAll()">
+                <span *ngIf="busyAll()">Processing</span>
+                <span *ngIf="!busyAll() && !items().length">Waiting</span>
+                <span *ngIf="!busyAll() && items().length">Ready</span>
+              </div>
+            </div>
+
+            <div class="emptyState" *ngIf="!items().length">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">🖼️</div>
+              </div>
+
+              <div class="emptyTitle">Your output settings appear here</div>
+              <div class="emptyText">
+                Choose PDF files on the left and convert them into PNG or JPG image ZIP files.
+              </div>
             </div>
 
             <div class="optGrid" [class.disabled]="!items().length">
@@ -333,27 +394,66 @@
                   <span class="chip">{{ (jpgQuality() * 100) | number:'1.0-0' }}%</span>
                 </div>
               </div>
-            </div>
-          </section>
 
-          <section class="card faint" *ngIf="!items().length">
-            <div class="cardTitle">Ready when you are</div>
-            <div class="help">Choose PDFs to enable conversion.</div>
+              <div class="settingSummary" *ngIf="items().length">
+                <div class="summaryRow"><span>Files</span><b>{{ items().length }}</b></div>
+                <div class="summaryRow"><span>Format</span><b>{{ format() | uppercase }}</b></div>
+                <div class="summaryRow"><span>Scale</span><b>{{ scale() }}x</b></div>
+              </div>
+            </div>
           </section>
         </div>
       </div>
 
-      <!-- TOAST -->
       <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
         {{ t.msg }}
       </div>
     </section>
   </div>
 
-  <!-- =========================================================
-       MOBILE SETTINGS MODAL (MOBILE ONLY)
-       ✅ Must NOT appear on desktop
-  ========================================================== -->
+  <div class="processOverlay" *ngIf="processModalOpen()">
+    <div class="processModal">
+      <ng-container *ngIf="!processDone(); else processDoneTpl">
+        <div class="processIcon">🖼️</div>
+        <div class="processTitle">Converting PDF to Images</div>
+        <div class="processText">
+          Please keep this page open while your PDF pages are converted locally in your browser.
+        </div>
+
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="processProgressPct()"></div>
+        </div>
+
+        <div class="processMeta">
+          <span>{{ processProgressPct() }}%</span>
+          <span>{{ processStatus() }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap">
+          <div class="doneRing"></div>
+          <div class="doneCenter">✅</div>
+        </div>
+
+        <div class="processTitle">Conversion completed</div>
+        <div class="processText">
+          Your image ZIP is ready and has been downloaded automatically. You can download it again below.
+        </div>
+
+        <div class="doneActions">
+          <button class="btn primary bigDownload" type="button" (click)="downloadProcessedZip()">
+            Download ZIP
+          </button>
+
+          <button class="btn ghost sm" type="button" (click)="closeProcessModal()">
+            Close
+          </button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
   <div class="setOverlay" *ngIf="isMobile() && settingsOpen()" (click)="closeSettings()">
     <div class="setModal" (click)="$event.stopPropagation()">
       <div class="setHead">

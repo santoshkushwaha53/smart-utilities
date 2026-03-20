@@ -1,6 +1,4 @@
-<!-- THEME WRAPPER -->
-<div class="theme">
- 
+<div class="theme imageHub">
   <!-- PREMIUM BACKDROP -->
   <div class="bgFx" aria-hidden="true">
     <span class="blob b1"></span>
@@ -9,11 +7,69 @@
     <span class="gridGlow"></span>
   </div>
 
-  <div class="pageWrap">
-    <!-- HERO -->
-    <header class="hubHero">
-      <!-- SEARCH + RESET -->
-      <div class="heroControls">
+  <!-- HERO -->
+  <header class="hero">
+    <div class="heroInner">
+      <h1 class="heroTitle">IMAGE TOOLS</h1>
+
+      <p class="sub">
+        Compress, resize, convert, enhance and edit images locally in your browser
+        <span class="nowrap">(no uploads).</span>
+      </p>
+
+      <div class="heroHighlights">
+        <div class="hiCard">
+          <div class="hiIcon green">🛡️</div>
+          <div>
+            <div class="hiTitle">100% Private</div>
+            <div class="hiSub">Processed locally — no uploads.</div>
+          </div>
+        </div>
+
+        <div class="hiCard">
+          <div class="hiIcon cyan">🪄</div>
+          <div>
+            <div class="hiTitle">Very Easy</div>
+            <div class="hiSub">Simple tools for everyday image tasks.</div>
+          </div>
+        </div>
+
+        <div class="hiCard">
+          <div class="hiIcon purple">⚡</div>
+          <div>
+            <div class="hiTitle">Super Fast</div>
+            <div class="hiSub">Instant results right in your browser.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctaRow">
+        <a class="btn ghost" routerLink="/tools/file-conversion">← File Conversion</a>
+        <a class="btn ghost" routerLink="/tools">← All Tools</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- CATEGORY TABS -->
+  <nav class="tabsWrap" aria-label="Image tool categories">
+    <div class="tabs">
+      <button
+        class="tab"
+        type="button"
+        *ngFor="let c of categories"
+        [class.active]="selected === c"
+        (click)="selected = c"
+      >
+        <span class="tEmoji" aria-hidden="true">{{ categoryEmoji(c) }}</span>
+        <span class="tLabel">{{ c }}</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- SEARCH / FILTER STRIP -->
+  <section class="controlBar">
+    <div class="wrap controlInner">
+      <div class="searchCard">
         <div class="search">
           <span class="sicon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
@@ -30,93 +86,73 @@
               />
             </svg>
           </span>
-          <input [(ngModel)]="q" placeholder="Search tools… (compress, resize, passport, convert)" />
+
+          <input
+            [(ngModel)]="q"
+            placeholder="Search tools… (compress, resize, passport, convert)"
+          />
         </div>
 
-        <button class="btn ghost" type="button" (click)="reset()" [disabled]="!q && selected==='All'">
-          Reset
-        </button>
-      </div>
-    </header>
+        <div class="controlActions">
+          <div class="viewSwitch" aria-label="Choose view">
+            <button
+              class="viewBtn"
+              type="button"
+              [class.active]="viewMode === 'card'"
+              (click)="viewMode = 'card'"
+            >
+              🪟 Cards
+            </button>
 
-    <!-- ✅ GROUP TABS (now 9 groups + All) -->
-    <nav class="tabs" aria-label="Image tool groups">
-      <button
-        class="tab"
-        *ngFor="let c of categories"
-        type="button"
-        [class.active]="selected === c"
-        (click)="selected = c"
-      >
-        <span class="tabEmoji" aria-hidden="true">{{ categoryEmoji(c) }}</span>
-        <span>{{ c }}</span>
-      </button>
-    </nav>
-
-    <!-- ✅ 9 CARDS GRID -->
-    <main class="gridWrap">
-      <div class="grid">
-        <a
-          class="toolCard"
-          *ngFor="let g of filtered; trackBy: trackById"
-          [routerLink]="g.primaryPath"
-          [attr.data-accent]="g.accent"
-        >
-          <div class="toolIcon" [attr.data-accent]="g.accent" aria-hidden="true">
-            <ng-container [ngSwitch]="g.icon">
-              <!-- image -->
-              <svg *ngSwitchCase="'image'" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Z"
-                  stroke="currentColor"
-                  stroke-width="2"
-                />
-                <path
-                  d="M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"
-                  stroke="currentColor"
-                  stroke-width="2"
-                />
-                <path
-                  d="M21 16l-6-6-5 5-2-2-4 4"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-
-              <!-- repeat -->
-              <svg *ngSwitchCase="'repeat'" viewBox="0 0 24 24" fill="none">
-                <path d="M17 1l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M3 11V9a4 4 0 0 1 4-4h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                <path d="M7 23l-4-4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M21 13v2a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-              </svg>
-
-              <!-- search -->
-              <svg *ngSwitchCase="'search'" viewBox="0 0 24 24" fill="none">
-                <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2" />
-                <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-              </svg>
-
-              <!-- code -->
-              <svg *ngSwitchCase="'code'" viewBox="0 0 24 24" fill="none">
-                <path d="M8 9l-3 3 3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M16 9l3 3-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M10 20l4-16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-              </svg>
-            </ng-container>
+            <button
+              class="viewBtn"
+              type="button"
+              [class.active]="viewMode === 'list'"
+              (click)="viewMode = 'list'"
+            >
+              📋 List
+            </button>
           </div>
 
-          <div class="toolBody">
-            <div class="toolTop">
-              <h3 class="toolTitle">{{ g.title }}</h3>
+          <button
+            class="btn ghost"
+            type="button"
+            (click)="reset()"
+            [disabled]="!q && selected==='All'"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GRID -->
+  <main class="wrap">
+    <div class="grid" [class.listView]="viewMode === 'list'" aria-label="Image tools grid">
+      <article
+        class="card"
+        *ngFor="let g of filtered; trackBy: trackById"
+        [attr.data-accent]="g.accent"
+        tabindex="0"
+        role="link"
+        (click)="go(g.primaryPath)"
+        (keydown.enter)="go(g.primaryPath)"
+        (keydown.space)="go(g.primaryPath); $event.preventDefault()"
+      >
+        <div class="cardTop">
+          <div class="iconTile" [attr.data-accent]="g.accent" aria-hidden="true">
+            <span class="emoji">{{ groupEmoji(g.category) }}</span>
+          </div>
+
+          <div class="cardHead">
+            <div class="titleRow">
+              <div class="title">{{ g.title }}</div>
               <span class="badge" *ngIf="g.badge">{{ g.badge }}</span>
             </div>
 
-            <p class="toolDesc">{{ g.desc }}</p>
+            <div class="desc">{{ g.desc }}</div>
 
-            <!-- ✅ Sub tools as chips -->
             <div class="chipList" *ngIf="g.items?.length">
               <a
                 class="chipMini"
@@ -124,147 +160,43 @@
                 [routerLink]="s.path"
                 (click)="$event.stopPropagation()"
                 [title]="s.desc || s.title"
+                [attr.data-accent]="g.accent"
               >
-                {{ s.title }}
+                <span class="chipIconBubble" [attr.data-accent]="g.accent" aria-hidden="true">
+                  {{ subToolEmoji(s.title, g.category) }}
+                </span>
+                <span class="chipText">{{ s.title }}</span>
               </a>
             </div>
-
-            <div class="toolFooter">
-              <span class="toolCat">{{ g.category }}</span>
-              <span class="toolCta">
-                {{ g.cta }}
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </span>
-            </div>
           </div>
-        </a>
-      </div>
-
-      <!-- Empty state -->
-      <div class="empty" *ngIf="filtered.length === 0">
-        <div class="emptyTitle">No tools found</div>
-        <div class="emptySub">Try a different keyword or switch group.</div>
-        <button class="btn ghost" type="button" (click)="reset()">Reset filters</button>
-      </div>
-    </main>
-
-    <!-- ✅ Keep your existing AdSense/SEO sections (unchanged) -->
-    <section class="contentBlock" aria-label="About these image tools">
-      <h2 class="cbTitle">About SmartUtilitiesAI Image Tools</h2>
-      <p class="cbText">
-        SmartUtilitiesAI provides fast, privacy-first image utilities you can use directly in your browser.
-        These tools help with reducing file size, resizing images, passport photos, and converting formats — without uploads.
-      </p>
-
-      <div class="cbGrid">
-        <div class="cbCard">
-          <h3>Who is this for?</h3>
-          <ul>
-            <li><strong>Students</strong> uploading assignments with image size limits</li>
-            <li><strong>Job seekers</strong> creating passport/ID photos</li>
-            <li><strong>Developers</strong> optimizing website images</li>
-            <li><strong>Business owners</strong> preparing product photos faster</li>
-          </ul>
         </div>
 
-        <div class="cbCard">
-          <h3>How it helps you</h3>
-          <ul>
-            <li>Save storage and bandwidth with smart compression</li>
-            <li>Resize images for social media, websites, and documents</li>
-            <li>Convert formats (JPG/PNG/WEBP) for compatibility</li>
-            <li>Crop and rotate with common presets</li>
-          </ul>
+        <div class="linkRow">
+          <div class="link">{{ g.cta }}</div>
+          <span class="arrow" aria-hidden="true">→</span>
         </div>
+      </article>
+    </div>
 
-        <div class="cbCard">
-          <h3>Privacy-first by design</h3>
-          <p>
-            Your images stay on your device. Processing happens locally in your browser —
-            your files are not sent to any server.
-          </p>
-          <p class="miniNote">
-            Tip: Large files work best on desktop browsers, but mobile also works for quick edits.
-          </p>
-        </div>
-      </div>
-    </section>
+    <div class="empty" *ngIf="filtered.length === 0">
+      <div class="emptyTitle">No tools found</div>
+      <div class="emptySub">Try another keyword or switch category.</div>
+      <button class="btn ghost" type="button" (click)="reset()">Reset filters</button>
+    </div>
+  </main>
 
-    <section class="adSenseSection" aria-label="Helpful guides for image processing">
-      <h2 class="cbTitle">Guides: Get better image results</h2>
-
-      <div class="adGrid">
-        <article class="adCard">
-          <h3>1) Compress images without losing quality</h3>
-          <p>
-            Use Image Compressor when your photo is too large for WhatsApp, email, or website upload.
-            Start with medium quality, preview, then adjust.
-          </p>
-          <p class="miniNote">
-            Best practice: Use <strong>WEBP</strong> for websites and <strong>JPG</strong> for photos.
-          </p>
-        </article>
-
-        <article class="adCard">
-          <h3>2) Resize images correctly for web & social</h3>
-          <p>
-            Resizing changes width/height — perfect for 1080×1080 posts, 1200×628 shares, or faster page loading.
-          </p>
-          <p class="miniNote">Keep “aspect ratio” enabled to avoid stretched images.</p>
-        </article>
-
-        <article class="adCard">
-          <h3>3) Passport & ID photos (clean and centered)</h3>
-          <p>
-            Create standard sizes like 35×45mm or 2×2 inch. Crop, align, and export print-ready images.
-          </p>
-          <p class="miniNote">Use a plain background and good lighting for best results.</p>
-        </article>
+  <!-- FOOTER STRIP -->
+  <section class="footerStrip">
+    <div class="wrap fsInner">
+      <div class="fsLeft">
+        <div class="fsTitle">Private by design.</div>
+        <div class="fsSub">Most image tools run locally — no uploads, no tracking.</div>
       </div>
 
-      <div class="adSlot" aria-label="Advertisement placeholder">
-        <div class="adLabel">Advertisement</div>
-        <div class="adBox">
-          <span class="adHint">Responsive Ad Slot (place AdSense code here)</span>
-        </div>
+      <div class="fsRight">
+        <a class="btn ghost" routerLink="/privacy">Privacy</a>
+        <a class="btn ghost" routerLink="/contact">Contact</a>
       </div>
-    </section>
-
-    <section class="faq" aria-label="Frequently asked questions">
-      <h2 class="cbTitle">FAQ</h2>
-
-      <div class="faqList">
-        <details class="faqItem">
-          <summary>Are my images uploaded to your server?</summary>
-          <p>No. These tools run locally in your browser. Your files stay on your device.</p>
-        </details>
-
-        <details class="faqItem">
-          <summary>Which formats are supported?</summary>
-          <p>Common formats like JPG, PNG and WEBP are supported. More can be added later.</p>
-        </details>
-
-        <details class="faqItem">
-          <summary>Why does compression sometimes look blurry?</summary>
-          <p>Over-compression can reduce sharpness. Try higher quality or resize first.</p>
-        </details>
-
-        <details class="faqItem">
-          <summary>Can I use these tools on mobile?</summary>
-          <p>Yes — most tools work on mobile. Desktop is faster for very large images.</p>
-        </details>
-
-        <details class="faqItem">
-          <summary>What is better: resizing or compressing?</summary>
-          <p>Resize changes dimensions; compression reduces file size. Resize first, then compress.</p>
-        </details>
-      </div>
-    </section>
-
-    <footer class="hubFooter">
-      <p>Free online image tools. No installation required.</p>
-    </footer>
-  </div>
+    </div>
+  </section>
 </div>

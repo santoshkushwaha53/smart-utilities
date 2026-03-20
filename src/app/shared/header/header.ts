@@ -1,14 +1,9 @@
-// =========================================================
-// FILE: src/app/shared/header/header.ts
-// (FULL REPLACE) — Fullscreen Menu Page + module-based tools
-// ✅ Pages as big chips + module subtools as list
-// =========================================================
-
 import { CommonModule, DOCUMENT } from "@angular/common";
 import {
   Component,
   OnDestroy,
   OnInit,
+  HostListener,
   computed,
   inject,
   signal,
@@ -17,14 +12,13 @@ import {
   NavigationEnd,
   Router,
   RouterLink,
-  RouterLinkActive,ActivatedRoute,
+  RouterLinkActive,
+  ActivatedRoute,
 } from "@angular/router";
 import { filter, Subscription } from "rxjs";
 
-// ✅ adjust path to your real theme service
 import { ThemeService } from "../../core/theme.service";
 
-// ✅ registries (keep paths same as your project)
 import {
   SOCIAL_TOOLS,
   SocialToolConfig,
@@ -35,9 +29,10 @@ import { CODE_BEAUTIFIER_TOOLS } from "../../pages/dev-tools/data-formatters/cod
 import type { BeautifierTool } from "../../pages/dev-tools/data-formatters/code-beautifiers/types";
 import type { DbTool } from "../../pages/dev-tools/db-query/types";
 
+import { HEADER_TOOLS_CONFIG, HeaderToolNode } from "./header-tools.config";
+
 export type Accent = "blue" | "pink" | "orange" | "cyan" | "purple" | "green";
 
-/** icon keys -> emoji (same idea as your SubhomeLinks component) */
 export type IconKey =
   | "lock"
   | "image"
@@ -83,9 +78,15 @@ type ModuleKey =
   | "qr"
   | "default";
 
-/* =========================================================
-   Module detection
-   ========================================================= */
+type HeaderMegaItem = {
+  title: string;
+  desc: string;
+  path: string;
+  emoji: string;
+  accent: string;
+  badge?: string;
+};
+
 const MODULE_RULES: Array<{ key: ModuleKey; match: (url: string) => boolean }> =
   [
     { key: "office-tools", match: (u) => u.startsWith("/tools/office-tools") },
@@ -93,8 +94,7 @@ const MODULE_RULES: Array<{ key: ModuleKey; match: (url: string) => boolean }> =
     { key: "file-conversion", match: (u) => u.startsWith("/tools/file-conversion") },
     { key: "image-tools", match: (u) => u.startsWith("/tools/image-tools") },
     { key: "calculators", match: (u) => u.startsWith("/tools/calculators") },
-    { key: "dev-tools", match: (u) => u.startsWith("/dev-tools") },
-
+    { key: "dev-tools", match: (u) => u.startsWith("/dev-tools") || u.startsWith("/tools/dev-tools") },
     { key: "social", match: (u) => u.startsWith("/tools/social") },
     { key: "qr", match: (u) => u.startsWith("/tools/qr") || u.startsWith("/tools/qr-code") },
   ];
@@ -109,9 +109,6 @@ function getModuleKey(url: string): ModuleKey {
   return found?.key ?? "default";
 }
 
-/* =========================================================
-   Cards + lists per module
-   ========================================================= */
 const QUICK_HOME: readonly MenuItem[] = [
   { title: "PDF", path: "/tools/pdf", accent: "orange", iconKey: "folder" },
   { title: "Images", path: "/tools/image-tools", accent: "pink", iconKey: "image" },
@@ -122,17 +119,23 @@ const QUICK_HOME: readonly MenuItem[] = [
 ];
 
 const QR_ITEMS: readonly MenuItem[] = [
-  { title: "Text QR", path: "/tools/qr/text", accent: "blue", iconKey: "text", desc: "QR for any message." },
-  { title: "URL QR", path: "/tools/qr/url", accent: "cyan", iconKey: "link", desc: "Open any link instantly." },
   { title: "Wi-Fi QR", path: "/tools/qr/wifi", accent: "green", iconKey: "qr", desc: "Share Wi-Fi details." },
-
+  { title: "Contact QR", path: "/tools/qr/contact", accent: "purple", iconKey: "contact", desc: "Share contact details." },
+  { title: "WhatsApp QR", path: "/tools/qr/whatsapp", accent: "green", iconKey: "social", desc: "Chat link QR." },
   { title: "Email QR", path: "/tools/qr/email", accent: "orange", iconKey: "contact", desc: "Open email draft." },
   { title: "Phone QR", path: "/tools/qr/phone", accent: "green", iconKey: "phone", desc: "Tap to call." },
-  { title: "WhatsApp QR", path: "/tools/qr/whatsapp", accent: "green", iconKey: "social", desc: "Chat link QR." },
-
-  { title: "vCard QR", path: "/tools/qr/vcard", accent: "purple", iconKey: "contact", desc: "Contact card QR." },
-  { title: "Location QR", path: "/tools/qr/location", accent: "cyan", iconKey: "search", desc: "Open map location." },
-  { title: "Event QR", path: "/tools/qr/event", accent: "pink", iconKey: "calendar", desc: "RSVP + details." },
+  { title: "URL QR", path: "/tools/qr/url", accent: "cyan", iconKey: "link", desc: "Open website link." },
+  { title: "UPI QR", path: "/tools/qr/upi", accent: "blue", iconKey: "calc", desc: "UPI payment QR." },
+  { title: "Google Review QR", path: "/tools/qr/google-review", accent: "orange", iconKey: "star", desc: "Review link QR." },
+  { title: "Menu QR", path: "/tools/qr/menu", accent: "pink", iconKey: "text", desc: "Digital menu QR." },
+  { title: "Brochure QR", path: "/tools/qr/brochure", accent: "blue", iconKey: "folder", desc: "Brochure link QR." },
+  { title: "Business Website QR", path: "/tools/qr/business-website", accent: "cyan", iconKey: "globe", desc: "Business website QR." },
+  { title: "Emergency QR", path: "/tools/qr/emergency", accent: "orange", iconKey: "contact", desc: "Emergency information QR." },
+  { title: "Appointment QR", path: "/tools/qr/appointment", accent: "pink", iconKey: "calendar", desc: "Appointment booking QR." },
+  { title: "Report QR", path: "/tools/qr/report", accent: "blue", iconKey: "text", desc: "Report sharing QR." },
+  { title: "Attendance QR", path: "/tools/qr/attendance", accent: "green", iconKey: "validate", desc: "Attendance workflow QR." },
+  { title: "Assignment QR", path: "/tools/qr/assignment", accent: "purple", iconKey: "text", desc: "Assignment sharing QR." },
+  { title: "Class Notes QR", path: "/tools/qr/class-notes", accent: "blue", iconKey: "text", desc: "Class notes sharing QR." },
 ];
 
 const PDF_ITEMS: readonly MenuItem[] = [
@@ -163,15 +166,14 @@ const OFFICE_ITEMS: readonly MenuItem[] = [
 ];
 
 const CALC_ITEMS: readonly MenuItem[] = [
-  { title: "EMI", path: "/tools/calculators/emi", accent: "orange", iconKey: "calc", desc: "Monthly EMI." },
-  { title: "GST", path: "/tools/calculators/gst", accent: "orange", iconKey: "calc", desc: "GST add/remove." },
-  { title: "Discount", path: "/tools/calculators/discount", accent: "pink", iconKey: "calc", desc: "Price after off." },
-  { title: "SIP", path: "/tools/calculators/sip", accent: "purple", iconKey: "calc", desc: "Returns estimate." },
-  { title: "FD", path: "/tools/calculators/fd", accent: "cyan", iconKey: "calc", desc: "FD maturity." },
+  { title: "EMI", path: "/tools/calculators/finance/emi", accent: "orange", iconKey: "calc", desc: "Monthly EMI." },
+  { title: "GST", path: "/tools/calculators/finance/gst", accent: "orange", iconKey: "calc", desc: "GST add/remove." },
+  { title: "Discount", path: "/tools/calculators/shopping/discount", accent: "pink", iconKey: "calc", desc: "Price after off." },
+  { title: "SIP", path: "/tools/calculators/finance/sip", accent: "purple", iconKey: "calc", desc: "Returns estimate." },
+  { title: "FD", path: "/tools/calculators/finance/fd", accent: "cyan", iconKey: "calc", desc: "FD maturity." },
   { title: "All Calcs", path: "/tools/calculators", accent: "orange", iconKey: "search", desc: "All calculators." },
 ];
 
-/* Social items from registry */
 function socialAccent(slug: string): Accent {
   if (slug.includes("instagram") || slug.includes("bio")) return "pink";
   if (slug.includes("hashtag")) return "cyan";
@@ -184,6 +186,7 @@ function socialAccent(slug: string): Accent {
   if (slug.includes("link-preview")) return "purple";
   return "pink";
 }
+
 function socialIcon(slug: string): IconKey {
   if (slug.includes("hashtag")) return "search";
   if (slug.includes("caption")) return "text";
@@ -194,6 +197,7 @@ function socialIcon(slug: string): IconKey {
   if (slug.includes("link-preview")) return "search";
   return "social";
 }
+
 function buildSocialItems(): MenuItem[] {
   return (SOCIAL_TOOLS || []).map((t: SocialToolConfig) => ({
     title: t.title,
@@ -205,7 +209,6 @@ function buildSocialItems(): MenuItem[] {
   }));
 }
 
-/* Dev-tools items from registries */
 function buildBeautifierItems(): MenuItem[] {
   return (CODE_BEAUTIFIER_TOOLS as readonly BeautifierTool[]).map((t) => ({
     title: t.title,
@@ -216,6 +219,7 @@ function buildBeautifierItems(): MenuItem[] {
     badge: t.mode === "minify" ? "Minify" : "Beautify",
   }));
 }
+
 function buildDbItems(): MenuItem[] {
   return (DB_QUERY_TOOLS as readonly DbTool[]).map((t) => ({
     title: t.title,
@@ -233,10 +237,11 @@ function buildDbItems(): MenuItem[] {
   templateUrl: "./header.html",
   styleUrls: ["./header.scss"],
 })
-
 export class HeaderComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
-showSocialFloat = true;
+
+  showSocialFloat = true;
+
   theme = inject(ThemeService);
   theme$ = this.theme.theme$;
 
@@ -244,6 +249,13 @@ showSocialFloat = true;
   private doc = inject(DOCUMENT);
 
   menuOpen = false;
+
+  pdfMenuOpen = false;
+  devMenuOpen = false;
+  aiMenuOpen = false;
+  imageMenuOpen = false;
+  officeMenuOpen = false;
+  qrMenuOpen = false;
 
   appVersion = "1.0.0";
   lastUpdated = "2026-02-18";
@@ -254,7 +266,8 @@ showSocialFloat = true;
 
   private currentUrl = signal<string>(this.router.url);
 
-  /** ✅ Pages: now also shown as big chip-cards */
+  constructor(private ar: ActivatedRoute) {}
+
   pages: readonly MenuItem[] = [
     { title: "Home", path: "/", accent: "purple", iconKey: "star", desc: "Start here" },
     { title: "Blog", path: "/blog", accent: "cyan", iconKey: "text", desc: "Updates & guides" },
@@ -262,18 +275,440 @@ showSocialFloat = true;
     { title: "Contact", path: "/contact", accent: "orange", iconKey: "contact", desc: "Request a tool" },
   ];
 
+  private findToolGroup(id: string): HeaderToolNode | undefined {
+    return HEADER_TOOLS_CONFIG.find((item) => item.id === id);
+  }
+
+  private flattenChildren(nodes: HeaderToolNode[] = []): HeaderToolNode[] {
+    const result: HeaderToolNode[] = [];
+    for (const node of nodes) {
+      if (node.children?.length) {
+        result.push(...this.flattenChildren(node.children));
+      } else {
+        result.push(node);
+      }
+    }
+    return result;
+  }
+
+  private toMegaItems(groupId: string, fallbackAccent = "blue"): HeaderMegaItem[] {
+    const group = this.findToolGroup(groupId);
+    if (!group?.children?.length) return [];
+
+    const items = this.flattenChildren(group.children);
+
+    return items.map((item, index) => ({
+      title: item.title,
+      desc: item.desc,
+      path: item.path,
+      emoji: item.icon || "✨",
+      accent: (group.accent || fallbackAccent) as string,
+      badge: index < 2 ? "Popular" : "",
+    }));
+  }
+
+  private allMegaItems(groupId: string, fallbackAccent = "blue"): HeaderMegaItem[] {
+    return this.toMegaItems(groupId, fallbackAccent);
+  }
+
+  private prependUniqueItems(
+    firstItems: HeaderMegaItem[],
+    restItems: HeaderMegaItem[]
+  ): HeaderMegaItem[] {
+    const used = new Set(firstItems.map((x) => x.path));
+    return [...firstItems, ...restItems.filter((x) => !used.has(x.path))];
+  }
+
+  // =========================
+  // Curated desktop mega menus
+  // =========================
+  pdfHeaderTools: HeaderMegaItem[] = [
+    {
+      title: "Merge PDF",
+      desc: "Combine multiple PDF files into one.",
+      path: "/tools/pdf/merge",
+      emoji: "🧩",
+      accent: "orange",
+      badge: "Popular",
+    },
+    {
+      title: "Split PDF",
+      desc: "Split PDF pages into separate files.",
+      path: "/tools/pdf/split",
+      emoji: "✂️",
+      accent: "orange",
+      badge: "Popular",
+    },
+    {
+      title: "Compress PDF",
+      desc: "Reduce PDF size locally in your browser.",
+      path: "/tools/pdf/compress",
+      emoji: "🗜️",
+      accent: "orange",
+      badge: "",
+    },
+    {
+      title: "PDF to Images",
+      desc: "Convert PDF pages to image files locally.",
+      path: "/tools/pdf/to-images",
+      emoji: "🖼️",
+      accent: "orange",
+      badge: "",
+    },
+    {
+      title: "Images to PDF",
+      desc: "Convert images into a PDF locally.",
+      path: "/tools/pdf/from-images",
+      emoji: "📷",
+      accent: "orange",
+      badge: "",
+    },
+    {
+      title: "Protect PDF",
+      desc: "Add password protection to PDF files.",
+      path: "/tools/pdf/protect",
+      emoji: "🔒",
+      accent: "orange",
+      badge: "",
+    },
+    {
+      title: "Watermark PDF",
+      desc: "Add text or image watermark to PDF files.",
+      path: "/tools/pdf/watermark",
+      emoji: "💧",
+      accent: "orange",
+      badge: "New",
+    },
+    {
+      title: "Rotate PDF",
+      desc: "Rotate PDF pages and export locally.",
+      path: "/tools/pdf/rotate",
+      emoji: "🔄",
+      accent: "orange",
+      badge: "",
+    },
+  ];
+
+  imageHeaderTools: HeaderMegaItem[] = [
+    {
+      title: "Image Compressor",
+      desc: "Compress images for web and sharing.",
+      path: "/tools/image-tools/image-compressor",
+      emoji: "🗜️",
+      accent: "purple",
+      badge: "Popular",
+    },
+    {
+      title: "Resize Image",
+      desc: "Resize images with custom dimensions.",
+      path: "/tools/image-tools/resize-image/custom",
+      emoji: "📏",
+      accent: "purple",
+      badge: "Popular",
+    },
+    {
+      title: "Crop Image",
+      desc: "Crop images with precise control.",
+      path: "/tools/image-tools/crop",
+      emoji: "✂️",
+      accent: "purple",
+      badge: "",
+    },
+    {
+      title: "Remove Background",
+      desc: "Remove image backgrounds locally.",
+      path: "/tools/image-tools/remove-background/remove-bg",
+      emoji: "🪄",
+      accent: "purple",
+      badge: "",
+    },
+    {
+      title: "JPG to PNG",
+      desc: "Convert JPG images to PNG.",
+      path: "/tools/image-tools/jpg-to-png",
+      emoji: "🖼️",
+      accent: "purple",
+      badge: "",
+    },
+    {
+      title: "PNG to JPG",
+      desc: "Convert PNG images to JPG.",
+      path: "/tools/image-tools/png-to-jpg",
+      emoji: "🖼️",
+      accent: "purple",
+      badge: "",
+    },
+    {
+      title: "Convert to WebP",
+      desc: "Convert images to WebP format.",
+      path: "/tools/image-tools/to-webp",
+      emoji: "🌐",
+      accent: "purple",
+      badge: "",
+    },
+    {
+      title: "Passport Photo",
+      desc: "Create passport and ID photos locally.",
+      path: "/tools/image-tools/passport-photo",
+      emoji: "🪪",
+      accent: "purple",
+      badge: "",
+    },
+  ];
+
+  qrHeaderTools: HeaderMegaItem[] = [
+    {
+      title: "Wi-Fi QR",
+      desc: "Create QR codes for Wi-Fi access.",
+      path: "/tools/qr/wifi",
+      emoji: "📶",
+      accent: "cyan",
+      badge: "Popular",
+    },
+    {
+      title: "URL QR",
+      desc: "Create QR codes for website links.",
+      path: "/tools/qr/url",
+      emoji: "🔗",
+      accent: "cyan",
+      badge: "Popular",
+    },
+    {
+      title: "Contact QR",
+      desc: "Create QR codes for contact details.",
+      path: "/tools/qr/contact",
+      emoji: "👤",
+      accent: "cyan",
+      badge: "",
+    },
+    {
+      title: "WhatsApp QR",
+      desc: "Create QR codes for WhatsApp chat links.",
+      path: "/tools/qr/whatsapp",
+      emoji: "💬",
+      accent: "cyan",
+      badge: "",
+    },
+    {
+      title: "UPI QR",
+      desc: "Create QR codes for UPI payments.",
+      path: "/tools/qr/upi",
+      emoji: "💳",
+      accent: "cyan",
+      badge: "",
+    },
+    {
+      title: "Email QR",
+      desc: "Create QR codes for email details.",
+      path: "/tools/qr/email",
+      emoji: "✉️",
+      accent: "cyan",
+      badge: "",
+    },
+    {
+      title: "Phone QR",
+      desc: "Create QR codes for phone numbers.",
+      path: "/tools/qr/phone",
+      emoji: "📞",
+      accent: "cyan",
+      badge: "",
+    },
+    {
+      title: "Google Review QR",
+      desc: "Create QR codes for review links.",
+      path: "/tools/qr/google-review",
+      emoji: "⭐",
+      accent: "cyan",
+      badge: "",
+    },
+  ];
+
+  officeHeaderTools: HeaderMegaItem[] = [
+    {
+      title: "CSV to Excel",
+      desc: "Convert CSV files to Excel format.",
+      path: "/tools/office-tools/csv-to-excel",
+      emoji: "📊",
+      accent: "orange",
+      badge: "Popular",
+    },
+    {
+      title: "Excel to CSV",
+      desc: "Convert Excel files to CSV.",
+      path: "/tools/office-tools/excel-to-csv",
+      emoji: "📉",
+      accent: "orange",
+      badge: "Popular",
+    },
+    {
+      title: "CSV to JSON",
+      desc: "Convert CSV files to JSON.",
+      path: "/tools/office-tools/csv-to-json",
+      emoji: "🔁",
+      accent: "orange",
+      badge: "",
+    },
+    {
+      title: "JSON to CSV",
+      desc: "Convert JSON data to CSV.",
+      path: "/tools/office-tools/json-to-csv",
+      emoji: "🔄",
+      accent: "orange",
+      badge: "",
+    },
+    {
+      title: "XML to JSON",
+      desc: "Convert XML content to JSON.",
+      path: "/tools/office-tools/xml-to-json",
+      emoji: "🧱",
+      accent: "orange",
+      badge: "",
+    },
+    {
+      title: "JSON to XML",
+      desc: "Convert JSON data to XML.",
+      path: "/tools/office-tools/json-to-xml",
+      emoji: "🧩",
+      accent: "orange",
+      badge: "",
+    },
+    {
+      title: "HTML to PDF",
+      desc: "Convert HTML content to PDF locally.",
+      path: "/tools/office-tools/html-to-pdf",
+      emoji: "🌐",
+      accent: "orange",
+      badge: "",
+    },
+    {
+      title: "Invoice Generator",
+      desc: "Create and export invoices locally.",
+      path: "/tools/office-tools/invoice-generator",
+      emoji: "🧾",
+      accent: "orange",
+      badge: "",
+    },
+  ];
+
+  devHeaderTools: HeaderMegaItem[] = [
+    {
+      title: "Logo Maker",
+      desc: "Create clean logo exports locally.",
+      path: "/tools/dev-tools/logo-maker",
+      emoji: "✨",
+      accent: "pink",
+      badge: "Top",
+    },
+    {
+      title: "Sitemap Generator",
+      desc: "Generate sitemap.xml and robots.txt locally.",
+      path: "/dev-tools/sitemap-generator",
+      emoji: "🗺️",
+      accent: "pink",
+      badge: "SEO",
+    },
+    {
+      title: "Color Picker",
+      desc: "Pick, convert and explore colors for UI and design.",
+      path: "/tools/dev-tools/color-lab",
+      emoji: "🌈",
+      accent: "pink",
+      badge: "Pro",
+    },
+    {
+      title: "Emoji Designer",
+      desc: "Design and browse premium emoji styles.",
+      path: "/dev-tools/emoji-categories-designer",
+      emoji: "😍",
+      accent: "pink",
+      badge: "",
+    },
+    {
+      title: "JSON Formatter",
+      desc: "Format and validate JSON.",
+      path: "/dev-tools/data-formatters/json",
+      emoji: "🟫",
+      accent: "pink",
+      badge: "Popular",
+    },
+    {
+      title: "XML Formatter",
+      desc: "Format and validate XML.",
+      path: "/dev-tools/data-formatters/xml",
+      emoji: "🧱",
+      accent: "pink",
+      badge: "",
+    },
+    {
+      title: "JS Formatter",
+      desc: "Beautify JavaScript code.",
+      path: "/dev-tools/code-beautifiers/js-formatter",
+      emoji: "🟨",
+      accent: "pink",
+      badge: "",
+    },
+    {
+      title: "SQL Beautifier",
+      desc: "Format SQL queries for readability.",
+      path: "/dev-tools/db-query/sql-beautifier",
+      emoji: "🗃️",
+      accent: "pink",
+      badge: "",
+    },
+  ];
+
+  // =========================
+  // Full lists for fullscreen / mobile menu
+  // =========================
+  pdfAllTools: HeaderMegaItem[] = this.prependUniqueItems(
+    this.pdfHeaderTools,
+    this.allMegaItems("pdf-tools", "orange")
+  );
+
+  imageAllTools: HeaderMegaItem[] = this.prependUniqueItems(
+    this.imageHeaderTools,
+    this.allMegaItems("image-tools", "purple")
+  );
+
+  qrAllTools: HeaderMegaItem[] = this.prependUniqueItems(
+    this.qrHeaderTools,
+    this.allMegaItems("qr-tools", "cyan")
+  );
+
+  officeAllTools: HeaderMegaItem[] = this.prependUniqueItems(
+    this.officeHeaderTools,
+    this.allMegaItems("office-tools", "orange")
+  );
+
+  devAllTools: HeaderMegaItem[] = this.prependUniqueItems(
+    this.devHeaderTools,
+    this.allMegaItems("dev-tools", "pink")
+  );
+
+  aiHeaderTools = [
+    { title: "Video Prompt Generator", desc: "Prompts for reels, shorts, ads, cinematic scenes.", path: "/ai-tools/video-prompt-generator", emoji: "🎬", accent: "purple", badge: "" },
+    { title: "Image Prompt Generator", desc: "Prompts for posters, portraits, thumbnails, logos.", path: "/ai-tools/image-prompt-generator", emoji: "🖼️", accent: "pink", badge: "" },
+    { title: "Resume Prompt Generator", desc: "ATS resumes, summaries, bullets, cover letters.", path: "/ai-tools/resume-prompt-generator", emoji: "📄", accent: "blue", badge: "" },
+    { title: "SQL Prompt Generator", desc: "Prompts for SQL, SPs, joins, fixes, optimization.", path: "/ai-tools/sql-prompt-generator", emoji: "🧠", accent: "green", badge: "" },
+    { title: "YouTube Script Generator", desc: "Titles, hooks, intros, scripts and CTAs.", path: "/ai-tools/youtube-script-prompt-generator", emoji: "▶️", accent: "orange", badge: "" },
+    { title: "Thumbnail Prompt Generator", desc: "Prompts for thumbnails, banners and cover art.", path: "/ai-tools/thumbnail-prompt-generator", emoji: "📸", accent: "cyan", badge: "" },
+    { title: "Product Description Generator", desc: "Prompts for e-commerce copy and bullets.", path: "/ai-tools/product-description-prompt-generator", emoji: "🛍️", accent: "orange", badge: "" },
+    { title: "Blog Prompt Generator", desc: "Prompts for outlines, FAQs and SEO articles.", path: "/ai-tools/blog-prompt-generator", emoji: "✍️", accent: "blue", badge: "" },
+    { title: "Social Caption Generator", desc: "Captions, hooks, hashtags and social copy.", path: "/ai-tools/ai-social-post-caption-generator", emoji: "💬", accent: "pink", badge: "" },
+    { title: "Meeting Notes Generator", desc: "Summaries, MOM, actions and cleanup prompts.", path: "/ai-tools/meeting-notes-prompt-generator", emoji: "📝", accent: "green", badge: "" },
+  ];
+
   ngOnInit(): void {
     this.sub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe(() => {
         this.currentUrl.set(this.router.url);
-        if (this.menuOpen) this.closeMenu();
-      });
         this.applySocialFloatFromRoute();
+        if (this.menuOpen) this.closeMenu();
+        this.closeAllMegaMenus();
+      });
 
-  this.router.events
-    .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-    .subscribe(() => this.applySocialFloatFromRoute());
+    this.applySocialFloatFromRoute();
   }
 
   ngOnDestroy(): void {
@@ -281,21 +716,78 @@ showSocialFloat = true;
     this.unlockBodyScroll();
   }
 
-  // =========================================================
-  // Menu open/close
-  // =========================================================
   openMenu(): void {
     this.menuOpen = true;
+    this.closeAllMegaMenus();
     this.lockBodyScroll();
   }
 
   closeMenu(): void {
     this.menuOpen = false;
+    this.closeAllMegaMenus();
     this.unlockBodyScroll();
   }
 
   goClose(): void {
-    this.closeMenu();
+    this.menuOpen = false;
+    this.closeAllMegaMenus();
+    this.unlockBodyScroll();
+  }
+
+  togglePdfMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    const next = !this.pdfMenuOpen;
+    this.closeAllMegaMenus();
+    this.pdfMenuOpen = next;
+  }
+
+  toggleDevMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    const next = !this.devMenuOpen;
+    this.closeAllMegaMenus();
+    this.devMenuOpen = next;
+  }
+
+  toggleAiMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    const next = !this.aiMenuOpen;
+    this.closeAllMegaMenus();
+    this.aiMenuOpen = next;
+  }
+
+  toggleImageMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    const next = !this.imageMenuOpen;
+    this.closeAllMegaMenus();
+    this.imageMenuOpen = next;
+  }
+
+  toggleOfficeMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    const next = !this.officeMenuOpen;
+    this.closeAllMegaMenus();
+    this.officeMenuOpen = next;
+  }
+
+  toggleQrMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    const next = !this.qrMenuOpen;
+    this.closeAllMegaMenus();
+    this.qrMenuOpen = next;
+  }
+
+  closeAllMegaMenus(): void {
+    this.pdfMenuOpen = false;
+    this.devMenuOpen = false;
+    this.aiMenuOpen = false;
+    this.imageMenuOpen = false;
+    this.officeMenuOpen = false;
+    this.qrMenuOpen = false;
+  }
+
+  @HostListener("document:click")
+  onDocumentClick(): void {
+    this.closeAllMegaMenus();
   }
 
   private lockBodyScroll(): void {
@@ -304,7 +796,7 @@ showSocialFloat = true;
     body.style.overflow = "hidden";
     body.style.touchAction = "none";
   }
-constructor( private ar: ActivatedRoute) {}
+
   private unlockBodyScroll(): void {
     const body = this.doc?.body;
     if (!body) return;
@@ -312,9 +804,6 @@ constructor( private ar: ActivatedRoute) {}
     body.style.touchAction = "";
   }
 
-  // =========================================================
-  // Expand/collapse
-  // =========================================================
   toggleGroup(id: string): void {
     const curr = this.expanded();
     this.expanded.set({ ...curr, [id]: !curr[id] });
@@ -324,17 +813,14 @@ constructor( private ar: ActivatedRoute) {}
     return !!this.expanded()[id];
   }
 
+  private applySocialFloatFromRoute() {
+    let r: ActivatedRoute | null = this.ar;
+    while (r?.firstChild) r = r.firstChild;
 
-private applySocialFloatFromRoute() {
-  let r: ActivatedRoute | null = this.ar;
-  while (r?.firstChild) r = r.firstChild;
+    const cfg = r?.snapshot?.data?.["socialFloat"];
+    this.showSocialFloat = cfg?.enabled !== false;
+  }
 
-  const cfg = r?.snapshot?.data?.["socialFloat"];
-  this.showSocialFloat = cfg?.enabled !== false; // default true
-}
-  // =========================================================
-  // Emoji map
-  // =========================================================
   iconEmoji(icon: IconKey): string {
     const map: Record<IconKey, string> = {
       lock: "🔒",
@@ -365,12 +851,8 @@ private applySocialFloatFromRoute() {
 
   trackByPath = (_: number, it: { path: string }) => it.path;
 
-  // =========================================================
-  // Module-based content
-  // =========================================================
   moduleKey = computed<ModuleKey>(() => getModuleKey(this.currentUrl()));
 
-  /** Title shown on the big tools card */
   miniTitle = computed(() => {
     const k = this.moduleKey();
     if (k === "pdf") return "PDF Tools";
@@ -384,7 +866,6 @@ private applySocialFloatFromRoute() {
     return "Quick Tools";
   });
 
-  /** All tools link for the current module */
   miniAllPath = computed(() => {
     const k = this.moduleKey();
     if (k === "pdf") return "/tools/pdf";
@@ -398,12 +879,6 @@ private applySocialFloatFromRoute() {
     return "/tools";
   });
 
-  /**
-   * Big card grid (top) = show up to 6
-   * - Home/default: shows main hubs
-   * - QR: shows some QR items
-   * - Social: shows recommended/first tools
-   */
   miniItems = computed<MenuItem[]>(() => {
     const k = this.moduleKey();
     if (k === "pdf") return [...PDF_ITEMS].slice(0, 6);
@@ -418,8 +893,8 @@ private applySocialFloatFromRoute() {
       if (u.startsWith("/dev-tools/code-beautifiers")) return buildBeautifierItems().slice(0, 6);
       if (u.startsWith("/dev-tools/db-query")) return buildDbItems().slice(0, 6);
       return [
-        { title: "Data Formatters", path: "/dev-tools/data-formatters", accent: "blue", iconKey: "format", desc: "JSON/XML/YAML/CSV" },
-        { title: "Code Beautifiers", path: "/dev-tools/code-beautifiers", accent: "purple", iconKey: "code", desc: "Format/minify" },
+        { title: "Data Formatters", path: "/dev-tools/data-formatters/json", accent: "blue", iconKey: "format", desc: "JSON/XML/YAML/CSV" },
+        { title: "Code Beautifiers", path: "/dev-tools/code-beautifiers/js-formatter", accent: "purple", iconKey: "code", desc: "Format/minify" },
         { title: "DB Query Tools", path: "/dev-tools/db-query/sql-beautifier", accent: "cyan", iconKey: "db", desc: "SQL helper" },
         { title: "Sitemap Generator", path: "/dev-tools/sitemap-generator", accent: "blue", iconKey: "seo", desc: "SEO files" },
         { title: "Converters", path: "/dev-tools/converters", accent: "green", iconKey: "convert", desc: "Dev conversions" },
@@ -430,7 +905,6 @@ private applySocialFloatFromRoute() {
     return [...QUICK_HOME];
   });
 
-  /** Full list section = submodules list */
   moduleListItems = computed<MenuItem[]>(() => {
     const k = this.moduleKey();
     const u = cleanUrl(this.currentUrl());
@@ -446,8 +920,8 @@ private applySocialFloatFromRoute() {
       if (u.startsWith("/dev-tools/code-beautifiers")) return buildBeautifierItems();
       if (u.startsWith("/dev-tools/db-query")) return buildDbItems();
       return [
-        { title: "Data Formatters", path: "/dev-tools/data-formatters", accent: "blue", iconKey: "format", desc: "JSON/XML/YAML/CSV etc." },
-        { title: "Code Beautifiers", path: "/dev-tools/code-beautifiers", accent: "purple", iconKey: "code", desc: "Format/minify JS/TS/HTML/CSS/SQL" },
+        { title: "Data Formatters", path: "/dev-tools/data-formatters/json", accent: "blue", iconKey: "format", desc: "JSON/XML/YAML/CSV etc." },
+        { title: "Code Beautifiers", path: "/dev-tools/code-beautifiers/js-formatter", accent: "purple", iconKey: "code", desc: "Format/minify JS/TS/HTML/CSS/SQL" },
         { title: "DB Query Tools", path: "/dev-tools/db-query/sql-beautifier", accent: "cyan", iconKey: "db", desc: "SQL formatter + helpers" },
         { title: "Converters", path: "/dev-tools/converters", accent: "green", iconKey: "convert", desc: "Dev format conversions" },
         { title: "Validation", path: "/dev-tools/validation", accent: "orange", iconKey: "validate", desc: "Validate data quickly" },
@@ -455,16 +929,11 @@ private applySocialFloatFromRoute() {
       ];
     }
 
-    // default (home): show hubs as list too
     return [...QUICK_HOME];
   });
 
-  // =========================================================
-  // Footer action
-  // =========================================================
   refreshApp(): void {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const w: any = window as any;
       if ("caches" in w) {
         w.caches.keys().then((keys: string[]) => keys.forEach((k: string) => w.caches.delete(k)));

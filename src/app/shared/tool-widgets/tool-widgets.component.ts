@@ -15,7 +15,6 @@ import { WidgetService, WidgetVM } from '../../core/widget/widget.service';
 export class ToolWidgetsComponent {
   @Input() routeOverride = '';
 
-  /** ✅ Strongly typed */
   vm$: Observable<WidgetVM | null>;
 
   constructor(private router: Router, private widget: WidgetService) {

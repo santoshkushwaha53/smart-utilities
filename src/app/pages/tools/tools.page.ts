@@ -26,7 +26,37 @@ export class ToolsDirectoryPage {
     this.setDefaultView();
     this.setupSeo();
   }
+displayIcon(item: Pick<FlatDirectoryItem, "icon" | "title" | "category">): string {
+  const raw = `${item.icon ?? ""}`.trim();
+  if (raw) return raw;
 
+  const text = `${item.title} ${item.category}`.toLowerCase();
+
+  if (text.includes("pdf")) return "📄";
+  if (text.includes("qr")) return "🔳";
+  if (text.includes("image")) return "🖼️";
+  if (text.includes("security") || text.includes("hash")) return "🔒";
+  if (text.includes("convert")) return "🔁";
+  if (text.includes("dev")) return "🧩";
+  if (text.includes("text")) return "📝";
+  if (text.includes("calculator")) return "🧮";
+  if (text.includes("page")) return "🧭";
+  return "✨";
+}
+
+ctaLabel(item: Pick<FlatDirectoryItem, "title" | "category">): string {
+  const text = `${item.title} ${item.category}`.toLowerCase();
+
+  if (item.category === "Page" || text.includes("page")) return "Visit Page";
+  if (text.includes("qr")) return "Generate QR";
+  if (text.includes("pdf")) return "Open PDF";
+  if (text.includes("image")) return "Open Image Tool";
+  if (text.includes("convert")) return "Open Converter";
+  if (text.includes("calculator")) return "Open Calculator";
+  if (text.includes("security") || text.includes("hash")) return "Try Tool";
+
+  return "Open Tool";
+}
   q = signal("");
   cat = signal<ToolCategory | "All">("All");
   viewMode = signal<"card" | "list">("card");

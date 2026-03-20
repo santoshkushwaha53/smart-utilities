@@ -1,28 +1,13 @@
-<!-- =========================================================
-     FILE: src/app/pages/tools/pdf/watermark/pdf-watermark.page.html
-     (FULL PAGE) — Pro Watermark PDF Tool (local-only)
-     ✅ Includes preview of output PDF after watermark
-     ========================================================= -->
+<div class="theme premiumWatermarkPdfPage">
+  <section class="wrap">
+  
+    <section class="heroMini">
+     
 
-<div class="theme">
-  <!-- PREMIUM BACKDROP -->
-  <div class="bgFx" aria-hidden="true">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
-    <span class="gridGlow"></span>
-  </div>
+      <div class="heroActions">
+        <a class="btn ghost sm" routerLink="/tools/pdf">← PDF Tools</a>
 
-  <div class="pageWrap">
-    <!-- HERO -->
-    <header class="hubHero">
-    
-
-      <div class="ctaRow">
-        <a class="btn ghost" routerLink="/tools/pdf">← PDF Tools</a>
-        <a class="btn ghost" routerLink="/tools">← All Tools</a>
-
-        <button class="btn primary" type="button" (click)="filePick.click()">
+        <button class="btn primary sm" type="button" (click)="filePick.click()">
           Upload PDF
         </button>
         <input
@@ -33,92 +18,197 @@
           (change)="onPickPdf($event)"
         />
       </div>
+    </section>
 
-      <div class="miniNote">
-        Works best on modern Chrome/Edge/Safari. Large PDFs may take a bit longer — still local.
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="!!pdfName()">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Browse</span>
       </div>
-    </header>
 
-    <!-- MAIN GRID -->
-    <section class="grid">
-      <!-- LEFT: SETTINGS -->
-      <div class="cardGlass">
-        <div class="cardHead">
-          <div>
-            <div class="cardTitle">Watermark Settings</div>
-            <div class="cardDesc">Choose type, position, opacity, pages and output preview.</div>
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="busy() || !!outUrl()">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Watermark</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="!!outUrl()">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <!-- LEFT -->
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button
+              class="btn ghost sm"
+              type="button"
+              (click)="resetAll()"
+              [disabled]="busy()"
+              *ngIf="pdfName() || outUrl()"
+            >
+              Clear
+            </button>
           </div>
-          <span class="chip" [class.ok]="!!pdfName()">
-            {{ pdfName() ? 'PDF Loaded' : 'No PDF' }}
-          </span>
-        </div>
 
-        <div class="form">
-          <div class="row2">
+          <label class="heroPick" [class.hasFile]="!!pdfName()">
+            <input
+              type="file"
+              accept="application/pdf"
+              hidden
+              (change)="onPickPdf($event)"
+            />
+
+            <div class="pickGlow"></div>
+
+            <div class="pickIconWrap">
+              <div class="pickIcon">💧</div>
+            </div>
+
+            <div class="pickTitle">
+              {{ pdfName() ? 'Browse another PDF file' : 'Browse a PDF file' }}
+            </div>
+
+            <div class="pickSub">
+              Add text or image watermark locally in your browser • Private • No uploads
+            </div>
+          </label>
+
+          <div class="fileMetaCard" *ngIf="pdfName()">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ pdfName() }}</div>
+              <div class="fileBadge" *ngIf="pdfBytes()">{{ fmtBytes(pdfBytes()!) }}</div>
+            </div>
+
+            <div class="fileMetaRow">
+              <span *ngIf="pdfPages()">Pages: {{ pdfPages() }}</span>
+              <span>Local browser processing</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- INPUT PREVIEW AFTER BROWSE -->
+        <section class="card previewCard" *ngIf="pdfName()">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Input PDF Preview</div>
+              <div class="help">Shows the selected PDF instantly after browse.</div>
+            </div>
+
+            <span class="chip" *ngIf="inputPreviewReady()">Loaded</span>
+          </div>
+
+          <div class="previewShell">
+            <div class="previewCanvasCard">
+              <div class="previewCanvasHead">
+                <div class="previewCanvasTitle">Original PDF</div>
+                <div class="previewCanvasHint">
+                  {{ inputPreviewReady() ? 'Page 1 preview' : 'Rendering preview…' }}
+                </div>
+              </div>
+
+              <div class="previewFrame" #inputPreviewFrame>
+                <canvas #inputPreviewCanvas></canvas>
+
+                <div class="loadingMask" *ngIf="!inputPreviewReady() && pdfName()">
+                  Rendering…
+                </div>
+
+                <div class="previewNote" *ngIf="inputPreviewReady()">
+                  This is your original PDF preview before watermarking.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card settingsCard">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Watermark Settings</div>
+              <div class="help">Choose type, position, opacity, pages and preview output.</div>
+            </div>
+
+            <div class="statusPill" [class.ready]="!!pdfName()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !pdfName()">No PDF</span>
+              <span *ngIf="!busy() && !!pdfName()">PDF Loaded</span>
+            </div>
+          </div>
+
+          <div class="formGrid twoCols">
             <label class="field">
-              <span class="lbl">Watermark Type</span>
-              <select class="ctrl" [(ngModel)]="wmType">
+              <span class="miniLbl">Watermark Type</span>
+              <select class="select" [(ngModel)]="wmType">
                 <option value="text">Text</option>
                 <option value="image">Image</option>
               </select>
             </label>
 
             <label class="field">
-              <span class="lbl">Apply To</span>
-              <select class="ctrl" [(ngModel)]="applyTo">
+              <span class="miniLbl">Apply To</span>
+              <select class="select" [(ngModel)]="applyTo">
                 <option value="all">All pages</option>
                 <option value="range">Page range</option>
               </select>
             </label>
           </div>
 
-          <div class="row2" *ngIf="applyTo === 'range'">
+          <div class="formGrid twoCols" *ngIf="applyTo === 'range'">
             <label class="field">
-              <span class="lbl">From Page</span>
-              <input class="ctrl" type="number" min="1" [(ngModel)]="rangeFrom" />
+              <span class="miniLbl">From Page</span>
+              <input class="input" type="number" min="1" [(ngModel)]="rangeFrom" />
             </label>
+
             <label class="field">
-              <span class="lbl">To Page</span>
-              <input class="ctrl" type="number" min="1" [(ngModel)]="rangeTo" />
+              <span class="miniLbl">To Page</span>
+              <input class="input" type="number" min="1" [(ngModel)]="rangeTo" />
             </label>
           </div>
 
-          <!-- TEXT MODE -->
           <ng-container *ngIf="wmType === 'text'">
             <label class="field">
-              <span class="lbl">Watermark Text</span>
+              <span class="miniLbl">Watermark Text</span>
               <input
-                class="ctrl"
+                class="input"
                 type="text"
                 [(ngModel)]="textValue"
-                placeholder="e.g., CONFIDENTIAL ✅"
+                placeholder="e.g. CONFIDENTIAL"
               />
             </label>
 
-            <div class="row3">
+            <div class="formGrid threeCols">
               <label class="field">
-                <span class="lbl">Font Size</span>
-                <input class="ctrl" type="number" min="6" max="200" [(ngModel)]="fontSize" />
+                <span class="miniLbl">Font Size</span>
+                <input class="input" type="number" min="6" max="200" [(ngModel)]="fontSize" />
               </label>
+
               <label class="field">
-                <span class="lbl">Rotation (deg)</span>
-                <input class="ctrl" type="number" min="-180" max="180" [(ngModel)]="rotation" />
+                <span class="miniLbl">Rotation (deg)</span>
+                <input class="input" type="number" min="-180" max="180" [(ngModel)]="rotation" />
               </label>
+
               <label class="field">
-                <span class="lbl">Opacity</span>
-                <input class="ctrl" type="number" min="0.05" max="1" step="0.05" [(ngModel)]="opacity" />
+                <span class="miniLbl">Opacity</span>
+                <input class="input" type="number" min="0.05" max="1" step="0.05" [(ngModel)]="opacity" />
               </label>
             </div>
 
-            <div class="row2">
+            <div class="formGrid twoCols">
               <label class="field">
-                <span class="lbl">Color</span>
-                <input class="ctrl colorCtrl" type="color" [(ngModel)]="textColor" />
+                <span class="miniLbl">Color</span>
+                <input class="input colorCtrl" type="color" [(ngModel)]="textColor" />
               </label>
 
               <label class="field">
-                <span class="lbl">Position</span>
-                <select class="ctrl" [(ngModel)]="position">
+                <span class="miniLbl">Position</span>
+                <select class="select" [(ngModel)]="position">
                   <option value="center">Center</option>
                   <option value="topLeft">Top Left</option>
                   <option value="topRight">Top Right</option>
@@ -130,16 +220,18 @@
               </label>
             </div>
 
-            <div class="miniNote">
-              Note: Emoji in text watermark may not render in all PDFs because standard PDF fonts don’t contain emoji glyphs.
-              For 100% emoji watermark, use Image mode (upload emoji PNG).
+            <div class="noteBox">
+              <div class="noteTitle">Text watermark note</div>
+              <div class="noteText">
+                Emoji may not render in all PDFs because standard PDF fonts do not include emoji glyphs.
+                For best emoji result, use Image mode with a PNG.
+              </div>
             </div>
           </ng-container>
 
-          <!-- IMAGE MODE -->
           <ng-container *ngIf="wmType === 'image'">
             <div class="uploader">
-              <button class="btn ghost" type="button" (click)="imgPick.click()">
+              <button class="btn ghost sm" type="button" (click)="imgPick.click()">
                 Upload watermark image (PNG/JPG)
               </button>
               <input
@@ -149,33 +241,38 @@
                 hidden
                 (change)="onPickImage($event)"
               />
-              <div class="hint">Tip: PNG with transparency looks best (perfect for emoji PNG).</div>
+
+              <div class="hint">
+                Tip: PNG with transparency looks best for logo or emoji watermark.
+              </div>
 
               <div class="imgMeta" *ngIf="wmImageName()">
                 <span class="chip">{{ wmImageName() }}</span>
-                <button class="tiny" type="button" (click)="clearImage()">Remove</button>
+                <button class="tinyBtn" type="button" (click)="clearImage()">Remove</button>
               </div>
             </div>
 
-            <div class="row3">
+            <div class="formGrid threeCols">
               <label class="field">
-                <span class="lbl">Scale (%)</span>
-                <input class="ctrl" type="number" min="5" max="400" [(ngModel)]="imgScale" />
+                <span class="miniLbl">Scale (%)</span>
+                <input class="input" type="number" min="5" max="400" [(ngModel)]="imgScale" />
               </label>
+
               <label class="field">
-                <span class="lbl">Rotation (deg)</span>
-                <input class="ctrl" type="number" min="-180" max="180" [(ngModel)]="rotation" />
+                <span class="miniLbl">Rotation (deg)</span>
+                <input class="input" type="number" min="-180" max="180" [(ngModel)]="rotation" />
               </label>
+
               <label class="field">
-                <span class="lbl">Opacity</span>
-                <input class="ctrl" type="number" min="0.05" max="1" step="0.05" [(ngModel)]="opacity" />
+                <span class="miniLbl">Opacity</span>
+                <input class="input" type="number" min="0.05" max="1" step="0.05" [(ngModel)]="opacity" />
               </label>
             </div>
 
-            <div class="row2">
+            <div class="formGrid twoCols">
               <label class="field">
-                <span class="lbl">Position</span>
-                <select class="ctrl" [(ngModel)]="position">
+                <span class="miniLbl">Position</span>
+                <select class="select" [(ngModel)]="position">
                   <option value="center">Center</option>
                   <option value="topLeft">Top Left</option>
                   <option value="topRight">Top Right</option>
@@ -187,237 +284,393 @@
               </label>
 
               <label class="field">
-                <span class="lbl">Margin (px)</span>
-                <input class="ctrl" type="number" min="0" max="200" [(ngModel)]="margin" />
+                <span class="miniLbl">Margin (px)</span>
+                <input class="input" type="number" min="0" max="200" [(ngModel)]="margin" />
               </label>
             </div>
           </ng-container>
 
-          <div class="actions">
-            <button class="btn primary" type="button" [disabled]="!canRun()" (click)="applyWatermark()">
+          <div class="actionsRow">
+            <button class="btn primary actionBtn" type="button" [disabled]="!canRun()" (click)="applyWatermark()">
               {{ busy() ? 'Processing…' : 'Apply Watermark' }}
             </button>
 
-            <button class="btn ghost" type="button" [disabled]="busy()" (click)="resetAll()">
+            <button class="btn ghost sm" type="button" [disabled]="busy()" (click)="resetAll()">
               Reset
             </button>
           </div>
 
-          <div class="progress" *ngIf="busy()">
-            <div class="bar" [style.width.%]="progress()"></div>
+          <div class="inlineProgress" *ngIf="busy()">
+            <div class="inlineProgressBar">
+              <div class="inlineProgressFill" [style.width.%]="progress()"></div>
+            </div>
           </div>
 
-          <div class="status" [class.err]="!!errorMsg()" *ngIf="errorMsg() || infoMsg()">
+          <div class="statusBox" [class.err]="!!errorMsg()" *ngIf="errorMsg() || infoMsg()">
             {{ errorMsg() || infoMsg() }}
           </div>
+        </section>
 
-          <div class="download" *ngIf="outUrl()">
-            <a class="btn primary" [href]="outUrl()" [download]="outName()">Download watermarked PDF</a>
-            <button class="btn ghost" type="button" (click)="clearOutput()">Clear output</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- RIGHT: DETAILS + PREVIEW -->
-      <div class="side">
-        <div class="cardGlass">
-          <div class="cardHead">
-            <div>
-              <div class="cardTitle">File Details</div>
-              <div class="cardDesc">Quick info about your input and output.</div>
-            </div>
-          </div>
-
-          <div class="kv">
-            <div class="kvRow">
-              <div class="k">Input</div>
-              <div class="v">{{ pdfName() || '—' }}</div>
-            </div>
-            <div class="kvRow">
-              <div class="k">Size</div>
-              <div class="v">{{ pdfBytes() ? fmtBytes(pdfBytes()!) : '—' }}</div>
-            </div>
-            <div class="kvRow">
-              <div class="k">Pages</div>
-              <div class="v">{{ pdfPages() || '—' }}</div>
-            </div>
-            <div class="kvRow">
-              <div class="k">Mode</div>
-              <div class="v">{{ wmType === 'text' ? 'Text Watermark' : 'Image Watermark' }}</div>
-            </div>
-            <div class="kvRow">
-              <div class="k">Apply To</div>
-              <div class="v">
-                {{ applyTo === 'all' ? 'All pages' : ('Pages ' + rangeFrom + '–' + rangeTo) }}
-              </div>
-            </div>
-          </div>
-
-          <div class="miniNote">
-            Your PDF never leaves your device. Everything happens locally in your browser.
-          </div>
-        </div>
-
-        <!-- PREVIEW CARD -->
-        <div class="cardGlass">
+        <!-- OUTPUT PREVIEW -->
+        <section class="card previewCard">
           <div class="cardHead">
             <div>
               <div class="cardTitle">Preview</div>
-              <div class="cardDesc">Shows the watermarked output PDF (rendered locally).</div>
+              <div class="help">Shows the watermarked output PDF rendered locally.</div>
             </div>
 
             <span class="chip" *ngIf="previewUrl()">Ready</span>
           </div>
 
-          <div class="previewBox" *ngIf="previewUrl(); else noPrev">
-            <div class="previewTop">
-              <button
-                class="btn ghost"
-                type="button"
-                (click)="previewPrev()"
-                [disabled]="previewBusy() || previewPage()<=1"
-              >
-                ← Prev
-              </button>
+          <ng-container *ngIf="previewUrl(); else previewEmpty">
+            <div class="previewShell">
+              <div class="previewToolbar">
+                <div class="previewLeftTools">
+                  <button
+                    class="btn ghost sm"
+                    type="button"
+                    (click)="previewPrev()"
+                    [disabled]="previewBusy() || previewPage() <= 1"
+                  >
+                    ← Prev
+                  </button>
 
-              <div class="pCount">
-                Page <b>{{previewPage()}}</b> / {{previewPages()}}
+                  <button
+                    class="btn ghost sm"
+                    type="button"
+                    (click)="previewNext()"
+                    [disabled]="previewBusy() || previewPage() >= previewPages()"
+                  >
+                    Next →
+                  </button>
+                </div>
+
+                <div class="pagePill">
+                  Page <b>{{ previewPage() }}</b> / {{ previewPages() }}
+                </div>
               </div>
 
-              <button
-                class="btn ghost"
-                type="button"
-                (click)="previewNext()"
-                [disabled]="previewBusy() || previewPage()>=previewPages()"
-              >
-                Next →
-              </button>
+              <div class="previewCanvasCard">
+                <div class="previewCanvasHead">
+                  <div class="previewCanvasTitle">Output preview</div>
+                  <div class="previewCanvasHint">
+                    {{ previewBusy() ? 'Rendering page…' : 'Watermarked PDF preview' }}
+                  </div>
+                </div>
+
+                <div class="previewFrame" #previewFrame [class.busy]="previewBusy()">
+                  <canvas #previewCanvas></canvas>
+                  <div class="loadingMask" *ngIf="previewBusy()">Rendering…</div>
+                  <div class="previewNote" *ngIf="!previewBusy() && !previewReady()">Loading preview…</div>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #previewEmpty>
+            <div class="emptyPreviewState">
+              <div class="emptyPreviewIcon">🖼️</div>
+              <div class="emptyPreviewTitle">Preview will appear here</div>
+              <div class="emptyPreviewText">
+                Apply watermark to generate the output preview.
+              </div>
+            </div>
+          </ng-template>
+        </section>
+      </div>
+
+      <!-- RIGHT -->
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
             </div>
 
-            <div class="canvasWrap" [class.busy]="previewBusy()">
-              <canvas id="wmPreviewCanvas"></canvas>
-              <div class="loading" *ngIf="previewBusy()">Rendering…</div>
+            <div class="statusPill" [class.ready]="!!outUrl()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !outUrl()">Waiting</span>
+              <span *ngIf="!!outUrl()">Ready</span>
             </div>
           </div>
 
-          <ng-template #noPrev>
-            <div class="miniNote">Apply watermark to generate a preview here.</div>
-          </ng-template>
-        </div>
+          <ng-container *ngIf="!outUrl(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">📄</div>
+              </div>
 
-        <div class="cardGlass">
+              <div class="emptyTitle">Your watermarked PDF will appear here</div>
+              <div class="emptyText">
+                Load a PDF, choose watermark settings, then apply and download the final file.
+              </div>
+
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">PDF selected</div>
+                  <div class="previewStatVal">{{ pdfName() ? 'Yes' : 'No' }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Watermark mode</div>
+                  <div class="previewStatVal">{{ wmType === 'text' ? 'Text' : 'Image' }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Ready to apply</div>
+                  <div class="previewStatVal">{{ canRun() ? 'Yes' : 'No' }}</div>
+                </div>
+              </div>
+
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" type="button" [disabled]="!canRun()" (click)="applyWatermark()">
+                  {{ busy() ? 'Processing…' : 'Apply Watermark' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+
+              <div class="resultTitle">Watermarked PDF ready</div>
+              <div class="help centerHelp">Your output file is ready to download.</div>
+            </div>
+
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Input</div>
+                <div class="statVal smallVal">{{ pdfName() || 'PDF' }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Pages</div>
+                <div class="statVal">{{ pdfPages() || 0 }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Mode</div>
+                <div class="statVal">{{ wmType === 'text' ? 'Text' : 'Image' }}</div>
+              </div>
+            </div>
+
+            <div class="resultFile">
+              Ready file: <b>{{ outName() }}</b>
+            </div>
+
+            <div class="resultActions">
+              <a class="btn primary bigDownload" [href]="outUrl()" [download]="outName()">
+                Download PDF
+              </a>
+
+              <button class="btn ghost sm" type="button" (click)="clearOutput()">
+                Clear output
+              </button>
+            </div>
+          </ng-template>
+        </section>
+
+        <section class="card sideCard">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">File Details</div>
+              <div class="help">Quick info about your input and output.</div>
+            </div>
+          </div>
+
+          <div class="kvList">
+            <div class="kvRow">
+              <div class="kvKey">Input</div>
+              <div class="kvVal">{{ pdfName() || '—' }}</div>
+            </div>
+            <div class="kvRow">
+              <div class="kvKey">Size</div>
+              <div class="kvVal">{{ pdfBytes() ? fmtBytes(pdfBytes()!) : '—' }}</div>
+            </div>
+            <div class="kvRow">
+              <div class="kvKey">Pages</div>
+              <div class="kvVal">{{ pdfPages() || '—' }}</div>
+            </div>
+            <div class="kvRow">
+              <div class="kvKey">Mode</div>
+              <div class="kvVal">{{ wmType === 'text' ? 'Text Watermark' : 'Image Watermark' }}</div>
+            </div>
+            <div class="kvRow">
+              <div class="kvKey">Apply To</div>
+              <div class="kvVal">
+                {{ applyTo === 'all' ? 'All pages' : ('Pages ' + rangeFrom + '–' + rangeTo) }}
+              </div>
+            </div>
+          </div>
+
+          <div class="help small topHelp">
+            Your PDF never leaves your device. Everything happens locally in your browser.
+          </div>
+        </section>
+
+        <section class="card sideCard">
           <div class="cardHead">
             <div>
               <div class="cardTitle">Best Results</div>
-              <div class="cardDesc">A few quick tips for clean output.</div>
+              <div class="help">A few quick tips for clean output.</div>
             </div>
           </div>
 
-          <ul class="tips">
-            <li>Use opacity around <b>0.15–0.35</b> for subtle watermarks.</li>
-            <li>For “CONFIDENTIAL”, try rotation <b>-35°</b> and center position.</li>
-            <li>For logos / emoji, upload a transparent PNG and keep scale <b>15–35%</b>.</li>
-          </ul>
-        </div>
+          <div class="tipsList">
+            <div class="tipItem">Use opacity around <b>0.15–0.35</b> for subtle watermarks.</div>
+            <div class="tipItem">For “CONFIDENTIAL”, try rotation <b>-35°</b> and center position.</div>
+            <div class="tipItem">For logos or emoji, upload a transparent PNG and keep scale <b>15–35%</b>.</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="seoBlock">
+      <h2>Watermark PDF Online (Local & Private)</h2>
+      <p>
+        SmartUtilities Watermark PDF tool lets you add a <b>text watermark</b> or <b>image watermark</b> to any PDF
+        directly in your browser. You can watermark all pages or choose a specific page range, adjust opacity,
+        rotation, size, and position, then download the final watermarked PDF instantly.
+      </p>
+
+      <p>
+        This tool is designed for <b>privacy-first PDF watermarking</b>. Your PDF file is processed locally on your device —
+        no uploads, no server storage, and no data sharing. It’s ideal for adding labels like
+        <b>CONFIDENTIAL</b>, <b>DRAFT</b>, <b>INTERNAL USE ONLY</b>, or placing a company logo watermark.
+      </p>
+
+      <h3>Why use a PDF watermark?</h3>
+      <ul>
+        <li><b>Protect documents:</b> prevent unauthorized reuse by adding visible ownership marks.</li>
+        <li><b>Mark status:</b> add “DRAFT” or “APPROVED” watermark for clarity in workflows.</li>
+        <li><b>Branding:</b> add a logo watermark to invoices, proposals, and reports.</li>
+        <li><b>Share safely:</b> discourage copying when sharing PDFs externally.</li>
+      </ul>
+
+      <h3>Best settings for clean watermark</h3>
+      <ul>
+        <li><b>Opacity:</b> 0.15–0.35 (subtle but readable)</li>
+        <li><b>Rotation:</b> -25° to -45° for diagonal watermark</li>
+        <li><b>Position:</b> Center for big labels, corner for logos</li>
+        <li><b>Image watermark:</b> Use transparent PNG for best results</li>
+      </ul>
+
+      <p class="help small">
+        Tip: Emoji watermarks are best in <b>Image mode</b> (emoji PNG). Text-mode emojis may not render in every PDF viewer.
+      </p>
+    </section>
+
+    <section class="faq">
+      <div class="faqCard">
+        <h2 class="faqTitle">PDF Watermark FAQ</h2>
+
+        <details>
+          <summary>How do I add a watermark to a PDF?</summary>
+          <p>
+            Upload your PDF, choose text or image watermark, set opacity, rotation and position, then click
+            “Apply Watermark” and download the watermarked PDF.
+          </p>
+        </details>
+
+        <details>
+          <summary>Can I watermark only certain pages?</summary>
+          <p>
+            Yes. Select “Page range” and set the From and To page numbers to watermark only those pages.
+          </p>
+        </details>
+
+        <details>
+          <summary>Is this PDF watermark tool secure?</summary>
+          <p>
+            Yes. Your PDF is processed locally in your browser. The file is not uploaded to any server.
+          </p>
+        </details>
+
+        <details>
+          <summary>Can I add a logo watermark to a PDF?</summary>
+          <p>
+            Yes. Choose Image watermark, upload a transparent PNG logo, set scale and opacity, then apply.
+          </p>
+        </details>
+
+        <details>
+          <summary>Why is my watermark text not visible?</summary>
+          <p>
+            Increase opacity, increase font size, or switch to a darker color. For very light PDFs, try opacity 0.35.
+          </p>
+        </details>
+
+        <details>
+          <summary>Can I use emoji as a watermark?</summary>
+          <p>
+            Best method is Image watermark using an emoji PNG. Text watermark emojis may not render because PDF standard fonts
+            don’t include emoji glyphs in many viewers.
+          </p>
+        </details>
+
+        <details>
+          <summary>Will watermarking change my PDF quality?</summary>
+          <p>
+            No. The PDF pages remain vector-based where possible. The watermark is added as an overlay.
+          </p>
+        </details>
+
+        <details>
+          <summary>Does this work on mobile?</summary>
+          <p>
+            Yes. It works on modern mobile browsers, but large PDFs may take longer depending on device performance.
+          </p>
+        </details>
       </div>
     </section>
-<section class="seoBlock">
-  <h2>Watermark PDF Online (Local & Private)</h2>
-  <p>
-    SmartUtilities Watermark PDF tool lets you add a <b>text watermark</b> or <b>image watermark</b> to any PDF
-    directly in your browser. You can watermark all pages or choose a specific page range, adjust opacity,
-    rotation, size, and position, then download the final watermarked PDF instantly.
-  </p>
+  </section>
 
-  <p>
-    This tool is designed for <b>privacy-first PDF watermarking</b>. Your PDF file is processed locally on your device —
-    no uploads, no server storage, and no data sharing. It’s ideal for adding labels like
-    <b>CONFIDENTIAL</b>, <b>DRAFT</b>, <b>INTERNAL USE ONLY</b>, or placing a company logo watermark.
-  </p>
+  <div class="processOverlay" *ngIf="processModalOpen()">
+    <div class="processModal">
+      <ng-container *ngIf="!processDone(); else processDoneTpl">
+        <div class="processIcon">💧</div>
+        <div class="processTitle">Applying watermark</div>
+        <div class="processText">
+          Please keep this page open while your PDF is processed locally in your browser.
+        </div>
 
-  <h3>Why use a PDF watermark?</h3>
-  <ul>
-    <li><b>Protect documents:</b> prevent unauthorized reuse by adding visible ownership marks.</li>
-    <li><b>Mark status:</b> add “DRAFT” or “APPROVED” watermark for clarity in workflows.</li>
-    <li><b>Branding:</b> add a logo watermark to invoices, proposals, and reports.</li>
-    <li><b>Share safely:</b> discourage copying when sharing PDFs externally.</li>
-  </ul>
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
 
-  <h3>Best settings for clean watermark</h3>
-  <ul>
-    <li><b>Opacity:</b> 0.15–0.35 (subtle but readable)</li>
-    <li><b>Rotation:</b> -25° to -45° for diagonal watermark</li>
-    <li><b>Position:</b> Center for big labels, corner for logos</li>
-    <li><b>Image watermark:</b> Use transparent PNG for best results</li>
-  </ul>
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span *ngIf="statusText()">{{ statusText() }}</span>
+        </div>
+      </ng-container>
 
-  <p class="miniNote">
-    Tip: Emoji watermarks are best in <b>Image mode</b> (emoji PNG). Text-mode emojis may not render in every PDF viewer.
-  </p>
-</section>
-    <!-- FAQ -->
-   <section class="faq seoFaq">
-  <div class="faqCard">
-    <h2 class="faqTitle">PDF Watermark FAQ</h2>
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap">
+          <div class="doneRing"></div>
+          <div class="doneCenter">✅</div>
+        </div>
 
-    <details>
-      <summary>How do I add a watermark to a PDF?</summary>
-      <p>
-        Upload your PDF, choose text or image watermark, set opacity/rotation/position, then click
-        “Apply Watermark” and download the watermarked PDF.
-      </p>
-    </details>
+        <div class="processTitle">Watermark completed</div>
+        <div class="processText">
+          Your watermarked PDF is ready. You can download it now.
+        </div>
 
-    <details>
-      <summary>Can I watermark only certain pages?</summary>
-      <p>
-        Yes. Select “Page range” and set the From and To page numbers to watermark only those pages.
-      </p>
-    </details>
+        <div class="doneActions">
+          <button class="btn primary bigDownload" type="button" (click)="downloadAndCloseModal()">
+            Download PDF
+          </button>
 
-    <details>
-      <summary>Is this PDF watermark tool secure?</summary>
-      <p>
-        Yes. Your PDF is processed locally in your browser. The file is not uploaded to any server.
-      </p>
-    </details>
-
-    <details>
-      <summary>Can I add a logo watermark to a PDF?</summary>
-      <p>
-        Yes. Choose Image watermark, upload a transparent PNG logo, set scale and opacity, then apply.
-      </p>
-    </details>
-
-    <details>
-      <summary>Why is my watermark text not visible?</summary>
-      <p>
-        Increase opacity, increase font size, or switch to a darker color. For very light PDFs, try opacity 0.35.
-      </p>
-    </details>
-
-    <details>
-      <summary>Can I use emoji as a watermark?</summary>
-      <p>
-        Best method is Image watermark using an emoji PNG. Text watermark emojis may not render because PDF standard fonts
-        don’t include emoji glyphs in many viewers.
-      </p>
-    </details>
-
-    <details>
-      <summary>Will watermarking change my PDF quality?</summary>
-      <p>
-        No. The PDF pages remain vector-based where possible. The watermark is added as an overlay.
-      </p>
-    </details>
-
-    <details>
-      <summary>Does this work on mobile?</summary>
-      <p>
-        Yes. It works on modern mobile browsers, but large PDFs may take longer depending on device performance.
-      </p>
-    </details>
-  </div>
-</section>
+          <button class="btn ghost sm" type="button" (click)="closeProcessModal()">
+            Close
+          </button>
+        </div>
+      </ng-template>
+    </div>
   </div>
 </div>

@@ -1,244 +1,472 @@
-<!-- =========================================================
-     FILE: src/app/pages/image-tools/convert/image-convert.page.html
-     (FULL REPLACE)
-     ========================================================= -->
+<div class="theme premiumImageConvertPage" (click)="closePicker()">
+  <div class="bgBlobs" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="gridGlow"></div>
+  </div>
 
-<div class="theme theme-dark" (click)="closePicker()">
-  <section class="hero">
-  
-    <p class="sub">
-      Convert PNG/JPG/WEBP/SVG/ICO in your browser. Batch convert + download ZIP + share files.
-    </p>
+  <div class="pageWrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools">← Back to Tools</a>
 
-    <div class="heroActions">
-      <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
-      <a class="btn ghost" routerLink="/tools/image">Image Hub</a>
+      <div class="topRight">
+        <a class="btn ghost sm" routerLink="/tools/image">Image Hub</a>
+      </div>
     </div>
-  </section>
-<app-image-tools-quicknav activePath="/tools/image-tools/resize"></app-image-tools-quicknav>
-  <section class="shell">
-    <!-- Dropzone -->
-    <div
-      class="dropzone"
-      [class.dropzone--drag]="isDrag()"
-      tabindex="0"
-      role="button"
-      (keydown)="onDropKey($event)"
-      (dragover)="onDragOver($event)"
-      (dragleave)="onDragLeave($event)"
-      (drop)="onDrop($event)"
-      (click)="openFilePicker()"
-    >
-      <div class="dropInner" (click)="$event.stopPropagation()">
-        <!-- =====================================================
-             FILE PICKER (hover opens menu, real icons, same width)
-             ===================================================== -->
-        <div
-          class="chooseWrap"
-          (mouseenter)="onHoverOpen()"
-          (mouseleave)="onHoverClose()"
-          (click)="$event.stopPropagation()"
-        >
-          <!-- Left visual area (looks like button) -->
-          <div class="chooseBtnVisual" aria-hidden="true">
-            <span class="ico" aria-hidden="true" [innerHTML]="iconFilePlus"></span>
-            <span class="txt">Choose Files</span>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="hasItems()">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Browse</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="busy() || convertedCount() > 0">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Convert</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="convertedCount() > 0">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <header class="heroBand">
+      <div class="heroMini">
+        <div class="heroEyebrow">SmartUtilitiesAI • Image Converter</div>
+        <h1>Convert Images</h1>
+        <p class="sub">
+          Convert PNG, JPG, WEBP, SVG, and ICO in your browser. Batch convert, download ZIP, and share files easily.
+        </p>
+      </div>
+
+      <div class="trustRow">
+        <div class="trustCard">
+          <div class="trustIcon">🔒</div>
+          <div class="trustText">
+            <div class="trustTitle">100% Private</div>
+            <div class="trustSub">Everything runs locally in your browser.</div>
+          </div>
+        </div>
+
+        <div class="trustCard">
+          <div class="trustIcon">⚡</div>
+          <div class="trustText">
+            <div class="trustTitle">Batch Convert</div>
+            <div class="trustSub">Convert many files at once in one flow.</div>
+          </div>
+        </div>
+
+        <div class="trustCard">
+          <div class="trustIcon">📦</div>
+          <div class="trustText">
+            <div class="trustTitle">ZIP + Share</div>
+            <div class="trustSub">Download all or share results quickly.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="noteRow">
+        <div class="note">
+          <b>Tip:</b> SVG export wraps raster images into SVG when needed, and ICO is best for favicons/app icons.
+        </div>
+      </div>
+    </header>
+
+    <section class="card imageMenuCard">
+      <div class="imageMenuHead">
+        <div>
+          <div class="cardTitle">All Image Tools</div>
+          <div class="help">Quick navigation across your image tool pages.</div>
+        </div>
+      </div>
+
+      <app-image-tools-quicknav activePath="/tools/image/convert"></app-image-tools-quicknav>
+    </section>
+
+    <section class="mainGrid">
+      <!-- LEFT -->
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <div class="cardHead cardHead--stack">
+            <div>
+              <div class="cardTitle">Upload your Images</div>
+              <div class="help">Choose files from device, drag and drop, or add from direct image URL.</div>
+            </div>
           </div>
 
-          <!-- Caret area -->
-          <button
-            class="chooseCaret"
-            type="button"
-            (click)="togglePicker()"
-            [disabled]="busy()"
-            aria-label="More"
+          <div
+            class="dropzone heroPick"
+            [class.dropzone--drag]="isDrag()"
+            [class.hasFile]="hasItems()"
+            tabindex="0"
+            role="button"
+            (keydown)="onDropKey($event)"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)"
+            (click)="openFilePicker()"
           >
-            <span class="caret" [class.caretUp]="pickerOpen()">⌄</span>
-          </button>
+            <div class="pickGlow"></div>
 
-          <!-- ✅ REAL file input overlays ONLY left area -->
-          <input
-            #fileInput
-            class="chooseInput"
-            type="file"
-            multiple
-            accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.ico,.heic,.heif"
-            (change)="pick($event)"
-            [disabled]="busy()"
-            aria-label="Choose files from device"
-          />
+            <div class="dropInner" (click)="$event.stopPropagation()">
+              <div
+                class="chooseWrap"
+                (mouseenter)="onHoverOpen()"
+                (mouseleave)="onHoverClose()"
+                (click)="$event.stopPropagation()"
+              >
+                <div class="chooseBtnVisual" aria-hidden="true">
+                  <span class="ico" aria-hidden="true" [innerHTML]="iconFilePlus"></span>
+                  <span class="txt">Choose Files</span>
+                </div>
 
-          <!-- Dropdown menu (same width as button) -->
-          <div class="chooseMenu" *ngIf="pickerOpen()">
-            <button type="button" class="menuItem" (click)="openFilePicker()">
-              <span class="mi" aria-hidden="true" [innerHTML]="iconFolder"></span>
-              <span class="mt">From Device</span>
-            </button>
+                <button
+                  class="chooseCaret"
+                  type="button"
+                  (click)="togglePicker()"
+                  [disabled]="busy()"
+                  aria-label="More"
+                >
+                  <span class="caret" [class.caretUp]="pickerOpen()">⌄</span>
+                </button>
 
-            <button type="button" class="menuItem disabled" disabled>
-              <span class="mi" aria-hidden="true" [innerHTML]="iconDropbox"></span>
-              <span class="mt">From Dropbox</span>
-            </button>
+                <input
+                  #fileInput
+                  class="chooseInput"
+                  type="file"
+                  multiple
+                  accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.ico,.heic,.heif"
+                  (change)="pick($event)"
+                  [disabled]="busy()"
+                  aria-label="Choose files from device"
+                />
 
-            <button type="button" class="menuItem disabled" disabled>
-              <span class="mi" aria-hidden="true" [innerHTML]="iconGDrive"></span>
-              <span class="mt">From Google Drive</span>
-            </button>
+                <div class="chooseMenu" *ngIf="pickerOpen()">
+                  <button type="button" class="menuItem" (click)="openFilePicker()">
+                    <span class="mi" aria-hidden="true" [innerHTML]="iconFolder"></span>
+                    <span class="mt">From Device</span>
+                  </button>
 
-            <button type="button" class="menuItem disabled" disabled>
-              <span class="mi" aria-hidden="true" [innerHTML]="iconOneDrive"></span>
-              <span class="mt">From OneDrive</span>
-            </button>
+                  <button type="button" class="menuItem disabled" disabled>
+                    <span class="mi" aria-hidden="true" [innerHTML]="iconDropbox"></span>
+                    <span class="mt">From Dropbox</span>
+                  </button>
 
-            <div class="menuSep"></div>
+                  <button type="button" class="menuItem disabled" disabled>
+                    <span class="mi" aria-hidden="true" [innerHTML]="iconGDrive"></span>
+                    <span class="mt">From Google Drive</span>
+                  </button>
 
-            <button type="button" class="menuItem" (click)="openUrlModal()">
-              <span class="mi" aria-hidden="true" [innerHTML]="iconLink"></span>
-              <span class="mt">From URL</span>
-            </button>
-          </div>
-        </div>
+                  <button type="button" class="menuItem disabled" disabled>
+                    <span class="mi" aria-hidden="true" [innerHTML]="iconOneDrive"></span>
+                    <span class="mt">From OneDrive</span>
+                  </button>
 
-        <div class="hint">
-          <div class="hTitle">Drop images here</div>
-          <div class="hSub">or click “Choose Files” • Max file size depends on your browser</div>
-        </div>
-      </div>
-    </div>
+                  <div class="menuSep"></div>
 
-    <!-- Toast / Error -->
-    <div class="msgRow" *ngIf="toast() || error()">
-      <div class="msg ok" *ngIf="toast()">{{ toast() }}</div>
-      <div class="msg err" *ngIf="error()">{{ error() }}</div>
-    </div>
+                  <button type="button" class="menuItem" (click)="openUrlModal()">
+                    <span class="mi" aria-hidden="true" [innerHTML]="iconLink"></span>
+                    <span class="mt">From URL</span>
+                  </button>
+                </div>
+              </div>
 
-    <!-- Controls -->
-    <div class="panel">
-      <div class="row">
-        <div class="field">
-          <label>Output format</label>
-          <select [ngModel]="outFormat()" (ngModelChange)="outFormat.set($event)">
-            <option value="image/png">PNG</option>
-            <option value="image/jpeg">JPG</option>
-            <option value="image/webp">WEBP</option>
-            <option value="image/svg+xml">SVG (wrap raster)</option>
-            <option value="image/x-icon">ICO (favicon)</option>
-          </select>
-        </div>
-
-        <div class="field" *ngIf="outFormat() === 'image/jpeg'">
-          <label>JPG quality</label>
-          <input
-            type="range"
-            min="0.4"
-            max="1"
-            step="0.01"
-            [ngModel]="jpegQuality()"
-            (ngModelChange)="jpegQuality.set($event)"
-          />
-          <div class="mini">{{ (jpegQuality() * 100) | number:'1.0-0' }}%</div>
-        </div>
-
-        <div class="field" *ngIf="outFormat() === 'image/webp'">
-          <label>WEBP quality</label>
-          <input
-            type="range"
-            min="0.4"
-            max="1"
-            step="0.01"
-            [ngModel]="webpQuality()"
-            (ngModelChange)="webpQuality.set($event)"
-          />
-          <div class="mini">{{ (webpQuality() * 100) | number:'1.0-0' }}%</div>
-        </div>
-      </div>
-
-      <div class="row">
-        <label class="check">
-          <input
-            type="checkbox"
-            [ngModel]="resizeEnabled()"
-            (ngModelChange)="resizeEnabled.set($event)"
-          />
-          Resize (max longest side)
-        </label>
-
-        <div class="field small" [class.disabled]="!resizeEnabled()">
-          <input
-            type="number"
-            min="64"
-            max="8192"
-            [disabled]="!resizeEnabled()"
-            [ngModel]="maxSide()"
-            (ngModelChange)="maxSide.set($event)"
-          />
-          <div class="mini">px</div>
-        </div>
-
-        <div class="spacer"></div>
-
-        <button class="btn primary" type="button" (click)="convertAll()" [disabled]="busy() || !hasItems()">
-          {{ busy() ? 'Working…' : 'Convert' }}
-        </button>
-
-        <button class="btn ghost" type="button" (click)="downloadZip()" [disabled]="busy() || convertedCount() === 0">
-          Download ZIP
-        </button>
-
-        <button class="btn ghost" type="button" (click)="shareZipAll()" [disabled]="busy() || convertedCount() === 0">
-          Share ZIP
-        </button>
-
-        <button class="btn danger" type="button" (click)="resetAll()" [disabled]="busy()">
-          Reset
-        </button>
-      </div>
-    </div>
-
-    <!-- Items -->
-    <div class="grid" *ngIf="hasItems()">
-      <div class="card" *ngFor="let it of items()">
-        <div class="thumb">
-          <img [src]="it.srcUrl" [alt]="it.name" />
-        </div>
-
-        <div class="meta">
-          <div class="name" [title]="it.name">{{ it.name }}</div>
-          <div class="submeta">
-            <span *ngIf="it.w && it.h">{{ it.w }}×{{ it.h }}</span>
-            <span>•</span>
-            <span>{{ (it.size / 1024) | number:'1.0-0' }} KB</span>
+              <div class="hint">
+                <div class="pickTitle">{{ hasItems() ? 'Browse or drop more images' : 'Drop images here' }}</div>
+                <div class="pickSub">or click “Choose Files” • Max file size depends on your browser</div>
+              </div>
+            </div>
           </div>
 
-          <div class="out" *ngIf="it.outBlob">
-            <div class="tag">Ready: {{ it.outName }}</div>
+          <div class="msgRow" *ngIf="toast() || error()">
+            <div class="msg ok" *ngIf="toast()">{{ toast() }}</div>
+            <div class="msg err" *ngIf="error()">{{ error() }}</div>
           </div>
 
-          <div class="actions">
-            <button class="btn tiny ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">
-              Remove
-            </button>
+          <div class="fileMetaCard" *ngIf="hasItems()">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ items().length }} image file(s) selected</div>
+              <div class="fileBadge">{{ convertedCount() }} converted</div>
+            </div>
 
-            <div class="spacer"></div>
-
-            <button class="btn tiny" type="button" (click)="downloadOne(it)" [disabled]="busy() || !it.outBlob">
-              Download
-            </button>
-
-            <button class="btn tiny" type="button" (click)="shareOne(it)" [disabled]="busy() || !it.outBlob">
-              Share
-            </button>
+            <div class="fileMetaRow">
+              <span>Batch ready • Convert, download individually, or ZIP all</span>
+            </div>
           </div>
-        </div>
+        </section>
+
+        <section class="card listCard" *ngIf="hasItems(); else emptyStateTpl">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Selected Images</div>
+              <div class="help">Preview original files and manage converted outputs.</div>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="itemCard" *ngFor="let it of items()">
+              <div class="thumb">
+                <img [src]="it.srcUrl" [alt]="it.name" />
+              </div>
+
+              <div class="meta">
+                <div class="name" [title]="it.name">{{ it.name }}</div>
+
+                <div class="submeta">
+                  <span *ngIf="it.w && it.h">{{ it.w }}×{{ it.h }}</span>
+                  <span>•</span>
+                  <span>{{ (it.size / 1024) | number:'1.0-0' }} KB</span>
+                </div>
+
+                <div class="out" *ngIf="it.outBlob">
+                  <div class="tag">Ready: {{ it.outName }}</div>
+                </div>
+
+                <div class="actions">
+                  <button class="btn tiny ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">
+                    Remove
+                  </button>
+
+                  <div class="spacer"></div>
+
+                  <button class="btn tiny" type="button" (click)="downloadOne(it)" [disabled]="busy() || !it.outBlob">
+                    Download
+                  </button>
+
+                  <button class="btn tiny" type="button" (click)="shareOne(it)" [disabled]="busy() || !it.outBlob">
+                    Share
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <ng-template #emptyStateTpl>
+          <section class="card listCard">
+            <div class="empty cardSoft">
+              <div class="eTitle">No images selected yet</div>
+              <div class="eSub">Add one or more images, choose output format, then convert everything in one click.</div>
+            </div>
+          </section>
+        </ng-template>
       </div>
-    </div>
-  </section>
+
+      <!-- RIGHT -->
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+
+            <div class="statusPill" [class.ready]="convertedCount() > 0" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && convertedCount() === 0">Waiting</span>
+              <span *ngIf="convertedCount() > 0">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="convertedCount() === 0; else outputReadyTpl">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">🖼️</div>
+              </div>
+
+              <div class="emptyTitle">Your converted files will appear here</div>
+              <div class="emptyText">
+                Add images, choose the output format, and start conversion to generate your files.
+              </div>
+
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Files</div>
+                  <div class="previewStatVal">{{ items().length }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Converted</div>
+                  <div class="previewStatVal">{{ convertedCount() }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Ready</div>
+                  <div class="previewStatVal">{{ hasItems() ? 'Yes' : 'No' }}</div>
+                </div>
+              </div>
+
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" type="button" (click)="convertAll()" [disabled]="busy() || !hasItems()">
+                  {{ busy() ? 'Working…' : 'Convert Images' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReadyTpl>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+
+              <div class="resultTitle">Converted files ready</div>
+              <div class="help centerHelp">Download one by one, ZIP all files, or share the ZIP.</div>
+            </div>
+
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Files</div>
+                <div class="statVal">{{ items().length }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Converted</div>
+                <div class="statVal">{{ convertedCount() }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Format</div>
+                <div class="statVal smallStat">{{ outFormat() }}</div>
+              </div>
+            </div>
+
+            <div class="resultActions">
+              <button class="btn primary bigDownload" type="button" (click)="downloadZip()" [disabled]="busy() || convertedCount() === 0">
+                Download ZIP
+              </button>
+
+              <button class="btn ghost sm" type="button" (click)="shareZipAll()" [disabled]="busy() || convertedCount() === 0">
+                Share ZIP
+              </button>
+
+              <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">
+                Reset
+              </button>
+            </div>
+          </ng-template>
+        </section>
+
+        <section class="card settingsCard">
+          <div class="cardHead cardHead--stack">
+            <div>
+              <div class="cardTitle">Conversion settings</div>
+              <div class="help">Choose output format, quality, and optional resize.</div>
+            </div>
+          </div>
+
+          <div class="block">
+            <div class="bTitle">Output format</div>
+            <div class="field">
+              <select [ngModel]="outFormat()" (ngModelChange)="outFormat.set($event)">
+                <option value="image/png">PNG</option>
+                <option value="image/jpeg">JPG</option>
+                <option value="image/webp">WEBP</option>
+                <option value="image/svg+xml">SVG (wrap raster)</option>
+                <option value="image/x-icon">ICO (favicon)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="block" *ngIf="outFormat() === 'image/jpeg'">
+            <div class="bTitle">JPG quality</div>
+            <div class="sliderRow">
+              <input
+                type="range"
+                min="0.4"
+                max="1"
+                step="0.01"
+                [ngModel]="jpegQuality()"
+                (ngModelChange)="jpegQuality.set($event)"
+              />
+              <div class="qVal">{{ (jpegQuality() * 100) | number:'1.0-0' }}%</div>
+            </div>
+          </div>
+
+          <div class="block" *ngIf="outFormat() === 'image/webp'">
+            <div class="bTitle">WEBP quality</div>
+            <div class="sliderRow">
+              <input
+                type="range"
+                min="0.4"
+                max="1"
+                step="0.01"
+                [ngModel]="webpQuality()"
+                (ngModelChange)="webpQuality.set($event)"
+              />
+              <div class="qVal">{{ (webpQuality() * 100) | number:'1.0-0' }}%</div>
+            </div>
+          </div>
+
+          <div class="block">
+            <div class="bTitle">Resize</div>
+
+            <label class="toggle">
+              <input
+                type="checkbox"
+                [ngModel]="resizeEnabled()"
+                (ngModelChange)="resizeEnabled.set($event)"
+              />
+              <span>Resize (max longest side)</span>
+            </label>
+
+            <div class="twoCols" [class.disabled]="!resizeEnabled()">
+              <label class="fld">
+                <span>Max side</span>
+                <input
+                  type="number"
+                  min="64"
+                  max="8192"
+                  [disabled]="!resizeEnabled()"
+                  [ngModel]="maxSide()"
+                  (ngModelChange)="maxSide.set($event)"
+                />
+              </label>
+
+              <label class="fld">
+                <span>Unit</span>
+                <input type="text" value="px" disabled />
+              </label>
+            </div>
+          </div>
+
+          <div class="ctaCol">
+            <button class="btn primary big" type="button" (click)="convertAll()" [disabled]="busy() || !hasItems()">
+              {{ busy() ? 'Working…' : 'Convert' }}
+            </button>
+
+            <button class="btn soft big" type="button" (click)="downloadZip()" [disabled]="busy() || convertedCount() === 0">
+              Download ZIP
+            </button>
+
+            <button class="btn ghost big" type="button" (click)="shareZipAll()" [disabled]="busy() || convertedCount() === 0">
+              Share ZIP
+            </button>
+
+            <button class="btn danger big" type="button" (click)="resetAll()" [disabled]="busy()">
+              Reset
+            </button>
+
+            <div class="miniHint">100% local processing. Nothing is uploaded.</div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </div>
 
   <!-- URL Modal -->
   <div class="modalBack" *ngIf="urlOpen()" (click)="closeUrlModal()">
     <div class="modal" (click)="$event.stopPropagation()">
       <div class="mTitle">Add image from URL</div>
-      <div class="mSub">Note: Some sites block downloads via CORS — use a direct image link.</div>
+      <div class="mSub">Some sites block direct downloads via CORS — use a direct image link.</div>
 
       <input
         class="mInput"

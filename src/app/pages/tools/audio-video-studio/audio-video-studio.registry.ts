@@ -1,5 +1,6 @@
 // =========================================================
 // FILE: src/app/pages/tools/audio-video-studio/audio-video-studio.registry.ts
+// (FULL REPLACE)
 // =========================================================
 
 export type AvCategory = "video" | "audio" | "creator";
@@ -8,140 +9,192 @@ export type AvTool = {
   slug: string;
   title: string;
   desc: string;
-  icon: string;        // emoji (keeps it lightweight)
+  icon: string;        // emoji
+  iconBg?: string;     // colorful gradient tile like PDF hub
   category: AvCategory;
   route: string;
-  badges?: string[];   // e.g. ["Pro", "New"]
+  badges?: string[];
 };
 
 export const AUDIO_VIDEO_TOOLS: AvTool[] = [
+  {
+    slug: "video-editor",
+    title: "Video Editor",
+    desc: "Trim, preview, mute, rotate, speed control, flip, and export video with a premium editing workspace.",
+    icon: "🎬",
+    iconBg: "linear-gradient(135deg, #3b82f6, #8b5cf6)",
+    category: "video",
+    route: "/tools/audio-video-studio/video-editor",
+    badges: ["Pro", "New"],
+  },
   {
     slug: "extract-audio",
     title: "Video → Audio Extract",
     desc: "Extract MP3/AAC/M4A/WAV/OGG from MP4/MOV/WebM.",
     icon: "🎧",
-    category: "video",
+    iconBg: "linear-gradient(135deg, #a78bfa, #22d3ee)",
+    category: "audio",
     route: "/tools/audio-video-studio/extract-audio",
-    badges: ["Daily"]
+    badges: ["Daily"],
   },
   {
-    slug: "trim-video",
+    slug: "animation-video",
+    title: "Animation Video Studio",
+    desc: "Create animated videos from images, clips, captions, motion effects, and audio locally in your browser.",
+    icon: "🎞️",
+    iconBg: "linear-gradient(135deg, #7c3aed, #ec4899)",
+    category: "creator",
+    route: "/tools/audio-video-studio/animation-video-studio",
+    badges: ["Local", "Preview", "Export"],
+  },
+  {
+    slug: "media-download-studio",
+    title: "Media Download Studio",
+    desc: "Download and organize your own audio/video files, safe direct media URLs, and public-domain media in a premium local-first workflow.",
+    icon: "⬇️",
+    iconBg: "linear-gradient(135deg, #38bdf8, #2563eb)",
+    category: "creator",
+    route: "/tools/audio-video-studio/media-download-studio",
+    badges: ["Local", "Privacy"],
+  },
+  {
+    slug: "video-trim-split",
     title: "Trim / Split Video",
     desc: "Cut start/end, split into parts, remove middle section.",
     icon: "✂️",
+    iconBg: "linear-gradient(135deg, #f59e0b, #fb7185)",
     category: "video",
-    route: "/tools/audio-video-studio/trim-video",
-    badges: ["Daily"]
+    route: "/tools/audio-video-studio/video-trim-split",
+    badges: ["Daily"],
   },
   {
     slug: "trim-audio",
     title: "Trim / Split Audio",
     desc: "Trim, fade in/out, basic silence removal.",
     icon: "🪄",
+    iconBg: "linear-gradient(135deg, #fbbf24, #8b5cf6)",
     category: "audio",
     route: "/tools/audio-video-studio/trim-audio",
-    badges: ["Daily"]
+    badges: ["Daily"],
   },
   {
-    slug: "convert-video",
+    slug: "video-converter",
     title: "Convert Video",
     desc: "MP4/WebM/MOV (where possible) + social presets.",
     icon: "🎞️",
+    iconBg: "linear-gradient(135deg, #8b5cf6, #3b82f6)",
     category: "video",
-    route: "/tools/audio-video-studio/convert-video",
-    badges: ["Pro"]
+    route: "/tools/audio-video-studio/video-converter",
+    badges: ["Pro"],
   },
   {
     slug: "convert-audio",
     title: "Convert Audio",
     desc: "MP3/WAV/AAC/M4A/OGG + bitrate + mono/stereo.",
     icon: "🎚️",
+    iconBg: "linear-gradient(135deg, #06b6d4, #6366f1)",
     category: "audio",
     route: "/tools/audio-video-studio/convert-audio",
-    badges: ["Pro"]
+    badges: ["Pro"],
   },
   {
     slug: "resize-aspect",
     title: "Resize + Aspect (Social)",
     desc: "9:16 / 1:1 / 16:9 / 4:5 + blur/solid background + safe margins.",
     icon: "📐",
+    iconBg: "linear-gradient(135deg, #14b8a6, #0ea5e9)",
     category: "creator",
     route: "/tools/audio-video-studio/resize-aspect",
-    badges: ["Creator"]
+    badges: ["Creator"],
   },
   {
-    slug: "audio-boost",
+    slug: "audio-booster",
     title: "Audio Booster",
     desc: "Boost + limiter, normalize, light noise reduction + voice clarity.",
     icon: "🔊",
+    iconBg: "linear-gradient(135deg, #10b981, #22c55e)",
     category: "audio",
-    route: "/tools/audio-video-studio/audio-boost",
-    badges: ["Creator"]
+    route: "/tools/audio-video-studio/audio-booster",
+    badges: ["Creator"],
   },
   {
     slug: "add-music",
     title: "Add Music to Video",
     desc: "Mix music with original audio, trim, set start offset.",
     icon: "🎵",
+    iconBg: "linear-gradient(135deg, #ec4899, #8b5cf6)",
     category: "creator",
-    route: "/tools/audio-video-studio/add-music"
+    route: "/tools/audio-video-studio/add-music",
+    badges: ["Creator"],
   },
   {
     slug: "replace-audio",
     title: "Replace / Remove Audio",
     desc: "Replace audio track or mute video.",
     icon: "🔇",
+    iconBg: "linear-gradient(135deg, #64748b, #334155)",
     category: "video",
-    route: "/tools/audio-video-studio/replace-audio"
+    route: "/tools/audio-video-studio/replace-audio",
+    badges: ["Quick"],
   },
   {
     slug: "merge",
     title: "Merge",
     desc: "Merge videos or audios into a single export.",
     icon: "🧩",
+    iconBg: "linear-gradient(135deg, #f97316, #ef4444)",
     category: "creator",
-    route: "/tools/audio-video-studio/merge"
+    route: "/tools/audio-video-studio/merge",
+    badges: ["Creator"],
   },
   {
     slug: "speed",
     title: "Speed Tools",
     desc: "0.5×–2× speed + keep pitch (audio).",
     icon: "⏩",
+    iconBg: "linear-gradient(135deg, #0ea5e9, #8b5cf6)",
     category: "creator",
-    route: "/tools/audio-video-studio/speed"
+    route: "/tools/audio-video-studio/speed",
+    badges: ["Pro"],
   },
   {
     slug: "gif-maker",
     title: "GIF Maker",
     desc: "Video → GIF (FPS, quality, size, trim).",
     icon: "🖼️",
+    iconBg: "linear-gradient(135deg, #f43f5e, #fb7185)",
     category: "video",
-    route: "/tools/audio-video-studio/gif-maker"
+    route: "/tools/audio-video-studio/gif-maker",
+    badges: ["Popular"],
   },
   {
     slug: "captions",
     title: "Captions Workflow",
     desc: "Import SRT/VTT, burn captions, export subtitles.",
     icon: "💬",
+    iconBg: "linear-gradient(135deg, #6366f1, #22d3ee)",
     category: "creator",
     route: "/tools/audio-video-studio/captions",
-    badges: ["Beta"]
+    badges: ["Beta"],
   },
   {
     slug: "thumbnail",
     title: "Thumbnail Maker",
     desc: "Pick a frame and export PNG/JPG.",
     icon: "📸",
+    iconBg: "linear-gradient(135deg, #f59e0b, #ef4444)",
     category: "video",
-    route: "/tools/audio-video-studio/thumbnail"
+    route: "/tools/audio-video-studio/thumbnail",
+    badges: ["Quick"],
   },
   {
     slug: "metadata-cleaner",
     title: "Metadata Cleaner",
     desc: "Remove metadata (where possible) + privacy check.",
     icon: "🧼",
+    iconBg: "linear-gradient(135deg, #06b6d4, #3b82f6)",
     category: "creator",
     route: "/tools/audio-video-studio/metadata-cleaner",
-    badges: ["Privacy"]
-  }
+    badges: ["Privacy"],
+  },
 ];

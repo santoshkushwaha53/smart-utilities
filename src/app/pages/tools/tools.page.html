@@ -1,65 +1,69 @@
 <div class="theme">
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
   <div class="pageWrap">
     <header class="hubHero">
-     
-      <div class="heroSearch" role="search" aria-label="Search tools or pages">
-        <span class="sicon">🔎</span>
+      <div class="heroSurface">
+       
+      
 
-        <input
-          class="searchInput"
-          [ngModel]="q()"
-          [ngModelOptions]="{ standalone: true }"
-          (ngModelChange)="q.set($event)"
-          type="search"
-          inputmode="search"
-          placeholder="Search tools or pages..."
-          autocomplete="off"
-          aria-label="Search tools or pages"
-        />
+        <div class="heroSearch" role="search" aria-label="Search tools or pages">
+          <span class="sicon" aria-hidden="true">🔎</span>
 
-        <button
-          class="searchBtn"
-          type="button"
-          (click)="clear()"
-          *ngIf="q() || cat() !== 'All'"
-        >
-          Reset
-        </button>
-      </div>
-
-      <div class="topBar">
-        <nav class="chips" aria-label="Categories">
-          <button
-            class="chip"
-            *ngFor="let c of categories; trackBy: trackByCategory"
-            [class.active]="cat() === c"
-            type="button"
-            (click)="cat.set(c)"
-          >
-            {{ c }}
-          </button>
-        </nav>
-
-        <div class="viewSwitch" aria-label="Display mode">
-          <button
-            type="button"
-            class="viewBtn"
-            [class.active]="viewMode() === 'card'"
-            (click)="setView('card')"
-            aria-label="Card view"
-          >
-            ⊞ Cards
-          </button>
+          <input
+            class="searchInput"
+            [ngModel]="q()"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="q.set($event)"
+            type="search"
+            inputmode="search"
+            placeholder="Search tools, utilities, pages, converters, PDF, image, QR..."
+            autocomplete="off"
+            aria-label="Search tools or pages"
+          />
 
           <button
+            class="searchBtn"
             type="button"
-            class="viewBtn"
-            [class.active]="viewMode() === 'list'"
-            (click)="setView('list')"
-            aria-label="List view"
+            (click)="clear()"
+            *ngIf="q() || cat() !== 'All'"
           >
-            ☰ List
+            Reset
           </button>
+        </div>
+
+        <div class="heroToolsBar">
+          <div class="heroHint">
+            Search across tools and pages in one place.
+          </div>
+
+          <div class="viewSwitch" aria-label="Display mode">
+            <button
+              type="button"
+              class="viewBtn"
+              [class.active]="viewMode() === 'card'"
+              (click)="setView('card')"
+              aria-label="Card view"
+            >
+              ⊞ Cards
+            </button>
+
+            <button
+              type="button"
+              class="viewBtn"
+              [class.active]="viewMode() === 'list'"
+              (click)="setView('list')"
+              aria-label="List view"
+            >
+              ☰ List
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -67,7 +71,10 @@
     <main class="content">
       <section class="block" *ngIf="isSearching(); else allDirectoryTpl">
         <div class="blockHead">
-          <h2>Search Results</h2>
+          <div>
+            <div class="eyebrow">Search</div>
+            <h2>Search Results</h2>
+          </div>
           <div class="meta">{{ results().length }} matches</div>
         </div>
 
@@ -77,22 +84,31 @@
             *ngFor="let item of results(); trackBy: trackById"
             [routerLink]="item.path"
           >
-            <div class="cardIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
-
-            <div class="cardBody">
-              <div class="cardTopRow">
-                <div class="cardTitle">{{ item.title }}</div>
-                <span class="miniBadge">{{ item.category }}</span>
+            <div class="cardTop">
+              <div class="cardIcon" [attr.data-accent]="item.accent">
+                {{ displayIcon(item) }}
               </div>
 
-              <div class="cardDesc">{{ item.desc }}</div>
+              <div class="cardBody">
+                <div class="cardTopRow">
+                  <div class="cardTitle">{{ item.title }}</div>
+                  <span class="miniBadge">{{ item.category }}</span>
+                </div>
 
-              <div class="cardMeta">
-                <span class="metaPill">{{ levelLabel(item.level) }}</span>
-                <span class="metaText" *ngIf="item.trail.length">
-                  {{ item.trail.join(" • ") }}
-                </span>
+                <div class="cardDesc">{{ item.desc }}</div>
+
+                <div class="cardMeta">
+                  <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                  <span class="metaText" *ngIf="item.trail.length">
+                    {{ item.trail.join(" • ") }}
+                  </span>
+                </div>
               </div>
+            </div>
+
+            <div class="linkRow">
+              <div class="link" [attr.data-accent]="item.accent">{{ ctaLabel(item) }}</div>
+              <span class="arrow" aria-hidden="true">→</span>
             </div>
           </a>
         </div>
@@ -104,7 +120,9 @@
               *ngFor="let item of results(); trackBy: trackById"
               [routerLink]="item.path"
             >
-              <div class="listIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
+              <div class="listIcon" [attr.data-accent]="item.accent">
+                {{ displayIcon(item) }}
+              </div>
 
               <div class="listBody">
                 <div class="listTop">
@@ -130,71 +148,88 @@
 
       <ng-template #allDirectoryTpl>
         <section class="block" *ngIf="popularItems().length">
-  <div class="blockHead">
-    <h2>Popular Tools</h2>
-    <div class="meta">{{ popularItems().length }} items</div>
-  </div>
-
-  <div class="toolGrid" *ngIf="viewMode() === 'card'; else popularListTpl">
-    <a
-      class="toolCard"
-      *ngFor="let item of popularItems(); trackBy: trackById"
-      [routerLink]="item.path"
-    >
-      <div class="cardIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
-
-      <div class="cardBody">
-        <div class="cardTopRow">
-          <div class="cardTitle">{{ item.title }}</div>
-          <span class="miniBadge">{{ item.category }}</span>
-        </div>
-
-        <div class="cardDesc">{{ item.desc }}</div>
-
-        <div class="cardMeta">
-          <span class="metaPill">{{ levelLabel(item.level) }}</span>
-          <span class="metaText" *ngIf="item.trail.length">
-            {{ item.trail.join(" • ") }}
-          </span>
-        </div>
-      </div>
-    </a>
-  </div>
-
-  <ng-template #popularListTpl>
-    <div class="toolList">
-      <a
-        class="toolListRow"
-        *ngFor="let item of popularItems(); trackBy: trackById"
-        [routerLink]="item.path"
-      >
-        <div class="listIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
-
-        <div class="listBody">
-          <div class="listTop">
-            <div class="listTitle">{{ item.title }}</div>
-            <span class="miniBadge">{{ item.category }}</span>
+          <div class="blockHead">
+            <div>
+              <div class="eyebrow">Featured</div>
+              <h2>Popular Tools</h2>
+            </div>
+            <div class="meta">{{ popularItems().length }} items</div>
           </div>
 
-          <div class="listDesc">{{ item.desc }}</div>
+          <div class="toolGrid" *ngIf="viewMode() === 'card'; else popularListTpl">
+            <a
+              class="toolCard"
+              *ngFor="let item of popularItems(); trackBy: trackById"
+              [routerLink]="item.path"
+            >
+              <div class="cardTop">
+                <div class="cardIcon" [attr.data-accent]="item.accent">
+                  {{ displayIcon(item) }}
+                </div>
 
-          <div class="listMeta">
-            <span class="metaPill">{{ levelLabel(item.level) }}</span>
-            <span class="metaText" *ngIf="item.trail.length">
-              {{ item.trail.join(" • ") }}
-            </span>
+                <div class="cardBody">
+                  <div class="cardTopRow">
+                    <div class="cardTitle">{{ item.title }}</div>
+                    <span class="miniBadge">{{ item.category }}</span>
+                  </div>
+
+                  <div class="cardDesc">{{ item.desc }}</div>
+
+                  <div class="cardMeta">
+                    <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                    <span class="metaText" *ngIf="item.trail.length">
+                      {{ item.trail.join(" • ") }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="linkRow">
+                <div class="link" [attr.data-accent]="item.accent">{{ ctaLabel(item) }}</div>
+                <span class="arrow" aria-hidden="true">→</span>
+              </div>
+            </a>
           </div>
-        </div>
 
-        <div class="listGo">→</div>
-      </a>
-    </div>
-  </ng-template>
-</section>
+          <ng-template #popularListTpl>
+            <div class="toolList">
+              <a
+                class="toolListRow"
+                *ngFor="let item of popularItems(); trackBy: trackById"
+                [routerLink]="item.path"
+              >
+                <div class="listIcon" [attr.data-accent]="item.accent">
+                  {{ displayIcon(item) }}
+                </div>
+
+                <div class="listBody">
+                  <div class="listTop">
+                    <div class="listTitle">{{ item.title }}</div>
+                    <span class="miniBadge">{{ item.category }}</span>
+                  </div>
+
+                  <div class="listDesc">{{ item.desc }}</div>
+
+                  <div class="listMeta">
+                    <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                    <span class="metaText" *ngIf="item.trail.length">
+                      {{ item.trail.join(" • ") }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="listGo">→</div>
+              </a>
+            </div>
+          </ng-template>
+        </section>
 
         <section class="block" *ngIf="toolItems().length">
           <div class="blockHead">
-            <h2>All Tools</h2>
+            <div>
+              <div class="eyebrow">Directory</div>
+              <h2>All Tools</h2>
+            </div>
             <div class="meta">{{ toolItems().length }} items</div>
           </div>
 
@@ -204,22 +239,31 @@
               *ngFor="let item of toolItems(); trackBy: trackById"
               [routerLink]="item.path"
             >
-              <div class="cardIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
-
-              <div class="cardBody">
-                <div class="cardTopRow">
-                  <div class="cardTitle">{{ item.title }}</div>
-                  <span class="miniBadge">{{ item.category }}</span>
+              <div class="cardTop">
+                <div class="cardIcon" [attr.data-accent]="item.accent">
+                  {{ displayIcon(item) }}
                 </div>
 
-                <div class="cardDesc">{{ item.desc }}</div>
+                <div class="cardBody">
+                  <div class="cardTopRow">
+                    <div class="cardTitle">{{ item.title }}</div>
+                    <span class="miniBadge">{{ item.category }}</span>
+                  </div>
 
-                <div class="cardMeta">
-                  <span class="metaPill">{{ levelLabel(item.level) }}</span>
-                  <span class="metaText" *ngIf="item.trail.length">
-                    {{ item.trail.join(" • ") }}
-                  </span>
+                  <div class="cardDesc">{{ item.desc }}</div>
+
+                  <div class="cardMeta">
+                    <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                    <span class="metaText" *ngIf="item.trail.length">
+                      {{ item.trail.join(" • ") }}
+                    </span>
+                  </div>
                 </div>
+              </div>
+
+              <div class="linkRow">
+                <div class="link" [attr.data-accent]="item.accent">{{ ctaLabel(item) }}</div>
+                <span class="arrow" aria-hidden="true">→</span>
               </div>
             </a>
           </div>
@@ -231,7 +275,9 @@
                 *ngFor="let item of toolItems(); trackBy: trackById"
                 [routerLink]="item.path"
               >
-                <div class="listIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
+                <div class="listIcon" [attr.data-accent]="item.accent">
+                  {{ displayIcon(item) }}
+                </div>
 
                 <div class="listBody">
                   <div class="listTop">
@@ -257,7 +303,10 @@
 
         <section class="block" *ngIf="pageItems().length">
           <div class="blockHead">
-            <h2>Site Pages</h2>
+            <div>
+              <div class="eyebrow">Pages</div>
+              <h2>Site Pages</h2>
+            </div>
             <div class="meta">{{ pageItems().length }} pages</div>
           </div>
 
@@ -267,22 +316,31 @@
               *ngFor="let item of pageItems(); trackBy: trackById"
               [routerLink]="item.path"
             >
-              <div class="cardIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
-
-              <div class="cardBody">
-                <div class="cardTopRow">
-                  <div class="cardTitle">{{ item.title }}</div>
-                  <span class="miniBadge">{{ item.category }}</span>
+              <div class="cardTop">
+                <div class="cardIcon" [attr.data-accent]="item.accent">
+                  {{ displayIcon(item) }}
                 </div>
 
-                <div class="cardDesc">{{ item.desc }}</div>
+                <div class="cardBody">
+                  <div class="cardTopRow">
+                    <div class="cardTitle">{{ item.title }}</div>
+                    <span class="miniBadge">{{ item.category }}</span>
+                  </div>
 
-                <div class="cardMeta">
-                  <span class="metaPill">{{ levelLabel(item.level) }}</span>
-                  <span class="metaText" *ngIf="item.trail.length">
-                    {{ item.trail.join(" • ") }}
-                  </span>
+                  <div class="cardDesc">{{ item.desc }}</div>
+
+                  <div class="cardMeta">
+                    <span class="metaPill">{{ levelLabel(item.level) }}</span>
+                    <span class="metaText" *ngIf="item.trail.length">
+                      {{ item.trail.join(" • ") }}
+                    </span>
+                  </div>
                 </div>
+              </div>
+
+              <div class="linkRow">
+                <div class="link" [attr.data-accent]="item.accent">{{ ctaLabel(item) }}</div>
+                <span class="arrow" aria-hidden="true">→</span>
               </div>
             </a>
           </div>
@@ -294,7 +352,9 @@
                 *ngFor="let item of pageItems(); trackBy: trackById"
                 [routerLink]="item.path"
               >
-                <div class="listIcon" [attr.data-accent]="item.accent">{{ item.icon }}</div>
+                <div class="listIcon" [attr.data-accent]="item.accent">
+                  {{ displayIcon(item) }}
+                </div>
 
                 <div class="listBody">
                   <div class="listTop">

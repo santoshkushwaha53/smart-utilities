@@ -1,285 +1,334 @@
-:host{ display:block; }
-:host, :host *{ box-sizing: border-box; }
+:host {
+  display: block;
+}
+
+:host,
+:host * {
+  box-sizing: border-box;
+}
 
 /* =========================================
-   TRUST HERO — matches "heroLite + card" UI
-   Uses the same tokens: --heroGlow1/2, --surface, --borderSoft, --shadow, --text, --muted
+   TRUST HERO
+   Desktop: 80% centered, max 1100px
+   Mobile: full width
    ========================================= */
 
-.trustHero{
+.trustHero {
   width: 100%;
   overflow-x: hidden;
-  padding: 18px 0 14px;
+  padding: 14px 0 12px;
   text-align: center;
-
   background:
     radial-gradient(950px 460px at 50% 12%, var(--heroGlow1), transparent 60%),
     radial-gradient(950px 460px at 50% 12%, var(--heroGlow2), transparent 62%);
-
-  /* subtle separation like your pages */
   border-bottom: 1px solid var(--borderSoft);
 }
 
-.trustHeroInner{
-  width: min(1100px, 100%);
+.trustHeroInner {
+  width: min(80%, 1100px);
   margin: 0 auto;
-  padding: 0 12px;
+  padding: 0;
 }
 
-/* Title + subtitle (same look as heroLite) */
-.trustTitle{
+/* Title */
+.trustTitle {
   margin: 0;
-  font-size: clamp(28px, 4.6vw, 54px);
+  font-size: clamp(26px, 4.2vw, 48px);
   font-weight: 950;
   color: var(--text);
-  letter-spacing: .2px;
+  letter-spacing: 0.2px;
   line-height: 1.08;
   text-align: center;
 }
 
-.trustSub{
-  max-width: 920px;
-  margin: 12px auto 0;
+/* Subtitle */
+.trustSub {
+  max-width: 860px;
+  margin: 10px auto 0;
   color: var(--muted);
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.55;
 }
 
-/* 3-card row */
-.trustStrip{
-  margin: 18px auto 0;
-  width: min(980px, 100%);
+/* Feature strip */
+.trustStrip {
+  margin: 16px auto 0;
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
   align-items: stretch;
 }
 
-/* Card matches your .card */
-.trustItem{
-  padding: 14px 14px;
-  border-radius: 18px;
+/* Card */
+.trustItem {
+  padding: 12px 13px;
+  border-radius: 16px;
   background: var(--surface);
   border: 1px solid var(--borderSoft);
   box-shadow: var(--shadow);
-
   display: grid;
   grid-template-columns: 52px 1fr;
-  gap: 12px;
+  gap: 11px;
   align-items: center;
   text-align: left;
-
-  transition: transform .12s ease, border-color .12s ease;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
-.trustItem:hover{
-  transform: translateY(-1px);
-  border-color: rgba(139,92,246,.22);
+.trustItem:hover {
+  transform: translateY(-2px);
+  border-color: rgba(139, 92, 246, 0.22);
 }
 
-/* Icon tile — darker, more premium */
-.trustIcon{
+/* Icon */
+.trustIcon {
   width: 52px;
   height: 52px;
   border-radius: 16px;
-
   display: grid;
   place-items: center;
+  flex: 0 0 auto;
   position: relative;
   overflow: hidden;
-
-  border: 1px solid rgba(255,255,255,.10);
-  background: rgba(255,255,255,.04);
-  box-shadow: 0 10px 28px rgba(0,0,0,.18);
+  border: 1px solid var(--borderSoft);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.16);
+  transition: transform 0.2s ease;
 }
 
-/* make icons a bit bolder */
-.trustIcon svg{
+.trustItem:hover .trustIcon {
+  transform: rotate(4deg) scale(1.05);
+}
+
+.trustIcon svg {
   width: 24px;
   height: 24px;
-  color: var(--text);
-  opacity: .92;
-  filter: saturate(1.12) contrast(1.06);
+  display: block;
+  color: #fff;
+  opacity: 0.96;
 }
 
-/* Accent “protection glow” */
-.trustIcon::before{
-  content:"";
-  position:absolute;
-  inset:-22px;
+/* Accent icon backgrounds */
+.trustItem[data-accent="green"] .trustIcon {
+  background: linear-gradient(135deg, #22c55e, #10b981);
+}
+
+.trustItem[data-accent="cyan"] .trustIcon {
+  background: linear-gradient(135deg, #14b8a6, #06b6d4);
+}
+
+.trustItem[data-accent="purple"] .trustIcon {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+}
+
+/* Glow */
+.trustIcon::after {
+  content: "";
+  position: absolute;
+  inset: -18px;
   border-radius: 999px;
-  opacity: .9;
-  pointer-events:none;
-  filter: blur(2px);
+  opacity: 0.5;
+  filter: blur(12px);
+  pointer-events: none;
 }
 
-.trustItem[data-accent="green"]  .trustIcon::before{ background: radial-gradient(circle at 30% 30%, rgba(34,197,94,.30), transparent 60%); }
-.trustItem[data-accent="cyan"]   .trustIcon::before{ background: radial-gradient(circle at 30% 30%, rgba(34,211,238,.28), transparent 60%); }
-.trustItem[data-accent="purple"] .trustIcon::before{ background: radial-gradient(circle at 30% 30%, rgba(139,92,246,.34), transparent 60%); }
+.trustItem[data-accent="green"] .trustIcon::after {
+  background: radial-gradient(circle at 30% 30%, rgba(34, 197, 94, 0.34), transparent 60%);
+}
+
+.trustItem[data-accent="cyan"] .trustIcon::after {
+  background: radial-gradient(circle at 30% 30%, rgba(34, 211, 238, 0.28), transparent 60%);
+}
+
+.trustItem[data-accent="purple"] .trustIcon::after {
+  background: radial-gradient(circle at 30% 30%, rgba(139, 92, 246, 0.34), transparent 60%);
+}
 
 /* Text */
-.trustMiniTitle{
-  font-weight: 950;
-  font-size: 15px;
+.trustMiniTitle {
+  font-weight: 900;
+  font-size: 14px;
   color: var(--text);
   line-height: 1.2;
 }
 
-.trustMiniSub{
-  margin-top: 4px;
-  font-size: 13px;
+.trustMiniSub {
+  margin-top: 3px;
+  font-size: 12.5px;
   color: var(--muted2, var(--muted));
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 /* ===========================
-   RESPONSIVE
+   TABLET
    =========================== */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .trustHeroInner {
+    width: 90%;
+  }
 
-/* Tablet: stack into 1 column */
-@media (max-width: 980px){
-  .trustStrip{
-    grid-template-columns: 1fr;
-    width: min(720px, 100%);
+  .trustTitle {
+    font-size: clamp(24px, 4vw, 40px);
+  }
+
+  .trustSub {
+    font-size: 14px;
+  }
+
+  .trustStrip {
+    gap: 10px;
+  }
+
+  .trustItem {
+    padding: 11px 12px;
+    grid-template-columns: 48px 1fr;
+    gap: 10px;
+    border-radius: 15px;
+  }
+
+  .trustIcon {
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+  }
+
+  .trustIcon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .trustMiniTitle {
+    font-size: 13px;
+  }
+
+  .trustMiniSub {
+    font-size: 12px;
   }
 }
 
-/* Mobile: 3 in one row, only show titles */
-@media (max-width: 560px){
-  .trustSub{
-    font-size: 13.5px;
-    margin-top: 10px;
+/* ===========================
+   MOBILE
+   3 small chips in same row
+   =========================== */
+@media (max-width: 768px) {
+  .trustHero {
+    padding: 14px 0 10px;
   }
 
-  .trustStrip{
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+  .trustHeroInner {
     width: 100%;
+    padding: 0 14px;
   }
 
-  .trustItem{
-    grid-template-columns: 1fr;
-    text-align: center;
-    padding: 12px 10px;
+  .trustTitle {
+    font-size: clamp(22px, 7vw, 34px);
+    line-height: 1.14;
+  }
+
+  .trustSub {
+    max-width: 100%;
+    font-size: 13.5px;
+    line-height: 1.5;
+    margin-top: 9px;
+  }
+
+  .trustStrip {
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+    margin-top: 14px;
   }
 
-  .trustIcon{
+  .trustItem {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    padding: 10px 6px;
+    border-radius: 13px;
+    text-align: center;
+    align-items: center;
+    min-height: 94px;
+  }
+
+  .trustIcon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
     margin: 0 auto;
-    width: 46px;
-    height: 46px;
-    border-radius: 16px;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
   }
 
-  .trustMiniTitle{
+  .trustIcon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .trustMiniTitle {
+    font-size: 11px;
+    line-height: 1.22;
+  }
+
+  .trustMiniSub,
+  .trustMiniSub--desktop {
+    display: none;
+  }
+}
+
+/* ===========================
+   SMALL MOBILE
+   =========================== */
+@media (max-width: 480px) {
+  .trustHeroInner {
+    padding: 0 12px;
+  }
+
+  .trustTitle {
+    font-size: clamp(20px, 8vw, 28px);
+  }
+
+  .trustSub {
     font-size: 12.5px;
   }
 
-  /* hide desktop-only line on mobile */
-  .trustMiniSub--desktop{ display:none; }
+  .trustStrip {
+    gap: 7px;
+  }
+
+  .trustItem {
+    padding: 9px 5px;
+    min-height: 88px;
+    border-radius: 12px;
+  }
+
+  .trustIcon {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+  }
+
+  .trustIcon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .trustMiniTitle {
+    font-size: 10.5px;
+  }
 }
 
 /* ===========================
-   LIGHT THEME FIX (important)
-   Your light theme likely uses darker text.
-   We also adjust the icon tile border/background so it doesn’t look washed.
+   LIGHT THEME
    =========================== */
-
-:host-context(.theme-light) .trustHero{
-  border-bottom-color: rgba(15,23,42,.10);
+:host-context(.theme-light) .trustHero {
+  border-bottom-color: rgba(15, 23, 42, 0.1);
 }
 
-:host-context(.theme-light) .trustItem{
-  border-color: rgba(15,23,42,.10);
+:host-context(.theme-light) .trustItem {
+  border-color: rgba(15, 23, 42, 0.1);
 }
 
-:host-context(.theme-light) .trustIcon{
-  border-color: rgba(15,23,42,.10);
-  background: rgba(15,23,42,.03);
-  box-shadow: 0 12px 26px rgba(15,23,42,.10);
-}
-
-:host-context(.theme-light) .trustIcon svg{
-  color: rgba(15,23,42,.92);
-}
-/* ================
-   TRUST ICON — match Image Tools Hub icon tile
-   ================ */
-
-.trustIcon{
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  display:grid;
-  place-items:center;
-  flex: 0 0 auto;
-  position: relative;
-  overflow: hidden;
-
-  /* same “tile” feeling as your hub cards */
-  border: 1px solid var(--borderSoft);
-  background:
-    radial-gradient(circle at 30% 30%, rgba(124,58,237,.22), var(--tileBg, rgba(255,255,255,.04)));
-  box-shadow: 0 12px 26px rgba(0,0,0,.18);
-
-  transition: transform .20s ease;
-}
-
-/* make it pop on hover (same vibe as hub cards) */
-.trustItem:hover .trustIcon{
-  transform: rotate(4deg) scale(1.06);
-}
-
-/* lock svg size (prevents default oversized svg issue) */
-.trustIcon svg{
-  width: 26px;
-  height: 26px;
-  display:block;
-  color: var(--text);
-  opacity: .95;
-}
-
-/* Accent gradient like hub icon tiles */
-.trustItem[data-accent="green"] .trustIcon{
-  background: linear-gradient(135deg, #22c55e, #10b981);
-  color: #fff;
-}
-.trustItem[data-accent="cyan"] .trustIcon{
-  background: linear-gradient(135deg, #14b8a6, #06b6d4);
-  color: #fff;
-}
-.trustItem[data-accent="purple"] .trustIcon{
-  background: linear-gradient(135deg, #8b5cf6, #6366f1);
-  color: #fff;
-}
-
-/* optional subtle glow ring (premium) */
-.trustIcon::after{
-  content:"";
-  position:absolute;
-  inset:-20px;
-  border-radius:999px;
-  opacity:.55;
-  filter: blur(12px);
-  pointer-events:none;
-}
-
-/* glow color follows accent */
-.trustItem[data-accent="green"] .trustIcon::after{
-  background: radial-gradient(circle at 30% 30%, rgba(34,197,94,.35), transparent 60%);
-}
-.trustItem[data-accent="cyan"] .trustIcon::after{
-  background: radial-gradient(circle at 30% 30%, rgba(34,211,238,.30), transparent 60%);
-}
-.trustItem[data-accent="purple"] .trustIcon::after{
-  background: radial-gradient(circle at 30% 30%, rgba(139,92,246,.35), transparent 60%);
-}
-
-/* ===== Light theme: keep tile clean + readable ===== */
-:host-context(.theme-light) .trustIcon{
-  border-color: rgba(15,23,42,.10);
-  box-shadow: 0 12px 22px rgba(15,23,42,.10);
-}
-:host-context(.theme-light) .trustIcon svg{
-  color: #fff; /* stays white because gradient tile */
+:host-context(.theme-light) .trustIcon {
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.1);
 }

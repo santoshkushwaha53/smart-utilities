@@ -19,7 +19,8 @@ type Icon =
   | "office"
   |"ai"
   |"camera"
-  | "shield";
+  | "shield"
+  |"graduation-cap";
 
 type Card = {
   title: string;
@@ -150,147 +151,155 @@ export class HomeComponent {
 
   // ✅ icon glyphs for dropdown
   glyph(icon: Icon): string {
-    switch (icon) {
-      case "pdf": return "📄";
-      case "lock": return "🔒";
-      case "image": return "🖼️";
-      case "qr": return "🔳";
-      case "office": return "📊";
-      case "code": return "🧩";
-      case "calc": return "🧮";
-      case "repeat": return "🔁";
-      case "search": return "🔎";
-      case "social": return "💬";
-       case "ai": return "🤖";
-       case "camera": return "🎬";
-       case "shield":
-  return "🛡️";
-      default: return "✨";
-    }
+  switch (icon) {
+    case "pdf": return "📄";
+    case "lock": return "🔒";
+    case "image": return "🖼️";
+    case "qr": return "🔳";
+    case "office": return "📊";
+    case "code": return "🧩";
+    case "calc": return "🧮";
+    case "repeat": return "🔁";
+    case "search": return "🔎";
+    case "social": return "💬";
+    case "ai": return "🤖";
+    case "camera": return "🎬";
+    case "shield": return "🛡️";
+    case "graduation-cap": return "🎓";
+    default: return "✨";
   }
+}
 
   // ✅ your existing cards data (unchanged)
   cards: Card[] = [
-    {
-      title: "PDF Tools",
-      desc: "Merge, compress, split, convert and edit PDFs — fast & privacy-first.",
-      cta: "Open PDF Tools",
-      path: "/tools/pdf",
-      accent: "orange",
-      icon: "pdf",
-      badge: "Most Popular",
-      keywords: "pdf merge split compress pdf to word word to pdf image to pdf",
-    },
-    {
-      title: "Security & Hash Tools",
-      desc: "Generate cryptographic hashes (MD5, SHA-256, SHA-512), HMAC, and more.",
-      cta: "Try Hash Generator",
-      path: "/tools/hash-generator",
-      accent: "blue",
-      icon: "lock",
-      keywords: "hash sha256 sha512 md5 hmac bcrypt security",
-    },
-    {
-      title: "Image Tools Studio",
-      desc: "Edit, convert, compress and optimize images. Resize, crop, watermark and more.",
-      cta: "Open Image Tools",
-      path: "/tools/image-tools",
-      accent: "pink",
-      icon: "image",
-      badge: "Trending",
-      keywords: "image compress resize convert png jpg webp watermark",
-    },
-    {
-      title: "QR Code Studio",
-      desc: "Wi-Fi, UPI, vCard, URL, Text, Email & more. Download PNG/SVG instantly.",
-      cta: "Generate QR",
-      path: "/tools/qr-code",
-      accent: "cyan",
-      icon: "qr",
-      keywords: "qr wifi upi vcard url text whatsapp",
-    },
-    {
-      title: "File Compare Tools",
-      desc: "Compare text & JSON locally. Highlight changes, ignore whitespace/case, export diff.",
-      cta: "Compare Files",
-      path: "/tools/file-comparator",
-      accent: "purple",
-      icon: "search",
-      keywords: "diff compare json text changes",
-    },
-    {
-      title: "Smart Calculators",
-      desc: "EMI, GST, discount, fuel cost, salary, currency, price compare and more.",
-      cta: "Open Calculators",
-      path: "/tools/calculators",
-      accent: "orange",
-      icon: "calc",
-      keywords: "emi gst salary calculator discount fuel",
-    },
-    {
-      title: "Universal File Converter",
-      desc: "Convert between formats (CSV/Excel/JSON/XML/Images) — runs locally in your browser.",
-      cta: "View Converters",
-      path: "/tools/file-conversion",
-      accent: "orange",
-      icon: "repeat",
-      keywords: "converter csv excel json xml image convert",
-    },
-    {
-      title: "Developer Tools Hub",
-      desc: "Formatters, validators, encoders, JWT tools, regex tester, minifier and more.",
-      cta: "Open Dev Tools",
-      path: "/dev-tools",
-      accent: "green",
-      icon: "code",
-      keywords: "dev tools json formatter jwt regex minify encode decode",
-    },
-    {
-      title: "Social Media Studio",
-      desc: "Bios, captions, hashtags, fancy text, WhatsApp links and more — privacy-first.",
-      cta: "Open Social Tools",
-      path: "/tools/social",
-      accent: "pink",
-      icon: "social",
-      keywords: "hashtags captions bio whatsapp link utm",
-    },
-    {
-      title: "Office Productivity Tools",
-      desc: "CSV ⇄ Excel, JSON ⇄ CSV, Markdown tables, and office-friendly utilities.",
-      cta: "Open Office Tools",
-      path: "/tools/office-tools",
-      accent: "cyan",
-      icon: "office",
-      keywords: "office excel csv json markdown table",
-    },
-//     {
-//   title: "AI Tools Hub",
-//   desc: "Resume helpers, captions, SEO meta/schema, business copy — smart utilities with a privacy-first workflow.",
-//   cta: "Open AI Tools",
-//   path: "/ai-tools",                 // ✅ or "/tools/ai-tools" if you prefer inside Tools
-//   accent: "purple",
-//   icon: "ai",
-//   keywords: "ai tools resume ats checker caption bio hashtag summarizer rewrite seo meta schema keyword generator",
-// },
-// {
-//   title: "Audio + Video Studio",
-//   desc: "Trim videos, extract MP3, convert formats, resize to Reels/Shorts, merge clips, make GIFs — 100% local in your browser (no uploads).",
-//   cta: "Open Studio",
-//   path: "/tools/audio-video-studio",
-//   accent: "purple",
-//   icon: "camera",
-//   keywords: "video trim cut split audio trim extract audio mp3 from video convert video mp4 webm mov convert audio mp3 wav aac m4a ogg reels shorts tiktok whatsapp resize aspect ratio merge video merge audio gif maker thumbnail captions srt vtt metadata cleaner local no upload privacy"
-// },
-{
-  title: "Web Trust & Network",
-  desc: "Check website safety signals, domain origin, website history, internet speed, and data usage with privacy-friendly tools.",
-  cta: "Open Web Trust Tools",
-  path: "/tools/web-trust",
-  accent: "blue",
-  icon: "shield",
-  badge: "New",
-  keywords:
-    "website safety checker fake website fraud scam phishing domain origin website history whois ssl https website trust network speed test internet speed download upload ping jitter data usage bandwidth site checker",
-},
-  ];
+  {
+    title: "PDF Tools",
+    desc: "Merge, split, compress, convert, and edit PDFs in one place.",
+    cta: "Open PDF Tools",
+    path: "/tools/pdf",
+    accent: "orange",
+    icon: "pdf",
+    badge: "Most Popular",
+    keywords: "pdf merge split compress pdf to word word to pdf image to pdf",
+  },
+  {
+    title: "Security & Hash Tools",
+    desc: "Generate MD5, SHA, HMAC, and other secure hashes instantly.",
+    cta: "Try Hash Tools",
+    path: "/tools/hash-generator",
+    accent: "blue",
+    icon: "lock",
+    keywords: "hash sha256 sha512 md5 hmac bcrypt security",
+  },
+  {
+    title: "Image Tools Studio",
+    desc: "Resize, compress, convert, crop, watermark, and optimize images.",
+    cta: "Open Image Tools",
+    path: "/tools/image-tools",
+    accent: "pink",
+    icon: "image",
+    badge: "Trending",
+    keywords: "image compress resize convert png jpg webp watermark",
+  },
+  {
+    title: "QR Code Studio",
+    desc: "Create QR codes for Wi-Fi, UPI, links, text, contacts, and more.",
+    cta: "Generate QR",
+    path: "/tools/qr-code",
+    accent: "cyan",
+    icon: "qr",
+    keywords: "qr wifi upi vcard url text whatsapp",
+  },
+  {
+    title: "File Compare Tools",
+    desc: "Compare text and JSON files side by side with clear differences.",
+    cta: "Compare Files",
+    path: "/tools/file-comparator",
+    accent: "purple",
+    icon: "search",
+    keywords: "diff compare json text changes",
+  },
+  {
+    title: "Smart Calculators",
+    desc: "Use EMI, GST, salary, discount, fuel, and price calculators.",
+    cta: "Open Calculators",
+    path: "/tools/calculators",
+    accent: "orange",
+    icon: "calc",
+    keywords: "emi gst salary calculator discount fuel",
+  },
+  {
+    title: "Universal File Converter",
+    desc: "Convert files between CSV, Excel, JSON, XML, and image formats.",
+    cta: "View Converters",
+    path: "/tools/file-conversion",
+    accent: "orange",
+    icon: "repeat",
+    keywords: "converter csv excel json xml image convert",
+  },
+  {
+    title: "Developer Tools Hub",
+    desc: "Format, validate, encode, decode, minify, and test developer data.",
+    cta: "Open Dev Tools",
+    path: "/dev-tools",
+    accent: "green",
+    icon: "code",
+    keywords: "dev tools json formatter jwt regex minify encode decode",
+  },
+  {
+    title: "Social Media Studio",
+    desc: "Create bios, captions, hashtags, fancy text, and share links.",
+    cta: "Open Social Tools",
+    path: "/tools/social",
+    accent: "pink",
+    icon: "social",
+    keywords: "hashtags captions bio whatsapp link utm",
+  },
+  {
+    title: "Office Productivity Tools",
+    desc: "Work faster with CSV, Excel, JSON, tables, and office helpers.",
+    cta: "Open Office Tools",
+    path: "/tools/office-tools",
+    accent: "cyan",
+    icon: "office",
+    keywords: "office excel csv json markdown table",
+  },
+  // {
+  //   title: "AI Tools Hub",
+  //   desc: "Generate smart writing, resume help, SEO text, and business copy.",
+  //   cta: "Open AI Tools",
+  //   path: "/ai-tools",
+  //   accent: "purple",
+  //   icon: "ai",
+  //   keywords: "ai tools resume ats checker caption bio hashtag summarizer rewrite seo meta schema keyword generator",
+  // },
+  // {
+  //   title: "Audio + Video Studio",
+  //   desc: "Trim, convert, resize, extract audio, and edit media locally.",
+  //   cta: "Open Studio",
+  //   path: "/tools/audio-video-studio",
+  //   accent: "purple",
+  //   icon: "camera",
+  //   keywords: "video trim cut split audio trim extract audio mp3 from video convert video mp4 webm mov convert audio mp3 wav aac m4a ogg reels shorts tiktok whatsapp resize aspect ratio merge video merge audio gif maker thumbnail captions srt vtt metadata cleaner local no upload privacy"
+  // },
+  // {
+  //   title: "Web Trust & Network",
+  //   desc: "Check website trust signals, domain details, speed, and usage.",
+  //   cta: "Open Web Tools",
+  //   path: "/tools/web-trust",
+  //   accent: "blue",
+  //   icon: "shield",
+  //   badge: "New",
+  //   keywords: "website safety checker fake website fraud scam phishing domain origin website history whois ssl https website trust network speed test internet speed download upload ping jitter data usage bandwidth site checker",
+  // },
+  // {
+  //   title: "Student Exam Helper",
+  //   desc: "Prepare photos, signatures, PDFs, and documents for form uploads.",
+  //   cta: "Open Helper",
+  //   path: "/tools/student-exam-helper",
+  //   accent: "green",
+  //   icon: "graduation-cap",
+  //   keywords: "student exam helper exam form photo resize signature resize passport photo kb reducer compress pdf merge pdf image to pdf admission form scholarship form government job form railway ssc upsc bank exam police army neet jee cuet certificate upload marksheet upload document resize jpg png pdf local no upload privacy"
+  // }
+];
 }

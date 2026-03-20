@@ -1,281 +1,375 @@
-<div class="theme">
-  <!-- HERO -->
-  <section class="hero">
-    <div class="pill">
-      <span class="dot" aria-hidden="true"></span>
-      PDF Compress Pro • Choose compression level • 100% local (no uploads)
-    </div>
+<div class="theme premiumCompressPage">
+ 
 
-    <h1>Compress PDF</h1>
+  <section class="wrap">
+    <div class="mainGrid">
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <div class="cardHead simple">
+            <div>
+              <div class="cardTitle">Upload your PDF</div>
+              <div class="help">Everything stays in your browser. No uploads. No server processing.</div>
+            </div>
 
-    <p class="sub">
-      Reduce PDF size locally by optimizing pages and embedded images. Choose a level (Light / Balanced / Strong) or customize quality.
-      Your file never leaves your device.
-    </p>
+            <button
+              class="btn ghost sm"
+              type="button"
+              (click)="resetAll()"
+              [disabled]="busy()"
+              *ngIf="hasInput() || hasOutput()"
+            >
+              Reset
+            </button>
+          </div>
 
-    <div class="ctaRow">
-      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
-      <a class="btn ghost" routerLink="/tools">← All Tools</a>
-      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
-    </div>
-  </section>
+          <label class="heroPick" [class.hasFile]="hasInput()">
+            <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)" />
 
-  <!-- HELP MODAL -->
-  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
-    <div class="helpModal" (click)="$event.stopPropagation()">
-      <div class="helpHead">
-        <div class="helpTitle">How PDF Compress works</div>
-        <button class="helpClose" (click)="helpOpen.set(false)">✕</button>
-      </div>
+            <div class="pickGlow"></div>
 
-      <div class="helpBody">
-        <div class="helpIntro">
-          This tool runs fully in your browser. It reduces size by rendering each page and rebuilding a smaller PDF.
-        </div>
+            <div class="pickIconWrap">
+              <div class="pickIcon">📄</div>
+            </div>
 
-        <div class="helpList">
-          <div class="helpItem">
-            <div class="helpIcon" aria-hidden="true">1️⃣</div>
-            <div class="helpText">
-              <div class="helpItemTitle">Choose a PDF</div>
-              <div class="helpItemDesc">Pick a PDF from your device (no upload).</div>
+            <div class="pickTitle">
+              {{ hasInput() ? 'Choose another PDF' : 'Browse PDF' }}
+            </div>
+
+            <div class="pickSub">
+              {{ hasInput()
+                ? 'Replace your current file with a new PDF'
+                : 'Click here or drag and drop your PDF file' }}
+            </div>
+          </label>
+
+          <div class="fileMetaCard" *ngIf="inName()">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ inName() }}</div>
+              <div class="fileBadge" *ngIf="pages()">{{ pages() }} pages</div>
+            </div>
+
+            <div class="fileMetaRow">
+              <span>Original size: <b>{{ fmtBytes(inBytes()) }}</b></span>
+              <span *ngIf="textHeavyWarning()">Text-heavy PDF detected</span>
             </div>
           </div>
 
-          <div class="helpItem">
-            <div class="helpIcon" aria-hidden="true">2️⃣</div>
-            <div class="helpText">
-              <div class="helpItemTitle">Pick compression level</div>
-              <div class="helpItemDesc">Light keeps quality higher, Strong reduces size more. Custom lets you adjust.</div>
-            </div>
+          <div class="warn" *ngIf="textHeavyWarning()">
+            This PDF looks text-heavy. High Quality mode will try to preserve page clarity better, but very small file sizes may still affect text sharpness.
           </div>
+        </section>
 
-          <div class="helpItem">
-            <div class="helpIcon" aria-hidden="true">3️⃣</div>
-            <div class="helpText">
-              <div class="helpItemTitle">Compress & download</div>
-              <div class="helpItemDesc">A new PDF is created locally and ready to download.</div>
-            </div>
-          </div>
-
-          <div class="helpItem">
-            <div class="helpIcon" aria-hidden="true">⚠️</div>
-            <div class="helpText">
-              <div class="helpItemTitle">Text-heavy PDFs note</div>
-              <div class="helpItemDesc">
-                If your PDF is mostly selectable text, this method may convert pages into images (text won’t be selectable).
-                Best results are for scanned/image PDFs.
-              </div>
-            </div>
-          </div>
-
-          <div class="helpItem">
-            <div class="helpIcon" aria-hidden="true">🔒</div>
-            <div class="helpText">
-              <div class="helpItemTitle">Privacy</div>
-              <div class="helpItemDesc">No uploads. Works offline after the page loads.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="helpFoot">
-        <button class="btn primary sm" (click)="helpOpen.set(false)">Got it</button>
-      </div>
+        <section class="card previewCard" *ngIf="previewSafeUrl()">
+  <div class="cardHead simple">
+    <div>
+      <div class="cardTitle">PDF preview</div>
+      <div class="help">Preview of your selected PDF before compression.</div>
     </div>
   </div>
 
-  <!-- CONTENT -->
-  <section class="wrap">
+  <div class="previewWrap">
+    <iframe
+      class="pdfFrame"
+      [src]="previewSafeUrl()"
+      title="PDF preview"
+    ></iframe>
+  </div>
+</section>
 
-    <!-- CARD: PICK -->
-    <section class="card">
-      <div class="cardTitleRow">
-        <div>
-          <div class="cardTitle">Choose PDF</div>
-          <div class="help">Select a PDF to compress locally in your browser.</div>
-        </div>
+        <section class="card settingsCard" *ngIf="hasInput()">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Compression settings</div>
+              <div class="help">High Quality keeps the best visual result. Strong gives a smaller file.</div>
+            </div>
 
-        <div class="topActions">
-          <button class="btn ghost sm" type="button" (click)="resetAll()" [disabled]="busy()">Reset</button>
-        </div>
+            <button
+              class="btn primary actionBtn"
+              type="button"
+              (click)="compress()"
+              [disabled]="!canCompress()"
+            >
+              {{ busy() ? 'Compressing…' : 'Compress PDF' }}
+            </button>
+          </div>
+
+          <div class="premiumPresetGrid">
+            <button
+              class="presetCard premium"
+              type="button"
+              (click)="applyPreset('light')"
+              [class.active]="preset()==='light'"
+              [disabled]="busy()"
+            >
+              <div class="presetIcon">✨</div>
+              <div class="presetText">
+                <div class="presetName">High Quality</div>
+                <div class="presetDesc">Best visual clarity</div>
+              </div>
+            </button>
+
+            <button
+              class="presetCard premium"
+              type="button"
+              (click)="applyPreset('balanced')"
+              [class.active]="preset()==='balanced'"
+              [disabled]="busy()"
+            >
+              <div class="presetIcon">⚖️</div>
+              <div class="presetText">
+                <div class="presetName">Balanced</div>
+                <div class="presetDesc">Quality and size</div>
+              </div>
+            </button>
+
+            <button
+              class="presetCard premium"
+              type="button"
+              (click)="applyPreset('strong')"
+              [class.active]="preset()==='strong'"
+              [disabled]="busy()"
+            >
+              <div class="presetIcon">📦</div>
+              <div class="presetText">
+                <div class="presetName">Strong</div>
+                <div class="presetDesc">Smaller output file</div>
+              </div>
+            </button>
+
+            <button
+              class="presetCard premium"
+              type="button"
+              (click)="applyPreset('custom')"
+              [class.active]="preset()==='custom'"
+              [disabled]="busy()"
+            >
+              <div class="presetIcon">🎛️</div>
+              <div class="presetText">
+                <div class="presetName">Custom</div>
+                <div class="presetDesc">Manual control</div>
+              </div>
+            </button>
+          </div>
+
+          <div class="qualityStrip">
+            <div class="qualityLabel">Current mode</div>
+            <div class="qualityBadge" [attr.data-mode]="preset()">
+              <span *ngIf="preset()==='light'">✨ High Quality Mode</span>
+              <span *ngIf="preset()==='balanced'">⚖️ Balanced Output</span>
+              <span *ngIf="preset()==='strong'">📦 Smaller File Mode</span>
+              <span *ngIf="preset()==='custom'">🎛️ Custom Settings</span>
+            </div>
+          </div>
+
+          <div class="optGrid">
+            <div class="opt">
+              <div class="optLabel">Render scale</div>
+              <div class="row">
+               <input
+  class="range"
+  type="range"
+  min="0.92"
+  max="1"
+  step="0.01"
+  [value]="quality()"
+  (input)="onQuality(+($any($event.target).value))"
+  [disabled]="busy()"
+/>
+                <span class="chip">{{ scale().toFixed(1) }}×</span>
+              </div>
+              <div class="miniNote">Higher scale preserves more detail.</div>
+            </div>
+
+            <div class="opt">
+              <div class="optLabel">Image quality</div>
+              <div class="row">
+                <input
+                  class="range"
+                  type="range"
+                  min="0.9"
+                  max="1"
+                  step="0.01"
+                  [value]="quality()"
+                  (input)="onQuality(+($any($event.target).value))"
+                  [disabled]="busy()"
+                />
+                <span class="chip">{{ Math.round(quality() * 100) }}%</span>
+              </div>
+              <div class="miniNote">Higher quality keeps more visual detail.</div>
+            </div>
+
+            <div class="opt">
+              <div class="optLabel">Output name</div>
+              <input
+                class="input"
+                type="text"
+                [value]="outName()"
+                (input)="outName.set($any($event.target).value)"
+                [disabled]="busy()"
+              />
+              <div class="miniNote">Keep .pdf at the end.</div>
+            </div>
+          </div>
+        </section>
       </div>
 
-      <div class="pickRow">
-        <label class="pick">
-          <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)" />
-          Choose PDF
-        </label>
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
 
-        <div class="fileMeta" *ngIf="inName()">
-          <div><b>{{ inName() }}</b></div>
-          <div class="miniNote">
-            Original: <b>{{ fmtBytes(inBytes()) }}</b>
-            <span *ngIf="pages()"> • Pages: <b>{{ pages() }}</b></span>
+            <div class="statusPill" [class.ready]="hasOutput()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !hasOutput()">Waiting</span>
+              <span *ngIf="hasOutput()">Ready</span>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="warn" *ngIf="textHeavyWarning()">
-        ⚠️ This PDF looks <b>text-heavy</b>. Compression may turn text into images (text won’t be selectable).
-        If you need selectable text, use “Light” + higher scale, or consider other PDF optimizers.
-      </div>
-    </section>
+          <ng-container *ngIf="!hasOutput(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">⬇️</div>
+              </div>
 
-    <!-- CARD: OPTIONS -->
-    <section class="card" *ngIf="hasInput()">
-      <div class="cardTitleRow">
-        <div>
-          <div class="cardTitle">Compression Options</div>
-          <div class="help">Choose a preset or customize scale + JPEG quality.</div>
-        </div>
+              <div class="emptyTitle">Your compressed PDF will appear here</div>
+              <div class="emptyText">
+                Upload a file, choose a mode, and start compression to generate your output.
+              </div>
 
-        <div class="topActions">
-          <button class="btn primary sm" type="button" (click)="compress()" [disabled]="!canCompress()">
-            {{ busy() ? 'Compressing…' : 'Compress PDF' }}
-          </button>
-        </div>
-      </div>
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Mode</div>
+                  <div class="previewStatVal">
+                    <span *ngIf="preset()==='light'">High Quality</span>
+                    <span *ngIf="preset()==='balanced'">Balanced</span>
+                    <span *ngIf="preset()==='strong'">Strong</span>
+                    <span *ngIf="preset()==='custom'">Custom</span>
+                  </div>
+                </div>
 
-      <div class="optGrid">
-        <div class="opt">
-          <div class="optLabel">Preset</div>
-          <div class="seg">
-            <button class="segBtn" type="button" (click)="applyPreset('light')" [class.on]="preset()==='light'" [disabled]="busy()">Light</button>
-            <button class="segBtn" type="button" (click)="applyPreset('balanced')" [class.on]="preset()==='balanced'" [disabled]="busy()">Balanced</button>
-            <button class="segBtn" type="button" (click)="applyPreset('strong')" [class.on]="preset()==='strong'" [disabled]="busy()">Strong</button>
-            <button class="segBtn" type="button" (click)="applyPreset('custom')" [class.on]="preset()==='custom'" [disabled]="busy()">Custom</button>
-          </div>
-          <div class="miniNote">
-            Light = best quality • Strong = smaller size • Custom = manual control
-          </div>
-        </div>
+                <div class="previewStat">
+                  <div class="previewStatLabel">Scale</div>
+                  <div class="previewStatVal">{{ scale().toFixed(1) }}×</div>
+                </div>
 
-        <div class="opt">
-          <div class="optLabel">Render Scale</div>
-          <div class="row">
-            <input class="range" type="range" min="0.6" max="1.2" step="0.05"
-                   [value]="scale()"
-                   (input)="onScale(+($any($event.target).value))"
-                   [disabled]="busy()"/>
-            <span class="chip">{{ scale().toFixed(2) }}×</span>
-          </div>
-          <div class="miniNote">
-            Lower scale reduces size more. Higher scale keeps more detail.
-          </div>
-        </div>
+                <div class="previewStat">
+                  <div class="previewStatLabel">Quality</div>
+                  <div class="previewStatVal">{{ Math.round(quality() * 100) }}%</div>
+                </div>
+              </div>
+            </div>
+          </ng-container>
 
-        <div class="opt">
-          <div class="optLabel">JPEG Quality</div>
-          <div class="row">
-            <input class="range" type="range" min="0.55" max="0.95" step="0.02"
-                   [value]="quality()"
-                   (input)="onQuality(+($any($event.target).value))"
-                   [disabled]="busy()"/>
-            <span class="chip">{{ Math.round(quality()*100) }}%</span>
-          </div>
-          <div class="miniNote">
-            Higher quality keeps details but reduces compression.
-          </div>
-        </div>
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
 
-        <div class="opt">
-          <div class="optLabel">Output Name</div>
-          <input class="input" type="text"
-                 [value]="outName()"
-                 (input)="outName.set($any($event.target).value)"
-                 [disabled]="busy()"/>
-          <div class="miniNote">Tip: keep “.pdf” at the end.</div>
-        </div>
-      </div>
+              <div class="resultTitle">Conversion ready</div>
+              <div class="help centerHelp">Your compressed PDF is ready to download.</div>
+            </div>
 
-      <div class="progress" *ngIf="busy()">
-        <div class="bar">
-          <div class="barFill" [style.width.%]="progressPct()"></div>
-        </div>
-        <div class="miniNote">
-          Processing {{ done() }} / {{ total() }} ({{ progressPct() }}%)
-          <span *ngIf="statusText()"> • {{ statusText() }}</span>
-        </div>
-      </div>
-    </section>
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Original</div>
+                <div class="statVal">{{ fmtBytes(inBytes()) }}</div>
+              </div>
 
-    <!-- CARD: OUTPUT -->
-    <section class="card" *ngIf="hasOutput()">
-      <div class="cardTitleRow">
-        <div>
-          <div class="cardTitle">Compressed PDF Ready</div>
-          <div class="help">Download your compressed PDF.</div>
-        </div>
+              <div class="stat">
+                <div class="statLabel">Compressed</div>
+                <div class="statVal">{{ fmtBytes(outBytes()) }}</div>
+              </div>
 
-        <div class="topActions">
-          <button class="btn ghost sm" type="button" (click)="download()">Download PDF</button>
-          <button class="btn ghost sm" type="button" (click)="clearOutputOnly()">Clear output</button>
-        </div>
-      </div>
+              <div class="stat">
+                <div class="statLabel">Saved</div>
+                <div class="statVal">{{ savedPct() }}%</div>
+              </div>
+            </div>
 
-      <div class="statsGrid">
-        <div class="stat">
-          <div class="statLabel">Original</div>
-          <div class="statVal">{{ fmtBytes(inBytes()) }}</div>
-        </div>
-        <div class="stat">
-          <div class="statLabel">Compressed</div>
-          <div class="statVal">{{ fmtBytes(outBytes()) }}</div>
-        </div>
-        <div class="stat">
-          <div class="statLabel">Saved</div>
-          <div class="statVal">{{ savedPct() }}%</div>
-        </div>
-      </div>
+            <div class="resultFile">
+              Ready file: <b>{{ outName() }}</b>
+            </div>
 
-      <div class="help small">
-        ✅ Output: <b>{{ outName() }}</b>
-      </div>
-    </section>
+            <div class="resultActions">
+              <button class="btn primary bigDownload" type="button" (click)="download()">
+                Download PDF
+              </button>
 
-    <!-- SEO CONTENT (optional but useful) -->
-    <section class="card seoCard">
-      <div class="cardTitle">About PDF Compression</div>
-      <div class="seoText">
-        <p>
-          PDF compression reduces file size by optimizing the content inside the PDF (often images).
-          This helps with faster sharing, uploading, email attachments, and storage.
-        </p>
-        <h3>Who can use this?</h3>
-        <ul>
-          <li>Students compressing scanned assignments</li>
-          <li>Office users sharing reports</li>
-          <li>Creators exporting small PDFs for social/email</li>
-          <li>Anyone who wants a smaller PDF without uploading to a server</li>
-        </ul>
+              <button class="btn ghost sm" type="button" (click)="clearOutputOnly()">
+                Clear output
+              </button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
 
-        <h3>FAQ</h3>
-        <details class="faq">
-          <summary>Will this reduce quality?</summary>
-          <div class="faqBody">
-            Compression trades size for quality. Use <b>Light</b> preset for minimal visible change,
-            or increase Scale/Quality in Custom.
-          </div>
-        </details>
-        <details class="faq">
-          <summary>Does it work offline?</summary>
-          <div class="faqBody">
-            Yes. After the page loads, compression runs fully on your device.
-          </div>
-        </details>
-        <details class="faq">
-          <summary>Is my PDF uploaded?</summary>
-          <div class="faqBody">
-            No. Your file stays in your browser. No server upload.
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <!-- TOAST -->
     <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
       {{ t.msg }}
     </div>
   </section>
+
+  <!-- PROCESS MODAL -->
+  <div class="processOverlay" *ngIf="processModalOpen()">
+    <div class="processModal">
+      <ng-container *ngIf="!processDone(); else processDoneTpl">
+        <div class="processIcon">⚙️</div>
+        <div class="processTitle">Your file is being processed</div>
+        <div class="processText">
+          Please keep this page open while we compress your PDF locally in your browser.
+        </div>
+
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span *ngIf="statusText()">{{ statusText() }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap">
+          <div class="doneRing"></div>
+          <div class="doneCenter">✅</div>
+        </div>
+
+        <div class="processTitle">Compression completed</div>
+        <div class="processText">
+          Your PDF is ready. You can download it now.
+        </div>
+
+        <div class="doneStats">
+          <div class="doneStat">
+            <span>Original</span>
+            <b>{{ fmtBytes(inBytes()) }}</b>
+          </div>
+          <div class="doneStat">
+            <span>Compressed</span>
+            <b>{{ fmtBytes(outBytes()) }}</b>
+          </div>
+          <div class="doneStat">
+            <span>Saved</span>
+            <b>{{ savedPct() }}%</b>
+          </div>
+        </div>
+
+        <div class="doneActions">
+          <button class="btn primary bigDownload" type="button" (click)="downloadAndCloseModal()">
+            Download PDF
+          </button>
+          <button class="btn ghost sm" type="button" (click)="closeProcessModal()">
+            Close
+          </button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
 </div>

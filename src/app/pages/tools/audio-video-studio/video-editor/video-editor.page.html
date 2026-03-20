@@ -1,0 +1,492 @@
+<div class="theme avTheme videoEditorTheme">
+  <div class="pageWrap">
+    <section class="pageShell">
+      <!-- TOP MINI -->
+      <div class="topMini">
+        <div class="miniLeft">
+          <span class="miniDot" aria-hidden="true"></span>
+          <span class="miniText">SmartUtilitiesAI • Audio + Video Studio • Video Editor</span>
+        </div>
+
+        <div class="miniRight">
+          <span class="miniPill">100% Local</span>
+        </div>
+      </div>
+
+      <!-- TOOL MENU -->
+      <nav class="toolMenu" aria-label="More audio and video tools">
+        <a class="menuBack" routerLink="/tools/audio-video-studio">← Studio</a>
+        <a class="menuChip active" routerLink="/tools/audio-video-studio/video-editor">🎬 Video Editor</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/extract-audio">🎧 Extract Audio</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/video-trim-split">✂️ Trim Video</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/trim-audio">🪄 Trim Audio</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/convert-video">🎞️ Convert</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/audio-boost">🔊 Audio Booster</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/media-download-studio">⬇️ Download Studio</a>
+      </nav>
+
+      <!-- COMPACT HERO -->
+      <header class="heroBar">
+        <div class="heroLeft">
+          <div class="heroEyebrow">Pro editor</div>
+          <h1>Video Editor</h1>
+          <p>Edit, mix audio, preview, and export locally.</p>
+        </div>
+
+        <div class="heroRight">
+          <button
+            class="heroBtn ghost"
+            type="button"
+            (click)="loadEngine()"
+            [disabled]="ffmpegLoading() || ffmpegLoaded()"
+          >
+            {{ ffmpegLoading() ? 'Loading Engine...' : (ffmpegLoaded() ? 'Engine Ready' : 'Load Engine') }}
+          </button>
+        </div>
+      </header>
+
+      <!-- STEPS -->
+      <div class="stepsBar">
+        <div class="stepItem done">
+          <span class="stepNo">1</span>
+          <span class="stepLabel">Choose</span>
+        </div>
+        <div class="stepLine"></div>
+        <div class="stepItem" [class.active]="hasVideo()">
+          <span class="stepNo">2</span>
+          <span class="stepLabel">Edit</span>
+        </div>
+        <div class="stepLine"></div>
+        <div class="stepItem" [class.active]="lastExportUrl()">
+          <span class="stepNo">3</span>
+          <span class="stepLabel">Export</span>
+        </div>
+      </div>
+
+      <input #fileInput type="file" accept="video/*" hidden (change)="onFilePicked($event)" />
+      <input #audioInput type="file" accept="audio/*" hidden (change)="onAudioPicked($event)" />
+      <audio #musicEl *ngIf="musicUrl()" [src]="musicUrl()!" preload="auto"></audio>
+
+      <!-- TOP UPLOAD / SOURCE AREA -->
+      <section
+        class="sourceCard"
+        [class.dragging]="dragging()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <div class="sourceMain" *ngIf="!hasVideo(); else selectedVideoTop">
+          <div class="sourceIcon">🎞️</div>
+
+          <div class="sourceText">
+            <h2>Choose or drop your video</h2>
+            <p>MP4, MOV, WEBM and browser-supported formats.</p>
+          </div>
+
+          <div class="sourceActions">
+            <button class="browseBtn" type="button" (click)="triggerBrowse()">Browse Video</button>
+            <button class="heroBtn ghost" type="button" (click)="triggerAudioBrowse()">Add Audio / Music</button>
+          </div>
+
+          <div class="dropHint">Drag and drop file here</div>
+        </div>
+
+        <ng-template #selectedVideoTop>
+          <div class="selectedTop">
+            <div class="selectedMeta">
+              <div class="selectedIcon">🎬</div>
+              <div>
+                <div class="selectedName">{{ fileName() }}</div>
+                <div class="selectedSub">{{ prettySize() }} • {{ prettyDuration() }}</div>
+              </div>
+            </div>
+
+            <div class="selectedActions">
+              <button class="heroBtn primary" type="button" (click)="triggerBrowse()">Replace Video</button>
+              <button class="heroBtn ghost" type="button" (click)="triggerAudioBrowse()">Add Audio</button>
+              <button class="heroBtn danger" type="button" (click)="removeVideo()">Remove</button>
+            </div>
+          </div>
+        </ng-template>
+      </section>
+
+      <!-- STATUS -->
+      <div class="statusBar">
+        <div class="statusItem">
+          <span class="statusLabel">Engine</span>
+          <strong>{{ ffmpegStatus() }}</strong>
+        </div>
+
+        <div class="statusItem" *ngIf="ffmpegError()">
+          <span class="statusLabel">Error</span>
+          <strong class="dangerText">{{ ffmpegError() }}</strong>
+        </div>
+      </div>
+
+      <!-- EDITOR -->
+      <section class="editorGrid" *ngIf="hasVideo()">
+        <!-- PREVIEW -->
+        <article class="panel panelPreview">
+          <div class="panelHead">
+            <div>
+              <h3>Preview</h3>
+              <p>{{ currentTime().toFixed(1) }}s / {{ duration().toFixed(1) }}s</p>
+            </div>
+
+            <div class="headActions">
+              <button class="chip" type="button" (click)="rewind()">⏪</button>
+              <button class="chip primary" type="button" (click)="togglePlay()">▶️ / ⏸️</button>
+              <button class="chip" type="button" (click)="forward()">⏩</button>
+            </div>
+          </div>
+
+          <div class="videoStage">
+            <video
+              #videoEl
+              class="videoEl"
+              [src]="previewUrl()!"
+              controls
+              playsinline
+              (loadedmetadata)="onLoadedMetadata()"
+              (timeupdate)="onTimeUpdate()"
+              [style]="transformStyle()"
+            ></video>
+          </div>
+
+          <div class="timelineCard">
+            <div class="timelineHead">
+              <span>Timeline</span>
+              <strong>{{ progressPercent() | number:'1.0-0' }}%</strong>
+            </div>
+
+            <div class="progressTrack">
+              <div class="progressFill" [style.width.%]="progressPercent()"></div>
+            </div>
+
+            <input
+              class="range wide"
+              type="range"
+              min="0"
+              max="100"
+              [value]="progressPercent()"
+              (input)="seekPercent(+$any($event.target).value)"
+            />
+          </div>
+        </article>
+
+        <!-- CONTROLS -->
+        <article class="panel panelControls">
+          <div class="panelHead">
+            <div>
+              <h3>Edit</h3>
+              <p>Trim, speed, rotate, flip.</p>
+            </div>
+            <button class="chip" type="button" (click)="resetAdjustments()">Reset</button>
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Trim Start</label>
+              <strong>{{ trimStart() }}%</strong>
+            </div>
+            <input class="range" type="range" min="0" max="100" [value]="trimStart()" (input)="trimStart.set(+$any($event.target).value)" />
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Trim End</label>
+              <strong>{{ trimEnd() }}%</strong>
+            </div>
+            <input class="range" type="range" min="0" max="100" [value]="trimEnd()" (input)="trimEnd.set(+$any($event.target).value)" />
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Playback Speed</label>
+              <strong>{{ speed() }}x</strong>
+            </div>
+            <input class="range" type="range" min="0.25" max="3" step="0.25" [value]="speed()" (input)="updateSpeed(+$any($event.target).value)" />
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Rotate & Flip</label>
+              <strong>{{ rotation() }}°</strong>
+            </div>
+
+            <div class="actionRow">
+              <button class="chip" type="button" (click)="rotateLeft()">↩ Rotate Left</button>
+              <button class="chip" type="button" (click)="rotateRight()">↪ Rotate Right</button>
+              <button class="chip" type="button" (click)="flipH.set(!flipH())">{{ flipH() ? "↔ Undo Flip H" : "↔ Flip H" }}</button>
+              <button class="chip" type="button" (click)="flipV.set(!flipV())">{{ flipV() ? "↕ Undo Flip V" : "↕ Flip V" }}</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- AUDIO -->
+        <article class="panel panelAudio">
+          <div class="panelHead">
+            <div>
+              <h3>Audio</h3>
+              <p>Mix, replace, mute.</p>
+            </div>
+            <button class="chip" type="button" (click)="triggerAudioBrowse()">Add Audio</button>
+          </div>
+
+          <div class="audioModeTabs">
+            <button class="tab" [class.active]="audioMode() === 'mix'" (click)="setAudioMode('mix')">Mix</button>
+            <button class="tab" [class.active]="audioMode() === 'replace'" (click)="setAudioMode('replace')">Replace</button>
+            <button class="tab" [class.active]="audioMode() === 'video-only'" (click)="setAudioMode('video-only')">Mute Output</button>
+          </div>
+
+          <div class="musicCard" [class.empty]="!hasMusic()">
+            <div class="musicTop">
+              <div>
+                <div class="musicEyebrow">Added track</div>
+                <div class="musicName">{{ hasMusic() ? musicName() : "No audio track added yet" }}</div>
+              </div>
+
+              <div class="musicActions" *ngIf="hasMusic()">
+                <button class="chip" type="button" (click)="triggerAudioBrowse()">Change</button>
+                <button class="chip danger" type="button" (click)="removeMusic()">Remove</button>
+              </div>
+            </div>
+
+            <p class="musicHint" *ngIf="!hasMusic()">
+              Add background music, voice-over, or replacement sound.
+            </p>
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Original Video Volume</label>
+              <strong>{{ videoVolume() }}%</strong>
+            </div>
+            <input class="range" type="range" min="0" max="100" [value]="videoVolume()" (input)="updateVideoVolume(+$any($event.target).value)" />
+            <div class="actionRow">
+              <button class="chip" type="button" (click)="toggleVideoMute()">
+                {{ videoMuted() ? "🔈 Unmute Original" : "🔇 Mute Original" }}
+              </button>
+            </div>
+          </div>
+
+          <div class="controlGroup" *ngIf="hasMusic()">
+            <div class="labelRow">
+              <label>Added Audio Volume</label>
+              <strong>{{ musicVolume() }}%</strong>
+            </div>
+            <input class="range" type="range" min="0" max="100" [value]="musicVolume()" (input)="updateMusicVolume(+$any($event.target).value)" />
+          </div>
+
+          <div class="controlGroup" *ngIf="hasMusic()">
+            <div class="labelRow">
+              <label>Audio Start Offset</label>
+              <strong>{{ musicStartOffset() }}s</strong>
+            </div>
+            <input class="range" type="range" min="0" max="30" step="0.5" [value]="musicStartOffset()" (input)="musicStartOffset.set(+$any($event.target).value)" />
+          </div>
+
+          <div class="twoCols" *ngIf="hasMusic()">
+            <div class="controlGroup">
+              <div class="labelRow">
+                <label>Fade In</label>
+                <strong>{{ fadeInSec() }}s</strong>
+              </div>
+              <input class="range" type="range" min="0" max="10" step="0.5" [value]="fadeInSec()" (input)="fadeInSec.set(+$any($event.target).value)" />
+            </div>
+
+            <div class="controlGroup">
+              <div class="labelRow">
+                <label>Fade Out</label>
+                <strong>{{ fadeOutSec() }}s</strong>
+              </div>
+              <input class="range" type="range" min="0" max="10" step="0.5" [value]="fadeOutSec()" (input)="fadeOutSec.set(+$any($event.target).value)" />
+            </div>
+          </div>
+        </article>
+
+        <!-- EXPORT -->
+        <article class="panel panelExport">
+          <div class="panelHead">
+            <div>
+              <h3>Export</h3>
+              <p>Format, resolution, quality.</p>
+            </div>
+          </div>
+
+          <div class="formatTabs">
+            <button class="tab" [class.active]="exportFormat() === 'mp4'" (click)="setFormat('mp4')">MP4</button>
+            <button class="tab" [class.active]="exportFormat() === 'webm'" (click)="setFormat('webm')">WEBM</button>
+            <button class="tab" [class.active]="exportFormat() === 'gif'" (click)="setFormat('gif')">GIF</button>
+            <button class="tab" [class.active]="exportFormat() === 'audio'" (click)="setFormat('audio')">Audio</button>
+          </div>
+
+          <div class="selectGrid">
+            <label class="field">
+              <span>Resolution</span>
+              <select [value]="exportResolution()" (change)="exportResolution.set($any($event.target).value)">
+                <option value="4k">4K</option>
+                <option value="1080p">1080p</option>
+                <option value="720p">720p</option>
+                <option value="480p">480p</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Quality</span>
+              <select [value]="exportQuality()" (change)="exportQuality.set($any($event.target).value)">
+                <option value="ultra">Ultra</option>
+                <option value="high">High</option>
+                <option value="balanced">Balanced</option>
+                <option value="small">Small Size</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="exportSummary">
+            <div class="sumRow"><span>Format</span><strong>{{ exportSummary().format }}</strong></div>
+            <div class="sumRow"><span>Resolution</span><strong>{{ exportSummary().resolution }}</strong></div>
+            <div class="sumRow"><span>Quality</span><strong>{{ exportSummary().quality }}</strong></div>
+            <div class="sumRow"><span>Audio Mode</span><strong>{{ exportSummary().audioMode }}</strong></div>
+            <div class="sumRow"><span>Audio Track</span><strong>{{ exportSummary().music }}</strong></div>
+            <div class="sumRow"><span>Trim</span><strong>{{ exportSummary().trim }}</strong></div>
+          </div>
+
+          <button class="btn primary big" type="button" [disabled]="exportBusy()" (click)="exportWithFFmpeg()">
+            {{ exportBusy() ? "Rendering..." : "Export Final Video" }}
+          </button>
+
+          <button class="btn ghost big" type="button" *ngIf="lastExportUrl()" (click)="openDownloadModal()">
+            Download {{ lastExportName() }}
+          </button>
+
+          <div class="trustMini">
+            <div class="trustMiniItem">🛡️ Local workflow</div>
+            <div class="trustMiniItem">🎚️ Browser-side export</div>
+          </div>
+        </article>
+      </section>
+<section class="infoSection">
+  <div class="infoHero">
+    <div class="infoEyebrow">Why use this editor</div>
+    <h2>Fast video editing for real everyday work</h2>
+    <p>
+      This page helps users edit videos quickly without heavy software or confusing tools.
+      You can trim clips, preview changes, adjust speed, rotate video, flip orientation,
+      mix music, replace sound, mute audio, and export the final result — all directly in your browser.
+    </p>
+  </div>
+
+  <div class="infoGrid">
+    <article class="infoCard">
+      <div class="infoIconTile">🎬</div>
+      <h3>What this page can do</h3>
+      <p>
+        Use this editor to clean up raw videos, cut unwanted parts, change playback speed,
+        fix video direction, add music, replace the original sound, or prepare a final export
+        for sharing on social media, work, study, or personal use.
+      </p>
+    </article>
+
+    <article class="infoCard">
+      <div class="infoIconTile">🛠️</div>
+      <h3>How to use it</h3>
+      <p>
+        Start by browsing or dragging in your video. Then preview it, adjust trim points,
+        set speed, rotate or flip it if needed, manage audio, choose export settings,
+        and generate the final file. Once ready, download it directly to your device.
+      </p>
+    </article>
+
+    <article class="infoCard">
+      <div class="infoIconTile">✨</div>
+      <h3>How it helps users</h3>
+      <p>
+        This tool is useful for creators, students, professionals, and normal users who want
+        quick results without opening advanced editing software. It is great for reels, shorts,
+        demos, tutorials, product clips, personal videos, and simple client edits.
+      </p>
+    </article>
+  </div>
+
+  <div class="infoBenefitStrip">
+    <div class="benefitItem">
+      <span class="benefitEmoji">🔒</span>
+      <div>
+        <strong>Private workflow</strong>
+        <p>Your files stay on your device during editing.</p>
+      </div>
+    </div>
+
+    <div class="benefitItem">
+      <span class="benefitEmoji">⚡</span>
+      <div>
+        <strong>Quick and simple</strong>
+        <p>Upload, edit, export, and download in a clean flow.</p>
+      </div>
+    </div>
+
+    <div class="benefitItem">
+      <span class="benefitEmoji">🎯</span>
+      <div>
+        <strong>Made for real use</strong>
+        <p>Perfect for short-form content, tutorials, and everyday edits.</p>
+      </div>
+    </div>
+  </div>
+</section>
+      <!-- DOWNLOAD MODAL -->
+      <div class="downloadModal" *ngIf="downloadModalOpen()">
+        <div class="downloadModal__backdrop" (click)="closeDownloadModal()"></div>
+
+        <div class="downloadModal__card">
+          <div class="downloadModal__top">
+            <div>
+              <div class="downloadEyebrow">Step 3 • Export Ready</div>
+              <h3>Preparing your download</h3>
+              <p>{{ lastExportName() || "Edited video" }}</p>
+            </div>
+            <button class="modalClose" type="button" (click)="closeDownloadModal()">✕</button>
+          </div>
+
+          <div class="modalSteps">
+            <div class="modalStep done">
+              <span>1</span>
+              <strong>Video uploaded</strong>
+            </div>
+            <div class="modalStep done">
+              <span>2</span>
+              <strong>Edit completed</strong>
+            </div>
+            <div class="modalStep" [class.active]="downloadProgress() < 100" [class.done]="downloadProgress() >= 100">
+              <span>3</span>
+              <strong>Download ready</strong>
+            </div>
+          </div>
+
+          <div class="downloadProgressCard">
+            <div class="downloadProgressHead">
+              <span>Preparing file</span>
+              <strong>{{ downloadProgress() }}%</strong>
+            </div>
+
+            <div class="downloadProgressTrack">
+              <div class="downloadProgressFill" [style.width.%]="downloadProgress()"></div>
+            </div>
+
+            <p class="downloadProgressText">
+              {{ downloadProgress() < 100 ? "Please wait while we prepare your export..." : "Your file is ready to download." }}
+            </p>
+          </div>
+
+          <div class="downloadModal__actions">
+            <button class="btn ghost" type="button" (click)="closeDownloadModal()">Close</button>
+            <button class="btn primary" type="button" [disabled]="downloadProgress() < 100" (click)="downloadLastExport()">
+              Download Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

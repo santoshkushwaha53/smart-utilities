@@ -1,25 +1,19 @@
-// =========================================================
-// FILE: src/app/pages/tools/pdf/watermark/pdf-watermark.page.ts
-// (FULL REPLACE) — Watermark PDF (Text/Image) using pdf-lib
-// ✅ Local-only processing
-// ✅ Pro UI states (progress, status, download)
-// ✅ Preview output PDF (pdf.js) with Prev/Next
-// =========================================================
-
 import { CommonModule } from "@angular/common";
-import { Component, signal } from "@angular/core";
+import {
+  Component,
+  signal,
+  ViewChild,
+  ElementRef,
+  AfterViewChecked,
+} from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 
 import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
-
-// Preview (pdf.js)
-
-import * as pdfjsLib from "pdfjs-dist";
-// or: import { GlobalWorkerOptions } from "pdfjs-dist/build/pdf";
+import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
+  "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
   import.meta.url
 ).toString();
 
@@ -40,16 +34,19 @@ type Pos =
   templateUrl: "./pdf-watermark.page.html",
   styleUrls: ["./pdf-watermark.page.scss"],
 })
-export class PdfWatermarkPage {
-  // Input PDF
+export class PdfWatermarkPage implements AfterViewChecked {
   private pdfFile: File | null = null;
   private pdfArray: Uint8Array | null = null;
+
+  processModalOpen = signal(false);
+  processDone = signal(false);
+  progressPct = signal(0);
+  statusText = signal("");
 
   pdfName = signal<string>("");
   pdfBytes = signal<number | null>(null);
   pdfPages = signal<number | null>(null);
 
-  // Watermark type & common settings
   wmType: WMType = "text";
   applyTo: ApplyTo = "all";
   rangeFrom = 1;
@@ -58,73 +55,182 @@ export class PdfWatermarkPage {
   position: Pos = "center";
   margin = 24;
 
-  rotation = -35; // degrees
+  rotation = -35;
   opacity = 0.22;
 
-  // Text watermark
   textValue = "CONFIDENTIAL";
   fontSize = 54;
-  textColor = "#111827"; // theme-safe default (dark gray for light theme)
+  textColor = "#111827";
 
-  // Image watermark
   private wmImageBytes: Uint8Array | null = null;
   wmImageName = signal<string>("");
-  imgScale = 20; // %
+  imgScale = 20;
 
-  // Output
+  outBlob = signal<Blob | null>(null);
   outUrl = signal<string>("");
   outName = signal<string>("watermarked.pdf");
 
-  // UI state
   busy = signal<boolean>(false);
   progress = signal<number>(0);
   errorMsg = signal<string>("");
   infoMsg = signal<string>("");
 
-  // Preview state (output PDF)
+  // INPUT PREVIEW
+  private inputPdfJsDoc: any = null;
+  inputPreviewReady = signal(false);
+  private pendingInputPreviewPage: number | null = null;
+
+  @ViewChild("inputPreviewFrame", { static: false })
+  inputPreviewFrame?: ElementRef<HTMLDivElement>;
+
+  @ViewChild("inputPreviewCanvas", { static: false })
+  inputPreviewCanvas?: ElementRef<HTMLCanvasElement>;
+
+  // OUTPUT PREVIEW
+  private previewPdfJsDoc: any = null;
+  private previewBytes: Uint8Array | null = null;
+  private pendingPreviewPage: number | null = null;
+  private previewDocLoaded = false;
+
   previewUrl = signal<string>("");
   previewPages = signal<number>(0);
   previewPage = signal<number>(1);
   previewBusy = signal<boolean>(false);
+  previewReady = signal<boolean>(false);
 
-  // -----------------------------
-  // File pick handlers
-  // -----------------------------
+  @ViewChild("previewFrame", { static: false })
+  previewFrame?: ElementRef<HTMLDivElement>;
+
+  @ViewChild("previewCanvas", { static: false })
+  previewCanvas?: ElementRef<HTMLCanvasElement>;
+
+  ngAfterViewChecked(): void {
+    if (
+      this.pendingInputPreviewPage !== null &&
+      this.inputPreviewFrame?.nativeElement &&
+      this.inputPreviewCanvas?.nativeElement &&
+      this.inputPdfJsDoc
+    ) {
+      const pageToRender = this.pendingInputPreviewPage;
+      this.pendingInputPreviewPage = null;
+      void this.renderInputPreview(pageToRender);
+    }
+
+    if (
+      this.pendingPreviewPage !== null &&
+      this.previewFrame?.nativeElement &&
+      this.previewCanvas?.nativeElement &&
+      this.previewBytes
+    ) {
+      const pageToRender = this.pendingPreviewPage;
+      this.pendingPreviewPage = null;
+      void this.loadPreviewDocAndRender(pageToRender);
+    }
+  }
+
   async onPickPdf(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0] || null;
-    input.value = "";
+  const input = ev.target as HTMLInputElement;
+  const file = input.files?.[0] || null;
+  input.value = "";
 
-    this.clearOutput();
-    this.errorMsg.set("");
-    this.infoMsg.set("");
+  this.clearOutput();
+  this.errorMsg.set("");
+  this.infoMsg.set("");
+  this.inputPreviewReady.set(false);
 
-    if (!file) return;
-    if (file.type !== "application/pdf") {
-      this.errorMsg.set("Please select a valid PDF file.");
-      return;
-    }
+  if (!file) return;
 
-    try {
-      this.pdfFile = file;
-      const buf = await file.arrayBuffer();
-      this.pdfArray = new Uint8Array(buf);
+  if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
+    this.errorMsg.set("Please select a valid PDF file.");
+    return;
+  }
 
-      const doc = await PDFDocument.load(this.pdfArray);
-      const pages = doc.getPageCount();
+  try {
+    this.pdfFile = file;
 
-      this.pdfName.set(file.name);
-      this.pdfBytes.set(file.size);
-      this.pdfPages.set(pages);
+    const buf = await file.arrayBuffer();
+    const localBytes = new Uint8Array(buf);
+    this.pdfArray = new Uint8Array(localBytes); // separate copy
 
-      this.rangeFrom = 1;
-      this.rangeTo = pages;
+    const doc = await PDFDocument.load(new Uint8Array(localBytes));
+    const pages = doc.getPageCount();
 
-      this.outName.set(this.suggestOutName(file.name));
-      this.infoMsg.set("PDF loaded. Configure watermark settings and click Apply.");
-    } catch {
-      this.errorMsg.set("Could not read this PDF. Try another file.");
-    }
+    this.pdfName.set(file.name);
+    this.pdfBytes.set(file.size);
+    this.pdfPages.set(pages);
+
+    this.rangeFrom = 1;
+    this.rangeTo = pages;
+    this.outName.set(this.suggestOutName(file.name));
+
+    const loadingTask = (pdfjsLib as any).getDocument({
+      data: new Uint8Array(localBytes),
+    });
+    this.inputPdfJsDoc = await loadingTask.promise;
+
+    this.pendingInputPreviewPage = 1;
+    this.infoMsg.set("PDF loaded. Configure watermark settings and click Apply.");
+  } catch (e) {
+    console.error(e);
+    this.errorMsg.set("Could not read this PDF. Try another file.");
+  }
+}
+
+  private async renderInputPreview(pageNo: number) {
+    const canvas = this.inputPreviewCanvas?.nativeElement;
+    const frame = this.inputPreviewFrame?.nativeElement;
+    if (!canvas || !frame || !this.inputPdfJsDoc) return;
+
+    const page = await this.inputPdfJsDoc.getPage(pageNo);
+
+    const viewport1 = page.getViewport({ scale: 1 });
+    const frameWidth = Math.max(240, frame.clientWidth - 28);
+    const scale = frameWidth / viewport1.width;
+    const viewport = page.getViewport({ scale });
+
+    const dpr = window.devicePixelRatio || 1;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    canvas.width = Math.floor(viewport.width * dpr);
+    canvas.height = Math.floor(viewport.height * dpr);
+
+    canvas.style.width = `${Math.floor(viewport.width)}px`;
+    canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    await page.render({
+      canvasContext: ctx,
+      viewport,
+    }).promise;
+
+    this.inputPreviewReady.set(true);
+  }
+
+  download() {
+    const url = this.outUrl();
+    const name = this.outName();
+    if (!url) return;
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name || "watermarked.pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  downloadAndCloseModal() {
+    this.download();
+    this.processModalOpen.set(false);
+  }
+
+  closeProcessModal() {
+    if (this.busy()) return;
+    this.processModalOpen.set(false);
   }
 
   async onPickImage(ev: Event) {
@@ -136,6 +242,7 @@ export class PdfWatermarkPage {
     this.infoMsg.set("");
 
     if (!file) return;
+
     const ok = file.type === "image/png" || file.type === "image/jpeg";
     if (!ok) {
       this.errorMsg.set("Please upload a PNG or JPG watermark image.");
@@ -147,7 +254,8 @@ export class PdfWatermarkPage {
       this.wmImageBytes = new Uint8Array(buf);
       this.wmImageName.set(file.name);
       this.infoMsg.set("Watermark image loaded.");
-    } catch {
+    } catch (e) {
+      console.error(e);
       this.errorMsg.set("Could not read the watermark image.");
     }
   }
@@ -157,9 +265,6 @@ export class PdfWatermarkPage {
     this.wmImageName.set("");
   }
 
-  // -----------------------------
-  // UI helpers
-  // -----------------------------
   canRun(): boolean {
     if (this.busy()) return false;
     if (!this.pdfArray || !this.pdfFile) return false;
@@ -175,7 +280,6 @@ export class PdfWatermarkPage {
       return (this.textValue || "").trim().length > 0;
     }
 
-    // image mode
     return !!this.wmImageBytes;
   }
 
@@ -193,11 +297,20 @@ export class PdfWatermarkPage {
   resetAll() {
     if (this.busy()) return;
 
+    this.pdfFile = null;
+    this.pdfArray = null;
+
+    this.pdfName.set("");
+    this.pdfBytes.set(null);
+    this.pdfPages.set(null);
+
     this.wmType = "text";
     this.applyTo = "all";
+    this.rangeFrom = 1;
+    this.rangeTo = 1;
+
     this.position = "center";
     this.margin = 24;
-
     this.rotation = -35;
     this.opacity = 0.22;
 
@@ -209,221 +322,341 @@ export class PdfWatermarkPage {
     this.clearImage();
 
     this.errorMsg.set("");
-    this.infoMsg.set(this.pdfName() ? "Settings reset." : "");
+    this.infoMsg.set("");
     this.progress.set(0);
+
     this.clearOutput();
+
+    this.inputPdfJsDoc = null;
+    this.inputPreviewReady.set(false);
+    this.pendingInputPreviewPage = null;
+
+    const inputCanvas = this.inputPreviewCanvas?.nativeElement;
+    const inputCtx = inputCanvas?.getContext("2d");
+    if (inputCanvas && inputCtx) {
+      inputCtx.clearRect(0, 0, inputCanvas.width, inputCanvas.height);
+      inputCanvas.width = 0;
+      inputCanvas.height = 0;
+    }
   }
 
-  // -----------------------------
-  // Main watermark action
-  // -----------------------------
-  async applyWatermark() {
-    if (!this.canRun()) {
-      this.errorMsg.set("Please load a PDF and complete watermark settings.");
-      return;
+async applyWatermark() {
+  if (!this.canRun()) {
+    this.errorMsg.set("Please load a PDF and complete watermark settings.");
+    return;
+  }
+
+  this.errorMsg.set("");
+  this.infoMsg.set("");
+  this.busy.set(true);
+
+  this.processModalOpen.set(true);
+  this.processDone.set(false);
+  this.progressPct.set(8);
+  this.statusText.set("Reading PDF…");
+
+  const startedAt = Date.now();
+  const minModalMs = 1200;
+
+  try {
+    if (!this.pdfFile) {
+      throw new Error("Input PDF file is missing.");
     }
 
-    this.errorMsg.set("");
-    this.infoMsg.set("");
-    this.busy.set(true);
-    this.progress.set(5);
+    const freshBuffer = await this.pdfFile.arrayBuffer();
+    const sourceBytes = new Uint8Array(freshBuffer);
+    const doc = await PDFDocument.load(sourceBytes);
 
-    try {
-      // tiny delay to show responsive progress
-      await this.sleep(160);
+    const pages = doc.getPages();
+    const total = pages.length;
 
-      const doc = await PDFDocument.load(this.pdfArray!);
-      const pages = doc.getPages();
-      const total = pages.length;
+    if (!total) {
+      throw new Error("This PDF has no pages.");
+    }
 
-      // page indices
-      let startIdx = 0;
-      let endIdx = total - 1;
+    let startIdx = 0;
+    let endIdx = total - 1;
 
-      if (this.applyTo === "range") {
-        startIdx = Math.max(0, (this.rangeFrom | 0) - 1);
-        endIdx = Math.min(total - 1, (this.rangeTo | 0) - 1);
+    if (this.applyTo === "range") {
+      startIdx = Math.max(0, this.rangeFrom - 1);
+      endIdx = Math.min(total - 1, this.rangeTo - 1);
+    }
+
+    const rot = degrees(Number(this.rotation || 0));
+    const op = this.clamp(Number(this.opacity || 0.22), 0.05, 1);
+
+    let font: any = null;
+    let embeddedImg: any = null;
+
+    this.progressPct.set(22);
+    this.statusText.set("Preparing watermark…");
+
+    if (this.wmType === "text") {
+      const text = (this.textValue || "").trim();
+      if (!text) {
+        throw new Error("Watermark text is empty.");
       }
 
-      const rot = degrees(this.rotation || 0);
-      const op = this.clamp(this.opacity, 0.05, 1);
+      font = await doc.embedFont(StandardFonts.HelveticaBold);
+    } else {
+      if (!this.wmImageBytes || !this.wmImageName()) {
+        throw new Error("Watermark image is missing.");
+      }
 
-      // resources
-      let font: any = null;
-      let embeddedImg: any = null;
+      const name = this.wmImageName().toLowerCase();
+      const bytes = this.wmImageBytes;
+
+      if (name.endsWith(".png")) {
+        embeddedImg = await doc.embedPng(bytes);
+      } else {
+        embeddedImg = await doc.embedJpg(bytes);
+      }
+    }
+
+    const applyCount = Math.max(1, endIdx - startIdx + 1);
+    let done = 0;
+
+    for (let i = startIdx; i <= endIdx; i++) {
+      const page = pages[i];
+      const { width, height } = page.getSize();
+
+      this.statusText.set(`Applying watermark to page ${done + 1} of ${applyCount}…`);
 
       if (this.wmType === "text") {
-        font = await doc.embedFont(StandardFonts.HelveticaBold);
+        const text = (this.textValue || "").trim();
+        const size = this.clamp(Number(this.fontSize || 54), 6, 200);
+        const color = this.hexToRgb(this.textColor || "#111827");
+
+        const textW = font.widthOfTextAtSize(text, size);
+        const textH = size;
+
+        const pos = this.resolvePosition(width, height, textW, textH);
+
+        page.drawText(text, {
+          x: pos.x,
+          y: pos.y,
+          size,
+          font,
+          color: rgb(color.r, color.g, color.b),
+          rotate: rot,
+          opacity: op,
+        });
       } else {
-        const bytes = this.wmImageBytes!;
-        const name = (this.wmImageName() || "").toLowerCase();
-        if (name.endsWith(".png")) embeddedImg = await doc.embedPng(bytes);
-        else embeddedImg = await doc.embedJpg(bytes);
+        const scalePct = this.clamp(Number(this.imgScale || 20), 5, 400) / 100;
+        const imgW = embeddedImg.width * scalePct;
+        const imgH = embeddedImg.height * scalePct;
+
+        const pos = this.resolvePosition(width, height, imgW, imgH);
+
+        page.drawImage(embeddedImg, {
+          x: pos.x,
+          y: pos.y,
+          width: imgW,
+          height: imgH,
+          rotate: rot,
+          opacity: op,
+        });
       }
 
-      const applyCount = endIdx - startIdx + 1;
-      let done = 0;
+      done++;
+      const pct = 22 + Math.round((done / applyCount) * 64);
+      this.progressPct.set(Math.min(92, pct));
 
-      for (let i = startIdx; i <= endIdx; i++) {
-        const page = pages[i];
-        const { width, height } = page.getSize();
-
-        if (this.wmType === "text") {
-          const color = this.hexToRgb(this.textColor || "#111827");
-          const text = (this.textValue || "").trim();
-          const size = this.clamp(this.fontSize, 6, 200);
-
-          // approximate object box for positioning
-          const textW = font.widthOfTextAtSize(text, size);
-          const pos = this.resolvePosition(width, height, textW, size);
-
-          page.drawText(text, {
-            x: pos.x,
-            y: pos.y,
-            size,
-            font,
-            color: rgb(color.r, color.g, color.b),
-            rotate: rot,
-            opacity: op,
-          });
-        } else {
-          const scalePct = this.clamp(this.imgScale, 5, 400) / 100;
-          const w = embeddedImg.width * scalePct;
-          const h = embeddedImg.height * scalePct;
-
-          const pos = this.resolvePosition(width, height, w, h);
-          page.drawImage(embeddedImg, {
-            x: pos.x,
-            y: pos.y,
-            width: w,
-            height: h,
-            rotate: rot,
-            opacity: op,
-          });
-        }
-
-        done++;
-        const pct = 8 + Math.round((done / applyCount) * 86);
-        this.progress.set(pct);
-
-        // yield to keep UI responsive on big PDFs
-        if (done % 2 === 0) await this.sleep(0);
-      }
-
-      const outBytes = await doc.save();
-      const outBlob = new Blob([outBytes], { type: "application/pdf" });
-
-      // output download
-      this.setOutput(outBlob, this.outName());
-      this.progress.set(100);
-      this.infoMsg.set("Done! Your watermarked PDF is ready to download.");
-
-      // output preview
-      this.clearPreview();
-      const purl = URL.createObjectURL(outBlob);
-      this.previewUrl.set(purl);
-      await this.renderPreviewFromUrl(purl, 1);
-    } catch {
-      this.errorMsg.set("Failed to watermark this PDF. Try different settings or a smaller file.");
-    } finally {
-      this.busy.set(false);
+      await this.sleep(0);
     }
-  }
 
-  // -----------------------------
-  // Output & Preview cleanup
-  // -----------------------------
-  clearOutput() {
-    const url = this.outUrl();
-    if (url) URL.revokeObjectURL(url);
-    this.outUrl.set("");
-    this.clearPreview();
-  }
+    this.statusText.set("Saving watermarked PDF…");
+    this.progressPct.set(95);
 
-  clearPreview() {
-    const url = this.previewUrl();
-    if (url) URL.revokeObjectURL(url);
-    this.previewUrl.set("");
-    this.previewPages.set(0);
-    this.previewPage.set(1);
+    const outBytes = await doc.save({
+      useObjectStreams: false,
+      addDefaultPage: false,
+    });
 
-    // clear canvas display
-    const canvas = document.getElementById("wmPreviewCanvas") as HTMLCanvasElement | null;
-    const ctx = canvas?.getContext("2d") || null;
-    if (canvas && ctx) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const blob = new Blob([outBytes], { type: "application/pdf" });
+
+    this.setOutput(blob, this.outName() || "watermarked.pdf");
+
+    this.previewBytes = new Uint8Array(outBytes);
+    this.previewUrl.set(this.outUrl());
+    this.previewDocLoaded = false;
+    this.pendingPreviewPage = 1;
+
+    this.progressPct.set(100);
+    this.statusText.set("Done");
+    this.infoMsg.set("Watermarked PDF ready.");
+
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < minModalMs) {
+      await this.sleep(minModalMs - elapsed);
     }
+
+    this.processDone.set(true);
+  } catch (e: any) {
+    console.error("Watermark failed:", e);
+
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < minModalMs) {
+      await this.sleep(minModalMs - elapsed);
+    }
+
+    this.processModalOpen.set(false);
+    this.processDone.set(false);
+    this.statusText.set("");
+
+    const realMsg =
+      typeof e?.message === "string" && e.message.trim()
+        ? e.message
+        : "Failed to watermark this PDF. Try different settings or a smaller file.";
+
+    this.errorMsg.set(realMsg);
+  } finally {
+    this.busy.set(false);
   }
+}
+ clearOutput() {
+  const url = this.outUrl();
+  if (url) URL.revokeObjectURL(url);
+
+  this.outBlob.set(null);
+  this.outUrl.set("");
+  this.outName.set(this.pdfName() ? this.suggestOutName(this.pdfName()) : "watermarked.pdf");
+  this.clearPreview();
+}
 
   clearOutputOnlyKeepPdfLoaded() {
-    // optional helper if you ever need it later
     this.clearOutput();
     this.errorMsg.set("");
     this.infoMsg.set("Output cleared.");
     this.progress.set(0);
   }
 
+  clearPreview() {
+    this.previewUrl.set("");
+    this.previewPages.set(0);
+    this.previewPage.set(1);
+    this.previewBusy.set(false);
+    this.previewReady.set(false);
+    this.previewPdfJsDoc = null;
+    this.previewBytes = null;
+    this.previewDocLoaded = false;
+    this.pendingPreviewPage = null;
+
+    const canvas = this.previewCanvas?.nativeElement;
+    const ctx = canvas?.getContext("2d") || null;
+
+    if (canvas && ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.width = 0;
+      canvas.height = 0;
+      canvas.style.width = "0px";
+      canvas.style.height = "0px";
+    }
+  }
+
   private setOutput(blob: Blob, name: string) {
-    // revoke old output URL if any
     const old = this.outUrl();
     if (old) URL.revokeObjectURL(old);
 
     const url = URL.createObjectURL(blob);
     this.outUrl.set(url);
+    this.outBlob.set(blob);
     this.outName.set(name || "watermarked.pdf");
   }
 
-  // -----------------------------
-  // Preview render (pdf.js)
-  // -----------------------------
-  private async renderPreviewFromUrl(url: string, pageNum = 1) {
-  this.previewBusy.set(true);
-  try {
-    const loadingTask = (pdfjsLib as any).getDocument(url);
-    const pdf = await loadingTask.promise;
+  private async loadPreviewDocAndRender(pageNum = 1) {
+    if (!this.previewBytes) return;
+    if (!this.previewFrame?.nativeElement || !this.previewCanvas?.nativeElement) {
+      this.pendingPreviewPage = pageNum;
+      return;
+    }
 
-    this.previewPages.set(pdf.numPages);
-    this.previewPage.set(Math.min(Math.max(1, pageNum), pdf.numPages));
+    this.previewBusy.set(true);
+    this.previewReady.set(false);
 
-    const page = await pdf.getPage(this.previewPage());
-    const viewport = page.getViewport({ scale: 1.35 });
+    try {
+      if (!this.previewDocLoaded) {
+        const loadingTask = (pdfjsLib as any).getDocument({
+          data: this.previewBytes,
+        });
+        this.previewPdfJsDoc = await loadingTask.promise;
+        this.previewDocLoaded = true;
+        this.previewPages.set(this.previewPdfJsDoc.numPages || 0);
+      }
 
-    const canvas = document.getElementById("wmPreviewCanvas") as HTMLCanvasElement | null;
-    if (!canvas) return;
+      const totalPages = this.previewPdfJsDoc.numPages || 0;
+      const safePage = Math.min(Math.max(1, pageNum), totalPages || 1);
+      this.previewPage.set(safePage);
 
+      await this.renderPreviewPage(safePage);
+      this.previewReady.set(true);
+      this.infoMsg.set("Done! Your watermarked PDF is ready to download.");
+    } catch (err) {
+      console.error("Preview render error:", err);
+      this.errorMsg.set("Could not render preview. Please try again.");
+    } finally {
+      this.previewBusy.set(false);
+    }
+  }
+
+  private async renderPreviewPage(pageNo: number) {
+    const canvas = this.previewCanvas?.nativeElement;
+    const frame = this.previewFrame?.nativeElement;
+    if (!canvas || !frame || !this.previewPdfJsDoc) return;
+
+    const page = await this.previewPdfJsDoc.getPage(pageNo);
+
+    const viewport1 = page.getViewport({ scale: 1 });
+    const frameWidth = Math.max(240, frame.clientWidth - 28);
+    const scale = frameWidth / viewport1.width;
+    const viewport = page.getViewport({ scale });
+
+    const dpr = window.devicePixelRatio || 1;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.floor(viewport.width * dpr);
     canvas.height = Math.floor(viewport.height * dpr);
+
     canvas.style.width = `${Math.floor(viewport.width)}px`;
     canvas.style.height = `${Math.floor(viewport.height)}px`;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    await page.render({ canvasContext: ctx, viewport }).promise;
-  } finally {
-    this.previewBusy.set(false);
+    await page.render({
+      canvasContext: ctx,
+      viewport,
+    }).promise;
   }
-}
 
   async previewPrev() {
-    if (this.previewBusy() || !this.previewUrl()) return;
+    if (this.previewBusy() || !this.previewPdfJsDoc) return;
     const p = Math.max(1, this.previewPage() - 1);
-    await this.renderPreviewFromUrl(this.previewUrl(), p);
+    this.previewPage.set(p);
+    this.previewBusy.set(true);
+    try {
+      await this.renderPreviewPage(p);
+      this.previewReady.set(true);
+    } finally {
+      this.previewBusy.set(false);
+    }
   }
 
   async previewNext() {
-    if (this.previewBusy() || !this.previewUrl()) return;
+    if (this.previewBusy() || !this.previewPdfJsDoc) return;
     const p = Math.min(this.previewPages(), this.previewPage() + 1);
-    await this.renderPreviewFromUrl(this.previewUrl(), p);
+    this.previewPage.set(p);
+    this.previewBusy.set(true);
+    try {
+      await this.renderPreviewPage(p);
+      this.previewReady.set(true);
+    } finally {
+      this.previewBusy.set(false);
+    }
   }
 
-  // -----------------------------
-  // Utility helpers
-  // -----------------------------
   private suggestOutName(original: string): string {
     const dot = original.lastIndexOf(".");
     const base = dot > 0 ? original.slice(0, dot) : original;
@@ -456,16 +689,18 @@ export class PdfWatermarkPage {
     const cleaned = (hex || "").replace("#", "").trim();
     const h =
       cleaned.length === 3
-        ? cleaned
-            .split("")
-            .map((c) => c + c)
-            .join("")
+        ? cleaned.split("").map((c) => c + c).join("")
         : cleaned.padEnd(6, "0").slice(0, 6);
 
     const r = parseInt(h.slice(0, 2), 16) / 255;
     const g = parseInt(h.slice(2, 4), 16) / 255;
     const b = parseInt(h.slice(4, 6), 16) / 255;
-    return { r: this.clamp01(r), g: this.clamp01(g), b: this.clamp01(b) };
+
+    return {
+      r: this.clamp01(r),
+      g: this.clamp01(g),
+      b: this.clamp01(b),
+    };
   }
 
   private clamp01(v: number) {

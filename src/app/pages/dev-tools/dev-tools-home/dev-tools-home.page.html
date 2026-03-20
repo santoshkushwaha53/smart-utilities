@@ -1,10 +1,4 @@
-<!-- =========================================================
-     FILE: src/app/pages/dev-tools/dev-tools-home/dev-tools-home.page.html
-     (FULL REPLACE) — SmartUtilitiesAI “Pro Hub” style
-     ========================================================= -->
-
-<!-- THEME WRAPPER -->
-<div class="theme">
+<div class="theme devHub">
   <!-- PREMIUM BACKDROP -->
   <div class="bgFx" aria-hidden="true">
     <span class="blob b1"></span>
@@ -13,22 +7,23 @@
     <span class="gridGlow"></span>
   </div>
 
-  <div class="pageWrap">
-    <!-- TOP MINI -->
-    <div class="topMini">
-      <a class="miniBack" routerLink="/tools">← Tools</a>
-      <div class="miniPill">
-        <span class="miniDot" aria-hidden="true"></span>
-        <span>Dev Tools • Runs locally • Privacy-first</span>
+  <!-- TOP / MINI HERO -->
+  <header class="hero">
+    <div class="heroInner">
+      
+      
+
+      <div class="ctaRow">
+        <a class="btn ghost" routerLink="/tools">← All Tools</a>
+        <a class="btn ghost" routerLink="/dev-tools">← Dev Tools</a>
       </div>
     </div>
+  </header>
 
-    <!-- HERO -->
-    <header class="hubHero">
-     
-
-      <!-- SEARCH + RESET -->
-      <div class="heroControls">
+  <!-- SEARCH / VIEW / FILTERS -->
+  <section class="controlsWrap">
+    <div class="controlsInner">
+      <div class="searchRow">
         <div class="search">
           <span class="sicon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
@@ -45,55 +40,84 @@
               />
             </svg>
           </span>
-          <input [(ngModel)]="q" placeholder="Search dev tools… (json, sql, sitemap, color, jwt)" />
+
+          <input
+            [(ngModel)]="q"
+            placeholder="Search tools… json, sql, xml, sitemap, color, logo"
+          />
         </div>
 
-        <button class="btn ghost" type="button" (click)="reset()" [disabled]="!q && selected==='All'">
+        <div class="viewSwitch" aria-label="Change view">
+          <button
+            class="viewBtn"
+            type="button"
+            [class.active]="viewMode === 'list'"
+            (click)="setView('list')"
+          >
+            ☰ List
+          </button>
+
+          <button
+            class="viewBtn"
+            type="button"
+            [class.active]="viewMode === 'card'"
+            (click)="setView('card')"
+          >
+            ⊞ Cards
+          </button>
+        </div>
+
+        <button class="btn ghost resetBtn" type="button" (click)="reset()" [disabled]="!q && selected === 'All'">
           Reset
         </button>
-
-        <a class="btn ghost" routerLink="/tools">Browse all tools →</a>
       </div>
-    </header>
+    </div>
+  </section>
 
-    <!-- TABS -->
-    <nav class="tabs" aria-label="Dev tool groups">
+  <!-- CATEGORY TABS -->
+  <nav class="tabsWrap" aria-label="Dev tool categories">
+    <div class="tabs">
       <button
         class="tab"
-        *ngFor="let c of categories"
         type="button"
+        *ngFor="let c of categories"
         [class.active]="selected === c"
         (click)="selected = c"
       >
-        <span class="tabEmoji" aria-hidden="true">{{ categoryEmoji(c) }}</span>
-        <span>{{ c }}</span>
+        <span class="tEmoji" aria-hidden="true">{{ categoryEmoji(c) }}</span>
+        <span class="tLabel">{{ c }}</span>
       </button>
-    </nav>
+    </div>
+  </nav>
 
-    <!-- GRID -->
-    <main class="gridWrap">
-      <div class="grid">
-        <a
-          class="toolCard"
-          *ngFor="let g of filtered; trackBy: trackById"
-          [routerLink]="g.href"
-          [attr.data-accent]="g.accent"
-          [attr.aria-label]="g.title"
-        >
-          <div class="toolIcon" [attr.data-accent]="g.accent" aria-hidden="true">
+  <!-- RESULT MINI -->
+  <section class="resultMini">
+    <span>Showing <strong>{{ visibleTools }}</strong> tools</span>
+    <span class="sep">•</span>
+    <span>Mobile default: <strong>List</strong></span>
+  </section>
+
+  <!-- GRID -->
+  <main class="wrap">
+    <div class="toolsList" [class.listMode]="viewMode === 'list'" [class.cardMode]="viewMode === 'card'">
+      <a
+        class="card"
+        *ngFor="let g of filtered; trackBy: trackById"
+        [routerLink]="g.href"
+        [attr.aria-label]="g.title"
+      >
+        <div class="cardTop">
+          <div class="iconTile" [attr.data-accent]="g.accent" aria-hidden="true">
             <ng-container [ngSwitch]="g.icon">
-              <!-- format -->
               <svg *ngSwitchCase="'format'" viewBox="0 0 24 24" fill="none">
                 <path d="M4 6h16M4 12h10M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
               </svg>
 
-              <!-- beautify -->
               <svg *ngSwitchCase="'beautify'" viewBox="0 0 24 24" fill="none">
                 <path d="M8 6h13M8 12h13M8 18h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                 <path d="M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
               </svg>
 
-              <!-- db -->
               <svg *ngSwitchCase="'db'" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M12 2c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3z"
@@ -104,13 +128,11 @@
                 <path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" stroke="currentColor" stroke-width="2" />
               </svg>
 
-              <!-- convert -->
               <svg *ngSwitchCase="'convert'" viewBox="0 0 24 24" fill="none">
                 <path d="M7 7h10M7 7l3-3M7 7l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                 <path d="M17 17H7m10 0l-3-3m3 3l-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
               </svg>
 
-              <!-- validate -->
               <svg *ngSwitchCase="'validate'" viewBox="0 0 24 24" fill="none">
                 <path d="M9 12l2 2 4-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                 <path
@@ -120,18 +142,6 @@
                 />
               </svg>
 
-              <!-- handy -->
-              <svg *ngSwitchCase="'handy'" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M14.7 6.3a4 4 0 0 1 5.7 5.7l-7.8 7.8a5 5 0 0 1-7.1-7.1l7.8-7.8z"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-
-              <!-- sitemap -->
               <svg *ngSwitchCase="'sitemap'" viewBox="0 0 24 24" fill="none">
                 <path d="M6 3h12v6H6V3z" stroke="currentColor" stroke-width="2" />
                 <path d="M6 13h6v8H6v-8z" stroke="currentColor" stroke-width="2" />
@@ -139,7 +149,6 @@
                 <path d="M9 9v4m0 0h5m-5 0H6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
               </svg>
 
-              <!-- favicon -->
               <svg *ngSwitchCase="'favicon'" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M7 3h10a2 2 0 0 1 2 2v10a6 6 0 0 1-6 6H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
@@ -149,7 +158,6 @@
                 <path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
               </svg>
 
-              <!-- logo -->
               <svg *ngSwitchCase="'logo'" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M12 2l8 4v6c0 5-3.3 9.4-8 10-4.7-.6-8-5-8-10V6l8-4Z"
@@ -159,7 +167,6 @@
                 <path d="M8.5 12.5l2.2 2.2 4.8-5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
               </svg>
 
-              <!-- palette -->
               <svg *ngSwitchCase="'palette'" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 0-4.6H12a1.8 1.8 0 0 1 0-3.6h3.2A5.8 5.8 0 0 0 21 7a9 9 0 0 0-9-4Z"
@@ -170,7 +177,6 @@
                 <path d="M7.2 10.2h.01M10 8.2h.01M14 8.8h.01" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
               </svg>
 
-              <!-- fallback -->
               <svg *ngSwitchDefault viewBox="0 0 24 24" fill="none">
                 <path d="M8 9l-3 3 3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                 <path d="M16 9l3 3-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -179,81 +185,30 @@
             </ng-container>
           </div>
 
-          <div class="toolBody">
-            <div class="toolTop">
-              <h3 class="toolTitle">{{ g.title }}</h3>
+          <div class="cardHead">
+            <div class="titleRow">
+              <div class="title">{{ g.title }}</div>
               <span class="badge" *ngIf="g.badge">{{ g.badge }}</span>
             </div>
 
-            <p class="toolDesc">{{ g.desc }}</p>
-
-            <div class="toolFooter">
-              <span class="toolCat">{{ g.category }}</span>
-              <span class="toolCta">
-                Open
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M9 5l7 7-7 7"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </span>
-            </div>
+            <div class="desc">{{ g.desc }}</div>
           </div>
-        </a>
-      </div>
-
-      <!-- EMPTY -->
-      <div class="empty" *ngIf="filtered.length === 0">
-        <div class="emptyTitle">No tools found</div>
-        <div class="emptySub">Try a different keyword or switch a group.</div>
-        <button class="btn ghost" type="button" (click)="reset()">Reset filters</button>
-      </div>
-    </main>
-
-    <!-- ABOUT (compact + AdSense-safe) -->
-    <section class="contentBlock" aria-label="About Dev Tools">
-      <h2 class="cbTitle">About SmartUtilitiesAI Dev Tools</h2>
-      <p class="cbText">
-        These developer utilities help you prepare clean snippets, validate payloads, and generate web assets (like
-        sitemap.xml) without sending anything to a server.
-      </p>
-
-      <div class="cbGrid">
-        <div class="cbCard">
-          <h3>Best for</h3>
-          <ul>
-            <li><strong>Developers</strong> preparing JSON/XML for APIs</li>
-            <li><strong>QA</strong> validating payloads quickly</li>
-            <li><strong>SEO</strong> generating sitemap + robots</li>
-            <li><strong>Design</strong> icons, logos, color palettes</li>
-          </ul>
         </div>
 
-        <div class="cbCard">
-          <h3>Privacy-first</h3>
-          <p>
-            Everything runs in your browser (client-side). Your input stays on your device — no uploads.
-          </p>
-          <p class="miniNote">Tip: Bookmark your most-used tools for faster access.</p>
+        <div class="linkRow">
+          <div class="toolMeta">{{ g.category }}</div>
+          <div class="toolCta">
+            Open tool
+            <span class="arrow" aria-hidden="true">→</span>
+          </div>
         </div>
+      </a>
+    </div>
 
-        <div class="cbCard">
-          <h3>Fast workflows</h3>
-          <ul>
-            <li>Beautify/minify code with consistent formatting</li>
-            <li>Convert between formats for integrations</li>
-            <li>Generate assets for websites & apps</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <footer class="hubFooter">
-      <p>Developer tools that are fast, private, and AdSense-friendly.</p>
-    </footer>
-  </div>
+    <div class="empty" *ngIf="filtered.length === 0">
+      <div class="emptyTitle">No tools found</div>
+      <div class="emptySub">Try another keyword or switch category.</div>
+      <button class="btn ghost" type="button" (click)="reset()">Reset filters</button>
+    </div>
+  </main>
 </div>

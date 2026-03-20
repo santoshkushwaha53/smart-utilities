@@ -1,0 +1,556 @@
+<div class="theme avTheme videoConverterTheme">
+  <div class="pageWrap">
+    <section class="pageShell">
+      <!-- TOP MINI -->
+      <div class="topMini">
+        <div class="miniLeft">
+          <span class="miniDot" aria-hidden="true"></span>
+          <span class="miniText">SmartUtilitiesAI • Audio + Video Studio • Video Converter</span>
+        </div>
+
+        <div class="miniRight">
+          <span class="miniPill">100% Local</span>
+          <span class="miniPill">FFmpeg.wasm</span>
+        </div>
+      </div>
+
+      <!-- TOOL MENU -->
+      <nav class="toolMenu" aria-label="More audio and video tools">
+        <a class="menuBack" routerLink="/tools/audio-video-studio">← Studio</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/video-editor">🎬 Video Editor</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/audio-extractor">🎧 Extract Audio</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/video-trim-split">✂️ Trim & Split</a>
+        <a class="menuChip active" routerLink="/tools/audio-video-studio/video-converter">🎞️ Convert</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/audio-boost">🔊 Audio Booster</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/media-download-studio">⬇️ Download Studio</a>
+      </nav>
+
+      <!-- HERO -->
+      <header class="heroBar">
+        <div class="heroLeft">
+          <div class="heroEyebrow">Pro video tool</div>
+          <h1>Video Converter</h1>
+          <p>Convert videos to MP4, WEBM, or GIF with trim, quality, and resolution controls — fully local.</p>
+        </div>
+
+        <div class="heroRight">
+          <button class="heroBtn ghost" type="button" (click)="preloadEngine()">
+            {{ engineReady ? 'Engine Ready' : 'Load Engine' }}
+          </button>
+
+          <button
+            class="heroBtn primary"
+            type="button"
+            [disabled]="!canConvert"
+            (click)="convertVideo()"
+          >
+            {{ busy ? "Converting..." : "Convert Video" }}
+          </button>
+        </div>
+      </header>
+
+      <!-- STEPS -->
+      <div class="stepsBar">
+        <div class="stepItem done">
+          <span class="stepNo">1</span>
+          <span class="stepLabel">Choose</span>
+        </div>
+
+        <div class="stepLine"></div>
+
+        <div class="stepItem" [class.active]="hasInput">
+          <span class="stepNo">2</span>
+          <span class="stepLabel">Adjust</span>
+        </div>
+
+        <div class="stepLine"></div>
+
+        <div class="stepItem" [class.active]="progress > 0">
+          <span class="stepNo">3</span>
+          <span class="stepLabel">Convert</span>
+        </div>
+
+        <div class="stepLine"></div>
+
+        <div class="stepItem" [class.active]="hasOutput">
+          <span class="stepNo">4</span>
+          <span class="stepLabel">Download</span>
+        </div>
+      </div>
+
+      <input
+        #fileInput
+        type="file"
+        hidden
+        [accept]="acceptedTypes"
+        (change)="onFileSelected($event)"
+      />
+
+      <!-- SOURCE -->
+      <section
+        class="sourceCard"
+        [class.dragging]="dragActive"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <div class="sourceMain" *ngIf="!hasInput; else selectedVideoTop">
+          <div class="sourceIcon">🎬</div>
+
+          <div class="sourceText">
+            <h2>Choose or drop your video</h2>
+            <p>MP4, MOV, WEBM, MKV, AVI and more. Convert locally with preview and export controls.</p>
+          </div>
+
+          <div class="sourceActions">
+            <button class="browseBtn" type="button" (click)="fileInput.click()">Browse Video</button>
+          </div>
+
+          <div class="dropHint">Drag and drop file here</div>
+        </div>
+
+        <ng-template #selectedVideoTop>
+          <div class="selectedTop">
+            <div class="selectedMeta">
+              <div class="selectedIcon">🎞️</div>
+              <div>
+                <div class="selectedName">{{ inputName }}</div>
+                <div class="selectedSub">
+                  {{ inputSize }} • {{ inputDurationLabel }} • {{ inputResolutionLabel }}
+                </div>
+              </div>
+            </div>
+
+            <div class="selectedActions">
+              <button class="heroBtn primary" type="button" (click)="fileInput.click()">Replace Video</button>
+              <button class="heroBtn danger" type="button" (click)="resetAll()">Remove</button>
+            </div>
+          </div>
+        </ng-template>
+      </section>
+
+      <!-- STATUS -->
+      <div class="statusBar" *ngIf="hasInput || statusText">
+        <div class="statusItem" *ngIf="hasInput">
+          <span class="statusLabel">Source</span>
+          <strong>Ready</strong>
+        </div>
+
+        <div class="statusItem">
+          <span class="statusLabel">Engine</span>
+          <strong [class.goodText]="engineReady" [class.warnText]="!engineReady">
+            {{ engineReady ? 'Loaded' : 'Not loaded' }}
+          </strong>
+        </div>
+
+        <div class="statusItem" *ngIf="busy">
+          <span class="statusLabel">Processing</span>
+          <strong>{{ progress }}%</strong>
+        </div>
+
+        <div class="statusItem" *ngIf="hasOutput">
+          <span class="statusLabel">Output</span>
+          <strong class="goodText">Ready</strong>
+        </div>
+
+        <div class="statusItem" *ngIf="statusText">
+          <span class="statusLabel">Status</span>
+          <strong
+            [class.goodText]="statusType === 'ok'"
+            [class.warnText]="statusType === 'info'"
+            [class.dangerText]="statusType === 'error'"
+          >
+            {{ statusText }}
+          </strong>
+        </div>
+      </div>
+
+      <!-- EDITOR -->
+      <section class="editorGrid" *ngIf="hasInput">
+        <!-- PREVIEW -->
+        <article class="panel panelPreview">
+          <div class="panelHead">
+            <div>
+              <h3>Preview</h3>
+              <p>Preview your source video before conversion.</p>
+            </div>
+
+            <div class="headActions">
+              <button class="chip" type="button" (click)="fileInput.click()">Replace</button>
+              <button class="chip" type="button" (click)="resetAll()">Reset</button>
+            </div>
+          </div>
+
+          <div class="videoStage">
+            <video
+              class="videoEl"
+              controls
+              playsinline
+              [src]="inputObjectUrl"
+              (loadedmetadata)="onVideoMetaLoaded($event)"
+            ></video>
+          </div>
+
+          <div class="timelineCard">
+            <div class="timelineHead">
+              <span>Video details</span>
+              <strong>{{ inputDurationLabel }}</strong>
+            </div>
+
+            <div class="videoMetaGrid">
+              <div class="metaTile">
+                <span>Duration</span>
+                <strong>{{ inputDurationLabel }}</strong>
+              </div>
+              <div class="metaTile">
+                <span>Resolution</span>
+                <strong>{{ inputResolutionLabel }}</strong>
+              </div>
+              <div class="metaTile">
+                <span>Size</span>
+                <strong>{{ inputSize }}</strong>
+              </div>
+              <div class="metaTile">
+                <span>Recommended</span>
+                <strong>MP4</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="timelineCard">
+            <div class="timelineHead">
+              <span>Conversion progress</span>
+              <strong>{{ progress }}%</strong>
+            </div>
+
+            <div class="progressTrack">
+              <div class="progressFill" [style.width.%]="progress"></div>
+            </div>
+
+            <div class="dropHint">
+              Large videos can take more time depending on browser memory and CPU.
+            </div>
+          </div>
+        </article>
+
+        <!-- CONTROLS -->
+        <article class="panel panelControls">
+          <div class="panelHead">
+            <div>
+              <h3>Convert Settings</h3>
+              <p>Choose the final format, trim range, and output style.</p>
+            </div>
+          </div>
+
+          <div class="formatTabs">
+            <button class="tab" [class.active]="outputFormat === 'mp4'" type="button" (click)="outputFormat='mp4'">MP4</button>
+            <button class="tab" [class.active]="outputFormat === 'webm'" type="button" (click)="outputFormat='webm'">WEBM</button>
+            <button class="tab" [class.active]="outputFormat === 'gif'" type="button" (click)="outputFormat='gif'">GIF</button>
+          </div>
+
+          <div class="selectGrid">
+            <label class="field">
+              <span>Resolution</span>
+              <select [(ngModel)]="resolution">
+                <option value="original">Original</option>
+                <option value="1080">1080p</option>
+                <option value="720">720p</option>
+                <option value="480">480p</option>
+              </select>
+            </label>
+
+            <label class="field" *ngIf="outputFormat !== 'gif'">
+              <span>Quality</span>
+              <select [(ngModel)]="quality">
+                <option value="low">Low</option>
+                <option value="balanced">Balanced</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+
+            <label class="field" *ngIf="outputFormat === 'gif'">
+              <span>GIF Frame Rate</span>
+              <select [(ngModel)]="fps">
+                <option [ngValue]="8">8 FPS</option>
+                <option [ngValue]="10">10 FPS</option>
+                <option [ngValue]="12">12 FPS</option>
+                <option [ngValue]="15">15 FPS</option>
+                <option [ngValue]="20">20 FPS</option>
+                <option [ngValue]="24">24 FPS</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Trim Start</label>
+              <strong>{{ trimStart }}s</strong>
+            </div>
+            <input
+              class="range"
+              type="range"
+              min="0"
+              [max]="inputDurationSec || 0"
+              step="1"
+              [(ngModel)]="trimStart"
+            />
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Trim End</label>
+              <strong>{{ trimEnd || inputDurationSec }}s</strong>
+            </div>
+            <input
+              class="range"
+              type="range"
+              min="0"
+              [max]="inputDurationSec || 0"
+              step="1"
+              [(ngModel)]="trimEnd"
+            />
+          </div>
+
+          <div class="controlGroup" *ngIf="outputFormat !== 'gif'">
+            <div class="labelRow">
+              <label>Audio</label>
+              <strong>{{ muteAudio ? 'Muted' : 'Included' }}</strong>
+            </div>
+
+            <div class="actionRow">
+              <button class="chip" [class.primary]="!muteAudio" type="button" (click)="muteAudio=false">
+                Keep Audio
+              </button>
+              <button class="chip" [class.primary]="muteAudio" type="button" (click)="muteAudio=true">
+                Mute Output
+              </button>
+            </div>
+          </div>
+
+          <div class="exportSummary">
+            <div class="sumRow"><span>Format</span><strong>{{ outputFormat | uppercase }}</strong></div>
+            <div class="sumRow"><span>Resolution</span><strong>{{ resolution }}</strong></div>
+            <div class="sumRow" *ngIf="outputFormat !== 'gif'"><span>Quality</span><strong>{{ quality }}</strong></div>
+            <div class="sumRow" *ngIf="outputFormat === 'gif'"><span>Frame Rate</span><strong>{{ fps }} FPS</strong></div>
+            <div class="sumRow"><span>Trim</span><strong>{{ trimStart }}s → {{ trimEnd || inputDurationSec }}s</strong></div>
+            <div class="sumRow" *ngIf="outputFormat !== 'gif'"><span>Audio</span><strong>{{ muteAudio ? 'Muted' : 'Included' }}</strong></div>
+          </div>
+
+          <button
+            class="btn primary big"
+            type="button"
+            [disabled]="!canConvert"
+            (click)="convertVideo()"
+          >
+            {{ busy ? "Converting..." : "Convert Final Video" }}
+          </button>
+        </article>
+
+        <!-- EXPORT -->
+        <article class="panel panelExport">
+          <div class="panelHead">
+            <div>
+              <h3>Export</h3>
+              <p>Download the converted file once it is ready.</p>
+            </div>
+          </div>
+
+          <div class="musicCard">
+            <div class="musicTop">
+              <div>
+                <div class="musicEyebrow">Source info</div>
+                <div class="musicName">Input Video</div>
+              </div>
+            </div>
+
+            <div class="trustMini">
+              <div class="trustMiniItem">🎬 File: {{ inputName || "—" }}</div>
+              <div class="trustMiniItem">⏱ Duration: {{ inputDurationLabel }}</div>
+              <div class="trustMiniItem">📐 Resolution: {{ inputResolutionLabel }}</div>
+              <div class="trustMiniItem">💾 Size: {{ inputSize }}</div>
+            </div>
+          </div>
+
+          <div class="musicCard" *ngIf="hasOutput">
+            <div class="musicTop">
+              <div>
+                <div class="musicEyebrow">Output info</div>
+                <div class="musicName">Converted Result</div>
+              </div>
+            </div>
+
+            <div class="outputList">
+              <div class="outputItem">
+                <div class="outputLeft">
+                  <strong>{{ outputFileName || "Converted file" }}</strong>
+                  <span>{{ outputMime }}</span>
+                </div>
+
+                <div class="outputRight">
+                  <small>{{ outputSize }}</small>
+                  <button class="chip primary" type="button" (click)="downloadOutput()">Download</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="videoStage resultStage" *ngIf="hasOutput">
+            <img
+              *ngIf="isGifOutput"
+              class="videoEl"
+              [src]="outputObjectUrl"
+              alt="Converted gif preview"
+            />
+            <video
+              *ngIf="!isGifOutput"
+              class="videoEl"
+              controls
+              playsinline
+              [src]="outputObjectUrl"
+            ></video>
+          </div>
+
+          <div class="exportSummary" *ngIf="hasOutput">
+            <div class="sumRow"><span>Output count</span><strong>1</strong></div>
+            <div class="sumRow"><span>Format</span><strong>{{ outputFormat | uppercase }}</strong></div>
+            <div class="sumRow"><span>Status</span><strong>Ready to download</strong></div>
+          </div>
+
+          <button
+            class="btn primary big"
+            type="button"
+            [disabled]="!hasOutput || busy"
+            (click)="downloadOutput()"
+          >
+            ⬇ Download Output
+          </button>
+
+          <button
+            class="btn ghost big"
+            type="button"
+            [disabled]="busy"
+            (click)="resetAll()"
+          >
+            Reset Tool
+          </button>
+
+          <div class="trustMini">
+            <div class="trustMiniItem">🔒 Video stays on your device</div>
+            <div class="trustMiniItem">⚡ Local FFmpeg processing</div>
+          </div>
+        </article>
+      </section>
+
+      <!-- INFO -->
+      <section class="infoSection">
+        <div class="infoHero">
+          <div class="infoEyebrow">Why use this video converter</div>
+          <h2>Convert videos quickly without opening heavy desktop software</h2>
+          <p>
+            This page helps users upload one video, preview it, choose the target format,
+            adjust trim range, pick resolution and quality, then export the final file locally.
+            It is useful for creators, students, office users, and everyday media work.
+          </p>
+        </div>
+
+        <div class="infoGrid">
+          <article class="infoCard">
+            <div class="infoIconTile">🎞️</div>
+            <h3>What this page can do</h3>
+            <p>
+              Convert common video files into MP4, WEBM, or GIF output directly inside the browser.
+            </p>
+          </article>
+
+          <article class="infoCard">
+            <div class="infoIconTile">🛠️</div>
+            <h3>How to use it</h3>
+            <p>
+              Start by browsing or dropping your video. Then choose the output format, adjust settings,
+              run conversion, preview the result, and download the final file.
+            </p>
+          </article>
+
+          <article class="infoCard">
+            <div class="infoIconTile">🚀</div>
+            <h3>How it helps users</h3>
+            <p>
+              Great for reels, social media uploads, presentations, tutorials, demos, and quick client work.
+            </p>
+          </article>
+        </div>
+
+        <div class="infoBenefitStrip">
+          <div class="benefitItem">
+            <span class="benefitEmoji">🔒</span>
+            <div>
+              <strong>Private workflow</strong>
+              <p>Your video stays on your device during processing.</p>
+            </div>
+          </div>
+
+          <div class="benefitItem">
+            <span class="benefitEmoji">⚡</span>
+            <div>
+              <strong>Fast local flow</strong>
+              <p>Upload, convert, preview, and export in a clean premium UI.</p>
+            </div>
+          </div>
+
+          <div class="benefitItem">
+            <span class="benefitEmoji">🎯</span>
+            <div>
+              <strong>Made for real use</strong>
+              <p>Useful for web delivery, short clips, tutorials, and daily content work.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROCESSING MODAL -->
+      <div class="downloadModal" *ngIf="busy">
+        <div class="downloadModal__backdrop"></div>
+
+        <div class="downloadModal__card">
+          <div class="downloadModal__top">
+            <div>
+              <div class="downloadEyebrow">Step 3 • Processing</div>
+              <h3>Preparing your converted file</h3>
+              <p>{{ inputName || "Video file" }}</p>
+            </div>
+          </div>
+
+          <div class="modalSteps">
+            <div class="modalStep done">
+              <span>1</span>
+              <strong>Video uploaded</strong>
+            </div>
+            <div class="modalStep active">
+              <span>2</span>
+              <strong>Converting video</strong>
+            </div>
+            <div class="modalStep" [class.done]="progress >= 100">
+              <span>3</span>
+              <strong>Download ready</strong>
+            </div>
+          </div>
+
+          <div class="downloadProgressCard">
+            <div class="downloadProgressHead">
+              <span>{{ statusText || "Processing..." }}</span>
+              <strong>{{ progress }}%</strong>
+            </div>
+
+            <div class="downloadProgressTrack">
+              <div class="downloadProgressFill" [style.width.%]="progress"></div>
+            </div>
+
+            <p class="downloadProgressText">
+              {{ progress < 100 ? "Please wait while we convert your video..." : "Your file is ready." }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

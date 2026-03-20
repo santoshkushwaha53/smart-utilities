@@ -1,0 +1,668 @@
+<div class="theme avsTheme">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <div class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">SmartUtilitiesAI • Animation Video Studio</span>
+      </div>
+      <div class="miniRight">
+        <span class="miniPill">Local-first editor</span>
+        <span class="miniPill">Scenes + Audio + Templates</span>
+      </div>
+    </div>
+
+    <div
+      class="actionStatus"
+      *ngIf="statusMessage"
+      [class.ok]="statusType === 'ok'"
+      [class.info]="statusType === 'info'"
+    >
+      ✓ {{ statusMessage }}
+    </div>
+
+    <header class="hubHero">
+      <div class="heroCopy card">
+        <div class="eyebrow">🎬 Viral-style Animated Video Studio</div>
+        <h1>Create social-ready animated videos with built-in templates and CTA endings</h1>
+        <p>
+          Upload images or clips, add text motion, mix audio, choose ready-made
+          video starters, add Like / Share / Subscribe endings, then export locally.
+        </p>
+
+        <div class="heroActions">
+          <a class="btn ghost" routerLink="/tools/audio-video-studio">
+            ← Back to Audio + Video Studio
+          </a>
+
+          <button
+            class="btn primary"
+            type="button"
+            (click)="exportVideo()"
+            [disabled]="!scenes.length || exporting"
+            [class.btnApplied]="exporting || recentActionKey === 'export-done'"
+          >
+            {{
+              exporting
+                ? "Rendering..."
+                : recentActionKey === "export-done"
+                ? "✓ Exported"
+                : "⬇ Export Video"
+            }}
+          </button>
+        </div>
+      </div>
+
+      <div class="heroStats card">
+        <div class="statCard">
+          <span class="statK">{{ scenes.length }}</span>
+          <span class="statV">Scenes</span>
+        </div>
+        <div class="statCard">
+          <span class="statK">{{ audioTracks.length }}</span>
+          <span class="statV">Audio Tracks</span>
+        </div>
+        <div class="statCard">
+          <span class="statK">{{ formatTime(totalDuration) }}</span>
+          <span class="statV">Timeline</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="stepsStrip">
+      <div class="step active">
+        <span class="num">1</span>
+        <div>
+          <strong>Choose starter</strong>
+          <small>Ready templates</small>
+        </div>
+      </div>
+
+      <div class="step active">
+        <span class="num">2</span>
+        <div>
+          <strong>Add assets</strong>
+          <small>Images or video</small>
+        </div>
+      </div>
+
+      <div class="step active">
+        <span class="num">3</span>
+        <div>
+          <strong>Edit scenes</strong>
+          <small>Text + motion</small>
+        </div>
+      </div>
+
+      <div class="step active">
+        <span class="num">4</span>
+        <div>
+          <strong>Add audio</strong>
+          <small>Multiple tracks</small>
+        </div>
+      </div>
+
+      <div class="step active">
+        <span class="num">5</span>
+        <div>
+          <strong>Preview + export</strong>
+          <small>Local WebM render</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="studioGrid">
+      <div class="leftCol">
+        <!-- STARTER TEMPLATES -->
+        <div class="card templateCard" [class.pulseCard]="cardPulse.starters">
+          <div class="cardHead">
+            <div>
+              <h3>Ready video starters</h3>
+              <p>One click to load scenes and audio into the studio.</p>
+            </div>
+          </div>
+
+          <div class="templateGrid">
+            <div
+              class="templateItem"
+              *ngFor="let tpl of demoTemplates; trackBy: trackByDemoTemplateKey"
+              [class.isApplied]="currentDemoTemplateKey === tpl.key"
+            >
+              <div class="templateThumb">
+                <img [src]="tpl.thumb" [alt]="tpl.title" />
+              </div>
+
+              <div class="templateBadge">{{ tpl.badge }}</div>
+              <h4>{{ tpl.title }}</h4>
+              <p>{{ tpl.desc }}</p>
+
+              <button
+                class="btn soft wide"
+                type="button"
+                (click)="loadDemoTemplate(tpl.key)"
+                [class.btnApplied]="currentDemoTemplateKey === tpl.key"
+              >
+                {{ currentDemoTemplateKey === tpl.key ? '✓ Applied' : 'Use Template' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- UPLOAD -->
+        <div class="card uploadCard" [class.pulseCard]="cardPulse.upload">
+          <div class="cardHead">
+            <div>
+              <h3>Choose visual assets</h3>
+              <p>Drag & drop images or video clips to automatically create scenes.</p>
+            </div>
+
+            <button
+              class="btn soft"
+              type="button"
+              (click)="addColorScene()"
+              [class.btnAdded]="recentActionKey === 'add-color-scene'"
+            >
+              {{ recentActionKey === 'add-color-scene' ? '✓ Added' : '+ Add Color Scene' }}
+            </button>
+          </div>
+
+          <label
+            class="dropZone"
+            (dragover)="onDragOver($event)"
+            (drop)="onDropAssets($event)"
+          >
+            <input
+              type="file"
+              multiple
+              accept="image/*,video/*"
+              (change)="onAssetInputChange($event)"
+              hidden
+            />
+            <div class="dropIcon">🎞️</div>
+            <div class="dropTitle">Browse or drag files here</div>
+            <div class="dropSub">
+              JPG, PNG, WebP, MP4, MOV, WebM and more
+            </div>
+          </label>
+        </div>
+
+        <!-- ENDING TEMPLATES -->
+        <div class="card templateCard" [class.pulseCard]="cardPulse.endings">
+          <div class="cardHead">
+            <div>
+              <h3>Ending templates</h3>
+              <p>Add pro CTA scenes to the end of the video.</p>
+            </div>
+          </div>
+
+          <div class="templateGrid">
+            <div
+              class="templateItem"
+              *ngFor="let tpl of endingTemplates; trackBy: trackByEndingTemplateKey"
+              [class.isAdded]="lastAddedEndingTemplateKey === tpl.key"
+            >
+              <div class="templateBadge">{{ tpl.badge }}</div>
+              <h4>{{ tpl.title }}</h4>
+              <p>{{ tpl.desc }}</p>
+
+              <button
+                class="btn soft wide"
+                type="button"
+                (click)="addEndingTemplate(tpl.key)"
+                [class.btnAdded]="lastAddedEndingTemplateKey === tpl.key"
+              >
+                {{ lastAddedEndingTemplateKey === tpl.key ? '✓ Added' : 'Add to End' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PREVIEW -->
+        <div
+          class="card previewCard"
+          [class.pulseCard]="cardPulse.preview"
+          [class.isActivePanel]="previewing"
+        >
+          <div class="cardHead cardHead--space">
+            <div>
+              <h3>Live video preview</h3>
+              <p>Preview motion, text, transitions and ending templates.</p>
+            </div>
+
+            <div class="toolbar">
+              <input
+                class="projectInput"
+                type="text"
+                [(ngModel)]="projectName"
+                placeholder="Project name"
+              />
+
+              <select
+                class="select"
+                [ngModel]="selectedPresetKey"
+                (ngModelChange)="applyPreset($event)"
+              >
+                <option *ngFor="let preset of presets" [ngValue]="preset.key">
+                  {{ preset.label }}
+                </option>
+              </select>
+
+              <span class="toolbarState">✓ {{ selectedPresetLabel }}</span>
+            </div>
+          </div>
+
+          <div class="canvasWrap">
+            <canvas
+              #previewCanvas
+              class="previewCanvas"
+              [width]="editorWidth"
+              [height]="editorHeight"
+            ></canvas>
+          </div>
+
+          <div class="transportBar">
+            <div class="transportActions">
+              <button
+                class="btn soft"
+                type="button"
+                (click)="playPreview()"
+                [disabled]="previewing || !scenes.length"
+                [class.btnApplied]="previewing"
+              >
+                {{ previewing ? '▶ Playing' : '▶ Preview' }}
+              </button>
+
+              <button
+                class="btn soft"
+                type="button"
+                (click)="pausePreview()"
+                [disabled]="!previewing"
+                [class.btnInfo]="recentActionKey === 'preview-pause'"
+              >
+                ⏸ Pause
+              </button>
+
+              <button
+                class="btn soft"
+                type="button"
+                (click)="stopAndReset()"
+                [class.btnInfo]="recentActionKey === 'preview-reset'"
+              >
+                {{ recentActionKey === 'preview-reset' ? '✓ Reset' : '↺ Reset' }}
+              </button>
+            </div>
+
+            <div class="timelineSeek">
+              <span>{{ formatTime(currentTime) }}</span>
+              <input
+                type="range"
+                min="0"
+                [max]="totalDuration || 0"
+                step="0.01"
+                [ngModel]="currentTime"
+                (ngModelChange)="seekTo($event)"
+              />
+              <span>{{ formatTime(totalDuration) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TIMELINE -->
+        <div class="card timelineCard" [class.pulseCard]="cardPulse.timeline">
+          <div class="cardHead">
+            <div>
+              <h3>Scene timeline</h3>
+              <p>Reorder, duplicate, edit or remove scenes.</p>
+            </div>
+          </div>
+
+          <div class="timelineList" *ngIf="scenes.length; else emptyState">
+            <div
+              class="sceneItem"
+              *ngFor="let scene of scenes; let i = index; trackBy: trackBySceneId"
+              [class.active]="scene.id === selectedSceneId"
+              (click)="selectScene(scene.id)"
+            >
+              <div
+                class="sceneThumb"
+                [style.background]="scene.type === 'color' ? scene.bgColor : '#0b1220'"
+              >
+                <img *ngIf="scene.type === 'image'" [src]="scene.url" alt="" />
+                <video *ngIf="scene.type === 'video'" [src]="scene.url" muted playsinline></video>
+                <span class="sceneType">{{ scene.type }}</span>
+              </div>
+
+              <div class="sceneMeta">
+                <div class="sceneTop">
+                  <strong>{{ scene.title || "Untitled scene" }}</strong>
+                  <span>{{ getSceneStart(i) }}</span>
+                </div>
+                <div class="sceneSub">
+                  {{ formatTime(scene.duration) }} • {{ scene.motion }} • {{ scene.textPos }}
+                </div>
+                <div class="sceneTag" *ngIf="scene.templateTag">{{ scene.templateTag }}</div>
+              </div>
+
+              <div class="sceneBtns" (click)="$event.stopPropagation()">
+                <button class="iconBtn" type="button" (click)="moveScene(i, -1)">↑</button>
+                <button class="iconBtn" type="button" (click)="moveScene(i, 1)">↓</button>
+                <button class="iconBtn" type="button" (click)="duplicateScene(scene)">⧉</button>
+                <button class="iconBtn danger" type="button" (click)="removeScene(scene)">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <ng-template #emptyState>
+            <div class="emptyBox">
+              Add images or clips to start building your animation video.
+            </div>
+          </ng-template>
+        </div>
+      </div>
+
+      <aside class="rightCol">
+        <!-- EDITOR -->
+        <div
+          class="card sideCard"
+          *ngIf="selectedScene as scene"
+          [class.pulseCard]="cardPulse.editor"
+        >
+          <div class="cardHead">
+            <div>
+              <h3>Scene editor</h3>
+              <p>Fine-tune text, motion, fit and transition.</p>
+            </div>
+
+            <span class="toolbarState" *ngIf="editorFeedback">
+              ✓ {{ editorFeedback }}
+            </span>
+          </div>
+
+          <div class="formGrid">
+            <label class="field full">
+              <span>Scene title</span>
+              <input
+                type="text"
+                [ngModel]="scene.title"
+                (ngModelChange)="setSceneProp(scene, 'title', $event, 'Title updated')"
+              />
+            </label>
+
+            <label class="field full">
+              <span>Main caption</span>
+              <textarea
+                rows="2"
+                [ngModel]="scene.caption"
+                (ngModelChange)="setSceneProp(scene, 'caption', $event, 'Caption updated')"
+              ></textarea>
+            </label>
+
+            <label class="field full">
+              <span>Sub caption</span>
+              <textarea
+                rows="2"
+                [ngModel]="scene.subcaption"
+                (ngModelChange)="setSceneProp(scene, 'subcaption', $event, 'Sub caption updated')"
+              ></textarea>
+            </label>
+
+            <label class="field">
+              <span>Duration (sec)</span>
+              <input
+                type="number"
+                min="1"
+                max="60"
+                step="0.1"
+                [ngModel]="scene.duration"
+                (ngModelChange)="setSceneProp(scene, 'duration', +$event, 'Duration updated')"
+              />
+            </label>
+
+            <label class="field">
+              <span>Text position</span>
+              <select
+                [ngModel]="scene.textPos"
+                (ngModelChange)="setSceneProp(scene, 'textPos', $event, 'Text position updated')"
+              >
+                <option value="top">Top</option>
+                <option value="center">Center</option>
+                <option value="bottom">Bottom</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Motion</span>
+              <select
+                [ngModel]="scene.motion"
+                (ngModelChange)="setSceneProp(scene, 'motion', $event, 'Motion updated')"
+              >
+                <option value="none">None</option>
+                <option value="zoom-in">Zoom In</option>
+                <option value="zoom-out">Zoom Out</option>
+                <option value="pan-left">Pan Left</option>
+                <option value="pan-right">Pan Right</option>
+                <option value="float">Float</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Fit mode</span>
+              <select
+                [ngModel]="scene.fit"
+                (ngModelChange)="setSceneProp(scene, 'fit', $event, 'Fit mode updated')"
+              >
+                <option value="cover">Cover</option>
+                <option value="contain">Contain</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Transition</span>
+              <select
+                [ngModel]="scene.transition"
+                (ngModelChange)="setSceneProp(scene, 'transition', $event, 'Transition updated')"
+              >
+                <option value="fade">Fade</option>
+                <option value="none">None</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Zoom intensity</span>
+              <input
+                type="range"
+                min="0"
+                max="0.25"
+                step="0.01"
+                [ngModel]="scene.zoom"
+                (ngModelChange)="setSceneProp(scene, 'zoom', +$event, 'Zoom updated')"
+              />
+            </label>
+
+            <label class="field">
+              <span>Overlay darkness</span>
+              <input
+                type="range"
+                min="0"
+                max="0.8"
+                step="0.05"
+                [ngModel]="scene.overlay"
+                (ngModelChange)="setSceneProp(scene, 'overlay', +$event, 'Overlay updated')"
+              />
+            </label>
+
+            <label class="field full">
+              <span>Background color</span>
+              <input
+                type="color"
+                [ngModel]="scene.bgColor"
+                (ngModelChange)="setSceneProp(scene, 'bgColor', $event, 'Background updated')"
+              />
+            </label>
+          </div>
+
+          <div class="tipBox">
+            For viral-style social endings, add one of the CTA templates and keep the final message short, bold and direct.
+          </div>
+        </div>
+
+        <!-- AUDIO -->
+        <div
+          class="card sideCard"
+          [class.pulseCard]="cardPulse.audio"
+          [class.isActivePanel]="audioTracks.length > 0"
+        >
+          <div class="cardHead">
+            <div>
+              <h3>Audio studio</h3>
+              <p>Add multiple background music or voice tracks and control start time.</p>
+            </div>
+          </div>
+
+          <label class="audioDrop">
+            <input
+              type="file"
+              multiple
+              accept="audio/*"
+              (change)="onAudioTrackInputChange($event)"
+              hidden
+            />
+            <div class="audioIcon">🎵</div>
+            <div class="audioText">
+              <strong>Click to add audio</strong>
+              <small>MP3, WAV, M4A, AAC, OGG</small>
+            </div>
+          </label>
+
+          <div class="audioList" *ngIf="audioTracks.length; else noAudio">
+            <div
+              class="audioItem"
+              *ngFor="let track of audioTracks; trackBy: trackByAudioId"
+            >
+              <div class="audioTop">
+                <strong>{{ track.name }}</strong>
+                <button
+                  class="iconBtn danger"
+                  type="button"
+                  (click)="removeAudioTrack(track)"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div class="audioFields">
+                <label class="field">
+                  <span>Start at (sec)</span>
+                  <input type="number" min="0" step="0.1" [(ngModel)]="track.startAt" />
+                </label>
+
+                <label class="field">
+                  <span>Volume</span>
+                  <input type="range" min="0" max="1" step="0.05" [(ngModel)]="track.volume" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <ng-template #noAudio>
+            <div class="emptyMini">
+              No audio tracks added yet.
+            </div>
+          </ng-template>
+
+          <div class="inlineActions">
+            <button
+              class="btn ghost wide"
+              type="button"
+              (click)="clearAllAudioTracks()"
+              [disabled]="!audioTracks.length"
+              [class.btnInfo]="recentActionKey === 'audio-cleared'"
+            >
+              {{ recentActionKey === 'audio-cleared' ? '✓ Audio Cleared' : 'Remove all audio' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- EXPORT -->
+        <div
+          class="card sideCard"
+          [class.pulseCard]="cardPulse.export"
+          [class.isActivePanel]="exporting || recentActionKey === 'export-done'"
+        >
+          <div class="cardHead">
+            <div>
+              <h3>Export</h3>
+              <p>Render the full canvas timeline locally in the browser.</p>
+            </div>
+          </div>
+
+          <div class="exportMeta">
+            <div class="metaRow">
+              <span>Canvas</span>
+              <strong>{{ editorWidth }} × {{ editorHeight }}</strong>
+            </div>
+            <div class="metaRow">
+              <span>FPS</span>
+              <strong>{{ fps }}</strong>
+            </div>
+            <div class="metaRow">
+              <span>Audio tracks</span>
+              <strong>{{ audioTracks.length }}</strong>
+            </div>
+            <div class="metaRow">
+              <span>Format</span>
+              <strong>WebM</strong>
+            </div>
+          </div>
+
+          <div class="progressBox" *ngIf="exporting">
+            <div class="progressTop">
+              <span>Rendering video...</span>
+              <strong>{{ exportProgress | number:'1.0-0' }}%</strong>
+            </div>
+            <div class="progressBar">
+              <span [style.width.%]="exportProgress"></span>
+            </div>
+          </div>
+
+          <div class="stackActions">
+            <button
+              class="btn primary wide"
+              type="button"
+              (click)="exportVideo()"
+              [disabled]="!scenes.length || exporting"
+              [class.btnApplied]="exporting || recentActionKey === 'export-done'"
+            >
+              {{
+                exporting
+                  ? 'Rendering...'
+                  : recentActionKey === 'export-done'
+                  ? '✓ Exported'
+                  : '⬇ Export Animated Video'
+              }}
+            </button>
+
+            <button
+              class="btn ghost wide"
+              type="button"
+              (click)="resetProject()"
+              [class.btnInfo]="recentActionKey === 'project-reset'"
+            >
+              {{ recentActionKey === 'project-reset' ? '✓ Project Reset' : 'Reset project' }}
+            </button>
+          </div>
+
+          <div class="tipBox">
+            Browser export is most reliable in <strong>WebM</strong>. Later you can add an FFmpeg layer if you also want MP4.
+          </div>
+        </div>
+      </aside>
+    </section>
+  </div>
+</div>

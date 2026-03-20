@@ -1,0 +1,384 @@
+<div class="theme studentExamHelperTheme">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+    <span class="ring r1"></span>
+    <span class="ring r2"></span>
+  </div>
+
+  <div class="pageWrap">
+    <section class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">SmartUtilitiesAI • Student Tools • All India Exam Helper</span>
+      </div>
+
+      <div class="miniRight">
+        <span class="miniPill">🎓 Student Friendly</span>
+        <span class="miniPill">🔒 Privacy First</span>
+        <span class="miniPill">⚡ Local-first</span>
+      </div>
+    </section>
+
+    <section class="heroCard">
+      <div class="heroGrid">
+        <div class="heroContent">
+          <div class="heroBadges">
+            <span class="heroBadge saff">📝 Exam Forms</span>
+            <span class="heroBadge green">📷 Photo & Signature</span>
+            <span class="heroBadge blue">📄 PDF & Documents</span>
+          </div>
+
+          <div class="heroTitleWrap">
+            <div class="heroTagLine">Made for Indian exam, admission, scholarship and job portals</div>
+            <h1>All India Student Form & Exam Helper</h1>
+          </div>
+
+          <p class="heroSub">
+            Resize passport photos, fix signatures, compress PDFs, merge certificates,
+            convert images, and prepare upload-ready files for exam forms, admissions,
+            scholarships, and recruitment portals.
+          </p>
+
+          <div class="heroCtas">
+            <a routerLink="/tools/image-tools/passport-photo" class="btn primary">
+              <span>📷</span>
+              <span>Resize Photo</span>
+            </a>
+
+            <a routerLink="/tools/image-tools/resize" class="btn ghost">
+              <span>✍️</span>
+              <span>Resize Signature</span>
+            </a>
+
+            <a routerLink="/tools/pdf/compress" class="btn ghost">
+              <span>📄</span>
+              <span>Compress PDF</span>
+            </a>
+          </div>
+
+          <div class="trustRow">
+            <div class="trustItem">✅ Useful for Indian exam and admission forms</div>
+            <div class="trustItem">⚡ Quick fixes for upload issues</div>
+            <div class="trustItem">🔒 Local-first file handling</div>
+          </div>
+
+          <div class="portalHintStrip">
+            <span class="portalHintLabel">Popular student needs</span>
+
+            <div class="portalChips">
+              <span class="portalChip" *ngFor="let chip of portalChips; trackBy: trackByText">
+                {{ chip }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="heroPanel">
+          <div class="heroPanelCard">
+            <div class="panelTop">
+              <span class="panelKicker">Student Quick Access</span>
+              <span class="panelState">Ready</span>
+            </div>
+
+            <div class="featuredBanner">
+              <div class="featuredBadge">🔥 Most Used by Students</div>
+              <div class="featuredBannerText">
+                Start with photo, signature, or PDF compression before the portal rejects the upload.
+              </div>
+            </div>
+
+            <div class="panelList">
+              <a
+                *ngFor="let item of quickActions; trackBy: trackByQuickLabel"
+                class="panelLink"
+                [routerLink]="item.link"
+              >
+                <span class="panelIcon">{{ item.icon }}</span>
+                <span class="panelLabel">{{ item.label }}</span>
+                <span class="panelArrow">→</span>
+              </a>
+            </div>
+
+            <div class="panelFooter">
+              <div class="miniStat">
+                <strong>Photo</strong>
+                <span>Resize / crop / reduce KB</span>
+              </div>
+              <div class="miniStat">
+                <strong>Docs</strong>
+                <span>Compress / merge / convert</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="quickStrip">
+      <a
+        *ngFor="let item of quickActions; trackBy: trackByQuickLabel"
+        [routerLink]="item.link"
+        class="quickChip"
+      >
+        <span>{{ item.icon }}</span>
+        <span>{{ item.label }}</span>
+      </a>
+    </section>
+
+    <section class="sectionCard categoryCard">
+      <div class="sectionHead">
+        <div>
+          <span class="eyebrow">Smart grouping</span>
+          <h2><span class="sectionEmoji">🎯</span> Pick the student use case</h2>
+          <p>
+            Filter tools based on your need — government job form, entrance exam,
+            university form, scholarship, or certificate upload.
+          </p>
+        </div>
+      </div>
+
+      <div class="categoryRow">
+        <button
+          *ngFor="let category of categories; trackBy: trackByText"
+          type="button"
+          class="categoryChip"
+          [class.active]="selectedCategory() === category"
+          (click)="setCategory(category)"
+        >
+          {{ category }}
+        </button>
+      </div>
+    </section>
+
+    <section class="sectionCard toolSection">
+      <div class="sectionHead">
+        <div>
+          <span class="eyebrow">Most useful</span>
+          <h2><span class="sectionEmoji">🧰</span> Student file-fixing tools in one place</h2>
+          <p>
+            These are the most common tools students need while preparing files for
+            Indian exam portals and admission systems.
+          </p>
+        </div>
+      </div>
+
+      <div class="toolGrid">
+        <a
+          *ngFor="let tool of filteredTools(); trackBy: trackByTitle"
+          class="toolCard"
+          [routerLink]="tool.link"
+          [attr.data-tone]="tool.tone || 'blue'"
+        >
+          <div class="toolCardTop">
+            <div class="toolIcon">{{ tool.icon }}</div>
+            <span class="toolBadge" *ngIf="tool.badge">{{ tool.badge }}</span>
+          </div>
+
+          <div class="toolBody">
+            <h3>{{ tool.title }}</h3>
+            <p>{{ tool.desc }}</p>
+          </div>
+
+          <div class="toolMeta">
+            <span>Open tool</span>
+            <span class="toolArrow">→</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="sectionCard presetSection">
+      <div class="sectionHead">
+        <div>
+          <span class="eyebrow">Student presets</span>
+          <h2><span class="sectionEmoji">📋</span> Common filing situations</h2>
+          <p>
+            Different application portals often ask for similar combinations of photo,
+            signature, and PDF documents.
+          </p>
+        </div>
+      </div>
+
+      <div class="presetGrid">
+        <article
+          class="presetCard"
+          *ngFor="let preset of presets; trackBy: trackByPreset"
+        >
+          <div class="presetHead">
+            <h3>{{ preset.label }}</h3>
+            <span class="presetDot"></span>
+          </div>
+
+          <p class="presetDesc">{{ preset.desc }}</p>
+
+          <div class="presetPoints">
+            <div class="presetPoint">
+              <strong>Photo</strong>
+              <span>{{ preset.photo }}</span>
+            </div>
+            <div class="presetPoint">
+              <strong>Signature</strong>
+              <span>{{ preset.sign }}</span>
+            </div>
+            <div class="presetPoint">
+              <strong>Documents</strong>
+              <span>{{ preset.docs }}</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="sectionCard useCaseSection">
+      <div class="sectionHead">
+        <div>
+          <span class="eyebrow">Where it helps</span>
+          <h2><span class="sectionEmoji">🚀</span> Perfect for these student workflows</h2>
+        </div>
+      </div>
+
+      <div class="useCaseGrid">
+        <article class="useCaseCard" *ngFor="let item of useCases">
+          <div class="useIcon">{{ item.icon }}</div>
+          <div class="useBody">
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.desc }}</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="sectionCard stepsSection">
+      <div class="sectionHead">
+        <div>
+          <span class="eyebrow">Simple flow</span>
+          <h2><span class="sectionEmoji">🪜</span> How students can use this page</h2>
+          <p>
+            A straightforward path from raw file to portal-ready upload document.
+          </p>
+        </div>
+      </div>
+
+      <div class="stepsGrid">
+        <article class="stepCard" *ngFor="let step of steps">
+          <div class="stepNo">{{ step.no }}</div>
+          <div class="stepBody">
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.desc }}</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="sectionCard problemSection">
+      <div class="sectionHead">
+        <div>
+          <span class="eyebrow">Common issues</span>
+          <h2><span class="sectionEmoji">⚠️</span> Problems students usually face</h2>
+          <p>
+            This page is designed around real upload issues students often hit on form portals.
+          </p>
+        </div>
+      </div>
+
+      <div class="problemGrid">
+        <div class="problemCard" *ngFor="let item of commonProblems; trackBy: trackByText">
+          <span class="problemTick">✓</span>
+          <span>{{ item }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sectionCard trustSection">
+      <div class="trustGrid">
+        <div class="trustBlock big">
+          <span class="eyebrow">Why this page matters</span>
+          <h2>One smart student helper page instead of many separate searches</h2>
+          <p>
+            Students often waste time searching for different tools to resize photos,
+            reduce signature size, compress PDFs, merge documents, or fix wrong file formats.
+            This page brings the most useful actions together in one premium workspace.
+          </p>
+        </div>
+
+        <div class="trustBlock">
+          <div class="trustIcon">🔒</div>
+          <h3>Privacy-focused</h3>
+          <p>Designed for secure and browser-first file preparation workflows.</p>
+        </div>
+
+        <div class="trustBlock">
+          <div class="trustIcon">⚡</div>
+          <h3>Fast for students</h3>
+          <p>Quick access to the exact tools most students need during form filling.</p>
+        </div>
+
+        <div class="trustBlock">
+          <div class="trustIcon">🎯</div>
+          <h3>Exam-oriented</h3>
+          <p>Focused on real-world exam, admission, scholarship, and job application needs.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sectionCard faqSection">
+      <div class="sectionHead">
+        <div>
+          <span class="eyebrow">Helpful FAQ</span>
+          <h2><span class="sectionEmoji">❓</span> Student form helper FAQs</h2>
+        </div>
+      </div>
+
+      <div class="faqList">
+        <article class="faqCard" *ngFor="let faq of faqs">
+          <h3>{{ faq.q }}</h3>
+          <p>{{ faq.a }}</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="bottomCta">
+      <div class="bottomCtaCard">
+        <div class="bottomText">
+          <span class="eyebrow">Start now</span>
+          <h2>Prepare your student files before the portal rejects them</h2>
+          <p>
+            Fix photo size, signature dimensions, PDF upload limits, and document format issues
+            in one place.
+          </p>
+        </div>
+
+        <div class="bottomActions">
+          <a routerLink="/tools/image-tools/passport-photo" class="btn primary lg">
+            📷 Start with Photo
+          </a>
+          <a routerLink="/tools/pdf/compress" class="btn ghost lg">
+            📄 Fix PDF Files
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="mobileStickyTools" aria-label="Quick student tools">
+    <a routerLink="/tools/image-tools/passport-photo" class="mobileStickyLink">
+      <span>📷</span>
+      <span>Photo</span>
+    </a>
+    <a routerLink="/tools/image-tools/resize" class="mobileStickyLink">
+      <span>✍️</span>
+      <span>Sign</span>
+    </a>
+    <a routerLink="/tools/pdf/compress" class="mobileStickyLink">
+      <span>📄</span>
+      <span>PDF</span>
+    </a>
+    <a routerLink="/tools/pdf/merge" class="mobileStickyLink">
+      <span>🧩</span>
+      <span>Merge</span>
+    </a>
+  </nav>
+</div>

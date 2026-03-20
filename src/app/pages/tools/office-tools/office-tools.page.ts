@@ -1,7 +1,8 @@
 /* =========================================================
    FILE: src/app/pages/tools/office-tools/office-tools.page.ts
-   (FULL REPLACE) — Premium hub logic (keeps your seg logic)
+   (FULL REPLACE) — Premium hub logic (clean + aligned)
    ========================================================= */
+
 import { CommonModule } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -9,16 +10,35 @@ import { RouterModule } from '@angular/router';
 
 type SegKey = 'data' | 'docs' | 'forAnalysts' | 'forDevs';
 
+type ToolIcon =
+  | 'csv'
+  | 'excel'
+  | 'json'
+  | 'xml'
+  | 'md'
+  | 'html'
+  | 'pdf'
+  | 'rename'
+  | 'invoice'
+  | 'email';
+
 type ToolCard = {
   title: string;
   desc: string;
   href: string;
   badge?: string;
-  icon: 'csv' | 'excel' | 'json' | 'xml' | 'md' | 'html' | 'pdf' | 'rename' | 'invoice' | 'email';
+  icon: ToolIcon;
   tags: string[];
 };
 
 type Accent = 'blue' | 'pink' | 'orange' | 'cyan' | 'purple' | 'green';
+
+type SegItem = {
+  key: SegKey;
+  label: string;
+  icon: string;
+  blurb: string;
+};
 
 @Component({
   standalone: true,
@@ -27,25 +47,43 @@ type Accent = 'blue' | 'pink' | 'orange' | 'cyan' | 'purple' | 'green';
   styleUrl: './office-tools.page.scss',
 })
 export class OfficeToolsPage {
-  // Copy lines
-  brand = 'SmartUtilitiesAI';
-  privacyLine = 'Runs locally in your browser — no uploads, privacy-first.';
-  adsenseSafeNote = 'Educational & productivity tools only. No professional advice.';
-  lastUpdated = 'Feb 14, 2026';
+  readonly brand = 'SmartUtilitiesAI';
+  readonly privacyLine = 'Runs locally in your browser — no uploads, privacy-first.';
+  readonly adsenseSafeNote = 'Educational & productivity tools only. No professional advice.';
+  readonly lastUpdated = 'March 18, 2026';
 
-  // Search (hub-style)
   q = '';
 
-  segs: { key: SegKey; label: string; icon: string; blurb: string }[] = [
-    { key: 'data', label: 'Data Conversions', icon: '⌗', blurb: 'CSV, Excel, JSON and XML conversions for office + analytics.' },
-    { key: 'docs', label: 'Document Conversions', icon: '▣', blurb: 'Markdown, HTML and PDF conversions for docs and sharing.' },
-    { key: 'forAnalysts', label: 'For Analysts', icon: '▦', blurb: 'Clean tables, imports/exports, quick reporting flows.' },
-    { key: 'forDevs', label: 'For Developers', icon: '⌘', blurb: 'APIs, payloads, schema-like transforms and data prep.' },
-  ];
+  readonly segs: readonly SegItem[] = [
+    {
+      key: 'data',
+      label: 'Data Conversions',
+      icon: '⌗',
+      blurb: 'CSV, Excel, JSON and XML conversions for office + analytics.',
+    },
+    {
+      key: 'docs',
+      label: 'Document Conversions',
+      icon: '▣',
+      blurb: 'Markdown, HTML and PDF conversions for docs and sharing.',
+    },
+    {
+      key: 'forAnalysts',
+      label: 'For Analysts',
+      icon: '▦',
+      blurb: 'Clean tables, imports/exports, quick reporting flows.',
+    },
+    {
+      key: 'forDevs',
+      label: 'For Developers',
+      icon: '⌘',
+      blurb: 'APIs, payloads, schema-like transforms and data prep.',
+    },
+  ] as const;
 
-  activeSeg = signal<SegKey>('data');
+  readonly activeSeg = signal<SegKey>('data');
 
-  featured: ToolCard[] = [
+  readonly featured: readonly ToolCard[] = [
     {
       title: 'CSV → Excel',
       desc: 'Convert CSV to XLSX with headers and clean sheets — ideal for sharing and reporting.',
@@ -136,78 +174,101 @@ export class OfficeToolsPage {
     },
     {
       title: 'Excel Sheet Appending',
-      desc: 'Append/merge multiple Excel files into one combined sheet — runs locally.',
+      desc: 'Append or merge multiple Excel files into one combined sheet — runs locally.',
       href: '/tools/office-tools/excel-append',
       badge: 'Office',
       icon: 'excel',
       tags: ['Excel', 'Merge', 'Append', 'Office'],
     },
-  ];
+  ] as const;
 
-  selectedSeg = computed(() => this.segs.find(s => s.key === this.activeSeg()) ?? this.segs[0]);
-  selectedSegLabel = computed(() => this.selectedSeg().label);
-  selectedSegBlurb = computed(() => this.selectedSeg().blurb);
+  readonly selectedSeg = computed<SegItem>(() => {
+    return this.segs.find((s) => s.key === this.activeSeg()) ?? this.segs[0];
+  });
 
-  activeSegLabelShort(): string {
-    const k = this.activeSeg();
-    if (k === 'docs') return 'Documents';
-    if (k === 'forAnalysts') return 'Analysts';
-    if (k === 'forDevs') return 'Developers';
-    return 'Data';
-  }
+  readonly selectedSegLabel = computed<string>(() => this.selectedSeg().label);
+  readonly selectedSegBlurb = computed<string>(() => this.selectedSeg().blurb);
 
-  // Segment filtering
-  segCards = computed(() => {
+  readonly segCards = computed<readonly ToolCard[]>(() => {
     const seg = this.activeSeg();
-    if (seg === 'docs') return this.featured.filter(x => ['md', 'html', 'pdf'].includes(x.icon));
-    if (seg === 'forAnalysts') return this.featured.filter(x => ['csv', 'excel', 'json'].includes(x.icon));
-    if (seg === 'forDevs') return this.featured.filter(x => ['json', 'xml', 'html', 'md'].includes(x.icon));
+
+    if (seg === 'docs') {
+      return this.featured.filter((x) => ['md', 'html', 'pdf'].includes(x.icon));
+    }
+
+    if (seg === 'forAnalysts') {
+      return this.featured.filter((x) => ['csv', 'excel', 'json'].includes(x.icon));
+    }
+
+    if (seg === 'forDevs') {
+      return this.featured.filter((x) => ['json', 'xml', 'html', 'md'].includes(x.icon));
+    }
+
     return this.featured;
   });
 
-  // Search + segment combined (hub behavior)
-  filteredCards = computed(() => {
-    const q = this.q.trim().toLowerCase();
+  readonly filteredCards = computed<readonly ToolCard[]>(() => {
+    const query = this.q.trim().toLowerCase();
     const base = this.segCards();
 
-    if (!q) return base;
+    if (!query) return base;
 
-    return base.filter(t => {
-      const inTitle = t.title.toLowerCase().includes(q);
-      const inDesc = t.desc.toLowerCase().includes(q);
-      const inTags = (t.tags || []).some(x => x.toLowerCase().includes(q));
-      const inIcon = t.icon.toLowerCase().includes(q);
+    return base.filter((tool) => {
+      const inTitle = tool.title.toLowerCase().includes(query);
+      const inDesc = tool.desc.toLowerCase().includes(query);
+      const inTags = tool.tags.some((tag) => tag.toLowerCase().includes(query));
+      const inIcon = tool.icon.toLowerCase().includes(query);
+
       return inTitle || inDesc || inTags || inIcon;
     });
   });
 
-  reset() {
+  reset(): void {
     this.q = '';
   }
 
-  trackByTitle(_: number, t: ToolCard) {
+  trackByTitle(_: number, t: ToolCard): string {
     return t.title;
   }
 
-  // Accent mapping (keeps TS simple, no data changes needed)
+  activeSegLabelShort(): string {
+    const seg = this.activeSeg();
+
+    if (seg === 'docs') return 'Documents';
+    if (seg === 'forAnalysts') return 'Analysts';
+    if (seg === 'forDevs') return 'Developers';
+
+    return 'Data';
+  }
+
   accentFor(t: ToolCard): Accent {
     switch (t.icon) {
-      case 'excel': return 'green';
-      case 'csv': return 'blue';
-      case 'json': return 'cyan';
-      case 'xml': return 'purple';
-      case 'md': return 'orange';
-      case 'html': return 'pink';
-      case 'pdf': return 'purple';
-      case 'rename': return 'orange';
-      case 'invoice': return 'green';
-      case 'email': return 'blue';
-      default: return 'purple';
+      case 'excel':
+        return 'green';
+      case 'csv':
+        return 'blue';
+      case 'json':
+        return 'cyan';
+      case 'xml':
+        return 'purple';
+      case 'md':
+        return 'orange';
+      case 'html':
+        return 'pink';
+      case 'pdf':
+        return 'purple';
+      case 'rename':
+        return 'orange';
+      case 'invoice':
+        return 'green';
+      case 'email':
+        return 'blue';
+      default:
+        return 'purple';
     }
   }
 
-  iconSvg(kind: ToolCard['icon']): string {
-    // Simple, consistent outline icons (stroke-based)
+  iconSvg(kind: ToolIcon): string {
     switch (kind) {
       case 'excel':
         return 'M4 4h16v16H4z M8 8h8v8H8z M10 10h4v4h-4z';
@@ -234,8 +295,7 @@ export class OfficeToolsPage {
     }
   }
 
-  // JSON-LD (same idea as yours)
-  jsonLd = computed(() => {
+  readonly jsonLd = computed(() => {
     const origin = 'https://smartutilitiesai.com';
     const pageUrl = `${origin}/tools/office-tools`;
 
@@ -256,7 +316,11 @@ export class OfficeToolsPage {
             'Convert CSV, Excel, JSON, XML, Markdown and PDF quickly. Privacy-first — runs locally in your browser.',
           url: pageUrl,
         },
-        { '@type': 'ItemList', name: 'Office & Productivity Conversion Tools', itemListElement: itemList },
+        {
+          '@type': 'ItemList',
+          name: 'Office & Productivity Conversion Tools',
+          itemListElement: itemList,
+        },
         {
           '@type': 'FAQPage',
           mainEntity: [
@@ -275,7 +339,7 @@ export class OfficeToolsPage {
               acceptedAnswer: {
                 '@type': 'Answer',
                 text:
-                  'Export to CSV when importing into systems that require plain text rows (ERP/CRM tools, databases, and data pipelines).',
+                  'Export to CSV when importing into systems that require plain text rows, such as ERP, CRM, database, and pipeline tools.',
               },
             },
             {
@@ -302,7 +366,7 @@ export class OfficeToolsPage {
               acceptedAnswer: {
                 '@type': 'Answer',
                 text:
-                  'These tools run locally, so your data stays on your device. Some conversions may use your browser’s export/print features for output.',
+                  'These tools run locally, so your data stays on your device. Some conversions may use your browser export or print features for output.',
               },
             },
           ],

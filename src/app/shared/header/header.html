@@ -1,36 +1,347 @@
 <header class="nav">
-  <a class="brand" routerLink="/" aria-label="Go to Home">
-    <span class="logoWrap" aria-hidden="true">
-      <img class="logoImg" src="assets/brand/logo.png" alt="SmartUtilities logo" width="56" height="56" decoding="async" loading="eager" />
-    </span>
-    <span class="brandText">SmartUtilitesAI</span>
-  </a>
+  <div class="navInner">
+    <a class="brand" routerLink="/" aria-label="Go to Home">
+      <span class="logoWrap" aria-hidden="true">
+        <img
+          class="logoImg"
+          src="assets/brand/logo.png"
+          alt="SmartUtilities logo"
+          width="56"
+          height="56"
+          decoding="async"
+          loading="eager"
+        />
+      </span>
+      <span class="brandText">SmartUtilitiesAI</span>
+    </a>
 
-  <nav class="links" aria-label="Primary">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">🏠 Home</a>
-<a routerLink="/tools" routerLinkActive="active">🛠️ Tools</a>
-<a routerLink="/blog" routerLinkActive="active">📝 Blog</a>
-<a routerLink="/about" routerLinkActive="active">✨ About</a>
-<a routerLink="/contact" routerLinkActive="active">📩 Contact</a>
-  </nav>
+    <nav class="links" aria-label="Primary">
+      <!-- <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">🏠 Home</a> -->
+     
 
-  <div class="actions">
-    <button class="themeBtn" type="button" (click)="theme.toggle()" aria-label="Toggle theme">
-      <span class="themeDot" aria-hidden="true"></span>
-      <span class="themeText">{{ (theme$ | async) === "dark" ? "Light" : "Dark" }}</span>
-    </button>
+      <!-- PDF -->
+      <div class="navDropdown megaNav">
+        <button
+          type="button"
+          class="navDropBtn"
+          [class.active]="pdfMenuOpen"
+          aria-haspopup="true"
+          [attr.aria-expanded]="pdfMenuOpen"
+          (click)="togglePdfMenu($event)"
+        >
+          📝 PDF <span class="dropCaret" aria-hidden="true">▾</span>
+        </button>
 
-    <button class="burger" type="button" (click)="openMenu()" aria-label="Open menu">
-      <span></span><span></span><span></span>
-    </button>
+        <div class="megaMenu compactMega" *ngIf="pdfMenuOpen" (click)="$event.stopPropagation()">
+          <div class="megaTopBar">
+            <div class="megaTopLeft">
+              <div class="megaTopIcon pdfTone">📝</div>
+              <div>
+                <div class="megaEyebrow">PDF Tools</div>
+                <div class="megaTitle">Fast, private PDF tools</div>
+                <div class="megaDesc">
+                  Merge, split, compress, protect, watermark, convert and more — right in your browser.
+                </div>
+              </div>
+            </div>
+            <a class="megaTopBtn" routerLink="/tools/pdf" (click)="closeAllMegaMenus()">Open hub →</a>
+          </div>
+
+          <div class="megaGrid compactGrid threeCols">
+            <a
+              class="megaMiniCard"
+              *ngFor="let tool of pdfHeaderTools; trackBy: trackByPath"
+              [routerLink]="tool.path"
+              (click)="closeAllMegaMenus()"
+              [attr.data-accent]="tool.accent"
+              [title]="tool.title"
+            >
+              <div class="megaMiniIcon" [attr.data-accent]="tool.accent">{{ tool.emoji }}</div>
+              <div class="megaMiniMain">
+                <div class="megaMiniTitle">
+                  {{ tool.title }}
+                  <span class="megaBadge" *ngIf="tool.badge">{{ tool.badge }}</span>
+                </div>
+                <div class="megaMiniDesc">{{ tool.desc }}</div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Images -->
+      <div class="navDropdown megaNav">
+        <button
+          type="button"
+          class="navDropBtn"
+          [class.active]="imageMenuOpen"
+          aria-haspopup="true"
+          [attr.aria-expanded]="imageMenuOpen"
+          (click)="toggleImageMenu($event)"
+        >
+          🖼️ Images <span class="dropCaret" aria-hidden="true">▾</span>
+        </button>
+
+        <div class="megaMenu compactMega" *ngIf="imageMenuOpen" (click)="$event.stopPropagation()">
+          <div class="megaTopBar">
+            <div class="megaTopLeft">
+              <div class="megaTopIcon imageTone">🖼️</div>
+              <div>
+                <div class="megaEyebrow">Image Tools</div>
+                <div class="megaTitle">Edit, convert and optimize images</div>
+                <div class="megaDesc">
+                  Resize, compress, crop, convert, sharpen and clean up images right in your browser.
+                </div>
+              </div>
+            </div>
+            <a class="megaTopBtn" routerLink="/tools/image-tools" (click)="closeAllMegaMenus()">Open hub →</a>
+          </div>
+
+          <div class="megaGrid compactGrid threeCols">
+            <a
+              class="megaMiniCard"
+              *ngFor="let tool of imageHeaderTools; trackBy: trackByPath"
+              [routerLink]="tool.path"
+              (click)="closeAllMegaMenus()"
+              [attr.data-accent]="tool.accent"
+              [title]="tool.title"
+            >
+              <div class="megaMiniIcon" [attr.data-accent]="tool.accent">{{ tool.emoji }}</div>
+              <div class="megaMiniMain">
+                <div class="megaMiniTitle">
+                  {{ tool.title }}
+                  <span class="megaBadge" *ngIf="tool.badge">{{ tool.badge }}</span>
+                </div>
+                <div class="megaMiniDesc">{{ tool.desc }}</div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR -->
+      <div class="navDropdown megaNav">
+        <button
+          type="button"
+          class="navDropBtn"
+          [class.active]="qrMenuOpen"
+          aria-haspopup="true"
+          [attr.aria-expanded]="qrMenuOpen"
+          (click)="toggleQrMenu($event)"
+        >
+          🔳 QR <span class="dropCaret" aria-hidden="true">▾</span>
+        </button>
+
+        <div class="megaMenu compactMega" *ngIf="qrMenuOpen" (click)="$event.stopPropagation()">
+          <div class="megaTopBar">
+            <div class="megaTopLeft">
+              <div class="megaTopIcon qrTone">🔳</div>
+              <div>
+                <div class="megaEyebrow">QR Tools</div>
+                <div class="megaTitle">Create smart QR codes instantly</div>
+                <div class="megaDesc">
+                  Generate QR codes for Wi-Fi, links, contact, payments, reviews and more — privately in your browser.
+                </div>
+              </div>
+            </div>
+            <a class="megaTopBtn" routerLink="/tools/qr" (click)="closeAllMegaMenus()">Open hub →</a>
+          </div>
+
+          <div class="megaGrid compactGrid threeCols">
+            <a
+              class="megaMiniCard"
+              *ngFor="let tool of qrHeaderTools; trackBy: trackByPath"
+              [routerLink]="tool.path"
+              (click)="closeAllMegaMenus()"
+              [attr.data-accent]="tool.accent"
+              [title]="tool.title"
+            >
+              <div class="megaMiniIcon" [attr.data-accent]="tool.accent">{{ tool.emoji }}</div>
+              <div class="megaMiniMain">
+                <div class="megaMiniTitle">
+                  {{ tool.title }}
+                  <span class="megaBadge" *ngIf="tool.badge">{{ tool.badge }}</span>
+                </div>
+                <div class="megaMiniDesc">{{ tool.desc }}</div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Office -->
+      <div class="navDropdown megaNav">
+        <button
+          type="button"
+          class="navDropBtn"
+          [class.active]="officeMenuOpen"
+          aria-haspopup="true"
+          [attr.aria-expanded]="officeMenuOpen"
+          (click)="toggleOfficeMenu($event)"
+        >
+          📊 Office <span class="dropCaret" aria-hidden="true">▾</span>
+        </button>
+
+        <div class="megaMenu compactMega" *ngIf="officeMenuOpen" (click)="$event.stopPropagation()">
+          <div class="megaTopBar">
+            <div class="megaTopLeft">
+              <div class="megaTopIcon officeTone">📊</div>
+              <div>
+                <div class="megaEyebrow">Office Tools</div>
+                <div class="megaTitle">Smart office conversions and helpers</div>
+                <div class="megaDesc">
+                  Convert spreadsheets, documents and data locally for clean, work-ready output.
+                </div>
+              </div>
+            </div>
+            <a class="megaTopBtn" routerLink="/tools/office-tools" (click)="closeAllMegaMenus()">Open hub →</a>
+          </div>
+
+          <div class="megaGrid compactGrid threeCols">
+            <a
+              class="megaMiniCard"
+              *ngFor="let tool of officeHeaderTools; trackBy: trackByPath"
+              [routerLink]="tool.path"
+              (click)="closeAllMegaMenus()"
+              [attr.data-accent]="tool.accent"
+              [title]="tool.title"
+            >
+              <div class="megaMiniIcon" [attr.data-accent]="tool.accent">{{ tool.emoji }}</div>
+              <div class="megaMiniMain">
+                <div class="megaMiniTitle">
+                  {{ tool.title }}
+                  <span class="megaBadge" *ngIf="tool.badge">{{ tool.badge }}</span>
+                </div>
+                <div class="megaMiniDesc">{{ tool.desc }}</div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dev -->
+      <div class="navDropdown megaNav">
+        <button
+          type="button"
+          class="navDropBtn"
+          [class.active]="devMenuOpen"
+          aria-haspopup="true"
+          [attr.aria-expanded]="devMenuOpen"
+          (click)="toggleDevMenu($event)"
+        >
+          💻 Dev Tools <span class="dropCaret" aria-hidden="true">▾</span>
+        </button>
+
+        <div class="megaMenu compactMega" *ngIf="devMenuOpen" (click)="$event.stopPropagation()">
+          <div class="megaTopBar">
+            <div class="megaTopLeft">
+              <div class="megaTopIcon devTone">💻</div>
+              <div>
+                <div class="megaEyebrow">Developer Tools</div>
+                <div class="megaTitle">Format, validate, convert and build</div>
+                <div class="megaDesc">
+                  Data formatters, code beautifiers, DB helpers, sitemap tools and more.
+                </div>
+              </div>
+            </div>
+            <a class="megaTopBtn" routerLink="/dev-tools" (click)="closeAllMegaMenus()">Open hub →</a>
+          </div>
+
+          <div class="megaGrid compactGrid threeCols">
+            <a
+              class="megaMiniCard"
+              *ngFor="let tool of devHeaderTools; trackBy: trackByPath"
+              [routerLink]="tool.path"
+              (click)="closeAllMegaMenus()"
+              [attr.data-accent]="tool.accent"
+              [title]="tool.title"
+            >
+              <div class="megaMiniIcon" [attr.data-accent]="tool.accent">{{ tool.emoji }}</div>
+              <div class="megaMiniMain">
+                <div class="megaMiniTitle">
+                  {{ tool.title }}
+                  <span class="megaBadge" *ngIf="tool.badge">{{ tool.badge }}</span>
+                </div>
+                <div class="megaMiniDesc">{{ tool.desc }}</div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI -->
+      <!-- <div class="navDropdown megaNav">
+        <button
+          type="button"
+          class="navDropBtn"
+          [class.active]="aiMenuOpen"
+          aria-haspopup="true"
+          [attr.aria-expanded]="aiMenuOpen"
+          (click)="toggleAiMenu($event)"
+        >
+          🤖 AI Tools <span class="dropCaret" aria-hidden="true">▾</span>
+        </button>
+
+        <div class="megaMenu compactMega" *ngIf="aiMenuOpen" (click)="$event.stopPropagation()">
+          <div class="megaTopBar">
+            <div class="megaTopLeft">
+              <div class="megaTopIcon aiTone">🤖</div>
+              <div>
+                <div class="megaEyebrow">AI Tools</div>
+                <div class="megaTitle">Prompt tools for creators and developers</div>
+                <div class="megaDesc">
+                  Generate better prompts for video, images, SQL, resumes, blogs, social posts and more.
+                </div>
+              </div>
+            </div>
+            <a class="megaTopBtn" routerLink="/ai-tools" (click)="closeAllMegaMenus()">Open hub →</a>
+          </div>
+
+          <div class="megaGrid compactGrid threeCols">
+            <a
+              class="megaMiniCard"
+              *ngFor="let tool of aiHeaderTools; trackBy: trackByPath"
+              [routerLink]="tool.path"
+              (click)="closeAllMegaMenus()"
+              [attr.data-accent]="tool.accent"
+              [title]="tool.title"
+            >
+              <div class="megaMiniIcon" [attr.data-accent]="tool.accent">{{ tool.emoji }}</div>
+              <div class="megaMiniMain">
+                <div class="megaMiniTitle">
+                  {{ tool.title }}
+                  <span class="megaBadge" *ngIf="tool.badge">{{ tool.badge }}</span>
+                </div>
+                <div class="megaMiniDesc">{{ tool.desc }}</div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div> -->
+       <a routerLink="/tools" routerLinkActive="active">⊞ All Tools</a>
+    </nav>
+
+    <div class="actions">
+      <button class="themeBtn" type="button" (click)="theme.toggle()" aria-label="Toggle theme">
+        <span class="themeDot" aria-hidden="true"></span>
+        <span class="themeText">{{ (theme$ | async) === 'dark' ? 'Light' : 'Dark' }}</span>
+      </button>
+
+      <button class="burger" type="button" (click)="openMenu()" aria-label="Open menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </div>
 </header>
 
-<!-- ✅ FULLSCREEN MENU PAGE -->
 <div class="menuOverlay" *ngIf="menuOpen" (click)="closeMenu()" role="presentation">
-  <section class="menuSheet" role="dialog" aria-modal="true" aria-label="Menu" (click)="$event.stopPropagation()">
-
-    <!-- TOP BAR -->
+  <section
+    class="menuSheet"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Menu"
+    (click)="$event.stopPropagation()"
+  >
     <div class="menuTop">
       <div class="menuBrand">
         <span class="menuLogo" aria-hidden="true">
@@ -45,7 +356,7 @@
       <div class="menuTopActions">
         <button class="menuThemeBtn" type="button" (click)="theme.toggle()" aria-label="Toggle theme">
           <span class="themeDot" aria-hidden="true"></span>
-          <span class="themeText">{{ (theme$ | async) === "dark" ? "Light" : "Dark" }}</span>
+          <span class="themeText">{{ (theme$ | async) === 'dark' ? 'Light' : 'Dark' }}</span>
         </button>
 
         <button class="menuClose" type="button" (click)="closeMenu()" aria-label="Close menu">✕</button>
@@ -53,7 +364,6 @@
     </div>
 
     <div class="menuBody">
-      <!-- ✅ QUICK TOOLS (module based) -->
       <section class="bigCardSection">
         <div class="bigCardHead">
           <div class="bigCardTitle">{{ miniTitle() }}</div>
@@ -78,11 +388,184 @@
         </div>
       </section>
 
-      <!-- ✅ PAGES (same card-chip style) -->
+      <!-- PDF - full list -->
+      <section class="bigCardSection pagesSection">
+        <div class="bigCardHead">
+          <div class="bigCardTitle">📝 PDF Tools</div>
+          <a class="bigCardAll" routerLink="/tools/pdf" (click)="goClose()">Open PDF Hub →</a>
+        </div>
+
+        <div class="pdfQuickGrid">
+          <a
+            class="pdfQuickCard"
+            *ngFor="let it of pdfAllTools; trackBy: trackByPath"
+            [routerLink]="it.path"
+            (click)="goClose()"
+            [attr.data-accent]="it.accent"
+            [title]="it.title"
+          >
+            <div class="pdfQuickIcon" [attr.data-accent]="it.accent">{{ it.emoji }}</div>
+            <div class="pdfQuickMain">
+              <div class="pdfQuickTitle">
+                {{ it.title }}
+                <span class="rowBadge" *ngIf="it.badge">{{ it.badge }}</span>
+              </div>
+              <div class="pdfQuickDesc">{{ it.desc }}</div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Images - full list -->
+      <section class="bigCardSection pagesSection">
+        <div class="bigCardHead">
+          <div class="bigCardTitle">🖼️ Image Tools</div>
+          <a class="bigCardAll" routerLink="/tools/image-tools" (click)="goClose()">Open Image Hub →</a>
+        </div>
+
+        <div class="pdfQuickGrid">
+          <a
+            class="pdfQuickCard"
+            *ngFor="let it of imageAllTools; trackBy: trackByPath"
+            [routerLink]="it.path"
+            (click)="goClose()"
+            [attr.data-accent]="it.accent"
+            [title]="it.title"
+          >
+            <div class="pdfQuickIcon" [attr.data-accent]="it.accent">{{ it.emoji }}</div>
+            <div class="pdfQuickMain">
+              <div class="pdfQuickTitle">
+                {{ it.title }}
+                <span class="rowBadge" *ngIf="it.badge">{{ it.badge }}</span>
+              </div>
+              <div class="pdfQuickDesc">{{ it.desc }}</div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- QR - full list -->
+      <section class="bigCardSection pagesSection">
+        <div class="bigCardHead">
+          <div class="bigCardTitle">🔳 QR Tools</div>
+          <a class="bigCardAll" routerLink="/tools/qr" (click)="goClose()">Open QR Hub →</a>
+        </div>
+
+        <div class="pdfQuickGrid">
+          <a
+            class="pdfQuickCard"
+            *ngFor="let it of qrAllTools; trackBy: trackByPath"
+            [routerLink]="it.path"
+            (click)="goClose()"
+            [attr.data-accent]="it.accent"
+            [title]="it.title"
+          >
+            <div class="pdfQuickIcon" [attr.data-accent]="it.accent">{{ it.emoji }}</div>
+            <div class="pdfQuickMain">
+              <div class="pdfQuickTitle">
+                {{ it.title }}
+                <span class="rowBadge" *ngIf="it.badge">{{ it.badge }}</span>
+              </div>
+              <div class="pdfQuickDesc">{{ it.desc }}</div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Office - full list -->
+      <section class="bigCardSection pagesSection">
+        <div class="bigCardHead">
+          <div class="bigCardTitle">📊 Office Tools</div>
+          <a class="bigCardAll" routerLink="/tools/office-tools" (click)="goClose()">Open Office Hub →</a>
+        </div>
+
+        <div class="pdfQuickGrid">
+          <a
+            class="pdfQuickCard"
+            *ngFor="let it of officeAllTools; trackBy: trackByPath"
+            [routerLink]="it.path"
+            (click)="goClose()"
+            [attr.data-accent]="it.accent"
+            [title]="it.title"
+          >
+            <div class="pdfQuickIcon" [attr.data-accent]="it.accent">{{ it.emoji }}</div>
+            <div class="pdfQuickMain">
+              <div class="pdfQuickTitle">
+                {{ it.title }}
+                <span class="rowBadge" *ngIf="it.badge">{{ it.badge }}</span>
+              </div>
+              <div class="pdfQuickDesc">{{ it.desc }}</div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Dev - full list -->
+      <section class="bigCardSection pagesSection">
+        <div class="bigCardHead">
+          <div class="bigCardTitle">💻 Dev Tools</div>
+          <a class="bigCardAll" routerLink="/dev-tools" (click)="goClose()">Open Dev Hub →</a>
+        </div>
+
+        <div class="pdfQuickGrid">
+          <a
+            class="pdfQuickCard"
+            *ngFor="let it of devAllTools; trackBy: trackByPath"
+            [routerLink]="it.path"
+            (click)="goClose()"
+            [attr.data-accent]="it.accent"
+            [title]="it.title"
+          >
+            <div class="pdfQuickIcon" [attr.data-accent]="it.accent">{{ it.emoji }}</div>
+            <div class="pdfQuickMain">
+              <div class="pdfQuickTitle">
+                {{ it.title }}
+                <span class="rowBadge" *ngIf="it.badge">{{ it.badge }}</span>
+              </div>
+              <div class="pdfQuickDesc">{{ it.desc }}</div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- AI -->
+      <section class="bigCardSection pagesSection">
+        <div class="bigCardHead">
+          <div class="bigCardTitle">🤖 AI Tools</div>
+          <a class="bigCardAll" routerLink="/ai-tools" (click)="goClose()">Open AI Hub →</a>
+        </div>
+
+        <div class="pdfQuickGrid">
+          <a
+            class="pdfQuickCard"
+            *ngFor="let it of aiHeaderTools; trackBy: trackByPath"
+            [routerLink]="it.path"
+            (click)="goClose()"
+            [attr.data-accent]="it.accent"
+            [title]="it.title"
+          >
+            <div class="pdfQuickIcon" [attr.data-accent]="it.accent">{{ it.emoji }}</div>
+            <div class="pdfQuickMain">
+              <div class="pdfQuickTitle">
+                {{ it.title }}
+                <span class="rowBadge" *ngIf="it.badge">{{ it.badge }}</span>
+              </div>
+              <div class="pdfQuickDesc">{{ it.desc }}</div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Pages -->
       <section class="bigCardSection pagesSection">
         <div class="bigCardHead">
           <div class="bigCardTitle">Pages</div>
-          <button class="miniToggle" type="button" (click)="toggleGroup('pages')" [attr.aria-expanded]="isExpanded('pages')">
+          <button
+            class="miniToggle"
+            type="button"
+            (click)="toggleGroup('pages')"
+            [attr.aria-expanded]="isExpanded('pages')"
+          >
             {{ isExpanded('pages') ? 'Hide' : 'Show' }}
           </button>
         </div>
@@ -104,7 +587,7 @@
         </div>
       </section>
 
-      <!-- ✅ IN THIS MODULE (list list) -->
+      <!-- Module list -->
       <section class="listSection">
         <div class="listHead">
           <div class="listTitle">In this module</div>
@@ -136,7 +619,6 @@
       </section>
     </div>
 
-    <!-- FOOTER -->
     <div class="menuFooter">
       <div class="footTop">
         <div class="footLine">All tools run locally in your browser</div>

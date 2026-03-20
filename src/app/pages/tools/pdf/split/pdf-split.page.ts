@@ -1,14 +1,9 @@
-// =========================================================
-// FILE: src/app/pages/tools/file-conversion/pdf/split/pdf-split.page.ts
-// FULL REPLACE — Ultra Pro behavior
-// ✅ Settings button MOBILE ONLY (desktop shows right panel)
-// =========================================================
-
 /// <reference lib="dom" />
 
 import { CommonModule } from "@angular/common";
-import { Component, OnDestroy, computed, signal } from "@angular/core";
-import { RouterLink } from "@angular/router";
+import { Component, OnDestroy, computed, inject, signal } from "@angular/core";
+import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
+import { RouterModule } from "@angular/router";
 import { PDFDocument } from "pdf-lib";
 import JSZip from "jszip";
 
@@ -19,18 +14,19 @@ type Toast = { kind: ToastKind; msg: string };
 @Component({
   standalone: true,
   selector: "app-pdf-split",
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterModule],
   templateUrl: "./pdf-split.page.html",
   styleUrls: ["./pdf-split.page.scss"],
 })
 export class PdfSplitPage implements OnDestroy {
+  private sanitizer = inject(DomSanitizer);
+
   helpOpen = signal(false);
   busy = signal(false);
 
   isMobile = signal(false);
-  private onResize = () => this.isMobile.set(window.matchMedia("(max-width: 980px)").matches);
+  private onResize = () => this.isMobile.set(window.matchMedia("(max-width: 1040px)").matches);
 
-  // Mobile settings modal
   settingsOpen = signal(false);
 
   file = signal<File | null>(null);
@@ -38,41 +34,63 @@ export class PdfSplitPage implements OnDestroy {
   fileBytes = signal(0);
   pageCount = signal<number | null>(null);
 
-  // Live settings
+  previewUrl = signal<SafeResourceUrl | null>(null);
+  private rawPreviewUrl = "";
+
   mode = signal<Mode>("extract");
   extractRange = signal("1-3");
   splitRanges = signal("1-2,3-5");
   everyPagePrefix = signal("page");
 
-  // Draft (mobile)
   draftMode = signal<Mode>("extract");
   draftExtractRange = signal("1-3");
   draftSplitRanges = signal("1-2,3-5");
   draftEveryPrefix = signal("page");
 
-  // Output
   outBlob = signal<Blob | null>(null);
   outUrl = signal("");
   outName = signal("output.pdf");
+
+  processModalOpen = signal(false);
+  processDone = signal(false);
+  done = signal(0);
+  total = signal(0);
+  statusText = signal("");
 
   toast = signal<Toast | null>(null);
 
   hasFile = computed(() => !!this.file());
   hasOutput = computed(() => !!this.outBlob() && !!this.outUrl());
-  canRun = computed(() => this.hasFile() && !this.busy());
+
+  canRun = computed(() => {
+    if (!this.hasFile() || this.busy()) return false;
+
+    const m = this.mode();
+
+    if (m === "extract") return !!this.extractRange().trim();
+    if (m === "splitRanges") return !!this.splitRanges().trim();
+    if (m === "everyPage") return !!(this.everyPagePrefix().trim() || "page");
+
+    return false;
+  });
 
   modeLabel = computed(() => {
     const m = this.mode();
     return m === "extract"
       ? "Extract pages"
       : m === "splitRanges"
-      ? "Split by ranges (ZIP)"
-      : "Every page (ZIP)";
+      ? "Split by ranges"
+      : "Every page";
   });
 
   splitCtaText = computed(() => {
     const m = this.mode();
-    return m === "extract" ? "Extract" : m === "splitRanges" ? "Split to ZIP" : "Split all pages";
+    return m === "extract" ? "Extract PDF" : m === "splitRanges" ? "Split to ZIP" : "Split all pages";
+  });
+
+  progressPct = computed(() => {
+    const t = this.total();
+    return t ? Math.round((this.done() / t) * 100) : 0;
   });
 
   constructor() {
@@ -84,12 +102,12 @@ export class PdfSplitPage implements OnDestroy {
   ngOnDestroy() {
     window.removeEventListener("resize", this.onResize);
     this.revokeOutUrl();
+    this.revokePreviewUrl();
   }
 
-  // ✅ Mobile-only settings modal
   openSettings() {
     if (this.busy()) return;
-    if (!this.isMobile()) return; // desktop has right panel already
+    if (!this.isMobile()) return;
 
     this.syncDraftFromLive();
     this.settingsOpen.set(true);
@@ -126,15 +144,18 @@ export class PdfSplitPage implements OnDestroy {
       return;
     }
 
-    this.resetAll();
+    this.clearAll();
     this.file.set(f);
     this.fileName.set(f.name);
     this.fileBytes.set(f.size);
 
+    this.rawPreviewUrl = URL.createObjectURL(f);
+    this.previewUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.rawPreviewUrl));
+
     this.readPageCount(f).catch(() => {});
   }
 
-  resetAll() {
+  clearAll() {
     this.file.set(null);
     this.fileName.set("");
     this.fileBytes.set(0);
@@ -148,10 +169,19 @@ export class PdfSplitPage implements OnDestroy {
     this.syncDraftFromLive();
     this.settingsOpen.set(false);
 
+    this.revokePreviewUrl();
+    this.previewUrl.set(null);
+
     this.revokeOutUrl();
     this.outBlob.set(null);
     this.outUrl.set("");
     this.outName.set("output.pdf");
+
+    this.processModalOpen.set(false);
+    this.processDone.set(false);
+    this.done.set(0);
+    this.total.set(0);
+    this.statusText.set("");
 
     this.toast.set(null);
     this.busy.set(false);
@@ -161,11 +191,19 @@ export class PdfSplitPage implements OnDestroy {
     this.revokeOutUrl();
     this.outBlob.set(null);
     this.outUrl.set("");
+    this.processDone.set(false);
   }
 
   private revokeOutUrl() {
     const u = this.outUrl();
     if (u) URL.revokeObjectURL(u);
+  }
+
+  private revokePreviewUrl() {
+    if (this.rawPreviewUrl) {
+      URL.revokeObjectURL(this.rawPreviewUrl);
+      this.rawPreviewUrl = "";
+    }
   }
 
   async run() {
@@ -177,8 +215,18 @@ export class PdfSplitPage implements OnDestroy {
     this.toast.set(null);
     this.clearOutputOnly();
 
+    this.processModalOpen.set(true);
+    this.processDone.set(false);
+    this.done.set(0);
+    this.total.set(100);
+    this.statusText.set("Preparing PDF…");
+
+    const startedAt = Date.now();
+    const minModalMs = 2000;
+
     try {
       const buf = await f.arrayBuffer();
+      this.done.set(15);
 
       let src: PDFDocument;
       try {
@@ -187,25 +235,33 @@ export class PdfSplitPage implements OnDestroy {
         throw new Error(`Cannot read "${f.name}". If it's password-protected, unlock it first.`);
       }
 
-      const total = src.getPageCount();
-      this.pageCount.set(total);
+      const totalPages = src.getPageCount();
+      this.pageCount.set(totalPages);
 
       const mode = this.mode();
 
       if (mode === "extract") {
-        const indices = this.parsePageList(this.extractRange(), total);
+        this.statusText.set("Reading selected pages…");
+        this.done.set(35);
+
+        const indices = this.parsePageList(this.extractRange(), totalPages);
         if (!indices.length) throw new Error("Please enter a valid page range to extract.");
 
         const out = await this.buildPdfFromPages(src, indices);
-        const name = this.buildOutNameSingle(f.name, `extract-${this.safeRangeLabel(this.extractRange())}.pdf`);
-        await this.setSingleOutput(out, name);
-        this.showToast("ok", "Extracted PDF is ready ✅");
-        return;
-      }
+        this.done.set(75);
 
-      if (mode === "splitRanges") {
-        const groups = this.parseRangeGroups(this.splitRanges(), total);
-        if (!groups.length) throw new Error("Please enter valid ranges (e.g. 1-2,4-6,9).");
+        const name = this.buildOutNameSingle(
+          f.name,
+          `extract-${this.safeRangeLabel(this.extractRange())}.pdf`
+        );
+        await this.setSingleOutput(out, name);
+
+        this.done.set(100);
+        this.statusText.set("Finalizing output…");
+      } else if (mode === "splitRanges") {
+        this.statusText.set("Splitting ranges…");
+        const groups = this.parseRangeGroups(this.splitRanges(), totalPages);
+        if (!groups.length) throw new Error("Please enter valid ranges like 1-2,4-6,9.");
 
         const zip = new JSZip();
         const base = this.baseName(f.name);
@@ -218,34 +274,60 @@ export class PdfSplitPage implements OnDestroy {
           const label = this.safeRangeLabel(this.groupLabel(pages));
           const fname = `${base}-split-${String(i + 1).padStart(2, "0")}-${label}.pdf`;
           zip.file(fname, bytes);
+
+          this.done.set(Math.min(85, Math.round(((i + 1) / groups.length) * 85)));
+          this.statusText.set(`Creating file ${i + 1} of ${groups.length}…`);
         }
 
+        this.statusText.set("Building ZIP…");
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const name = `${this.baseName(f.name)}-split-ranges.zip`;
         this.setBlobOutput(zipBlob, name);
-        this.showToast("ok", "ZIP is ready ✅");
-        return;
-      }
 
-      // everyPage
-      {
+        this.done.set(100);
+        this.statusText.set("Finalizing output…");
+      } else {
+        this.statusText.set("Splitting every page…");
         const zip = new JSZip();
         const base = this.baseName(f.name);
         const prefix = (this.everyPagePrefix() || "page").trim() || "page";
 
-        for (let p = 0; p < total; p++) {
+        for (let p = 0; p < totalPages; p++) {
           const out = await this.buildPdfFromPages(src, [p]);
           const bytes = await out.save();
           const fname = `${base}-${prefix}-${String(p + 1).padStart(3, "0")}.pdf`;
           zip.file(fname, bytes);
+
+          this.done.set(Math.min(85, Math.round(((p + 1) / totalPages) * 85)));
+          this.statusText.set(`Creating page ${p + 1} of ${totalPages}…`);
         }
 
+        this.statusText.set("Building ZIP…");
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const name = `${this.baseName(f.name)}-split-every-page.zip`;
         this.setBlobOutput(zipBlob, name);
-        this.showToast("ok", "ZIP is ready ✅");
+
+        this.done.set(100);
+        this.statusText.set("Finalizing output…");
       }
+
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < minModalMs) {
+        await this.sleep(minModalMs - elapsed);
+      }
+
+      this.processDone.set(true);
+      this.statusText.set("Done");
+      this.showToast("ok", "Split file is ready ✅");
     } catch (e: any) {
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < minModalMs) {
+        await this.sleep(minModalMs - elapsed);
+      }
+
+      this.processModalOpen.set(false);
+      this.processDone.set(false);
+      this.statusText.set("");
       this.showToast("bad", e?.message || "Split failed.");
     } finally {
       this.busy.set(false);
@@ -260,9 +342,21 @@ export class PdfSplitPage implements OnDestroy {
     const a = document.createElement("a");
     a.href = url;
     a.download = name;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
 
     this.showToast("ok", "Downloaded ✅");
+  }
+
+  downloadAndCloseModal() {
+    this.download();
+    this.processModalOpen.set(false);
+  }
+
+  closeProcessModal() {
+    if (this.busy()) return;
+    this.processModalOpen.set(false);
   }
 
   private async readPageCount(f: File) {
@@ -393,6 +487,10 @@ export class PdfSplitPage implements OnDestroy {
       i++;
     }
     return `${v.toFixed(i === 0 ? 0 : 2)} ${u[i]}`;
+  }
+
+  private sleep(ms: number) {
+    return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
   }
 
   private showToast(kind: ToastKind, msg: string) {

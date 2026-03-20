@@ -1,0 +1,354 @@
+<div class="theme mediaStudioTheme">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <div class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">SmartUtilitiesAI • Audio + Video Studio • Browser-Only Media Download Studio</span>
+      </div>
+
+      <div class="miniRight">
+        <span class="miniPill">100% Browser-Based • Honest Preview + Download</span>
+      </div>
+    </div>
+
+    <section class="hubHero glass">
+      <div class="heroHead">
+        <div class="heroLeft">
+          <div class="eyebrow">Privacy-first browser media workspace</div>
+          <h1>Preview and download what truly works in browser-only mode</h1>
+          <p class="sub">
+            Direct media files and local files work fully in-browser. Platform page links can be previewed when supported, but stream extraction is not available in browser-only mode.
+          </p>
+        </div>
+
+        <div class="heroActions">
+          <button class="btn ghost" type="button" (click)="openSteps()">How it works</button>
+          <button class="btn ghost" type="button" (click)="resetAll()">Reset</button>
+        </div>
+      </div>
+
+      <div class="modeTabs">
+        <button
+          type="button"
+          class="modeTab"
+          *ngFor="let item of sourceTypes"
+          [class.active]="sourceMode() === item.id"
+          (click)="setSource(item.id)"
+        >
+          <span class="tabEmoji">{{ item.emoji }}</span>
+          <span class="tabText">
+            <strong>{{ item.label }}</strong>
+            <small>{{ item.desc }}</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="modePanel" *ngIf="sourceMode() === 'direct-file'">
+        <div class="panelTag">Direct File Mode</div>
+        <div class="inputRow">
+          <input
+            type="text"
+            [(ngModel)]="directFileUrl"
+            placeholder="Paste direct file URL like https://example.com/video.mp4"
+            (keyup.enter)="addDirectFileUrl()"
+          />
+          <button class="btn primary" type="button" (click)="addDirectFileUrl()">
+            Load File URL
+          </button>
+        </div>
+        <p class="fieldHelp">
+          Use this for real file links ending in MP4, WEBM, MOV, MP3, WAV, OGG, M4A and similar formats.
+        </p>
+      </div>
+
+      <div class="modePanel" *ngIf="sourceMode() === 'platform-url'">
+        <div class="panelTag">Platform URL Mode</div>
+        <div class="inputRow">
+          <input
+            type="text"
+            [(ngModel)]="platformPageUrl"
+            placeholder="Paste YouTube, Vimeo, Instagram or Facebook page URL"
+            (keyup.enter)="addPlatformUrl()"
+          />
+          <button class="btn primary" type="button" (click)="addPlatformUrl()">
+            Load Platform URL
+          </button>
+        </div>
+        <p class="fieldHelp">
+          Browser-only mode can preview some page links with iframe when allowed, but cannot extract downloadable platform streams.
+        </p>
+      </div>
+
+      <div class="modePanel" *ngIf="sourceMode() === 'local-file'">
+        <div class="panelTag">Local File Mode</div>
+
+        <label class="browseHeroBtn" for="mediaPicker">
+          <span class="browseHeroIcon">🎬</span>
+          <span class="browseHeroText">
+            <strong>Select Audio / Video Files</strong>
+            <small>Browse local media files from your device</small>
+          </span>
+          <span class="browseHeroArrow">→</span>
+        </label>
+
+        <input
+          id="mediaPicker"
+          type="file"
+          hidden
+          multiple
+          accept="audio/*,video/*"
+          (change)="onFilePicked($event)"
+        />
+
+        <div
+          class="dropZone"
+          (dragover)="onDragOver($event)"
+          (drop)="onDrop($event)"
+        >
+          <div class="dropIcon">📥</div>
+          <h3>Drop files here</h3>
+          <p>Drag your audio or video files into the workspace</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="studioGrid">
+      <section class="panel glass previewPanel">
+        <div class="panelHead">
+          <div>
+            <div class="panelTag">Preview</div>
+            <h2>Media preview</h2>
+          </div>
+
+          <div class="countPill" *ngIf="activeItem()">
+            {{ activeItem()?.status }}
+          </div>
+        </div>
+
+        <div class="emptyState" *ngIf="!activeItem()">
+          <div class="emptyIcon">🎞️</div>
+          <h3>No media selected yet</h3>
+          <p>Load a direct file URL, platform URL, or local file to begin.</p>
+        </div>
+
+        <ng-container *ngIf="activeItem() as current">
+          <div class="previewShell">
+            <video
+              *ngIf="current.previewMode === 'video'"
+              class="mediaPreview"
+              controls
+              playsinline
+              [src]="current.objectUrl || current.url"
+              (loadedmetadata)="onMediaLoaded($event)"
+              (error)="onMediaError()"
+            ></video>
+
+            <audio
+              *ngIf="current.previewMode === 'audio'"
+              class="audioPreview"
+              controls
+              [src]="current.objectUrl || current.url"
+              (loadedmetadata)="onMediaLoaded($event)"
+              (error)="onMediaError()"
+            ></audio>
+
+            <iframe
+              *ngIf="current.previewMode === 'iframe' && current.safeEmbedUrl"
+              class="iframePreview"
+              [src]="current.safeEmbedUrl"
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+
+            <div class="blockedPreview" *ngIf="current.previewMode === 'none'">
+              <div class="blockedIcon">⚠️</div>
+              <h3>Preview not available</h3>
+              <p>
+                This source cannot be previewed directly in browser-only mode.
+              </p>
+
+              <div class="blockedActions" *ngIf="current.url">
+                <button class="btn ghost" type="button" (click)="openSource()">
+                  Open source
+                </button>
+                <button class="btn ghost" type="button" (click)="copySource()">
+                  Copy link
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="metaGrid">
+            <div class="metaCard">
+              <span>Name</span>
+              <strong>{{ current.name }}</strong>
+            </div>
+
+            <div class="metaCard">
+              <span>Size</span>
+              <strong>{{ current.sizeText || 'Unknown' }}</strong>
+            </div>
+
+            <div class="metaCard">
+              <span>Duration</span>
+              <strong>{{ current.durationText || '—' }}</strong>
+            </div>
+
+            <div class="metaCard">
+              <span>Source</span>
+              <strong>{{ current.sourceLabel }}</strong>
+            </div>
+          </div>
+
+          <div class="infoNote" *ngIf="current.infoText">
+            <div class="noteIcon">ℹ️</div>
+            <div>
+              <strong>Browser-only status</strong>
+              <p>{{ current.infoText }}</p>
+            </div>
+          </div>
+
+          <div class="warnNote" *ngIf="current.error">
+            <div class="noteIcon">⚠️</div>
+            <div>
+              <strong>Preview note</strong>
+              <p>{{ current.error }}</p>
+            </div>
+          </div>
+
+          <div class="actionZone">
+            <button
+              class="btn primary bigAction"
+              type="button"
+              [disabled]="!current.isDownloadable"
+              (click)="downloadActive()"
+            >
+              ⬇️ Download
+            </button>
+
+            <button
+              class="btn ghost"
+              type="button"
+              *ngIf="current.url"
+              (click)="openSource()"
+            >
+              Open source
+            </button>
+
+            <button
+              class="btn ghost"
+              type="button"
+              *ngIf="current.url"
+              (click)="copySource()"
+            >
+              Copy link
+            </button>
+          </div>
+        </ng-container>
+      </section>
+
+      <section class="panel glass queuePanel">
+        <div class="panelHead">
+          <div>
+            <div class="panelTag">Queue</div>
+            <h2>Loaded media</h2>
+          </div>
+          <div class="countPill">{{ totalItems() }}</div>
+        </div>
+
+        <div class="emptyState small" *ngIf="!hasItems()">
+          <div class="emptyIcon">📂</div>
+          <h3>No items yet</h3>
+          <p>Add a file or URL to start.</p>
+        </div>
+
+        <div class="queueList" *ngIf="hasItems()">
+          <button
+            type="button"
+            class="queueItem"
+            *ngFor="let item of items(); trackBy: trackById"
+            [class.active]="item.id === activeItemId()"
+            (click)="selectItem(item.id)"
+          >
+            <div class="queueIcon">
+              {{
+                item.kind === 'video'
+                  ? '🎬'
+                  : item.kind === 'audio'
+                  ? '🎵'
+                  : item.kind === 'embed'
+                  ? '🌐'
+                  : '📄'
+              }}
+            </div>
+
+            <div class="queueBody">
+              <div class="queueName">{{ item.name }}</div>
+              <div class="queueMeta">
+                <span>{{ item.sourceLabel }}</span>
+                <span *ngIf="item.sizeText">• {{ item.sizeText }}</span>
+                <span *ngIf="item.durationText">• {{ item.durationText }}</span>
+              </div>
+              <div class="queueSub">
+                {{ item.isDownloadable ? 'Download available' : 'Preview only' }}
+              </div>
+              <div class="queueError" *ngIf="item.error">{{ item.error }}</div>
+            </div>
+
+            <div class="queueActions">
+              <span
+                class="statusBadge"
+                [class.ok]="item.status === 'Ready'"
+                [class.bad]="item.status === 'Error'"
+              >
+                {{ item.status }}
+              </span>
+
+              <button
+                class="iconBtn"
+                type="button"
+                (click)="removeItem(item.id); $event.stopPropagation()"
+                aria-label="Remove item"
+              >
+                ✕
+              </button>
+            </div>
+          </button>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <div class="modalWrap" *ngIf="stepsOpen()" (click)="closeSteps()">
+    <div class="modalCard glass" (click)="$event.stopPropagation()">
+      <div class="modalHead">
+        <div>
+          <div class="panelTag">Workflow</div>
+          <h3>How this page works</h3>
+        </div>
+        <button class="iconBtn" type="button" (click)="closeSteps()">✕</button>
+      </div>
+
+      <div class="stepsList">
+        <div class="stepItem" *ngFor="let step of workflowSteps; let i = index">
+          <div class="stepNo">{{ i + 1 }}</div>
+          <div class="stepBody">
+            <div class="stepTitle">{{ step.title }}</div>
+            <div class="stepDesc">{{ step.desc }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modalActions">
+        <button class="btn primary" type="button" (click)="closeSteps()">Got it</button>
+      </div>
+    </div>
+  </div>
+</div>

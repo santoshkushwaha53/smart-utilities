@@ -1,0 +1,1830 @@
+import { CommonModule } from "@angular/common";
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  OnDestroy,
+  ViewChild,
+} from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { RouterModule } from "@angular/router";
+
+type AssetType = "image" | "video" | "color";
+type MotionPreset =
+  | "none"
+  | "zoom-in"
+  | "zoom-out"
+  | "pan-left"
+  | "pan-right"
+  | "float";
+type FitMode = "cover" | "contain";
+type TextPos = "top" | "center" | "bottom";
+type TransitionStyle = "none" | "fade";
+
+interface SceneModel {
+  id: string;
+  type: AssetType;
+  title: string;
+  fileName: string;
+  url: string;
+  duration: number;
+  caption: string;
+  subcaption: string;
+  bgColor: string;
+  overlay: number;
+  fit: FitMode;
+  motion: MotionPreset;
+  zoom: number;
+  textPos: TextPos;
+  transition: TransitionStyle;
+  templateTag?: string;
+  imageEl?: HTMLImageElement;
+  videoEl?: HTMLVideoElement;
+  naturalWidth?: number;
+  naturalHeight?: number;
+}
+
+interface VideoPreset {
+  key: string;
+  label: string;
+  width: number;
+  height: number;
+}
+
+interface AudioTrackModel {
+  id: string;
+  name: string;
+  url: string;
+  startAt: number;
+  volume: number;
+}
+
+interface EndingTemplate {
+  key: string;
+  title: string;
+  badge: string;
+  desc: string;
+}
+
+interface DemoTemplateScene {
+  type: AssetType;
+  title: string;
+  url: string;
+  duration: number;
+  caption: string;
+  subcaption: string;
+  bgColor: string;
+  overlay: number;
+  fit: FitMode;
+  motion: MotionPreset;
+  zoom: number;
+  textPos: TextPos;
+  transition: TransitionStyle;
+  templateTag?: string;
+}
+
+interface DemoTemplateAudio {
+  name: string;
+  url: string;
+  startAt: number;
+  volume: number;
+}
+
+interface DemoTemplatePack {
+  key: string;
+  title: string;
+  badge: string;
+  desc: string;
+  thumb: string;
+  scenes: DemoTemplateScene[];
+  audios: DemoTemplateAudio[];
+}
+
+@Component({
+  standalone: true,
+  selector: "app-animation-video-studio",
+  imports: [CommonModule, FormsModule, RouterModule],
+  templateUrl: "./animation-video-studio.page.html",
+  styleUrls: ["./animation-video-studio.page.scss"],
+})
+export class AnimationVideoStudioPage implements AfterViewInit, OnDestroy {
+  @ViewChild("previewCanvas", { static: true })
+  previewCanvasRef!: ElementRef<HTMLCanvasElement>;
+currentDemoTemplateKey = "";
+lastAddedEndingTemplateKey = "";
+statusMessage = "";
+statusType: "ok" | "info" = "info";
+recentActionKey = "";
+editorFeedback = "";
+
+cardPulse = {
+  starters: false,
+  upload: false,
+  endings: false,
+  preview: false,
+  timeline: false,
+  editor: false,
+  audio: false,
+  export: false,
+};
+
+private statusTimer: ReturnType<typeof setTimeout> | null = null;
+private actionTimer: ReturnType<typeof setTimeout> | null = null;
+private editorTimer: ReturnType<typeof setTimeout> | null = null;
+private pulseTimers: Partial<Record<keyof typeof this.cardPulse, ReturnType<typeof setTimeout>>> = {};
+private endingTimer: ReturnType<typeof setTimeout> | null = null;
+private showStatus(message: string, type: "ok" | "info" = "ok"): void {
+  this.statusMessage = message;
+  this.statusType = type;
+
+  if (this.statusTimer) clearTimeout(this.statusTimer);
+
+  this.statusTimer = setTimeout(() => {
+    this.statusMessage = "";
+  }, 1800);
+}
+
+private flashAction(key: string, ms = 1600): void {
+  this.recentActionKey = key;
+
+  if (this.actionTimer) clearTimeout(this.actionTimer);
+
+  this.actionTimer = setTimeout(() => {
+    if (this.recentActionKey === key) {
+      this.recentActionKey = "";
+    }
+  }, ms);
+}
+
+private pulseCard(key: keyof typeof this.cardPulse, ms = 1200): void {
+  this.cardPulse[key] = true;
+
+  const oldTimer = this.pulseTimers[key];
+  if (oldTimer) clearTimeout(oldTimer);
+
+  this.pulseTimers[key] = setTimeout(() => {
+    this.cardPulse[key] = false;
+  }, ms);
+}
+
+private markEditorChange(message = "Changes applied"): void {
+  this.editorFeedback = message;
+  this.pulseCard("editor", 900);
+
+  if (this.editorTimer) clearTimeout(this.editorTimer);
+
+  this.editorTimer = setTimeout(() => {
+    this.editorFeedback = "";
+  }, 1400);
+}
+
+setSceneProp(
+  scene: SceneModel,
+  key: keyof SceneModel,
+  value: SceneModel[keyof SceneModel],
+  message = "Changes applied"
+): void {
+  (scene as any)[key] = value;
+  this.redraw();
+  this.markEditorChange(message);
+}
+  presets: VideoPreset[] = [
+    {
+      key: "landscape-hd",
+      label: "YouTube / Landscape • 1280×720",
+      width: 1280,
+      height: 720,
+    },
+    {
+      key: "square",
+      label: "Square Post • 1080×1080",
+      width: 1080,
+      height: 1080,
+    },
+    {
+      key: "reel",
+      label: "Reels / Shorts • 1080×1920",
+      width: 1080,
+      height: 1920,
+    },
+    {
+      key: "story",
+      label: "Story • 720×1280",
+      width: 720,
+      height: 1280,
+    },
+  ];
+
+  endingTemplates: EndingTemplate[] = [
+    {
+      key: "like-share-subscribe",
+      title: "Like • Share • Subscribe",
+      badge: "YouTube CTA",
+      desc: "Classic creator ending with like, share and subscribe message.",
+    },
+    {
+      key: "follow-for-more",
+      title: "Follow for More",
+      badge: "Reels CTA",
+      desc: "Great for shorts, reels, tips and social clip videos.",
+    },
+    {
+      key: "thanks-watch",
+      title: "Thanks for Watching",
+      badge: "Outro",
+      desc: "Clean thank-you ending scene with a professional finish.",
+    },
+    {
+      key: "comment-save",
+      title: "Comment • Save • Share",
+      badge: "Engagement",
+      desc: "Built for higher interaction style endings and social prompts.",
+    },
+  ];
+
+  demoTemplates: DemoTemplatePack[] = [
+    {
+      key: "beautiful-reel",
+      title: "Beautiful Reel Starter",
+      badge: "Demo Template",
+      desc: "Soft cinematic intro with a clean social CTA ending.",
+      thumb:
+        "assets/animation-templates/beautiful/images/scene-01-golden-morning.jpg",
+      scenes: [
+        {
+          type: "image",
+          title: "Golden Morning",
+          url: "assets/animation-templates/beautiful/images/scene-01-golden-morning.jpg",
+          duration: 3.5,
+          caption: "Start your day with beautiful energy",
+          subcaption: "Create premium short videos in minutes",
+          bgColor: "#0b1220",
+          overlay: 0.24,
+          fit: "cover",
+          motion: "zoom-in",
+          zoom: 0.08,
+          textPos: "bottom",
+          transition: "fade",
+          templateTag: "BEAUTIFUL",
+        },
+        {
+          type: "image",
+          title: "Dream Big",
+          url: "assets/animation-templates/beautiful/images/scene-02-dream-big.jpg",
+          duration: 4,
+          caption: "Dream big. Create more.",
+          subcaption: "Turn simple visuals into social-ready reels",
+          bgColor: "#0b1220",
+          overlay: 0.22,
+          fit: "cover",
+          motion: "float",
+          zoom: 0.06,
+          textPos: "center",
+          transition: "fade",
+          templateTag: "BEAUTIFUL",
+        },
+        {
+          type: "image",
+          title: "Feel the Journey",
+          url: "assets/animation-templates/beautiful/images/scene-03-feel-the-journey.jpg",
+          duration: 4,
+          caption: "Every small step builds something beautiful",
+          subcaption: "Add motion, music and your brand message",
+          bgColor: "#0b1220",
+          overlay: 0.26,
+          fit: "cover",
+          motion: "zoom-out",
+          zoom: 0.07,
+          textPos: "bottom",
+          transition: "fade",
+          templateTag: "BEAUTIFUL",
+        },
+        {
+          type: "image",
+          title: "Like Share Subscribe",
+          url: "assets/animation-templates/beautiful/images/scene-04-like-share-subscribe.jpg",
+          duration: 3,
+          caption: "Like • Share • Subscribe",
+          subcaption: "Follow for more beautiful videos",
+          bgColor: "#0b1220",
+          overlay: 0.2,
+          fit: "cover",
+          motion: "none",
+          zoom: 0.03,
+          textPos: "center",
+          transition: "fade",
+          templateTag: "CTA",
+        },
+      ],
+      audios: [
+        {
+          name: "Calm Cinematic Bed",
+          url: "assets/animation-templates/beautiful/audio/calm-cinematic-bed.wav",
+          startAt: 0,
+          volume: 0.85,
+        },
+        {
+          name: "Soft Outro Chime",
+          url: "assets/animation-templates/beautiful/audio/soft-outro-chime.wav",
+          startAt: 10.5,
+          volume: 0.9,
+        },
+      ],
+    },
+    {
+      key: "motivational-reel",
+      title: "Motivational Reel",
+      badge: "Demo Template",
+      desc: "Fast social-ready motivational short with follow CTA.",
+      thumb:
+        "assets/animation-templates/motivational/images/motivation-01-start-small.jpg",
+      scenes: [
+        {
+          type: "image",
+          title: "Start Small",
+          url: "assets/animation-templates/motivational/images/motivation-01-start-small.jpg",
+          duration: 3.5,
+          caption: "Start Small. Stay Consistent.",
+          subcaption: "Tiny progress every day builds something powerful",
+          bgColor: "#140f30",
+          overlay: 0.24,
+          fit: "cover",
+          motion: "zoom-in",
+          zoom: 0.08,
+          textPos: "center",
+          transition: "fade",
+          templateTag: "MOTIVATION",
+        },
+        {
+          type: "image",
+          title: "Keep Going",
+          url: "assets/animation-templates/motivational/images/motivation-02-keep-going.jpg",
+          duration: 3.8,
+          caption: "Keep Going",
+          subcaption: "Your future self will thank you",
+          bgColor: "#2f130a",
+          overlay: 0.24,
+          fit: "cover",
+          motion: "float",
+          zoom: 0.06,
+          textPos: "center",
+          transition: "fade",
+          templateTag: "MOTIVATION",
+        },
+        {
+          type: "image",
+          title: "Follow For More",
+          url: "assets/animation-templates/motivational/images/motivation-03-follow-for-more.jpg",
+          duration: 3,
+          caption: "Grow. Learn. Create More.",
+          subcaption: "Follow for more",
+          bgColor: "#0a2431",
+          overlay: 0.22,
+          fit: "cover",
+          motion: "zoom-out",
+          zoom: 0.05,
+          textPos: "center",
+          transition: "fade",
+          templateTag: "CTA",
+        },
+      ],
+      audios: [
+        {
+          name: "Uplifting Social Bed",
+          url: "assets/animation-templates/motivational/audio/uplifting-social-bed.wav",
+          startAt: 0,
+          volume: 0.85,
+        },
+        {
+          name: "Uplift End Hit",
+          url: "assets/animation-templates/motivational/audio/uplift-end-hit.wav",
+          startAt: 8.8,
+          volume: 0.95,
+        },
+      ],
+    },
+  ];
+
+  projectName = "My Animated Video";
+  selectedPresetKey = "landscape-hd";
+  editorWidth = 1280;
+  editorHeight = 720;
+  fps = 30;
+
+  scenes: SceneModel[] = [];
+  selectedSceneId = "";
+
+  audioTracks: AudioTrackModel[] = [];
+
+  previewing = false;
+  exporting = false;
+  exportProgress = 0;
+  currentTime = 0;
+
+  private rafId: number | null = null;
+  private previewStartMs = 0;
+  private activeVideoSceneId: string | null = null;
+  private lastDrawnTime = -1;
+
+  private previewAudioEls: HTMLAudioElement[] = [];
+  private previewAudioTimers: number[] = [];
+ngAfterViewInit(): void {
+  this.applyPreset(this.selectedPresetKey, true);
+  this.addStarterScenes();
+  this.redraw();
+}
+
+  ngOnDestroy(): void {
+    this.stopPreview(false);
+    this.cleanupObjectUrls();
+  }
+
+  get totalDuration(): number {
+    return this.scenes.reduce((sum, s) => sum + Number(s.duration || 0), 0);
+  }
+
+  get selectedScene(): SceneModel | null {
+    return this.scenes.find((s) => s.id === this.selectedSceneId) || null;
+  }
+
+  get selectedPresetLabel(): string {
+    return (
+      this.presets.find((p) => p.key === this.selectedPresetKey)?.label || ""
+    );
+  }
+
+  trackBySceneId(_: number, item: SceneModel): string {
+    return item.id;
+  }
+
+  trackByAudioId(_: number, item: AudioTrackModel): string {
+    return item.id;
+  }
+
+  trackByEndingTemplateKey(_: number, item: EndingTemplate): string {
+    return item.key;
+  }
+
+  trackByDemoTemplateKey(_: number, item: DemoTemplatePack): string {
+    return item.key;
+  }
+
+ applyPreset(key: string, quiet = false): void {
+  this.selectedPresetKey = key;
+  const preset = this.presets.find((p) => p.key === key);
+  if (!preset) return;
+
+  this.editorWidth = preset.width;
+  this.editorHeight = preset.height;
+  this.redraw();
+
+  if (!quiet) {
+    this.showStatus(`${preset.label} applied`, "ok");
+    this.flashAction("preset-changed");
+    this.pulseCard("preview");
+  }
+}
+
+  addStarterScenes(): void {
+    if (this.scenes.length) return;
+
+    const intro = this.makeColorScene({
+      title: "Intro Scene",
+      duration: 3.5,
+      caption: "Create pro animated videos",
+      subcaption:
+        "Upload visuals • add motion • add audio • export locally",
+      bgColor: "#0b1220",
+      overlay: 0.34,
+      motion: "float",
+      zoom: 0.08,
+      textPos: "center",
+      transition: "fade",
+    });
+
+    const outro = this.makeColorScene({
+      title: "Outro Scene",
+      duration: 2.5,
+      caption: "Made with SmartUtilitiesAI",
+      subcaption: "Animation Video Studio",
+      bgColor: "#101828",
+      overlay: 0.22,
+      motion: "none",
+      zoom: 0.04,
+      textPos: "center",
+      transition: "fade",
+    });
+
+    this.scenes = [intro, outro];
+    this.selectedSceneId = intro.id;
+  }
+
+  async onAssetInputChange(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+
+    await this.addFiles(files);
+    input.value = "";
+  }
+
+  async onDropAssets(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    const files = Array.from(event.dataTransfer?.files || []);
+    if (!files.length) return;
+    await this.addFiles(files);
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+  }
+
+  async addFiles(files: File[]): Promise<void> {
+    const built: SceneModel[] = [];
+
+    for (const file of files) {
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type.startsWith("video/");
+      if (!isImage && !isVideo) continue;
+
+      const url = URL.createObjectURL(file);
+
+      if (isImage) {
+        const img = await this.loadImage(url);
+        built.push({
+          id: this.uid(),
+          type: "image",
+          title: this.cleanTitle(file.name),
+          fileName: file.name,
+          url,
+          duration: 4,
+          caption: this.cleanTitle(file.name),
+          subcaption: "Add your message here",
+          bgColor: "#0b1220",
+          overlay: 0.24,
+          fit: "cover",
+          motion: "zoom-in",
+          zoom: 0.08,
+          textPos: "bottom",
+          transition: "fade",
+          imageEl: img,
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight,
+        });
+      }
+
+      if (isVideo) {
+        const video = await this.loadVideo(url);
+        built.push({
+          id: this.uid(),
+          type: "video",
+          title: this.cleanTitle(file.name),
+          fileName: file.name,
+          url,
+          duration:
+            Number.isFinite(video.duration) && video.duration > 0
+              ? Number(video.duration.toFixed(2))
+              : 5,
+          caption: this.cleanTitle(file.name),
+          subcaption: "Video scene",
+          bgColor: "#0b1220",
+          overlay: 0.16,
+          fit: "cover",
+          motion: "none",
+          zoom: 0.03,
+          textPos: "bottom",
+          transition: "fade",
+          videoEl: video,
+          naturalWidth: video.videoWidth,
+          naturalHeight: video.videoHeight,
+        });
+      }
+    }
+
+    if (!built.length) return;
+
+    if (
+      this.scenes.length === 2 &&
+      this.scenes[0].type === "color" &&
+      this.scenes[1].type === "color"
+    ) {
+      this.scenes = [this.scenes[0], ...built, this.scenes[1]];
+    } else {
+      this.scenes = [...this.scenes, ...built];
+    }
+
+    this.selectedSceneId = built[0].id;
+    this.redraw();
+    this.showStatus(`${built.length} asset${built.length > 1 ? "s" : ""} added`, "ok");
+    this.flashAction("assets-added");
+    this.pulseCard("upload");
+    this.pulseCard("timeline");
+    this.pulseCard("preview");
+  }
+
+ addColorScene(): void {
+  const scene = this.makeColorScene({
+    title: "Color Scene",
+    duration: 3,
+    caption: "New scene title",
+    subcaption: "Add your supporting message here",
+    bgColor: "#14213d",
+    overlay: 0.2,
+    motion: "float",
+    zoom: 0.06,
+    textPos: "center",
+    transition: "fade",
+  });
+
+  this.scenes.push(scene);
+  this.selectedSceneId = scene.id;
+  this.redraw();
+
+  this.showStatus("Color scene added", "ok");
+  this.flashAction("add-color-scene");
+  this.pulseCard("timeline");
+  this.pulseCard("editor");
+}
+
+ addEndingTemplate(key: string): void {
+  const pack = this.buildEndingTemplateScenes(key);
+  if (!pack.length) return;
+
+  this.scenes = [...this.scenes, ...pack];
+  this.selectedSceneId = pack[0].id;
+  this.lastAddedEndingTemplateKey = key;
+  this.redraw();
+
+  if (this.endingTimer) clearTimeout(this.endingTimer);
+  this.endingTimer = setTimeout(() => {
+    this.lastAddedEndingTemplateKey = "";
+  }, 1800);
+
+  const ending = this.endingTemplates.find((t) => t.key === key);
+  this.showStatus(`${ending?.title || "Ending template"} added`, "ok");
+  this.flashAction("ending-added");
+  this.pulseCard("endings");
+  this.pulseCard("timeline");
+  this.pulseCard("preview");
+}
+  async loadDemoTemplate(key: string): Promise<void> {
+    const pack = this.demoTemplates.find((t) => t.key === key);
+    if (!pack) return;
+
+    this.stopPreview(false);
+
+    const builtScenes: SceneModel[] = [];
+
+    for (const item of pack.scenes) {
+      if (item.type === "image") {
+        const img = await this.loadImage(item.url);
+        builtScenes.push({
+          id: this.uid(),
+          type: "image",
+          title: item.title,
+          fileName: item.title,
+          url: item.url,
+          duration: item.duration,
+          caption: item.caption,
+          subcaption: item.subcaption,
+          bgColor: item.bgColor,
+          overlay: item.overlay,
+          fit: item.fit,
+          motion: item.motion,
+          zoom: item.zoom,
+          textPos: item.textPos,
+          transition: item.transition,
+          templateTag: item.templateTag,
+          imageEl: img,
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight,
+        });
+      } else if (item.type === "video") {
+        const video = await this.loadVideo(item.url);
+        builtScenes.push({
+          id: this.uid(),
+          type: "video",
+          title: item.title,
+          fileName: item.title,
+          url: item.url,
+          duration: item.duration,
+          caption: item.caption,
+          subcaption: item.subcaption,
+          bgColor: item.bgColor,
+          overlay: item.overlay,
+          fit: item.fit,
+          motion: item.motion,
+          zoom: item.zoom,
+          textPos: item.textPos,
+          transition: item.transition,
+          templateTag: item.templateTag,
+          videoEl: video,
+          naturalWidth: video.videoWidth,
+          naturalHeight: video.videoHeight,
+        });
+      } else {
+        builtScenes.push({
+          id: this.uid(),
+          type: "color",
+          title: item.title,
+          fileName: "",
+          url: "",
+          duration: item.duration,
+          caption: item.caption,
+          subcaption: item.subcaption,
+          bgColor: item.bgColor,
+          overlay: item.overlay,
+          fit: item.fit,
+          motion: item.motion,
+          zoom: item.zoom,
+          textPos: item.textPos,
+          transition: item.transition,
+          templateTag: item.templateTag,
+        });
+      }
+    }
+
+    this.scenes = builtScenes;
+    this.audioTracks = pack.audios.map((a) => ({
+      id: this.uid(),
+      name: a.name,
+      url: a.url,
+      startAt: a.startAt,
+      volume: a.volume,
+    }));
+
+    this.selectedSceneId = this.scenes[0]?.id || "";
+    this.currentTime = 0;
+    this.redraw();
+  }
+
+  selectScene(id: string): void {
+    this.selectedSceneId = id;
+    this.redraw();
+  }
+
+ duplicateScene(scene: SceneModel): void {
+  const clone: SceneModel = {
+    ...scene,
+    id: this.uid(),
+    title: `${scene.title} Copy`,
+  };
+  this.scenes = [...this.scenes, clone];
+  this.selectedSceneId = clone.id;
+  this.redraw();
+
+  this.showStatus("Scene duplicated", "ok");
+  this.flashAction("scene-duplicated");
+  this.pulseCard("timeline");
+}
+removeScene(scene: SceneModel): void {
+  if (this.scenes.length <= 1) return;
+
+  if (scene.url?.startsWith("blob:")) {
+    URL.revokeObjectURL(scene.url);
+  }
+
+  this.scenes = this.scenes.filter((s) => s.id !== scene.id);
+  this.selectedSceneId = this.scenes[0]?.id || "";
+  this.currentTime = Math.min(
+    this.currentTime,
+    Math.max(0, this.totalDuration - 0.01)
+  );
+  this.redraw();
+
+  this.showStatus("Scene removed", "ok");
+  this.flashAction("scene-removed");
+  this.pulseCard("timeline");
+}
+
+ moveScene(index: number, direction: -1 | 1): void {
+  const target = index + direction;
+  if (target < 0 || target >= this.scenes.length) return;
+
+  const next = [...this.scenes];
+  [next[index], next[target]] = [next[target], next[index]];
+  this.scenes = next;
+  this.redraw();
+
+  this.showStatus("Scene moved", "ok");
+  this.flashAction("scene-moved");
+  this.pulseCard("timeline");
+}
+
+onAudioTrackInputChange(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+
+  const nextTracks = files.map((file) => ({
+    id: this.uid(),
+    name: file.name,
+    url: URL.createObjectURL(file),
+    startAt: 0,
+    volume: 0.85,
+  }));
+
+  this.audioTracks = [...this.audioTracks, ...nextTracks];
+  input.value = "";
+
+  this.showStatus(`${nextTracks.length} audio track${nextTracks.length > 1 ? "s" : ""} added`, "ok");
+  this.flashAction("audio-added");
+  this.pulseCard("audio");
+  this.pulseCard("export");
+}
+ removeAudioTrack(track: AudioTrackModel): void {
+  if (track.url.startsWith("blob:")) {
+    URL.revokeObjectURL(track.url);
+  }
+  this.audioTracks = this.audioTracks.filter((t) => t.id !== track.id);
+
+  this.showStatus("Audio track removed", "ok");
+  this.flashAction("audio-removed");
+  this.pulseCard("audio");
+}
+clearAllAudioTracks(): void {
+  this.audioTracks.forEach((track) => {
+    if (track.url.startsWith("blob:")) {
+      URL.revokeObjectURL(track.url);
+    }
+  });
+  this.audioTracks = [];
+
+  this.showStatus("All audio removed", "ok");
+  this.flashAction("audio-cleared");
+  this.pulseCard("audio");
+}
+
+  playPreview(): void {
+  if (!this.scenes.length || this.previewing) return;
+
+  if (this.currentTime >= this.totalDuration) {
+    this.currentTime = 0;
+  }
+
+  this.previewing = true;
+  this.previewStartMs = performance.now() - this.currentTime * 1000;
+  this.startPreviewAudioTracks(this.currentTime);
+
+  this.showStatus("Preview started", "info");
+  this.flashAction("preview-play");
+  this.pulseCard("preview");
+
+  const tick = (now: number) => {
+    if (!this.previewing) return;
+
+    const t = (now - this.previewStartMs) / 1000;
+    this.currentTime = t;
+
+    if (t >= this.totalDuration) {
+      this.currentTime = this.totalDuration;
+      this.redraw();
+      this.stopPreview(false);
+      return;
+    }
+
+    this.drawAtTime(this.currentTime, true);
+    this.rafId = window.requestAnimationFrame(tick);
+  };
+
+  this.rafId = window.requestAnimationFrame(tick);
+}
+
+ pausePreview(): void {
+  if (!this.previewing) return;
+  this.stopPreview(false);
+
+  this.showStatus("Preview paused", "info");
+  this.flashAction("preview-pause");
+  this.pulseCard("preview");
+}
+
+stopAndReset(): void {
+  this.stopPreview(false);
+  this.currentTime = 0;
+  this.redraw();
+
+  this.showStatus("Preview reset", "ok");
+  this.flashAction("preview-reset");
+  this.pulseCard("preview");
+}
+  stopPreview(resetAudioTime = false): void {
+    this.previewing = false;
+
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+
+    this.stopPreviewAudioTracks(resetAudioTime);
+    this.pauseAllSceneVideos();
+  }
+
+  seekTo(value: number | string): void {
+    const seconds = Number(value || 0);
+    this.currentTime = this.clamp(seconds, 0, this.totalDuration || 0);
+    this.stopPreview(false);
+    this.redraw();
+  }
+
+  redraw(): void {
+    this.lastDrawnTime = -1;
+    this.drawAtTime(this.currentTime, false);
+  }
+
+  private drawAtTime(time: number, autoplaySceneVideos: boolean): void {
+    const canvas = this.previewCanvasRef?.nativeElement;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    if (this.lastDrawnTime === time && !autoplaySceneVideos) return;
+    this.lastDrawnTime = time;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#08101e";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (!this.scenes.length) return;
+
+    const located = this.findSceneAtTime(time);
+    if (!located) return;
+
+    const { scene, localTime, progress, index } = located;
+    const fadeDuration = Math.min(0.5, Math.max(0.25, scene.duration * 0.18));
+    const shouldFadeIn =
+      scene.transition === "fade" && localTime < fadeDuration && index > 0;
+
+    if (shouldFadeIn) {
+      const prevScene = this.scenes[index - 1];
+      this.renderSceneLayer(
+        ctx,
+        prevScene,
+        prevScene.duration,
+        1,
+        false,
+        1
+      );
+      this.renderSceneLayer(
+        ctx,
+        scene,
+        localTime,
+        progress,
+        autoplaySceneVideos,
+        this.clamp(localTime / fadeDuration, 0, 1)
+      );
+    } else {
+      this.renderSceneLayer(
+        ctx,
+        scene,
+        localTime,
+        progress,
+        autoplaySceneVideos,
+        1
+      );
+    }
+
+    this.drawSafeFrame(ctx);
+  }
+
+  private renderSceneLayer(
+    ctx: CanvasRenderingContext2D,
+    scene: SceneModel,
+    localTime: number,
+    progress: number,
+    autoplaySceneVideos: boolean,
+    alpha: number
+  ): void {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    ctx.fillStyle = scene.bgColor || "#08101e";
+    ctx.fillRect(0, 0, this.editorWidth, this.editorHeight);
+
+    if (scene.type === "color") {
+      this.pauseAllSceneVideos();
+      this.drawColorScene(ctx, scene, progress);
+    }
+
+    if (scene.type === "image" && scene.imageEl) {
+      this.pauseAllSceneVideos();
+      this.drawMediaScene(
+        ctx,
+        scene.imageEl,
+        scene.naturalWidth || scene.imageEl.naturalWidth || 1,
+        scene.naturalHeight || scene.imageEl.naturalHeight || 1,
+        scene,
+        progress
+      );
+    }
+
+    if (scene.type === "video" && scene.videoEl) {
+      this.syncVideoScene(scene, localTime, autoplaySceneVideos);
+      this.drawMediaScene(
+        ctx,
+        scene.videoEl,
+        scene.naturalWidth || scene.videoEl.videoWidth || 1,
+        scene.naturalHeight || scene.videoEl.videoHeight || 1,
+        scene,
+        progress
+      );
+    }
+
+    this.drawSceneOverlay(ctx, scene);
+    this.drawSceneText(ctx, scene, progress, alpha);
+    this.drawTemplateBadge(ctx, scene);
+    ctx.restore();
+  }
+
+  private drawColorScene(
+    ctx: CanvasRenderingContext2D,
+    scene: SceneModel,
+    progress: number
+  ): void {
+    const grad = ctx.createLinearGradient(
+      0,
+      0,
+      this.editorWidth,
+      this.editorHeight
+    );
+    grad.addColorStop(0, this.mixHex(scene.bgColor, "#ffffff", 0.04));
+    grad.addColorStop(1, this.mixHex(scene.bgColor, "#000000", 0.14));
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.editorWidth, this.editorHeight);
+
+    const pulse = 22 * Math.sin(progress * Math.PI * 2);
+
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+
+    ctx.beginPath();
+    ctx.arc(
+      this.editorWidth * 0.16,
+      this.editorHeight * 0.22,
+      120 + pulse,
+      0,
+      Math.PI * 2
+    );
+    ctx.fillStyle = "#60a5fa";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(
+      this.editorWidth * 0.78,
+      this.editorHeight * 0.7,
+      160 - pulse,
+      0,
+      Math.PI * 2
+    );
+    ctx.fillStyle = "#34d399";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(
+      this.editorWidth * 0.58,
+      this.editorHeight * 0.18,
+      90 + pulse * 0.5,
+      0,
+      Math.PI * 2
+    );
+    ctx.fillStyle = "#8b5cf6";
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  private drawMediaScene(
+    ctx: CanvasRenderingContext2D,
+    source: CanvasImageSource,
+    sourceW: number,
+    sourceH: number,
+    scene: SceneModel,
+    progress: number
+  ): void {
+    const canvasW = this.editorWidth;
+    const canvasH = this.editorHeight;
+
+    const baseScale =
+      scene.fit === "cover"
+        ? Math.max(canvasW / sourceW, canvasH / sourceH)
+        : Math.min(canvasW / sourceW, canvasH / sourceH);
+
+    let scale = baseScale;
+
+    switch (scene.motion) {
+      case "zoom-in":
+        scale = baseScale * (1 + scene.zoom * progress);
+        break;
+      case "zoom-out":
+        scale = baseScale * (1 + scene.zoom * (1 - progress));
+        break;
+      default:
+        scale = baseScale * (1 + scene.zoom * 0.25);
+        break;
+    }
+
+    const drawW = sourceW * scale;
+    const drawH = sourceH * scale;
+
+    let x = (canvasW - drawW) / 2;
+    let y = (canvasH - drawH) / 2;
+
+    const overflowX = Math.max(0, drawW - canvasW);
+
+    if (scene.motion === "pan-left") {
+      x = -overflowX * progress;
+    }
+
+    if (scene.motion === "pan-right") {
+      x = -(overflowX * (1 - progress));
+    }
+
+    if (scene.motion === "float") {
+      x += Math.sin(progress * Math.PI * 2) * 10;
+      y += Math.cos(progress * Math.PI * 2) * 8;
+    }
+
+    ctx.drawImage(source, x, y, drawW, drawH);
+  }
+
+  private drawSceneOverlay(ctx: CanvasRenderingContext2D, scene: SceneModel): void {
+    const overlay = this.clamp(scene.overlay, 0, 0.92);
+    if (!overlay) return;
+
+    const grad = ctx.createLinearGradient(0, 0, 0, this.editorHeight);
+    grad.addColorStop(0, `rgba(0,0,0,${overlay * 0.28})`);
+    grad.addColorStop(0.55, `rgba(0,0,0,${overlay * 0.48})`);
+    grad.addColorStop(1, `rgba(0,0,0,${overlay})`);
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.editorWidth, this.editorHeight);
+  }
+
+  private drawSceneText(
+    ctx: CanvasRenderingContext2D,
+    scene: SceneModel,
+    progress: number,
+    alpha: number
+  ): void {
+    const title = (scene.caption || "").trim();
+    const subtitle = (scene.subcaption || "").trim();
+    if (!title && !subtitle) return;
+
+    const fadeIn = progress < 0.12 ? progress / 0.12 : 1;
+    const fadeOut = progress > 0.9 ? Math.max(0, (1 - progress) / 0.1) : 1;
+    const combinedAlpha = alpha * Math.min(fadeIn, fadeOut);
+
+    const titleSize = Math.max(28, Math.round(this.editorHeight * 0.06));
+    const subSize = Math.max(16, Math.round(this.editorHeight * 0.028));
+    const maxWidth = this.editorWidth * 0.78;
+    const lineGap = Math.round(titleSize * 0.18);
+
+    let baseY = this.editorHeight * 0.84;
+    if (scene.textPos === "top") baseY = this.editorHeight * 0.18;
+    if (scene.textPos === "center") baseY = this.editorHeight * 0.53;
+
+    const drift = (1 - combinedAlpha) * 22;
+
+    ctx.save();
+    ctx.globalAlpha = combinedAlpha;
+    ctx.textAlign = "center";
+    ctx.shadowColor = "rgba(0,0,0,0.38)";
+    ctx.shadowBlur = 18;
+
+    if (title) {
+      ctx.font = `800 ${titleSize}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
+      ctx.fillStyle = "#ffffff";
+      const titleLines = this.wrapText(ctx, title, maxWidth);
+      const startY =
+        baseY - ((titleLines.length - 1) * (titleSize + lineGap)) / 2 - drift;
+
+      titleLines.forEach((line, i) => {
+        ctx.fillText(
+          line,
+          this.editorWidth / 2,
+          startY + i * (titleSize + lineGap)
+        );
+      });
+
+      if (subtitle) {
+        ctx.font = `600 ${subSize}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        const subtitleLines = this.wrapText(ctx, subtitle, maxWidth);
+        const subtitleY =
+          startY +
+          titleLines.length * (titleSize + lineGap) +
+          Math.max(12, subSize * 0.85);
+
+        subtitleLines.forEach((line, i) => {
+          ctx.fillText(
+            line,
+            this.editorWidth / 2,
+            subtitleY + i * (subSize + 8)
+          );
+        });
+      }
+    } else if (subtitle) {
+      ctx.font = `600 ${subSize}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
+      ctx.fillStyle = "#ffffff";
+      const lines = this.wrapText(ctx, subtitle, maxWidth);
+      lines.forEach((line, i) => {
+        ctx.fillText(line, this.editorWidth / 2, baseY + i * (subSize + 8));
+      });
+    }
+
+    ctx.restore();
+  }
+
+  private drawTemplateBadge(ctx: CanvasRenderingContext2D, scene: SceneModel): void {
+    if (!scene.templateTag) return;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    this.roundRect(ctx, 28, 24, 170, 38, 19);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255,255,255,0.18)";
+    ctx.stroke();
+
+    ctx.font = "700 16px Inter, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "left";
+    ctx.fillText(scene.templateTag, 44, 49);
+    ctx.restore();
+  }
+
+  private drawSafeFrame(ctx: CanvasRenderingContext2D): void {
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.10)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    const m = Math.max(24, Math.round(this.editorWidth * 0.035));
+    ctx.strokeRect(m, m, this.editorWidth - m * 2, this.editorHeight - m * 2);
+    ctx.restore();
+  }
+
+  private findSceneAtTime(time: number): {
+    scene: SceneModel;
+    localTime: number;
+    progress: number;
+    index: number;
+  } | null {
+    if (!this.scenes.length) return null;
+
+    const safeTime = this.clamp(time, 0, Math.max(0, this.totalDuration - 0.0001));
+    let cursor = 0;
+
+    for (let i = 0; i < this.scenes.length; i++) {
+      const scene = this.scenes[i];
+      const end = cursor + scene.duration;
+      if (safeTime <= end) {
+        const localTime = Math.max(0, safeTime - cursor);
+        const progress = scene.duration > 0
+          ? this.clamp(localTime / scene.duration, 0, 1)
+          : 0;
+        return { scene, localTime, progress, index: i };
+      }
+      cursor = end;
+    }
+
+    const lastIndex = this.scenes.length - 1;
+    const last = this.scenes[lastIndex];
+    return {
+      scene: last,
+      localTime: last.duration,
+      progress: 1,
+      index: lastIndex,
+    };
+  }
+
+  private syncVideoScene(
+    scene: SceneModel,
+    localTime: number,
+    autoplay: boolean
+  ): void {
+    const video = scene.videoEl;
+    if (!video) return;
+
+    if (this.activeVideoSceneId !== scene.id) {
+      this.pauseAllSceneVideos();
+      this.activeVideoSceneId = scene.id;
+    }
+
+    video.muted = true;
+    video.playsInline = true;
+
+    const diff = Math.abs((video.currentTime || 0) - localTime);
+    if (diff > 0.18 && localTime < (video.duration || Infinity)) {
+      try {
+        video.currentTime = localTime;
+      } catch {
+        // ignore
+      }
+    }
+
+    if (autoplay) {
+      void video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }
+
+  private pauseAllSceneVideos(): void {
+    this.activeVideoSceneId = null;
+    for (const scene of this.scenes) {
+      scene.videoEl?.pause();
+    }
+  }
+
+  private startPreviewAudioTracks(currentVideoTime: number): void {
+    this.stopPreviewAudioTracks(false);
+
+    for (const track of this.audioTracks) {
+      const delay = track.startAt - currentVideoTime;
+
+      if (delay <= 0) {
+        const audio = new Audio(track.url);
+        audio.volume = track.volume;
+        try {
+          audio.currentTime = Math.max(0, currentVideoTime - track.startAt);
+        } catch {
+          // ignore
+        }
+        this.previewAudioEls.push(audio);
+        void audio.play().catch(() => {});
+      } else {
+        const timer = window.setTimeout(() => {
+          const audio = new Audio(track.url);
+          audio.volume = track.volume;
+          this.previewAudioEls.push(audio);
+          void audio.play().catch(() => {});
+        }, delay * 1000);
+        this.previewAudioTimers.push(timer);
+      }
+    }
+  }
+
+  private stopPreviewAudioTracks(resetTime: boolean): void {
+    this.previewAudioTimers.forEach((id) => window.clearTimeout(id));
+    this.previewAudioTimers = [];
+
+    this.previewAudioEls.forEach((audio) => {
+      audio.pause();
+      if (resetTime) {
+        try {
+          audio.currentTime = 0;
+        } catch {
+          // ignore
+        }
+      }
+    });
+    this.previewAudioEls = [];
+  }
+
+  async exportVideo(): Promise<void> {
+    if (!this.scenes.length || this.exporting) return;
+
+    this.stopPreview(false);
+    this.exporting = true;
+    this.showStatus("Rendering started", "info");
+    this.flashAction("export-started");
+    this.pulseCard("export");
+    this.exportProgress = 0;
+    this.currentTime = 0;
+    this.redraw();
+
+    const canvas = this.previewCanvasRef.nativeElement;
+    const canvasStream = canvas.captureStream(this.fps);
+    const finalStream = new MediaStream();
+
+    canvasStream.getVideoTracks().forEach((track) => finalStream.addTrack(track));
+
+    let audioCtx: AudioContext | null = null;
+    let exportTrackEls: HTMLAudioElement[] = [];
+    let exportTrackTimers: number[] = [];
+
+    if (this.audioTracks.length) {
+      audioCtx = new AudioContext();
+      const destination = audioCtx.createMediaStreamDestination();
+      await audioCtx.resume();
+
+      exportTrackEls = this.audioTracks.map((track) => {
+        const audio = new Audio(track.url);
+        audio.preload = "auto";
+        const source = audioCtx!.createMediaElementSource(audio);
+        const gain = audioCtx!.createGain();
+        gain.gain.value = track.volume;
+
+        source.connect(gain);
+        gain.connect(destination);
+        return audio;
+      });
+
+      destination.stream.getAudioTracks().forEach((track) => {
+        finalStream.addTrack(track);
+      });
+    }
+
+    const mimeType = this.pickSupportedMimeType();
+    const recorder = mimeType
+      ? new MediaRecorder(finalStream, { mimeType })
+      : new MediaRecorder(finalStream);
+
+    const chunks: BlobPart[] = [];
+
+    recorder.ondataavailable = (event: BlobEvent) => {
+      if (event.data.size > 0) chunks.push(event.data);
+    };
+
+    const stopPromise = new Promise<Blob>((resolve) => {
+      recorder.onstop = () => {
+        resolve(new Blob(chunks, { type: mimeType || "video/webm" }));
+      };
+    });
+
+    recorder.start(250);
+
+    exportTrackEls.forEach((audio, index) => {
+      const track = this.audioTracks[index];
+      const delay = Math.max(0, track.startAt * 1000);
+
+      const timer = window.setTimeout(() => {
+        void audio.play().catch(() => {});
+      }, delay);
+
+      exportTrackTimers.push(timer);
+    });
+
+    await new Promise<void>((resolve) => {
+      const start = performance.now();
+
+      const loop = (now: number) => {
+        const t = (now - start) / 1000;
+        this.currentTime = Math.min(t, this.totalDuration);
+        this.exportProgress =
+          this.totalDuration > 0
+            ? (this.currentTime / this.totalDuration) * 100
+            : 0;
+
+        this.drawAtTime(this.currentTime, true);
+
+        if (t >= this.totalDuration) {
+          resolve();
+          return;
+        }
+
+        requestAnimationFrame(loop);
+      };
+
+      requestAnimationFrame(loop);
+    });
+
+    recorder.stop();
+
+    exportTrackTimers.forEach((id) => window.clearTimeout(id));
+    exportTrackEls.forEach((audio) => audio.pause());
+    this.pauseAllSceneVideos();
+
+    const blob = await stopPromise;
+
+    if (audioCtx) {
+      await audioCtx.close().catch(() => {});
+    }
+
+    const fileBase = this.slugify(this.projectName || "animated-video");
+    this.downloadBlob(blob, `${fileBase}.webm`);
+
+    this.exporting = false;
+    this.exportProgress = 100;
+    this.currentTime = 0;
+    this.redraw();
+    this.showStatus("Video exported", "ok");
+    this.flashAction("export-done", 2200);
+    this.pulseCard("export", 1600);
+  }
+
+  resetProject(): void {
+  this.stopPreview(false);
+  this.cleanupObjectUrls();
+  this.scenes = [];
+  this.audioTracks = [];
+  this.selectedSceneId = "";
+  this.currentTime = 0;
+  this.exportProgress = 0;
+  this.currentDemoTemplateKey = "";
+  this.lastAddedEndingTemplateKey = "";
+  this.addStarterScenes();
+  this.redraw();
+
+  this.showStatus("Project reset", "ok");
+  this.flashAction("project-reset");
+  this.pulseCard("starters");
+  this.pulseCard("upload");
+  this.pulseCard("timeline");
+  this.pulseCard("audio");
+  this.pulseCard("preview");
+}
+
+  formatTime(seconds: number): string {
+    const total = Math.max(0, Math.floor(seconds || 0));
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${mins}:${String(secs).padStart(2, "0")}`;
+  }
+
+  getSceneStart(index: number): string {
+    let t = 0;
+    for (let i = 0; i < index; i++) {
+      t += this.scenes[i].duration;
+    }
+    return this.formatTime(t);
+  }
+
+  private makeColorScene(input: {
+    title: string;
+    duration: number;
+    caption: string;
+    subcaption: string;
+    bgColor: string;
+    overlay: number;
+    motion: MotionPreset;
+    zoom: number;
+    textPos: TextPos;
+    transition: TransitionStyle;
+    templateTag?: string;
+  }): SceneModel {
+    return {
+      id: this.uid(),
+      type: "color",
+      title: input.title,
+      fileName: "",
+      url: "",
+      duration: input.duration,
+      caption: input.caption,
+      subcaption: input.subcaption,
+      bgColor: input.bgColor,
+      overlay: input.overlay,
+      fit: "cover",
+      motion: input.motion,
+      zoom: input.zoom,
+      textPos: input.textPos,
+      transition: input.transition,
+      templateTag: input.templateTag,
+    };
+  }
+
+  private buildEndingTemplateScenes(key: string): SceneModel[] {
+    const project = this.projectName || "your videos";
+
+    switch (key) {
+      case "like-share-subscribe":
+        return [
+          this.makeColorScene({
+            title: "CTA Scene 1",
+            duration: 2.4,
+            caption: "👍 Like • 💬 Comment • 📤 Share",
+            subcaption: "Enjoyed this video? Support the channel",
+            bgColor: "#0f172a",
+            overlay: 0.28,
+            motion: "float",
+            zoom: 0.06,
+            textPos: "center",
+            transition: "fade",
+            templateTag: "CTA TEMPLATE",
+          }),
+          this.makeColorScene({
+            title: "CTA Scene 2",
+            duration: 2.8,
+            caption: "🔔 Subscribe for more videos",
+            subcaption: `More content like ${project} is coming`,
+            bgColor: "#111827",
+            overlay: 0.26,
+            motion: "zoom-in",
+            zoom: 0.08,
+            textPos: "center",
+            transition: "fade",
+            templateTag: "CTA TEMPLATE",
+          }),
+        ];
+
+      case "follow-for-more":
+        return [
+          this.makeColorScene({
+            title: "Follow CTA",
+            duration: 3,
+            caption: "✨ Follow for more",
+            subcaption: "Daily tips • reels • stories • creator content",
+            bgColor: "#1d1b4b",
+            overlay: 0.24,
+            motion: "float",
+            zoom: 0.07,
+            textPos: "center",
+            transition: "fade",
+            templateTag: "REELS CTA",
+          }),
+        ];
+
+      case "thanks-watch":
+        return [
+          this.makeColorScene({
+            title: "Thanks Outro",
+            duration: 3,
+            caption: "🙏 Thanks for watching",
+            subcaption: "See you in the next video",
+            bgColor: "#132238",
+            overlay: 0.22,
+            motion: "zoom-out",
+            zoom: 0.07,
+            textPos: "center",
+            transition: "fade",
+            templateTag: "OUTRO",
+          }),
+        ];
+
+      case "comment-save":
+        return [
+          this.makeColorScene({
+            title: "Engagement CTA",
+            duration: 3,
+            caption: "💬 Comment • 💾 Save • 📤 Share",
+            subcaption: "Send this video to someone who needs it",
+            bgColor: "#102a43",
+            overlay: 0.26,
+            motion: "float",
+            zoom: 0.06,
+            textPos: "center",
+            transition: "fade",
+            templateTag: "ENGAGEMENT",
+          }),
+        ];
+
+      default:
+        return [];
+    }
+  }
+
+  private async loadImage(url: string): Promise<HTMLImageElement> {
+    return await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  private async loadVideo(url: string): Promise<HTMLVideoElement> {
+    return await new Promise((resolve, reject) => {
+      const video = document.createElement("video");
+      video.preload = "auto";
+      video.src = url;
+      video.muted = true;
+      video.playsInline = true;
+
+      const onLoaded = () => {
+        cleanup();
+        resolve(video);
+      };
+
+      const onError = () => {
+        cleanup();
+        reject(new Error("Unable to load video"));
+      };
+
+      const cleanup = () => {
+        video.removeEventListener("loadedmetadata", onLoaded);
+        video.removeEventListener("error", onError);
+      };
+
+      video.addEventListener("loadedmetadata", onLoaded);
+      video.addEventListener("error", onError);
+    });
+  }
+
+  private wrapText(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    maxWidth: number
+  ): string[] {
+    const words = text.split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+
+    const lines: string[] = [];
+    let line = words[0];
+
+    for (let i = 1; i < words.length; i++) {
+      const test = `${line} ${words[i]}`;
+      if (ctx.measureText(test).width <= maxWidth) {
+        line = test;
+      } else {
+        lines.push(line);
+        line = words[i];
+      }
+    }
+
+    lines.push(line);
+    return lines;
+  }
+
+  private pickSupportedMimeType(): string {
+    const candidates = [
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm",
+    ];
+    return candidates.find((item) => MediaRecorder.isTypeSupported(item)) || "";
+  }
+
+  private downloadBlob(blob: Blob, fileName: string): void {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+  }
+
+  private cleanupObjectUrls(): void {
+    for (const scene of this.scenes) {
+      if (scene.url?.startsWith("blob:")) {
+        URL.revokeObjectURL(scene.url);
+      }
+    }
+
+    this.audioTracks.forEach((track) => {
+      if (track.url.startsWith("blob:")) {
+        URL.revokeObjectURL(track.url);
+      }
+    });
+  }
+
+  private uid(): string {
+    return Math.random().toString(36).slice(2, 10);
+  }
+
+  private slugify(value: string): string {
+    return value
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  private cleanTitle(value: string): string {
+    return value.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+  }
+
+  private clamp(value: number, min: number, max: number): number {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  private mixHex(base: string, target: string, ratio: number): string {
+    const b = this.hexToRgb(base);
+    const t = this.hexToRgb(target);
+    if (!b || !t) return base;
+    const r = Math.round(b.r + (t.r - b.r) * ratio);
+    const g = Math.round(b.g + (t.g - b.g) * ratio);
+    const bl = Math.round(b.b + (t.b - b.b) * ratio);
+    return `rgb(${r}, ${g}, ${bl})`;
+  }
+
+  private hexToRgb(
+    hex: string
+  ): { r: number; g: number; b: number } | null {
+    const clean = hex.replace("#", "");
+    const full =
+      clean.length === 3
+        ? clean
+            .split("")
+            .map((c) => c + c)
+            .join("")
+        : clean;
+
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return null;
+
+    const value = parseInt(full, 16);
+    return {
+      r: (value >> 16) & 255,
+      g: (value >> 8) & 255,
+      b: value & 255,
+    };
+  }
+
+  private roundRect(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    radius: number
+  ): void {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + width, y, x + width, y + height, radius);
+    ctx.arcTo(x + width, y + height, x, y + height, radius);
+    ctx.arcTo(x, y + height, x, y, radius);
+    ctx.arcTo(x, y, x + width, y, radius);
+    ctx.closePath();
+  }
+}

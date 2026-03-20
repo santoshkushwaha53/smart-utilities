@@ -1,0 +1,464 @@
+<div class="theme premiumOcrStudioPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode done">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Choose PDF</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="hasFile() && canRun()">
+        <span class="stepCircle">2</span>
+        <span class="stepText">OCR Studio</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="hasOutput()">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Export</span>
+      </div>
+    </div>
+
+    <div class="studioGrid">
+      <!-- LEFT TOOL RAIL -->
+      <aside class="toolRail">
+        <section class="card railCard">
+          <div class="railTitle">OCR Studio</div>
+          <button class="railBtn" [class.on]="resultTab() === 'studio'" (click)="selectTab('studio')">🎛 Studio</button>
+          <button class="railBtn" [class.on]="resultTab() === 'text'" (click)="selectTab('text')">📝 Full Text</button>
+          <button class="railBtn" [class.on]="resultTab() === 'pages'" (click)="selectTab('pages')">📄 Per Page</button>
+        </section>
+
+        <section class="card railCard" *ngIf="thumbs().length">
+          <div class="railTitle">Page Selection</div>
+          <div class="railHint">{{ selectedRangeLabel() }}</div>
+
+          <div class="railActions">
+            <button class="btn ghost sm" type="button" (click)="selectAllThumbs()">All</button>
+            <button class="btn ghost sm" type="button" (click)="clearThumbSelection()">Clear</button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- CENTER -->
+      <div class="mainCol">
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <div class="uploadTopActions">
+              <button class="btn ghost sm" type="button" (click)="helpOpen.set(true)">💡 Help</button>
+              <button
+                class="btn ghost sm"
+                type="button"
+                (click)="clearAll()"
+                [disabled]="busy()"
+                *ngIf="hasFile() || hasOutput()">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <label class="heroPick" [class.hasFile]="hasFile()">
+            <input type="file" accept="application/pdf,.pdf" (change)="onPick($event)" />
+            <div class="pickGlow"></div>
+
+            <div class="pickIconWrap">
+              <div class="pickIcon">🔎</div>
+            </div>
+
+            <div class="pickTitle">
+              {{ hasFile() ? 'Browse or choose another PDF' : 'Browse or choose a PDF file' }}
+            </div>
+
+            <div class="pickSub">
+              Advanced OCR studio for scanned and image-based PDFs — local processing, no uploads, pro workflow.
+            </div>
+          </label>
+
+          <div class="fileMetaCard" *ngIf="hasFile()">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ fileName() }}</div>
+              <div class="fileBadge">{{ fmtBytes(fileBytes()) }}</div>
+            </div>
+
+            <div class="fileMetaRow">
+              <span *ngIf="pageCount() != null">{{ pageCount() }} page(s)</span>
+              <span>Runs locally on your device</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card settingsCard" *ngIf="hasFile()">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Advanced OCR settings</div>
+              <div class="help">Choose language, range, quality, smart options, and export type.</div>
+            </div>
+
+            <div class="headBtnGroup">
+              <button class="btn danger sm" type="button" (click)="stopOcr()" [disabled]="!busy()">Stop</button>
+              <button class="btn primary actionBtn" type="button" (click)="runOcr()" [disabled]="!canRun()">
+                {{ busy() ? 'Processing…' : (hasOutput() ? 'Done ✓' : 'Run OCR') }}
+              </button>
+            </div>
+          </div>
+
+          <div class="settingsGrid">
+            <div class="settingBlock">
+              <div class="settingLabelRow">
+                <div class="settingLabel">Language</div>
+                <div class="settingHint">OCR model</div>
+              </div>
+
+              <div class="seg">
+                <button class="segBtn" type="button" (click)="lang.set('eng')" [class.on]="lang() === 'eng'" [disabled]="busy()">English</button>
+                <button class="segBtn" type="button" (click)="lang.set('eng+msa')" [class.on]="lang() === 'eng+msa'" [disabled]="busy()">English + Malay</button>
+                <button class="segBtn" type="button" (click)="lang.set('eng+hin')" [class.on]="lang() === 'eng+hin'" [disabled]="busy()">English + Hindi</button>
+              </div>
+            </div>
+
+            <div class="settingBlock">
+              <div class="settingLabelRow">
+                <div class="settingLabel">Page range</div>
+                <div class="settingHint">Example: 1-3,5,8-10</div>
+              </div>
+
+              <div class="rangeRow">
+                <input
+                  class="input"
+                  type="text"
+                  [value]="pageRange()"
+                  (input)="pageRange.set(($any($event.target).value || ''))"
+                  [disabled]="busy()"
+                  placeholder="Leave empty for all pages" />
+                <button class="btn ghost sm" type="button" (click)="applyRangeToSelection()" [disabled]="busy()">Apply</button>
+              </div>
+            </div>
+
+            <div class="settingBlock">
+              <div class="settingLabelRow">
+                <div class="settingLabel">Render quality</div>
+                <div class="settingHint">Higher = slower, better OCR</div>
+              </div>
+
+              <div class="seg">
+                <button class="segBtn" type="button" (click)="scale.set(1.5)" [class.on]="scale() === 1.5" [disabled]="busy()">Fast</button>
+                <button class="segBtn" type="button" (click)="scale.set(2)" [class.on]="scale() === 2" [disabled]="busy()">Balanced</button>
+                <button class="segBtn" type="button" (click)="scale.set(2.5)" [class.on]="scale() === 2.5" [disabled]="busy()">High</button>
+              </div>
+            </div>
+
+            <div class="settingBlock">
+              <div class="settingLabelRow">
+                <div class="settingLabel">Smart options</div>
+                <div class="settingHint">Performance helpers</div>
+              </div>
+
+              <div class="toggleGrid">
+                <button class="segBtn" type="button" (click)="autoSkipDigitalText.set(!autoSkipDigitalText())" [class.on]="autoSkipDigitalText()" [disabled]="busy()">
+                  Skip digital text pages
+                </button>
+
+                <button class="segBtn" type="button" (click)="keepPageBreaks.set(!keepPageBreaks())" [class.on]="keepPageBreaks()" [disabled]="busy()">
+                  Keep page breaks
+                </button>
+              </div>
+            </div>
+
+            <div class="settingBlock">
+              <div class="settingLabelRow">
+                <div class="settingLabel">Export format</div>
+                <div class="settingHint">Output type</div>
+              </div>
+
+              <div class="seg">
+                <button class="segBtn" type="button" (click)="setExportType('txt')" [class.on]="exportType() === 'txt'" [disabled]="busy()">TXT</button>
+                <button class="segBtn" type="button" (click)="setExportType('json')" [class.on]="exportType() === 'json'" [disabled]="busy()">JSON</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card thumbsCard" *ngIf="thumbs().length">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Page thumbnails</div>
+              <div class="help">Click a page to preview its results. Use the checkbox to include it in OCR.</div>
+            </div>
+          </div>
+
+          <div class="thumbStrip">
+            <div
+              class="thumbItem"
+              *ngFor="let t of thumbs()"
+              [class.active]="activePage() === t.pageNo"
+              [class.selected]="t.selected">
+              <button class="thumbBtn" type="button" (click)="selectThumb(t.pageNo)">
+                <div class="thumbPreview">
+                  <img *ngIf="t.dataUrl; else thumbFallback" [src]="t.dataUrl" [alt]="'Page ' + t.pageNo" />
+                  <ng-template #thumbFallback>
+                    <div class="thumbFallback">Page {{ t.pageNo }}</div>
+                  </ng-template>
+                </div>
+                <div class="thumbMeta">Page {{ t.pageNo }}</div>
+              </button>
+
+              <label class="thumbCheck">
+                <input type="checkbox" [checked]="t.selected" (change)="toggleThumbSelection(t.pageNo)" />
+                <span>Select</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="card previewCard" *ngIf="hasFile() && previewUrl() && resultTab() === 'studio'">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">PDF preview</div>
+              <div class="help">Quick preview of the selected PDF file.</div>
+            </div>
+          </div>
+
+          <div class="previewFrameWrap">
+            <iframe class="previewFrame" [src]="previewUrl()" title="PDF preview"></iframe>
+          </div>
+        </section>
+
+        <section class="card resultCard" *ngIf="hasOutput() && (resultTab() === 'text' || resultTab() === 'studio')">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Full extracted text</div>
+              <div class="help">Search, review, copy, or download the OCR result.</div>
+            </div>
+
+            <div class="uploadTopActions">
+              <button class="btn ghost sm" type="button" (click)="copyText()">Copy all</button>
+              <button class="btn ghost sm" type="button" (click)="download()">Download</button>
+            </div>
+          </div>
+
+          <div class="searchBar">
+            <input
+              class="input"
+              type="text"
+              [value]="searchTerm()"
+              (input)="searchTerm.set(($any($event.target).value || ''))"
+              placeholder="Search extracted text..." />
+          </div>
+
+          <textarea class="ocrTextArea" [value]="extractedText()" readonly></textarea>
+        </section>
+
+        <section class="card perPageCard" *ngIf="hasOutput() && (resultTab() === 'pages' || resultTab() === 'studio')">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Page-by-page OCR results</div>
+              <div class="help">Detailed OCR output for each processed page.</div>
+            </div>
+          </div>
+
+          <div class="pageResultList">
+            <div class="pageResult" *ngFor="let item of filteredResults()">
+              <div class="pageResultTop">
+                <div>
+                  <div class="pageResultTitle">Page {{ item.pageNo }}</div>
+                  <div class="pageResultMeta">
+                    {{ item.chars }} chars • {{ item.source === 'digital' ? 'Digital text' : ('Confidence ' + item.confidence + '%') }}
+                  </div>
+                </div>
+
+                <button class="btn ghost sm" type="button" (click)="copyPageText(item.text)">
+                  Copy page
+                </button>
+              </div>
+
+              <div class="pageResultText" [innerHTML]="getHighlightedHtml(item.text)"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT -->
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live OCR result panel</div>
+            </div>
+
+            <div class="statusPill" [class.ready]="hasOutput()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !hasOutput()">Waiting</span>
+              <span *ngIf="hasOutput()">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!hasOutput(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">📄</div>
+              </div>
+
+              <div class="emptyTitle">Your OCR text will appear here</div>
+              <div class="emptyText">
+                Choose a PDF, configure OCR settings, then copy or download the extracted text locally in your browser.
+              </div>
+
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Pages</div>
+                  <div class="previewStatVal">{{ pageCount() ?? 0 }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Language</div>
+                  <div class="previewStatVal">{{ lang() }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Selection</div>
+                  <div class="previewStatVal">{{ selectedRangeLabel() }}</div>
+                </div>
+              </div>
+
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" type="button" (click)="runOcr()" [disabled]="!canRun()">
+                  {{ busy() ? 'Processing…' : 'Run OCR' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+
+              <div class="resultTitle">OCR text ready</div>
+              <div class="help centerHelp">Your extracted text is ready to copy or download.</div>
+            </div>
+
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Pages processed</div>
+                <div class="statVal">{{ results().length }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Characters</div>
+                <div class="statVal">{{ totalChars() }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Avg confidence</div>
+                <div class="statVal">{{ averageConfidence() }}%</div>
+              </div>
+            </div>
+
+            <div class="resultFile">
+              Ready file: <b>{{ outName() }}</b>
+            </div>
+
+            <div class="resultActions">
+              <button class="btn primary bigDownload" type="button" (click)="copyText()">Copy Text</button>
+              <button class="btn ghost sm" type="button" (click)="download()">Download</button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
+    </div>
+  </section>
+
+  <div class="processOverlay" *ngIf="processModalOpen()">
+    <div class="processModal">
+      <ng-container *ngIf="!processDone(); else processDoneTpl">
+        <div class="processIcon">🔎</div>
+        <div class="processTitle">Reading your PDF</div>
+        <div class="processText">
+          Please keep this page open while your PDF pages are rendered and OCR is processed locally in your browser.
+        </div>
+
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span *ngIf="statusText()">{{ statusText() }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap">
+          <div class="doneRing"></div>
+          <div class="doneCenter">✅</div>
+        </div>
+
+        <div class="processTitle">OCR completed</div>
+        <div class="processText">
+          Your extracted text is ready. You can copy it or download it now.
+        </div>
+
+        <div class="doneActions">
+          <button class="btn primary bigDownload" type="button" (click)="downloadAndCloseModal()">Download</button>
+          <button class="btn ghost sm" type="button" (click)="closeProcessModal()">Close</button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
+  <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
+    <div class="helpModal" (click)="$event.stopPropagation()">
+      <div class="helpHead">
+        <div class="helpTitle">How PDF OCR Studio works</div>
+        <button class="helpClose" type="button" (click)="helpOpen.set(false)">✕</button>
+      </div>
+
+      <div class="helpBody">
+        <div class="helpIntro">
+          Pro OCR Studio gives you visual page selection, search, per-page results, and export tools — all locally in your browser.
+        </div>
+
+        <div class="helpList">
+          <div class="helpItem">
+            <div class="helpIcon">1️⃣</div>
+            <div>
+              <div class="helpItemTitle">Choose PDF</div>
+              <div class="helpItemDesc">Load a scanned or image-based PDF from your device.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon">2️⃣</div>
+            <div>
+              <div class="helpItemTitle">Pick pages & settings</div>
+              <div class="helpItemDesc">Use thumbnails, page range, language, and quality controls.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon">3️⃣</div>
+            <div>
+              <div class="helpItemTitle">Review & export</div>
+              <div class="helpItemDesc">Search, inspect page results, copy text, or download TXT/JSON output.</div>
+            </div>
+          </div>
+
+          <div class="helpItem">
+            <div class="helpIcon">🔒</div>
+            <div>
+              <div class="helpItemTitle">Private processing</div>
+              <div class="helpItemDesc">Everything runs locally. Nothing is uploaded.</div>

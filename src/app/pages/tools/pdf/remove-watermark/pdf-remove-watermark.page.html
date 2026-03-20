@@ -1,0 +1,574 @@
+<div class="theme premiumRemoveWatermarkPdfPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
+
+    <section class="heroMini">
+      <h1>Remove Watermark PDF</h1>
+      <p class="sub">
+        Hide watermark areas from your PDF directly in your browser.
+        Everything stays local on your device — no upload required.
+      </p>
+
+      <div class="heroActions">
+        <a class="btn ghost sm" routerLink="/tools">← All Tools</a>
+
+        <button class="btn primary sm" type="button" (click)="filePick.click()">
+          Upload PDF
+        </button>
+        <input
+          #filePick
+          type="file"
+          accept="application/pdf"
+          hidden
+          (change)="onPickPdf($event)"
+        />
+      </div>
+    </section>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="!!pdfName()">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Browse</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="busy() || !!outUrl()">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Clean</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="!!outUrl()">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button
+              class="btn ghost sm"
+              type="button"
+              (click)="resetAll()"
+              [disabled]="busy()"
+              *ngIf="pdfName() || outUrl()"
+            >
+              Clear
+            </button>
+          </div>
+
+          <label class="heroPick" [class.hasFile]="!!pdfName()">
+            <input
+              type="file"
+              accept="application/pdf"
+              hidden
+              (change)="onPickPdf($event)"
+            />
+
+            <div class="pickGlow"></div>
+
+            <div class="pickIconWrap">
+              <div class="pickIcon">🧽</div>
+            </div>
+
+            <div class="pickTitle">
+              {{ pdfName() ? 'Browse another PDF file' : 'Browse a PDF file' }}
+            </div>
+
+            <div class="pickSub">
+              Hide watermark area locally in your browser • Private • No uploads
+            </div>
+          </label>
+
+          <div class="fileMetaCard" *ngIf="pdfName()">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ pdfName() }}</div>
+              <div class="fileBadge" *ngIf="pdfBytes()">{{ fmtBytes(pdfBytes()!) }}</div>
+            </div>
+
+            <div class="fileMetaRow">
+              <span *ngIf="pdfPages()">Pages: {{ pdfPages() }}</span>
+              <span>Local browser processing</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card previewCard" *ngIf="pdfName()">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Input PDF Preview</div>
+              <div class="help">Shows the selected PDF instantly after browse.</div>
+            </div>
+
+            <span class="chip" *ngIf="inputPreviewReady()">Loaded</span>
+          </div>
+
+          <div class="previewShell">
+            <div class="previewCanvasCard">
+              <div class="previewCanvasHead">
+                <div class="previewCanvasTitle">Original PDF</div>
+                <div class="previewCanvasHint">
+                  {{ inputPreviewReady() ? 'Page 1 preview' : 'Rendering preview…' }}
+                </div>
+              </div>
+
+              <div class="previewFrame" #inputPreviewFrame>
+                <canvas #inputPreviewCanvas></canvas>
+
+                <div class="loadingMask" *ngIf="!inputPreviewReady() && pdfName()">
+                  Rendering…
+                </div>
+
+                <div class="previewNote" *ngIf="inputPreviewReady()">
+                  Use the settings below to cover the watermark area.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card settingsCard">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Removal Settings</div>
+              <div class="help">Choose page range, mode, area position, box size, and output preview.</div>
+            </div>
+
+            <div class="statusPill" [class.ready]="!!pdfName()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !pdfName()">No PDF</span>
+              <span *ngIf="!busy() && !!pdfName()">PDF Loaded</span>
+            </div>
+          </div>
+
+          <div class="formGrid twoCols">
+            <label class="field">
+              <span class="miniLbl">Removal Mode</span>
+              <select class="select" [(ngModel)]="removalMode">
+                <option value="manual">Manual</option>
+                <option value="auto">Auto Detect (Beta)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="miniLbl">Apply To</span>
+              <select class="select" [(ngModel)]="applyTo">
+                <option value="all">All pages</option>
+                <option value="range">Page range</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="formGrid twoCols" *ngIf="removalMode === 'auto'">
+            <label class="field">
+              <span class="miniLbl">Pages To Scan</span>
+              <input class="input" type="number" min="1" max="5" [(ngModel)]="scanPages" />
+            </label>
+
+            <label class="field">
+              <span class="miniLbl">Detection Sensitivity</span>
+              <input
+                class="input"
+                type="number"
+                min="0.30"
+                max="0.95"
+                step="0.05"
+                [(ngModel)]="detectionSensitivity"
+              />
+            </label>
+          </div>
+
+          <div class="autoDetectBox" *ngIf="removalMode === 'auto'">
+            <div class="cardHead">
+              <div>
+                <div class="cardTitle">Auto Detect Watermark</div>
+                <div class="help">
+                  Scans the first few pages and suggests a likely repeated watermark area.
+                </div>
+              </div>
+
+              <span class="chip" *ngIf="autoDetected()">Detected</span>
+            </div>
+
+            <div class="actionsRow">
+              <button
+                class="btn ghost sm"
+                type="button"
+                (click)="autoDetectWatermark()"
+                [disabled]="autoDetectBusy() || !pdfName()"
+              >
+                {{ autoDetectBusy() ? 'Detecting…' : 'Detect Watermark' }}
+              </button>
+
+              <button
+                class="btn primary sm"
+                type="button"
+                *ngIf="autoDetected()"
+                (click)="useDetectedArea()"
+              >
+                Use Detected Area
+              </button>
+            </div>
+
+            <div class="detectResult" *ngIf="autoDetectMsg() || autoDetected()">
+              <div class="kvList">
+                <div class="kvRow" *ngIf="autoDetected()">
+                  <div class="kvKey">Confidence</div>
+                  <div class="kvVal">{{ autoDetectConfidence() }}%</div>
+                </div>
+
+                <div class="kvRow" *ngIf="autoDetected()">
+                  <div class="kvKey">Detected Box</div>
+                  <div class="kvVal">{{ boxWidth }} × {{ boxHeight }}</div>
+                </div>
+              </div>
+
+              <div class="help small" *ngIf="autoDetectMsg()">
+                {{ autoDetectMsg() }}
+              </div>
+            </div>
+          </div>
+
+          <div class="noteBox">
+            <div class="noteTitle">How watermark removal works</div>
+            <div class="noteText">
+              Manual mode hides a watermark by covering the selected area with a matching box.
+              Auto Detect scans repeated marks and suggests an area automatically when possible.
+              For best results, review the preview before downloading.
+            </div>
+          </div>
+
+          <div class="formGrid twoCols" *ngIf="applyTo === 'range'">
+            <label class="field">
+              <span class="miniLbl">From Page</span>
+              <input class="input" type="number" min="1" [(ngModel)]="rangeFrom" />
+            </label>
+
+            <label class="field">
+              <span class="miniLbl">To Page</span>
+              <input class="input" type="number" min="1" [(ngModel)]="rangeTo" />
+            </label>
+          </div>
+
+          <div class="formGrid twoCols">
+            <label class="field">
+              <span class="miniLbl">Area Position</span>
+              <select class="select" [(ngModel)]="areaPos">
+                <option value="center">Center</option>
+                <option value="topLeft">Top Left</option>
+                <option value="topRight">Top Right</option>
+                <option value="bottomLeft">Bottom Left</option>
+                <option value="bottomRight">Bottom Right</option>
+                <option value="topCenter">Top Center</option>
+                <option value="bottomCenter">Bottom Center</option>
+                <option value="custom">Custom offset</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="miniLbl">Margin</span>
+              <input class="input" type="number" min="0" max="200" [(ngModel)]="margin" />
+            </label>
+          </div>
+
+          <div class="formGrid threeCols">
+            <label class="field">
+              <span class="miniLbl">Box Width</span>
+              <input class="input" type="number" min="10" [(ngModel)]="boxWidth" />
+            </label>
+
+            <label class="field">
+              <span class="miniLbl">Box Height</span>
+              <input class="input" type="number" min="10" [(ngModel)]="boxHeight" />
+            </label>
+
+            <label class="field">
+              <span class="miniLbl">Fill Opacity</span>
+              <input class="input" type="number" min="0.05" max="1" step="0.05" [(ngModel)]="fillOpacity" />
+            </label>
+          </div>
+
+          <div class="formGrid twoCols" *ngIf="areaPos === 'custom'">
+            <label class="field">
+              <span class="miniLbl">Offset X</span>
+              <input class="input" type="number" [(ngModel)]="offsetX" />
+            </label>
+
+            <label class="field">
+              <span class="miniLbl">Offset Y</span>
+              <input class="input" type="number" [(ngModel)]="offsetY" />
+            </label>
+          </div>
+
+          <div class="formGrid twoCols">
+            <label class="field">
+              <span class="miniLbl">Fill Color</span>
+              <input class="input colorCtrl" type="color" [(ngModel)]="fillColor" />
+            </label>
+
+            <div class="field">
+              <span class="miniLbl">Tips</span>
+              <div class="help small">
+                Use white for white pages. For light gray pages, choose a matching color.
+              </div>
+            </div>
+          </div>
+
+          <div class="actionsRow">
+            <button class="btn primary actionBtn" type="button" [disabled]="!canRun()" (click)="removeWatermark()">
+              {{ busy() ? 'Processing…' : 'Remove Watermark' }}
+            </button>
+
+            <button class="btn ghost sm" type="button" [disabled]="busy()" (click)="resetAll()">
+              Reset
+            </button>
+          </div>
+
+          <div class="statusBox" [class.err]="!!errorMsg()" *ngIf="errorMsg() || infoMsg()">
+            {{ errorMsg() || infoMsg() }}
+          </div>
+        </section>
+
+        <section class="card previewCard">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Preview</div>
+              <div class="help">Shows the cleaned output PDF rendered locally.</div>
+            </div>
+
+            <span class="chip" *ngIf="previewUrl()">Ready</span>
+          </div>
+
+          <ng-container *ngIf="previewUrl(); else previewEmpty">
+            <div class="previewShell">
+              <div class="previewToolbar">
+                <div class="previewLeftTools">
+                  <button
+                    class="btn ghost sm"
+                    type="button"
+                    (click)="previewPrev()"
+                    [disabled]="previewBusy() || previewPage() <= 1"
+                  >
+                    ← Prev
+                  </button>
+
+                  <button
+                    class="btn ghost sm"
+                    type="button"
+                    (click)="previewNext()"
+                    [disabled]="previewBusy() || previewPage() >= previewPages()"
+                  >
+                    Next →
+                  </button>
+                </div>
+
+                <div class="pagePill">
+                  Page <b>{{ previewPage() }}</b> / {{ previewPages() }}
+                </div>
+              </div>
+
+              <div class="previewCanvasCard">
+                <div class="previewCanvasHead">
+                  <div class="previewCanvasTitle">Output preview</div>
+                  <div class="previewCanvasHint">
+                    {{ previewBusy() ? 'Rendering page…' : 'Cleaned PDF preview' }}
+                  </div>
+                </div>
+
+                <div class="previewFrame" #previewFrame [class.busy]="previewBusy()">
+                  <canvas #previewCanvas></canvas>
+                  <div class="loadingMask" *ngIf="previewBusy()">Rendering…</div>
+                  <div class="previewNote" *ngIf="!previewBusy() && !previewReady()">Loading preview…</div>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #previewEmpty>
+            <div class="emptyPreviewState">
+              <div class="emptyPreviewIcon">🧼</div>
+              <div class="emptyPreviewTitle">Preview will appear here</div>
+              <div class="emptyPreviewText">
+                Apply removal settings to generate the cleaned preview.
+              </div>
+            </div>
+          </ng-template>
+        </section>
+      </div>
+
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+
+            <div class="statusPill" [class.ready]="!!outUrl()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !outUrl()">Waiting</span>
+              <span *ngIf="!!outUrl()">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!outUrl(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">📄</div>
+              </div>
+
+              <div class="emptyTitle">Your cleaned PDF will appear here</div>
+              <div class="emptyText">
+                Load a PDF, set the removal area, then apply and download the final file.
+              </div>
+
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">PDF selected</div>
+                  <div class="previewStatVal">{{ pdfName() ? 'Yes' : 'No' }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Mode</div>
+                  <div class="previewStatVal">{{ removalMode === 'manual' ? 'Manual' : 'Auto Detect' }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Ready to apply</div>
+                  <div class="previewStatVal">{{ canRun() ? 'Yes' : 'No' }}</div>
+                </div>
+              </div>
+
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" type="button" [disabled]="!canRun()" (click)="removeWatermark()">
+                  {{ busy() ? 'Processing…' : 'Remove Watermark' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+
+              <div class="resultTitle">Cleaned PDF ready</div>
+              <div class="help centerHelp">Your output file is ready to download.</div>
+            </div>
+
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Input</div>
+                <div class="statVal smallVal">{{ pdfName() || 'PDF' }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Pages</div>
+                <div class="statVal">{{ pdfPages() || 0 }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Mode</div>
+                <div class="statVal">{{ removalMode === 'manual' ? 'Manual' : 'Auto Detect' }}</div>
+              </div>
+            </div>
+
+            <div class="resultFile">
+              Ready file: <b>{{ outName() }}</b>
+            </div>
+
+            <div class="resultActions">
+              <a class="btn primary bigDownload" [href]="outUrl()" [download]="outName()">
+                Download PDF
+              </a>
+
+              <button class="btn ghost sm" type="button" (click)="clearOutput()">
+                Clear output
+              </button>
+            </div>
+          </ng-template>
+        </section>
+
+        <section class="card sideCard">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Best Results</div>
+              <div class="help">A few quick tips for cleaner output.</div>
+            </div>
+          </div>
+
+          <div class="tipsList">
+            <div class="tipItem">Use <b>white fill</b> for white document backgrounds.</div>
+            <div class="tipItem">Use <b>center</b> if the watermark is diagonal across the middle.</div>
+            <div class="tipItem">Use <b>custom offset</b> when the watermark is slightly off-center.</div>
+            <div class="tipItem">Auto Detect works best for <b>repeated fixed-position marks</b>.</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="seoBlock">
+      <h2>Remove Watermark PDF Online (Local & Private)</h2>
+      <p>
+        This tool helps you hide visible watermark areas in a PDF directly in your browser.
+        No upload, no server processing, and no data sharing.
+      </p>
+      <p>
+        It works best for repeated watermark placements such as center stamps, corner labels,
+        header marks, footer marks, or fixed logo overlays.
+      </p>
+    </section>
+  </section>
+
+  <div class="processOverlay" *ngIf="processModalOpen()">
+    <div class="processModal">
+      <ng-container *ngIf="!processDone(); else processDoneTpl">
+        <div class="processIcon">🧽</div>
+        <div class="processTitle">Cleaning PDF</div>
+        <div class="processText">
+          Please keep this page open while your PDF is processed locally in your browser.
+        </div>
+
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span *ngIf="statusText()">{{ statusText() }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap">
+          <div class="doneRing"></div>
+          <div class="doneCenter">✅</div>
+        </div>
+
+        <div class="processTitle">Cleaning completed</div>
+        <div class="processText">
+          Your cleaned PDF is ready. You can download it now.
+        </div>
+
+        <div class="doneActions">
+          <button class="btn primary bigDownload" type="button" (click)="downloadAndCloseModal()">
+            Download PDF
+          </button>
+
+          <button class="btn ghost sm" type="button" (click)="closeProcessModal()">
+            Close
+          </button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

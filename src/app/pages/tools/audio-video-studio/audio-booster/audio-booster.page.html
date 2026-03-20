@@ -1,0 +1,443 @@
+<div class="theme avTheme audioBoosterTheme">
+  <div class="pageWrap">
+    <section class="pageShell">
+      <!-- TOP MINI -->
+      <div class="topMini">
+        <div class="miniLeft">
+          <span class="miniDot" aria-hidden="true"></span>
+          <span class="miniText">SmartUtilitiesAI • Audio + Video Studio • Audio Booster</span>
+        </div>
+
+        <div class="miniRight">
+          <span class="miniPill">100% Local</span>
+        </div>
+      </div>
+
+      <!-- TOOL MENU -->
+      <nav class="toolMenu" aria-label="More audio and video tools">
+        <a class="menuBack" routerLink="/tools/audio-video-studio">← Studio</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/video-editor">🎬 Video Editor</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/extract-audio">🎧 Extract Audio</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/video-trim-split">✂️ Trim Video</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/trim-audio">🪄 Trim Audio</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/convert-video">🎞️ Convert</a>
+        <a class="menuChip active" routerLink="/tools/audio-video-studio/audio-booster">🔊 Audio Booster</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/media-download-studio">⬇️ Download Studio</a>
+      </nav>
+
+      <!-- HERO -->
+      <header class="heroBar">
+        <div class="heroLeft">
+          <div class="heroEyebrow">Pro audio tool</div>
+          <h1>Audio Booster</h1>
+          <p>Boost quiet audio, improve clarity, preview waveforms, and export locally.</p>
+        </div>
+
+        <div class="heroRight">
+          <button class="heroBtn primary" type="button" [disabled]="!hasSource || busy" (click)="processAudio()">
+            {{ busy ? 'Processing...' : 'Boost Audio' }}
+          </button>
+        </div>
+      </header>
+
+      <!-- STEPS -->
+      <div class="stepsBar">
+        <div class="stepItem done">
+          <span class="stepNo">1</span>
+          <span class="stepLabel">Choose</span>
+        </div>
+
+        <div class="stepLine"></div>
+
+        <div class="stepItem" [class.active]="hasSource">
+          <span class="stepNo">2</span>
+          <span class="stepLabel">Boost</span>
+        </div>
+
+        <div class="stepLine"></div>
+
+        <div class="stepItem" [class.active]="hasOutput">
+          <span class="stepNo">3</span>
+          <span class="stepLabel">Export</span>
+        </div>
+      </div>
+
+      <input #fileInput type="file" [accept]="acceptedTypes" hidden (change)="onFileChosen($event)" />
+
+      <!-- SOURCE -->
+      <section
+        class="sourceCard"
+        [class.dragging]="dragActive"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <div class="sourceMain" *ngIf="!hasSource; else selectedAudioTop">
+          <div class="sourceIcon">🔊</div>
+
+          <div class="sourceText">
+            <h2>Choose or drop your audio</h2>
+            <p>MP3, WAV, M4A, AAC, OGG, FLAC and browser-supported formats.</p>
+          </div>
+
+          <div class="sourceActions">
+            <button class="browseBtn" type="button" (click)="triggerBrowse()">Browse Audio</button>
+          </div>
+
+          <div class="dropHint">Drag and drop file here</div>
+        </div>
+
+        <ng-template #selectedAudioTop>
+          <div class="selectedTop">
+            <div class="selectedMeta">
+              <div class="selectedIcon">🎵</div>
+              <div>
+                <div class="selectedName">{{ inputFile?.name }}</div>
+                <div class="selectedSub">
+                  {{ sourceStats?.sizeLabel || 'Audio loaded' }} • {{ sourceDurationLabel }}
+                </div>
+              </div>
+            </div>
+
+            <div class="selectedActions">
+              <button class="heroBtn primary" type="button" (click)="triggerBrowse()">Replace Audio</button>
+              <button class="heroBtn danger" type="button" (click)="resetAll()">Remove</button>
+            </div>
+          </div>
+        </ng-template>
+      </section>
+
+      <!-- STATUS -->
+      <div class="statusBar" *ngIf="hasSource || errorMessage">
+        <div class="statusItem" *ngIf="hasSource">
+          <span class="statusLabel">Source</span>
+          <strong>Ready</strong>
+        </div>
+
+        <div class="statusItem" *ngIf="hasOutput">
+          <span class="statusLabel">Output</span>
+          <strong>Generated</strong>
+        </div>
+
+        <div class="statusItem" *ngIf="busy">
+          <span class="statusLabel">Processing</span>
+          <strong>{{ progress }}%</strong>
+        </div>
+
+        <div class="statusItem" *ngIf="errorMessage">
+          <span class="statusLabel">Error</span>
+          <strong class="dangerText">{{ errorMessage }}</strong>
+        </div>
+      </div>
+
+      <!-- EDITOR -->
+      <section class="editorGrid" *ngIf="hasSource">
+        <!-- PREVIEW -->
+        <article class="panel panelPreview">
+          <div class="panelHead">
+            <div>
+              <h3>Preview</h3>
+              <p>Listen to the source and boosted output.</p>
+            </div>
+
+            <div class="headActions">
+              <button class="chip" type="button" *ngIf="inputUrl" (click)="processAudio()">
+                ⚡ Re-boost
+              </button>
+            </div>
+          </div>
+
+          <div class="previewStage">
+            <div class="previewBlock">
+              <div class="previewHead">
+                <span>Original waveform</span>
+                <strong>{{ sourceDurationLabel }}</strong>
+              </div>
+
+              <div class="waveStage">
+                <canvas #sourceCanvas class="waveCanvas"></canvas>
+              </div>
+
+              <audio
+                *ngIf="inputUrl"
+                class="audioPlayer"
+                [src]="inputUrl"
+                controls
+                preload="metadata"
+              ></audio>
+            </div>
+
+            <div class="timelineCard" *ngIf="outputUrl">
+              <div class="timelineHead">
+                <span>Boosted waveform</span>
+                <strong>{{ outputDurationLabel }}</strong>
+              </div>
+
+              <div class="waveStage boosted">
+                <canvas #outputCanvas class="waveCanvas"></canvas>
+              </div>
+
+              <audio
+                *ngIf="outputUrl"
+                class="audioPlayer"
+                [src]="outputUrl"
+                controls
+                preload="metadata"
+              ></audio>
+            </div>
+          </div>
+        </article>
+
+        <!-- CONTROLS -->
+        <article class="panel panelControls">
+          <div class="panelHead">
+            <div>
+              <h3>Boost Settings</h3>
+              <p>Choose preset, amount, protection, and clarity.</p>
+            </div>
+          </div>
+
+          <div class="audioModeTabs">
+            <button class="tab" [class.active]="preset === 'balanced'" (click)="applyPreset('balanced')">Balanced</button>
+            <button class="tab" [class.active]="preset === 'voice'" (click)="applyPreset('voice')">Voice</button>
+            <button class="tab" [class.active]="preset === 'podcast'" (click)="applyPreset('podcast')">Podcast</button>
+            <button class="tab" [class.active]="preset === 'music'" (click)="applyPreset('music')">Music</button>
+            <button class="tab" [class.active]="preset === 'gentle'" (click)="applyPreset('gentle')">Gentle</button>
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Boost Amount</label>
+              <strong>+{{ gainDb }} dB</strong>
+            </div>
+            <input class="range" type="range" min="0" max="18" step="1" [(ngModel)]="gainDb" />
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Processing Strength</label>
+              <strong>{{ strength }}%</strong>
+            </div>
+            <input class="range" type="range" min="0" max="100" step="1" [(ngModel)]="strength" />
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Output Ceiling</label>
+              <strong>{{ ceilingDb }} dB</strong>
+            </div>
+            <input class="range" type="range" min="-3" max="0" step="0.5" [(ngModel)]="ceilingDb" />
+          </div>
+
+          <div class="controlGroup">
+            <div class="labelRow">
+              <label>Audio Protection</label>
+              <strong>Smart Controls</strong>
+            </div>
+
+            <div class="actionRow">
+              <button class="chip" type="button" [class.primary]="normalizePeak" (click)="normalizePeak = !normalizePeak">
+                {{ normalizePeak ? '✅ Normalize Peak' : 'Normalize Peak' }}
+              </button>
+
+              <button class="chip" type="button" [class.primary]="useLimiter" (click)="useLimiter = !useLimiter">
+                {{ useLimiter ? '✅ Limiter' : 'Limiter' }}
+              </button>
+
+              <button class="chip" type="button" [class.primary]="enhanceClarity" (click)="enhanceClarity = !enhanceClarity">
+                {{ enhanceClarity ? '✅ Clarity' : 'Clarity' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="exportSummary">
+            <div class="sumRow"><span>Preset</span><strong>{{ preset | titlecase }}</strong></div>
+            <div class="sumRow"><span>Boost</span><strong>+{{ gainDb }} dB</strong></div>
+            <div class="sumRow"><span>Strength</span><strong>{{ strength }}%</strong></div>
+            <div class="sumRow"><span>Ceiling</span><strong>{{ ceilingDb }} dB</strong></div>
+          </div>
+
+          <button class="btn primary big" type="button" [disabled]="busy" (click)="processAudio()">
+            {{ busy ? 'Boosting...' : 'Boost Final Audio' }}
+          </button>
+        </article>
+
+        <!-- OUTPUT / EXPORT -->
+        <article class="panel panelExport">
+          <div class="panelHead">
+            <div>
+              <h3>Export</h3>
+              <p>Preview stats and download boosted result.</p>
+            </div>
+          </div>
+
+          <div class="musicCard">
+            <div class="musicTop">
+              <div>
+                <div class="musicEyebrow">Source stats</div>
+                <div class="musicName">Original Audio</div>
+              </div>
+            </div>
+
+            <div class="trustMini">
+              <div class="trustMiniItem">🎚 Peak: {{ getPeakLabel(sourceStats) }}</div>
+              <div class="trustMiniItem">📊 RMS: {{ getRmsLabel(sourceStats) }}</div>
+              <div class="trustMiniItem">🎵 Sample Rate: {{ sourceStats?.sampleRate || '—' }} Hz</div>
+              <div class="trustMiniItem">🔉 Channels: {{ sourceStats?.channels || '—' }}</div>
+            </div>
+          </div>
+
+          <div class="musicCard" *ngIf="outputStats">
+            <div class="musicTop">
+              <div>
+                <div class="musicEyebrow">Boosted stats</div>
+                <div class="musicName">Output Audio</div>
+              </div>
+            </div>
+
+            <div class="trustMini">
+              <div class="trustMiniItem">🎚 Peak: {{ getPeakLabel(outputStats) }}</div>
+              <div class="trustMiniItem">📊 RMS: {{ getRmsLabel(outputStats) }}</div>
+              <div class="trustMiniItem">🎵 Sample Rate: {{ outputStats?.sampleRate || '—' }} Hz</div>
+              <div class="trustMiniItem">🔉 Channels: {{ outputStats?.channels || '—' }}</div>
+            </div>
+          </div>
+
+          <div class="exportSummary" *ngIf="hasOutput">
+            <div class="sumRow"><span>Output File</span><strong>{{ outputFileName }}</strong></div>
+            <div class="sumRow"><span>Format</span><strong>WAV</strong></div>
+            <div class="sumRow"><span>Status</span><strong>Ready to download</strong></div>
+          </div>
+
+          <button class="btn primary big" type="button" [disabled]="!hasOutput || busy" (click)="downloadOutput()">
+            ⬇ Download Boosted Audio
+          </button>
+
+          <button class="btn ghost big" type="button" [disabled]="busy" (click)="resetAll()">
+            Reset Tool
+          </button>
+
+          <div class="trustMini">
+            <div class="trustMiniItem">🔒 Audio stays on your device</div>
+            <div class="trustMiniItem">⚡ Fast local processing</div>
+          </div>
+        </article>
+      </section>
+
+      <!-- INFO -->
+      <section class="infoSection">
+        <div class="infoHero">
+          <div class="infoEyebrow">Why use this audio booster</div>
+          <h2>Make low-volume audio cleaner, louder, and more useful</h2>
+          <p>
+            This page helps users improve quiet recordings without opening complex audio software.
+            You can upload an audio file, apply a smart preset, adjust boost level, keep peaks under control,
+            preview the result, and download the boosted output directly in your browser.
+          </p>
+        </div>
+
+        <div class="infoGrid">
+          <article class="infoCard">
+            <div class="infoIconTile">🎙️</div>
+            <h3>What this page can do</h3>
+            <p>
+              Use this tool to increase quiet voice recordings, podcasts, interviews, lessons, reels audio,
+              and normal media sound. It helps make speech clearer and improves overall loudness with simple controls.
+            </p>
+          </article>
+
+          <article class="infoCard">
+            <div class="infoIconTile">🛠️</div>
+            <h3>How to use it</h3>
+            <p>
+              Start by browsing or dragging your audio file. Then choose a preset, set boost amount,
+              adjust strength and ceiling, enable clarity or limiter if needed, preview the result,
+              and download the processed audio.
+            </p>
+          </article>
+
+          <article class="infoCard">
+            <div class="infoIconTile">✨</div>
+            <h3>How it helps users</h3>
+            <p>
+              This is useful for creators, students, office users, and everyday users who want fast results
+              without learning advanced audio editing apps. It is good for voice notes, tutorials, podcasts,
+              meetings, speeches, and short-form content.
+            </p>
+          </article>
+        </div>
+
+        <div class="infoBenefitStrip">
+          <div class="benefitItem">
+            <span class="benefitEmoji">🔒</span>
+            <div>
+              <strong>Private workflow</strong>
+              <p>Your audio stays on your device during processing.</p>
+            </div>
+          </div>
+
+          <div class="benefitItem">
+            <span class="benefitEmoji">⚡</span>
+            <div>
+              <strong>Quick and simple</strong>
+              <p>Upload, boost, preview, and download in a clean flow.</p>
+            </div>
+          </div>
+
+          <div class="benefitItem">
+            <span class="benefitEmoji">🎯</span>
+            <div>
+              <strong>Made for real use</strong>
+              <p>Helpful for speech, music, reels, podcasts, and day-to-day audio work.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROCESSING MODAL -->
+      <div class="downloadModal" *ngIf="busy">
+        <div class="downloadModal__backdrop"></div>
+
+        <div class="downloadModal__card">
+          <div class="downloadModal__top">
+            <div>
+              <div class="downloadEyebrow">Step 3 • Processing</div>
+              <h3>Preparing your boosted audio</h3>
+              <p>{{ inputFile?.name || "Audio file" }}</p>
+            </div>
+          </div>
+
+          <div class="modalSteps">
+            <div class="modalStep done">
+              <span>1</span>
+              <strong>Audio uploaded</strong>
+            </div>
+            <div class="modalStep active">
+              <span>2</span>
+              <strong>Boosting audio</strong>
+            </div>
+            <div class="modalStep" [class.done]="progress >= 100">
+              <span>3</span>
+              <strong>Download ready</strong>
+            </div>
+          </div>
+
+          <div class="downloadProgressCard">
+            <div class="downloadProgressHead">
+              <span>{{ progressText }}</span>
+              <strong>{{ progress }}%</strong>
+            </div>
+
+            <div class="downloadProgressTrack">
+              <div class="downloadProgressFill" [style.width.%]="progress"></div>
+            </div>
+
+            <p class="downloadProgressText">
+              {{ progress < 100 ? "Please wait while we process your audio..." : "Your file is ready." }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

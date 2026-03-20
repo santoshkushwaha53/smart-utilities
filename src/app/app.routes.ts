@@ -305,6 +305,23 @@ export const routes: Routes = [
         },
       },
       {
+  path: "tools/image-tools/photo-to-painting",
+  title: "Photo to Painting Portrait — SmartUtilities",
+  
+  loadComponent: () =>
+    import("./pages/image-tools/photo-to-painting/photo-to-painting.page").then(
+      (m) => m.PhotoToPaintingPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Photo to Painting Portrait",
+      subtitle:
+        "Turn your pictures into beautiful painting-style portraits locally — private, secure, and no uploads.",
+    },
+  },
+},
+      {
   path: "tools/image-tools/raw-processor",
   title: "RAW Photo Processor — SmartUtilities",
   loadComponent: () =>
@@ -512,6 +529,19 @@ export const routes: Routes = [
         },
       },
       {
+  path: "tools/pdf/ocr",
+  title: "PDF OCR — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/ocr/pdf-ocr.page").then(m => m.PdfOcrPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "PDF OCR",
+      subtitle: "Extract text from PDF pages locally in your browser — no uploads, privacy-first.",
+    },
+  },
+},
+      {
         path: "tools/pdf/protect",
         title: "Protect PDF — SmartUtilities",
         loadComponent: () =>
@@ -695,7 +725,41 @@ export const routes: Routes = [
       subtitle: "Reduce PDF size locally — no uploads, privacy-first.",
     },
   },
-},  // ✅ QR
+  
+}, 
+{
+  path: "tools/pdf/remove-watermark",
+  title: "Remove Watermark — SmartUtilitiesAI",
+  loadComponent: () =>
+    import('./pages/tools/pdf/remove-watermark/pdf-remove-watermark.page')
+      .then(m => m.PdfRemoveWatermarkPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Remove PDF Watermark ",
+      subtitle: "Remove PDF watermark locally — no uploads, privacy-first.",
+    },
+  },
+  
+}, 
+{
+
+  path: "tools/pdf/reorder-pdf",
+  title: "Reorder PDF — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/reorder/pdf-reorder.page").then(
+      (m) => m.PdfReorderPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Reorder PDF Pages",
+      subtitle: "Reorder PDF pages locally in your browser — no uploads, privacy-first.",
+    },
+  },
+
+}, 
+ // ✅ QR
       {
         path: "tools/qr",
         title: "QR Code Generator — SmartUtilities",
@@ -741,9 +805,9 @@ export const routes: Routes = [
         data: {
           trustHero: {
             enabled: true,
-            title: "Learn More",
+            title: "About SmartUtilitiesAI",
             subtitle:
-              "Understand how SmartUtilitiesAI works — privacy-first tools that run locally.",
+              "SmartUtilities is a modern, lightweight toolbox built to solve everyday “small but painful” tasks — formatting data, cleaning text, beautifying code, generating QR codes, and working with images — without uploading your content to a server.",
           },
         },
       },
@@ -754,9 +818,9 @@ export const routes: Routes = [
         data: {
           trustHero: {
             enabled: true,
-            title: "All Tools",
+            title: "Explore All SmartUtilitiesAI Tools",
             subtitle:
-              "Browse all utilities — fast, free, and privacy-first (runs locally, no uploads).",
+              "BFind PDF tools, image utilities, QR generators, converters, developer helpers, calculators, AI tools, and important site pages — all in one clean directory..",
           },
         },
       },
@@ -1173,39 +1237,262 @@ export const routes: Routes = [
   loadComponent: () =>
     import("./pages/blog/blog-post.page").then((m) => m.BlogPostPage),
   data: { trustHero: { enabled: false } },
-},
-//ai
-{
+},{
   path: "ai-tools",
-  title: "AI Tools — SmartUtilitiesAI",
+  title: "AI Tools Hub — Prompt, Creative & Productivity AI Tools | SmartUtilitiesAI",
   loadComponent: () =>
-    import("./pages/ai-tools/ai-tools-home.page")
-      .then((m) => m.AiToolsHomePage),
-},
-
-{
-  path: "tools/audio-video-studio",
-  title: "Audio + Video Studio — SmartUtilitiesAI",
-  loadComponent: () =>
-    import("./pages/tools/audio-video-studio/audio-video-studio.page").then(
-      (m) => m.AudioVideoStudioPage
+    import("./pages/ai-tools/ai-tools-home.page").then(
+      (m) => m.AiToolsHomePage
     ),
   data: {
+    seo: {
+      title: "AI Tools Hub — Prompt, Creative & Productivity AI Tools | SmartUtilitiesAI",
+      description:
+        "Explore AI tools for prompts, writing, video ideas, image prompts, captions, creativity, productivity, and workflow support. Fast, practical, and easy to use.",
+      keywords:
+        "AI tools, prompt generator, AI productivity tools, AI creative tools, AI writing tools, SmartUtilitiesAI",
+    },
     trustHero: {
       enabled: true,
-      title: "Audio + Video Studio",
-      subtitle: "Trim, convert, extract audio, resize to reels — 100% local, no uploads.",
+      title: "AI Tools",
+      subtitle:
+        "Explore smart AI-powered tools for prompts, creativity, productivity, writing, visuals, and everyday workflow support.",
     },
   },
 },
 {
-  path: "tools/audio-video-studio/:slug",
-  title: "Audio/Video Tool — SmartUtilitiesAI",
+  path: "ai-tools/video-prompt-generator",
+  title: "AI Video Prompt Generator — Cinematic, Reel & Story Video Prompts | SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/ai-tools/videoprompt/video-prompt-generator.page").then(
+      (m) => m.VideoPromptGeneratorPageComponent
+    ),
+  data: {
+    seo: {
+      title: "AI Video Prompt Generator — Cinematic, Reel & Story Video Prompts | SmartUtilitiesAI",
+      description:
+        "Generate AI video prompts for cinematic scenes, reels, ads, storytelling, shorts, camera directions, motion notes, and creative scene planning.",
+      keywords:
+        "AI video prompt generator, cinematic prompt generator, reel prompt generator, video AI prompts, storytelling video prompts, camera prompt generator",
+    },
+    trustHero: {
+      enabled: true,
+      title: "AI Video Prompt Generator",
+      subtitle:
+        "Create cinematic, reel, ad, storytelling, and motion-focused AI video prompts with scene direction, camera notes, and rich creative controls.",
+    },
+  },
+},
+{
+  path: "ai-tools/image-prompt-generator",
+  title: "AI Image Prompt Generator — Poster, Portrait, Thumbnail & Design Prompts | SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/ai-tools/image-prompt/image-prompt-generator.page").then(
+      (m) => m.ImagePromptGeneratorPage
+    ),
+  data: {
+    seo: {
+      title: "AI Image Prompt Generator — Poster, Portrait, Thumbnail & Design Prompts | SmartUtilitiesAI",
+      description:
+        "Create polished AI image prompts for posters, portraits, thumbnails, logos, social media graphics, festive visuals, branding, and creative design ideas.",
+      keywords:
+        "AI image prompt generator, poster prompt generator, portrait AI prompts, thumbnail prompt generator, logo prompt generator, design prompt tool",
+    },
+    trustHero: {
+      enabled: true,
+      title: "AI Image Prompt Generator",
+      subtitle:
+        "Create polished prompts for posters, thumbnails, portraits, logos, social visuals, and festive designs — fast, smart, and studio-ready.",
+    },
+  },
+},
+{
+  path: "ai-tools/ai-social-post-caption-generator",
+  title: "AI Social Caption Generator — Captions, Hooks, Hashtags & Social Copy | SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/ai-tools/social-caption/social-caption-generator-page.component")
+      .then((m) => m.SocialCaptionGeneratorPageComponent),
+  data: {
+    seo: {
+      title: "AI Social Caption Generator — Captions, Hooks, Hashtags & Social Copy | SmartUtilitiesAI",
+      description:
+        "Generate social captions, festive messages, post hooks, hashtags, LinkedIn copy, Instagram text, and creator-ready social media prompts in seconds.",
+      keywords:
+        "AI social caption generator, caption prompt generator, hashtag generator, LinkedIn post generator, Instagram caption generator, social media AI tool",
+    },
+    trustHero: {
+      enabled: true,
+      title: "AI Social Caption Prompt Generator",
+      subtitle:
+        "Create polished prompts for social captions, festive messages, hooks, hashtags, LinkedIn posts, and multi-platform social copy — fast, smart, and creator-ready.",
+    },
+  },
+},
+{
+  path: "ai-tools/ai-tool-finder",
+  title: "AI Tool Finder — Choose the Best AI for Writing, Coding, Images & More | SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/ai-tools/ai-tool-finder/ai-tool-finder.page").then(
+      (m) => m.AiToolFinderPageComponent
+    ),
+  data: {
+    seo: {
+      title: "AI Tool Finder — Choose the Best AI for Writing, Coding, Images & More | SmartUtilitiesAI",
+      description:
+        "Compare and discover the best AI tools for writing, coding, images, video, research, study, business, and productivity based on your needs and budget.",
+      keywords:
+        "AI tool finder, best AI tool, which AI should I use, best AI for writing, best AI for coding, best AI for images, AI comparison tool",
+    },
+    trustHero: {
+      enabled: true,
+      title: "AI Tool Finder",
+      subtitle:
+        "Help users choose the best AI tool for writing, coding, images, video, research, study, and business tasks.",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio",
+  title: "Audio + Video Studio — Browser-Based Media Utilities | SmartUtilitiesAI",
   loadComponent: () =>
     import("./pages/tools/audio-video-studio/audio-video-studio.page").then(
       (m) => m.AudioVideoStudioPage
     ),
   data: {
+    seo: {
+      title: "Audio + Video Studio — Browser-Based Media Utilities | SmartUtilitiesAI",
+      description:
+        "Trim, convert, extract audio, resize for social, merge clips, and use privacy-first browser-based media tools locally.",
+      keywords:
+        "audio video studio, video editor, browser video tools, browser audio tools, local media tools, SmartUtilitiesAI",
+    },
+    trustHero: {
+      enabled: true,
+      title: "Audio + Video Studio",
+      subtitle:
+        "Trim, convert, extract, resize, and edit media locally in your browser.",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio/video-editor",
+  title: "Video Editor — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/video-editor/video-editor.page").then(
+      (m) => m.VideoEditorPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Video Editor",
+      subtitle:
+        "Trim, preview, mute, rotate, flip, control speed, and export video locally — privacy-first, no uploads.",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio/video-trim-split",
+  title: "Video Trim & Split — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/video-trim-split/video-trim-split.page").then(
+      (m) => m.VideoTrimSplitPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Video Trim & Split",
+      subtitle:
+        "Trim videos, split into equal parts, or cut by time intervals locally in your browser — privacy-first, no uploads.",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio/video-converter",
+  title: "Video Converter — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/video-converter/video-converter.page").then(
+      (m) => m.VideoConverterPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Video Converter",
+      subtitle:
+        "Convert videos to MP4, WEBM, or GIF locally in your browser — privacy-first, no uploads.",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio/audio-booster",
+  title: "Audio Booster — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/audio-booster/audio-booster.page").then(
+      (m) => m.AudioBoosterPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Audio Booster",
+      subtitle:
+        "Boost quiet audio, improve clarity, and export louder clean sound locally in your browser — privacy-first, no uploads.",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio/media-download-studio",
+  title: "Media Download Studio — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/media-download-studio/media-download-studio.page").then(
+      (m) => m.MediaDownloadStudioPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Media Download Studio",
+      subtitle:
+        "Add your own audio and video files, safe direct media URLs, and public-domain content in a premium local-first workflow.",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio/extract-audio",
+  title: "Extract Audio — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/extract-audio/extract-audio.page").then(
+      (m) => m.ExtractAudioPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Extract Audio",
+      subtitle:
+        "Upload your own video files and extract MP3, WAV, AAC, or M4A audio in a premium local-first workflow.",
+    },
+  },
+},
+{
+  path: "tools/audio-video/animation-video-studio",
+  title: "Animation Video Studio — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/animation-video/animation-video-studio.page").then(
+      (m) => m.AnimationVideoStudioPage
+    ),
+},
+{
+  path: "tools/audio-video-studio/:slug",
+  title: "Audio & Video Studio Tool — Browser-Based Media Utilities | SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/audio-video-studio.page").then(
+      (m) => m.AudioVideoStudioPage
+    ),
+  data: {
+    seo: {
+      title: "Audio & Video Studio Tool — Browser-Based Media Utilities | SmartUtilitiesAI",
+      description:
+        "Use browser-based audio and video tools for quick editing, conversion, extraction, and media workflows with privacy-friendly local processing.",
+      keywords:
+        "audio video tools, media tools, browser video tools, browser audio tools, local processing media tools, SmartUtilitiesAI",
+    },
     trustHero: {
       enabled: true,
       title: "Audio/Video Tool",
@@ -1215,12 +1502,19 @@ export const routes: Routes = [
 },
 {
   path: "tools/web-trust",
-  title: "Web Trust & Network",
+  title: "Web Trust & Network Tools — Website Trust, Domain Checks & Internet Utilities | SmartUtilitiesAI",
   loadComponent: () =>
     import("./pages/web-trust/web-trust-home.page").then(
       (m) => m.WebTrustHomePage
     ),
   data: {
+    seo: {
+      title: "Web Trust & Network Tools — Website Trust, Domain Checks & Internet Utilities | SmartUtilitiesAI",
+      description:
+        "Check website trust signals, domain origin, website history, internet speed, and data usage with privacy-friendly and easy-to-understand web tools.",
+      keywords:
+        "website trust checker, domain checker, internet speed tool, website history tool, data usage calculator, web trust tools",
+    },
     trustHero: {
       enabled: true,
       title: "Web Trust & Network",
@@ -1259,6 +1553,22 @@ export const routes: Routes = [
       title: "Web Trust & Network",
       subtitle:
         "Check website trust signals, domain origin, website history, internet speed, and data usage with privacy-friendly, easy-to-understand tools.",
+    },
+  },
+},
+{
+  path: "tools/student-exam-helper",
+  title: "All India Student Form & Exam Helper — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/student-exam-helper/student-exam-helper.page").then(
+      (m) => m.StudentExamHelperPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "All India Student Form & Exam Helper",
+      subtitle:
+        "Resize passport photos, fix signatures, compress PDFs, merge certificates, and prepare upload-ready exam, admission, scholarship, and recruitment documents in a premium local-first workflow.",
     },
   },
 },

@@ -28,45 +28,56 @@ const RECENTS_KEY = "suai_av_recents_v1";
   styleUrls: ["./audio-video-studio.page.scss"],
 })
 export class AudioVideoStudioPage {
-  // UI state
   q = signal("");
   active = signal<AvCategory | "all">("all");
-// ngModel bridge for signal (so [(ngModel)] works)
-get qModel(): string {
-  return this.q();
-}
-set qModel(v: string) {
-  this.q.set(v);
-}
-  // recent (metadata only; we don’t store files)
+
+  get qModel(): string {
+    return this.q();
+  }
+  set qModel(v: string) {
+    this.q.set(v);
+  }
+
   recents = signal<RecentItem[]>(this.loadRecents());
-trackRecent = (_: number, r: any) => r.id ?? (r.name + "-" + r.when);
+
+  trackRecent = (_: number, r: RecentItem) => `${r.name}-${r.when}`;
+
   tools = signal<AvTool[]>(AUDIO_VIDEO_TOOLS);
 
   filtered = computed(() => {
     const q = this.q().trim().toLowerCase();
     const cat = this.active();
+
     return this.tools().filter((t) => {
       const catOk = cat === "all" ? true : t.category === cat;
       if (!catOk) return false;
       if (!q) return true;
+
       return (
         t.title.toLowerCase().includes(q) ||
         t.desc.toLowerCase().includes(q) ||
-        t.slug.toLowerCase().includes(q)
+        t.slug.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        (t.badges || []).some(b => b.toLowerCase().includes(q))
       );
     });
   });
 
-  quick = computed(() =>
-    this.tools().filter((t) => (t.badges || []).includes("Daily")).slice(0, 4)
-  );
+  quick = computed(() => {
+    const all = this.tools();
+
+    const featured = all.find((t) => t.slug === "video-editor");
+    const daily = all.filter((t) => (t.badges || []).includes("Daily") && t.slug !== "video-editor");
+
+    return [featured, ...daily].filter(Boolean).slice(0, 4) as AvTool[];
+  });
+
+  featuredTool = computed(() => this.tools().find(t => t.slug === "video-editor") || null);
 
   setCat(c: AvCategory | "all") {
     this.active.set(c);
   }
 
-  // Call this from your tool pages after file pick (optional)
   addRecentFromFile(file: File) {
     const item: RecentItem = {
       name: file.name,
@@ -75,8 +86,11 @@ trackRecent = (_: number, r: any) => r.id ?? (r.name + "-" + r.when);
       lastModified: file.lastModified || Date.now(),
       when: Date.now(),
     };
+
     const next = [item, ...this.recents()]
-      .filter((x, idx, arr) => idx === arr.findIndex((y) => y.name === x.name && y.size === x.size))
+      .filter((x, idx, arr) =>
+        idx === arr.findIndex((y) => y.name === x.name && y.size === x.size)
+      )
       .slice(0, 12);
 
     this.recents.set(next);

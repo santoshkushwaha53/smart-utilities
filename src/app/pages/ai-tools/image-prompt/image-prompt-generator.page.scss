@@ -1,0 +1,556 @@
+:host { display:block; }
+:host, :host * { box-sizing:border-box; }
+
+:host a,
+:host a:hover,
+:host a:focus,
+:host a:active,
+:host a:visited {
+  text-decoration: none !important;
+  color: inherit;
+}
+
+.theme {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  color: var(--text);
+}
+
+.pageWrap {
+  position: relative;
+  z-index: 1;
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 28px 16px 40px;
+}
+
+/* ================= backdrop ================= */
+.bgFx {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.blob {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 999px;
+  filter: blur(74px);
+  opacity: .42;
+  animation: float 7s ease-in-out infinite;
+}
+
+.theme-light .blob { opacity: .2; }
+
+.blob.b1 { left: -170px; top: -170px; background: rgba(59,130,246,.34); }
+.blob.b2 { right: -210px; top: -120px; background: rgba(168,85,247,.28); animation-delay: -1.2s; }
+.blob.b3 { left: 20%; bottom: -220px; background: rgba(34,197,94,.18); animation-delay: -2s; }
+
+.gridGlow {
+  position: absolute;
+  inset: -2px;
+  background:
+    radial-gradient(900px 420px at 50% 0%, rgba(59,130,246,.15), transparent 60%),
+    radial-gradient(900px 520px at 10% 10%, rgba(168,85,247,.10), transparent 55%),
+    radial-gradient(900px 520px at 90% 40%, rgba(34,197,94,.08), transparent 55%);
+  opacity: .9;
+}
+
+@keyframes float {
+  0%, 100% { transform: translate3d(0,0,0) scale(1); }
+  50% { transform: translate3d(0,14px,0) scale(1.03); }
+}
+
+/* ================= shared ================= */
+.cardGlass {
+  border: 1px solid rgba(255,255,255,.12);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02)),
+    color-mix(in srgb, var(--surface) 82%, transparent);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, .18),
+    inset 0 1px 0 rgba(255,255,255,.05);
+  border-radius: 24px;
+}
+
+.section {
+  margin-top: 16px;
+  padding: 18px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -.01em;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 3px;
+}
+
+/* ================= hero ================= */
+.hero {
+  margin-top: 6px;
+  padding: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.heroBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.hero h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -.03em;
+}
+
+.heroDesc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.72;
+  max-width: 760px;
+}
+
+.heroChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.chip {
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.04);
+  padding: 9px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.heroActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.heroInfo {
+  display: grid;
+  gap: 12px;
+}
+
+.infoCard {
+  border-radius: 18px;
+  padding: 14px;
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.03);
+}
+
+.infoTitle {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.infoText {
+  font-size: 14px;
+  line-height: 1.65;
+  font-weight: 700;
+}
+
+/* ================= buttons ================= */
+.btn {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-weight: 900;
+  font-size: 13px;
+  transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+  color: #fff;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.gradBtn {
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  box-shadow: 0 12px 24px rgba(59,130,246,.22);
+}
+
+.softBtn {
+  background: linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.06));
+  border: 1px solid rgba(255,255,255,.12);
+  color: var(--text);
+}
+
+.smallBtn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+/* ================= horizontal rows ================= */
+.hScrollRow {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.hScrollRow::-webkit-scrollbar {
+  height: 7px;
+}
+
+.hScrollRow::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.14);
+  border-radius: 999px;
+}
+
+.compactRow .chipBtn {
+  padding: 9px 12px;
+  font-size: 12px;
+}
+
+.chipBtn {
+  flex: 0 0 auto;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  white-space: nowrap;
+}
+
+.chipBtn:hover {
+  transform: translateY(-1px);
+}
+
+.activeChip {
+  border-color: color-mix(in srgb, rgba(59,130,246,.55) 70%, var(--borderSoft));
+  box-shadow: 0 0 0 4px rgba(59,130,246,.12);
+}
+
+.chipEmoji {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.helperBox {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.03);
+  color: var(--muted);
+  line-height: 1.65;
+  font-size: 14px;
+}
+
+/* ================= workspace ================= */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 18px;
+  align-items: start;
+  margin-top: 16px;
+}
+
+.leftCol,
+.rightCol {
+  min-width: 0;
+}
+
+.stickyCard {
+  position: sticky;
+  top: 16px;
+}
+
+/* ================= form ================= */
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.fieldFull {
+  grid-column: 1 / -1;
+}
+
+.field span {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.field input,
+.field textarea,
+.field select,
+.negAdd input {
+  width: 100%;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 12px 14px;
+  outline: none;
+  font: inherit;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 88px;
+}
+
+.field input::placeholder,
+.field textarea::placeholder,
+.negAdd input::placeholder {
+  color: var(--muted);
+}
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus,
+.negAdd input:focus {
+  border-color: color-mix(in srgb, rgba(59,130,246,.55) 70%, var(--borderSoft));
+  box-shadow: 0 0 0 4px rgba(59,130,246,.12);
+}
+
+.quickWrap {
+  margin-top: 18px;
+}
+
+.quickTitle {
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+/* ================= negative ================= */
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.negChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.negChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.04);
+  font-size: 13px;
+}
+
+.negChip button {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  background: rgba(255,255,255,.12);
+  color: var(--text);
+}
+
+.negAdd {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* ================= results ================= */
+.resultCard,
+.tipsCard {
+  border-radius: 18px;
+  padding: 16px;
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.03);
+}
+
+.mainResult {
+  background:
+    linear-gradient(180deg, rgba(59,130,246,.10), rgba(255,255,255,.03)),
+    rgba(255,255,255,.03);
+}
+
+.resultCard + .resultCard,
+.resultCard + .tipsCard {
+  margin-top: 14px;
+}
+
+.resultHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.resultLabel {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.resultSub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.resultBox {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.75;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.resultBox.subtle {
+  color: var(--muted);
+}
+
+.tipsTitle {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.tipsCard ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+/* ================= responsive ================= */
+@media (max-width: 980px) {
+  .hero,
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .stickyCard {
+    position: static;
+    top: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .pageWrap {
+    padding: 18px 12px 28px;
+  }
+
+  .hero,
+  .section {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .heroActions,
+  .negAdd {
+    flex-direction: column;
+  }
+
+  .heroActions .btn,
+  .negAdd .btn {
+    width: 100%;
+  }
+
+  .sectionHead {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero h1 {
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 560px) {
+  .chip {
+    font-size: 11px;
+    padding: 8px 10px;
+  }
+
+  .chipBtn {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .meta,
+  .helperBox,
+  .resultBox,
+  .tipsCard ul,
+  .infoText {
+    font-size: 13px;
+  }
+
+  .h2 {
+    font-size: 17px;
+  }
+}

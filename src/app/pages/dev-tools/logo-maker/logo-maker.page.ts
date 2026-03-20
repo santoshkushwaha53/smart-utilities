@@ -1,10 +1,11 @@
 import { CommonModule } from "@angular/common";
 import {
+  AfterViewInit,
   Component,
   ElementRef,
+  QueryList,
   ViewChild,
   ViewChildren,
-  QueryList,
   computed,
   effect,
   signal,
@@ -17,10 +18,11 @@ type BgMode = "transparent" | "solid" | "gradient";
 type Mode = "image" | "custom" | "imageText";
 type Mask = "square" | "rounded" | "circle" | "squircle" | "hex";
 type FontFamily = "system" | "inter" | "poppins" | "mono";
-
 type PreviewBg = "checker" | "dark" | "light";
 type DragTarget = "none" | "icon" | "brand" | "domain";
 type Rect = { x: number; y: number; w: number; h: number };
+type PanelTab = "setup" | "style" | "text" | "export";
+type PresetId = "dev" | "app" | "startup" | "minimal" | "banner";
 
 @Component({
   standalone: true,
@@ -29,13 +31,47 @@ type Rect = { x: number; y: number; w: number; h: number };
   templateUrl: "./logo-maker.page.html",
   styleUrls: ["./logo-maker.page.scss"],
 })
-export class LogoMakerPage {
+export class LogoMakerPage implements AfterViewInit {
   @ViewChild("canvas", { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChildren("thumb") thumbsRef!: QueryList<ElementRef<HTMLCanvasElement>>;
 
-  // =========================
-  // CORE SETTINGS
-  // =========================
+  activePanel = signal<PanelTab>("setup");
+  hideCanvasHint = signal(false);
+  previewPulse = signal(false);
+
+  presets = [
+    {
+      id: "dev" as PresetId,
+      title: "Developer Tool",
+      desc: "Bold initials, dark gradient, modern icon feel.",
+      emoji: "🧑‍💻",
+    },
+    {
+      id: "app" as PresetId,
+      title: "App Icon",
+      desc: "Polished squircle icon with centered mark.",
+      emoji: "📱",
+    },
+    {
+      id: "startup" as PresetId,
+      title: "Startup Brand",
+      desc: "Icon + text + domain, ready for web branding.",
+      emoji: "🚀",
+    },
+    {
+      id: "minimal" as PresetId,
+      title: "Minimal Mono",
+      desc: "Clean logo mark with transparent export.",
+      emoji: "⚪",
+    },
+    {
+      id: "banner" as PresetId,
+      title: "Banner Style",
+      desc: "Useful for image + text brand layouts.",
+      emoji: "🌐",
+    },
+  ];
+
   size = signal<number>(512);
   fit = signal<FitMode>("contain");
 
@@ -48,81 +84,74 @@ export class LogoMakerPage {
   corner = signal<number>(92);
   shadow = signal<boolean>(true);
 
-  // =========================
-  // MODE + MASK
-  // =========================
-  mode = signal<Mode>("custom"); // default: always visible
+  mode = signal<Mode>("custom");
   mask = signal<Mask>("squircle");
   maskRadius = signal<number>(74);
 
-  // =========================
-  // PREVIEW UI ONLY
-  // =========================
   previewBg = signal<PreviewBg>("checker");
   showSafeArea = signal<boolean>(true);
 
-  // =========================
-  // CUSTOM ICON
-  // =========================
-  iconText = signal<string>("SU"); // default shows immediately
-  iconScale = signal<number>(0.70);
+  iconText = signal<string>("LG");
+  iconScale = signal<number>(0.7);
   iconTextWeight = signal<number>(800);
   iconTextColor = signal<string>("#ffffff");
-
-  // draggable offsets (normalized)
   iconX = signal<number>(0);
   iconY = signal<number>(-0.08);
 
-  // =========================
-  // BRAND TEXT
-  // =========================
   showText = signal<boolean>(true);
-  brandText = signal<string>("SmartUtilitiesAI");
+  brandText = signal<string>("Your Brand");
   textSize = signal<number>(52);
   textWeight = signal<number>(700);
   textColor = signal<string>("#ffffff");
   textOpacity = signal<number>(0.92);
   textStroke = signal<boolean>(true);
-
-  // draggable normalized position
   brandX = signal<number>(0);
   brandY = signal<number>(0.82);
 
-  // =========================
-  // DOMAIN LINE
-  // =========================
-  showDomain = signal<boolean>(true);
-  domainText = signal<string>("smartutilitiesai.com");
+  showDomain = signal<boolean>(false);
+  domainText = signal<string>("");
   domainX = signal<number>(0);
-  domainY = signal<number>(0.90);
+  domainY = signal<number>(0.9);
 
   fontFamily = signal<FontFamily>("system");
   italic = signal<boolean>(false);
   letterSpacing = signal<number>(0);
 
-  // =========================
-  // IMAGE STATE
-  // =========================
   private imgEl: HTMLImageElement | null = null;
   hasImage = signal<boolean>(false);
   imgName = signal<string>("");
 
-  // =========================
-  // UI
-  // =========================
-  exportInfo = computed(() => `${this.size()}×${this.size()} PNG`);
+  exportInfo = computed(() => {
+    const modeLabel =
+      this.bgMode() === "transparent"
+        ? "transparent"
+        : this.bgMode() === "solid"
+        ? "solid"
+        : "gradient";
+    return `${this.size()}×${this.size()} • ${modeLabel} background • PNG/SVG ready`;
+  });
 
-  // =========================
-  // LIVE RENDER
-  // =========================
   private rafId: number | null = null;
+
   private scheduleRender() {
-    if (this.rafId != null) return;
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+    }
+
     this.rafId = requestAnimationFrame(() => {
       this.rafId = null;
       this.render();
       this.renderThumbs();
     });
+  }
+
+  refreshPreview() {
+    this.previewPulse.set(true);
+    this.scheduleRender();
+
+    setTimeout(() => {
+      this.previewPulse.set(false);
+    }, 180);
   }
 
   private forceFirstPaint() {
@@ -144,44 +173,207 @@ export class LogoMakerPage {
     this.thumbsRef?.changes?.subscribe(() => this.scheduleRender());
 
     effect(() => {
-      // track
-      this.size(); this.fit();
-      this.bgMode(); this.bgSolid(); this.bgGrad1(); this.bgGrad2();
-      this.padding(); this.corner(); this.shadow();
-      this.mode(); this.mask(); this.maskRadius();
-      this.previewBg(); this.showSafeArea();
+      this.activePanel();
 
-      this.iconText(); this.iconScale(); this.iconTextWeight(); this.iconTextColor();
-      this.iconX(); this.iconY();
+      this.size();
+      this.fit();
+      this.bgMode();
+      this.bgSolid();
+      this.bgGrad1();
+      this.bgGrad2();
+      this.padding();
+      this.corner();
+      this.shadow();
 
-      this.showText(); this.brandText(); this.textSize(); this.textWeight();
-      this.textColor(); this.textOpacity(); this.textStroke();
-      this.brandX(); this.brandY();
+      this.mode();
+      this.mask();
+      this.maskRadius();
 
-      this.showDomain(); this.domainText();
-      this.domainX(); this.domainY();
+      this.previewBg();
+      this.showSafeArea();
 
-      this.fontFamily(); this.italic(); this.letterSpacing();
-      this.hasImage(); this.imgName();
+      this.iconText();
+      this.iconScale();
+      this.iconTextWeight();
+      this.iconTextColor();
+      this.iconX();
+      this.iconY();
 
-      // ensure visible default
-      if (this.mode() === "custom" && (!this.iconText() || !this.iconText().trim())) {
-        this.iconText.set("SU");
-      }
+      this.showText();
+      this.brandText();
+      this.textSize();
+      this.textWeight();
+      this.textColor();
+      this.textOpacity();
+      this.textStroke();
+      this.brandX();
+      this.brandY();
+
+      this.showDomain();
+      this.domainText();
+      this.domainX();
+      this.domainY();
+
+      this.fontFamily();
+      this.italic();
+      this.letterSpacing();
+
+      this.hasImage();
+      this.imgName();
 
       this.scheduleRender();
     });
 
     this.forceFirstPaint();
+
+    setTimeout(() => {
+      this.hideCanvasHint.set(true);
+    }, 2200);
   }
 
   ionViewDidEnter() {
     this.forceFirstPaint();
   }
 
-  // =========================
-  // FILE HANDLING
-  // =========================
+  applyPreset(id: PresetId) {
+    if (id === "dev") {
+      this.mode.set("custom");
+      this.mask.set("hex");
+      this.maskRadius.set(70);
+      this.bgMode.set("gradient");
+      this.bgGrad1.set("#0f172a");
+      this.bgGrad2.set("#1d4ed8");
+      this.iconText.set("DEV");
+      this.iconTextColor.set("#ffffff");
+      this.iconScale.set(0.58);
+      this.iconTextWeight.set(850);
+      this.padding.set(60);
+      this.corner.set(88);
+      this.shadow.set(true);
+      this.showText.set(true);
+      this.brandText.set("Developer Tools");
+      this.textSize.set(46);
+      this.textWeight.set(750);
+      this.textColor.set("#ffffff");
+      this.textStroke.set(true);
+      this.showDomain.set(true);
+      this.domainText.set("yourtool.dev");
+      this.brandY.set(0.82);
+      this.domainY.set(0.9);
+      this.fontFamily.set("inter");
+      this.italic.set(false);
+      this.activePanel.set("style");
+    } else if (id === "app") {
+      this.mode.set("custom");
+      this.mask.set("squircle");
+      this.bgMode.set("gradient");
+      this.bgGrad1.set("#111827");
+      this.bgGrad2.set("#7c3aed");
+      this.iconText.set("A");
+      this.iconScale.set(0.72);
+      this.iconTextWeight.set(850);
+      this.iconTextColor.set("#ffffff");
+      this.padding.set(72);
+      this.corner.set(110);
+      this.shadow.set(true);
+      this.showText.set(true);
+      this.brandText.set("AppName");
+      this.textSize.set(44);
+      this.textWeight.set(700);
+      this.showDomain.set(false);
+      this.domainText.set("");
+      this.fontFamily.set("poppins");
+      this.brandY.set(0.84);
+      this.activePanel.set("setup");
+    } else if (id === "startup") {
+      this.mode.set(this.hasImage() ? "imageText" : "custom");
+      this.mask.set("rounded");
+      this.maskRadius.set(58);
+      this.bgMode.set("gradient");
+      this.bgGrad1.set("#0f172a");
+      this.bgGrad2.set("#06b6d4");
+      this.iconText.set("S");
+      this.iconScale.set(0.68);
+      this.iconTextWeight.set(800);
+      this.iconTextColor.set("#ffffff");
+      this.padding.set(56);
+      this.corner.set(74);
+      this.shadow.set(true);
+      this.showText.set(true);
+      this.brandText.set("Startup Brand");
+      this.textSize.set(50);
+      this.textWeight.set(750);
+      this.textStroke.set(false);
+      this.showDomain.set(true);
+      this.domainText.set("startupbrand.com");
+      this.brandY.set(0.81);
+      this.domainY.set(0.89);
+      this.fontFamily.set("inter");
+      this.activePanel.set("text");
+    } else if (id === "minimal") {
+      this.mode.set("custom");
+      this.mask.set("circle");
+      this.bgMode.set("transparent");
+      this.iconText.set("M");
+      this.iconScale.set(0.72);
+      this.iconTextWeight.set(800);
+      this.iconTextColor.set("#111827");
+      this.padding.set(72);
+      this.corner.set(60);
+      this.shadow.set(false);
+      this.showText.set(true);
+      this.brandText.set("Minimal");
+      this.textSize.set(44);
+      this.textWeight.set(650);
+      this.textColor.set("#111827");
+      this.textOpacity.set(1);
+      this.textStroke.set(false);
+      this.showDomain.set(false);
+      this.domainText.set("");
+      this.fontFamily.set("poppins");
+      this.activePanel.set("style");
+    } else if (id === "banner") {
+      this.mode.set(this.hasImage() ? "imageText" : "custom");
+      this.mask.set("rounded");
+      this.maskRadius.set(40);
+      this.bgMode.set("gradient");
+      this.bgGrad1.set("#1e293b");
+      this.bgGrad2.set("#2563eb");
+      this.iconText.set("B");
+      this.iconScale.set(0.62);
+      this.iconTextWeight.set(800);
+      this.iconTextColor.set("#ffffff");
+      this.padding.set(42);
+      this.corner.set(42);
+      this.shadow.set(true);
+      this.showText.set(true);
+      this.brandText.set("Brand Studio");
+      this.textSize.set(56);
+      this.textWeight.set(700);
+      this.textColor.set("#ffffff");
+      this.textStroke.set(true);
+      this.showDomain.set(true);
+      this.domainText.set("brandstudio.com");
+      this.brandY.set(0.8);
+      this.domainY.set(0.88);
+      this.fontFamily.set("inter");
+      this.activePanel.set("export");
+    }
+
+    this.centerElements();
+    this.refreshPreview();
+  }
+
+  centerElements() {
+    this.iconX.set(0);
+    this.iconY.set(-0.08);
+    this.brandX.set(0);
+    this.brandY.set(0.82);
+    this.domainX.set(0);
+    this.domainY.set(0.9);
+    this.refreshPreview();
+  }
+
   onPickFile(ev: Event) {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -196,12 +388,12 @@ export class LogoMakerPage {
         this.imgEl = img;
         this.hasImage.set(true);
         if (this.mode() === "custom") this.mode.set("imageText");
-        this.forceFirstPaint();
+        this.refreshPreview();
       };
       img.onerror = () => {
         this.imgEl = null;
         this.hasImage.set(false);
-        this.forceFirstPaint();
+        this.refreshPreview();
       };
       img.src = String(reader.result);
     };
@@ -214,7 +406,12 @@ export class LogoMakerPage {
     this.imgEl = null;
     this.hasImage.set(false);
     this.imgName.set("");
-    this.forceFirstPaint();
+
+    if (this.mode() === "image") {
+      this.mode.set("custom");
+    }
+
+    this.refreshPreview();
   }
 
   resetAll() {
@@ -237,15 +434,15 @@ export class LogoMakerPage {
     this.previewBg.set("checker");
     this.showSafeArea.set(true);
 
-    this.iconText.set("SU");
-    this.iconScale.set(0.70);
+    this.iconText.set("LG");
+    this.iconScale.set(0.7);
     this.iconTextWeight.set(800);
     this.iconTextColor.set("#ffffff");
     this.iconX.set(0);
     this.iconY.set(-0.08);
 
     this.showText.set(true);
-    this.brandText.set("SmartUtilitiesAI");
+    this.brandText.set("Your Brand");
     this.textSize.set(52);
     this.textWeight.set(700);
     this.textColor.set("#ffffff");
@@ -254,27 +451,24 @@ export class LogoMakerPage {
     this.brandX.set(0);
     this.brandY.set(0.82);
 
-    this.showDomain.set(true);
-    this.domainText.set("smartutilitiesai.com");
+    this.showDomain.set(false);
+    this.domainText.set("");
     this.domainX.set(0);
-    this.domainY.set(0.90);
+    this.domainY.set(0.9);
 
     this.fontFamily.set("system");
     this.italic.set(false);
     this.letterSpacing.set(0);
+    this.activePanel.set("setup");
 
-    this.forceFirstPaint();
+    this.refreshPreview();
   }
 
-  // =========================
-  // DRAG / WHEEL (FIX for your HTML)
-  // =========================
   private dragTarget: DragTarget = "none";
   private dragging = false;
   private lastPx = { x: 0, y: 0 };
   private activePointerId: number | null = null;
 
-  // hit boxes, computed in render()
   private hit: Record<Exclude<DragTarget, "none">, Rect | null> = {
     icon: null,
     brand: null,
@@ -288,15 +482,17 @@ export class LogoMakerPage {
     const p = this.canvasPoint(ev);
     this.lastPx = p;
 
-    // decide what user clicked
-    const t = this.pickTarget(p.x, p.y);
-    if (t === "none") return;
+    const target = this.pickTarget(p.x, p.y);
+    if (target === "none") return;
 
-    this.dragTarget = t;
+    this.dragTarget = target;
     this.dragging = true;
     this.activePointerId = ev.pointerId;
 
-    try { c.setPointerCapture(ev.pointerId); } catch {}
+    try {
+      c.setPointerCapture(ev.pointerId);
+    } catch {}
+
     ev.preventDefault();
   }
 
@@ -309,24 +505,21 @@ export class LogoMakerPage {
     const dy = p.y - this.lastPx.y;
     this.lastPx = p;
 
-    const S = this.canvasRef.nativeElement.width || 512;
-
-    // normalize movement
-    const nx = dx / (S * 0.18);
-    const ny = dy / (S * 0.18);
+    const s = this.canvasRef.nativeElement.width || 512;
+    const nx = dx / (s * 0.18);
 
     if (this.dragTarget === "icon") {
       this.iconX.set(this.clamp(this.iconX() + nx, -1.5, 1.5));
-      this.iconY.set(this.clamp(this.iconY() + ny, -1.5, 1.5));
+      this.iconY.set(this.clamp(this.iconY() + dy / (s * 0.18), -1.5, 1.5));
     } else if (this.dragTarget === "brand") {
       this.brandX.set(this.clamp(this.brandX() + nx, -1.5, 1.5));
-      this.brandY.set(this.clamp(this.brandY() + (dy / S), 0.45, 0.98));
+      this.brandY.set(this.clamp(this.brandY() + dy / s, 0.45, 0.98));
     } else if (this.dragTarget === "domain") {
       this.domainX.set(this.clamp(this.domainX() + nx, -1.5, 1.5));
-      this.domainY.set(this.clamp(this.domainY() + (dy / S), 0.50, 0.99));
+      this.domainY.set(this.clamp(this.domainY() + dy / s, 0.5, 0.99));
     }
 
-    this.scheduleRender();
+    this.refreshPreview();
     ev.preventDefault();
   }
 
@@ -337,20 +530,16 @@ export class LogoMakerPage {
   }
 
   onCanvasWheel(ev: WheelEvent) {
-    // zoom icon scale when wheel over icon area
     const c = this.canvasRef?.nativeElement;
     if (!c) return;
 
     const p = this.canvasPoint(ev);
     const overIcon = this.isInsideRect(p.x, p.y, this.hit.icon);
-
     if (!overIcon) return;
 
-    const delta = ev.deltaY;
-    const step = delta > 0 ? -0.02 : 0.02;
+    const step = ev.deltaY > 0 ? -0.02 : 0.02;
     this.iconScale.set(this.clamp(this.iconScale() + step, 0.45, 0.92));
-    this.scheduleRender();
-
+    this.refreshPreview();
     ev.preventDefault();
   }
 
@@ -359,6 +548,7 @@ export class LogoMakerPage {
     const rect = c.getBoundingClientRect();
     const scaleX = c.width / rect.width;
     const scaleY = c.height / rect.height;
+
     return {
       x: (ev.clientX - rect.left) * scaleX,
       y: (ev.clientY - rect.top) * scaleY,
@@ -366,7 +556,6 @@ export class LogoMakerPage {
   }
 
   private pickTarget(x: number, y: number): DragTarget {
-    // priority: icon > brand > domain
     if (this.isInsideRect(x, y, this.hit.icon)) return "icon";
     if (this.isInsideRect(x, y, this.hit.brand)) return "brand";
     if (this.isInsideRect(x, y, this.hit.domain)) return "domain";
@@ -378,9 +567,6 @@ export class LogoMakerPage {
     return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   }
 
-  // =========================
-  // MAIN RENDER
-  // =========================
   render() {
     const canvas = this.canvasRef?.nativeElement;
     if (!canvas) return;
@@ -388,64 +574,59 @@ export class LogoMakerPage {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const S = Math.max(64, Math.min(2048, Number(this.size() || 512)));
-    canvas.width = S;
-    canvas.height = S;
+    const s = Math.max(64, Math.min(2048, Number(this.size() || 512)));
+    canvas.width = s;
+    canvas.height = s;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, S, S);
+    ctx.clearRect(0, 0, s, s);
 
-    // reset hitboxes each frame
     this.hit.icon = this.hit.brand = this.hit.domain = null;
 
-    // export bg
-    this.drawBackground(ctx, S);
+    this.drawBackground(ctx, s);
 
-    const pad = Math.max(0, Math.min(S * 0.30, Number(this.padding() || 0)));
-    const inner = { x: pad, y: pad, w: S - pad * 2, h: S - pad * 2 };
+    const pad = Math.max(0, Math.min(s * 0.3, Number(this.padding() || 0)));
+    const inner = { x: pad, y: pad, w: s - pad * 2, h: s - pad * 2 };
 
-    // safe area
     if (this.showSafeArea()) {
       ctx.save();
       ctx.strokeStyle = "rgba(255,255,255,0.14)";
-      ctx.lineWidth = Math.max(1, Math.round(S * 0.003));
-      ctx.setLineDash([Math.round(S * 0.03), Math.round(S * 0.02)]);
+      ctx.lineWidth = Math.max(1, Math.round(s * 0.003));
+      ctx.setLineDash([Math.round(s * 0.03), Math.round(s * 0.02)]);
       ctx.strokeRect(inner.x, inner.y, inner.w, inner.h);
       ctx.restore();
     }
 
-    // mask clip for icon area
     ctx.save();
     this.beginMaskPath(ctx, inner.x, inner.y, inner.w, inner.h, this.mask(), this.maskRadius());
     ctx.clip();
 
-    // shadow inside icon area
     if (this.shadow()) {
       ctx.shadowColor = "rgba(0,0,0,0.25)";
-      ctx.shadowBlur = Math.round(S * 0.035);
-      ctx.shadowOffsetY = Math.round(S * 0.01);
+      ctx.shadowBlur = Math.round(s * 0.035);
+      ctx.shadowOffsetY = Math.round(s * 0.01);
     } else {
       ctx.shadowColor = "transparent";
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
     }
 
-    const m = this.mode();
-    if (m === "custom") {
-      this.drawCustomIcon(ctx, inner, S);
+    const currentMode = this.mode();
+    if (currentMode === "custom") {
+      this.drawCustomIcon(ctx, inner, s);
     } else {
-      if (this.imgEl) this.drawImage(ctx, this.imgEl, inner.x, inner.y, inner.w, inner.h, this.fit());
-      else if (m === "imageText") this.drawCustomIcon(ctx, inner, S); // fallback
-      else this.drawPlaceholder(ctx, inner.x, inner.y, inner.w, inner.h);
+      if (this.imgEl) {
+        this.drawImage(ctx, this.imgEl, inner.x, inner.y, inner.w, inner.h, this.fit());
+      } else if (currentMode === "imageText") {
+        this.drawCustomIcon(ctx, inner, s);
+      } else {
+        this.drawPlaceholder(ctx, inner.x, inner.y, inner.w, inner.h);
+      }
     }
 
     ctx.restore();
 
-    // brand + domain (outside clipping)
-    this.drawBrandAndDomain(ctx, S);
-
-    // OPTIONAL: visual hitboxes while dragging (debug-friendly)
-    // this.drawHitDebug(ctx);
+    this.drawBrandAndDomain(ctx, s);
   }
 
   private renderThumbs() {
@@ -456,53 +637,55 @@ export class LogoMakerPage {
     if (!thumbs.length) return;
 
     const sizes = [64, 96, 128, 160];
-    thumbs.forEach((ref, i) => {
+    thumbs.forEach((ref, index) => {
       const c = ref.nativeElement;
-      const s = sizes[i] ?? 96;
-      c.width = s;
-      c.height = s;
+      const size = sizes[index] ?? 96;
+      c.width = size;
+      c.height = size;
+
       const ctx = c.getContext("2d");
       if (!ctx) return;
-      ctx.clearRect(0, 0, s, s);
+
+      ctx.clearRect(0, 0, size, size);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(src, 0, 0, s, s);
+      ctx.drawImage(src, 0, 0, size, size);
       ctx.strokeStyle = "rgba(255,255,255,0.18)";
       ctx.lineWidth = 2;
-      ctx.strokeRect(1, 1, s - 2, s - 2);
+      ctx.strokeRect(1, 1, size - 2, size - 2);
     });
   }
 
-  // =========================
-  // BACKGROUND
-  // =========================
-  private drawBackground(ctx: CanvasRenderingContext2D, S: number) {
+  private drawBackground(ctx: CanvasRenderingContext2D, s: number) {
     const mode = this.bgMode();
     if (mode === "transparent") return;
 
-    const r = Math.max(0, Math.min(S * 0.25, Number(this.corner() || 0)));
+    const r = Math.max(0, Math.min(s * 0.25, Number(this.corner() || 0)));
 
     ctx.save();
-    this.roundRect(ctx, 0, 0, S, S, r);
+    this.roundRect(ctx, 0, 0, s, s, r);
     ctx.clip();
 
     if (mode === "solid") {
       ctx.fillStyle = this.bgSolid();
-      ctx.fillRect(0, 0, S, S);
+      ctx.fillRect(0, 0, s, s);
     } else {
-      const g = ctx.createLinearGradient(0, 0, S, S);
+      const g = ctx.createLinearGradient(0, 0, s, s);
       g.addColorStop(0, this.bgGrad1());
       g.addColorStop(1, this.bgGrad2());
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, S, S);
+      ctx.fillRect(0, 0, s, s);
+
+      const glow = ctx.createRadialGradient(s * 0.28, s * 0.18, 0, s * 0.28, s * 0.18, s * 0.6);
+      glow.addColorStop(0, "rgba(255,255,255,0.12)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, s, s);
     }
 
     ctx.restore();
   }
 
-  // =========================
-  // ICON MASK
-  // =========================
   private beginMaskPath(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -540,12 +723,11 @@ export class LogoMakerPage {
       return;
     }
 
-    // hex
     const cx = x + w / 2;
     const cy = y + h / 2;
-    const R = Math.min(w, h) / 2;
+    const radius = Math.min(w, h) / 2;
     const inset = Math.max(0, Math.min(minSide * 0.06, r * 0.35));
-    const rr = R - inset;
+    const rr = radius - inset;
 
     for (let i = 0; i < 6; i++) {
       const ang = (Math.PI / 3) * i - Math.PI / 6;
@@ -557,9 +739,6 @@ export class LogoMakerPage {
     ctx.closePath();
   }
 
-  // =========================
-  // IMAGE DRAW
-  // =========================
   private drawImage(
     ctx: CanvasRenderingContext2D,
     img: HTMLImageElement,
@@ -576,7 +755,6 @@ export class LogoMakerPage {
     const scale = fit === "cover" ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
     const sw = iw * scale;
     const sh = ih * scale;
-
     const dx = x + (w - sw) / 2;
     const dy = y + (h - sh) / 2;
 
@@ -595,19 +773,21 @@ export class LogoMakerPage {
     ctx.strokeRect(x, y, w, h);
     ctx.setLineDash([]);
 
-    ctx.fillStyle = "rgba(255,255,255,0.70)";
+    ctx.fillStyle = "rgba(255,255,255,0.78)";
     ctx.font = `700 ${Math.max(14, Math.round(Math.min(w, h) * 0.06))}px system-ui, -apple-system, Segoe UI, Roboto, Arial`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("Upload image • or use Custom", x + w / 2, y + h / 2);
+    ctx.fillText("Upload image or use Custom icon", x + w / 2, y + h / 2);
     ctx.restore();
   }
 
-  // =========================
-  // CUSTOM ICON DRAW + HITBOX
-  // =========================
-  private drawCustomIcon(ctx: CanvasRenderingContext2D, inner: Rect, S: number) {
-    const text = (this.iconText() || "").trim() || "SU";
+  private drawCustomIcon(ctx: CanvasRenderingContext2D, inner: Rect, s: number) {
+    const text = (this.iconText() || "").trim();
+    if (!text) {
+      this.hit.icon = null;
+      return;
+    }
+
     const scale = this.clamp(Number(this.iconScale() || 0.7), 0.45, 0.92);
     const weight = this.clamp(Number(this.iconTextWeight() || 800), 500, 900);
     const px = Math.round(Math.min(inner.w, inner.h) * scale);
@@ -619,14 +799,13 @@ export class LogoMakerPage {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.shadowColor = "rgba(0,0,0,0.22)";
-    ctx.shadowBlur = Math.round(S * 0.018);
-    ctx.shadowOffsetY = Math.round(S * 0.006);
+    ctx.shadowBlur = Math.round(s * 0.018);
+    ctx.shadowOffsetY = Math.round(s * 0.006);
 
     ctx.fillStyle = this.iconTextColor();
     ctx.font = `${weight} ${px}px ${this.fontStack()}`;
     ctx.fillText(text, cx, cy);
 
-    // hitbox (approx)
     const mw = ctx.measureText(text).width;
     const mh = px * 0.9;
     this.hit.icon = { x: cx - mw / 2 - 18, y: cy - mh / 2 - 18, w: mw + 36, h: mh + 36 };
@@ -634,10 +813,7 @@ export class LogoMakerPage {
     ctx.restore();
   }
 
-  // =========================
-  // BRAND + DOMAIN + HITBOX
-  // =========================
-  private drawBrandAndDomain(ctx: CanvasRenderingContext2D, S: number) {
+  private drawBrandAndDomain(ctx: CanvasRenderingContext2D, s: number) {
     const italic = this.italic() ? "italic " : "";
     const ls = Number(this.letterSpacing() || 0);
 
@@ -645,49 +821,47 @@ export class LogoMakerPage {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.shadowColor = "rgba(0,0,0,0.22)";
-    ctx.shadowBlur = Math.round(S * 0.015);
-    ctx.shadowOffsetY = Math.round(S * 0.006);
+    ctx.shadowBlur = Math.round(s * 0.015);
+    ctx.shadowOffsetY = Math.round(s * 0.006);
 
-    // brand
     if (this.showText()) {
       const brand = (this.brandText() || "").trim();
       if (brand) {
-        const brandPx = Math.max(10, Math.min(S * 0.18, Number(this.textSize() || 48)));
+        const brandPx = Math.max(10, Math.min(s * 0.18, Number(this.textSize() || 48)));
         const weight = this.clamp(Number(this.textWeight() || 700), 300, 900);
-        const a = this.clamp(Number(this.textOpacity() || 1), 0.1, 1);
+        const alpha = this.clamp(Number(this.textOpacity() || 1), 0.1, 1);
 
-        const bx = (S / 2) + this.brandX() * (S * 0.18);
-        const by = this.clamp(this.brandY(), 0.45, 0.98) * S;
+        const bx = s / 2 + this.brandX() * (s * 0.18);
+        const by = this.clamp(this.brandY(), 0.45, 0.98) * s;
 
         ctx.font = `${italic}${weight} ${Math.round(brandPx)}px ${this.fontStack()}`;
-        ctx.fillStyle = this.withAlpha(this.textColor(), a);
+        ctx.fillStyle = this.withAlpha(this.textColor(), alpha);
 
         if (this.textStroke()) {
           ctx.lineWidth = Math.max(2, Math.round(brandPx * 0.08));
           ctx.strokeStyle = "rgba(0,0,0,0.35)";
           this.fillTextWithLetterSpacing(ctx, brand, bx, by, ls, true);
         }
+
         this.fillTextWithLetterSpacing(ctx, brand, bx, by, ls, false);
 
-        // hitbox
         const mw = ctx.measureText(brand).width + Math.abs(ls) * Math.max(0, brand.length - 1);
         const mh = brandPx * 0.9;
         this.hit.brand = { x: bx - mw / 2 - 16, y: by - mh / 2 - 12, w: mw + 32, h: mh + 24 };
       }
     }
 
-    // domain
     if (this.showDomain()) {
       const domain = (this.domainText() || "").trim();
       if (domain) {
-        const brandPx = Math.max(10, Math.min(S * 0.18, Number(this.textSize() || 48)));
-        const a = this.clamp(Number(this.textOpacity() || 1), 0.1, 1);
+        const brandPx = Math.max(10, Math.min(s * 0.18, Number(this.textSize() || 48)));
+        const alpha = this.clamp(Number(this.textOpacity() || 1), 0.1, 1);
 
-        const dx = (S / 2) + this.domainX() * (S * 0.18);
-        const dy = this.clamp(this.domainY(), 0.50, 0.99) * S;
+        const dx = s / 2 + this.domainX() * (s * 0.18);
+        const dy = this.clamp(this.domainY(), 0.5, 0.99) * s;
 
         ctx.font = `${italic}600 ${Math.round(brandPx * 0.42)}px ${this.fontStack()}`;
-        ctx.fillStyle = this.withAlpha(this.textColor(), Math.max(0.12, a * 0.78));
+        ctx.fillStyle = this.withAlpha(this.textColor(), Math.max(0.12, alpha * 0.78));
 
         const dls = Math.max(-1, ls * 0.5);
         this.fillTextWithLetterSpacing(ctx, domain, dx, dy, dls, false);
@@ -732,13 +906,12 @@ export class LogoMakerPage {
     const ff = this.fontFamily();
     if (ff === "inter") return `Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial`;
     if (ff === "poppins") return `Poppins, system-ui, -apple-system, Segoe UI, Roboto, Arial`;
-    if (ff === "mono") return `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace`;
+    if (ff === "mono") {
+      return `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace`;
+    }
     return `system-ui, -apple-system, Segoe UI, Roboto, Arial`;
   }
 
-  // =========================
-  // DOWNLOAD
-  // =========================
   downloadPng() {
     const canvas = this.canvasRef.nativeElement;
     canvas.toBlob((blob) => {
@@ -755,26 +928,62 @@ export class LogoMakerPage {
   downloadSvgWrapper() {
     const canvas = this.canvasRef.nativeElement;
     const pngData = canvas.toDataURL("image/png");
-    const S = canvas.width;
+    const s = canvas.width;
 
     const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">
-  <image href="${pngData}" width="${S}" height="${S}" />
+<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
+  <image href="${pngData}" width="${s}" height="${s}" />
 </svg>`;
 
     const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `logo-${S}x${S}.svg`;
+    a.download = `logo-${s}x${s}.svg`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
-  // =========================
-  // HELPERS
-  // =========================
-  private roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  downloadAllCommonSizes() {
+    const originalSize = this.size();
+    const sizes = [256, 512, 1024, 1536];
+    let delay = 0;
+
+    sizes.forEach((size) => {
+      window.setTimeout(() => {
+        this.size.set(size);
+        this.render();
+        this.renderThumbs();
+
+        const canvas = this.canvasRef.nativeElement;
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `logo-${size}x${size}.png`;
+          a.click();
+          URL.revokeObjectURL(url);
+        }, "image/png");
+      }, delay);
+
+      delay += 180;
+    });
+
+    window.setTimeout(() => {
+      this.size.set(originalSize);
+      this.forceFirstPaint();
+    }, delay + 120);
+  }
+
+  private roundRect(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number
+  ) {
     const rr = Math.max(0, Math.min(r, Math.min(w, h) / 2));
     ctx.beginPath();
     ctx.moveTo(x + rr, y);
@@ -787,7 +996,9 @@ export class LogoMakerPage {
 
   private withAlpha(hex: string, alpha: number) {
     const h = (hex || "#ffffff").replace("#", "").trim();
-    const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h.padEnd(6, "f").slice(0, 6);
+    const full =
+      h.length === 3 ? h.split("").map((c) => c + c).join("") : h.padEnd(6, "f").slice(0, 6);
+
     const r = parseInt(full.slice(0, 2), 16);
     const g = parseInt(full.slice(2, 4), 16);
     const b = parseInt(full.slice(4, 6), 16);

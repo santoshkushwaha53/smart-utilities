@@ -1,21 +1,277 @@
-<!-- FILE: src/app/pages/tools/file-conversion/pdf/merge/pdf-merge.page.html -->
-<div class="theme">
-  <!-- HERO -->
-  <section class="hero">
-   
-    <p class="sub">
-      Combine multiple PDFs into one file directly in your browser.
-      Tip: If any PDF is password-protected, <b>unlock it first</b> and then merge.
-    </p>
+<div class="theme premiumMergePdfPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/file-conversion/pdf">← Back to PDF Tools</a>
+    </div>
 
-    <div class="ctaRow">
-      <a class="btn ghost" routerLink="/tools/file-conversion/pdf">← PDF Tools</a>
-      <a class="btn ghost" routerLink="/tools">← All Tools</a>
-      <button class="btn ghost" type="button" (click)="helpOpen.set(true)">❓ How it works</button>
+
+
+  <div class="stepFlow plainSteps">
+  <div class="stepNode done">
+    <span class="stepCircle">1</span>
+    <span class="stepText">Browse</span>
+  </div>
+
+  <span class="stepConnector" aria-hidden="true"></span>
+
+  <div class="stepNode" [class.done]="items().length >= 2">
+    <span class="stepCircle">2</span>
+    <span class="stepText">Merge</span>
+  </div>
+
+  <span class="stepConnector" aria-hidden="true"></span>
+
+  <div class="stepNode" [class.done]="!!outUrl()">
+    <span class="stepCircle">3</span>
+    <span class="stepText">Download</span>
+  </div>
+</div>
+
+    <div class="mainGrid">
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button
+              class="btn ghost sm"
+              type="button"
+              (click)="clearAll()"
+              [disabled]="busy()"
+              *ngIf="items().length || outUrl()"
+            >
+              Clear
+            </button>
+          </div>
+
+          <label
+            class="heroPick"
+            [class.hasFile]="items().length > 0"
+            (drop)="onDrop($event)"
+            (dragover)="onDragOver($event)"
+          >
+            <input type="file" accept="application/pdf,.pdf" multiple (change)="onPick($event)" />
+
+            <div class="pickGlow"></div>
+
+            <div class="pickIconWrap">
+              <div class="pickIcon">📚</div>
+            </div>
+
+            <div class="pickTitle">
+              {{ items().length ? 'Browse or drop more PDF files' : 'Browse or drop PDF files' }}
+            </div>
+
+            <div class="pickSub">
+              Merge multiple PDFs locally in your browser • No uploads
+            </div>
+          </label>
+
+          <div class="fileMetaCard" *ngIf="items().length">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ items().length }} PDF file(s) selected</div>
+              <div class="fileBadge">Total {{ fmtBytes(totalBytes()) }}</div>
+            </div>
+
+            <div class="fileMetaRow">
+              <span>Tip: Top to bottom is the final merge order</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card orderCard" *ngIf="items().length">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Arrange merge order</div>
+              <div class="help">Move files up or down before merging.</div>
+            </div>
+
+            <button
+              class="btn primary actionBtn"
+              type="button"
+              (click)="merge()"
+              [disabled]="!canMerge()"
+            >
+              {{ busy() ? 'Merging…' : 'Merge PDFs' }}
+            </button>
+          </div>
+
+          <div class="list">
+            <div class="rowItem" *ngFor="let it of items(); let i = index">
+              <div class="rowMain">
+                <div class="idx">{{ i + 1 }}</div>
+
+                <div class="nameBlock">
+                  <div class="name" [title]="it.name">{{ it.name }}</div>
+                  <div class="meta">
+                    {{ fmtBytes(it.bytes) }}
+                    <span *ngIf="it.pages != null"> • {{ it.pages }} page(s)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rowActions">
+                <button class="miniBtn" type="button" (click)="moveUp(i)" [disabled]="busy() || i === 0">↑</button>
+                <button class="miniBtn" type="button" (click)="moveDown(i)" [disabled]="busy() || i === items().length - 1">↓</button>
+                <button class="miniBtn danger" type="button" (click)="remove(i)" [disabled]="busy()">Remove</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+
+            <div class="statusPill" [class.ready]="!!outUrl()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !outUrl()">Waiting</span>
+              <span *ngIf="outUrl()">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!outUrl(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">📄</div>
+              </div>
+
+              <div class="emptyTitle">Your merged PDF will appear here</div>
+              <div class="emptyText">
+                Add at least 2 PDFs, arrange the order, then merge them into one file.
+              </div>
+
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Files</div>
+                  <div class="previewStatVal">{{ items().length }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Total size</div>
+                  <div class="previewStatVal">{{ fmtBytes(totalBytes()) }}</div>
+                </div>
+
+                <div class="previewStat">
+                  <div class="previewStatLabel">Ready to merge</div>
+                  <div class="previewStatVal">{{ items().length >= 2 ? 'Yes' : 'No' }}</div>
+                </div>
+              </div>
+
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" type="button" (click)="merge()" [disabled]="!canMerge()">
+                  {{ busy() ? 'Merging…' : 'Merge PDFs' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+
+              <div class="resultTitle">Merged PDF ready</div>
+              <div class="help centerHelp">Your merged PDF is ready to download or share.</div>
+            </div>
+
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Files merged</div>
+                <div class="statVal">{{ items().length }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Source total</div>
+                <div class="statVal">{{ fmtBytes(totalBytes()) }}</div>
+              </div>
+
+              <div class="stat">
+                <div class="statLabel">Output</div>
+                <div class="statVal">{{ outBlob() ? fmtBytes(outBlob()!.size) : '0 B' }}</div>
+              </div>
+            </div>
+
+            <div class="resultFile">
+              Ready file: <b>{{ outName() }}</b>
+            </div>
+
+            <div class="resultActions">
+              <button class="btn primary bigDownload" type="button" (click)="download()">
+                Download PDF
+              </button>
+
+              <button class="btn ghost sm" type="button" (click)="shareNative()" [disabled]="!canShare()">
+                Share (native)
+              </button>
+
+              <button class="btn ghost sm" type="button" (click)="shareEmail()">
+                Email
+              </button>
+
+              <button class="btn ghost sm" type="button" (click)="shareWhatsApp()">
+                WhatsApp
+              </button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+
+    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
+      {{ t.msg }}
     </div>
   </section>
 
-  <!-- HELP MODAL -->
+  <div class="processOverlay" *ngIf="processModalOpen()">
+    <div class="processModal">
+      <ng-container *ngIf="!processDone(); else processDoneTpl">
+        <div class="processIcon">⚙️</div>
+        <div class="processTitle">Merging your PDFs</div>
+        <div class="processText">
+          Please keep this page open while your PDFs are merged locally in your browser.
+        </div>
+
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span *ngIf="statusText()">{{ statusText() }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap">
+          <div class="doneRing"></div>
+          <div class="doneCenter">✅</div>
+        </div>
+
+        <div class="processTitle">Merge completed</div>
+        <div class="processText">
+          Your merged PDF is ready. You can download it now.
+        </div>
+
+        <div class="doneActions">
+          <button class="btn primary bigDownload" type="button" (click)="downloadAndCloseModal()">
+            Download PDF
+          </button>
+
+          <button class="btn ghost sm" type="button" (click)="closeProcessModal()">
+            Close
+          </button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
   <div class="helpOverlay" *ngIf="helpOpen()" (click)="helpOpen.set(false)">
     <div class="helpModal" (click)="$event.stopPropagation()">
       <div class="helpHead">
@@ -33,7 +289,7 @@
             <div class="helpIcon" aria-hidden="true">1️⃣</div>
             <div class="helpText">
               <div class="helpItemTitle">Add PDFs</div>
-              <div class="helpItemDesc">Choose multiple PDF files (drag & drop also works).</div>
+              <div class="helpItemDesc">Choose multiple PDF files or drag and drop them.</div>
             </div>
           </div>
 
@@ -41,15 +297,15 @@
             <div class="helpIcon" aria-hidden="true">2️⃣</div>
             <div class="helpText">
               <div class="helpItemTitle">Arrange order</div>
-              <div class="helpItemDesc">Use ↑ ↓ buttons to change the merge order.</div>
+              <div class="helpItemDesc">Use the move buttons to set the final merge order.</div>
             </div>
           </div>
 
           <div class="helpItem">
             <div class="helpIcon" aria-hidden="true">3️⃣</div>
             <div class="helpText">
-              <div class="helpItemTitle">Merge + Download</div>
-              <div class="helpItemDesc">Click Merge, then download or share (native share supported on many phones).</div>
+              <div class="helpItemTitle">Merge and download</div>
+              <div class="helpItemDesc">Merge locally, then download or share the final PDF.</div>
             </div>
           </div>
 
@@ -57,7 +313,7 @@
             <div class="helpIcon" aria-hidden="true">🔒</div>
             <div class="helpText">
               <div class="helpItemTitle">Privacy</div>
-              <div class="helpItemDesc">All processing happens locally. Nothing is uploaded.</div>
+              <div class="helpItemDesc">All processing happens in your browser. Nothing is uploaded.</div>
             </div>
           </div>
         </div>
@@ -68,106 +324,4 @@
       </div>
     </div>
   </div>
-
-  <!-- CONTENT -->
-  <section class="wrap">
-    <!-- Card: Add PDFs -->
-    <section class="card">
-      <div class="cardTitleRow">
-        <div>
-          <div class="cardTitle">Add PDFs</div>
-          <div class="help">Choose 2+ PDF files and arrange the order.</div>
-        </div>
-
-        <div class="topActions">
-          <button class="btn ghost sm" type="button" (click)="clearAll()" [disabled]="busy()">Clear</button>
-        </div>
-      </div>
-
-      <div class="drop"
-           (drop)="onDrop($event)"
-           (dragover)="onDragOver($event)"
-           [class.active]="items().length > 0">
-
-        <div class="dropInner">
-          <div class="dropTitle">Drop PDFs here</div>
-          <div class="dropSub">or</div>
-
-          <label class="pick">
-            <input type="file" accept="application/pdf,.pdf" multiple (change)="onPick($event)">
-            Choose PDFs
-          </label>
-
-          <div class="fileMeta" *ngIf="items().length">
-            <div><b>{{ items().length }}</b> file(s) added • Total {{ fmtBytes(totalBytes()) }}</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Card: List + Actions -->
-    <section class="card" *ngIf="items().length">
-      <div class="cardTitleRow">
-        <div>
-          <div class="cardTitle">Order</div>
-          <div class="help">Top → bottom is the merge order.</div>
-        </div>
-
-        <div class="topActions">
-          <button class="btn primary sm" type="button" (click)="merge()" [disabled]="!canMerge()">
-            {{ busy() ? 'Merging…' : 'Merge PDFs' }}
-          </button>
-        </div>
-      </div>
-
-      <div class="list">
-        <div class="row" *ngFor="let it of items(); let i = index">
-          <div class="left">
-            <div class="name">{{ i + 1 }}. {{ it.name }}</div>
-            <div class="meta">
-              {{ fmtBytes(it.bytes) }}
-              <span *ngIf="it.pages != null"> • {{ it.pages }} page(s)</span>
-            </div>
-          </div>
-
-          <div class="actions">
-            <button class="miniBtn" type="button" (click)="moveUp(i)" [disabled]="busy() || i === 0">↑</button>
-            <button class="miniBtn" type="button" (click)="moveDown(i)" [disabled]="busy() || i === items().length - 1">↓</button>
-            <button class="miniBtn danger" type="button" (click)="remove(i)" [disabled]="busy()">Remove</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Card: Output -->
-    <section class="card" *ngIf="outUrl()">
-      <div class="cardTitleRow">
-        <div>
-          <div class="cardTitle">Merged PDF Ready</div>
-          <div class="help">Download or share your merged PDF.</div>
-        </div>
-
-        <div class="topActions">
-          <button class="btn ghost sm" type="button" (click)="download()">Download</button>
-          <button class="btn ghost sm" type="button" (click)="shareNative()" [disabled]="!canShare()">Share (native)</button>
-        </div>
-      </div>
-
-      <div class="shareRow">
-        <button class="shareBtn" type="button" (click)="shareEmail()">Email</button>
-        <button class="shareBtn" type="button" (click)="shareWhatsApp()">WhatsApp</button>
-        <a class="shareBtn ghost" [href]="outUrl()" [attr.download]="outName()">Direct download link</a>
-      </div>
-
-      <div class="help small">
-        ✅ On mobile, “Share (native)” can attach the PDF directly to supported apps.<br />
-        ⚠️ Email/WhatsApp buttons open apps, but browsers can’t auto-attach local files — download first, then attach.
-      </div>
-    </section>
-
-    <!-- Toast -->
-    <div class="toast" *ngIf="toast() as t" [attr.data-kind]="t.kind">
-      {{ t.msg }}
-    </div>
-  </section>
 </div>

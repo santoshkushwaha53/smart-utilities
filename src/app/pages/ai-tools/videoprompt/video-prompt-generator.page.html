@@ -1,0 +1,654 @@
+<div class="theme videoPromptPage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <section class="toolIntro cardGlass">
+      <div class="toolIntroLeft">
+        <div class="eyebrow">AI Video Studio</div>
+        <h1>Generate premium prompts for every kind of AI video</h1>
+        <p class="introText">
+          Build cinematic scenes, product ads, reels, shorts, storytelling clips,
+          music visuals, brand promos, explainers, and motion concepts using a
+          stronger studio-style workflow.
+        </p>
+
+        <div class="benefitPills">
+          <span class="benefitPill">🎬 Cinematic prompts</span>
+          <span class="benefitPill">📱 Reels & Shorts</span>
+          <span class="benefitPill">🛍 Product ads</span>
+          <span class="benefitPill">🎵 Music visuals</span>
+          <span class="benefitPill">🧠 Structured outputs</span>
+          <span class="benefitPill">⚡ Faster workflow</span>
+        </div>
+
+        <div class="heroActions">
+          <button class="btn ghost" type="button" (click)="infoModalOpen.set(true)">
+            ℹ️ How to use
+          </button>
+        </div>
+      </div>
+
+      <div class="toolIntroRight cardSoft compactHeroBox">
+        <div class="miniTitle">Quick use</div>
+        <p>
+          Choose a template, fill only what you need, then generate and copy the final prompt.
+        </p>
+      </div>
+    </section>
+
+    <section class="topDock cardGlass">
+      <div class="topDockMain">
+        <div class="topDockText">
+          <div class="eyebrow">Quick Actions</div>
+          <h2>Generate and manage your video prompt faster</h2>
+          <p class="sectionSub">
+            Use templates, edit only the sections you need, then generate instantly.
+          </p>
+        </div>
+
+        <div class="topDockActions">
+          <button class="btn primary" type="button" (click)="generatePrompt()">
+            ⚡ Generate Prompt
+          </button>
+
+          <button
+            class="btn primary"
+            type="button"
+            [class.copied]="copiedKey() === 'all'"
+            (click)="copyAll()"
+            [disabled]="!generated.masterPrompt"
+          >
+            {{ copiedKey() === 'all' ? 'Copied all ✓' : 'Copy all' }}
+          </button>
+
+          <button class="btn ghost" type="button" (click)="resetForm()">Reset</button>
+        </div>
+      </div>
+
+      <div class="topDockMeta">
+        <div class="miniMetaCard">
+          <span class="miniMetaLabel">Prompt strength</span>
+          <strong>{{ promptScore() }}%</strong>
+        </div>
+
+        <div class="miniMetaCard">
+          <span class="miniMetaLabel">Templates found</span>
+          <strong>{{ filteredTemplates().length }}</strong>
+        </div>
+
+        <div class="miniMetaCard">
+          <span class="miniMetaLabel">Selected category</span>
+          <strong>{{ selectedTemplateCategory() }}</strong>
+        </div>
+
+        <div class="miniMetaActions">
+          <button class="btn ghost btnMini" type="button" (click)="expandAllSections()">
+            Expand form
+          </button>
+          <button class="btn ghost btnMini" type="button" (click)="collapseAllSections()">
+            Collapse form
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="compactInfo cardGlass">
+      <button type="button" class="compactToggle" (click)="strengthOpen.set(!strengthOpen())">
+        <div>
+          <div class="eyebrow">Prompt strength</div>
+          <h2>Prompt quality</h2>
+        </div>
+        <span class="toggleIcon">{{ strengthOpen() ? '−' : '+' }}</span>
+      </button>
+
+      <div class="compactBody" *ngIf="strengthOpen()">
+        <div class="scoreBar">
+          <div class="scoreFill" [style.width.%]="promptScore()"></div>
+        </div>
+
+        <div class="scoreMeta">
+          <div class="scoreText">
+            <strong>{{ scoreLabel() }}</strong>
+            <span>{{ scoreHint() }}</span>
+          </div>
+
+          <div class="scoreTips">
+            <span class="tipMini" [class.done]="isFilled(form.subject)">Subject</span>
+            <span class="tipMini" [class.done]="isFilled(form.scene)">Scene</span>
+            <span class="tipMini" [class.done]="isFilled(form.action)">Action</span>
+            <span class="tipMini" [class.done]="isFilled(form.details)">Details</span>
+            <span class="tipMini" [class.done]="isFilled(form.voice)">Voice</span>
+            <span class="tipMini" [class.done]="isFilled(form.negative)">Negative</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="compactInfo cardGlass">
+      <button type="button" class="compactToggle" (click)="guideOpen.set(!guideOpen())">
+        <div>
+          <div class="eyebrow">Best for tools</div>
+          <h2>Prompt style guidance</h2>
+        </div>
+        <span class="toggleIcon">{{ guideOpen() ? '−' : '+' }}</span>
+      </button>
+
+      <div class="compactBody" *ngIf="guideOpen()">
+        <div class="helperGrid">
+          <button type="button" class="helperMini" [class.activeHelper]="selectedToolGuide() === 'runway'" (click)="selectedToolGuide.set('runway')">🎞 Runway-style</button>
+          <button type="button" class="helperMini" [class.activeHelper]="selectedToolGuide() === 'veo'" (click)="selectedToolGuide.set('veo')">🌌 Veo-style</button>
+          <button type="button" class="helperMini" [class.activeHelper]="selectedToolGuide() === 'pika'" (click)="selectedToolGuide.set('pika')">⚡ Pika-style</button>
+          <button type="button" class="helperMini" [class.activeHelper]="selectedToolGuide() === 'kling'" (click)="selectedToolGuide.set('kling')">🎥 Kling-style</button>
+        </div>
+
+        <div class="toolGuide cardSoft">
+          <h3>{{ activeToolGuide().title }}</h3>
+          <p>{{ activeToolGuide().desc }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="compactInfo cardGlass">
+      <button type="button" class="compactToggle" (click)="modesOpen.set(!modesOpen())">
+        <div>
+          <div class="eyebrow">Prompt modes</div>
+          <h2>Choose focus area</h2>
+        </div>
+        <span class="toggleIcon">{{ modesOpen() ? '−' : '+' }}</span>
+      </button>
+
+      <div class="compactBody" *ngIf="modesOpen()">
+        <div class="heroScroller modeChipRow">
+          <button type="button" class="chipBtn" [class.activeChip]="selectedChip() === 'scene'" (click)="selectedChip.set('scene')">Scene prompt</button>
+          <button type="button" class="chipBtn" [class.activeChip]="selectedChip() === 'motion'" (click)="selectedChip.set('motion')">Motion notes</button>
+          <button type="button" class="chipBtn" [class.activeChip]="selectedChip() === 'camera'" (click)="selectedChip.set('camera')">Camera style</button>
+          <button type="button" class="chipBtn" [class.activeChip]="selectedChip() === 'lighting'" (click)="selectedChip.set('lighting')">Lighting</button>
+          <button type="button" class="chipBtn" [class.activeChip]="selectedChip() === 'negative'" (click)="selectedChip.set('negative')">Negative prompt</button>
+          <button type="button" class="chipBtn" [class.activeChip]="selectedChip() === 'shot'" (click)="selectedChip.set('shot')">Shot breakdown</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="actionBar cardGlass">
+      <div class="actionBarTop">
+        <div>
+          <div class="eyebrow">Smart presets</div>
+          <h2>Start with ready-made premium examples</h2>
+        </div>
+        <p class="actionBarText">
+          Pick a demo, generate instantly, then customize it for your own content.
+        </p>
+      </div>
+
+      <div class="demoRow">
+        <button class="btn ghost btnPill" type="button" [class.activeDemo]="selectedDemo() === 'cinematic'" (click)="fillExample('cinematic')">
+          <span class="btnEmoji">🎬</span><span>Cinematic Demo</span>
+        </button>
+
+        <button class="btn ghost btnPill" type="button" [class.activeDemo]="selectedDemo() === 'reel'" (click)="fillExample('reel')">
+          <span class="btnEmoji">📱</span><span>Reel Demo</span>
+        </button>
+
+        <button class="btn ghost btnPill" type="button" [class.activeDemo]="selectedDemo() === 'product'" (click)="fillExample('product')">
+          <span class="btnEmoji">⌚</span><span>Product Demo</span>
+        </button>
+
+        <button class="btn ghost btnPill" type="button" [class.activeDemo]="selectedDemo() === 'music'" (click)="fillExample('music')">
+          <span class="btnEmoji">🎵</span><span>Music Video Demo</span>
+        </button>
+      </div>
+
+      <div class="formStatus" *ngIf="!generated.masterPrompt">
+        ✨ Update your fields and click <strong>Generate Prompt</strong> to refresh the output.
+      </div>
+    </section>
+
+    <section class="studioShell">
+      <div class="studioLayout">
+        <aside class="templatePanel cardGlass">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Template library</div>
+              <h2>Choose a ready template</h2>
+              <p class="sectionSub">
+                Search, filter, and apply a template to fill the form instantly.
+              </p>
+            </div>
+          </div>
+
+          <div class="templateToolbar">
+            <div class="field templateSearch">
+              <label>Search templates</label>
+              <input
+                type="text"
+                [ngModel]="templateQuery()"
+                (ngModelChange)="templateQuery.set($event)"
+                placeholder="Search cinematic, devotional, product, travel, reels..."
+              />
+            </div>
+
+            <div class="field templateCategory">
+              <label>Category</label>
+              <select
+                [ngModel]="selectedTemplateCategory()"
+                (ngModelChange)="selectedTemplateCategory.set($event)"
+              >
+                <option *ngFor="let item of templateCategories()" [ngValue]="item">
+                  {{ item }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="templateState" *ngIf="templatesLoading()">Loading templates...</div>
+          <div class="templateState error" *ngIf="templatesError()">{{ templatesError() }}</div>
+
+          <div class="templateList" *ngIf="!templatesLoading() && !templatesError()">
+            <article
+              class="templateCard"
+              *ngFor="let template of filteredTemplates()"
+              [class.activeTemplate]="appliedTemplateId() === template.id"
+            >
+              <div class="templateTop">
+                <span class="templateCategoryBadge">{{ template.category }}</span>
+              </div>
+
+              <h3>{{ template.title }}</h3>
+              <p>{{ template.blurb }}</p>
+
+              <div class="templateTags" *ngIf="template.tags?.length">
+                <span class="templateTag" *ngFor="let tag of template.tags">{{ tag }}</span>
+              </div>
+
+              <button
+                type="button"
+                class="btn primary applyTemplateBtn"
+                (click)="applyTemplate(template)"
+              >
+                {{ appliedTemplateId() === template.id ? 'Applied ✓' : 'Use template' }}
+              </button>
+            </article>
+          </div>
+        </aside>
+
+        <section class="builder cardGlass">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">AI Prompt Builder</div>
+              <h2>Build a stronger video prompt</h2>
+              <p class="sectionSub">
+                Use detailed creative direction, camera language, motion control, and
+                visual cues to generate better prompts for modern AI video tools.
+              </p>
+            </div>
+          </div>
+
+          <section class="builderSection cardSoft">
+            <button type="button" class="sectionToggle" (click)="toggleSection('core')">
+              <div class="sectionToggleText">
+                <h3>Core video direction</h3>
+                <p>Define the concept, goal, platform, duration, and output format.</p>
+              </div>
+              <span class="toggleIcon">{{ sectionCoreOpen() ? '−' : '+' }}</span>
+            </button>
+
+            <div class="sectionBody" *ngIf="sectionCoreOpen()">
+              <div class="formGrid">
+                <div class="field span2">
+                  <label>Video concept / subject</label>
+                  <input
+                    type="text"
+                    [ngModel]="form.subject"
+                    (ngModelChange)="form.subject = $event; markDirty()"
+                    placeholder="Example: a young traveler walking through a neon-lit Tokyo street in the rain"
+                  />
+                </div>
+
+                <div class="field">
+                  <label>Video goal</label>
+                  <select [ngModel]="form.goal" (ngModelChange)="form.goal = $event; markDirty()">
+                    <option *ngFor="let item of goals" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Platform</label>
+                  <select [ngModel]="form.platform" (ngModelChange)="form.platform = $event; markDirty()">
+                    <option *ngFor="let item of platforms" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Duration</label>
+                  <select [ngModel]="form.duration" (ngModelChange)="form.duration = $event; markDirty()">
+                    <option *ngFor="let item of durations" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Aspect ratio</label>
+                  <select [ngModel]="form.aspectRatio" (ngModelChange)="form.aspectRatio = $event; markDirty()">
+                    <option *ngFor="let item of aspectRatios" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="builderSection cardSoft">
+            <button type="button" class="sectionToggle" (click)="toggleSection('look')">
+              <div class="sectionToggleText">
+                <h3>Look, mood, and world</h3>
+                <p>Shape the visual language, environment, and tone.</p>
+              </div>
+              <span class="toggleIcon">{{ sectionLookOpen() ? '−' : '+' }}</span>
+            </button>
+
+            <div class="sectionBody" *ngIf="sectionLookOpen()">
+              <div class="formGrid">
+                <div class="field">
+                  <label>Style</label>
+                  <select [ngModel]="form.style" (ngModelChange)="form.style = $event; markDirty()">
+                    <option *ngFor="let item of styles" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Environment</label>
+                  <select [ngModel]="form.environment" (ngModelChange)="form.environment = $event; markDirty()">
+                    <option *ngFor="let item of environments" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Lighting</label>
+                  <select [ngModel]="form.lighting" (ngModelChange)="form.lighting = $event; markDirty()">
+                    <option *ngFor="let item of lightings" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Mood</label>
+                  <select [ngModel]="form.mood" (ngModelChange)="form.mood = $event; markDirty()">
+                    <option *ngFor="let item of moods" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Color treatment</label>
+                  <select [ngModel]="form.colorTone" (ngModelChange)="form.colorTone = $event; markDirty()">
+                    <option *ngFor="let item of colorTones" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Audience</label>
+                  <input
+                    type="text"
+                    [ngModel]="form.audience"
+                    (ngModelChange)="form.audience = $event; markDirty()"
+                    placeholder="Example: social media users, fashion buyers, students"
+                  />
+                </div>
+
+                <div class="field span2">
+                  <label>Scene setting</label>
+                  <textarea
+                    rows="3"
+                    [ngModel]="form.scene"
+                    (ngModelChange)="form.scene = $event; markDirty()"
+                    placeholder="Example: rainy evening street, glowing reflections on the road, soft neon signs, drifting mist"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="builderSection cardSoft">
+            <button type="button" class="sectionToggle" (click)="toggleSection('camera')">
+              <div class="sectionToggleText">
+                <h3>Camera, action, and pacing</h3>
+                <p>Control movement, framing, and storytelling style.</p>
+              </div>
+              <span class="toggleIcon">{{ sectionCameraOpen() ? '−' : '+' }}</span>
+            </button>
+
+            <div class="sectionBody" *ngIf="sectionCameraOpen()">
+              <div class="formGrid">
+                <div class="field">
+                  <label>Main action</label>
+                  <input
+                    type="text"
+                    [ngModel]="form.action"
+                    (ngModelChange)="form.action = $event; markDirty()"
+                    placeholder="Example: walking slowly, opening the product box, looking at the sky"
+                  />
+                </div>
+
+                <div class="field">
+                  <label>Camera framing</label>
+                  <select [ngModel]="form.cameraAngle" (ngModelChange)="form.cameraAngle = $event; markDirty()">
+                    <option *ngFor="let item of cameraAngles" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Camera movement</label>
+                  <select [ngModel]="form.cameraMovement" (ngModelChange)="form.cameraMovement = $event; markDirty()">
+                    <option *ngFor="let item of cameraMovements" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Lens look</label>
+                  <select [ngModel]="form.lens" (ngModelChange)="form.lens = $event; markDirty()">
+                    <option *ngFor="let item of lensLooks" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Pacing</label>
+                  <select [ngModel]="form.pacing" (ngModelChange)="form.pacing = $event; markDirty()">
+                    <option *ngFor="let item of pacings" [ngValue]="item">{{ item }}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="builderSection cardSoft">
+            <button type="button" class="sectionToggle" (click)="toggleSection('advanced')">
+              <div class="sectionToggleText">
+                <h3>Advanced creative controls</h3>
+                <p>Add detail, voiceover, sound, overlays, and director notes.</p>
+              </div>
+              <span class="toggleIcon">{{ sectionAdvancedOpen() ? '−' : '+' }}</span>
+            </button>
+
+            <div class="sectionBody" *ngIf="sectionAdvancedOpen()">
+              <div class="formGrid">
+                <div class="field span2">
+                  <label>Visual details to include</label>
+                  <textarea
+                    rows="3"
+                    [ngModel]="form.details"
+                    (ngModelChange)="form.details = $event; markDirty()"
+                    placeholder="Example: water droplets on jacket, reflected lights, subtle smoke, detailed street signs, realistic skin texture"
+                  ></textarea>
+                </div>
+
+                <div class="field span2">
+                  <label>Dialogue / voiceover idea</label>
+                  <textarea
+                    rows="3"
+                    [ngModel]="form.voice"
+                    (ngModelChange)="form.voice = $event; markDirty()"
+                    placeholder="Example: In every city, there is one moment that feels like a movie."
+                  ></textarea>
+                </div>
+
+                <div class="field">
+                  <label>Music / sound design</label>
+                  <input
+                    type="text"
+                    [ngModel]="form.sound"
+                    (ngModelChange)="form.sound = $event; markDirty()"
+                    placeholder="Example: atmospheric synth, soft rain ambience, cinematic bass"
+                  />
+                </div>
+
+                <div class="field">
+                  <label>Text overlay</label>
+                  <input
+                    type="text"
+                    [ngModel]="form.textOverlay"
+                    (ngModelChange)="form.textOverlay = $event; markDirty()"
+                    placeholder="Example: Discover the night"
+                  />
+                </div>
+
+                <div class="field span2">
+                  <label>Negative prompt / avoid</label>
+                  <textarea
+                    rows="3"
+                    [ngModel]="form.negative"
+                    (ngModelChange)="form.negative = $event; markDirty()"
+                    placeholder="Example: blurry face, extra fingers, warped limbs, oversaturated skin, cheap CGI look, jittery motion"
+                  ></textarea>
+                </div>
+
+                <div class="field span2">
+                  <label>Advanced director notes</label>
+                  <textarea
+                    rows="4"
+                    [ngModel]="form.directorNotes"
+                    (ngModelChange)="form.directorNotes = $event; markDirty()"
+                    placeholder="Example: begin with a wide establishing shot, transition to medium close-up, keep motion smooth and realistic, maintain premium ad-film quality"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <aside class="outputWrap">
+          <section class="output cardGlass">
+            <div class="sectionHead sectionHeadOutput">
+              <div>
+                <div class="eyebrow">Generated Output</div>
+                <h2>Studio-ready prompt output</h2>
+                <p class="sectionSub">Copy the full prompt or only the exact section you need.</p>
+              </div>
+            </div>
+
+            <div class="outputTabs">
+              <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'all'" (click)="selectedOutputTab.set('all')">All</button>
+              <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'master'" (click)="selectedOutputTab.set('master')">Master</button>
+              <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'camera'" (click)="selectedOutputTab.set('camera')">Camera</button>
+              <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'scene'" (click)="selectedOutputTab.set('scene')">Scene</button>
+              <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'negative'" (click)="selectedOutputTab.set('negative')">Negative</button>
+              <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'voice'" (click)="selectedOutputTab.set('voice')">Voice</button>
+            </div>
+
+            <div class="emptyState" *ngIf="!generated.masterPrompt">
+              <div class="emptyEmoji">🎥</div>
+              <h3>No prompt generated yet</h3>
+              <p>
+                Add your video direction, then click <strong>Generate Prompt</strong>
+                to create a stronger and more structured AI video prompt.
+              </p>
+            </div>
+
+            <div class="outputBlocks" *ngIf="generated.masterPrompt">
+              <article class="resultCard featuredCard" *ngIf="selectedOutputTab() === 'all' || selectedOutputTab() === 'master'">
+                <div class="resultHead">
+                  <h3>Master Prompt</h3>
+                  <button type="button" class="copyBtn" [class.copied]="copiedKey() === 'masterPrompt'" (click)="copyText('masterPrompt', generated.masterPrompt)">
+                    {{ copiedKey() === 'masterPrompt' ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+                <pre>{{ generated.masterPrompt }}</pre>
+              </article>
+
+              <article class="resultCard" *ngIf="selectedOutputTab() === 'all'">
+                <div class="resultHead">
+                  <h3>Short Prompt</h3>
+                  <button type="button" class="copyBtn" [class.copied]="copiedKey() === 'shortPrompt'" (click)="copyText('shortPrompt', generated.shortPrompt)">
+                    {{ copiedKey() === 'shortPrompt' ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+                <pre>{{ generated.shortPrompt }}</pre>
+              </article>
+
+              <article class="resultCard" *ngIf="selectedOutputTab() === 'all' || selectedOutputTab() === 'camera'">
+                <div class="resultHead">
+                  <h3>Camera + Motion Notes</h3>
+                  <button type="button" class="copyBtn" [class.copied]="copiedKey() === 'cameraNotes'" (click)="copyText('cameraNotes', generated.cameraNotes)">
+                    {{ copiedKey() === 'cameraNotes' ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+                <pre>{{ generated.cameraNotes }}</pre>
+              </article>
+
+              <article class="resultCard" *ngIf="selectedOutputTab() === 'all' || selectedOutputTab() === 'scene'">
+                <div class="resultHead">
+                  <h3>Scene Breakdown</h3>
+                  <button type="button" class="copyBtn" [class.copied]="copiedKey() === 'sceneBreakdown'" (click)="copyText('sceneBreakdown', generated.sceneBreakdown)">
+                    {{ copiedKey() === 'sceneBreakdown' ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+                <pre>{{ generated.sceneBreakdown }}</pre>
+              </article>
+
+              <article class="resultCard" *ngIf="selectedOutputTab() === 'all' || selectedOutputTab() === 'negative'">
+                <div class="resultHead">
+                  <h3>Negative Prompt</h3>
+                  <button type="button" class="copyBtn" [class.copied]="copiedKey() === 'negativePrompt'" (click)="copyText('negativePrompt', generated.negativePrompt)">
+                    {{ copiedKey() === 'negativePrompt' ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+                <pre>{{ generated.negativePrompt }}</pre>
+              </article>
+
+              <article class="resultCard" *ngIf="selectedOutputTab() === 'all' || selectedOutputTab() === 'voice'">
+                <div class="resultHead">
+                  <h3>Voiceover Starter</h3>
+                  <button type="button" class="copyBtn" [class.copied]="copiedKey() === 'voiceoverStarter'" (click)="copyText('voiceoverStarter', generated.voiceoverStarter)">
+                    {{ copiedKey() === 'voiceoverStarter' ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+                <pre>{{ generated.voiceoverStarter }}</pre>
+              </article>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <div class="infoOverlay" *ngIf="infoModalOpen()" (click)="infoModalOpen.set(false)">
+    <div class="infoModal cardGlass" (click)="$event.stopPropagation()">
+      <div class="infoModalHead">
+        <div>
+          <div class="eyebrow">How to use</div>
+          <h2>What you can generate</h2>
+        </div>
+        <button class="btn ghost btnMini" type="button" (click)="infoModalOpen.set(false)">✕</button>
+      </div>
+
+      <div class="infoModalGrid">
+        <div class="introMiniCard">🎬 Cinematic scene prompt</div>
+        <div class="introMiniCard">📢 Ad / brand video prompt</div>
+        <div class="introMiniCard">📱 Reel / Shorts concept</div>
+        <div class="introMiniCard">⌚ Product showcase prompt</div>
+        <div class="introMiniCard">🗣 Voiceover starter</div>
+        <div class="introMiniCard">🎥 Camera + motion notes</div>
+      </div>
+    </div>
+  </div>
+</div>
