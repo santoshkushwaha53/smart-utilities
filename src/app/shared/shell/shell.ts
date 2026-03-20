@@ -1,9 +1,5 @@
-// =========================================================
-// FILE: src/app/shared/shell/shell.ts
-// =========================================================
-
 import { CommonModule, DOCUMENT } from "@angular/common";
-import { Component, Inject, OnDestroy, OnInit } from "@angular/core";
+import { Component, Inject, OnDestroy, OnInit, computed, inject } from "@angular/core";
 import {
   ActivatedRoute,
   NavigationEnd,
@@ -25,8 +21,8 @@ import { AdsenseComponent } from "../../shared/adsense/adsense.component";
 import { SeoService } from "../../shared/seo/seo.service";
 import { SEO_REGISTRY } from "../../shared/seo/seo-registry";
 import { TrustHeroComponent } from "../trust-hero/trust-hero.component";
-//import { SUBHOME_LINKS, iconEmoji } from "../../shared/nav/subhome-links";
 import { SubhomeLinksComponent } from "../nav/subhome-links";
+
 @Component({
   standalone: true,
   selector: "app-shell",
@@ -49,31 +45,21 @@ import { SubhomeLinksComponent } from "../nav/subhome-links";
 })
 export class ShellComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
+  private navRouter = inject(Router);
 
-  // ✅ Master switch
+  isNavigating = computed(() => !!this.navRouter.currentNavigation());
+
   adsEnabled = true;
-
-  // ✅ Show rails only if you really want them
   showSideAds = false;
-
-  // ✅ Bottom ad enabled
   showBottomAd = true;
 
-  // ✅ AdSense IDs (replace with real)
   adClient = "ca-pub-XXXXXXXXXXXXXXX";
 
   bottomSlot = "1234567890";
   leftSlot = "1111111111";
   rightSlot = "2222222222";
 
-  // ✅ This becomes true only if AdSense actually injects an iframe
   bottomAdFilled = false;
-
-  // ✅ Global subhome quick links (shared)
-  // subhomeLinks = SUBHOME_LINKS;
-  // iconEmoji = iconEmoji;
-
-  // ✅ Default show on all pages. Hide only if route data sets false.
   showSubhomeLinks = true;
 
   constructor(
@@ -84,17 +70,13 @@ export class ShellComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // Apply on first load
     this.applySeoForCurrentUrl();
     this.applyShellFlagsFromRoute();
 
-    // Apply on every navigation
     this.sub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe(() => {
-        // ✅ Always reset scroll (covers window scroll + container scroll)
         this.scrollToTopSafe();
-
         this.applySeoForCurrentUrl();
         this.applyShellFlagsFromRoute();
       });
@@ -104,30 +86,22 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.sub?.unsubscribe();
   }
 
-  /** ✅ Scroll to top reliably (window + scroll container + ion-content) */
   private scrollToTopSafe(): void {
-    // Run after DOM renders the new route content
     requestAnimationFrame(() => {
       try {
-        // 1) Window scroll
         window.scrollTo({ top: 0, left: 0, behavior: "auto" });
 
-        // 2) If your layout uses a scrolling container (common in shells)
         const pageEl = this.doc.querySelector(".page") as HTMLElement | null;
         if (pageEl) pageEl.scrollTo({ top: 0, left: 0, behavior: "auto" });
 
-        // 3) If any pages use Ionic ion-content (just in case)
         const ion = this.doc.querySelector("ion-content") as any;
         if (ion && typeof ion.scrollToTop === "function") {
           ion.scrollToTop(0);
         }
-      } catch {
-        // no-op (never break navigation)
-      }
+      } catch {}
     });
   }
 
-  /** Central SEO apply based on current pathname */
   private applySeoForCurrentUrl(): void {
     const path = (this.router.url || "/").split("?")[0].split("#")[0] || "/";
 
@@ -153,7 +127,6 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.seo.apply(configToApply);
   }
 
-  /** ✅ Per-page flags from route data (deepest child route wins) */
   private applyShellFlagsFromRoute(): void {
     const data = this.getDeepestRouteData(this.route);
     this.showSubhomeLinks = data?.["showSubhomeLinks"] !== false;

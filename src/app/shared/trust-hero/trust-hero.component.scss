@@ -1,5 +1,6 @@
 :host {
   display: block;
+  width: 100%;
 }
 
 :host,
@@ -9,8 +10,9 @@
 
 /* =========================================
    TRUST HERO
-   Desktop: 80% centered, max 1100px
-   Mobile: full width
+   Desktop: 80% width
+   Tablet: 90%
+   Mobile: full width with side gap
    ========================================= */
 
 .trustHero {
@@ -25,7 +27,8 @@
 }
 
 .trustHeroInner {
-  width: min(80%, 1100px);
+  width: 80%;
+  max-width: none;
   margin: 0 auto;
   padding: 0;
 }
@@ -162,6 +165,24 @@
 }
 
 /* ===========================
+   BIG DESKTOP
+   =========================== */
+@media (min-width: 1400px) {
+  .trustHeroInner {
+    width: 80%;
+  }
+
+  .trustStrip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .trustItem {
+    padding: 14px 14px;
+  }
+}
+
+/* ===========================
    TABLET
    =========================== */
 @media (max-width: 1024px) and (min-width: 769px) {
@@ -178,6 +199,7 @@
   }
 
   .trustStrip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
   }
 
@@ -218,8 +240,9 @@
   }
 
   .trustHeroInner {
-    width: 100%;
-    padding: 0 14px;
+    width: calc(100% - 24px);
+    margin: 0 auto;
+    padding: 0;
   }
 
   .trustTitle {
@@ -280,7 +303,7 @@
    =========================== */
 @media (max-width: 480px) {
   .trustHeroInner {
-    padding: 0 12px;
+    width: calc(100% - 20px);
   }
 
   .trustTitle {

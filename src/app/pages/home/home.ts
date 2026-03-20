@@ -282,16 +282,16 @@ export class HomeComponent {
   //   icon: "camera",
   //   keywords: "video trim cut split audio trim extract audio mp3 from video convert video mp4 webm mov convert audio mp3 wav aac m4a ogg reels shorts tiktok whatsapp resize aspect ratio merge video merge audio gif maker thumbnail captions srt vtt metadata cleaner local no upload privacy"
   // },
-  // {
-  //   title: "Web Trust & Network",
-  //   desc: "Check website trust signals, domain details, speed, and usage.",
-  //   cta: "Open Web Tools",
-  //   path: "/tools/web-trust",
-  //   accent: "blue",
-  //   icon: "shield",
-  //   badge: "New",
-  //   keywords: "website safety checker fake website fraud scam phishing domain origin website history whois ssl https website trust network speed test internet speed download upload ping jitter data usage bandwidth site checker",
-  // },
+  {
+    title: "Web Trust & Network",
+    desc: "Check website trust signals, domain details, speed, and usage.",
+    cta: "Open Web Tools",
+    path: "/tools/web-trust",
+    accent: "blue",
+    icon: "shield",
+    badge: "New",
+    keywords: "website safety checker fake website fraud scam phishing domain origin website history whois ssl https website trust network speed test internet speed download upload ping jitter data usage bandwidth site checker",
+  },
   // {
   //   title: "Student Exam Helper",
   //   desc: "Prepare photos, signatures, PDFs, and documents for form uploads.",

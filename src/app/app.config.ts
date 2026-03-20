@@ -3,7 +3,13 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZoneChangeDetection,
 } from "@angular/core";
-import { provideRouter, TitleStrategy } from "@angular/router";
+import {
+  provideRouter,
+  TitleStrategy,
+  PreloadAllModules,
+  withPreloading,
+  withInMemoryScrolling,
+} from "@angular/router";
 import { provideHttpClient, withFetch } from "@angular/common/http";
 
 import { routes } from "./app.routes";
@@ -11,12 +17,16 @@ import { AppTitleStrategy } from "../app/pages/dev-tools/shared/seo/app-title-st
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(routes),
+    provideRouter(
+      routes,
+      withPreloading(PreloadAllModules),
+      withInMemoryScrolling({
+        scrollPositionRestoration: "top",
+        anchorScrolling: "enabled",
+      })
+    ),
     provideHttpClient(withFetch()),
-
     { provide: TitleStrategy, useClass: AppTitleStrategy },
-
-    // (optional) keep if you really use these elsewhere
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
   ],

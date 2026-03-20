@@ -1,108 +1,154 @@
 /* =========================================================
    FILE: src/app/shared/shell/shell.scss
-   FULL REPLACE — 80% desktop shell width, 10% left/right
+   FULL REPLACE — deduplicated + cleaner shell layout
    ========================================================= */
 
-/* ---------- Viewport / iOS safe fixes ---------- */
 :host {
+  --shell-page-width: 80%;
+  --shell-rail-width: 10%;
+  --shell-page-bottom-pad: 18px;
+  --shell-safe-left: max(env(safe-area-inset-left), 0px);
+  --shell-safe-right: max(env(safe-area-inset-right), 0px);
+
+  display: block;
+  width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+
+  background: var(--bg, #0b1220);
+  color: var(--text, rgba(226, 232, 240, 0.96));
 }
 
 :host,
+:host *,
 .shellLayout,
 .page {
+  box-sizing: border-box;
   max-width: 100%;
 }
 
-/* ---------- Shell layout ---------- */
+:host-context(.theme-light) {
+  background: var(--bg, #f8fafc);
+  color: var(--text, #0f172a);
+}
+
+/* =========================================================
+   Global route loading bar
+   ========================================================= */
+.routeLoader {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 3px;
+  z-index: 9999;
+  background: linear-gradient(90deg, #ff7a18, #ffd200, #22c55e);
+  animation: routeLoad 1.05s ease-in-out infinite;
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+@keyframes routeLoad {
+  0%   { transform: scaleX(0.08); opacity: 0.78; }
+  50%  { transform: scaleX(0.56); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0.88; }
+}
+
+/* =========================================================
+   Global premium backdrop
+   ========================================================= */
+.bgFx {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.page,
+.subhomeStrip,
+.bottomAd,
+.adRail {
+  position: relative;
+  z-index: 1;
+}
+
+/* =========================================================
+   Shell layout
+   ========================================================= */
 .shellLayout {
   flex: 1 1 auto;
   display: grid;
   grid-template-columns: 1fr;
   gap: 0;
   width: 100%;
-  max-width: none;
   margin: 0;
   padding: 0;
   overflow-x: clip;
+  align-items: start;
 }
 
-/* ---------- Main page column ----------
-   Desktop without rails:
-   page = 80% width, centered => 10% left + 10% right
-*/
+/* Desktop without rails: centered 80% */
 .page {
-  width: 80%;
-  max-width: none;
+  width: var(--shell-page-width);
   margin: 0 auto;
   min-width: 0;
-
   min-height: 100vh;
   min-height: 100dvh;
-
   overflow-x: hidden;
-  padding:
-    0
-    max(env(safe-area-inset-right), 0px)
-    18px
-    max(env(safe-area-inset-left), 0px);
-
   -webkit-overflow-scrolling: touch;
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
+  background: transparent;
+
+  padding:
+    0
+    var(--shell-safe-right)
+    var(--shell-page-bottom-pad)
+    var(--shell-safe-left);
 }
 
-/* If header is sticky/fixed, keep room below it */
+/* Keep room when header is sticky/fixed */
 .shellHasHeader .page {
   min-height: calc(100dvh - var(--appHeaderH, 64px));
 }
 
-/* ---------- With side rails on big desktop ----------
-   Rails = 10% each
-   Main content = 80%
-*/
+/* With rails: 10% / 80% / 10% */
 .shellLayout--withRails {
-  grid-template-columns: 10% minmax(0, 80%) 10%;
-  align-items: start;
+  grid-template-columns:
+    var(--shell-rail-width)
+    minmax(0, var(--shell-page-width))
+    var(--shell-rail-width);
 }
 
 .shellLayout--withRails .page {
   width: 100%;
   margin: 0;
-  padding:
-    0
-    max(env(safe-area-inset-right), 0px)
-    18px
-    max(env(safe-area-inset-left), 0px);
 }
 
-/* ---------- Rails ---------- */
+/* =========================================================
+   Rails
+   ========================================================= */
 .adRail {
   width: 100%;
   min-width: 0;
   min-height: 300px;
+  max-width: 100%;
+  align-self: start;
+  position: sticky;
+  top: 14px;
 
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--borderSoft);
   box-shadow: var(--shadow);
-
-  position: sticky;
-  top: 14px;
-  align-self: start;
-  max-width: 100%;
 }
 
-/* ---------- Shell-owned blocks ----------
-   Make shell widgets fill the page column cleanly
-*/
+/* =========================================================
+   Shell-owned full-width blocks
+   ========================================================= */
 .page > app-tool-widgets,
 .page > .subhomeStrip,
 .page > .bottomAd,
@@ -111,35 +157,36 @@
   width: 100%;
 }
 
-/* ---------- Bottom ad wrapper ---------- */
+/* =========================================================
+   Bottom ad
+   ========================================================= */
 .bottomAd {
-  margin-top: 16px;
   width: 100%;
+  margin-top: 16px;
   padding: 10px 12px;
+  overflow: hidden;
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--borderSoft);
-  max-width: 100%;
-  overflow: hidden;
 }
 
-/* ---------- Quick Jump Strip (Subhome) ---------- */
+/* =========================================================
+   Subhome strip
+   ========================================================= */
 .subhomeStrip {
+  width: 100%;
   margin: 12px auto 0;
   padding: 12px 0;
-  width: 100%;
-  max-width: none;
 }
 
 .subhomeInner {
   width: 100%;
-  max-width: none;
   margin: 0 auto;
-
-  border-radius: 20px;
   padding: 14px 14px 12px;
-
+  overflow: hidden;
+  border-radius: 20px;
   border: 1px solid var(--borderSoft);
+
   background:
     radial-gradient(
       900px 240px at 15% 0%,
@@ -157,19 +204,16 @@
   box-shadow:
     var(--shadow),
     0 0 0 1px color-mix(in srgb, var(--primaryA) 8%, transparent);
-
-  overflow: hidden;
 }
 
 .subhomeTitle {
   display: flex;
   align-items: center;
   gap: 10px;
-
-  font-weight: 950;
-  color: var(--text);
   margin-bottom: 10px;
+  font-weight: 950;
   letter-spacing: 0.2px;
+  color: var(--text);
 }
 
 .spark {
@@ -182,9 +226,9 @@
 
 .subhomeChips {
   display: flex;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  align-items: center;
   max-width: 100%;
 }
 
@@ -194,16 +238,15 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-
+  max-width: 100%;
   padding: 10px 12px;
-  border-radius: 999px;
-
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in srgb, var(--surfaceHover) 72%, transparent);
-  color: var(--text);
 
   text-decoration: none;
-  max-width: 100%;
+  color: var(--text);
+
+  border-radius: 999px;
+  border: 1px solid var(--borderSoft);
+  background: color-mix(in srgb, var(--surfaceHover) 72%, transparent);
 
   transition:
     transform 0.14s ease,
@@ -238,8 +281,8 @@
 }
 
 .chip .txt {
-  font-weight: 950;
   font-size: 13px;
+  font-weight: 950;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -247,15 +290,13 @@
 
 .badge {
   margin-left: 2px;
-  font-size: 11px;
-  font-weight: 950;
-
   padding: 2px 8px;
   border-radius: 999px;
-
+  font-size: 11px;
+  font-weight: 950;
+  color: var(--muted);
   border: 1px solid var(--borderSoft);
   background: color-mix(in srgb, var(--surface) 75%, transparent);
-  color: var(--muted);
 }
 
 .subhomeHint {
@@ -265,6 +306,7 @@
   color: var(--muted);
 }
 
+/* Accent variants */
 .chip[data-accent="purple"] { --chip-accent: rgba(139, 92, 246, 0.98); }
 .chip[data-accent="blue"]   { --chip-accent: rgba(59, 130, 246, 0.98); }
 .chip[data-accent="cyan"]   { --chip-accent: rgba(34, 211, 238, 0.98); }
@@ -272,37 +314,30 @@
 .chip[data-accent="orange"] { --chip-accent: rgba(251, 146, 60, 0.98); }
 .chip[data-accent="pink"]   { --chip-accent: rgba(244, 114, 182, 0.98); }
 
-/* ---------- Large desktop fine tuning ---------- */
+/* =========================================================
+   Responsive
+   ========================================================= */
 @media (min-width: 1600px) {
-  .page {
-    width: 80%;
-  }
-
-  .shellLayout--withRails {
-    grid-template-columns: 10% minmax(0, 80%) 10%;
+  :host {
+    --shell-page-width: 80%;
+    --shell-rail-width: 10%;
   }
 }
 
-/* ---------- Laptop / tablet ---------- */
 @media (max-width: 1280px) {
-  .page {
-    width: 90%;
-    padding:
-      0
-      max(env(safe-area-inset-right), 0px)
-      22px
-      max(env(safe-area-inset-left), 0px);
+  :host {
+    --shell-page-width: 90%;
+    --shell-page-bottom-pad: 22px;
   }
 }
 
-/* Hide rails on tablets + mobile */
 @media (max-width: 1024px) {
   .shellLayout--withRails {
     grid-template-columns: 1fr;
   }
 
   .shellLayout--withRails .page {
-    width: 90%;
+    width: var(--shell-page-width);
     margin: 0 auto;
   }
 
@@ -311,7 +346,17 @@
   }
 }
 
-/* ---------- Mobile subhome chips ---------- */
+@media (max-width: 768px) {
+  :host {
+    --shell-page-width: calc(100% - 24px);
+    --shell-page-bottom-pad: 18px;
+  }
+
+  .bottomAd {
+    padding: 10px;
+  }
+}
+
 @media (max-width: 640px) {
   .subhomeStrip {
     padding: 10px 0;
@@ -338,35 +383,16 @@
   }
 }
 
-/* ---------- Mobile ---------- */
-@media (max-width: 768px) {
-  .page {
-    width: calc(100% - 24px);
-    padding:
-      0
-      max(env(safe-area-inset-right), 0px)
-      18px
-      max(env(safe-area-inset-left), 0px);
-  }
-
-  .bottomAd {
-    padding: 10px;
-  }
-}
-
-/* ---------- Extra small phones ---------- */
 @media (max-width: 380px) {
-  .page {
-    width: calc(100% - 20px);
-    padding:
-      0
-      max(env(safe-area-inset-right), 0px)
-      16px
-      max(env(safe-area-inset-left), 0px);
+  :host {
+    --shell-page-width: calc(100% - 20px);
+    --shell-page-bottom-pad: 16px;
   }
 }
 
-/* ---------- Safety: prevent media from causing side scroll ---------- */
+/* =========================================================
+   Safety: prevent horizontal overflow from media
+   ========================================================= */
 img,
 video,
 canvas,

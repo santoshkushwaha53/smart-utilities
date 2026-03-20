@@ -214,8 +214,8 @@ function buildBeautifierItems(): MenuItem[] {
     title: t.title,
     desc: t.description,
     path: `/dev-tools/code-beautifiers/${t.id}`,
-    accent: "purple",
-    iconKey: "code",
+    accent: "purple" as Accent,
+    iconKey: "code" as IconKey,
     badge: t.mode === "minify" ? "Minify" : "Beautify",
   }));
 }
@@ -225,8 +225,8 @@ function buildDbItems(): MenuItem[] {
     title: t.title,
     desc: t.description,
     path: `/dev-tools/db-query/${t.id}`,
-    accent: "cyan",
-    iconKey: "db",
+    accent: "cyan" as Accent,
+    iconKey: "db" as IconKey,
   }));
 }
 
@@ -259,6 +259,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   appVersion = "1.0.0";
   lastUpdated = "2026-02-18";
+
+  private readonly megaMenuLimit = 16;
 
   private expanded = signal<Record<string, boolean>>({
     pages: true,
@@ -311,12 +313,31 @@ export class HeaderComponent implements OnInit, OnDestroy {
     return this.toMegaItems(groupId, fallbackAccent);
   }
 
-  private prependUniqueItems(
-    firstItems: HeaderMegaItem[],
-    restItems: HeaderMegaItem[]
+  private menuItemsToMegaItems(
+    items: readonly MenuItem[],
+    fallbackAccent: Accent = "blue"
   ): HeaderMegaItem[] {
-    const used = new Set(firstItems.map((x) => x.path));
-    return [...firstItems, ...restItems.filter((x) => !used.has(x.path))];
+    return items.map((item, index) => ({
+      title: item.title,
+      desc: item.desc || "Open tool",
+      path: item.path,
+      emoji: this.iconEmoji(item.iconKey),
+      accent: item.accent || fallbackAccent,
+      badge: item.badge || (index < 2 ? "Popular" : ""),
+    }));
+  }
+
+  private dedupeMegaItems(items: HeaderMegaItem[]): HeaderMegaItem[] {
+    const used = new Set<string>();
+    return items.filter((item) => {
+      if (!item.path || used.has(item.path)) return false;
+      used.add(item.path);
+      return true;
+    });
+  }
+
+  private buildMegaMenuItems(items: HeaderMegaItem[]): HeaderMegaItem[] {
+    return this.dedupeMegaItems(items).slice(0, this.megaMenuLimit);
   }
 
   // =========================
@@ -658,34 +679,40 @@ export class HeaderComponent implements OnInit, OnDestroy {
   ];
 
   // =========================
-  // Full lists for fullscreen / mobile menu
+  // Desktop mega menus: show max 16
   // =========================
-  pdfAllTools: HeaderMegaItem[] = this.prependUniqueItems(
-    this.pdfHeaderTools,
-    this.allMegaItems("pdf-tools", "orange")
-  );
+  pdfMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
+    ...this.pdfHeaderTools,
+    ...this.allMegaItems("pdf-tools", "orange"),
+    ...this.menuItemsToMegaItems(PDF_ITEMS, "orange"),
+  ]);
 
-  imageAllTools: HeaderMegaItem[] = this.prependUniqueItems(
-    this.imageHeaderTools,
-    this.allMegaItems("image-tools", "purple")
-  );
+  imageMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
+    ...this.imageHeaderTools,
+    ...this.allMegaItems("image-tools", "purple"),
+    ...this.menuItemsToMegaItems(IMAGE_ITEMS, "purple"),
+  ]);
 
-  qrAllTools: HeaderMegaItem[] = this.prependUniqueItems(
-    this.qrHeaderTools,
-    this.allMegaItems("qr-tools", "cyan")
-  );
+  qrMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
+    ...this.qrHeaderTools,
+    ...this.allMegaItems("qr-tools", "cyan"),
+    ...this.menuItemsToMegaItems(QR_ITEMS, "cyan"),
+  ]);
 
-  officeAllTools: HeaderMegaItem[] = this.prependUniqueItems(
-    this.officeHeaderTools,
-    this.allMegaItems("office-tools", "orange")
-  );
+  officeMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
+    ...this.officeHeaderTools,
+    ...this.allMegaItems("office-tools", "orange"),
+    ...this.menuItemsToMegaItems(OFFICE_ITEMS, "orange"),
+  ]);
 
-  devAllTools: HeaderMegaItem[] = this.prependUniqueItems(
-    this.devHeaderTools,
-    this.allMegaItems("dev-tools", "pink")
-  );
+  devMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
+    ...this.devHeaderTools,
+    ...this.allMegaItems("dev-tools", "pink"),
+    ...this.menuItemsToMegaItems(buildBeautifierItems(), "purple"),
+    ...this.menuItemsToMegaItems(buildDbItems(), "cyan"),
+  ]);
 
-  aiHeaderTools = [
+  aiHeaderTools: HeaderMegaItem[] = [
     { title: "Video Prompt Generator", desc: "Prompts for reels, shorts, ads, cinematic scenes.", path: "/ai-tools/video-prompt-generator", emoji: "🎬", accent: "purple", badge: "" },
     { title: "Image Prompt Generator", desc: "Prompts for posters, portraits, thumbnails, logos.", path: "/ai-tools/image-prompt-generator", emoji: "🖼️", accent: "pink", badge: "" },
     { title: "Resume Prompt Generator", desc: "ATS resumes, summaries, bullets, cover letters.", path: "/ai-tools/resume-prompt-generator", emoji: "📄", accent: "blue", badge: "" },
@@ -697,6 +724,44 @@ export class HeaderComponent implements OnInit, OnDestroy {
     { title: "Social Caption Generator", desc: "Captions, hooks, hashtags and social copy.", path: "/ai-tools/ai-social-post-caption-generator", emoji: "💬", accent: "pink", badge: "" },
     { title: "Meeting Notes Generator", desc: "Summaries, MOM, actions and cleanup prompts.", path: "/ai-tools/meeting-notes-prompt-generator", emoji: "📝", accent: "green", badge: "" },
   ];
+
+  aiMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
+    ...this.aiHeaderTools,
+  ]);
+
+  // =========================
+  // Full lists for fullscreen / mobile menu
+  // =========================
+  pdfAllTools: HeaderMegaItem[] = this.dedupeMegaItems([
+    ...this.pdfHeaderTools,
+    ...this.allMegaItems("pdf-tools", "orange"),
+    ...this.menuItemsToMegaItems(PDF_ITEMS, "orange"),
+  ]);
+
+  imageAllTools: HeaderMegaItem[] = this.dedupeMegaItems([
+    ...this.imageHeaderTools,
+    ...this.allMegaItems("image-tools", "purple"),
+    ...this.menuItemsToMegaItems(IMAGE_ITEMS, "purple"),
+  ]);
+
+  qrAllTools: HeaderMegaItem[] = this.dedupeMegaItems([
+    ...this.qrHeaderTools,
+    ...this.allMegaItems("qr-tools", "cyan"),
+    ...this.menuItemsToMegaItems(QR_ITEMS, "cyan"),
+  ]);
+
+  officeAllTools: HeaderMegaItem[] = this.dedupeMegaItems([
+    ...this.officeHeaderTools,
+    ...this.allMegaItems("office-tools", "orange"),
+    ...this.menuItemsToMegaItems(OFFICE_ITEMS, "orange"),
+  ]);
+
+  devAllTools: HeaderMegaItem[] = this.dedupeMegaItems([
+    ...this.devHeaderTools,
+    ...this.allMegaItems("dev-tools", "pink"),
+    ...this.menuItemsToMegaItems(buildBeautifierItems(), "purple"),
+    ...this.menuItemsToMegaItems(buildDbItems(), "cyan"),
+  ]);
 
   ngOnInit(): void {
     this.sub = this.router.events

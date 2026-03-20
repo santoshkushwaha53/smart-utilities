@@ -13,10 +13,11 @@ export interface WebTrustToolItem {
   heroKicker: string;
   features: string[];
   faqs: Array<{ q: string; a: string }>;
-  route?: string; // ✅ custom route for fully working pages
+  route?: string; // custom route for fully working pages
 }
 
 export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
+  /*
   {
     id: 'website-safety-checker',
     slug: 'website-safety-checker',
@@ -52,6 +53,9 @@ export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
       },
     ],
   },
+  */
+
+  /*
   {
     id: 'domain-origin-checker',
     slug: 'domain-origin-checker',
@@ -86,6 +90,9 @@ export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
       },
     ],
   },
+  */
+
+  /*
   {
     id: 'website-history-snapshot',
     slug: 'website-history-snapshot',
@@ -120,6 +127,8 @@ export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
       },
     ],
   },
+  */
+
   {
     id: 'internet-speed-test',
     slug: 'internet-speed-test',
@@ -131,7 +140,7 @@ export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
     accent: 'cyan',
     category: 'Network & Speed',
     badge: 'Utility',
-    route: '/tools/web-trust/internet-speed-test', // ✅ real live working page
+    route: '/tools/web-trust/internet-speed-test',
     seoTitle: 'Internet Speed Test – Check Download, Upload and Latency',
     seoDescription:
       'Measure download speed, upload speed, ping, and practical internet quality for browsing, streaming, video calls, and more.',
@@ -155,6 +164,8 @@ export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
       },
     ],
   },
+
+  /*
   {
     id: 'data-usage-calculator',
     slug: 'data-usage-calculator',
@@ -189,4 +200,5 @@ export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
       },
     ],
   },
+  */
 ];

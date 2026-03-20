@@ -1,8 +1,3 @@
-<!-- =========================================================
-     FILE: src/app/shared/shell/shell.html
-     (FULL REPLACE)
-     ========================================================= -->
-
 <app-header></app-header>
 
 <!-- ✅ GLOBAL PREMIUM BACKDROP (only once) -->
@@ -12,18 +7,19 @@
   <span class="blob b3"></span>
   <span class="gridGlow"></span>
 </div>
-<app-trust-hero></app-trust-hero>
+
 <div class="shellLayout shellHasHeader" [class.shellLayout--withRails]="hasSideAds">
   <aside class="adRail adRail--left" *ngIf="hasSideAds"></aside>
 
   <main class="page">
+    <app-trust-hero></app-trust-hero>
+
     <router-outlet></router-outlet>
- <!-- ✅ Tool SEO/FAQ widgets (only shows on tool routes) -->
-  <app-tool-widgets></app-tool-widgets>
-    <!-- ✅ Global floating scroll progress (all pages) -->
+
+    <app-tool-widgets></app-tool-widgets>
+
     <app-scroll-progress></app-scroll-progress>
 
-    <!-- ✅ Global Subhome strip (all pages; can hide via route data) -->
     <section class="subhomeStrip" *ngIf="showSubhomeLinks" aria-label="Quick navigation">
       <app-subhome-links *ngIf="showSubhomeLinks"></app-subhome-links>
     </section>
@@ -37,7 +33,6 @@
       </app-adsense>
     </div>
 
-    <!-- mount once to detect fill (if your AdsenseComponent needs it) -->
     <app-adsense
       *ngIf="hasBottomAd && !bottomAdFilled"
       [adClient]="adClient"

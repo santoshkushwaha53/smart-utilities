@@ -13,8 +13,9 @@
 }
 
 .theme{
-  --pageW: 80%;
-  --pagePad: clamp(14px, 1.3vw, 22px);
+  /* shell already controls desktop width */
+  --pageW: 100%;
+  --pagePad: 0px;
   --textMain: var(--text-main, var(--text));
   --textSoft: var(--muted, var(--muted2));
   --textMute: var(--muted2, var(--muted));
@@ -68,8 +69,9 @@
 .pageWrap{
   position:relative;
   z-index:1;
-  width:var(--pageW);
-  margin:0 auto;
+  width:100%;
+  max-width:none;
+  margin:0;
   padding:16px 0 28px;
 }
 
@@ -81,6 +83,7 @@
 
 .heroSurface{
   position:relative;
+  width:100%;
   overflow:hidden;
   padding:24px 22px 20px;
   border-radius:30px;
@@ -329,9 +332,10 @@
 .toolGrid,
 .pageGrid{
   display:grid;
-  grid-template-columns:repeat(3, minmax(0, 1fr));
-  gap:16px;
-  align-items:start;
+  grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap:18px;
+  align-items:stretch;
+  width:100%;
 }
 
 /* cards like home page */
@@ -339,10 +343,10 @@
   position:relative;
   overflow:hidden;
   min-width:0;
-  height:auto;
-  align-self:start;
+  height:100%;
   display:flex;
   flex-direction:column;
+  justify-content:space-between;
   padding:18px;
   border-radius:24px;
   background:var(--surface);
@@ -506,7 +510,7 @@
 }
 
 .linkRow{
-  margin-top:14px;
+  margin-top:auto;
   padding-top:10px;
   display:flex;
   align-items:center;
@@ -571,19 +575,28 @@
 @media (min-width: 1500px){
   .toolGrid,
   .pageGrid{
-    grid-template-columns:repeat(4, minmax(0, 1fr));
+    grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap:20px;
+  }
+
+  .heroSurface{
+    padding:28px 26px 22px;
+  }
+
+  .toolCard{
+    padding:20px;
   }
 }
 
 @media (max-width: 1100px){
   .theme{
-    --pageW: 90%;
-    --pagePad: 16px;
+    --pageW: 100%;
+    --pagePad: 0px;
   }
 
   .toolGrid,
   .pageGrid{
-    grid-template-columns:repeat(3, minmax(0, 1fr));
+    grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   }
 }
 
@@ -600,7 +613,7 @@
   }
 
   .pageWrap{
-    padding:12px;
+    padding:12px 0 18px;
   }
 
   .heroSurface{
