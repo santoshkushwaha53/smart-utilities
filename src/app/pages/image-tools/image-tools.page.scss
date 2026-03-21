@@ -52,12 +52,13 @@
   50%{ transform: translate3d(0,-18px,0); }
 }
 
-/* ================= Common width ================= */
+/* ================= Same shell width as PDF ================= */
 .heroInner,
 .tabs,
 .wrap{
-  width: min(1180px, calc(100% - 24px));
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 
 /* ================= Hero ================= */
@@ -70,7 +71,7 @@
 }
 
 .heroInner{
-  padding: 0 16px;
+  padding: 0;
 }
 
 .heroTitle{
@@ -180,25 +181,26 @@
   position: relative;
   z-index: 10;
   padding: 16px 0 10px;
-  border-bottom: 1px solid var(--borderSoft);
+  border-bottom: 0;
+  background: transparent !important;
 }
 
 .tabs{
-  padding: 12px 16px;
+  padding: 0;
   display:flex;
   align-items:center;
   gap: 12px;
-  border-radius: 22px;
-  background: rgba(255,255,255,.14);
-  border: 1px solid rgba(255,255,255,.14);
-  box-shadow: 0 18px 50px rgba(0,0,0,.08);
   flex-wrap: wrap;
-  backdrop-filter: blur(10px);
+
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 :host-context(.theme-light) .tabs{
-  background: rgba(255,255,255,.8);
-  border-color: rgba(15,23,42,.08);
+  background: transparent;
+  border-color: transparent;
 }
 
 .tab{
@@ -276,15 +278,32 @@
   align-items:center;
   gap:12px;
   justify-content: space-between;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  flex-wrap: wrap;
+  backdrop-filter: none;
+}
+.search{
+  flex: 1 1 560px;
+  min-width: 0;
+  display:flex;
+  align-items:center;
+  gap:12px;
+
   padding: 16px 18px;
   border-radius: 22px;
   background: rgba(255,255,255,.16);
   border: 1px solid var(--borderSoft);
   box-shadow: var(--shadow);
-  flex-wrap: wrap;
   backdrop-filter: blur(10px);
 }
 
+:host-context(.theme-light) .search{
+  background: rgba(255,255,255,.78);
+}
 :host-context(.theme-light) .searchCard{
   background: rgba(255,255,255,.78);
 }
@@ -334,6 +353,7 @@
   align-items:center;
   gap:10px;
   flex-wrap: wrap;
+  background: transparent;
 }
 
 .viewSwitch{
@@ -382,8 +402,8 @@
 /* ================= Grid ================= */
 .grid{
   display:grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
   align-items: stretch;
 }
 
@@ -401,8 +421,8 @@
 
 /* ================= Cards ================= */
 .card{
-  padding: 18px;
-  border-radius: 24px;
+  padding: 16px;
+  border-radius: 18px;
   background: rgba(255,255,255,.18);
   border: 1px solid var(--borderSoft);
   box-shadow: var(--shadow);
@@ -412,8 +432,9 @@
   text-align: left;
   display:flex;
   flex-direction: column;
+  justify-content: space-between;
   min-width: 0;
-  min-height: 190px;
+  min-height: 152px;
   height: 100%;
   transition: transform .12s ease, background .12s ease, border-color .12s ease;
   backdrop-filter: blur(10px);
@@ -444,13 +465,13 @@
 .cardTop{
   display:flex;
   align-items:flex-start;
-  gap:14px;
+  gap:12px;
 }
 
 .iconTile{
-  width: 58px;
-  height: 58px;
-  border-radius: 18px;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
   display:grid;
   place-items:center;
   flex: 0 0 auto;
@@ -469,7 +490,7 @@
 .iconTile[data-accent='orange'] { background: linear-gradient(135deg, #f59e0b, #f97316); }
 .iconTile[data-accent='cyan']   { background: linear-gradient(135deg, #14b8a6, #06b6d4); }
 
-.emoji{ font-size: 24px; line-height: 1; }
+.emoji{ font-size: 22px; line-height: 1; }
 
 .cardHead{ flex: 1 1 auto; min-width: 0; }
 
@@ -501,7 +522,7 @@
 }
 
 .desc{
-  margin-top: 8px;
+  margin-top: 6px;
   color: var(--muted2);
   line-height: 1.55;
   font-weight: 700;
@@ -601,7 +622,7 @@
 /* CTA row */
 .linkRow{
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 10px;
   display:flex;
   align-items:center;
   justify-content: space-between;
@@ -611,24 +632,24 @@
   font-weight: 950;
   color: var(--text);
   opacity: .95;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .link::after{
   content:"";
   display:block;
-  margin-top: 6px;
-  height: 3px;
-  width: 82px;
+  margin-top: 5px;
+  height: 2px;
+  width: 72px;
   border-radius: 99px;
   background: linear-gradient(135deg, rgba(167,139,250,.95), rgba(34,211,238,.85));
-  opacity: .55;
+  opacity: .5;
 }
 
 .arrow{
   color: var(--muted2);
   font-weight: 950;
-  font-size: 26px;
+  font-size: 18px;
 }
 
 /* empty */
@@ -687,11 +708,10 @@
 .fsRight{ display:flex; gap: 10px; flex-wrap: wrap; }
 
 /* ================= Responsive ================= */
-@media (max-width: 1180px){
-  .heroInner,
-  .tabs,
-  .wrap{
-    width: min(92%, 1180px);
+@media (min-width: 1400px){
+  .grid{
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 18px;
   }
 }
 
@@ -707,104 +727,17 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    padding: 0;
   }
 
   .tabs::-webkit-scrollbar{ display:none; }
 }
-
 @media (max-width: 560px){
-  .heroInner,
-  .tabs,
-  .wrap{
-    width: calc(100% - 16px);
-  }
-
-  .hero{
-    padding: 22px 0 14px;
-  }
-
-  .heroInner{
-    padding: 0 8px;
-  }
-
-  .heroTitle{
-    font-size: clamp(34px, 9vw, 52px);
-  }
-
-  .sub{
-    font-size: 15px;
-  }
-
-  .tabs{
-    padding: 10px 10px;
-  }
-
-  .wrap{
-    padding: 14px 0 34px;
-  }
-
-  .grid{
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
   .searchCard{
-    padding: 12px;
+    padding: 0;
   }
 
-  .controlActions{
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .viewSwitch{
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .viewBtn{
-    flex: 1 1 0;
-  }
-
-  .card{
-    padding: 14px;
-    min-height: 150px;
-  }
-
-  .ctaRow{
-    gap: 10px;
-  }
-
-  .ctaRow .btn{
-    width: 100%;
-    max-width: 520px;
-  }
-
-  .chipList{
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-height: none;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-
-  .chipList::-webkit-scrollbar{
-    display:none;
-  }
-
-  .chipMini{
-    flex: 0 0 auto;
-  }
-
-  .fsInner{
-    padding: 14px;
-  }
-
-  .fsRight{
-    width: 100%;
-  }
-
-  .fsRight .btn{
-    flex: 1 1 0;
+  .search{
+    padding: 12px 14px;
   }
 }

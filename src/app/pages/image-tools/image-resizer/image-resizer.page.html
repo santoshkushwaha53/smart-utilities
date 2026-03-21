@@ -1,6 +1,6 @@
 <!-- =========================================================
      FILE: src/app/pages/image-tools/image-resizer/image-resizer.page.html
-     (FULL REPLACE)
+     (FULL REPLACE — TS SAFE)
      ========================================================= -->
 
 <div class="theme">
@@ -15,20 +15,125 @@
   <div class="pageWrap">
     <!-- HERO -->
     <header class="hubHero">
-      
-
-      <p class="sub">
-        Resize images to exact width/height with <b>aspect lock</b>, presets, and batch download.
-        <b>No server upload</b>. Everything stays on your device.
-      </p>
+    
 
       <div class="heroActions">
         <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
         <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
         <a class="btn primary" routerLink="/tools/image-tools/image-compressor">Try Image Compressor</a>
+
+        <!-- PURE HTML/CSS MODAL TRIGGER -->
+        <label for="resizeGuideToggle" class="btn soft guideBtn">How it works</label>
       </div>
     </header>
 
+    <!-- PURE HTML/CSS MODAL -->
+    <input id="resizeGuideToggle" class="guideToggle" type="checkbox" hidden />
+
+    <div class="guideModal" aria-hidden="true">
+      <label for="resizeGuideToggle" class="guideBackdrop"></label>
+
+      <div class="guideCard" role="dialog" aria-modal="true" aria-label="Image Resizer Guide">
+        <div class="guideHead">
+          <div>
+            <div class="guideTitle">Image Resizer – Quick Guide</div>
+            <div class="guideSub">Simple steps to resize one or many images locally</div>
+          </div>
+
+          <label for="resizeGuideToggle" class="guideClose" aria-label="Close">✕</label>
+        </div>
+
+        <div class="guideBody">
+          <div class="guideGrid">
+            <div class="guideTip active">
+              <div class="guideTipTop">
+                <div class="guideTipTitle">Step 1</div>
+                <div class="guideTipBadge">Choose preset</div>
+              </div>
+              <div class="guideTipDesc">
+                Pick a preset from the left panel or enter your own custom width and height.
+              </div>
+            </div>
+
+            <div class="guideTip">
+              <div class="guideTipTop">
+                <div class="guideTipTitle">Step 2</div>
+                <div class="guideTipBadge">Add images</div>
+              </div>
+              <div class="guideTipDesc">
+                Drag & drop images into the big upload area or click <b>Select Files</b>.
+              </div>
+            </div>
+
+            <div class="guideTip">
+              <div class="guideTipTop">
+                <div class="guideTipTitle">Step 3</div>
+                <div class="guideTipBadge">Adjust settings</div>
+              </div>
+              <div class="guideTipDesc">
+                Use aspect lock, fit mode, output format, quality, and no-upscale options.
+              </div>
+            </div>
+
+            <div class="guideTip">
+              <div class="guideTipTop">
+                <div class="guideTipTitle">Step 4</div>
+                <div class="guideTipBadge">Resize & download</div>
+              </div>
+              <div class="guideTipDesc">
+                Click <b>Resize All</b>, preview results, then download one by one or all together.
+              </div>
+            </div>
+
+            <div class="guideTip">
+              <div class="guideTipTop">
+                <div class="guideTipTitle">Fit modes</div>
+                <div class="guideTipBadge">Contain / Cover / Stretch</div>
+              </div>
+              <div class="guideTipDesc">
+                <b>Contain</b> keeps full image, <b>Cover</b> fills the frame, <b>Stretch</b> ignores aspect ratio.
+              </div>
+            </div>
+
+            <div class="guideTip">
+              <div class="guideTipTop">
+                <div class="guideTipTitle">Output tips</div>
+                <div class="guideTipBadge">JPG / PNG / WebP</div>
+              </div>
+              <div class="guideTipDesc">
+                JPG is smaller, PNG keeps transparency, WebP is modern and efficient for the web.
+              </div>
+            </div>
+          </div>
+
+          <div class="guideFootNote">
+            <b>Tip:</b> For websites, blogs, and email images, sizes between <b>1280px and 1920px</b> are often ideal.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP FLOW -->
+    <section class="stepFlow pdfStyleSteps" aria-label="Resize steps">
+  <div class="stepNode" [class.done]="items().length > 0">
+    <span class="stepCircle">1</span>
+    <span class="stepText">Browse</span>
+  </div>
+
+  <span class="stepConnector" aria-hidden="true"></span>
+
+  <div class="stepNode" [class.done]="items().length > 0">
+    <span class="stepCircle">2</span>
+    <span class="stepText">Resize</span>
+  </div>
+
+  <span class="stepConnector" aria-hidden="true"></span>
+
+  <div class="stepNode" [class.done]="canDownloadAll()" [class.active]="busy()">
+    <span class="stepCircle">3</span>
+    <span class="stepText">Download</span>
+  </div>
+</section>
     <!-- 20/80 layout -->
     <section class="layout">
       <!-- LEFT: PRESET HUB -->
@@ -132,8 +237,6 @@
           </div>
         </div>
 
-       
-
         <!-- Unsupported notice -->
         <div class="warn cardSoft" *ngIf="!supportedOutput()">
           <b>Not supported in this browser.</b>
@@ -147,17 +250,27 @@
           <!-- Upload + list -->
           <div class="panel">
             <div class="dropzone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
-              <div class="dzIcon" aria-hidden="true">🖼️</div>
-              <div class="dzText">
-                <div class="dzBig">Drop images here</div>
-                <div class="dzSmall">Batch supported • Resize + export locally</div>
-              </div>
+  <div class="dropzoneInner">
+    <div class="dzBadge" aria-hidden="true">🖼️</div>
 
-              <label class="btn soft">
-                <input type="file" accept="image/*" multiple (change)="onPickFiles($event)" />
-                Select Files
-              </label>
-            </div>
+    <div class="dzBig">Browse or drop image files</div>
+
+    <div class="dzSmall">
+      Resize multiple images locally in your browser • No uploads
+    </div>
+
+    <div class="dzActions">
+      <label class="btn primary dzPick">
+        <input type="file" accept="image/*" multiple (change)="onPickFiles($event)" />
+        Browse Images
+      </label>
+    </div>
+
+    <div class="dzHint">
+      JPG, PNG, WEBP and other browser-supported image formats
+    </div>
+  </div>
+</div>
 
             <div class="listHead" *ngIf="items().length">
               <div class="lhLeft">
@@ -218,7 +331,6 @@
 
                   <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
 
-                  <!-- Share resized image (per item) -->
                   <div class="itemShare">
                     <app-share-widget
                       [enabled]="it.state === 'done' && !!it.shareFile"

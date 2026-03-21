@@ -170,6 +170,13 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
 
   sharePayload: SharePayload | null = null;
 
+  hasDownloaded = false;
+  downloadModalOpen = false;
+  downloadProgress = 0;
+
+  private downloadTimer: number | null = null;
+  private downloadCloseTimer: number | null = null;
+
   async ngOnInit() {
     await this.loadCountriesJson();
 
@@ -196,6 +203,9 @@ export class PassportPhotoPage implements OnInit, OnDestroy {
     this.revokePreviewUrl();
     if (this.previewRaf) cancelAnimationFrame(this.previewRaf);
     this.previewRaf = 0;
+
+    this.clearDownloadTimers();
+    document.documentElement.style.overflow = "";
   }
 
   /* =========================================================
@@ -737,6 +747,11 @@ setBgMode(mode: BgMode, autoPick = false) {
 
     this.outFile = null;
     this.sharePayload = null;
+    this.hasDownloaded = false;
+
+    this.clearDownloadTimers();
+    this.downloadModalOpen = false;
+    this.downloadProgress = 0;
 
     this.zoomEnabled = false;
     this.zoomFactor = 1;
@@ -824,6 +839,7 @@ setBgMode(mode: BgMode, autoPick = false) {
     this.outUrl = null;
     this.outFile = null;
     this.sharePayload = null;
+    this.hasDownloaded = false;
     this.toast = "";
   }
 
@@ -834,6 +850,7 @@ setBgMode(mode: BgMode, autoPick = false) {
     this.busy = true;
     this.error = "";
     this.toast = "";
+    this.hasDownloaded = false;
 
     try {
       const p = this.preset();
@@ -928,18 +945,77 @@ setBgMode(mode: BgMode, autoPick = false) {
 
   private clamp(v: number) { return Math.max(0, Math.min(255, v)); }
 
-  downloadExported() {
-    if (!this.outFile || this.busy) return;
+  private clearDownloadTimers() {
+    if (this.downloadTimer !== null) {
+      window.clearInterval(this.downloadTimer);
+      this.downloadTimer = null;
+    }
+
+    if (this.downloadCloseTimer !== null) {
+      window.clearTimeout(this.downloadCloseTimer);
+      this.downloadCloseTimer = null;
+    }
+  }
+
+  private triggerBrowserDownload() {
+    if (!this.outFile || !this.outUrl) return;
 
     const a = document.createElement("a");
-    a.href = this.outUrl!;
+    a.href = this.outUrl;
     a.download = this.outFile.name;
     document.body.appendChild(a);
     a.click();
     a.remove();
 
+    this.hasDownloaded = true;
     this.toast = "Downloaded.";
     setTimeout(() => (this.toast = ""), 1400);
+  }
+
+  openDownloadModal() {
+    if (!this.outFile || this.busy || this.downloadModalOpen) return;
+
+    this.clearDownloadTimers();
+    this.downloadModalOpen = true;
+    this.downloadProgress = 0;
+    document.documentElement.style.overflow = "hidden";
+
+    const totalMs = 2000;
+    const tickMs = 40;
+    const totalSteps = totalMs / tickMs;
+    const stepValue = 100 / totalSteps;
+
+    this.downloadTimer = window.setInterval(() => {
+      this.downloadProgress = Math.min(
+        100,
+        Math.round(this.downloadProgress + stepValue)
+      );
+
+      if (this.downloadProgress >= 100) {
+        this.clearDownloadTimers();
+        this.triggerBrowserDownload();
+
+        this.downloadCloseTimer = window.setTimeout(() => {
+          this.closeDownloadModal(true);
+        }, 350);
+      }
+    }, tickMs);
+  }
+
+  closeDownloadModal(force = false) {
+    if (!force && this.downloadProgress >= 100) return;
+
+    this.clearDownloadTimers();
+    this.downloadModalOpen = false;
+    this.downloadProgress = 0;
+
+    if (!this.mobileSettingsOpen) {
+      document.documentElement.style.overflow = "";
+    }
+  }
+
+  downloadExported() {
+    this.openDownloadModal();
   }
 
   /* ---------------- Zoom buttons ---------------- */
@@ -974,16 +1050,39 @@ setBgMode(mode: BgMode, autoPick = false) {
   }
 
   /* ---------------- Person cutout (MediaPipe) ---------------- */
+  private getSelfieSegmentationCtor(mod: any): any {
+    return mod?.SelfieSegmentation
+      ?? mod?.default?.SelfieSegmentation
+      ?? mod?.default
+      ?? null;
+  }
+
   async ensureSegmentationReady() {
-    if (this.segReady) return;
+    if (this.segReady && this.selfieSeg) return;
 
-    const { SelfieSegmentation } = await import("@mediapipe/selfie_segmentation");
-    this.selfieSeg = new SelfieSegmentation({
-      locateFile: (file: string) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`,
-    });
+    try {
+      const mod: any = await import("@mediapipe/selfie_segmentation");
+      const SelfieSegmentationCtor = this.getSelfieSegmentationCtor(mod);
 
-    this.selfieSeg.setOptions({ modelSelection: 1 });
-    this.segReady = true;
+      if (typeof SelfieSegmentationCtor !== "function") {
+        throw new Error("Background remover could not be loaded.");
+      }
+
+      this.selfieSeg = new SelfieSegmentationCtor({
+        locateFile: (file: string) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`,
+      });
+
+      if (typeof this.selfieSeg?.setOptions === "function") {
+        this.selfieSeg.setOptions({ modelSelection: 1 });
+      }
+
+      this.segReady = true;
+    } catch (err) {
+      this.selfieSeg = null;
+      this.segReady = false;
+      this.bgRemoveEnabled = false;
+      throw new Error("Background remover is not available right now. Export will continue without cutout.");
+    }
   }
 
   async makePersonCutoutCanvas(sourceCanvas: HTMLCanvasElement): Promise<HTMLCanvasElement> {
@@ -1088,7 +1187,16 @@ setBgMode(mode: BgMode, autoPick = false) {
 
     // Only meaningful when user chooses a bg (otherwise keep original bg)
     const needsCutout = this.bgRemoveEnabled && this.bgMode !== "keep";
-    const subjectCanvas = needsCutout ? await this.makePersonCutoutCanvas(cropped) : cropped;
+    let subjectCanvas = cropped;
+
+    if (needsCutout) {
+      try {
+        subjectCanvas = await this.makePersonCutoutCanvas(cropped);
+      } catch (e: any) {
+        this.error = e?.message ?? "Background remover failed. Using original image instead.";
+        subjectCanvas = cropped;
+      }
+    }
 
     const out = document.createElement("canvas");
     out.width = w;
@@ -1128,7 +1236,9 @@ openMobileSettings() {
 
 closeMobileSettings() {
   this.mobileSettingsOpen = false;
-  document.documentElement.style.overflow = "";
+  if (!this.downloadModalOpen) {
+    document.documentElement.style.overflow = "";
+  }
 }
 
 onMobileModalBackdrop(ev: MouseEvent) {

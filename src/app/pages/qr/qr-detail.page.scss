@@ -1,10 +1,15 @@
 /* =========================================================
    FILE: src/app/pages/tools/qr/qr-detail.page.scss
-   (THEME-SAFE FIX)
+   FULL REPLACE
+   - desktop: 80% content width
+   - left/right: auto center (10% / 10%)
+   - tablet/mobile: full usable width
+   - cleaned duplicate width rules
    ========================================================= */
 
 :host {
   display: block;
+  width: 100%;
 }
 
 .qrDetailPage {
@@ -12,8 +17,12 @@
   width: 100%;
   overflow-x: clip;
   position: relative;
-}
+  background: transparent !important;
 
+  --pageW: 100%;
+  --pageTab: 100%;
+  --pageMob: 100%;
+}
 /* ---------- BACKDROP ---------- */
 .bgFx {
   position: fixed;
@@ -75,9 +84,10 @@
 
 /* ---------- HERO ---------- */
 .hero {
-  max-width: 1100px;
-  margin: 0 auto 14px;
-  padding: 18px 12px 6px;
+  width: 100%;
+  max-width: none;
+  margin: 0 0 14px;
+  padding: 18px 0 6px;
   text-align: center;
 }
 
@@ -106,6 +116,11 @@
   white-space: nowrap;
   min-width: 0;
   box-shadow: var(--shadow, 0 12px 30px rgba(0, 0, 0, 0.18));
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
 }
 
 .btn:hover {
@@ -136,14 +151,16 @@
 
 /* ---------- CARD ---------- */
 .card {
-  max-width: 1100px;
-  margin: 12px auto;
+  width: 100%;
+  max-width: none;
+  margin: 12px 0;
   border-radius: 24px;
   background: var(--surface, rgba(255, 255, 255, 0.04));
   border: 1px solid var(--borderSoft, rgba(255, 255, 255, 0.1));
   box-shadow: var(--shadow, 0 22px 60px rgba(0, 0, 0, 0.22));
   padding: 16px;
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   overflow: visible;
 }
 
@@ -1680,5 +1697,16 @@
 @media (prefers-reduced-motion: reduce) {
   .blob {
     animation: none !important;
+  }
+}
+@media (max-width: 640px) {
+  .card {
+    padding: 12px;
+    border-radius: 20px;
+  }
+
+  .hero {
+    padding-top: 14px;
+    padding-bottom: 6px;
   }
 }

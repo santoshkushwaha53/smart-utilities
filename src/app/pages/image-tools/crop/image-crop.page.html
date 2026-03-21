@@ -1,6 +1,6 @@
 <!-- =========================================================
 FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
-(FULL REPLACE) — keeps all content, adds mobile top bar + settings + bottom dock
+(FULL REPLACE)
 ========================================================= -->
 
 <div class="cropPage theme">
@@ -12,14 +12,13 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
     <span class="gridGlow"></span>
   </div>
 
-  <!-- ✅ ADD: MOBILE TOP BAR (hero remains for desktop, hidden via CSS on mobile) -->
+  <!-- MOBILE TOP BAR -->
   <header class="mobileTopBar" aria-label="Crop mobile top bar">
     <a class="mChip ghost" routerLink="/tools">← Tools</a>
     <a class="mChip ghost" routerLink="/tools/image-tools">🖼️</a>
 
     <button class="mChip primary" type="button" (click)="pickFile()">⬆️ Upload</button>
 
-    <!-- TS-free settings sheet -->
     <details class="mSettings">
       <summary class="mChip ghost" aria-label="Open settings">⚙️</summary>
 
@@ -27,14 +26,13 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
         <div class="sheetHead">
           <div class="sheetTitle">Settings & Suggestions</div>
 
-          <!-- close button (no TS) -->
           <button
-  class="sheetClose"
-  type="button"
-  onclick="this.closest('details')?.removeAttribute('open')"
->
-  ✕
-</button>
+            class="sheetClose"
+            type="button"
+            onclick="this.closest('details')?.removeAttribute('open')"
+          >
+            ✕
+          </button>
         </div>
 
         <div class="sheetBody">
@@ -67,7 +65,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
     </details>
   </header>
 
-  <!-- HERO (kept as-is, will be hidden only on mobile via CSS) -->
+  <!-- HERO -->
   <header class="hero">
     <div class="ctaRow">
       <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
@@ -91,13 +89,47 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
     </div>
   </header>
 
+  <!-- STEPS -->
+  <section class="stepsBar" aria-label="Crop flow steps">
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="hasImage()" [class.active]="!hasImage()">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Choose Image</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div
+        class="stepNode"
+        [class.done]="!!outUrl()"
+        [class.active]="hasImage() && !outUrl()"
+      >
+        <span class="stepCircle">2</span>
+        <span class="stepText">Crop & Preview</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div
+        class="stepNode"
+        [class.done]="downloadDone()"
+        [class.active]="downloadInProgress() || (!!outUrl() && !downloadDone())"
+      >
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+  </section>
+
   <div class="textTopBar" *ngIf="hasImage() && brushMode()==='text'">
     <div class="textTopInner">
-      <input class="textTopInput"
-             type="text"
-             [ngModel]="textDraft()"
-             (ngModelChange)="onTextDraftChange($event)"
-             placeholder="Type text…" />
+      <input
+        class="textTopInput"
+        type="text"
+        [ngModel]="textDraft()"
+        (ngModelChange)="onTextDraftChange($event)"
+        placeholder="Type text…"
+      />
 
       <div class="textTopBtns">
         <button class="tBtn" type="button" [class.on]="textBold()" (click)="toggleTextBold()">B</button>
@@ -106,11 +138,23 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
           <input type="color" [ngModel]="textColor()" (ngModelChange)="setTextColor($event)" />
         </label>
 
-        <input class="tNum" type="number" min="10" max="220"
-               [ngModel]="textSize()" (ngModelChange)="setTextSize(+$event || 44)" />
+        <input
+          class="tNum"
+          type="number"
+          min="10"
+          max="220"
+          [ngModel]="textSize()"
+          (ngModelChange)="setTextSize(+$event || 44)"
+        />
 
-        <input class="tNum" type="number" min="-180" max="180"
-               [ngModel]="textRotate()" (ngModelChange)="setTextRotate(+$event || 0)" />
+        <input
+          class="tNum"
+          type="number"
+          min="-180"
+          max="180"
+          [ngModel]="textRotate()"
+          (ngModelChange)="setTextRotate(+$event || 0)"
+        />
 
         <button class="tBtn" type="button" [class.on]="textAlign()==='left'" (click)="setTextAlign('left')">L</button>
         <button class="tBtn" type="button" [class.on]="textAlign()==='center'" (click)="setTextAlign('center')">C</button>
@@ -127,25 +171,20 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
 
   <!-- MAIN GRID -->
   <section class="grid" id="editor">
-    <!-- LEFT: Editor -->
+    <!-- LEFT -->
     <div class="card editorCard">
-      <!-- Row 1: title + filename + TS-free controls toggle -->
       <div class="titleRow">
         <div class="titleRowLeft">
           <div class="title">Editor</div>
 
-          <!-- ✅ file name stays one line -->
           <div class="meta" *ngIf="fileName()" [title]="fileName()">
             {{ fileName() }}
           </div>
         </div>
-
-        <!-- ✅ TS-free: collapsible controls toggle (collapsed by default) -->
       </div>
 
-      <!-- Row 2: ratios -->
+      <!-- RATIOS -->
       <div class="chipBar">
-        <!-- Desktop/Tablet: scrollable chips -->
         <div class="chipRow" #ratioRow>
           <button class="chip" type="button" [class.active]="ratioKey()==='free'" (click)="setRatio('free')">Free</button>
           <button class="chip" type="button" [class.active]="ratioKey()==='1:1'" (click)="setRatio('1:1')">1:1</button>
@@ -159,11 +198,8 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
           </button>
         </div>
 
-        <!-- Mobile fallback: dropdown -->
         <div class="ratioSelect">
-          <select class="sel"
-                  [ngModel]="ratioKey()"
-                  (ngModelChange)="setRatio($event)">
+          <select class="sel" [ngModel]="ratioKey()" (ngModelChange)="setRatio($event)">
             <option value="free">Free</option>
             <option value="1:1">1:1</option>
             <option value="4:5">4:5</option>
@@ -172,9 +208,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             <option value="passport">Passport</option>
           </select>
 
-          <button class="chip ghost" type="button"
-                  [class.active]="showGrid()"
-                  (click)="showGrid.set(!showGrid())">
+          <button class="chip ghost" type="button" [class.active]="showGrid()" (click)="showGrid.set(!showGrid())">
             Grid
           </button>
         </div>
@@ -182,7 +216,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
         <div class="chipHint">Swipe ← → for more ratios</div>
       </div>
 
-      <!-- ✅ Mobile sticky editor bar (always visible after upload) -->
       <div class="editorStickyBar" *ngIf="hasImage()">
         <div class="editorStickyInner">
           <button class="btn ghost" type="button" (click)="scrollToHero()">⬆️ Top</button>
@@ -203,7 +236,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
         [style.--suVigAlpha]="editorVigAlpha()"
         [style.--suEditorBg]="editorBg()"
       >
-        <!-- ✅ Brush overlay layer (captures mouse/touch) -->
         <div
           class="brushLayer"
           *ngIf="hasImage() && isStrokeBrushMode()"
@@ -214,7 +246,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
           (pointerleave)="onBrushUp($event)"
         ></div>
 
-        <!-- Brush cursor -->
         <div
           class="brushCursor"
           *ngIf="hasImage() && brushMode() !== 'none'"
@@ -229,14 +260,42 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
           <img [src]="outUrl()" alt="Mini preview" />
         </div>
 
-        <div class="empty" *ngIf="!hasImage()">
-          <div class="emptyIcon">✂️</div>
-          <div class="emptyTitle">Upload an image to start</div>
-          <div class="emptySub">Desktop + Mobile supported (pinch, wheel, drag).</div>
-          <button class="btn primary" type="button" (click)="pickFile()">Choose Image</button>
+        <!-- CREATIVE EMPTY STATE -->
+        <div class="empty creativeDrop" *ngIf="!hasImage()">
+          <div class="dropGlow" aria-hidden="true"></div>
+
+          <div class="emptyBadge">100% local • no uploads</div>
+
+          <div class="emptyIconWrap">
+            <div class="emptyIconRing"></div>
+            <div class="emptyIcon">🖼️</div>
+          </div>
+
+          <div class="emptyTitle">Drop, browse, crop, and download beautifully</div>
+
+          <div class="emptySub">
+            Upload your image to start cropping. Works great for profile photos, banners,
+            passport pictures, and social media posts.
+          </div>
+
+          <div class="emptyActions">
+            <button class="btn primary" type="button" (click)="pickFile()">
+              Browse Image
+            </button>
+
+            <button class="btn ghost" type="button" (click)="setRatio('1:1')">
+              Start with 1:1
+            </button>
+          </div>
+
+          <div class="emptyFeatureRow">
+            <span class="emptyFeature">⚡ Fast preview</span>
+            <span class="emptyFeature">📱 Mobile friendly</span>
+            <span class="emptyFeature">🔒 Private in browser</span>
+            <span class="emptyFeature">✨ Pro export</span>
+          </div>
         </div>
 
-        <!-- Cropper target -->
         <img
           #imgEl
           *ngIf="hasImage()"
@@ -247,30 +306,31 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
           draggable="false"
         />
 
-        <!-- ✅ TEXT sticker overlay (draggable) -->
-        <div class="textSticker"
-             *ngIf="hasImage() && brushMode()==='text' && hasActiveText()"
-             [style.left.px]="textUiX()"
-             [style.top.px]="textUiY()"
-             [style.transform]="textUiTransform()"
-             [style.--txtColor]="textColor()"
-             [style.--txtSize.px]="textSize()"
-             [style.--txtOpacity]="textOpacity()"
-             [class.bold]="textBold()"
-             [class.alignLeft]="textAlign()==='left'"
-             [class.alignCenter]="textAlign()==='center'"
-             [class.alignRight]="textAlign()==='right'"
-             (pointerdown)="onTextStickerDown($event)"
-             (pointermove)="onTextStickerMove($event)"
-             (pointerup)="onTextStickerUp($event)"
-             (pointercancel)="onTextStickerUp($event)">
-
-          <!-- ✅ delete X on sticker -->
-          <button class="textStickerDel"
-                  type="button"
-                  title="Remove text"
-                  (pointerdown)="$event.stopPropagation(); $event.preventDefault()"
-                  (click)="deleteActiveText()">
+        <div
+          class="textSticker"
+          *ngIf="hasImage() && brushMode()==='text' && hasActiveText()"
+          [style.left.px]="textUiX()"
+          [style.top.px]="textUiY()"
+          [style.transform]="textUiTransform()"
+          [style.--txtColor]="textColor()"
+          [style.--txtSize.px]="textSize()"
+          [style.--txtOpacity]="textOpacity()"
+          [class.bold]="textBold()"
+          [class.alignLeft]="textAlign()==='left'"
+          [class.alignCenter]="textAlign()==='center'"
+          [class.alignRight]="textAlign()==='right'"
+          (pointerdown)="onTextStickerDown($event)"
+          (pointermove)="onTextStickerMove($event)"
+          (pointerup)="onTextStickerUp($event)"
+          (pointercancel)="onTextStickerUp($event)"
+        >
+          <button
+            class="textStickerDel"
+            type="button"
+            title="Remove text"
+            (pointerdown)="$event.stopPropagation(); $event.preventDefault()"
+            (click)="deleteActiveText()"
+          >
             ✕
           </button>
 
@@ -282,7 +342,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
         </div>
       </div>
 
-      <!-- Bottom quick controls -->
       <div class="quickBar" *ngIf="hasImage()">
         <button class="qBtn" type="button" (click)="rotateLeft()" [disabled]="brushMode()!=='none'">⟲</button>
         <button class="qBtn" type="button" (click)="rotateRight()" [disabled]="brushMode()!=='none'">⟳</button>
@@ -291,10 +350,12 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
         <button class="qBtn ghost" type="button" (click)="zoomBy(0.1)" [disabled]="brushMode()!=='none'">＋</button>
         <button class="qBtn ghost" type="button" (click)="zoomBy(-0.1)" [disabled]="brushMode()!=='none'">－</button>
 
-        <button class="qBtn ghost"
-                type="button"
-                (click)="toggleCropEnabled()"
-                [disabled]="!hasImage()">
+        <button
+          class="qBtn ghost"
+          type="button"
+          (click)="toggleCropEnabled()"
+          [disabled]="!hasImage()"
+        >
           ✂️ {{ cropEnabled() ? 'On' : 'Off' }}
         </button>
 
@@ -307,7 +368,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
 
     <!-- RIGHT -->
     <aside class="rightCol">
-      <!-- Controls -->
+      <!-- CONTROLS -->
       <div class="card controlsCard" id="controls">
         <div class="cardTop">
           <div class="titleRow">
@@ -326,7 +387,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
         </div>
 
         <div class="ctrlGrid" [class.disabled]="!hasImage()">
-          <!-- Zoom -->
           <div class="ctrl">
             <div class="ctrlLabel">
               <span>Zoom</span>
@@ -343,7 +403,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             />
           </div>
 
-          <!-- Fine rotate -->
           <div class="ctrl">
             <div class="ctrlLabel">
               <span>Fine rotate</span>
@@ -361,7 +420,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             />
           </div>
 
-          <!-- Brush tools -->
           <div class="enhHead">
             <div class="enhTitle">
               <span>Brush Tools</span>
@@ -369,9 +427,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             </div>
 
             <div class="segRow segRow--icons">
-              <button class="segBtn" type="button"
-                      [class.active]="brushMode()==='none'"
-                      (click)="setBrushMode('none')">
+              <button class="segBtn" type="button" [class.active]="brushMode()==='none'" (click)="setBrushMode('none')">
                 <span class="segIco" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
                     <path d="M12 2v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -381,9 +437,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
                 <span>Off</span>
               </button>
 
-              <button class="segBtn" type="button"
-                      [class.active]="brushMode()==='spot'"
-                      (click)="setBrushMode('spot')">
+              <button class="segBtn" type="button" [class.active]="brushMode()==='spot'" (click)="setBrushMode('spot')">
                 <span class="segIco" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
                     <path d="M12 2l1.2 5.2L18 8.5l-4.8 1.3L12 15l-1.2-5.2L6 8.5l4.8-1.3L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
@@ -393,9 +447,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
                 <span>Spot</span>
               </button>
 
-              <button class="segBtn" type="button"
-                      [class.active]="brushMode()==='highlight'"
-                      (click)="setBrushMode('highlight')">
+              <button class="segBtn" type="button" [class.active]="brushMode()==='highlight'" (click)="setBrushMode('highlight')">
                 <span class="segIco" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
                     <path d="M4 20h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -405,9 +457,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
                 <span>Mark</span>
               </button>
 
-              <button class="segBtn" type="button"
-                      [class.active]="brushMode()==='blur'"
-                      (click)="setBrushMode('blur')">
+              <button class="segBtn" type="button" [class.active]="brushMode()==='blur'" (click)="setBrushMode('blur')">
                 <span class="segIco" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
                     <path d="M12 2s6 7 6 12a6 6 0 1 1-12 0C6 9 12 2 12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
@@ -417,9 +467,13 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
                 <span>Blur</span>
               </button>
 
-              <button class="segBtn" type="button"
-                      [class.active]="brushMode()==='text'" [disabled]="!canAddMoreText() && brushMode()!=='text'"
-                      (click)="setBrushMode('text')">
+              <button
+                class="segBtn"
+                type="button"
+                [class.active]="brushMode()==='text'"
+                [disabled]="!canAddMoreText() && brushMode()!=='text'"
+                (click)="setBrushMode('text')"
+              >
                 <span class="segIco" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
                     <path d="M5 6V4h14v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -433,65 +487,65 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             </div>
           </div>
 
-          <!-- Spot Remove extra controls -->
           <div class="ctrl" *ngIf="brushMode()==='spot'">
             <div class="ctrlLabel"><span>Removal amount</span><span class="pillMini">{{ healAmount() }}%</span></div>
-            <input type="range" min="5" max="100" step="1"
-                   [ngModel]="healAmount()"
-                   (ngModelChange)="healAmount.set(+$event)" />
+            <input type="range" min="5" max="100" step="1" [ngModel]="healAmount()" (ngModelChange)="healAmount.set(+$event)" />
             <div class="mutedSmall">Low = subtle, High = strong removal</div>
           </div>
 
           <div class="ctrl" *ngIf="brushMode()==='spot'">
             <div class="ctrlLabel"><span>Texture preserve</span><span class="pillMini">{{ healTexture() }}%</span></div>
-            <input type="range" min="0" max="100" step="1"
-                   [ngModel]="healTexture()"
-                   (ngModelChange)="healTexture.set(+$event)" />
+            <input type="range" min="0" max="100" step="1" [ngModel]="healTexture()" (ngModelChange)="healTexture.set(+$event)" />
             <div class="mutedSmall">Higher = more natural skin detail</div>
           </div>
 
-          <!-- Blur controls -->
           <div class="ctrl" *ngIf="brushMode()==='blur'">
             <div class="ctrlLabel"><span>Blur amount</span><span class="pillMini">{{ blurAmount() }}%</span></div>
-            <input type="range" min="0" max="100" step="1"
-                   [ngModel]="blurAmount()"
-                   (ngModelChange)="blurAmount.set(+$event)" />
+            <input type="range" min="0" max="100" step="1" [ngModel]="blurAmount()" (ngModelChange)="blurAmount.set(+$event)" />
             <div class="mutedSmall">Paint to blur faces, number plates, sensitive info</div>
           </div>
 
-          <!-- Text controls -->
           <div class="ctrl" *ngIf="brushMode()==='text'">
             <div class="ctrlLabel"><span>Text</span><span class="pillMini">tap to place</span></div>
 
-            <input class="num" type="text"
-                   [ngModel]="textDraft()"
-                   (ngModelChange)="textDraft.set($event)"
-                   placeholder="Type text..." />
+            <input
+              class="num"
+              type="text"
+              [ngModel]="textDraft()"
+              (ngModelChange)="textDraft.set($event)"
+              placeholder="Type text..."
+            />
 
             <div class="row2">
-              <input class="num" type="number" min="10" max="200"
-                     [ngModel]="textSize()"
-                     (ngModelChange)="textSize.set(+$event || 44)"
-                     placeholder="Size" />
+              <input
+                class="num"
+                type="number"
+                min="10"
+                max="200"
+                [ngModel]="textSize()"
+                (ngModelChange)="textSize.set(+$event || 44)"
+                placeholder="Size"
+              />
 
-              <input class="num" type="number" min="-180" max="180"
-                     [ngModel]="textRotate()"
-                     (ngModelChange)="textRotate.set(+$event || 0)"
-                     placeholder="Rotate" />
+              <input
+                class="num"
+                type="number"
+                min="-180"
+                max="180"
+                [ngModel]="textRotate()"
+                (ngModelChange)="textRotate.set(+$event || 0)"
+                placeholder="Rotate"
+              />
             </div>
 
             <div class="row2">
-              <input class="color" type="color"
-                     [ngModel]="textColor()"
-                     (ngModelChange)="textColor.set($event)" />
+              <input class="color" type="color" [ngModel]="textColor()" (ngModelChange)="textColor.set($event)" />
               <div class="mutedSmall">Color</div>
             </div>
 
             <div class="ctrl">
               <div class="ctrlLabel"><span>Opacity</span><span class="pillMini">{{ (textOpacity()*100) | number:'1.0-0' }}%</span></div>
-              <input type="range" min="0.1" max="1" step="0.01"
-                     [ngModel]="textOpacity()"
-                     (ngModelChange)="textOpacity.set(+$event)" />
+              <input type="range" min="0.1" max="1" step="0.01" [ngModel]="textOpacity()" (ngModelChange)="textOpacity.set(+$event)" />
             </div>
 
             <div class="segRow">
@@ -505,7 +559,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
           </div>
 
           <div class="enhGrid" [class.disabled]="brushMode()==='none'">
-            <!-- Spot settings box -->
             <div class="spotBox" *ngIf="brushMode()==='spot'">
               <div class="spotHead">
                 <div class="spotTitle">
@@ -588,7 +641,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             Crop is locked while brushing. Switch Brush “Off” to edit crop.
           </div>
 
-          <!-- Enhance -->
           <div class="enhHead">
             <div class="enhTitle">
               <span>Enhance</span>
@@ -653,7 +705,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             </div>
           </div>
 
-          <!-- Output -->
           <div class="ctrl two">
             <div class="ctrlLabel">
               <span>Format</span>
@@ -696,7 +747,6 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
             </div>
           </div>
 
-          <!-- Background remove -->
           <div class="ctrl two">
             <div class="ctrlLabel">
               <span>Background remove</span>
@@ -722,31 +772,60 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
         </div>
       </div>
 
-      <!-- Preview -->
+      <!-- PREVIEW -->
       <div class="card previewCard" id="preview">
-        <div class="cardTop">
-          <div class="titleRow">
-            <div class="title">Live Preview</div>
-            <div class="meta" *ngIf="outBlob() as b">{{ (b.size/1024) | number:'1.0-0' }} KB</div>
+        <div class="cardTop previewTop">
+          <div class="previewTopRow">
+            <div class="previewTopMain">
+              <div class="titleRow">
+                <div class="title">Live Preview</div>
+                <div class="meta" *ngIf="outBlob() as b">
+                  {{ (b.size/1024) | number:'1.0-0' }} KB
+                </div>
+              </div>
+
+              <div class="hint">This is exactly what you will download.</div>
+            </div>
+
+            <div class="previewTopActions">
+              <button
+                class="miniBtn primary"
+                type="button"
+                (click)="download()"
+                [disabled]="!outUrl()"
+              >
+                ⬇️ Download
+              </button>
+            </div>
           </div>
-          <div class="hint">This is exactly what you will download.</div>
         </div>
 
         <div class="previewBox">
-          <div class="previewEmpty" *ngIf="!outUrl()">Preview will appear here after you crop.</div>
-          <img class="previewImg" *ngIf="outUrl()" [src]="outUrl()" alt="Cropped preview" />
+          <div class="previewEmpty" *ngIf="!outUrl()">
+            Preview will appear here after you crop.
+          </div>
+
+          <img
+            class="previewImg"
+            *ngIf="outUrl()"
+            [src]="outUrl()"
+            alt="Cropped preview"
+          />
         </div>
 
         <div class="miniActions">
-          <button class="miniBtn" type="button" (click)="download()" [disabled]="!outUrl()">Download</button>
-          <button class="miniBtn ghost" type="button" (click)="resetAll()" [disabled]="!hasImage()">Reset</button>
+          <button
+            class="miniBtn ghost"
+            type="button"
+            (click)="resetAll()"
+            [disabled]="!hasImage()"
+          >
+            Reset
+          </button>
         </div>
       </div>
     </aside>
   </section>
-
-  <!-- SEO FAQ -->
-  
 
   <section class="tips">
     <div class="tipCard">
@@ -762,7 +841,7 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
     </div>
   </section>
 
-  <!-- ✅ ADD: MOBILE BOTTOM DOCK (chips) -->
+  <!-- MOBILE DOCK -->
   <nav class="mobileDock" aria-label="Mobile quick menu">
     <a class="dockChip ghost" href="#editor" aria-label="Go to editor">✂️</a>
     <a class="dockChip ghost" href="#controls" aria-label="Go to controls">🎛️</a>
@@ -772,4 +851,76 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
     <button class="dockChip ghost" type="button" (click)="resetAll()" [disabled]="!hasImage()" aria-label="Reset">♻️</button>
     <button class="dockChip" type="button" (click)="download()" [disabled]="!outUrl()" aria-label="Download">⬇️</button>
   </nav>
+
+  <!-- DOWNLOAD MODAL -->
+  <div class="downloadModal" *ngIf="downloadModalOpen()" (click)="closeDownloadModal()">
+    <div
+      class="downloadDialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Download progress"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="downloadAura" aria-hidden="true"></div>
+
+      <div class="downloadDialogHead">
+        <div class="downloadStatusRow">
+          <div class="downloadOrb">
+            {{ downloadDone() ? '✓' : '⬇️' }}
+          </div>
+
+          <div>
+            <div class="downloadTitle">
+              {{ downloadDone() ? 'Download Ready' : 'Preparing Download' }}
+            </div>
+
+            <div class="downloadSub">
+              {{
+                downloadDone()
+                  ? 'Your cropped image has started downloading.'
+                  : 'Optimizing and packaging your image for download.'
+              }}
+            </div>
+          </div>
+        </div>
+
+        <button
+          class="downloadClose"
+          type="button"
+          (click)="closeDownloadModal()"
+          [disabled]="downloadInProgress()"
+          aria-label="Close download dialog"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="downloadDialogBody">
+        <div class="downloadTrack" aria-hidden="true">
+          <span class="downloadFill" [style.width.%]="downloadProgress()"></span>
+        </div>
+
+        <div class="downloadMeta">
+          <span class="downloadStage">{{ downloadMessage() }}</span>
+          <strong class="downloadPercent">{{ downloadProgress() }}%</strong>
+        </div>
+
+        <div class="downloadHintRow">
+          <span class="downloadHintPill">🔒 Local browser processing</span>
+          <span class="downloadHintPill">⚡ About 2 seconds</span>
+        </div>
+
+        <div class="downloadActions">
+          <button
+            class="btn ghost"
+            type="button"
+            (click)="closeDownloadModal()"
+            [disabled]="downloadInProgress()"
+          >
+            {{ downloadDone() ? 'Done' : 'Preparing...' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

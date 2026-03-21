@@ -1,9 +1,9 @@
 <!-- =========================================================
      FILE: src/app/pages/image-tools/raw-processor/raw-processor.page.html
-     (FULL REPLACE) — ✅ Signals-safe ngModel bindings
+     (FULL REPLACE)
      ========================================================= -->
 
-<div class="theme">
+<div class="theme rawProcessorTheme">
   <!-- PREMIUM BACKDROP -->
   <div class="bgFx" aria-hidden="true">
     <span class="blob b1"></span>
@@ -13,140 +13,254 @@
   </div>
 
   <div class="pageWrap">
-    <!-- HERO -->
-    <header class="hubHero">
-      <div class="pill">
-        <span class="dot" aria-hidden="true"></span>
-        RAW Photo Processor Pro • Convert + Watermark • Local only • No uploads
+    <!-- TOP MINI -->
+    <section class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">SmartUtilitiesAI • Image Tools • RAW Photo Processor</span>
       </div>
 
-      <h1>RAW Photo Processor</h1>
-      <p class="sub">
-        Convert camera photos (RAW best-effort) into JPG/PNG/WebP, add watermark, control output quality — all in your browser.
-      </p>
+      <div class="miniRight">
+        <span class="miniPill">100% Local</span>
+        <span class="miniPill">No Uploads</span>
+        <span class="miniPill">Watermark Ready</span>
+      </div>
+    </section>
 
-      <div class="ctaRow">
-        <a class="btn ghost" routerLink="/tools/image-tools">← Image Tools</a>
+    <!-- HERO -->
+    <header class="heroCard">
+      <div class="heroMain">
+        <div class="heroCopy">
+          <div class="pill">
+            <span class="dot" aria-hidden="true"></span>
+            RAW Photo Processor Pro • DSLR + Camera Photos • Browser Only
+          </div>
 
-        <label class="btn primary fileBtn">
+          <h1>Convert RAW photos like a pro</h1>
+
+          <p class="sub">
+            Convert supported camera photos into JPG, PNG, or WebP, add text or image watermarks,
+            preview changes instantly, and export single or ZIP downloads — all on your device.
+          </p>
+        </div>
+
+        <div class="heroActions">
+          <div class="ctaRow">
+            <a class="btn ghost" routerLink="/tools/image-tools">← Image Tools</a>
+
+            <label class="btn primary fileBtn">
+              <input
+                type="file"
+                multiple
+                accept="image/*,.dng,.cr2,.cr3,.nef,.arw,.rw2,.orf,.raf"
+                (change)="onPickFiles($event)"
+              />
+              + Add Photos
+            </label>
+
+            <button
+              class="btn"
+              type="button"
+              (click)="convertAll()"
+              [disabled]="!canConvert()"
+            >
+              Convert All
+            </button>
+
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="downloadAllZip()"
+              [disabled]="!hasDone()"
+            >
+              Download ZIP
+            </button>
+
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="clearAll()"
+              [disabled]="!hasItems() || busy()"
+            >
+              Clear
+            </button>
+          </div>
+
+          <div class="heroChips">
+            <span class="chip">Max files: {{ maxFiles() }}</span>
+            <span class="chip">Queued: {{ queuedCount() }}</span>
+            <span class="chip">Done: {{ doneCount() }}</span>
+            <span class="chip" *ngIf="busy()">Processing…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stepFlow plainSteps" aria-label="RAW processor steps">
+        <div class="stepNode" [class.done]="hasItems()">
+          <span class="stepCircle">1</span>
+          <span class="stepText">Choose Photos</span>
+        </div>
+
+        <span class="stepConnector" aria-hidden="true"></span>
+
+        <div class="stepNode" [class.done]="hasSelection()">
+          <span class="stepCircle">2</span>
+          <span class="stepText">Adjust Settings</span>
+        </div>
+
+        <span class="stepConnector" aria-hidden="true"></span>
+
+        <div class="stepNode" [class.done]="hasDone()">
+          <span class="stepCircle">3</span>
+          <span class="stepText">Download Output</span>
+        </div>
+      </div>
+
+      <div class="statsGrid">
+        <div class="statCard">
+          <div class="statLabel">Input size</div>
+          <div class="statValue">{{ bytes(totalInBytes()) }}</div>
+        </div>
+
+        <div class="statCard">
+          <div class="statLabel">Output size</div>
+          <div class="statValue">{{ bytes(totalOutBytes()) }}</div>
+        </div>
+
+        <div class="statCard">
+          <div class="statLabel">Status</div>
+          <div class="statValue small">{{ savingsText() }}</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- WORKSPACE -->
+    <section class="workspace">
+      <!-- LEFT -->
+      <aside class="leftRail">
+        <div class="panelHead">
+          <div>
+            <div class="panelTitle">Photo Queue</div>
+            <div class="panelSub">Drag, drop, preview, remove, and process image files</div>
+          </div>
+        </div>
+
+        <label
+          class="dropZone"
+          [class.dragging]="dragOver()"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave()"
+          (drop)="onDrop($event)"
+        >
           <input
             type="file"
             multiple
             accept="image/*,.dng,.cr2,.cr3,.nef,.arw,.rw2,.orf,.raf"
             (change)="onPickFiles($event)"
           />
-          + Add Photos (max {{ maxHint() }})
+
+          <div class="dropIcon">📷</div>
+          <div class="dropTitle">Drop RAW or image files here</div>
+          <div class="dropSub">
+            Supports common image formats and best-effort RAW decoding. Max {{ maxFiles() }} files per batch.
+          </div>
+          <div class="dropCta">Browse Files</div>
         </label>
 
-        <button class="btn ghost" type="button" (click)="clearAll()" [disabled]="!hasItems() || busy()">
-          Clear
-        </button>
-
-        <button class="btn" type="button" (click)="convertAll()" [disabled]="!hasItems() || busy()">
-          Convert All
-        </button>
-      </div>
-
-      <div class="miniNote" *ngIf="hasItems()">
-        <span class="chip">Queued: {{ queuedCount() }}</span>
-        <span class="chip">Done: {{ doneCount() }}</span>
-        <span class="chip" *ngIf="busy()">Processing…</span>
-        <span class="chip subtle">
-          Tip: RAW support depends on your browser/device. If a RAW can’t be decoded, it will show “Unsupported”.
-        </span>
-      </div>
-    </header>
-
-    <!-- LAYOUT -->
-    <section class="split">
-      <!-- LEFT PANEL -->
-      <aside class="left">
-        <div class="panelHead">
-          <div class="panelTitle">Photos</div>
-          <div class="panelSub">Row by row • Size • Preview • Remove</div>
+        <div class="queueMeta" *ngIf="hasItems()">
+          <span class="tinyChip">Selected: {{ selected()?.name || '—' }}</span>
+          <span class="tinyChip">Done: {{ doneCount() }}</span>
         </div>
 
-        <div class="listEmpty" *ngIf="!hasItems()">
-          <div class="emptyTitle">Drop your photos here</div>
-          <div class="emptySub">You can add up to {{ maxHint() }} at a time.</div>
-        </div>
-
-        <div class="list" *ngIf="hasItems()">
-          <button
-            class="row"
-            type="button"
+        <div class="queueList" *ngIf="hasItems(); else emptyQueue">
+          <article
+            class="queueItem"
             *ngFor="let it of items()"
             [class.active]="it.id === selectedId()"
-            (click)="select(it.id)"
           >
-            <div class="thumb">
-              <img *ngIf="it.inUrl" [src]="it.inUrl" alt="" loading="lazy" />
-              <div class="thumbFallback" *ngIf="!it.inUrl">IMG</div>
-            </div>
-
-            <div class="meta">
-              <div class="nameLine">
-                <div class="name" [title]="it.name">{{ it.name }}</div>
-                <span
-                  class="badge"
-                  [class.ok]="it.state==='done'"
-                  [class.err]="it.state==='error'"
-                  [class.run]="it.state==='processing'"
-                >
-                  {{ it.state }}
-                </span>
+            <button
+              class="queueMain"
+              type="button"
+              (click)="select(it.id)"
+            >
+              <div class="thumb">
+                <img *ngIf="it.inUrl" [src]="it.inUrl" alt="" loading="lazy" />
+                <div class="thumbFallback" *ngIf="!it.inUrl">IMG</div>
               </div>
 
-              <div class="info">
-                <span class="kv">In: <b>{{ bytes(it.inBytes) }}</b></span>
-                <span class="kv" *ngIf="it.outBytes">Out: <b>{{ bytes(it.outBytes!) }}</b></span>
-              </div>
+              <div class="meta">
+                <div class="nameLine">
+                  <div class="name" [title]="it.name">{{ it.name }}</div>
 
-              <div class="status">
-                <span>{{ it.statusText }}</span>
-                <span class="errText" *ngIf="it.error">{{ it.error }}</span>
-              </div>
+                  <span
+                    class="badge"
+                    [class.ok]="it.state === 'done'"
+                    [class.err]="it.state === 'error'"
+                    [class.run]="it.state === 'processing'"
+                  >
+                    {{ it.state }}
+                  </span>
+                </div>
 
-              <div class="bar">
-                <span class="fill" [style.width.%]="(it.progress || 0) * 100"></span>
-              </div>
-            </div>
+                <div class="info">
+                  <span class="kv">In: <b>{{ bytes(it.inBytes) }}</b></span>
+                  <span class="kv" *ngIf="it.outBytes">Out: <b>{{ bytes(it.outBytes!) }}</b></span>
+                </div>
 
-            <div class="rowActions">
-              <button
-                class="miniBtn"
-                type="button"
-                (click)="$event.stopPropagation(); remove(it.id)"
-                [disabled]="busy()"
-                title="Remove"
-              >
-                ✕
-              </button>
-            </div>
-          </button>
+                <div class="status">
+                  <span>{{ it.statusText }}</span>
+                  <span class="errText" *ngIf="it.error">{{ it.error }}</span>
+                </div>
+
+                <div class="bar">
+                  <span class="fill" [style.width.%]="(it.progress || 0) * 100"></span>
+                </div>
+              </div>
+            </button>
+
+            <button
+              class="iconBtn removeBtn"
+              type="button"
+              (click)="remove(it.id)"
+              [disabled]="busy()"
+              title="Remove"
+              aria-label="Remove file"
+            >
+              ✕
+            </button>
+          </article>
         </div>
+
+        <ng-template #emptyQueue>
+          <div class="listEmpty">
+            <div class="emptyTitle">No files yet</div>
+            <div class="emptySub">
+              Add files from the hero button or drag them into the drop area to begin.
+            </div>
+          </div>
+        </ng-template>
       </aside>
 
-      <!-- RIGHT PANEL -->
-      <main class="right">
-        <div class="panelHead">
-          <div class="panelTitle">Settings & Preview</div>
-          <div class="panelSub">Format • Quality • Watermark • Download</div>
-        </div>
-
-        <div class="rightBody" *ngIf="selected() as sel; else noSel">
-          <!-- PREVIEW CARD -->
-          <div class="cardGlass previewCard">
-            <div class="cardTop">
+      <!-- RIGHT -->
+      <main class="rightRail">
+        <ng-container *ngIf="selected() as sel; else noSelection">
+          <!-- PREVIEW -->
+          <section class="cardGlass previewCard">
+            <div class="sectionTop">
               <div>
-                <div class="cardTitle">Preview</div>
-                <div class="cardSub">
-                  Selected: <b>{{ sel.name }}</b> • {{ bytes(sel.inBytes) }}
+                <div class="sectionTitle">Preview Studio</div>
+                <div class="sectionSub">
+                  {{ sel.name }} • {{ bytes(sel.inBytes) }} • {{ compressionText(sel) }}
                 </div>
               </div>
 
               <div class="cardBtns">
-                <button class="btn" type="button" (click)="convertSelected()" [disabled]="busy()">
+                <button
+                  class="btn"
+                  type="button"
+                  (click)="convertSelected()"
+                  [disabled]="busy()"
+                >
                   Convert Selected
                 </button>
 
@@ -154,240 +268,277 @@
                   class="btn ghost"
                   type="button"
                   (click)="downloadOne(sel)"
-                  [disabled]="sel.state!=='done' || !sel.outUrl"
+                  [disabled]="sel.state !== 'done' || !sel.outUrl"
                 >
                   Download
-                </button>
-
-                <button
-                  class="btn ghost"
-                  type="button"
-                  (click)="downloadAllZip()"
-                  [disabled]="!hasDone()"
-                >
-                  Download ZIP
                 </button>
               </div>
             </div>
 
             <div class="previewGrid">
-              <div class="prevBox">
-                <div class="prevLabel">Input</div>
-                <div class="imgBox">
-                  <img *ngIf="sel.inUrl" [src]="sel.inUrl" alt="Input preview" />
+              <div class="stage">
+                <div class="stageHead">
+                  <span>Input</span>
+                  <span class="tinyChip">{{ bytes(sel.inBytes) }}</span>
+                </div>
+
+                <div class="mediaBox">
+                  <img *ngIf="sel.inUrl; else noInputPreview" [src]="sel.inUrl" alt="Input preview" />
                 </div>
               </div>
 
-              <div class="prevBox">
-                <div class="prevLabel">Output</div>
-                <img
-  *ngIf="sel.outUrl; else livePrev"
-  [src]="sel.outUrl"
-  alt="Output preview (converted)"
-/>
+              <div class="stage">
+                <div class="stageHead">
+                  <span>Live preview</span>
+                  <span class="tinyChip" *ngIf="wmEnabled()">Watermark on</span>
+                </div>
 
-<ng-template #livePrev>
-  <img *ngIf="previewUrl()" [src]="previewUrl()!" alt="Live watermark preview" />
-  <div class="outHint" *ngIf="!previewUrl()">
-    Update watermark to preview instantly (RAW preview depends on browser support)
-  </div>
-  <div class="outHint" *ngIf="previewBusy()">Rendering preview…</div>
-</ng-template>
+                <div class="mediaBox">
+                  <img
+                    *ngIf="previewUrl(); else livePreviewEmpty"
+                    [src]="previewUrl()!"
+                    alt="Live preview"
+                  />
+                </div>
+              </div>
+
+              <div class="stage">
+                <div class="stageHead">
+                  <span>Converted output</span>
+                  <span class="tinyChip ok" *ngIf="sel.outUrl">Ready</span>
+                </div>
+
+                <div class="mediaBox">
+                  <img
+                    *ngIf="sel.outUrl; else noOutputPreview"
+                    [src]="sel.outUrl"
+                    alt="Output preview"
+                  />
+                </div>
               </div>
             </div>
-          </div>
+
+            <ng-template #noInputPreview>
+              <div class="placeholder">
+                <div class="placeholderTitle">Input preview unavailable</div>
+              </div>
+            </ng-template>
+
+            <ng-template #livePreviewEmpty>
+              <div class="placeholder">
+                <div class="placeholderTitle" *ngIf="previewBusy()">Rendering live preview…</div>
+                <div class="placeholderTitle" *ngIf="!previewBusy()">Live preview will appear here</div>
+                <div class="placeholderSub">
+                  RAW preview depends on browser support. Conversion can still work if WASM decoding succeeds.
+                </div>
+              </div>
+            </ng-template>
+
+            <ng-template #noOutputPreview>
+              <div class="placeholder">
+                <div class="placeholderTitle">No output yet</div>
+                <div class="placeholderSub">Convert this photo to generate the final file.</div>
+              </div>
+            </ng-template>
+          </section>
 
           <!-- SETTINGS -->
-          <div class="cardGlass settingsCard">
-            <div class="cardTitle">Output Settings</div>
-
-            <div class="formGrid">
-              <label class="field">
-                <span>Format</span>
-                <select [ngModel]="outFormat()" (ngModelChange)="outFormat.set($event)">
-                  <option value="jpg">JPG</option>
-                  <option value="png">PNG</option>
-                  <option value="webp">WebP</option>
-                </select>
-                <div class="hint">{{ formatLabel() }}</div>
-              </label>
-
-              <label class="field">
-                <span>Quality (JPG/WebP)</span>
-                <input
-                  type="range"
-                  min="0.2"
-                  max="1"
-                  step="0.02"
-                  [ngModel]="quality()"
-                  (ngModelChange)="quality.set($event)"
-                />
-                <div class="hint">{{ (quality()*100) | number:'1.0-0' }}%</div>
-              </label>
-
-              <label class="field toggle">
-                <input
-                  type="checkbox"
-                  [ngModel]="keepOriginalName()"
-                  (ngModelChange)="keepOriginalName.set($event)"
-                />
-                <span>Keep original file name</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- WATERMARK -->
-          <div class="cardGlass wmCard">
-            <div class="cardTop">
-              <div>
-                <div class="cardTitle">Watermark</div>
-                <div class="cardSub">Text or Image • Position • Opacity</div>
-              </div>
-
-              <!-- ✅ FIXED: this must be checkbox for wmEnabled -->
-              <label class="toggleInline">
-                <input
-                  type="checkbox"
-                  [ngModel]="wmEnabled()"
-                  (ngModelChange)="wmEnabled.set($event)"
-                />
-                <span>Enabled</span>
-              </label>
-            </div>
-
-            <div class="wmBody" [class.disabled]="!wmEnabled()">
-              <div class="tabs">
-                <button
-                  class="tab"
-                  type="button"
-                  [class.active]="wmImageMode()==='text'"
-                  (click)="wmImageMode.set('text')"
-                >
-                  Text
-                </button>
-
-                <button
-                  class="tab"
-                  type="button"
-                  [class.active]="wmImageMode()==='image'"
-                  (click)="wmImageMode.set('image')"
-                >
-                  Image
-                </button>
-              </div>
+          <section class="settingsGrid">
+            <section class="cardGlass">
+              <div class="sectionTitle">Output Settings</div>
+              <div class="sectionSub">Choose final format, compression, and naming behavior</div>
 
               <div class="formGrid">
-                <label class="field" *ngIf="wmImageMode()==='text'">
-                  <span>Watermark text</span>
-                  <input
-                    type="text"
-                    [ngModel]="wmText()"
-                    (ngModelChange)="wmText.set($event)"
-                    placeholder="e.g., SmartUtilitiesAI"
-                  />
-                </label>
-
-                <label class="field" *ngIf="wmImageMode()==='image'">
-                  <span>Watermark image</span>
-                  <label class="btn ghost fileBtn small">
-                    <input type="file" accept="image/*" (change)="onPickWatermarkImage($event)" />
-                    Choose image
-                  </label>
-                  <div class="hint" *ngIf="wmImageUrl()">Selected watermark image ready</div>
-                  <div class="hint" *ngIf="!wmImageUrl()">PNG works best (transparent).</div>
-                </label>
-
                 <label class="field">
-                  <span>Position</span>
-                  <select [ngModel]="wmPos()" (ngModelChange)="wmPos.set($event)">
-                    <option value="bottom-right">Bottom right</option>
-                    <option value="bottom-left">Bottom left</option>
-                    <option value="top-right">Top right</option>
-                    <option value="top-left">Top left</option>
-                    <option value="center">Center</option>
+                  <span>Format</span>
+                  <select [ngModel]="outFormat()" (ngModelChange)="outFormat.set($event)">
+                    <option value="jpg">JPG</option>
+                    <option value="png">PNG</option>
+                    <option value="webp">WebP</option>
                   </select>
+                  <div class="hint">{{ formatLabel() }}</div>
                 </label>
 
                 <label class="field">
-                  <span>Opacity</span>
+                  <span>Quality (JPG / WebP)</span>
                   <input
                     type="range"
-                    min="0.05"
-                    max="0.8"
-                    step="0.01"
-                    [ngModel]="wmOpacity()"
-                    (ngModelChange)="wmOpacity.set($event)"
+                    min="0.2"
+                    max="1"
+                    step="0.02"
+                    [ngModel]="quality()"
+                    (ngModelChange)="quality.set($event)"
                   />
-                  <div class="hint">{{ (wmOpacity()*100) | number:'1.0-0' }}%</div>
+                  <div class="hint">{{ (quality() * 100) | number:'1.0-0' }}%</div>
                 </label>
 
-                <label class="field" *ngIf="wmImageMode()==='text'">
-                  <span>Text size</span>
+                <label class="field fieldFull toggle">
                   <input
-                    type="range"
-                    min="10"
-                    max="90"
-                    step="1"
-                    [ngModel]="wmSize()"
-                    (ngModelChange)="wmSize.set($event)"
+                    type="checkbox"
+                    [ngModel]="keepOriginalName()"
+                    (ngModelChange)="keepOriginalName.set($event)"
                   />
-                  <div class="hint">{{ wmSize() }}px</div>
-                </label>
-
-                <label class="field" *ngIf="wmImageMode()==='image'">
-                  <span>Image scale</span>
-                  <input
-                    type="range"
-                    min="0.05"
-                    max="0.5"
-                    step="0.01"
-                    [ngModel]="wmImageScale()"
-                    (ngModelChange)="wmImageScale.set($event)"
-                  />
-                  <div class="hint">{{ (wmImageScale()*100) | number:'1.0-0' }}% of short side</div>
-                </label>
-
-                <label class="field">
-                  <span>Rotate</span>
-                  <input
-                    type="range"
-                    min="-60"
-                    max="60"
-                    step="1"
-                    [ngModel]="wmRotate()"
-                    (ngModelChange)="wmRotate.set($event)"
-                  />
-                  <div class="hint">{{ wmRotate() }}°</div>
-                </label>
-
-                <label class="field">
-                  <span>Margin</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="80"
-                    step="1"
-                    [ngModel]="wmMargin()"
-                    (ngModelChange)="wmMargin.set($event)"
-                  />
-                  <div class="hint">{{ wmMargin() }}px</div>
+                  <span>Keep original file name</span>
                 </label>
               </div>
+            </section>
+
+            <section class="cardGlass">
+              <div class="sectionTop">
+                <div>
+                  <div class="sectionTitle">Watermark</div>
+                  <div class="sectionSub">Use text or image watermark with position, opacity, and rotation</div>
+                </div>
+
+                <label class="toggleInline">
+                  <input
+                    type="checkbox"
+                    [ngModel]="wmEnabled()"
+                    (ngModelChange)="wmEnabled.set($event)"
+                  />
+                  <span>Enabled</span>
+                </label>
+              </div>
+
+              <div class="wmBody" [class.disabled]="!wmEnabled()">
+                <div class="tabs">
+                  <button
+                    class="tab"
+                    type="button"
+                    [class.active]="wmImageMode() === 'text'"
+                    (click)="wmImageMode.set('text')"
+                  >
+                    Text
+                  </button>
+
+                  <button
+                    class="tab"
+                    type="button"
+                    [class.active]="wmImageMode() === 'image'"
+                    (click)="wmImageMode.set('image')"
+                  >
+                    Image
+                  </button>
+                </div>
+
+                <div class="formGrid">
+                  <label class="field" *ngIf="wmImageMode() === 'text'">
+                    <span>Watermark text</span>
+                    <input
+                      type="text"
+                      [ngModel]="wmText()"
+                      (ngModelChange)="wmText.set($event)"
+                      placeholder="e.g. SmartUtilitiesAI"
+                    />
+                  </label>
+
+                  <label class="field" *ngIf="wmImageMode() === 'image'">
+                    <span>Watermark image</span>
+
+                    <label class="btn ghost fileBtn small">
+                      <input type="file" accept="image/*" (change)="onPickWatermarkImage($event)" />
+                      Choose image
+                    </label>
+
+                    <div class="hint" *ngIf="wmImageUrl()">Watermark image selected</div>
+                    <div class="hint" *ngIf="!wmImageUrl()">Transparent PNG works best.</div>
+                  </label>
+
+                  <label class="field">
+                    <span>Position</span>
+                    <select [ngModel]="wmPos()" (ngModelChange)="wmPos.set($event)">
+                      <option value="bottom-right">Bottom right</option>
+                      <option value="bottom-left">Bottom left</option>
+                      <option value="top-right">Top right</option>
+                      <option value="top-left">Top left</option>
+                      <option value="center">Center</option>
+                    </select>
+                  </label>
+
+                  <label class="field">
+                    <span>Opacity</span>
+                    <input
+                      type="range"
+                      min="0.05"
+                      max="0.8"
+                      step="0.01"
+                      [ngModel]="wmOpacity()"
+                      (ngModelChange)="wmOpacity.set($event)"
+                    />
+                    <div class="hint">{{ (wmOpacity() * 100) | number:'1.0-0' }}%</div>
+                  </label>
+
+                  <label class="field" *ngIf="wmImageMode() === 'text'">
+                    <span>Text size</span>
+                    <input
+                      type="range"
+                      min="10"
+                      max="90"
+                      step="1"
+                      [ngModel]="wmSize()"
+                      (ngModelChange)="wmSize.set($event)"
+                    />
+                    <div class="hint">{{ wmSize() }}px</div>
+                  </label>
+
+                  <label class="field" *ngIf="wmImageMode() === 'image'">
+                    <span>Image scale</span>
+                    <input
+                      type="range"
+                      min="0.05"
+                      max="0.5"
+                      step="0.01"
+                      [ngModel]="wmImageScale()"
+                      (ngModelChange)="wmImageScale.set($event)"
+                    />
+                    <div class="hint">{{ (wmImageScale() * 100) | number:'1.0-0' }}% of short side</div>
+                  </label>
+
+                  <label class="field">
+                    <span>Rotate</span>
+                    <input
+                      type="range"
+                      min="-60"
+                      max="60"
+                      step="1"
+                      [ngModel]="wmRotate()"
+                      (ngModelChange)="wmRotate.set($event)"
+                    />
+                    <div class="hint">{{ wmRotate() }}°</div>
+                  </label>
+
+                  <label class="field">
+                    <span>Margin</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="80"
+                      step="1"
+                      [ngModel]="wmMargin()"
+                      (ngModelChange)="wmMargin.set($event)"
+                    />
+                    <div class="hint">{{ wmMargin() }}px</div>
+                  </label>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <section class="cardGlass noteCard">
+            <div class="noteTitle">Private by design</div>
+            <div class="noteText">
+              All processing runs locally in your browser. RAW support still depends on browser decoding and WASM fallback support.
             </div>
-          </div>
+          </section>
+        </ng-container>
 
-          <!-- NOTE -->
-          <div class="miniNote">
-            <span class="chip">Private by design</span>
-            <span class="chip subtle">All processing runs locally on your device. Nothing is uploaded.</span>
-          </div>
-        </div>
-
-        <ng-template #noSel>
-          <div class="listEmpty">
-            <div class="emptyTitle">Select a photo</div>
-            <div class="emptySub">Add photos from the hero button, then pick one from the left list.</div>
-          </div>
+        <ng-template #noSelection>
+          <section class="cardGlass emptyState">
+            <div class="emptyTitle">Select a photo to start</div>
+            <div class="emptySub">
+              Add one or more files on the left, then pick a file to see preview, watermark, conversion, and download controls.
+            </div>
+          </section>
         </ng-template>
       </main>
     </section>

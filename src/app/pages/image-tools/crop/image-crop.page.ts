@@ -139,6 +139,12 @@ export class ImageCropPage implements AfterViewInit {
   outUrl = signal<string>("");
   outBlob = signal<Blob | null>(null);
 
+  downloadModalOpen = signal<boolean>(false);
+  downloadProgress = signal<number>(0);
+  downloadMessage = signal<string>("Preparing download...");
+  downloadInProgress = signal<boolean>(false);
+  downloadDone = signal<boolean>(false);
+
   ratioKey = signal<RatioKey>("free");
   showGrid = signal<boolean>(true);
 
@@ -439,6 +445,7 @@ export class ImageCropPage implements AfterViewInit {
     const url = URL.createObjectURL(f);
     this.srcUrl.set(url);
 
+    this.resetDownloadState();
     this.buildEditCanvasFromUrl(url);
 
     // reset text state on new upload
@@ -1210,6 +1217,7 @@ export class ImageCropPage implements AfterViewInit {
   }
 
   resetAll() {
+    this.resetDownloadState();
     this.setBrushMode("none");
     this.cropEnabled.set(true);
     this.applyCropEnabledState();
@@ -1496,15 +1504,56 @@ export class ImageCropPage implements AfterViewInit {
     );
   }
 
-  download() {
+  private resetDownloadState() {
+    this.downloadModalOpen.set(false);
+    this.downloadProgress.set(0);
+    this.downloadMessage.set("Preparing download...");
+    this.downloadInProgress.set(false);
+    this.downloadDone.set(false);
+  }
+
+  closeDownloadModal() {
+    if (this.downloadInProgress()) return;
+    this.downloadModalOpen.set(false);
+  }
+
+  private sleep(ms: number) {
+    return new Promise((resolve) => window.setTimeout(resolve, ms));
+  }
+
+  async download() {
     const url = this.outUrl();
-    if (!url) return;
+    if (!url || this.downloadInProgress()) return;
+
     const base = this.fileName()?.replace(/\.[^/.]+$/, "") || "cropped-image";
     const ext = this.format() === "jpeg" ? "jpg" : this.format();
+
+    this.downloadModalOpen.set(true);
+    this.downloadInProgress.set(true);
+    this.downloadDone.set(false);
+    this.downloadProgress.set(0);
+    this.downloadMessage.set("Preparing your file...");
+
+    const steps = [12, 24, 37, 52, 68, 84, 96];
+    for (const value of steps) {
+      await this.sleep(280);
+      this.downloadProgress.set(value);
+      this.downloadMessage.set(value < 60 ? "Optimizing export..." : "Finalizing secure download...");
+    }
+
     const a = document.createElement("a");
     a.href = url;
     a.download = `${base}-crop.${ext}`;
     a.click();
+
+    this.downloadProgress.set(100);
+    this.downloadMessage.set("Download started successfully.");
+    this.downloadInProgress.set(false);
+    this.downloadDone.set(true);
+
+    window.setTimeout(() => {
+      if (!this.downloadInProgress()) this.downloadModalOpen.set(false);
+    }, 700);
   }
 
   copyResult() {
@@ -1515,6 +1564,7 @@ export class ImageCropPage implements AfterViewInit {
   }
 
   clearAll() {
+    this.resetDownloadState();
     this.setBrushMode("none");
     this.destroyCropper();
 

@@ -5,6 +5,8 @@
   color: var(--text);
   position: relative;
   min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
   background:
     radial-gradient(900px 460px at 12% 0%, var(--heroGlow1), transparent 60%),
     radial-gradient(900px 460px at 88% 0%, var(--heroGlow2), transparent 60%),
@@ -14,11 +16,30 @@
 .pageWrap{
   position: relative;
   z-index: 1;
-  width: min(80%, 1280px);
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   padding: 18px 0 34px;
+
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
+.pageWrap::before,
+.pageWrap::after{
+  content: none !important;
+  display: none !important;
+}
+.mainGrid,
+.leftCol,
+.rightCol{
+  background: transparent !important;
+  box-shadow: none !important;
+}
 .topBackRow{
   display:flex;
   align-items:center;
@@ -197,110 +218,6 @@
 @keyframes float{
   0%,100%{ transform: translate3d(0,0,0); }
   50%{ transform: translate3d(0,-18px,0); }
-}
-
-/* =========================
-   Hero
-   ========================= */
-.heroBand{
-  margin-bottom: 16px;
-}
-
-.heroMini{
-  text-align:center;
-  padding: 10px 10px 0;
-}
-
-.heroEyebrow{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 78%, transparent);
-  box-shadow: 0 10px 30px rgba(0,0,0,.10);
-  font-weight: 750;
-  font-size: 12px;
-  letter-spacing: .05em;
-  text-transform: uppercase;
-}
-
-.heroMini h1{
-  margin: 14px 0 8px;
-  font-size: clamp(38px, 5.3vw, 74px);
-  line-height: 1.04;
-  font-weight: 950;
-  color: var(--text);
-}
-
-.sub{
-  max-width: 860px;
-  margin: 0 auto;
-  color: color-mix(in oklab, var(--text) 72%, transparent);
-  font-size: 18px;
-  line-height: 1.55;
-}
-
-.trustRow{
-  margin-top: 22px;
-  display:grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.trustCard{
-  display:flex;
-  align-items:center;
-  gap: 16px;
-  padding: 16px 18px;
-  border-radius: 22px;
-  border: 1px solid var(--borderSoft);
-  background: color-mix(in oklab, var(--surface) 85%, transparent);
-  box-shadow: 0 14px 40px rgba(0,0,0,.10);
-}
-
-.trustIcon{
-  width: 72px;
-  height: 72px;
-  border-radius: 22px;
-  display:grid;
-  place-items:center;
-  font-size: 30px;
-  background: linear-gradient(135deg, rgba(139,92,246,.18), rgba(34,211,238,.16));
-  border: 1px solid rgba(255,255,255,.12);
-  flex: 0 0 auto;
-}
-
-.trustTitle{
-  font-size: 20px;
-  font-weight: 950;
-  color: var(--text);
-  line-height: 1.1;
-}
-
-.trustSub{
-  margin-top: 4px;
-  font-size: 14px;
-  color: color-mix(in oklab, var(--text) 68%, transparent);
-  line-height: 1.45;
-}
-
-.noteRow{
-  display:flex;
-  justify-content:center;
-  margin-top: 14px;
-}
-
-.note{
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px dashed color-mix(in oklab, var(--borderSoft) 85%, transparent);
-  background: color-mix(in oklab, var(--surface) 70%, transparent);
-  color: color-mix(in oklab, var(--text) 72%, transparent);
-  font-size: 13px;
-  line-height: 1.55;
 }
 
 /* =========================
@@ -1117,9 +1034,9 @@ app-share-widget{ display:inline-flex; align-items:center; }
 /* =========================
    Responsive
    ========================= */
-@media (max-width: 1320px){
-  .pageWrap{
-    width: min(calc(100% - 28px), 1280px);
+@media (min-width: 1400px){
+  .mainGrid{
+    grid-template-columns:minmax(0, 1.55fr) minmax(360px, .9fr);
   }
 }
 
@@ -1162,10 +1079,6 @@ app-share-widget{ display:inline-flex; align-items:center; }
     min-width:20px;
   }
 
-  .trustRow{
-    grid-template-columns:1fr;
-  }
-
   .presetGrid{
     grid-template-columns:1fr;
   }
@@ -1182,7 +1095,6 @@ app-share-widget{ display:inline-flex; align-items:center; }
 
 @media (max-width: 640px){
   .pageWrap{
-    width:min(100% - 14px, 1280px);
     padding: 12px 0 28px;
   }
 
@@ -1209,30 +1121,6 @@ app-share-widget{ display:inline-flex; align-items:center; }
   .stepConnector::after{
     width:8px;
     height:8px;
-  }
-
-  .heroMini h1{
-    font-size: clamp(30px, 10vw, 46px);
-  }
-
-  .sub{
-    font-size: 16px;
-  }
-
-  .trustCard{
-    padding: 14px;
-    border-radius: 18px;
-  }
-
-  .trustIcon{
-    width: 62px;
-    height: 62px;
-    border-radius: 18px;
-    font-size: 26px;
-  }
-
-  .trustTitle{
-    font-size: 18px;
   }
 
   .card{

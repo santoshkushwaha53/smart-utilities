@@ -1,21 +1,22 @@
 // =========================================================
 // FILE: src/app/pages/image-tools/remove-background/remove-background.page.ts
-// (FULL REPLACE) — ML segmentation (non-blocking) + fallback + transparent/color bg
+// (FULL REPLACE)
 // =========================================================
 
 import { CommonModule } from "@angular/common";
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, OnDestroy, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 
 import * as tf from "@tensorflow/tfjs-core";
-import "@tensorflow/tfjs-converter";          // ✅ REQUIRED (prevents “hang”)
+import "@tensorflow/tfjs-converter";
 import "@tensorflow/tfjs-backend-webgl";
 import * as bodySegmentation from "@tensorflow-models/body-segmentation";
 
 type Seg = "popular" | "edit" | "all";
 type Badge = "Popular" | "New";
 type ItemState = "queued" | "processing" | "done" | "error";
+type ModelState = "idle" | "downloading" | "ready" | "fallback";
 
 type Tool = {
   id: "remove-bg" | "blur-bg";
@@ -54,7 +55,6 @@ type ImgItem = {
 
   progress?: number;
   statusText?: string;
-
   afterRevealPct?: number;
 };
 
@@ -66,13 +66,13 @@ const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
   templateUrl: "./remove-background.page.html",
   styleUrls: ["./remove-background.page.scss"],
 })
-export class RemoveBackgroundPage {
+export class RemoveBackgroundPage implements OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
   pageUrl = typeof window !== "undefined" ? window.location.href : "";
 
-  // Preview background (UI only)
+  // Preview background
   previewBg = signal<"checker" | "white" | "dark">("checker");
 
   // Hub UI
@@ -86,41 +86,82 @@ export class RemoveBackgroundPage {
   progress = signal(0);
 
   // Detection tuning
-  tolerance = signal(34); // fallback algo only
-  feather = signal(2);    // applies to ML mask too
+  tolerance = signal(34);
+  feather = signal(2);
   refineEdges = signal(true);
 
   // Blur tool
   blurPx = signal(10);
 
-  // Output background controls
+  // Output
   outBgMode = signal<"transparent" | "color">("transparent");
   outBgColor = signal<string>("#ffffff");
-  outFormat = signal<"png" | "jpg">("png"); // jpg only when bgMode=color
+  outFormat = signal<"png" | "jpg">("png");
 
-  // ✅ ML state (non-blocking)
+  // Model modal UI
+  modelModalOpen = signal(false);
+  modelProgress = signal(0);
+  modelStage = signal("Preparing AI background engine…");
+  modelState = signal<ModelState>("idle");
+
+  modelTitle = computed(() => {
+    switch (this.modelState()) {
+      case "ready":
+        return "AI background model ready";
+      case "fallback":
+        return "Using fast local fallback";
+      default:
+        return "Downloading AI background model";
+    }
+  });
+
+  modelMetaText = computed(() => {
+    switch (this.modelState()) {
+      case "ready":
+        return "Loaded for this session";
+      case "fallback":
+        return "Still processed locally";
+      default:
+        return "One-time local setup";
+    }
+  });
+
+  modelBadgeText = computed(() => {
+    switch (this.modelState()) {
+      case "ready":
+        return "Ready";
+      case "fallback":
+        return "Fallback";
+      default:
+        return "Loads on first run";
+    }
+  });
+
+  // ML state
   private segReady = false;
   private segFailed = false;
   private segmenter: bodySegmentation.BodySegmenter | null = null;
+  private modelTimer: ReturnType<typeof setInterval> | null = null;
+  private modelHideTimer: ReturnType<typeof setTimeout> | null = null;
 
   tools = signal<Tool[]>([
     {
       id: "remove-bg",
       title: "Remove Background",
-      desc: "Detect subject and remove background (transparent PNG by default).",
+      desc: "Detect subject and remove background with transparent or color output.",
       badge: "Popular",
       icon: "🧼",
       kind: "Edit",
       mode: "Batch",
       seg: "popular",
-      outLabel: "PNG (Transparent / Color)",
+      outLabel: "PNG / JPG",
       cta: "Remove BG",
       keywords: ["remove", "background", "transparent", "png", "portrait", "product"],
     },
     {
       id: "blur-bg",
       title: "Blur Background",
-      desc: "Detect subject and blur background behind it.",
+      desc: "Detect subject and blur the background while keeping the subject sharp.",
       badge: "New",
       icon: "🌫️",
       kind: "Edit",
@@ -134,7 +175,7 @@ export class RemoveBackgroundPage {
 
   activeTool = computed(() => this.tools().find((t) => t.id === this.activeId()));
   heroTitle = computed(() => this.activeTool()?.title || "Remove Background");
-  heroPill = computed(() => "Image Tools Pro • Remove/Blur BG • Runs locally • Privacy-first");
+  heroPill = computed(() => "Image Tools Pro • Remove / Blur BG • Local AI • Privacy-first");
   heroSubtitle = computed(() => this.activeTool()?.desc || "Remove image backgrounds locally.");
 
   filtered = computed(() => {
@@ -148,7 +189,7 @@ export class RemoveBackgroundPage {
     });
 
     if (!q) return base;
-    return base.filter((t) => ([t.title, t.desc, ...(t.keywords || [])].join(" ").toLowerCase().includes(q)));
+    return base.filter((t) => [t.title, t.desc, ...(t.keywords || [])].join(" ").toLowerCase().includes(q));
   });
 
   totalOriginalBytes = computed(() => this.items().reduce((a, b) => a + (b.originalBytes || 0), 0));
@@ -157,33 +198,58 @@ export class RemoveBackgroundPage {
   constructor() {
     this.route.params.subscribe((p) => {
       const type = (p["type"] || "remove-bg").toString();
-      const exists = this.tools().some((t) => t.id === (type as any));
-      this.activeId.set((exists ? type : "remove-bg") as any);
+      const exists = this.tools().some((t) => t.id === (type as Tool["id"]));
+      this.activeId.set((exists ? type : "remove-bg") as Tool["id"]);
       this.pageUrl = typeof window !== "undefined" ? window.location.href : "";
       this.clearAll();
     });
+  }
+
+  ngOnDestroy(): void {
+    this.clearModelTimers();
+    this.clearAll();
   }
 
   setQ(v: string) {
     this.q.set(v || "");
     if ((v || "").trim().length > 0) this.seg.set("all");
   }
-  setSeg(s: Seg) { this.seg.set(s); }
+
+  setSeg(s: Seg) {
+    this.seg.set(s);
+  }
 
   go(id: Tool["id"]) {
     this.router.navigateByUrl(`/tools/image-tools/remove-background/${id}`);
   }
 
-  setTolerance(v: any) { this.tolerance.set(this.clampInt(v, 5, 120, this.tolerance())); }
-  setFeather(v: any)   { this.feather.set(this.clampInt(v, 0, 12, this.feather())); }
-  setBlurPx(v: any)    { this.blurPx.set(this.clampInt(v, 2, 40, this.blurPx())); }
+  setTolerance(v: unknown) {
+    this.tolerance.set(this.clampInt(v, 5, 120, this.tolerance()));
+  }
 
-  setReveal(id: string, v: any) {
+  setFeather(v: unknown) {
+    this.feather.set(this.clampInt(v, 0, 12, this.feather()));
+  }
+
+  setBlurPx(v: unknown) {
+    this.blurPx.set(this.clampInt(v, 2, 40, this.blurPx()));
+  }
+
+  setReveal(id: string, v: unknown) {
     const pct = this.clampInt(v, 0, 100, 55);
     this.items.set(this.items().map((x) => (x.id === id ? { ...x, afterRevealPct: pct } : x)));
   }
 
-  private clampInt(v: any, min: number, max: number, fallback: number) {
+  closeModelModal() {
+    this.modelModalOpen.set(false);
+  }
+
+  async preloadModel() {
+    if (this.busy() || this.segReady) return;
+    await this.ensureSegmenterWithTimeout(9000);
+  }
+
+  private clampInt(v: unknown, min: number, max: number, fallback: number) {
     const n = Number(v);
     if (!Number.isFinite(n)) return fallback;
     return Math.max(min, Math.min(max, Math.round(n)));
@@ -192,8 +258,12 @@ export class RemoveBackgroundPage {
   prettyBytes(n: number) {
     if (!Number.isFinite(n) || n <= 0) return "0 B";
     const units = ["B", "KB", "MB", "GB"];
-    let i = 0, v = n;
-    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    let i = 0;
+    let v = n;
+    while (v >= 1024 && i < units.length - 1) {
+      v /= 1024;
+      i++;
+    }
     return `${v.toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
   }
 
@@ -210,10 +280,14 @@ export class RemoveBackgroundPage {
     if (!files.length) return;
     await this.addFiles(files);
   }
-  onDragOver(ev: DragEvent) { ev.preventDefault(); }
+
+  onDragOver(ev: DragEvent) {
+    ev.preventDefault();
+  }
 
   async addFiles(files: File[]) {
     const next: ImgItem[] = [];
+
     for (const f of files) {
       if (!f.type.startsWith("image/")) continue;
 
@@ -233,19 +307,25 @@ export class RemoveBackgroundPage {
 
       try {
         const dim = await this.getImageDims(previewUrl);
-        it.w = dim.w; it.h = dim.h;
-      } catch {}
+        it.w = dim.w;
+        it.h = dim.h;
+      } catch {
+        // ignore
+      }
 
       next.push(it);
     }
+
     this.items.set([...this.items(), ...next]);
   }
 
   removeItem(id: string) {
     const arr = this.items();
     const it = arr.find((x) => x.id === id);
+
     if (it?.previewUrl) URL.revokeObjectURL(it.previewUrl);
     if (it?.outUrl) URL.revokeObjectURL(it.outUrl);
+
     this.items.set(arr.filter((x) => x.id !== id));
   }
 
@@ -265,7 +345,6 @@ export class RemoveBackgroundPage {
     this.busy.set(true);
     this.progress.set(0);
 
-    // reset
     this.items.set(
       list.map((x) => ({
         ...x,
@@ -276,8 +355,7 @@ export class RemoveBackgroundPage {
       }))
     );
 
-    // ✅ Don’t block forever: try AI init, but allow fallback
-    await this.ensureSegmenterWithTimeout(9000); // 9s max, then fallback
+    await this.ensureSegmenterWithTimeout(9000);
 
     const total = this.items().length;
     for (let i = 0; i < total; i++) {
@@ -292,46 +370,125 @@ export class RemoveBackgroundPage {
     this.busy.set(false);
   }
 
-  // ✅ AI init with timeout + safe fallback
+  private clearModelTimers() {
+    if (this.modelTimer) {
+      clearInterval(this.modelTimer);
+      this.modelTimer = null;
+    }
+    if (this.modelHideTimer) {
+      clearTimeout(this.modelHideTimer);
+      this.modelHideTimer = null;
+    }
+  }
+
+  private startModelLoaderUi() {
+    if (this.segReady || this.segFailed) return;
+
+    this.clearModelTimers();
+    this.modelModalOpen.set(true);
+    this.modelState.set("downloading");
+    this.modelProgress.set(Math.max(this.modelProgress(), 4));
+    this.modelStage.set("Preparing WebGL backend…");
+
+    this.modelTimer = setInterval(() => {
+      if (this.modelState() !== "downloading") return;
+
+      const curr = this.modelProgress();
+      const inc = curr < 20 ? 4 : curr < 45 ? 3 : curr < 72 ? 2 : 1;
+      const next = Math.min(92, curr + inc);
+
+      this.modelProgress.set(next);
+
+      if (next < 18) {
+        this.modelStage.set("Preparing WebGL backend…");
+      } else if (next < 48) {
+        this.modelStage.set("Loading local segmentation weights…");
+      } else if (next < 78) {
+        this.modelStage.set("Warming up subject detection…");
+      } else {
+        this.modelStage.set("Almost ready…");
+      }
+    }, 220);
+  }
+
+  private finishModelReadyUi() {
+    this.clearModelTimers();
+    this.modelState.set("ready");
+    this.modelProgress.set(100);
+    this.modelStage.set("AI model is ready in this browser session.");
+    this.modelModalOpen.set(true);
+
+    this.modelHideTimer = setTimeout(() => {
+      this.modelModalOpen.set(false);
+    }, 1000);
+  }
+
+  private finishModelFallbackUi() {
+    this.clearModelTimers();
+    this.modelState.set("fallback");
+    this.modelProgress.set(100);
+    this.modelStage.set("AI took too long, so SmartUtilitiesAI switched to fast local edge detection.");
+    this.modelModalOpen.set(true);
+
+    this.modelHideTimer = setTimeout(() => {
+      this.modelModalOpen.set(false);
+    }, 1800);
+  }
+
   private async ensureSegmenterWithTimeout(timeoutMs: number) {
     if (this.segReady || this.segFailed) return;
 
-    // show user something is happening
-    this.items.set(this.items().map((x) => ({
-      ...x,
-      statusText: "Loading AI model…",
-      progress: Math.max(x.progress ?? 0, 3),
-    })));
+    this.startModelLoaderUi();
+
+    this.items.set(
+      this.items().map((x) => ({
+        ...x,
+        statusText: "Loading AI model…",
+        progress: Math.max(x.progress ?? 0, 6),
+      }))
+    );
 
     const work = this.ensureSegmenter();
     const timeout = new Promise<void>((resolve) => setTimeout(resolve, timeoutMs));
 
     await Promise.race([work, timeout]);
 
-    // If still not ready after timeout, mark as failed and fallback
-    if (!this.segReady) {
-      this.segFailed = true;
-      this.segmenter = null;
+    if (this.segReady) {
+      this.finishModelReadyUi();
+      return;
+    }
 
-      this.items.set(this.items().map((x) => ({
+    this.segFailed = true;
+    this.segmenter = null;
+    this.finishModelFallbackUi();
+
+    this.items.set(
+      this.items().map((x) => ({
         ...x,
         statusText: "AI unavailable — using fast edge detection",
-        progress: Math.max(x.progress ?? 0, 6),
-      })));
-    }
+        progress: Math.max(x.progress ?? 0, 8),
+      }))
+    );
   }
 
-  // ✅ Actual AI init
   private async ensureSegmenter() {
+    if (this.segReady || this.segFailed) return;
+
     try {
       await tf.setBackend("webgl");
       await tf.ready();
 
-      this.segmenter = await bodySegmentation.createSegmenter(
+      const nextSegmenter = await bodySegmentation.createSegmenter(
         bodySegmentation.SupportedModels.MediaPipeSelfieSegmentation,
         { runtime: "tfjs", modelType: "general" }
       );
 
+      if (this.segFailed) {
+        this.segmenter = null;
+        return;
+      }
+
+      this.segmenter = nextSegmenter;
       this.segReady = true;
     } catch {
       this.segFailed = true;
@@ -354,30 +511,31 @@ export class RemoveBackgroundPage {
       const tool = this.activeTool();
       if (!tool) throw new Error("Tool not found.");
 
-      // format rules
       if (this.outBgMode() === "transparent") this.outFormat.set("png");
       if (this.outBgMode() === "transparent" && this.outFormat() === "jpg") this.outFormat.set("png");
 
       const img = await this.loadImage(it.previewUrl);
-      const w = img.naturalWidth, h = img.naturalHeight;
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
 
-      // Source canvas
       const srcCanvas = document.createElement("canvas");
-      srcCanvas.width = w; srcCanvas.height = h;
+      srcCanvas.width = w;
+      srcCanvas.height = h;
+
       const sctx = srcCanvas.getContext("2d", { willReadFrequently: true });
       if (!sctx) throw new Error("Canvas not supported.");
+
       sctx.drawImage(img, 0, 0);
 
       this.patchItem(it.id, { progress: 28, statusText: "Detecting subject…" });
       await this.sleep(0);
 
-      // ✅ ML mask if available
       let alpha: Uint8Array | null = null;
+
       if (this.segmenter && this.segReady && !this.segFailed) {
         alpha = await this.tryMlAlphaMask(img, w, h);
       }
 
-      // Fallback edge method for products/objects/AI fail
       if (!alpha) {
         const src = sctx.getImageData(0, 0, w, h);
         alpha = this.buildEdgeFloodAlpha(src, w, h, this.tolerance());
@@ -387,56 +545,69 @@ export class RemoveBackgroundPage {
       await this.sleep(0);
 
       if (this.refineEdges()) alpha = this.erodeAlpha(alpha, w, h, 1);
+
       const f = this.feather();
       if (f > 0) alpha = this.boxBlurAlpha(alpha, w, h, f);
 
-      this.patchItem(it.id, { progress: 72, statusText: tool.id === "blur-bg" ? "Blurring background…" : "Compositing…" });
+      this.patchItem(it.id, {
+        progress: 72,
+        statusText: tool.id === "blur-bg" ? "Blurring background…" : "Compositing…",
+      });
       await this.sleep(0);
 
       const outCanvas = document.createElement("canvas");
-      outCanvas.width = w; outCanvas.height = h;
+      outCanvas.width = w;
+      outCanvas.height = h;
+
       const octx = outCanvas.getContext("2d", { willReadFrequently: true });
       if (!octx) throw new Error("Canvas not supported.");
 
       if (tool.id === "blur-bg") {
-        // blurred background
         const blurCanvas = document.createElement("canvas");
-        blurCanvas.width = w; blurCanvas.height = h;
+        blurCanvas.width = w;
+        blurCanvas.height = h;
+
         const bctx = blurCanvas.getContext("2d");
         if (!bctx) throw new Error("Canvas not supported.");
+
         bctx.filter = `blur(${this.blurPx()}px)`;
         bctx.drawImage(img, 0, 0);
         octx.drawImage(blurCanvas, 0, 0);
 
-        // sharp subject cutout
         const src = sctx.getImageData(0, 0, w, h);
-        for (let p = 0, i = 0; p < alpha.length; p++, i += 4) src.data[i + 3] = alpha[p];
+        for (let p = 0, i = 0; p < alpha.length; p++, i += 4) {
+          src.data[i + 3] = alpha[p];
+        }
         octx.putImageData(src, 0, 0);
       } else {
-        // remove bg + optional solid color bg
         if (this.outBgMode() === "color") {
           octx.fillStyle = this.outBgColor();
           octx.fillRect(0, 0, w, h);
         } else {
-          octx.clearRect(0, 0, w, h); // transparent
+          octx.clearRect(0, 0, w, h);
         }
 
         const src = sctx.getImageData(0, 0, w, h);
-        for (let p = 0, i = 0; p < alpha.length; p++, i += 4) src.data[i + 3] = alpha[p];
+        for (let p = 0, i = 0; p < alpha.length; p++, i += 4) {
+          src.data[i + 3] = alpha[p];
+        }
         octx.putImageData(src, 0, 0);
       }
 
       this.patchItem(it.id, { progress: 88, statusText: "Encoding…" });
 
       const mime = this.outFormat() === "jpg" ? "image/jpeg" : "image/png";
-      const q = mime === "image/jpeg" ? 0.92 : 0.92;
+      const quality = 0.92;
 
-      const outBlob = await this.canvasToBlob(outCanvas, mime, q);
+      const outBlob = await this.canvasToBlob(outCanvas, mime, quality);
       const outUrl = URL.createObjectURL(outBlob);
 
       const suffix =
-        tool.id === "blur-bg" ? "blur" :
-        this.outBgMode() === "transparent" ? "nobg" : "bgcolor";
+        tool.id === "blur-bg"
+          ? "blur"
+          : this.outBgMode() === "transparent"
+            ? "nobg"
+            : "bgcolor";
 
       const ext = this.outFormat();
       const outName = this.makeOutName(it.name, `${suffix}.${ext}`);
@@ -454,23 +625,20 @@ export class RemoveBackgroundPage {
         outH: h,
         afterRevealPct: it.afterRevealPct ?? 55,
       };
-    } catch (e: any) {
-      return { ...start, state: "error", error: e?.message || "Failed.", progress: 0, statusText: "" };
+    } catch (e: unknown) {
+      const err = e instanceof Error ? e.message : "Failed.";
+      return { ...start, state: "error", error: err, progress: 0, statusText: "" };
     }
   }
 
-  // ✅ ML segmentation => alpha mask (0/255)
   private async tryMlAlphaMask(imgEl: HTMLImageElement, w: number, h: number): Promise<Uint8Array | null> {
     if (!this.segmenter) return null;
 
     const segs = await this.segmenter.segmentPeople(imgEl);
     if (!segs || segs.length === 0) return null;
 
-    const seg = segs[0] as any;
-    const mask = seg.mask;
-
-    // Different versions return different mask shapes; try common ones
-    const data: ArrayLike<number> | undefined = mask?.data;
+    const seg = segs[0] as { mask?: { data?: ArrayLike<number> } };
+    const data = seg.mask?.data;
     if (!data) return null;
 
     const alpha = new Uint8Array(w * h);
@@ -484,7 +652,10 @@ export class RemoveBackgroundPage {
   private patchItem(id: string, patch: Partial<ImgItem>) {
     this.items.set(this.items().map((x) => (x.id === id ? { ...x, ...patch } : x)));
   }
-  private sleep(ms: number) { return new Promise<void>((r) => setTimeout(r, ms)); }
+
+  private sleep(ms: number) {
+    return new Promise<void>((resolve) => setTimeout(resolve, ms));
+  }
 
   private makeOutName(original: string, suffix: string) {
     const base = original.replace(/\.[^/.]+$/, "");
@@ -493,6 +664,7 @@ export class RemoveBackgroundPage {
 
   async downloadOne(it: ImgItem) {
     if (!it.outBlob || !it.outName) return;
+
     const a = document.createElement("a");
     a.href = it.outUrl || URL.createObjectURL(it.outBlob);
     a.download = it.outName;
@@ -505,11 +677,11 @@ export class RemoveBackgroundPage {
     const done = this.items().filter((x) => x.state === "done" && x.outBlob);
     for (const it of done) {
       await this.downloadOne(it);
-      await new Promise((r) => setTimeout(r, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
     }
   }
 
-  // ---------------- Fallback: edge flood ----------------
+  // ---------- fallback ----------
   private buildEdgeFloodAlpha(img: ImageData, w: number, h: number, tol: number): Uint8Array {
     const bg = this.estimateEdgeColor(img, w, h);
 
@@ -518,13 +690,16 @@ export class RemoveBackgroundPage {
 
     const qx = new Int32Array(w * h);
     const qy = new Int32Array(w * h);
-    let qs = 0, qe = 0;
+    let qs = 0;
+    let qe = 0;
 
     const push = (x: number, y: number) => {
       const idx = y * w + x;
       if (visited[idx]) return;
       visited[idx] = 1;
-      qx[qe] = x; qy[qe] = y; qe++;
+      qx[qe] = x;
+      qy[qe] = y;
+      qe++;
     };
 
     const seedIfBg = (x: number, y: number) => {
@@ -533,16 +708,31 @@ export class RemoveBackgroundPage {
       if (this.isBg(img, idx, bg, tol)) push(x, y);
     };
 
-    for (let x = 0; x < w; x++) { seedIfBg(x, 0); seedIfBg(x, h - 1); }
-    for (let y = 0; y < h; y++) { seedIfBg(0, y); seedIfBg(w - 1, y); }
+    for (let x = 0; x < w; x++) {
+      seedIfBg(x, 0);
+      seedIfBg(x, h - 1);
+    }
+    for (let y = 0; y < h; y++) {
+      seedIfBg(0, y);
+      seedIfBg(w - 1, y);
+    }
 
     while (qs < qe) {
-      const x = qx[qs], y = qy[qs]; qs++;
+      const x = qx[qs];
+      const y = qy[qs];
+      qs++;
+
       const idx = y * w + x;
       bgMask[idx] = 1;
 
-      const n = [[x + 1, y],[x - 1, y],[x, y + 1],[x, y - 1]];
-      for (const [nx, ny] of n as any) {
+      const neighbors: Array<[number, number]> = [
+        [x + 1, y],
+        [x - 1, y],
+        [x, y + 1],
+        [x, y - 1],
+      ];
+
+      for (const [nx, ny] of neighbors) {
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
         const nidx = ny * w + nx;
         if (visited[nidx]) continue;
@@ -558,30 +748,55 @@ export class RemoveBackgroundPage {
   private estimateEdgeColor(img: ImageData, w: number, h: number) {
     const samples: number[][] = [];
     const step = Math.max(1, Math.floor(Math.min(w, h) / 80));
+
     const add = (x: number, y: number) => {
       const i = (y * w + x) * 4;
       samples.push([img.data[i], img.data[i + 1], img.data[i + 2]]);
     };
-    for (let x = 0; x < w; x += step) { add(x, 0); add(x, h - 1); }
-    for (let y = 0; y < h; y += step) { add(0, y); add(w - 1, y); }
 
-    let r = 0, g = 0, b = 0;
-    for (const s of samples) { r += s[0]; g += s[1]; b += s[2]; }
+    for (let x = 0; x < w; x += step) {
+      add(x, 0);
+      add(x, h - 1);
+    }
+    for (let y = 0; y < h; y += step) {
+      add(0, y);
+      add(w - 1, y);
+    }
+
+    let r = 0;
+    let g = 0;
+    let b = 0;
+
+    for (const s of samples) {
+      r += s[0];
+      g += s[1];
+      b += s[2];
+    }
+
     const n = Math.max(1, samples.length);
     return { r: r / n, g: g / n, b: b / n };
   }
 
   private isBg(img: ImageData, pixIndex: number, bg: { r: number; g: number; b: number }, tol: number) {
     const i = pixIndex * 4;
-    const r = img.data[i], g = img.data[i + 1], b = img.data[i + 2], a = img.data[i + 3];
+    const r = img.data[i];
+    const g = img.data[i + 1];
+    const b = img.data[i + 2];
+    const a = img.data[i + 3];
+
     if (a < 10) return true;
-    const dr = r - bg.r, dg = g - bg.g, db = b - bg.b;
+
+    const dr = r - bg.r;
+    const dg = g - bg.g;
+    const db = b - bg.b;
     const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+
     return dist <= tol;
   }
 
   private erodeAlpha(alpha: Uint8Array, w: number, h: number, radius: number) {
     if (radius <= 0) return alpha;
+
     const out = new Uint8Array(alpha.length);
     out.set(alpha);
 
@@ -593,16 +808,20 @@ export class RemoveBackgroundPage {
         if (alpha[i] === 0) continue;
 
         let touchesBg = false;
+
         for (let dy = -radius; dy <= radius && !touchesBg; dy++) {
           for (let dx = -radius; dx <= radius && !touchesBg; dx++) {
-            const nx = x + dx, ny = y + dy;
+            const nx = x + dx;
+            const ny = y + dy;
             if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
             if (alpha[idx(nx, ny)] === 0) touchesBg = true;
           }
         }
+
         if (touchesBg) out[i] = Math.max(0, out[i] - 25);
       }
     }
+
     return out;
   }
 
@@ -610,38 +829,47 @@ export class RemoveBackgroundPage {
     const tmp = new Uint8Array(alpha.length);
     const out = new Uint8Array(alpha.length);
     tmp.set(alpha);
+
     const idx = (x: number, y: number) => y * w + x;
 
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        let sum = 0, count = 0;
+        let sum = 0;
+        let count = 0;
+
         for (let dx = -radius; dx <= radius; dx++) {
           const nx = x + dx;
           if (nx < 0 || nx >= w) continue;
           sum += tmp[idx(nx, y)];
           count++;
         }
+
         out[idx(x, y)] = Math.round(sum / Math.max(1, count));
       }
     }
 
     const out2 = new Uint8Array(alpha.length);
+
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        let sum = 0, count = 0;
+        let sum = 0;
+        let count = 0;
+
         for (let dy = -radius; dy <= radius; dy++) {
           const ny = y + dy;
           if (ny < 0 || ny >= h) continue;
           sum += out[idx(x, ny)];
           count++;
         }
+
         out2[idx(x, y)] = Math.round(sum / Math.max(1, count));
       }
     }
+
     return out2;
   }
 
-  // ---------- image helpers ----------
+  // ---------- helpers ----------
   loadImage(url: string) {
     return new Promise<HTMLImageElement>((resolve, reject) => {
       const img = new Image();
@@ -664,7 +892,10 @@ export class RemoveBackgroundPage {
     return new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
         (b) => {
-          if (!b) return reject(new Error(`Encoding failed for ${mime}.`));
+          if (!b) {
+            reject(new Error(`Encoding failed for ${mime}.`));
+            return;
+          }
           resolve(b);
         },
         mime,

@@ -3,7 +3,7 @@
      (FULL REPLACE)
      ========================================================= -->
 
-<div class="theme">
+<div class="theme removeBgTheme">
   <!-- Premium background blobs -->
   <div class="bgBlobs" aria-hidden="true">
     <div class="blob b1"></div>
@@ -15,17 +15,7 @@
   <div class="pageWrap">
     <!-- HERO -->
     <header class="hubHero">
-      <div class="pill">
-        <span class="dot" aria-hidden="true"></span>
-        <span>{{ heroPill() }}</span>
-      </div>
-
-      <h1>{{ heroTitle() }}</h1>
-
-      <p class="sub">
-        {{ heroSubtitle() }}
-        <b>No server upload</b>. Everything stays on your device.
-      </p>
+    
 
       <div class="heroActions">
         <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
@@ -34,9 +24,46 @@
       </div>
     </header>
 
-    <!-- 20/80 layout -->
+    <!-- STEPS -->
+    <!-- STEPS -->
+<section class="stepsStrip cardGlass" aria-label="How to use remove background">
+  <div class="stepsHead">
+    <div class="stepsEyebrow">Quick steps</div>
+    <div class="stepsTitle">Remove or blur backgrounds in a few quick steps</div>
+  </div>
+
+  <div class="stepFlow removeBgMiniSteps">
+    <div class="stepNode" [class.done]="items().length > 0">
+      <span class="stepCircle">1</span>
+      <span class="stepText">Add</span>
+    </div>
+
+    <span class="stepConnector" aria-hidden="true"></span>
+
+    <div class="stepNode" [class.done]="items().length > 0">
+      <span class="stepCircle">2</span>
+      <span class="stepText">Tune</span>
+    </div>
+
+    <span class="stepConnector" aria-hidden="true"></span>
+
+    <div class="stepNode" [class.active]="busy()" [class.done]="canDownloadAll()">
+      <span class="stepCircle">3</span>
+      <span class="stepText">Remove</span>
+    </div>
+
+    <span class="stepConnector" aria-hidden="true"></span>
+
+    <div class="stepNode" [class.done]="canDownloadAll()">
+      <span class="stepCircle">4</span>
+      <span class="stepText">Save</span>
+    </div>
+  </div>
+</section>
+
+    <!-- FULL WIDTH LAYOUT -->
     <section class="layout">
-      <!-- LEFT: HUB (20%) -->
+      <!-- LEFT: HUB -->
       <aside class="hub cardGlass" aria-label="Background hub">
         <div class="hubTop">
           <div class="hubTitle">Background Hub</div>
@@ -59,12 +86,11 @@
           </div>
 
           <div class="miniNote">
-            <b>Tip:</b> Works best when the subject contrasts with the background.
-            Use <b>Tolerance</b> + <b>Feather</b> to refine edges.
+            <b>Tip:</b> Best results come when your subject stands out from the background.
+            Try <b>Tolerance</b> + <b>Feather</b> for cleaner edges.
           </div>
         </div>
 
-        <!-- Hub list -->
         <div class="hubList" role="list">
           <button
             class="hubItem"
@@ -103,7 +129,7 @@
         </div>
       </aside>
 
-      <!-- RIGHT: WORKSPACE (80%) -->
+      <!-- RIGHT: WORKSPACE -->
       <main class="work cardGlass" aria-label="Workspace">
         <div class="workHead">
           <div class="whLeft">
@@ -111,14 +137,22 @@
             <div class="whSub">
               {{ activeTool()?.desc || "Remove image background locally and export PNG with transparency." }}
             </div>
+
             <div class="whMeta">
               <span class="mChip">{{ activeTool()?.kind || "Edit" }}</span>
               <span class="mChip">{{ activeTool()?.mode || "Batch" }}</span>
               <span class="mChip">Output: {{ activeTool()?.outLabel || "PNG" }}</span>
+              <span class="mChip" [class.good]="modelState()==='ready'" [class.warn]="modelState()==='fallback'">
+                AI: {{ modelBadgeText() }}
+              </span>
             </div>
           </div>
 
           <div class="whRight">
+            <button class="btn ghost" type="button" (click)="preloadModel()" [disabled]="busy() || modelState()==='ready'">
+              {{ modelState()==='ready' ? 'AI Ready' : 'Load AI Model' }}
+            </button>
+
             <button class="btn ghost" type="button" (click)="clearAll()" [disabled]="busy() || items().length===0">
               Clear
             </button>
@@ -133,32 +167,76 @@
           </div>
         </div>
 
-        <!-- Share row -->
-        <div class="shareRow">
-          
-          <!-- <app-share-widget
-            [enabled]="shareAllEnabled()"
-            [compact]="true"
-            [payload]="shareAllPayload()"
-          ></app-share-widget> -->
-        </div>
+        <div class="shareRow"></div>
 
-        <!-- Main split -->
         <section class="workGrid">
-          <!-- Upload + list -->
+          <!-- LEFT PANEL -->
           <div class="panel">
-            <div class="dropzone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
-              <div class="dzIcon" aria-hidden="true">🧼</div>
-              <div class="dzText">
-                <div class="dzBig">Drop images here</div>
-                <div class="dzSmall">Batch supported • 100% local</div>
-              </div>
+            <!-- BIG CREATIVE DROPZONE -->
+          <section
+  class="dropHero cardSoft"
+  [class.hasFiles]="items().length>0"
+  (drop)="onDrop($event)"
+  (dragover)="onDragOver($event)"
+>
+  <input #picker type="file" accept="image/*" multiple (change)="onPickFiles($event)" hidden />
 
-              <label class="btn soft">
-                <input type="file" accept="image/*" multiple (change)="onPickFiles($event)" />
-                Select Files
-              </label>
-            </div>
+  <div class="dropHeroInner">
+    <div class="dropTop">
+      <div class="dropBadge">SmartUtilitiesAI • Background Studio</div>
+      <div class="dropOrb" aria-hidden="true">🧼</div>
+    </div>
+
+    <div class="dropCopy">
+      <div class="dropTitle">Drop images here or browse from your device</div>
+      <div class="dropSub">
+        Remove background, blur background, export transparent PNG or solid-color JPG/PNG.
+        Batch supported and processed locally in your browser.
+      </div>
+    </div>
+
+    <div class="dropActions">
+      <button class="btn primary xl" type="button" (click)="picker.click()">Browse Images</button>
+      <button class="btn ghost xl" type="button" (click)="processAll()" [disabled]="busy() || items().length===0">
+        {{ activeTool()?.cta || 'Start Processing' }}
+      </button>
+    </div>
+
+    <div class="dropStats">
+      <div class="statPill">
+        <span class="statIcon">🔒</span>
+        <div>
+          <b>100% Local</b>
+          <span>No uploads</span>
+        </div>
+      </div>
+
+      <div class="statPill">
+        <span class="statIcon">⚡</span>
+        <div>
+          <b>Batch Ready</b>
+          <span>Fast workflow</span>
+        </div>
+      </div>
+
+      <div class="statPill">
+        <span class="statIcon">🎯</span>
+        <div>
+          <b>Before / After</b>
+          <span>Live preview</span>
+        </div>
+      </div>
+
+      <div class="statPill">
+        <span class="statIcon">🤖</span>
+        <div>
+          <b>AI + Fallback</b>
+          <span>Always runs</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
             <div class="listHead" *ngIf="items().length">
               <div class="lhLeft">
@@ -175,15 +253,14 @@
               </div>
             </div>
 
-            <!-- ITEMS -->
             <div class="items" *ngIf="items().length; else emptyState">
               <article class="item" *ngFor="let it of items()">
-                <div class="thumb"
-  [class.previewBgChecker]="previewBg()==='checker'"
-  [class.previewBgWhite]="previewBg()==='white'"
-  [class.previewBgDark]="previewBg()==='dark'">
-
-                  <!-- Before/After split preview -->
+                <div
+                  class="thumb"
+                  [class.previewBgChecker]="previewBg()==='checker'"
+                  [class.previewBgWhite]="previewBg()==='white'"
+                  [class.previewBgDark]="previewBg()==='dark'"
+                >
                   <div class="ba">
                     <img class="before" [src]="it.previewUrl" [alt]="it.name" />
                     <div class="afterWrap" [style.width.%]="it.afterRevealPct || 55">
@@ -241,8 +318,6 @@
 
                   <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
 
-                 
-
                   <div class="rowBtns">
                     <button class="btn ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
                     <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">
@@ -256,12 +331,12 @@
             <ng-template #emptyState>
               <div class="empty cardSoft">
                 <div class="eTitle">No images yet</div>
-                <div class="eSub">Drop images above, tune settings, then process locally.</div>
+                <div class="eSub">Drop images above, tune settings, and process everything locally.</div>
               </div>
             </ng-template>
           </div>
 
-          <!-- Settings -->
+          <!-- RIGHT SETTINGS -->
           <aside class="panel settings">
             <div class="panelHead">
               <div class="title">Background settings</div>
@@ -269,11 +344,25 @@
             </div>
 
             <div class="block">
+              <div class="bTitle">AI model</div>
+              <div class="hint">
+                On first use, the page loads the background model inside your browser and shows a progress popup.
+                If it takes too long, it automatically switches to a fast local fallback.
+              </div>
+
+              <div class="ctaRowInline">
+                <button class="btn ghost" type="button" (click)="preloadModel()" [disabled]="busy() || modelState()==='ready'">
+                  {{ modelState()==='ready' ? 'AI model ready' : 'Preload model' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="block">
               <div class="bTitle">Mask detection</div>
 
               <div class="hint">
-                This tool estimates the background from image edges and removes it.
-                Best for portraits, products, and clean backgrounds.
+                This tool estimates the subject and removes the background.
+                Best for portraits, products, and cleaner scenes.
               </div>
 
               <div class="twoCols">
@@ -281,52 +370,54 @@
                   <span>Tolerance</span>
                   <input type="number" min="5" max="120" step="1" [ngModel]="tolerance()" (ngModelChange)="setTolerance($event)" />
                 </label>
+
                 <label class="fld">
                   <span>Feather</span>
                   <input type="number" min="0" max="8" step="1" [ngModel]="feather()" (ngModelChange)="setFeather($event)" />
                 </label>
               </div>
 
-              <div class="hint">Higher tolerance removes more background. Feather smooths edges.</div>
+              <div class="hint">Higher tolerance removes more background. Feather smooths the subject edge.</div>
 
               <label class="toggle">
                 <input type="checkbox" [checked]="refineEdges()" (change)="refineEdges.set(($any($event.target).checked))" />
                 <span>Edge refine (reduce halo)</span>
               </label>
             </div>
-<div class="block" *ngIf="activeTool()?.id === 'remove-bg'">
-  <div class="bTitle">Output background</div>
 
-  <div class="seg">
-    <button type="button" class="segBtn" [class.on]="outBgMode()==='transparent'" (click)="outBgMode.set('transparent')">
-      Transparent
-    </button>
-    <button type="button" class="segBtn" [class.on]="outBgMode()==='color'" (click)="outBgMode.set('color')">
-      Solid color
-    </button>
-  </div>
+            <div class="block" *ngIf="activeTool()?.id === 'remove-bg'">
+              <div class="bTitle">Output background</div>
 
-  <div class="hint">Transparent exports PNG. Solid color can export PNG or JPG.</div>
+              <div class="seg">
+                <button type="button" class="segBtn" [class.on]="outBgMode()==='transparent'" (click)="outBgMode.set('transparent')">
+                  Transparent
+                </button>
+                <button type="button" class="segBtn" [class.on]="outBgMode()==='color'" (click)="outBgMode.set('color')">
+                  Solid color
+                </button>
+              </div>
 
-  <div class="twoCols" [class.disabled]="outBgMode()==='transparent'">
-    <label class="fld">
-      <span>Background color</span>
-      <input type="color" [ngModel]="outBgColor()" (ngModelChange)="outBgColor.set($event)" />
-    </label>
+              <div class="hint">Transparent exports PNG. Solid color supports PNG or JPG.</div>
 
-    <label class="fld">
-      <span>Format</span>
-      <select [ngModel]="outFormat()" (ngModelChange)="outFormat.set($event)">
-        <option value="png">PNG</option>
-        <option value="jpg" [disabled]="outBgMode()==='transparent'">JPG</option>
-      </select>
-    </label>
-  </div>
-</div>
+              <div class="twoCols" [class.disabled]="outBgMode()==='transparent'">
+                <label class="fld">
+                  <span>Background color</span>
+                  <input type="color" [ngModel]="outBgColor()" (ngModelChange)="outBgColor.set($event)" />
+                </label>
+
+                <label class="fld">
+                  <span>Format</span>
+                  <select [ngModel]="outFormat()" (ngModelChange)="outFormat.set($event)">
+                    <option value="png">PNG</option>
+                    <option value="jpg" [disabled]="outBgMode()==='transparent'">JPG</option>
+                  </select>
+                </label>
+              </div>
+            </div>
 
             <div class="block" *ngIf="activeTool()?.id === 'blur-bg'">
               <div class="bTitle">Blur background</div>
-              <div class="hint">Keeps subject sharp, blurs background behind it.</div>
+              <div class="hint">Keeps the subject sharp while softly blurring the background.</div>
 
               <label class="fld">
                 <span>Blur strength (px)</span>
@@ -341,7 +432,7 @@
                 <button type="button" class="segBtn" [class.on]="previewBg()==='white'" (click)="previewBg.set('white')">White</button>
                 <button type="button" class="segBtn" [class.on]="previewBg()==='dark'" (click)="previewBg.set('dark')">Dark</button>
               </div>
-              <div class="hint">Only affects the preview canvas rendering, not the output pixels.</div>
+              <div class="hint">This only changes the preview surface, not the actual exported pixels.</div>
             </div>
 
             <div class="ctaCol">
@@ -359,5 +450,51 @@
         </section>
       </main>
     </section>
+  </div>
+
+  <!-- MODEL MODAL -->
+  <div class="modelModalBackdrop" *ngIf="modelModalOpen()">
+    <div class="modelModal cardGlass" role="dialog" aria-modal="true" aria-label="AI model loading status">
+      <div class="mmTop">
+        <div class="mmBadge" [class.ready]="modelState()==='ready'" [class.warn]="modelState()==='fallback'">
+          <span *ngIf="modelState()==='downloading'">🤖</span>
+          <span *ngIf="modelState()==='ready'">✅</span>
+          <span *ngIf="modelState()==='fallback'">⚠️</span>
+        </div>
+
+        <div class="mmCopy">
+          <div class="mmTitle">{{ modelTitle() }}</div>
+          <div class="mmSub">{{ modelStage() }}</div>
+        </div>
+
+        <button class="mmClose" type="button" (click)="closeModelModal()">✕</button>
+      </div>
+
+      <div class="mmProgress">
+        <div class="mmBar">
+          <div class="mmFill" [style.width.%]="modelProgress()"></div>
+        </div>
+
+        <div class="mmMeta">
+          <span>{{ modelProgress() }}%</span>
+          <span>{{ modelMetaText() }}</span>
+        </div>
+      </div>
+
+      <div class="mmNotes">
+        <div class="mmNote">
+          <span>🔒</span>
+          <span>Loaded inside your browser only</span>
+        </div>
+        <div class="mmNote">
+          <span>⚡</span>
+          <span>Once ready, processing feels faster in the same session</span>
+        </div>
+        <div class="mmNote">
+          <span>🛟</span>
+          <span>Fallback mode keeps the page usable if AI takes too long</span>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
