@@ -4,7 +4,7 @@ import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-import { environment } from "../../../../environments/environment";
+
 import {
   WebsiteSafetyResponse,
   SafetyVerdict,
@@ -33,8 +33,7 @@ isExporting = false;
   result: WebsiteSafetyResponse | null = null;
   scanStage = "";
 
-  readonly apiBase =
-    (window as any).__SMARTUTILITIES_API__ || environment.apiBase;
+
 
   readonly sampleUrls = [
     "smartutilitiesai.com",
@@ -88,7 +87,7 @@ isExporting = false;
     this.startStageTicker();
 
     try {
-      const res = await fetch(`${this.apiBase}/api/website-safety/check`, {
+     const res = await fetch(`/api/website-safety/check`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

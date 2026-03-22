@@ -148,6 +148,27 @@
             </button>
 
             <div class="browseHint">or drag and drop your file here</div>
+
+            <div class="uploadGuide">
+              <div class="uploadGuideCard">
+                <span class="uploadGuideCard__label">Best on mobile</span>
+                <strong>{{ recommendedUploadInfo().mobile }}</strong>
+              </div>
+
+              <div class="uploadGuideCard">
+                <span class="uploadGuideCard__label">Best on desktop</span>
+                <strong>{{ recommendedUploadInfo().desktop }}</strong>
+              </div>
+
+              <div class="uploadGuideCard">
+                <span class="uploadGuideCard__label">Hard limit</span>
+                <strong>{{ recommendedUploadInfo().hard }}</strong>
+              </div>
+            </div>
+
+            <div class="helperNote helperNote--center">
+              For smoother browser extraction, use MP4/H.264 when possible and keep long videos smaller.
+            </div>
           </ng-container>
 
           <ng-template #uploadedPreview>
@@ -242,7 +263,10 @@
           </div>
         </section>
 
-        <section class="glassCard previewCard" *ngIf="activeMode() !== 'upload' && sourceVideoUrl() as videoUrl">
+        <section
+          class="glassCard previewCard"
+          *ngIf="activeMode() !== 'upload' && sourceVideoUrl() as videoUrl"
+        >
           <div class="cardHeadRow">
             <div>
               <h2>Media preview</h2>
@@ -546,17 +570,46 @@
   </div>
 
   <div class="toastWrap" *ngIf="toast() as t">
-    <div class="toast" [class.ok]="t.kind === 'ok'" [class.warn]="t.kind === 'warn'" [class.bad]="t.kind === 'bad'">
+    <div
+      class="toast"
+      [class.ok]="t.kind === 'ok'"
+      [class.warn]="t.kind === 'warn'"
+      [class.bad]="t.kind === 'bad'"
+    >
       <span>{{ t.msg }}</span>
       <button type="button" (click)="closeToast()">✕</button>
     </div>
   </div>
 
-  <div class="modalScrim" *ngIf="showProgressModal()">
-    <div class="progressModal">
-      <div class="modalIcon">🎧</div>
-      <h3>Extracting audio</h3>
-      <p>{{ progressText() }}</p>
+  <div class="modalScrim" *ngIf="showProgressModal()" (click)="onModalScrimClick()">
+    <div
+      class="progressModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="extractAudioModalTitle"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modalIcon">
+        {{ modalState() === 'done' ? '✅' : modalState() === 'error' ? '⚠️' : '🎧' }}
+      </div>
+
+      <h3 id="extractAudioModalTitle">
+        {{
+          modalState() === 'done'
+            ? 'Audio ready to download'
+            : modalState() === 'error'
+              ? 'Extraction could not finish'
+              : 'Extracting audio'
+        }}
+      </h3>
+
+      <p>
+        {{
+          modalState() === 'done'
+            ? 'Your audio file is ready. Download it now.'
+            : progressText()
+        }}
+      </p>
 
       <div class="progressBar">
         <span class="progressFill" [style.width.%]="progress()"></span>
@@ -564,7 +617,30 @@
 
       <div class="progressMeta">
         <span>{{ progress() }}%</span>
-        <span>Local browser processing</span>
+        <span>
+          {{
+            modalState() === 'progress'
+              ? 'Local browser processing'
+              : modalState() === 'done'
+                ? outputFileName()
+                : 'Please try another file'
+          }}
+        </span>
+      </div>
+
+      <div class="modalActions" *ngIf="modalState() === 'done'">
+        <button class="primaryBtn large" type="button" (click)="downloadOutputFromModal()">
+          Download audio
+        </button>
+        <button class="ghostBtn large" type="button" (click)="closeProgressModal()">
+          Close
+        </button>
+      </div>
+
+      <div class="modalActions" *ngIf="modalState() === 'error'">
+        <button class="ghostBtn large" type="button" (click)="closeProgressModal()">
+          Close
+        </button>
       </div>
     </div>
   </div>

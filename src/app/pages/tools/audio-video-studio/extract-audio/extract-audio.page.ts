@@ -18,6 +18,7 @@ type ExportFormat = "wav" | "webm";
 type ExportQuality = "low" | "medium" | "high";
 type ChannelMode = "mono" | "stereo";
 type SampleRateOption = 22050 | 44100 | 48000;
+type ProgressModalState = "progress" | "done" | "error";
 
 @Component({
   standalone: true,
@@ -31,6 +32,12 @@ export class ExtractAudioPage implements OnDestroy {
 
   private lastVideoUrl: string | null = null;
   private lastAudioUrl: string | null = null;
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private readonly MIN_MODAL_MS = 2000;
+  private readonly RECOMMENDED_MOBILE_BYTES = 250 * 1024 * 1024;
+  private readonly RECOMMENDED_DESKTOP_BYTES = 700 * 1024 * 1024;
+  private readonly HARD_MAX_UPLOAD_BYTES = 1024 * 1024 * 1024;
 
   constructor(private sanitizer: DomSanitizer) {}
 
@@ -41,6 +48,7 @@ export class ExtractAudioPage implements OnDestroy {
   readonly progress = signal(0);
   readonly progressText = signal("Preparing...");
   readonly showProgressModal = signal(false);
+  readonly modalState = signal<ProgressModalState>("progress");
 
   readonly sourceFile = signal<File | null>(null);
   readonly sourceVideoUrl = signal<string | null>(null);
@@ -101,14 +109,24 @@ export class ExtractAudioPage implements OnDestroy {
   readonly trimRangeStyle = computed(() => {
     const duration = Math.max(1, this.videoDurationSec());
     const start = Math.max(0, Math.min(this.trimStartSec(), duration));
-    const end = Math.max(start, Math.min(this.trimEndSec() || duration, duration));
+    const end = Math.max(
+      start,
+      Math.min(this.trimEndSec() || duration, duration)
+    );
     const startPct = (start / duration) * 100;
     const endPct = (end / duration) * 100;
+
     return {
       left: `${startPct}%`,
       width: `${Math.max(0, endPct - startPct)}%`,
     };
   });
+
+  readonly recommendedUploadInfo = computed(() => ({
+    mobile: this.formatBytes(this.RECOMMENDED_MOBILE_BYTES),
+    desktop: this.formatBytes(this.RECOMMENDED_DESKTOP_BYTES),
+    hard: this.formatBytes(this.HARD_MAX_UPLOAD_BYTES),
+  }));
 
   readonly blockedDomains = [
     "youtube.com",
@@ -126,6 +144,11 @@ export class ExtractAudioPage implements OnDestroy {
 
   ngOnDestroy(): void {
     this.cleanupUrls();
+
+    if (this.toastTimer) {
+      clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
   }
 
   setMode(mode: InputMode): void {
@@ -176,6 +199,15 @@ export class ExtractAudioPage implements OnDestroy {
       return;
     }
 
+    if (file.size > this.HARD_MAX_UPLOAD_BYTES) {
+      this.pushToast(
+        "bad",
+        `This file is too large for browser extraction. Please keep uploads under ${this.formatBytes(this.HARD_MAX_UPLOAD_BYTES)}.`
+      );
+      return;
+    }
+
+    this.resetProgressModalState();
     this.setMode("upload");
     this.clearOutput();
     this.safeEmbedUrl.set(null);
@@ -194,7 +226,16 @@ export class ExtractAudioPage implements OnDestroy {
     this.refreshOutputName();
 
     await this.readVideoMeta(objectUrl);
-    this.pushToast("ok", "Video loaded successfully.");
+
+    const recommended = this.getRecommendedBytesForDevice();
+    if (file.size > recommended) {
+      this.pushToast(
+        "warn",
+        `Video loaded. Large files may be slower on this device. Best results are around ${this.formatBytes(recommended)} or less.`
+      );
+    } else {
+      this.pushToast("ok", "Video loaded successfully.");
+    }
   }
 
   async loadDirectUrl(): Promise<void> {
@@ -229,6 +270,7 @@ export class ExtractAudioPage implements OnDestroy {
       return;
     }
 
+    this.resetProgressModalState();
     this.setMode("url");
     this.clearOutput();
     this.safeEmbedUrl.set(null);
@@ -270,6 +312,7 @@ export class ExtractAudioPage implements OnDestroy {
       return;
     }
 
+    this.resetProgressModalState();
     this.setMode("embed");
     this.clearLoadedMediaOnly();
 
@@ -309,6 +352,7 @@ export class ExtractAudioPage implements OnDestroy {
 
       video.onloadedmetadata = () => {
         const duration = Number.isFinite(video.duration) ? video.duration : 0;
+
         this.videoDurationSec.set(duration);
         this.videoWidth.set(video.videoWidth || 0);
         this.videoHeight.set(video.videoHeight || 0);
@@ -316,7 +360,9 @@ export class ExtractAudioPage implements OnDestroy {
         this.trimStartSec.set(0);
         this.trimEndSec.set(Math.floor(duration));
         this.trimStart.set(this.formatTimeHms(0));
-        this.trimEnd.set(duration > 0 ? this.formatTimeHms(Math.floor(duration)) : "");
+        this.trimEnd.set(
+          duration > 0 ? this.formatTimeHms(Math.floor(duration)) : ""
+        );
 
         resolve();
       };
@@ -391,7 +437,10 @@ export class ExtractAudioPage implements OnDestroy {
       return;
     }
 
+    const startedAt = performance.now();
+
     this.showProgressModal.set(true);
+    this.modalState.set("progress");
     this.isBusy.set(true);
     this.progress.set(5);
     this.progressText.set("Preparing extraction...");
@@ -467,11 +516,24 @@ export class ExtractAudioPage implements OnDestroy {
       );
 
       this.progress.set(100);
-      this.progressText.set("Audio extraction complete");
+      this.progressText.set("Audio extraction complete.");
+
+      await this.ensureMinimumProgressTime(startedAt);
+
+      this.modalState.set("done");
       this.pushToast("ok", "Audio extracted successfully.");
     } catch (error: any) {
       console.error(error);
-      this.progressText.set("Failed to process file");
+
+      this.progressText.set(
+        error?.message ||
+          "This media source could not be decoded by your browser. Remote URLs may fail if the host blocks access."
+      );
+
+      this.progress.set(Math.max(this.progress(), 100));
+      await this.ensureMinimumProgressTime(startedAt);
+
+      this.modalState.set("error");
       this.pushToast(
         "bad",
         error?.message ||
@@ -485,8 +547,138 @@ export class ExtractAudioPage implements OnDestroy {
       }
 
       this.isBusy.set(false);
-      setTimeout(() => this.showProgressModal.set(false), 700);
     }
+  }
+
+  downloadOutput(): void {
+    const url = this.outputAudioUrl();
+    if (!url) {
+      this.pushToast("warn", "No extracted audio available yet.");
+      return;
+    }
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = this.outputFileName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  downloadOutputFromModal(): void {
+    this.downloadOutput();
+    setTimeout(() => this.closeProgressModal(), 150);
+  }
+
+  closeProgressModal(): void {
+    if (this.isBusy()) return;
+    this.showProgressModal.set(false);
+  }
+
+  onModalScrimClick(): void {
+    if (!this.isBusy()) {
+      this.closeProgressModal();
+    }
+  }
+
+  resetAll(): void {
+    this.sourceFile.set(null);
+    this.sourceVideoUrl.set(null);
+    this.videoDurationSec.set(0);
+    this.videoWidth.set(0);
+    this.videoHeight.set(0);
+    this.trimEnabled.set(false);
+    this.trimStart.set("00:00:00");
+    this.trimEnd.set("");
+    this.trimStartSec.set(0);
+    this.trimEndSec.set(0);
+    this.selectedFormat.set("wav");
+    this.selectedQuality.set("medium");
+    this.selectedChannels.set("stereo");
+    this.selectedSampleRate.set(44100);
+    this.sourceUrlInput.set("");
+    this.safeEmbedUrl.set(null);
+    this.embedOriginalUrl.set("");
+    this.clearOutput();
+    this.resetProgressModalState();
+
+    if (this.fileInput?.nativeElement) {
+      this.fileInput.nativeElement.value = "";
+    }
+
+    if (this.lastVideoUrl) {
+      URL.revokeObjectURL(this.lastVideoUrl);
+      this.lastVideoUrl = null;
+    }
+  }
+
+  private clearLoadedMediaOnly(): void {
+    this.sourceFile.set(null);
+    this.sourceVideoUrl.set(null);
+    this.videoDurationSec.set(0);
+    this.videoWidth.set(0);
+    this.videoHeight.set(0);
+    this.trimStartSec.set(0);
+    this.trimEndSec.set(0);
+    this.resetProgressModalState();
+
+    if (this.fileInput?.nativeElement) {
+      this.fileInput.nativeElement.value = "";
+    }
+
+    if (this.lastVideoUrl) {
+      URL.revokeObjectURL(this.lastVideoUrl);
+      this.lastVideoUrl = null;
+    }
+
+    this.clearOutput();
+  }
+
+  clearOutput(): void {
+    this.outputAudioUrl.set(null);
+
+    if (this.lastAudioUrl) {
+      URL.revokeObjectURL(this.lastAudioUrl);
+      this.lastAudioUrl = null;
+    }
+
+    this.refreshOutputName();
+  }
+
+  closeToast(): void {
+    this.toast.set(null);
+
+    if (this.toastTimer) {
+      clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
+  }
+
+  formatDuration(totalSec: number): string {
+    if (!Number.isFinite(totalSec) || totalSec <= 0) return "—";
+
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = Math.floor(totalSec % 60);
+
+    return hrs > 0
+      ? `${this.pad(hrs)}:${this.pad(mins)}:${this.pad(secs)}`
+      : `${this.pad(mins)}:${this.pad(secs)}`;
+  }
+
+  formatBytes(bytes: number): string {
+    if (!bytes) return "0 B";
+
+    const units = ["B", "KB", "MB", "GB"];
+    let value = bytes;
+    let index = 0;
+
+    while (value >= 1024 && index < units.length - 1) {
+      value /= 1024;
+      index++;
+    }
+
+    return `${value.toFixed(value >= 100 || index === 0 ? 0 : 1)} ${units[index]}`;
   }
 
   private getWebmBitrate(): number {
@@ -508,7 +700,10 @@ export class ExtractAudioPage implements OnDestroy {
     endSec: number
   ): Promise<AudioBuffer> {
     const channels =
-      this.selectedChannels() === "mono" ? 1 : Math.min(2, source.numberOfChannels);
+      this.selectedChannels() === "mono"
+        ? 1
+        : Math.min(2, source.numberOfChannels);
+
     const sampleRate = this.selectedSampleRate();
 
     const srcStart = Math.max(0, Math.floor(startSec * source.sampleRate));
@@ -539,31 +734,6 @@ export class ExtractAudioPage implements OnDestroy {
     bufferSource.start(0);
 
     return await offline.startRendering();
-  }
-
-  private sliceAudioBuffer(
-    source: AudioBuffer,
-    startSec: number,
-    endSec: number
-  ): AudioBuffer {
-    const sampleRate = source.sampleRate;
-    const startSample = Math.max(0, Math.floor(startSec * sampleRate));
-    const endSample = Math.min(source.length, Math.floor(endSec * sampleRate));
-    const frameCount = Math.max(1, endSample - startSample);
-
-    const out = new AudioBuffer({
-      length: frameCount,
-      numberOfChannels: source.numberOfChannels,
-      sampleRate,
-    });
-
-    for (let ch = 0; ch < source.numberOfChannels; ch++) {
-      const src = source.getChannelData(ch);
-      const dst = out.getChannelData(ch);
-      dst.set(src.subarray(startSample, endSample));
-    }
-
-    return out;
   }
 
   private audioBufferToWav(buffer: AudioBuffer): Blob {
@@ -715,81 +885,24 @@ export class ExtractAudioPage implements OnDestroy {
     }
   }
 
-  downloadOutput(): void {
-    const url = this.outputAudioUrl();
-    if (!url) {
-      this.pushToast("warn", "No extracted audio available yet.");
-      return;
+  private getRecommendedBytesForDevice(): number {
+    if (typeof window !== "undefined" && window.innerWidth <= 768) {
+      return this.RECOMMENDED_MOBILE_BYTES;
     }
-
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = this.outputFileName();
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    return this.RECOMMENDED_DESKTOP_BYTES;
   }
 
-  resetAll(): void {
-    this.sourceFile.set(null);
-    this.sourceVideoUrl.set(null);
-    this.videoDurationSec.set(0);
-    this.videoWidth.set(0);
-    this.videoHeight.set(0);
-    this.trimEnabled.set(false);
-    this.trimStart.set("00:00:00");
-    this.trimEnd.set("");
-    this.trimStartSec.set(0);
-    this.trimEndSec.set(0);
-    this.selectedFormat.set("wav");
-    this.selectedQuality.set("medium");
-    this.selectedChannels.set("stereo");
-    this.selectedSampleRate.set(44100);
-    this.sourceUrlInput.set("");
-    this.safeEmbedUrl.set(null);
-    this.embedOriginalUrl.set("");
-    this.clearOutput();
+  private async ensureMinimumProgressTime(startedAt: number): Promise<void> {
+    const elapsed = performance.now() - startedAt;
+    const remaining = this.MIN_MODAL_MS - elapsed;
 
-    if (this.fileInput?.nativeElement) {
-      this.fileInput.nativeElement.value = "";
-    }
-
-    if (this.lastVideoUrl) {
-      URL.revokeObjectURL(this.lastVideoUrl);
-      this.lastVideoUrl = null;
+    if (remaining > 0) {
+      await this.sleep(remaining);
     }
   }
 
-  private clearLoadedMediaOnly(): void {
-    this.sourceFile.set(null);
-    this.sourceVideoUrl.set(null);
-    this.videoDurationSec.set(0);
-    this.videoWidth.set(0);
-    this.videoHeight.set(0);
-    this.trimStartSec.set(0);
-    this.trimEndSec.set(0);
-
-    if (this.fileInput?.nativeElement) {
-      this.fileInput.nativeElement.value = "";
-    }
-
-    if (this.lastVideoUrl) {
-      URL.revokeObjectURL(this.lastVideoUrl);
-      this.lastVideoUrl = null;
-    }
-
-    this.clearOutput();
-  }
-
-  clearOutput(): void {
-    this.outputAudioUrl.set(null);
-
-    if (this.lastAudioUrl) {
-      URL.revokeObjectURL(this.lastAudioUrl);
-      this.lastAudioUrl = null;
-    }
-
-    this.refreshOutputName();
+  private sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   private refreshOutputName(): void {
@@ -804,53 +917,38 @@ export class ExtractAudioPage implements OnDestroy {
     }
   }
 
+  private resetProgressModalState(): void {
+    this.showProgressModal.set(false);
+    this.modalState.set("progress");
+    this.progress.set(0);
+    this.progressText.set("Preparing...");
+  }
+
   private cleanupUrls(): void {
     if (this.lastVideoUrl) {
       URL.revokeObjectURL(this.lastVideoUrl);
       this.lastVideoUrl = null;
     }
+
     if (this.lastAudioUrl) {
       URL.revokeObjectURL(this.lastAudioUrl);
       this.lastAudioUrl = null;
     }
   }
 
-  closeToast(): void {
-    this.toast.set(null);
-  }
-
   private pushToast(kind: ToastKind, msg: string): void {
     this.toast.set({ kind, msg });
-    setTimeout(() => {
-      if (this.toast()?.msg === msg) this.toast.set(null);
-    }, 3200);
-  }
 
-  formatDuration(totalSec: number): string {
-    if (!Number.isFinite(totalSec) || totalSec <= 0) return "—";
-
-    const hrs = Math.floor(totalSec / 3600);
-    const mins = Math.floor((totalSec % 3600) / 60);
-    const secs = Math.floor(totalSec % 60);
-
-    return hrs > 0
-      ? `${this.pad(hrs)}:${this.pad(mins)}:${this.pad(secs)}`
-      : `${this.pad(mins)}:${this.pad(secs)}`;
-  }
-
-  formatBytes(bytes: number): string {
-    if (!bytes) return "0 B";
-
-    const units = ["B", "KB", "MB", "GB"];
-    let value = bytes;
-    let index = 0;
-
-    while (value >= 1024 && index < units.length - 1) {
-      value /= 1024;
-      index++;
+    if (this.toastTimer) {
+      clearTimeout(this.toastTimer);
     }
 
-    return `${value.toFixed(value >= 100 || index === 0 ? 0 : 1)} ${units[index]}`;
+    this.toastTimer = setTimeout(() => {
+      if (this.toast()?.msg === msg) {
+        this.toast.set(null);
+      }
+      this.toastTimer = null;
+    }, 3200);
   }
 
   private getBaseName(fileName: string): string {
