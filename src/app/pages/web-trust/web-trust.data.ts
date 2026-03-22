@@ -17,7 +17,8 @@ export interface WebTrustToolItem {
 }
 
 export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
-  /*
+  
+  
   {
     id: 'website-safety-checker',
     slug: 'website-safety-checker',
@@ -53,7 +54,7 @@ export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
       },
     ],
   },
-  */
+  
 
   /*
   {

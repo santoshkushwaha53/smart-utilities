@@ -10,7 +10,9 @@
     <div class="topMini">
       <div class="miniLeft">
         <span class="miniDot" aria-hidden="true"></span>
-        <span class="miniText">SmartUtilitiesAI • Audio + Video Studio • Browser-Only Media Download Studio</span>
+        <span class="miniText">
+          SmartUtilitiesAI • Audio + Video Studio • Browser-Only Media Download Studio
+        </span>
       </div>
 
       <div class="miniRight">
@@ -24,7 +26,9 @@
           <div class="eyebrow">Privacy-first browser media workspace</div>
           <h1>Preview and download what truly works in browser-only mode</h1>
           <p class="sub">
-            Direct media files and local files work fully in-browser. Platform page links can be previewed when supported, but stream extraction is not available in browser-only mode.
+            Direct media files and local files work fully in-browser. Platform page
+            links can be previewed when supported, but stream extraction is not available
+            here.
           </p>
         </div>
 
@@ -64,7 +68,8 @@
           </button>
         </div>
         <p class="fieldHelp">
-          Use this for real file links ending in MP4, WEBM, MOV, MP3, WAV, OGG, M4A and similar formats.
+          Use this for real file links ending in MP4, WEBM, MOV, MKV, MP3, WAV, OGG,
+          M4A and similar formats.
         </p>
       </div>
 
@@ -82,7 +87,8 @@
           </button>
         </div>
         <p class="fieldHelp">
-          Browser-only mode can preview some page links with iframe when allowed, but cannot extract downloadable platform streams.
+          Supported platform links may preview in iframe mode, but direct download is
+          not available here.
         </p>
       </div>
 
@@ -107,11 +113,7 @@
           (change)="onFilePicked($event)"
         />
 
-        <div
-          class="dropZone"
-          (dragover)="onDragOver($event)"
-          (drop)="onDrop($event)"
-        >
+        <div class="dropZone" (dragover)="onDragOver($event)" (drop)="onDrop($event)">
           <div class="dropIcon">📥</div>
           <h3>Drop files here</h3>
           <p>Drag your audio or video files into the workspace</p>
@@ -170,9 +172,7 @@
             <div class="blockedPreview" *ngIf="current.previewMode === 'none'">
               <div class="blockedIcon">⚠️</div>
               <h3>Preview not available</h3>
-              <p>
-                This source cannot be previewed directly in browser-only mode.
-              </p>
+              <p>This source cannot be previewed directly in browser-only mode.</p>
 
               <div class="blockedActions" *ngIf="current.url">
                 <button class="btn ghost" type="button" (click)="openSource()">
@@ -227,16 +227,21 @@
             <button
               class="btn primary bigAction"
               type="button"
-              [disabled]="!current.isDownloadable"
+              [disabled]="!current.isDownloadable || isDownloadBusy()"
               (click)="downloadActive()"
             >
-              ⬇️ Download
+              {{
+                isDownloadBusy()
+                  ? '⏳ Download in progress...'
+                  : '⬇️ Download'
+              }}
             </button>
 
             <button
               class="btn ghost"
               type="button"
               *ngIf="current.url"
+              [disabled]="isDownloadBusy()"
               (click)="openSource()"
             >
               Open source
@@ -246,6 +251,7 @@
               class="btn ghost"
               type="button"
               *ngIf="current.url"
+              [disabled]="isDownloadBusy()"
               (click)="copySource()"
             >
               Copy link
@@ -348,6 +354,85 @@
 
       <div class="modalActions">
         <button class="btn primary" type="button" (click)="closeSteps()">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="modalWrap"
+    *ngIf="downloadModalOpen()"
+    (click)="closeDownloadModal()"
+  >
+    <div class="modalCard glass downloadModal" (click)="$event.stopPropagation()">
+      <div class="modalHead">
+        <div>
+          <div class="panelTag">Download</div>
+          <h3>{{ downloadFileName() || 'Preparing file' }}</h3>
+        </div>
+
+        <button
+          class="iconBtn"
+          type="button"
+          [disabled]="isDownloadBusy()"
+          (click)="closeDownloadModal()"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="downloadIconWrap">
+        <div class="downloadIcon">
+          {{
+            downloadStatus() === 'done'
+              ? '✅'
+              : downloadStatus() === 'error'
+              ? '⚠️'
+              : '⬇️'
+          }}
+        </div>
+      </div>
+
+      <div class="progressCard">
+        <div class="progressTop">
+          <strong>{{ downloadMessage() }}</strong>
+          <span class="progressPercent">{{ downloadPercent() }}%</span>
+        </div>
+
+        <div class="progressBar">
+          <div
+            class="progressFill"
+            [class.done]="downloadStatus() === 'done'"
+            [class.error]="downloadStatus() === 'error'"
+            [style.width.%]="downloadPercent()"
+          ></div>
+        </div>
+
+        <p class="downloadHint" *ngIf="downloadStatus() === 'preparing'">
+          Creating a safe download package for this media file.
+        </p>
+
+        <p class="downloadHint" *ngIf="downloadStatus() === 'downloading'">
+          Your file is streaming and will download automatically when ready.
+        </p>
+
+        <p class="downloadHint" *ngIf="downloadStatus() === 'done'">
+          Download started successfully. This popup will close automatically.
+        </p>
+
+        <p class="downloadHint error" *ngIf="downloadStatus() === 'error'">
+          Download failed. Check that the URL is a real direct media file and that the source allows access.
+        </p>
+      </div>
+
+      <div class="modalActions">
+        <button
+          class="btn ghost"
+          type="button"
+          *ngIf="downloadStatus() === 'error'"
+          (click)="closeDownloadModal()"
+        >
+          Close
+        </button>
       </div>
     </div>
   </div>

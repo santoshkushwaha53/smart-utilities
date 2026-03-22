@@ -14,6 +14,7 @@ type SourceType = "direct-file" | "platform-url" | "local-file";
 type MediaKind = "video" | "audio" | "embed" | "unknown";
 type PreviewMode = "video" | "audio" | "iframe" | "none";
 type QueueStatus = "Loading" | "Ready" | "Error";
+type DownloadState = "idle" | "preparing" | "downloading" | "done" | "error";
 
 type QueueItem = {
   id: string;
@@ -45,6 +46,15 @@ type QueueItem = {
 export class MediaDownloadStudioPage implements OnDestroy {
   private sanitizer = inject(DomSanitizer);
 
+  private readonly apiBase =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1")
+      ? "http://localhost:4000/api"
+      : "/api";
+
+  private downloadTimer: number | null = null;
+
   readonly sourceTypes = [
     {
       id: "direct-file" as SourceType,
@@ -69,19 +79,19 @@ export class MediaDownloadStudioPage implements OnDestroy {
   readonly workflowSteps = [
     {
       title: "Choose the correct mode",
-      desc: "Direct File for real file URLs, Platform URL for preview-only links, or Local File for your own media.",
+      desc: "Use Direct File for real file URLs, Platform URL for preview-only links, or Local File for your own media.",
     },
     {
       title: "Preview the media",
-      desc: "The page tries video, audio, or iframe preview depending on what the browser can actually support.",
+      desc: "The page switches between video, audio, iframe, or blocked preview depending on what the browser can truly support.",
     },
     {
-      title: "See what works in browser-only mode",
-      desc: "Real downloads work for local files and direct media URLs. Platform page links are preview-only.",
+      title: "Download what is actually supported",
+      desc: "Real downloads work for local files and direct media URLs. Platform page links stay preview-only here.",
     },
     {
       title: "Save or open source",
-      desc: "Download direct media, save your own files, or open the original page when browser-only download is not available.",
+      desc: "Download the file, open the source page, or copy the link when a source is not directly downloadable.",
     },
   ];
 
@@ -91,7 +101,14 @@ export class MediaDownloadStudioPage implements OnDestroy {
 
   items = signal<QueueItem[]>([]);
   activeItemId = signal<string | null>(null);
+
   stepsOpen = signal(false);
+
+  downloadModalOpen = signal(false);
+  downloadStatus = signal<DownloadState>("idle");
+  downloadPercent = signal(0);
+  downloadMessage = signal("");
+  downloadFileName = signal("");
 
   readonly totalItems = computed(() => this.items().length);
   readonly hasItems = computed(() => this.totalItems() > 0);
@@ -99,6 +116,11 @@ export class MediaDownloadStudioPage implements OnDestroy {
   readonly activeItem = computed(() => {
     const id = this.activeItemId();
     return this.items().find((x) => x.id === id) ?? null;
+  });
+
+  readonly isDownloadBusy = computed(() => {
+    const state = this.downloadStatus();
+    return state === "preparing" || state === "downloading";
   });
 
   setSource(type: SourceType): void {
@@ -113,6 +135,11 @@ export class MediaDownloadStudioPage implements OnDestroy {
     this.stepsOpen.set(false);
   }
 
+  closeDownloadModal(): void {
+    if (this.isDownloadBusy()) return;
+    this.resetDownloadUi();
+  }
+
   resetAll(): void {
     this.items().forEach((item) => {
       if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
@@ -122,6 +149,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
     this.activeItemId.set(null);
     this.directFileUrl = "";
     this.platformPageUrl = "";
+    this.resetDownloadUi();
   }
 
   async addDirectFileUrl(): Promise<void> {
@@ -132,6 +160,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
     try {
       parsed = new URL(raw);
     } catch {
+      alert("Please paste a valid URL.");
       return;
     }
 
@@ -151,7 +180,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
       mime: this.guessMimeFromName(this.extractNameFromUrl(url)),
       isDownloadable: isDirect,
       infoText: isDirect
-        ? "Direct media file detected. Browser download is available."
+        ? "Direct media file detected. Preview and download are available."
         : "This does not look like a direct media file URL.",
     };
 
@@ -170,6 +199,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
     try {
       parsed = new URL(raw);
     } catch {
+      alert("Please paste a valid URL.");
       return;
     }
 
@@ -188,11 +218,11 @@ export class MediaDownloadStudioPage implements OnDestroy {
       safeEmbedUrl,
       isDownloadable: false,
       infoText: supportedPlatform
-        ? "Browser-only mode can preview some platform URLs, but cannot extract real downloadable streams."
-        : "This platform URL is not supported for browser-only extraction or preview.",
+        ? "Preview is available for some supported platform links. Direct download is not available here."
+        : "This platform URL is not supported for preview.",
       error: supportedPlatform
         ? undefined
-        : "This platform link cannot be previewed in browser-only mode.",
+        : "This platform link cannot be previewed here.",
     };
 
     this.items.set([item, ...this.items()]);
@@ -205,35 +235,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
     const files = input.files;
     if (!files?.length) return;
 
-    const next = [...this.items()];
-
-    Array.from(files).forEach((file) => {
-      const kind = this.detectFileKind(file);
-      const previewMode: PreviewMode =
-        kind === "video" ? "video" : kind === "audio" ? "audio" : "none";
-      const objectUrl = URL.createObjectURL(file);
-
-      const item: QueueItem = {
-        id: this.makeId(),
-        name: file.name,
-        sourceLabel: "Local file",
-        kind,
-        previewMode,
-        status: "Ready",
-        file,
-        objectUrl,
-        mime: file.type,
-        sizeBytes: file.size,
-        sizeText: this.formatBytes(file.size),
-        isDownloadable: true,
-        infoText: "Local media file detected. Browser download is available.",
-      };
-
-      next.unshift(item);
-      this.activeItemId.set(item.id);
-    });
-
-    this.items.set(next);
+    this.addLocalFiles(Array.from(files), "Local file");
     input.value = "";
   }
 
@@ -246,35 +248,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
     const files = event.dataTransfer?.files;
     if (!files?.length) return;
 
-    const next = [...this.items()];
-
-    Array.from(files).forEach((file) => {
-      const kind = this.detectFileKind(file);
-      const previewMode: PreviewMode =
-        kind === "video" ? "video" : kind === "audio" ? "audio" : "none";
-      const objectUrl = URL.createObjectURL(file);
-
-      const item: QueueItem = {
-        id: this.makeId(),
-        name: file.name,
-        sourceLabel: "Dropped file",
-        kind,
-        previewMode,
-        status: "Ready",
-        file,
-        objectUrl,
-        mime: file.type,
-        sizeBytes: file.size,
-        sizeText: this.formatBytes(file.size),
-        isDownloadable: true,
-        infoText: "Local media file detected. Browser download is available.",
-      };
-
-      next.unshift(item);
-      this.activeItemId.set(item.id);
-    });
-
-    this.items.set(next);
+    this.addLocalFiles(Array.from(files), "Dropped file");
   }
 
   removeItem(id: string): void {
@@ -293,33 +267,45 @@ export class MediaDownloadStudioPage implements OnDestroy {
     this.activeItemId.set(id);
   }
 
-  downloadActive(): void {
-  const item = this.activeItem();
-  if (!item) return;
+  async downloadActive(): Promise<void> {
+    const item = this.activeItem();
+    if (!item) return;
 
-  if (!item.isDownloadable) {
-    alert(
-      "This item is preview-only in browser mode. Real download is available only for direct media file URLs and local files."
-    );
-    return;
-  }
+    if (!item.isDownloadable) {
+      alert(
+        "This item is preview-only. Real download works only for local files and direct media file URLs."
+      );
+      return;
+    }
 
-  if (item.file && item.objectUrl) {
-    this.triggerDownload(item.objectUrl, item.file.name || item.name);
-    return;
-  }
+    const fallbackName =
+      item.file?.name ||
+      item.name ||
+      this.getDownloadName(item.url || "", item.mime);
 
-  if (item.file) {
-    const url = URL.createObjectURL(item.file);
-    this.triggerDownload(url, item.file.name || item.name);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return;
-  }
+    this.beginDownloadUi(fallbackName);
 
-  if (item.url && this.isDirectMediaUrl(item.url)) {
-    this.triggerDownload(item.url, item.name);
+    try {
+      if (item.file) {
+        await this.downloadLocalFile(item, fallbackName);
+        return;
+      }
+
+      if (item.url && this.isDirectMediaUrl(item.url)) {
+        await this.downloadRemoteDirectFile(item);
+        return;
+      }
+
+      throw new Error("No downloadable source was found.");
+    } catch (error) {
+      console.error("downloadActive failed:", error);
+      await this.failDownloadUi(
+        error instanceof Error
+          ? error.message
+          : "The media could not be downloaded."
+      );
+    }
   }
-}
 
   openSource(): void {
     const item = this.activeItem();
@@ -361,7 +347,8 @@ export class MediaDownloadStudioPage implements OnDestroy {
     if (!item) return;
 
     const fallbackPreviewMode =
-      item.safeEmbedUrl && (item.previewMode === "video" || item.previewMode === "audio")
+      item.safeEmbedUrl &&
+      (item.previewMode === "video" || item.previewMode === "audio")
         ? "iframe"
         : item.previewMode;
 
@@ -389,6 +376,39 @@ export class MediaDownloadStudioPage implements OnDestroy {
     this.items().forEach((item) => {
       if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
     });
+    this.clearDownloadTimer();
+  }
+
+  private addLocalFiles(files: File[], sourceLabel: string): void {
+    const next = [...this.items()];
+
+    files.forEach((file) => {
+      const kind = this.detectFileKind(file);
+      const previewMode: PreviewMode =
+        kind === "video" ? "video" : kind === "audio" ? "audio" : "none";
+      const objectUrl = URL.createObjectURL(file);
+
+      const item: QueueItem = {
+        id: this.makeId(),
+        name: file.name,
+        sourceLabel,
+        kind,
+        previewMode,
+        status: "Ready",
+        file,
+        objectUrl,
+        mime: file.type,
+        sizeBytes: file.size,
+        sizeText: this.formatBytes(file.size),
+        isDownloadable: true,
+        infoText: "Local media file detected. Preview and download are available.",
+      };
+
+      next.unshift(item);
+      this.activeItemId.set(item.id);
+    });
+
+    this.items.set(next);
   }
 
   private async enrichDirectRemoteItem(itemId: string): Promise<void> {
@@ -407,7 +427,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
                 isDownloadable: false,
                 error: "This does not appear to be a direct media file URL.",
                 infoText:
-                  "Use Direct File only for real file links like .mp4, .webm, .mp3 or .wav.",
+                  "Use Direct File only for real file links like .mp4, .webm, .mp3, or .wav.",
               }
             : x
         )
@@ -427,7 +447,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
         if (len) sizeBytes = Number(len);
         if (type) mime = type;
       } catch {
-        // ignore blocked HEAD/CORS
+        // Source may block HEAD or CORS, so keep going.
       }
 
       this.items.set(
@@ -442,7 +462,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
                 error: undefined,
                 infoText: sizeBytes
                   ? "Direct media file detected. Ready to preview and download."
-                  : "Direct media file detected. Preview and download should work, but file size is not exposed by the source.",
+                  : "Direct media file detected. Preview and download should work, but the source did not expose file size.",
               }
             : x
         )
@@ -460,6 +480,184 @@ export class MediaDownloadStudioPage implements OnDestroy {
         )
       );
     }
+  }
+
+  private async downloadLocalFile(
+    item: QueueItem,
+    fileName: string
+  ): Promise<void> {
+    this.downloadStatus.set("preparing");
+    this.downloadMessage.set(`Preparing ${fileName}...`);
+    this.startProgressTimer(55, 6, 90);
+
+    await this.sleep(650);
+
+    const localUrl = item.objectUrl || URL.createObjectURL(item.file as File);
+
+    this.clearDownloadTimer();
+    this.downloadStatus.set("downloading");
+    this.downloadMessage.set(`Downloading ${fileName}...`);
+    this.downloadPercent.set(100);
+
+    this.triggerDownload(localUrl, fileName);
+
+    if (!item.objectUrl) {
+      setTimeout(() => URL.revokeObjectURL(localUrl), 1200);
+    }
+
+    await this.finishDownloadUi();
+  }
+
+  private async downloadRemoteDirectFile(item: QueueItem): Promise<void> {
+    const fileName = this.getDownloadName(item.url || "", item.mime);
+
+    this.downloadStatus.set("preparing");
+    this.downloadMessage.set(`Preparing ${fileName}...`);
+    this.startProgressTimer(24, 4, 120);
+
+    const apiUrl = `${this.apiBase}/media/download?url=${encodeURIComponent(
+      item.url || ""
+    )}&filename=${encodeURIComponent(fileName)}`;
+
+    const response = await fetch(apiUrl);
+
+    if (!response.ok) {
+      const msg = await response.text().catch(() => "");
+      throw new Error(
+        msg || "The direct file could not be downloaded through the API."
+      );
+    }
+
+    const blob = await this.responseToBlob(response, fileName, item.mime);
+    const blobUrl = URL.createObjectURL(blob);
+
+    this.triggerDownload(blobUrl, fileName);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+
+    await this.finishDownloadUi();
+  }
+
+  private async responseToBlob(
+    response: Response,
+    fileName: string,
+    fallbackMime?: string
+  ): Promise<Blob> {
+    const contentType =
+      response.headers.get("content-type") ||
+      fallbackMime ||
+      "application/octet-stream";
+
+    if (!response.body) {
+      this.downloadStatus.set("downloading");
+      this.downloadMessage.set(`Downloading ${fileName}...`);
+      this.startProgressTimer(90, 5, 110);
+
+      const blob = await response.blob();
+      this.clearDownloadTimer();
+      this.downloadPercent.set(100);
+      return blob;
+    }
+
+    const totalHeader = response.headers.get("content-length");
+    const total = totalHeader ? Number(totalHeader) : 0;
+
+    this.downloadStatus.set("downloading");
+    this.downloadMessage.set(`Downloading ${fileName}...`);
+
+    if (total > 0) {
+      this.clearDownloadTimer();
+      this.downloadPercent.set(Math.max(this.downloadPercent(), 18));
+    } else {
+      this.startProgressTimer(92, 3, 120);
+    }
+
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let received = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      if (value) {
+        chunks.push(value);
+        received += value.byteLength;
+
+        if (total > 0) {
+          const pct = Math.round((received / total) * 100);
+          this.downloadPercent.set(
+            Math.min(98, Math.max(this.downloadPercent(), pct))
+          );
+        } else {
+          this.downloadPercent.update((v) => Math.min(92, v + 2));
+        }
+      }
+    }
+
+    this.clearDownloadTimer();
+    this.downloadPercent.set(100);
+
+    return new Blob(chunks, { type: contentType });
+  }
+
+  private beginDownloadUi(fileName: string): void {
+    this.clearDownloadTimer();
+    this.downloadModalOpen.set(true);
+    this.downloadStatus.set("preparing");
+    this.downloadFileName.set(fileName);
+    this.downloadMessage.set(`Preparing ${fileName}...`);
+    this.downloadPercent.set(8);
+  }
+
+  private async finishDownloadUi(): Promise<void> {
+    this.clearDownloadTimer();
+    this.downloadStatus.set("done");
+    this.downloadMessage.set(
+      `${this.downloadFileName() || "Your file"} is ready.`
+    );
+    this.downloadPercent.set(100);
+    await this.sleep(1100);
+    this.resetDownloadUi();
+  }
+
+  private async failDownloadUi(message: string): Promise<void> {
+    this.clearDownloadTimer();
+    this.downloadStatus.set("error");
+    this.downloadMessage.set(message);
+    if (this.downloadPercent() < 12) {
+      this.downloadPercent.set(12);
+    }
+  }
+
+  private resetDownloadUi(): void {
+    this.clearDownloadTimer();
+    this.downloadModalOpen.set(false);
+    this.downloadStatus.set("idle");
+    this.downloadPercent.set(0);
+    this.downloadMessage.set("");
+    this.downloadFileName.set("");
+  }
+
+  private startProgressTimer(
+    limit: number,
+    step = 4,
+    intervalMs = 120
+  ): void {
+    this.clearDownloadTimer();
+    this.downloadTimer = window.setInterval(() => {
+      this.downloadPercent.update((v) => Math.min(limit, v + step));
+    }, intervalMs);
+  }
+
+  private clearDownloadTimer(): void {
+    if (this.downloadTimer !== null) {
+      window.clearInterval(this.downloadTimer);
+      this.downloadTimer = null;
+    }
+  }
+
+  private async sleep(ms: number): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   private detectFileKind(file: File): MediaKind {
@@ -538,7 +736,9 @@ export class MediaDownloadStudioPage implements OnDestroy {
   private isFacebookUrl(url: string): boolean {
     try {
       const u = new URL(url);
-      return u.hostname.includes("facebook.com") || u.hostname.includes("fb.watch");
+      return (
+        u.hostname.includes("facebook.com") || u.hostname.includes("fb.watch")
+      );
     } catch {
       return false;
     }
@@ -611,11 +811,30 @@ export class MediaDownloadStudioPage implements OnDestroy {
     if (/\.(mp4|m4v)$/i.test(lower)) return "video/mp4";
     if (/\.webm$/i.test(lower)) return "video/webm";
     if (/\.mov$/i.test(lower)) return "video/quicktime";
+    if (/\.mkv$/i.test(lower)) return "video/x-matroska";
     if (/\.mp3$/i.test(lower)) return "audio/mpeg";
     if (/\.wav$/i.test(lower)) return "audio/wav";
     if (/\.ogg$/i.test(lower)) return "audio/ogg";
     if (/\.m4a$/i.test(lower)) return "audio/mp4";
+    if (/\.aac$/i.test(lower)) return "audio/aac";
+    if (/\.flac$/i.test(lower)) return "audio/flac";
     return undefined;
+  }
+
+  private getDownloadName(url: string, mime?: string | null): string {
+    try {
+      if (url) {
+        const parsed = new URL(url);
+        const last = parsed.pathname.split("/").filter(Boolean).pop();
+        if (last) return decodeURIComponent(last);
+      }
+    } catch {
+      // keep fallback below
+    }
+
+    if (mime?.startsWith("video/")) return "video-file.mp4";
+    if (mime?.startsWith("audio/")) return "audio-file.mp3";
+    return "media-file";
   }
 
   private triggerDownload(url: string, name: string): void {
@@ -623,7 +842,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
     a.href = url;
     a.download = name || "media-file";
     a.rel = "noopener noreferrer";
-    a.target = "_blank";
+    a.style.display = "none";
     document.body.appendChild(a);
     a.click();
     a.remove();

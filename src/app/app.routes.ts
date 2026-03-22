@@ -1479,6 +1479,12 @@ export const routes: Routes = [
     ),
 },
 {
+  path: "tools/audio-video-studio/creative-video-maker",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/creative-video-maker/creative-video-maker.page")
+      .then((m) => m.CreativeVideoMakerPage),
+},
+{
   path: "tools/audio-video-studio/:slug",
   title: "Audio & Video Studio Tool — Browser-Based Media Utilities | SmartUtilitiesAI",
   loadComponent: () =>
@@ -1536,6 +1542,22 @@ export const routes: Routes = [
       title: "Internet Speed Test",
       subtitle:
         "Measure live download speed, upload speed, ping, jitter, and connection quality in a premium real-time dashboard with speedometer, chart analytics, and exportable results.",
+    },
+  },
+},
+{
+  path: "tools/web-trust/website-safety-checker",
+  title: "Website Safety Checker | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/web-trust/website-safety-checker/website-safety-checker.page").then(
+      (m) => m.WebsiteSafetyCheckerPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Website Safety Checker",
+      subtitle:
+        "Check whether a website looks safe, risky, or suspicious with live trust signals like HTTPS, domain age, redirects, policy pages, contact details, and warning patterns in a premium trust dashboard.",
     },
   },
 },

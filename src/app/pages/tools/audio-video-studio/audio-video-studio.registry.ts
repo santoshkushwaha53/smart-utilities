@@ -197,4 +197,14 @@ export const AUDIO_VIDEO_TOOLS: AvTool[] = [
     route: "/tools/audio-video-studio/metadata-cleaner",
     badges: ["Privacy"],
   },
+  {
+  slug: "creative-video-maker",
+  title: "Creative Video Maker",
+  desc: "Turn photos, music, and self-recorded clips into premium social videos with live preview and local export.",
+  icon: "🎥",
+  iconBg: "linear-gradient(135deg, #8b5cf6, #ec4899)",
+  category: "creator",
+  route: "/tools/audio-video-studio/creative-video-maker",
+  badges: ["Pro", "Photos", "Music", "Record"],
+},
 ];

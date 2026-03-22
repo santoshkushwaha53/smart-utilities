@@ -1,0 +1,635 @@
+<div class="theme websiteSafetyTheme">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <section class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">SmartUtilitiesAI • Web Trust • Website Safety Checker</span>
+      </div>
+
+      <div class="miniRight">
+        <span class="miniPill">🛡️ Trust Intelligence</span>
+        <span class="miniPill">📊 Visual Dashboard</span>
+        <span class="miniPill">🌐 Domain + TLS</span>
+      </div>
+    </section>
+
+    <section class="heroCard">
+      <div class="heroGrid">
+        <div class="heroCopy">
+          <div class="eyebrow">🛡️ Website Safety</div>
+          <h1>Premium website trust dashboard</h1>
+          <p class="heroSub">
+            Check whether a website looks genuine, risky, or suspicious with a
+            visual trust report showing score, legal pages, technical signals,
+            certificate health, redirect chain, and risk impact graphs.
+          </p>
+
+          <div class="heroChips">
+            <span class="chip">🔒 HTTPS</span>
+            <span class="chip">🌐 Domain age</span>
+            <span class="chip">📄 Legal pages</span>
+            <span class="chip">🔐 TLS health</span>
+            <span class="chip">🧠 Brand check</span>
+            <span class="chip">📈 Impact graph</span>
+          </div>
+
+          <div class="heroActions">
+            <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
+            <a class="btn ghost" routerLink="/tools/web-trust">🌐 Web Trust</a>
+          </div>
+        </div>
+
+        <div class="heroStatCard">
+          <div class="statBadge">✨ Pro class="statBadge">✨ Pro Analysis</div>
+          <div class="statTitle">Clear for beginners, detailed for power users</div>
+          <p>
+            Instead of plain text cards, this layout turns the scan into a visual,
+            informative report with charts, signal meters, and evidence panels.
+          </p>
+
+          <div class="statGrid">
+            <div class="statItem">
+              <strong>Pie widgets</strong>
+              <span>Trust, policy, headers</span>
+            </div>
+            <div class="statItem">
+              <strong>Impact graph</strong>
+              <span>Positive vs negative score</span>
+            </div>
+            <div class="statItem">
+              <strong>TLS health</strong>
+              <span>Issuer + expiry</span>
+            </div>
+            <div class="statItem">
+              <strong>Link evidence</strong>
+              <span>Matched page URLs</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="glassCard scanCard">
+      <div class="sectionHead">
+        <div>
+          <h2>🔍 Check Website Safety</h2>
+          <p>Paste a URL and generate a premium visual trust report.</p>
+        </div>
+      </div>
+
+      <div class="scanRow">
+        <div class="inputWrap">
+          <input
+            type="text"
+            [(ngModel)]="url"
+            placeholder="Enter website URL, for example smartutilitiesai.com"
+            autocomplete="off"
+            spellcheck="false"
+            (keyup.enter)="runScan()"
+          />
+        </div>
+
+        <button class="btn primary large" type="button" (click)="runScan()" [disabled]="loading">
+          {{ loading ? "Scanning…" : "Check Website Safety" }}
+        </button>
+      </div>
+
+      <div class="sampleRow">
+        <span class="sampleLabel">Try examples:</span>
+        <button
+          class="sampleChip"
+          type="button"
+          *ngFor="let item of sampleUrls"
+          (click)="useSample(item)"
+        >
+          {{ item }}
+        </button>
+      </div>
+
+      <div class="loadingBox" *ngIf="loading">
+        <div class="loadingPulse"></div>
+        <div class="loadingText">
+          <strong>Running premium scan…</strong>
+          <span>{{ scanStage }}</span>
+        </div>
+      </div>
+
+      <div class="errorBox" *ngIf="errorMsg">
+        {{ errorMsg }}
+      </div>
+    </section>
+
+    <ng-container *ngIf="result as r">
+         <button
+    class="btn primary"
+    type="button"
+    (click)="downloadPdfReport()"
+    [disabled]="isExporting || loading"
+  >
+    {{ isExporting ? "Preparing PDF…" : "⬇️ Download PDF Report" }}
+  </button>
+
+  <span class="exportHint">PDF includes watermark: smartutilitiesai.com</span>
+   <div #reportContent class="reportCapture">
+      <section class="resultHero glassCard" [ngClass]="verdictClass(r.verdict)">
+        <div class="resultTop">
+          <div class="scoreWrap">
+            <div class="scoreRing" [style.--score]="scoreStyle(r.score)">
+              <div class="scoreInner">
+                <strong>{{ r.score }}</strong>
+                <span>/100</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="resultCopy">
+            <div class="resultMeta">
+              <span class="resultBadge" [ngClass]="verdictClass(r.verdict)">
+                {{ verdictLabel(r.verdict) }}
+              </span>
+              <span class="metaPill">⏱ {{ formatDuration(r.scanDurationMs) }}</span>
+              <span class="metaPill">🌐 {{ r.hostname }}</span>
+              <span class="metaPill" *ngIf="r.registrableDomain">
+                🧩 Root: {{ r.registrableDomain }}
+              </span>
+            </div>
+
+            <h2>{{ verdictLabel(r.verdict) }}</h2>
+            <p class="summary">{{ r.summary }}</p>
+
+            <div class="domainRow">
+              <div class="domainItem">
+                <label>Entered</label>
+                <span>{{ r.normalizedUrl }}</span>
+              </div>
+              <div class="domainItem">
+                <label>Final</label>
+                <span>{{ r.finalUrl }}</span>
+              </div>
+              <div class="domainItem" *ngIf="r.siteTitle">
+                <label>Page title</label>
+                <span>{{ r.siteTitle }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="summaryStats">
+          <div class="statMini">
+            <strong>{{ r.trustSignals.length }}</strong>
+            <span>Trust signals</span>
+          </div>
+          <div class="statMini">
+            <strong>{{ r.warningSignals.length }}</strong>
+            <span>Warnings</span>
+          </div>
+          <div class="statMini">
+            <strong>{{ r.checks.redirects.hopCount }}</strong>
+            <span>Redirect hops</span>
+          </div>
+          <div class="statMini">
+            <strong>{{ r.checks.domain.ageDays ?? "—" }}</strong>
+            <span>Domain age (days)</span>
+          </div>
+        </div>
+        
+      </section>
+
+      <section class="analyticsGrid">
+        <article class="glassCard analyticsCard">
+          <div class="cardHead">
+            <h3>🥧 Trust Mix</h3>
+          </div>
+
+          <div class="analyticsInner">
+            <div
+              class="miniDonut trustDonut"
+              [style.--pct]="percent(r.trustSignals.length, trustTotal(r))"
+            >
+              <div class="miniDonutInner">
+                <strong>{{ r.trustSignals.length }}</strong>
+                <span>trust</span>
+              </div>
+            </div>
+
+            <div class="analyticsMeta">
+              <div class="metricRow">
+                <span>✅ Trust signals</span>
+                <strong>{{ r.trustSignals.length }}</strong>
+              </div>
+              <div class="metricRow">
+                <span>⚠️ Warning signs</span>
+                <strong>{{ r.warningSignals.length }}</strong>
+              </div>
+              <div class="metricRow">
+                <span>📌 Verdict</span>
+                <strong>{{ verdictLabel(r.verdict) }}</strong>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="glassCard analyticsCard">
+          <div class="cardHead">
+            <h3>📄 Policy Coverage</h3>
+          </div>
+
+          <div class="analyticsInner">
+            <div
+              class="miniDonut policyDonut"
+              [style.--pct]="percent(policyFoundCount(r), policyTotalCount())"
+            >
+              <div class="miniDonutInner">
+                <strong>{{ policyFoundCount(r) }}/{{ policyTotalCount() }}</strong>
+                <span>found</span>
+              </div>
+            </div>
+
+            <div class="analyticsMeta">
+              <div class="metricRow"><span>🔐 Privacy</span><strong>{{ r.checks.policies.privacyFound ? "Yes" : "No" }}</strong></div>
+              <div class="metricRow"><span>📜 Terms</span><strong>{{ r.checks.policies.termsFound ? "Yes" : "No" }}</strong></div>
+              <div class="metricRow"><span>📬 Contact</span><strong>{{ r.checks.policies.contactFound ? "Yes" : "No" }}</strong></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="glassCard analyticsCard" *ngIf="r.checks.technical">
+          <div class="cardHead">
+            <h3>🛠️ Security Headers</h3>
+          </div>
+
+          <div class="analyticsInner">
+            <div
+              class="miniDonut techDonut"
+              [style.--pct]="percent(securityFoundCount(r), securityTotalCount())"
+            >
+              <div class="miniDonutInner">
+                <strong>{{ securityFoundCount(r) }}/{{ securityTotalCount() }}</strong>
+                <span>present</span>
+              </div>
+            </div>
+
+            <div class="analyticsMeta">
+              <div class="metricRow"><span>CSP</span><strong>{{ r.checks.technical.securityHeaders?.contentSecurityPolicy ? "Yes" : "No" }}</strong></div>
+              <div class="metricRow"><span>X-Frame</span><strong>{{ r.checks.technical.securityHeaders?.xFrameOptions ? "Yes" : "No" }}</strong></div>
+              <div class="metricRow"><span>Referrer</span><strong>{{ r.checks.technical.securityHeaders?.referrerPolicy ? "Yes" : "No" }}</strong></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="glassCard analyticsCard" *ngIf="r.checks.tlsCertificate">
+          <div class="cardHead">
+            <h3>🔐 Certificate Health</h3>
+          </div>
+
+          <div class="certHero" [ngClass]="certificateTone(r.checks.tlsCertificate.daysRemaining)">
+            <div class="certBig">{{ certificateText(r.checks.tlsCertificate.daysRemaining) }}</div>
+            <div class="certSub">{{ r.checks.tlsCertificate.issuer || "Unknown issuer" }}</div>
+          </div>
+
+          <div class="analyticsMeta">
+            <div class="metricRow">
+              <span>📅 Valid from</span>
+              <strong>{{ formatDate(r.checks.tlsCertificate.validFrom) }}</strong>
+            </div>
+            <div class="metricRow">
+              <span>⏳ Valid to</span>
+              <strong>{{ formatDate(r.checks.tlsCertificate.validTo) }}</strong>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="glassCard impactCard">
+        <div class="cardHead">
+          <h3>📈 Score Impact Graph</h3>
+          <p>See which checks pushed the score up or down.</p>
+        </div>
+
+        <div class="impactList">
+          <div class="impactRow" *ngFor="let item of impactItems(r)">
+            <div class="impactLabel">
+              <span class="impactEmoji">{{ item.emoji }}</span>
+              <span>{{ item.label }}</span>
+            </div>
+
+            <div class="impactTrack">
+              <div
+                class="impactBar"
+                [ngClass]="impactClass(item.value)"
+                [style.width]="impactWidth(item.value)"
+              ></div>
+            </div>
+
+            <div class="impactValue" [ngClass]="impactClass(item.value)">
+              {{ item.value >= 0 ? "+" : "" }}{{ item.value }}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="quickGrid">
+        <article class="glassCard">
+          <div class="cardHead">
+            <h3>✅ Trust Signals</h3>
+          </div>
+          <ul class="bulletList">
+            <li *ngFor="let item of r.trustSignals">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard">
+          <div class="cardHead">
+            <h3>⚠️ Warning Signs</h3>
+          </div>
+          <ul class="bulletList">
+            <li *ngFor="let item of r.warningSignals">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard">
+          <div class="cardHead">
+            <h3>🎯 Recommended Action</h3>
+          </div>
+          <ul class="bulletList">
+            <li *ngFor="let item of r.recommendedActions">{{ item }}</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="detailGrid">
+        <article class="glassCard detailCard">
+          <div class="cardHead">
+            <h3>🔒 HTTPS & Security</h3>
+            <span class="impactChip">{{ r.checks.https.scoreImpact >= 0 ? "+" : "" }}{{ r.checks.https.scoreImpact }}</span>
+          </div>
+
+          <div class="kvGrid">
+            <div><label>Protocol</label><span>{{ r.checks.https.protocol.toUpperCase() }}</span></div>
+            <div><label>HSTS</label><span>{{ r.checks.https.hstsPresent ? "Present" : "Not found" }}</span></div>
+          </div>
+
+          <ul class="noteList">
+            <li *ngFor="let item of r.checks.https.notes">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard detailCard">
+          <div class="cardHead">
+            <h3>🌐 Domain Details</h3>
+            <span class="impactChip">{{ r.checks.domain.scoreImpact >= 0 ? "+" : "" }}{{ r.checks.domain.scoreImpact }}</span>
+          </div>
+
+          <div class="kvGrid">
+            <div><label>Root domain</label><span>{{ r.checks.domain.registrableDomain || r.registrableDomain || "—" }}</span></div>
+            <div><label>Age</label><span>{{ r.checks.domain.ageDays ?? "—" }} day(s)</span></div>
+            <div><label>Created</label><span>{{ formatDate(r.checks.domain.createdAt) }}</span></div>
+            <div><label>Updated</label><span>{{ formatDate(r.checks.domain.updatedAt) }}</span></div>
+            <div><label>Expires</label><span>{{ formatDate(r.checks.domain.expiresAt) }}</span></div>
+            <div class="full"><label>Registrar</label><span>{{ r.checks.domain.registrar || "—" }}</span></div>
+          </div>
+
+          <ul class="noteList">
+            <li *ngFor="let item of r.checks.domain.notes">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard detailCard">
+          <div class="cardHead">
+            <h3>↪️ Redirect Journey</h3>
+            <span class="impactChip">{{ r.checks.redirects.scoreImpact >= 0 ? "+" : "" }}{{ r.checks.redirects.scoreImpact }}</span>
+          </div>
+
+          <div class="chainList">
+            <div class="chainItem" *ngFor="let item of r.checks.redirects.chain; let i = index">
+              <span class="chainIndex">{{ i + 1 }}</span>
+              <span class="chainUrl">{{ item }}</span>
+            </div>
+          </div>
+
+          <ul class="noteList">
+            <li *ngFor="let item of r.checks.redirects.notes">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard detailCard">
+          <div class="cardHead">
+            <h3>📄 Legal & Contact Pages</h3>
+            <span class="impactChip">{{ r.checks.policies.scoreImpact >= 0 ? "+" : "" }}{{ r.checks.policies.scoreImpact }}</span>
+          </div>
+
+          <div class="tagRow">
+            <span class="tag" [class.ok]="r.checks.policies.privacyFound">🔐 Privacy</span>
+            <span class="tag" [class.ok]="r.checks.policies.termsFound">📜 Terms</span>
+            <span class="tag" [class.ok]="r.checks.policies.contactFound">📬 Contact</span>
+            <span class="tag" [class.ok]="r.checks.policies.refundFound">💸 Refund</span>
+            <span class="tag" [class.ok]="r.checks.policies.aboutFound">🏢 About</span>
+          </div>
+
+          <div class="kvGrid" *ngIf="r.checks.policies.matchedUrls">
+            <div *ngIf="r.checks.policies.matchedUrls.privacyUrl">
+              <label>Privacy URL</label>
+              <span>{{ r.checks.policies.matchedUrls.privacyUrl }}</span>
+            </div>
+            <div *ngIf="r.checks.policies.matchedUrls.termsUrl">
+              <label>Terms URL</label>
+              <span>{{ r.checks.policies.matchedUrls.termsUrl }}</span>
+            </div>
+            <div *ngIf="r.checks.policies.matchedUrls.contactUrl">
+              <label>Contact URL</label>
+              <span>{{ r.checks.policies.matchedUrls.contactUrl }}</span>
+            </div>
+            <div *ngIf="r.checks.policies.matchedUrls.refundUrl">
+              <label>Refund URL</label>
+              <span>{{ r.checks.policies.matchedUrls.refundUrl }}</span>
+            </div>
+            <div *ngIf="r.checks.policies.matchedUrls.aboutUrl" class="full">
+              <label>About URL</label>
+              <span>{{ r.checks.policies.matchedUrls.aboutUrl }}</span>
+            </div>
+          </div>
+
+          <ul class="noteList">
+            <li *ngFor="let item of r.checks.policies.notes">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard detailCard" *ngIf="r.checks.technical">
+          <div class="cardHead">
+            <h3>🛠️ Technical Signals</h3>
+            <span class="impactChip">{{ r.checks.technical.scoreImpact >= 0 ? "+" : "" }}{{ r.checks.technical.scoreImpact }}</span>
+          </div>
+
+          <div class="kvGrid">
+            <div><label>Status code</label><span>{{ r.checks.technical.statusCode ?? "—" }}</span></div>
+            <div><label>Sitemap</label><span>{{ r.checks.technical.sitemapFound ? "Found" : "Not found" }}</span></div>
+            <div><label>Canonical</label><span>{{ r.checks.technical.canonicalUrl || "—" }}</span></div>
+            <div><label>Robots</label><span>{{ r.checks.technical.robotsMeta || "—" }}</span></div>
+          </div>
+
+          <div class="tagRow" *ngIf="r.checks.technical.securityHeaders">
+            <span class="tag" [class.ok]="r.checks.technical.securityHeaders.contentSecurityPolicy">🧱 CSP</span>
+            <span class="tag" [class.ok]="r.checks.technical.securityHeaders.xFrameOptions">🪟 X-Frame</span>
+            <span class="tag" [class.ok]="r.checks.technical.securityHeaders.referrerPolicy">🔁 Referrer</span>
+            <span class="tag" [class.ok]="r.checks.technical.securityHeaders.permissionsPolicy">🎛️ Permissions</span>
+            <span class="tag" [class.ok]="r.checks.technical.securityHeaders.xContentTypeOptions">📦 X-Content</span>
+          </div>
+
+          <ul class="noteList">
+            <li *ngFor="let item of r.checks.technical.notes">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard detailCard" *ngIf="r.checks.contacts">
+          <div class="cardHead">
+            <h3>📬 Contact Signals</h3>
+          </div>
+
+          <div class="subSection">
+            <label class="subLabel">Emails</label>
+            <div class="tagRow">
+              <span class="tag" *ngFor="let item of list(r.checks.contacts.emails)">{{ item }}</span>
+              <span class="emptyText" *ngIf="!list(r.checks.contacts.emails).length">No email found</span>
+            </div>
+          </div>
+
+          <div class="subSection">
+            <label class="subLabel">Phones</label>
+            <div class="tagRow">
+              <span class="tag" *ngFor="let item of list(r.checks.contacts.phones)">{{ item }}</span>
+              <span class="emptyText" *ngIf="!list(r.checks.contacts.phones).length">No phone found</span>
+            </div>
+          </div>
+
+          <div class="subSection">
+            <label class="subLabel">Social profiles</label>
+            <div class="tagRow">
+              <span class="tag" *ngFor="let item of list(r.checks.contacts.socialProfiles)">{{ item }}</span>
+              <span class="emptyText" *ngIf="!list(r.checks.contacts.socialProfiles).length">No social profile found</span>
+            </div>
+          </div>
+
+          <ul class="noteList">
+            <li *ngFor="let item of r.checks.contacts.notes">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard detailCard" *ngIf="r.checks.tlsCertificate">
+          <div class="cardHead">
+            <h3>🔐 TLS Certificate</h3>
+          </div>
+
+          <div class="kvGrid">
+            <div><label>Issuer</label><span>{{ r.checks.tlsCertificate.issuer || "—" }}</span></div>
+            <div>
+              <label>Validity left</label>
+              <span class="inlineBadge" [ngClass]="certificateTone(r.checks.tlsCertificate.daysRemaining)">
+                {{ certificateText(r.checks.tlsCertificate.daysRemaining) }}
+              </span>
+            </div>
+            <div><label>Valid from</label><span>{{ formatDateTime(r.checks.tlsCertificate.validFrom) }}</span></div>
+            <div><label>Valid to</label><span>{{ formatDateTime(r.checks.tlsCertificate.validTo) }}</span></div>
+          </div>
+
+          <ul class="noteList">
+            <li *ngFor="let item of r.checks.tlsCertificate.notes">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard detailCard">
+          <div class="cardHead">
+            <h3>🚩 Suspicious Patterns</h3>
+            <span class="impactChip">{{ r.checks.suspiciousPatterns.scoreImpact }}</span>
+          </div>
+
+          <div class="tagRow">
+            <span class="tag danger" *ngFor="let item of r.checks.suspiciousPatterns.matchedFlags">
+              {{ item }}
+            </span>
+            <span class="emptyText" *ngIf="!r.checks.suspiciousPatterns.matchedFlags.length">
+              No suspicious pattern matched
+            </span>
+          </div>
+
+          <ul class="noteList">
+            <li *ngFor="let item of r.checks.suspiciousPatterns.notes">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard detailCard">
+          <div class="cardHead">
+            <h3>🧠 Brand Consistency</h3>
+            <span class="impactChip">{{ r.checks.brandConsistency.scoreImpact >= 0 ? "+" : "" }}{{ r.checks.brandConsistency.scoreImpact }}</span>
+          </div>
+
+          <div class="tagRow">
+            <span class="tag" [class.warn]="r.checks.brandConsistency.suspiciousLookalike">
+              👀 Lookalike Risk
+            </span>
+            <span class="tag" [class.warn]="r.checks.brandConsistency.titleDomainMismatch">
+              🏷️ Title / Domain Mismatch
+            </span>
+          </div>
+
+          <ul class="noteList">
+            <li *ngFor="let item of r.checks.brandConsistency.notes">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard detailCard">
+          <div class="cardHead">
+            <h3>🛰️ Reputation</h3>
+            <span class="impactChip">{{ r.checks.reputation.scoreImpact >= 0 ? "+" : "" }}{{ r.checks.reputation.scoreImpact }}</span>
+          </div>
+
+          <div class="kvGrid">
+            <div><label>Status</label><span>{{ reputationLabel(r.checks.reputation.status) }}</span></div>
+            <div><label>Provider</label><span>{{ r.checks.reputation.provider || "Internal fallback" }}</span></div>
+            <div class="full"><label>Scanned at</label><span>{{ formatDateTime(r.scannedAt) }}</span></div>
+          </div>
+
+          <ul class="noteList">
+            <li *ngFor="let item of r.checks.reputation.notes">{{ item }}</li>
+          </ul>
+        </article>
+
+        <article class="glassCard detailCard explanationCard">
+          <div class="cardHead">
+            <h3>💡 Beginner Explanation</h3>
+          </div>
+          <p class="explainText">{{ r.beginnerExplanation }}</p>
+        </article>
+      </section>
+
+      <section class="glassCard disclaimerCard">
+        <div class="cardHead">
+          <h3>📌 Important</h3>
+        </div>
+        <p>{{ r.disclaimer }}</p>
+      </section></div>
+    </ng-container>
+
+    <section class="glassCard faqCard">
+      <div class="sectionHead">
+        <div>
+          <h2>🙋 Frequently Asked Questions</h2>
+          <p>Helpful notes for safe browsing decisions.</p>
+        </div>
+      </div>
+
+      <div class="faqList">
+        <article class="faqItem" *ngFor="let item of faqs">
+          <h3>{{ item.q }}</h3>
+          <p>{{ item.a }}</p>
+        </article>
+      </div>
+    </section>
+  </div>
+</div>

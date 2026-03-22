@@ -412,13 +412,13 @@
   </div>
 
   <div class="processOverlay" *ngIf="processModalOpen()">
-    <div class="processModal">
+    <div class="processModal" role="dialog" aria-modal="true" aria-label="PDF to images conversion status">
       <ng-container *ngIf="!processDone(); else processDoneTpl">
         <div class="processIcon">🖼️</div>
         <div class="processTitle">Converting PDF to Images</div>
-        <div class="processText">
-          Please keep this page open while your PDF pages are converted locally in your browser.
-        </div>
+       <div class="processText">
+  {{ processDoneText() }}
+</div>
 
         <div class="processBar">
           <div class="processBarFill" [style.width.%]="processProgressPct()"></div>
@@ -438,11 +438,15 @@
 
         <div class="processTitle">Conversion completed</div>
         <div class="processText">
-          Your image ZIP is ready and has been downloaded automatically. You can download it again below.
+          {{ processDoneText() }}
         </div>
 
         <div class="doneActions">
-          <button class="btn primary bigDownload" type="button" (click)="downloadProcessedZip()">
+          <button
+            class="btn primary bigDownload"
+            type="button"
+            *ngIf="processDoneUrl()"
+            (click)="downloadProcessedZip()">
             Download ZIP
           </button>
 

@@ -754,86 +754,88 @@
 .toast[data-kind="bad"]{ border-color: rgba(244,63,94,.22); background: rgba(244,63,94,.10); }
 
 .processOverlay{
-  position:fixed;
-  inset:0;
-  z-index:3000;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:18px;
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
   background: rgba(5,10,20,.64);
   backdrop-filter: blur(12px);
 }
 
 .processModal{
-  width:min(560px, 100%);
-  padding:26px;
-  border-radius:28px;
-  border:1px solid rgba(255,255,255,.14);
+  width: min(560px, 100%);
+  max-height: min(92vh, 760px);
+  overflow: auto;
+  padding: 26px;
+  border-radius: 28px;
+  border: 1px solid rgba(255,255,255,.14);
   background:
     radial-gradient(120% 120% at 20% 0%, rgba(139,92,246,.18), transparent 42%),
     radial-gradient(120% 120% at 100% 100%, rgba(34,211,238,.10), transparent 38%),
     rgba(8,12,32,.98);
-  box-shadow:0 30px 100px rgba(0,0,0,.45);
-  text-align:center;
+  box-shadow: 0 30px 100px rgba(0,0,0,.45);
+  text-align: center;
   color: rgba(248,250,252,.96);
 }
 
 .processIcon{
-  font-size:40px;
-  color:#fff;
+  font-size: 40px;
+  color: #fff;
 }
 
 .processTitle{
-  margin-top:14px;
-  font-size:26px;
-  font-weight:950;
-  color:#f8fafc;
+  margin-top: 14px;
+  font-size: 26px;
+  font-weight: 950;
+  color: #f8fafc;
 }
 
 .processText{
-  margin-top:10px;
+  margin-top: 10px;
   color: rgba(226,232,240,.86);
-  font-size:14.5px;
-  line-height:1.6;
+  font-size: 14.5px;
+  line-height: 1.6;
 }
 
 .processBar{
-  margin-top:20px;
-  height:14px;
-  border-radius:999px;
-  overflow:hidden;
-  border:1px solid rgba(34,197,94,.24);
+  margin-top: 20px;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(34,197,94,.24);
   background: rgba(255,255,255,.06);
 }
 
 .processBarFill{
-  height:100%;
+  height: 100%;
   background: linear-gradient(90deg, #22c55e, #4ade80);
   transition: width .25s ease;
 }
 
 .processMeta{
-  margin-top:12px;
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
   color: rgba(241,245,249,.96);
-  font-size:13px;
-  font-weight:800;
+  font-size: 13px;
+  font-weight: 800;
 }
 
 .doneRingWrap{
-  position:relative;
-  width:112px;
-  height:112px;
-  margin:0 auto 14px;
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 14px;
 }
 
 .doneRing{
-  position:absolute;
-  inset:0;
-  border-radius:50%;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
   background:
     conic-gradient(
       from 0deg,
@@ -847,27 +849,32 @@
 }
 
 .doneCenter{
-  position:absolute;
-  inset:14px;
-  border-radius:50%;
-  display:grid;
-  place-items:center;
-  font-size:34px;
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 34px;
   background: rgba(10,12,30,.92);
-  border:1px solid rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.10);
 }
 
 .doneActions{
-  margin-top:18px;
-  display:flex;
-  flex-direction:column;
-  gap:12px;
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .bigDownload{
-  width:100%;
-  min-height:54px;
-  font-size:16px;
+  width: 100%;
+  min-height: 54px;
+  font-size: 16px;
+}
+
+@keyframes spinRing{
+  from{ transform: rotate(0deg); }
+  to{ transform: rotate(360deg); }
 }
 
 .setOverlay{
@@ -1037,17 +1044,357 @@
     height: 380px;
   }
 
+  .processOverlay{
+    padding: 12px;
+  }
+
   .processModal{
-    padding:18px;
-    border-radius:20px;
+    width: 100%;
+    padding: 18px;
+    border-radius: 22px;
   }
 
   .processTitle{
-    font-size:21px;
+    font-size: 21px;
+  }
+
+  .processText{
+    font-size: 13.5px;
+  }
+
+  .processMeta{
+    flex-direction: column;
+    align-items: center;
   }
 
   .doneRingWrap{
-    width:94px;
-    height:94px;
+    width: 94px;
+    height: 94px;
+  }
+}
+/* =========================
+   MOBILE UI FIXES
+   Add this at the bottom
+   ========================= */
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+:host,
+:host * {
+  box-sizing: border-box;
+}
+
+.muted {
+  opacity: 0.82;
+}
+
+.mCtl {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.mPickInput {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
+.premiumPickBtn {
+  width: 100%;
+  border: 1px dashed var(--pDashed);
+  background: var(--pSoftBg2);
+  border-radius: 22px;
+  padding: 20px 16px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+.pickTextBlock {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.mList {
+  display: grid;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.mItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--pGlassBorder);
+  background: var(--pSoftBg2);
+}
+
+.mLeft {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.mName {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.35;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.mDel {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 12px;
+  border: 1px solid var(--btnBorder);
+  background: var(--btnGhostBg);
+  color: var(--text);
+  font-weight: 900;
+}
+
+.mPlusWide,
+.mConvert {
+  width: 100%;
+}
+
+.mPlusWide {
+  min-height: 46px;
+  border-radius: 14px;
+  border: 1px dashed var(--pDashed);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  font-weight: 900;
+}
+
+.mProgress,
+.mDone {
+  display: grid;
+  gap: 12px;
+}
+
+.mDone .btn,
+.mProgress .btn {
+  width: 100%;
+}
+
+.processOverlay {
+  padding: 14px;
+}
+
+.processModal {
+  width: min(560px, 100%);
+  max-height: min(88vh, 760px);
+  overflow: auto;
+}
+
+@media (max-width: 820px) {
+  .wrap {
+    width: calc(100% - 12px);
+    padding: 10px 0 28px;
+  }
+
+  .topBackRow {
+    margin: 8px 0 12px;
+  }
+
+  .backBtn {
+    width: 100%;
+    justify-content: center;
+    min-height: 48px;
+    padding: 12px 16px;
+    border-radius: 16px;
+  }
+
+  .plainSteps {
+    margin-bottom: 12px;
+  }
+
+  .stepFlow {
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .stepNode {
+    gap: 8px;
+  }
+
+  .stepCircle {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .stepText {
+    font-size: 13px;
+  }
+
+  .stepConnector {
+    flex: 0 0 16px;
+    min-width: 16px;
+  }
+
+  .stepConnector::after {
+    width: 8px;
+    height: 8px;
+  }
+
+  .mainGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .card {
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  .uploadTopRow {
+    margin-bottom: 10px;
+  }
+
+  .topActionsRow {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .heroPick {
+    padding: 10px;
+    border-radius: 18px;
+  }
+
+  .premiumPickBtn .pickIconBig {
+    width: 84px;
+    height: 84px;
+    border-radius: 24px;
+    font-size: 34px;
+  }
+
+  .premiumPickBtn .pickTitleBig {
+    margin-top: 0;
+    font-size: 22px;
+    line-height: 1.15;
+  }
+
+  .premiumPickBtn .pickSubBig {
+    margin-top: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    max-width: none;
+  }
+
+  .miniNote {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .processOverlay {
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .processModal {
+    width: 100%;
+    padding: 18px 16px;
+    border-radius: 22px;
+  }
+
+  .processTitle {
+    font-size: 22px;
+    line-height: 1.15;
+  }
+
+  .processText {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .processMeta {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .doneRingWrap {
+    width: 92px;
+    height: 92px;
+  }
+
+  .doneCenter {
+    inset: 12px;
+    font-size: 28px;
+  }
+
+  .doneActions {
+    gap: 10px;
+  }
+
+  .doneActions .btn,
+  .mDone .btn,
+  .mProgress .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .wrap {
+    width: calc(100% - 10px);
+  }
+
+  .card {
+    padding: 10px;
+  }
+
+  .premiumPickBtn {
+    padding: 18px 14px;
+    border-radius: 20px;
+  }
+
+  .premiumPickBtn .pickTitleBig {
+    font-size: 18px;
+  }
+
+  .premiumPickBtn .pickSubBig {
+    font-size: 13px;
+  }
+
+  .mItem {
+    padding: 10px 12px;
+  }
+
+  .mName {
+    font-size: 13.5px;
+  }
+
+  .processModal {
+    padding: 16px 14px;
+    border-radius: 20px;
+  }
+
+  .processTitle {
+    font-size: 20px;
+  }
+
+  .processBar {
+    height: 12px;
   }
 }

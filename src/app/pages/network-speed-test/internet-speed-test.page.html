@@ -3,6 +3,7 @@
     <span class="blob b1"></span>
     <span class="blob b2"></span>
     <span class="blob b3"></span>
+    <span class="gridGlow"></span>
   </div>
 
   <div class="pageWrap">
@@ -12,24 +13,20 @@
         <span>Back</span>
       </button>
     </div>
-   
 
-    <section class="workspace cardGlass">
-      <div class="workspaceHead">
-        <div>
-          <div class="eyebrow">Live network test</div>
-          <h2>Real-time speed dashboard</h2>
-         <p>
-  This page runs an honest browser-based network speed estimate, shows live speed while the
-  test is running, includes provider and approximate IP location details, and lets you export
-  the analysis.
-</p>
-        </div>
+    <section class="hero cardGlass">
+      <div class="heroLeft">
+        <div class="eyebrow">⚡ SmartUtilitiesAI • Internet Speed Test Pro</div>
+        <h1>Test download, upload, ping, jitter, and provider details in one premium dashboard</h1>
+        <p class="heroSub">
+          Run a real browser-side network test with live speedometer, timeline chart, ISP details,
+          public IP profile, quality score, and practical usage insights.
+        </p>
 
-        <div class="actionRow actionRowTop">
+        <div class="heroActions">
           <button class="btn primary btnIcon" type="button" (click)="runTest()" [disabled]="isRunning()">
             <span class="btnEmoji">{{ isRunning() ? '⏳' : '🚀' }}</span>
-            <span>{{ isRunning() ? 'Testing…' : 'Start Test' }}</span>
+            <span>{{ isRunning() ? 'Testing…' : 'Start Speed Test' }}</span>
           </button>
 
           <button class="btn ghost btnIcon" type="button" (click)="resetAll()" [disabled]="isRunning()">
@@ -39,19 +36,89 @@
         </div>
       </div>
 
-      <div class="statusStrip">
-        <div class="statusText">{{ statusText() }}</div>
-        <div class="phaseChip" [attr.data-phase]="phase()">
-          <span class="chipEmoji">
-            {{
-              phase() === 'idle' ? '🟣' :
-              phase() === 'ping' ? '📡' :
-              phase() === 'download' ? '⬇️' :
-              phase() === 'upload' ? '⬆️' :
-              phase() === 'complete' ? '✅' : '⚠️'
-            }}
-          </span>
-          <span>{{ phase() | titlecase }}</span>
+      <div class="heroRight">
+        <div class="heroKpiGrid">
+          <article class="heroKpi tone-good">
+            <div class="heroKpiLabel">⬇️ Download</div>
+            <div class="heroKpiValue">{{ downloadMbps() != null ? (downloadMbps() | number:'1.0-2') : '—' }}</div>
+            <div class="heroKpiSub">{{ downloadMbps() != null ? ((downloadMbps()! / 8) | number:'1.0-2') + ' MB/s' : 'Measured after run' }}</div>
+          </article>
+
+          <article class="heroKpi tone-info">
+            <div class="heroKpiLabel">⬆️ Upload</div>
+            <div class="heroKpiValue">{{ uploadMbps() != null ? (uploadMbps() | number:'1.0-2') : '—' }}</div>
+            <div class="heroKpiSub">{{ uploadMbps() != null ? ((uploadMbps()! / 8) | number:'1.0-2') + ' MB/s' : 'Needs backend endpoint' }}</div>
+          </article>
+
+          <article class="heroKpi tone-warn">
+            <div class="heroKpiLabel">📡 Ping</div>
+            <div class="heroKpiValue">{{ pingMs() != null ? (pingMs() | number:'1.0-1') : '—' }}</div>
+            <div class="heroKpiSub">{{ latencyLabel() }}</div>
+          </article>
+
+          <article class="heroKpi tone-neutral">
+            <div class="heroKpiLabel">🌐 Provider</div>
+            <div class="heroKpiValue heroKpiProvider">{{ ispDisplay() }}</div>
+            <div class="heroKpiSub">{{ publicIp() }} • {{ networkType() }}</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace cardGlass">
+      <div class="workspaceHead">
+        <div>
+          <div class="eyebrow">Live network intelligence</div>
+          <h2>Real-time speed dashboard</h2>
+          <p>
+            This view estimates download speed, upload speed, latency, jitter, provider details,
+            location, and real-world quality for streaming, work, calls, gaming, and large file transfers.
+          </p>
+        </div>
+
+        <div class="workspaceTag">
+          <span class="tagDot"></span>
+          <span>{{ connectionTier() }}</span>
+        </div>
+      </div>
+
+      <div class="statusRow">
+        <div class="statusStrip">
+          <div class="statusText">{{ statusText() }}</div>
+          <div class="phaseChip" [attr.data-phase]="phase()">
+            <span class="chipEmoji">
+              {{
+                phase() === 'idle' ? '🟣' :
+                phase() === 'ping' ? '📡' :
+                phase() === 'download' ? '⬇️' :
+                phase() === 'upload' ? '⬆️' :
+                phase() === 'complete' ? '✅' : '⚠️'
+              }}
+            </span>
+            <span>{{ phase() | titlecase }}</span>
+          </div>
+        </div>
+
+        <div class="stepRail">
+          <div class="stepNode" [class.done]="phase() !== 'idle'" [class.active]="phase() === 'ping'">
+            <span class="stepNo">1</span>
+            <span class="stepText">Ping</span>
+          </div>
+          <span class="stepLine"></span>
+          <div class="stepNode" [class.done]="downloadMbps() != null || phase() === 'upload' || phase() === 'complete'" [class.active]="phase() === 'download'">
+            <span class="stepNo">2</span>
+            <span class="stepText">Download</span>
+          </div>
+          <span class="stepLine"></span>
+          <div class="stepNode" [class.done]="phase() === 'complete' || uploadMbps() != null" [class.active]="phase() === 'upload'">
+            <span class="stepNo">3</span>
+            <span class="stepText">Upload</span>
+          </div>
+          <span class="stepLine"></span>
+          <div class="stepNode" [class.done]="phase() === 'complete'" [class.active]="phase() === 'complete'">
+            <span class="stepNo">4</span>
+            <span class="stepText">Report</span>
+          </div>
         </div>
       </div>
 
@@ -66,17 +133,18 @@
       <section class="livePanel">
         <article class="gaugeCard cardGlass">
           <div class="cardMiniTop">
-            <div class="eyebrow">Live speedometer</div>
-            <div class="miniMeta">
-              Current speed: {{ currentGaugeSpeed() | number:'1.0-2' }} Mbps
+            <div>
+              <div class="eyebrow">Live speedometer</div>
+              <h3>Current throughput</h3>
             </div>
+            <div class="miniMeta">Max scale: {{ maxGaugeSpeed() }} Mbps</div>
           </div>
 
           <div class="gaugeWrap">
             <div class="gaugeArc" [style.--gauge-percent]="gaugePercent()">
               <div class="gaugeCenter">
-                <div class="gaugeValue">{{ currentGaugeSpeed() | number:'1.0-2' }}</div>
-                <div class="gaugeUnit">Mbps</div>
+                <div class="gaugeValue">{{ currentGaugeUnit() }}</div>
+                <div class="gaugeUnit">{{ currentGaugeSub() }}</div>
                 <div class="gaugePhase">{{ phase() | titlecase }}</div>
               </div>
             </div>
@@ -93,7 +161,7 @@
           <div class="cardMiniTop">
             <div>
               <div class="eyebrow">Live chart analysis</div>
-              <h3>Speed fluctuation timeline</h3>
+              <h3>Download and upload fluctuation timeline</h3>
             </div>
             <div class="chartMeta">
               <span class="legend download">Download</span>
@@ -102,102 +170,200 @@
           </div>
 
           <canvas #chartCanvas class="speedChart"></canvas>
+
+          <div class="factGrid">
+            <div class="factItem" *ngFor="let fact of speedFacts()">
+              <div class="factLabel">{{ fact.label }}</div>
+              <div class="factValue">{{ fact.value }}</div>
+            </div>
+          </div>
         </article>
       </section>
 
       <section class="metricGrid">
-        <article class="metricCard" [attr.data-tone]="verdictTone()">
+        <article class="metricCard metricMain" [attr.data-tone]="verdictTone()">
           <div class="metricLabel">⬇️ Download speed</div>
           <div class="metricValue">
             {{ downloadMbps() != null ? (downloadMbps() | number:'1.0-2') : '—' }}
             <small>Mbps</small>
           </div>
+          <div class="metricSecondary">{{ downloadMbps() != null ? ((downloadMbps()! / 8) | number:'1.0-2') + ' MB/s' : 'Waiting...' }}</div>
           <p class="metricSub">
             Live reading:
-            {{
-              liveDownloadRate() != null
-                ? (liveDownloadRate() | number:'1.0-2') + ' Mbps'
-                : 'Waiting...'
-            }}
+            {{ liveDownloadRate() != null ? (liveDownloadRate() | number:'1.0-2') + ' Mbps' : 'Waiting…' }}
           </p>
         </article>
 
-        <article class="metricCard">
+        <article class="metricCard" [attr.data-tone]="uploadMbps() == null ? 'warn' : 'good'">
           <div class="metricLabel">⬆️ Upload speed</div>
           <div class="metricValue">
             {{ uploadMbps() != null ? (uploadMbps() | number:'1.0-2') : '—' }}
             <small>Mbps</small>
           </div>
+          <div class="metricSecondary">{{ uploadMbps() != null ? ((uploadMbps()! / 8) | number:'1.0-2') + ' MB/s' : 'Optional backend test' }}</div>
           <p class="metricSub">
-            {{
-              liveUploadRate() != null
-                ? (liveUploadRate() | number:'1.0-2') + ' Mbps'
-                : 'Optional backend test'
-            }}
+            {{ liveUploadRate() != null ? (liveUploadRate() | number:'1.0-2') + ' Mbps' : 'Upload endpoint required for measurement' }}
           </p>
         </article>
 
-        <article class="metricCard">
+        <article class="metricCard" [attr.data-tone]="pingMs() != null && pingMs()! < 40 ? 'good' : pingMs() != null && pingMs()! < 90 ? 'warn' : 'risk'">
           <div class="metricLabel">📡 Ping</div>
           <div class="metricValue">
             {{ pingMs() != null ? (pingMs() | number:'1.0-1') : '—' }}
             <small>ms</small>
           </div>
-          <p class="metricSub">Lower is better for real-time responsiveness</p>
+          <div class="metricSecondary">{{ latencyLabel() }}</div>
+          <p class="metricSub">Lower is better for responsiveness, calls, and gaming.</p>
         </article>
 
-        <article class="metricCard">
+        <article class="metricCard" [attr.data-tone]="jitterMs() != null && jitterMs()! < 10 ? 'good' : jitterMs() != null && jitterMs()! < 25 ? 'warn' : 'risk'">
           <div class="metricLabel">〰️ Jitter</div>
           <div class="metricValue">
             {{ jitterMs() != null ? (jitterMs() | number:'1.0-1') : '—' }}
             <small>ms</small>
           </div>
-          <p class="metricSub">Lower jitter usually means better stability</p>
+          <div class="metricSecondary">{{ stabilityLabel() }}</div>
+          <p class="metricSub">Lower jitter usually means cleaner call quality and better stability.</p>
+        </article>
+      </section>
+
+
+      <section class="transferGrid">
+        <article class="transferCard cardGlass" [attr.data-tone]="verdictTone()">
+          <div class="eyebrow">Download intelligence</div>
+          <h3>⬇️ Downstream performance</h3>
+
+          <div class="transferHeadline">
+            <div class="transferValue">{{ downloadMbps() != null ? (downloadMbps() | number:'1.0-2') : '—' }} <small>Mbps</small></div>
+            <div class="transferSub">{{ downloadQuality() }} • {{ streamingQuality() }}</div>
+          </div>
+
+          <p>
+            {{ downloadMbps() != null
+              ? 'This is how fast data reaches your device for streaming, browsing, app installs, and file downloads.'
+              : 'Run the test to measure how fast content reaches your device.' }}
+          </p>
+
+          <div class="transferFactGrid">
+            <div class="transferFact">
+              <span>Live rate</span>
+              <strong>{{ liveDownloadRate() != null ? (liveDownloadRate()! | number:'1.0-2') + ' Mbps' : '—' }}</strong>
+            </div>
+            <div class="transferFact">
+              <span>Peak rate</span>
+              <strong>{{ peakDownloadSpeed() != null ? (peakDownloadSpeed()! | number:'1.0-2') + ' Mbps' : '—' }}</strong>
+            </div>
+            <div class="transferFact">
+              <span>Average</span>
+              <strong>{{ avgDownloadSpeed() != null ? (avgDownloadSpeed()! | number:'1.0-2') + ' Mbps' : '—' }}</strong>
+            </div>
+            <div class="transferFact">
+              <span>Payload tested</span>
+              <strong>{{ testedBytesDownload() ? (testedBytesDownload() / 1024 / 1024 | number:'1.0-2') + ' MB' : '—' }}</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="transferCard cardGlass" [attr.data-tone]="uploadHealthTone()">
+          <div class="eyebrow">Upload intelligence</div>
+          <h3>⬆️ Upstream performance</h3>
+
+          <div class="transferHeadline">
+            <div class="transferValue">{{ uploadMbps() != null ? (uploadMbps() | number:'1.0-2') : '—' }} <small>Mbps</small></div>
+            <div class="transferSub">{{ uploadStatusLabel() }}</div>
+          </div>
+
+          <p>{{ uploadNarrative() }}</p>
+
+          <div class="transferFactGrid">
+            <div class="transferFact" *ngFor="let item of uploadBenchmarks()">
+              <span>{{ item.label }}</span>
+              <strong>{{ item.value }}</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="transferCard cardGlass providerCard">
+          <div class="eyebrow">Provider profile</div>
+          <h3>🌐 ISP, IP, and routing hint</h3>
+
+          <div class="providerStack">
+            <div class="providerPill">
+              <span>Provider</span>
+              <strong>{{ ispDisplay() }}</strong>
+            </div>
+            <div class="providerPill">
+              <span>Public IP</span>
+              <strong>{{ publicIp() }}</strong>
+            </div>
+            <div class="providerPill">
+              <span>ASN</span>
+              <strong>{{ asnLabel() }}</strong>
+            </div>
+            <div class="providerPill">
+              <span>Network hint</span>
+              <strong>{{ networkType() }}</strong>
+            </div>
+          </div>
+
+          <p>
+            Use provider details to compare home Wi‑Fi, office broadband, mobile data,
+            or VPN on/off tests more honestly across different runs.
+          </p>
+        </article>
+      </section>
+
+      <section class="usageGrid">
+        <article class="usageCard cardGlass" *ngFor="let item of usageCards()" [attr.data-tone]="item.tone">
+          <div class="usageTop">
+            <span class="usageIcon">{{ item.icon }}</span>
+            <div>
+              <div class="usageTitle">{{ item.title }}</div>
+              <div class="usageValue">{{ item.value }}</div>
+            </div>
+          </div>
+          <p>{{ item.hint }}</p>
         </article>
       </section>
 
       <section class="analysisSummary">
         <article class="summaryCard cardGlass" [attr.data-tone]="overallTone()">
           <div class="resultLabel">🏅 Overall quality score</div>
-          <div class="resultValue">
-            {{ overallScore() != null ? overallScore() + '/100' : '—' }}
-          </div>
+          <div class="resultValue">{{ overallScore() != null ? overallScore() + '/100' : '—' }}</div>
+          <p>Overall connection quality: <strong>{{ overallLabel() }}</strong></p>
+        </article>
+
+        <article class="summaryCard cardGlass">
+          <div class="resultLabel">🕒 Test details</div>
+          <div class="resultValue summarySmall">{{ lastTestTimestamp() || '—' }}</div>
           <p>
-            Overall connection quality: <strong>{{ overallLabel() }}</strong>
+            Browser: <strong>{{ browserName() }}</strong> •
+            Device: <strong>{{ deviceType() }}</strong> •
+            Network hint: <strong>{{ networkType() }}</strong>
           </p>
         </article>
 
         <article class="summaryCard cardGlass">
-  <div class="resultLabel">🕒 Test details</div>
-  <div class="resultValue">{{ lastTestTimestamp() || '—' }}</div>
-  <p>
-    Browser: <strong>{{ browserName() }}</strong> •
-    Device: <strong>{{ deviceType() }}</strong> •
-    Network hint: <strong>{{ networkType() }}</strong>
-  </p>
-</article>
+          <div class="resultLabel">🌐 Public network profile</div>
+          <div class="resultValue summarySmall">{{ publicIp() }}</div>
+          <p>
+            Provider: <strong>{{ ispName() }}</strong><br />
+            ASN: <strong>{{ asnLabel() }}</strong>
+          </p>
+        </article>
 
-<article class="summaryCard cardGlass">
-  <div class="resultLabel">🌐 Public network profile</div>
-  <div class="resultValue">{{ publicIp() }}</div>
-  <p>
-    Provider: <strong>{{ ispName() }}</strong><br />
-    ASN: <strong>{{ asnLabel() }}</strong>
-  </p>
-</article>
-
-<article class="summaryCard cardGlass">
-  <div class="resultLabel">📍 Approximate location</div>
-  <div class="resultValue">{{ locationLabel() }}</div>
-  <p>
-    Time zone: <strong>{{ timezoneLabel() }}</strong><br />
-    Based on public IP lookup, so this is approximate.
-  </p>
-</article>
+        <article class="summaryCard cardGlass">
+          <div class="resultLabel">📍 Approximate location</div>
+          <div class="resultValue summarySmall">{{ locationLabel() }}</div>
+          <p>
+            Time zone: <strong>{{ timezoneLabel() }}</strong><br />
+            Based on public IP lookup, so this is approximate.
+          </p>
+        </article>
 
         <article class="summaryCard cardGlass" *ngIf="previousComparison() as cmp">
           <div class="resultLabel">📉 Compare with previous</div>
-          <div class="resultValue">Change detected</div>
+          <div class="resultValue summarySmall">Change detected</div>
           <p>{{ cmp.downloadText }}</p>
           <p>{{ cmp.pingText }}</p>
           <p>{{ cmp.uploadText }}</p>
@@ -205,50 +371,16 @@
 
         <article class="summaryCard cardGlass">
           <div class="resultLabel">🛡️ Honest trust note</div>
-          <div class="resultValue">Browser-based result</div>
+          <div class="resultValue summarySmall">Browser-based result</div>
           <p>{{ trustNote() }}</p>
         </article>
       </section>
 
-      <section class="analysisSummary">
-        <article
-          class="summaryCard cardGlass"
-          *ngFor="let badge of experienceBadges()"
-          [attr.data-tone]="badge.tone"
-        >
+      <section class="analysisSummary compactSummary">
+        <article class="summaryCard cardGlass" *ngFor="let badge of experienceBadges()" [attr.data-tone]="badge.tone">
           <div class="resultLabel">✨ {{ badge.label }}</div>
-          <div class="resultValue">{{ badge.value }}</div>
+          <div class="resultValue summaryMedium">{{ badge.value }}</div>
           <p>{{ badge.hint }}</p>
-        </article>
-      </section>
-
-      <section class="analysisSummary">
-        <article class="summaryCard cardGlass">
-          <div class="resultLabel">✨ Connection quality</div>
-          <div class="resultValue">{{ downloadQuality() }}</div>
-          <p>{{ connectionNarrative() }}</p>
-        </article>
-
-        <article class="summaryCard cardGlass">
-          <div class="resultLabel">🎬 Streaming readiness</div>
-          <div class="resultValue">{{ streamingQuality() }}</div>
-          <p>
-            Useful for OTT platforms, YouTube, HD/4K playback, and large media buffering behavior.
-          </p>
-        </article>
-
-        <article class="summaryCard cardGlass">
-          <div class="resultLabel">🎥 Video calls &amp; meetings</div>
-          <div class="resultValue">{{ callQuality() }}</div>
-          <p>Combines latency, jitter, and bandwidth to estimate how stable calls may feel.</p>
-        </article>
-
-        <article class="summaryCard cardGlass">
-          <div class="resultLabel">🎮 Gaming responsiveness</div>
-          <div class="resultValue">{{ gamingQuality() }}</div>
-          <p>
-            Focused more on ping and jitter, because those matter heavily in real-time interactions.
-          </p>
         </article>
       </section>
 
@@ -258,41 +390,12 @@
           <h3>📈 Measured network interpretation</h3>
 
           <ul class="detailList">
-            <li>
-              <strong>Peak download:</strong>
-              {{
-                peakDownloadSpeed() != null
-                  ? (peakDownloadSpeed()! | number:'1.0-2') + ' Mbps'
-                  : '—'
-              }}
-            </li>
-            <li>
-              <strong>Average download:</strong>
-              {{
-                avgDownloadSpeed() != null
-                  ? (avgDownloadSpeed()! | number:'1.0-2') + ' Mbps'
-                  : '—'
-              }}
-            </li>
-            <li>
-              <strong>Connection stability:</strong> {{ stabilityScore() || '—' }}
-            </li>
-            <li>
-              <strong>Tested download payload:</strong>
-              {{
-                testedBytesDownload()
-                  ? (testedBytesDownload() / 1024 / 1024 | number:'1.0-2') + ' MB'
-                  : '—'
-              }}
-            </li>
-            <li>
-              <strong>Tested upload payload:</strong>
-              {{
-                testedBytesUpload()
-                  ? (testedBytesUpload() / 1024 / 1024 | number:'1.0-2') + ' MB'
-                  : '—'
-              }}
-            </li>
+            <li><strong>Peak download:</strong> {{ peakDownloadSpeed() != null ? (peakDownloadSpeed()! | number:'1.0-2') + ' Mbps' : '—' }}</li>
+            <li><strong>Average download:</strong> {{ avgDownloadSpeed() != null ? (avgDownloadSpeed()! | number:'1.0-2') + ' Mbps' : '—' }}</li>
+            <li><strong>Average upload:</strong> {{ avgUploadSpeed() != null ? (avgUploadSpeed()! | number:'1.0-2') + ' Mbps' : '—' }}</li>
+            <li><strong>Connection stability:</strong> {{ stabilityScore() || '—' }}</li>
+            <li><strong>Tested download payload:</strong> {{ testedBytesDownload() ? (testedBytesDownload() / 1024 / 1024 | number:'1.0-2') + ' MB' : '—' }}</li>
+            <li><strong>Tested upload payload:</strong> {{ testedBytesUpload() ? (testedBytesUpload() / 1024 / 1024 | number:'1.0-2') + ' MB' : '—' }}</li>
           </ul>
         </article>
 
@@ -314,9 +417,7 @@
 
             <div class="estimateResult">
               <div class="estimateValue">{{ estimatedDownloadTime() }}</div>
-              <div class="estimateHint">
-                Estimated using your current measured download speed
-              </div>
+              <div class="estimateHint">Estimated using your current measured download speed</div>
             </div>
           </div>
         </article>
@@ -338,6 +439,8 @@
           <div class="eyebrow">Smart recommendations</div>
           <h3>💡 Suggested next steps</h3>
 
+          <p class="detailLead">{{ connectionNarrative() }}</p>
+
           <ul class="detailList">
             <li *ngFor="let tip of smartTips()">{{ tip }}</li>
           </ul>
@@ -350,7 +453,7 @@
           <h3>📦 Download the test report</h3>
           <p>
             Export your latest speed analysis as structured JSON or timeline CSV for later review,
-            sharing, or debugging.
+            comparison, or debugging.
           </p>
         </div>
 
@@ -386,6 +489,7 @@
           <thead>
             <tr>
               <th>Time</th>
+              <th>Provider</th>
               <th>Ping</th>
               <th>Jitter</th>
               <th>Download</th>
@@ -396,6 +500,7 @@
           <tbody>
             <tr *ngFor="let item of history()">
               <td>{{ item.testedAt }}</td>
+              <td>{{ item.ispName || '—' }}</td>
               <td>{{ item.pingMs }} ms</td>
               <td>{{ item.jitterMs }} ms</td>
               <td>{{ item.downloadMbps }} Mbps</td>
@@ -406,28 +511,28 @@
         </table>
       </div>
 
-      <section class="analysisSummary" *ngIf="history().length">
+      <section class="analysisSummary compactSummary" *ngIf="history().length">
         <article class="summaryCard cardGlass" *ngIf="bestResult() as best">
           <div class="resultLabel">🏆 Best test</div>
-          <div class="resultValue">{{ best.downloadMbps }} Mbps</div>
+          <div class="resultValue summaryMedium">{{ best.downloadMbps }} Mbps</div>
           <p>{{ best.testedAt }}</p>
         </article>
 
         <article class="summaryCard cardGlass" *ngIf="worstResult() as worst">
           <div class="resultLabel">📉 Lowest test</div>
-          <div class="resultValue">{{ worst.downloadMbps }} Mbps</div>
+          <div class="resultValue summaryMedium">{{ worst.downloadMbps }} Mbps</div>
           <p>{{ worst.testedAt }}</p>
         </article>
 
         <article class="summaryCard cardGlass" *ngIf="todayAverage() != null">
           <div class="resultLabel">📊 Today’s average</div>
-          <div class="resultValue">{{ todayAverage() }} Mbps</div>
+          <div class="resultValue summaryMedium">{{ todayAverage() }} Mbps</div>
           <p>Average download speed from this browser today</p>
         </article>
 
         <article class="summaryCard cardGlass">
           <div class="resultLabel">💾 Local history</div>
-          <div class="resultValue">{{ history().length }}</div>
+          <div class="resultValue summaryMedium">{{ history().length }}</div>
           <p>Saved on this device/browser using local storage</p>
         </article>
       </section>
@@ -437,21 +542,22 @@
       <article class="infoCard cardGlass">
         <div class="eyebrow">How this works</div>
         <h3>🛰️ Real browser-side measurements</h3>
-      <p>
-  Ping and jitter are estimated using repeated HTTP requests. Download and upload are measured
-  by timing real data transfer in your browser over several seconds for a steadier result.
-  Provider and approximate location come from public-IP lookup, not exact GPS location.
-</p>
+        <p>
+          Ping and jitter are estimated using repeated HTTP requests. Download and upload are
+          measured by timing real data transfer in your browser over several seconds for a steadier result.
+          Provider and approximate location come from public-IP lookup, not exact GPS location.
+        </p>
       </article>
 
       <article class="infoCard cardGlass">
         <div class="eyebrow">Setup note</div>
-        <h3>🗂️ Required test file</h3>
-       <p>
-  Place <code>speed-test-10mb.bin</code> in <code>src/assets/network/</code>. A larger random
-  binary file such as 25 MB, 50 MB, or 100 MB can improve stability for fast connections.
-  Keep the file non-compressible and avoid caching for more honest results.
-</p>
+        <h3>🗂️ Required test files</h3>
+        <p>
+          Place <code>ping.txt</code> and a non-compressible binary like
+          <code>speed-test-100mb.bin</code> in <code>src/assets/network/</code>. Keep caching disabled
+          for more honest results. For upload testing, add a working <code>/api/network/upload-test</code>
+          endpoint so the page can send timed binary payloads and calculate real upstream speed.
+        </p>
       </article>
     </section>
   </div>

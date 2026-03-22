@@ -273,15 +273,15 @@ export class HomeComponent {
   //   icon: "ai",
   //   keywords: "ai tools resume ats checker caption bio hashtag summarizer rewrite seo meta schema keyword generator",
   // },
-  // {
-  //   title: "Audio + Video Studio",
-  //   desc: "Trim, convert, resize, extract audio, and edit media locally.",
-  //   cta: "Open Studio",
-  //   path: "/tools/audio-video-studio",
-  //   accent: "purple",
-  //   icon: "camera",
-  //   keywords: "video trim cut split audio trim extract audio mp3 from video convert video mp4 webm mov convert audio mp3 wav aac m4a ogg reels shorts tiktok whatsapp resize aspect ratio merge video merge audio gif maker thumbnail captions srt vtt metadata cleaner local no upload privacy"
-  // },
+  {
+    title: "Audio + Video Studio",
+    desc: "Trim, convert, resize, extract audio, and edit media locally.",
+    cta: "Open Studio",
+    path: "/tools/audio-video-studio",
+    accent: "purple",
+    icon: "camera",
+    keywords: "video trim cut split audio trim extract audio mp3 from video convert video mp4 webm mov convert audio mp3 wav aac m4a ogg reels shorts tiktok whatsapp resize aspect ratio merge video merge audio gif maker thumbnail captions srt vtt metadata cleaner local no upload privacy"
+  },
   {
     title: "Web Trust & Network",
     desc: "Check website trust signals, domain details, speed, and usage.",

@@ -1,0 +1,852 @@
+<div class="theme creativeVideoMakerTheme">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <section class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">Creative Video Maker</span>
+      </div>
+
+      <div class="miniRight">
+        <a class="miniBtn" routerLink="/tools">← Tools</a>
+        <a class="miniBtn" routerLink="/tools/audio-video-studio">🎬 Studio</a>
+      </div>
+    </section>
+
+    <header class="heroCard compactHero">
+      <div class="heroMain">
+        <div class="heroCopy">
+          <div class="eyebrow">🎥 Photos + Audio + Self Record</div>
+          <h1>Build premium creative videos locally</h1>
+          <p class="heroSub">
+            Choose a template, load photos, add music, self record, preview, and export.
+          </p>
+        </div>
+
+        <div class="heroActions compact">
+          <button class="btn primary" type="button" (click)="exportVideo()" [disabled]="!canExport">
+            Export video
+          </button>
+          <span class="heroMeta">
+            {{ totalSlides }} scenes • {{ formatSeconds(totalDuration) }} • {{ aspectLabel }}
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <section class="glassCard templateCard compactTemplates">
+      <div class="cardHead compact templateHead">
+        <div class="templateHeadLeft">
+          <h2>Choose a template</h2>
+          <p>Pick a style only when needed.</p>
+        </div>
+
+        <div class="templateHeadRight">
+          <button
+            type="button"
+            class="miniToggleBtn"
+            (click)="toggleTemplateChooser()"
+          >
+            {{ templatesCollapsed ? 'Show templates' : 'Hide templates' }}
+          </button>
+
+          <div class="templateNav" *ngIf="!templatesCollapsed">
+            <button
+              type="button"
+              class="navBtn"
+              (click)="scrollTemplateRow(-1)"
+              aria-label="Previous templates"
+            >
+              ←
+            </button>
+
+            <button
+              type="button"
+              class="navBtn"
+              (click)="scrollTemplateRow(1)"
+              aria-label="Next templates"
+            >
+              →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="templatePreviewBanner slim">
+        <div class="templatePreviewLeft">
+          <span class="previewEmoji">{{ activeTemplate.emoji }}</span>
+          <div>
+            <strong>{{ activeTemplate.label }}</strong>
+            <p>{{ activeTemplate.description }}</p>
+          </div>
+        </div>
+
+        <div class="templatePreviewMeta">
+          <span>{{ activeTemplate.aspect }}</span>
+          <span>{{ activeTemplate.transition }}</span>
+          <span>{{ activeTemplate.slideDuration }}s</span>
+        </div>
+      </div>
+
+      <div class="templateRowWrap" *ngIf="!templatesCollapsed">
+        <div class="templateScroller compactRow" #templateScroller>
+          <button
+            type="button"
+            class="templateTile compact"
+            *ngFor="let tpl of templatePresets"
+            [class.active]="isTemplateActive(tpl.id)"
+            [attr.data-template-id]="tpl.id"
+            (click)="applyTemplate(tpl.id)"
+          >
+            <div class="templateTop">
+              <span class="templateEmoji">{{ tpl.emoji }}</span>
+              <span class="templateTitle">{{ tpl.label }}</span>
+            </div>
+
+            <div class="templateDesc">{{ tpl.description }}</div>
+
+            <div class="templateMeta">
+              <span>{{ tpl.aspect }}</span>
+              <span>{{ tpl.transition }}</span>
+              <span>{{ tpl.slideDuration }}s</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <article class="glassCard sectionCard compactAudioTemplates">
+      <div class="cardHead compact templateHead">
+        <div class="templateHeadLeft">
+          <h2>Template soundtrack</h2>
+          <p>Suggested audio for {{ activeTemplate.label }}.</p>
+        </div>
+
+        <div class="templateHeadRight">
+          <button
+            type="button"
+            class="miniToggleBtn"
+            (click)="toggleAudioPresetChooser()"
+          >
+            {{ audioPresetsCollapsed ? 'Show soundtrack' : 'Hide soundtrack' }}
+          </button>
+
+          <div class="templateNav" *ngIf="!audioPresetsCollapsed">
+            <button
+              type="button"
+              class="navBtn"
+              (click)="scrollAudioPresetRow(-1)"
+              aria-label="Previous audio presets"
+            >
+              ←
+            </button>
+
+            <button
+              type="button"
+              class="navBtn"
+              (click)="scrollAudioPresetRow(1)"
+              aria-label="Next audio presets"
+            >
+              →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="audioPresetTopBar slimBar">
+        <label class="toggleChip">
+          <input type="checkbox" [(ngModel)]="audioLoopEnabled" (ngModelChange)="onAudioSettingsChange()" />
+          <span>Repeat soundtrack until video ends</span>
+        </label>
+
+        <span class="headBadge" *ngIf="audioFileName">
+          🎵 {{ audioFileName }}
+        </span>
+      </div>
+
+      <div class="audioRowWrap" *ngIf="!audioPresetsCollapsed">
+        <div class="audioPresetScroller compactAudioRow" #audioPresetScroller>
+          <button
+            type="button"
+            class="audioPresetCard compact"
+            *ngFor="let preset of filteredAudioPresets"
+            [class.active]="isAudioPresetActive(preset.id)"
+            (click)="applyAudioPreset(preset)"
+          >
+            <div class="audioPresetTop">
+              <span class="audioPresetEmoji">{{ preset.emoji }}</span>
+              <span class="audioPresetTitle">{{ preset.label }}</span>
+            </div>
+
+            <div class="audioPresetDesc">{{ preset.description }}</div>
+
+            <div class="audioPresetFooter">
+              <span>Apply</span>
+              <span>Loop ready</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </article>
+
+    <section class="workspaceGrid">
+      <aside class="leftRail">
+        <article class="glassCard sectionCard">
+          <div class="cardHead">
+            <div>
+              <h2>Photo scenes</h2>
+              <p>Add the images for your video story.</p>
+            </div>
+            <span class="headBadge">{{ totalSlides }} loaded</span>
+          </div>
+
+          <div class="uploader compact">
+            <div class="uploaderIcon">🖼️</div>
+            <h3>Choose photos</h3>
+            <p>JPG, PNG, WebP and other browser-supported image formats.</p>
+
+            <div class="uploaderActions">
+              <label class="btn primary fileBtn">
+                <input type="file" accept="image/*" multiple hidden (change)="onPhotosPicked($event)" />
+                Choose photos
+              </label>
+
+              <button class="btn ghost" type="button" (click)="clearAllSlides()" [disabled]="!totalSlides">
+                Clear
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <article class="glassCard sectionCard">
+          <div class="cardHead">
+            <div>
+              <h2>Background music</h2>
+              <p>Add a custom soundtrack for export.</p>
+            </div>
+            <span class="headBadge">{{ audioUrl ? "Loaded" : "Optional" }}</span>
+          </div>
+
+          <div class="stackBlock">
+            <label class="btn ghost fileBtn">
+              <input type="file" accept="audio/*" hidden (change)="onAudioPicked($event)" />
+              🎵 Choose audio
+            </label>
+
+            <div class="audioMeta" *ngIf="audioUrl; else noAudio">
+              <div class="audioName">{{ audioFileName }}</div>
+              <div class="audioSub">
+                Duration {{ formatSeconds(audioDuration) }} • Volume
+                {{ (audioVolume * 100).toFixed(0) }}%
+              </div>
+
+              <label class="rangeField">
+                <span>Track volume</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  [(ngModel)]="audioVolume"
+                  (ngModelChange)="onAudioSettingsChange()"
+                />
+                <small class="fieldNote">
+                  Smooth repeat keeps the same soundtrack feeling continuous during long exports.
+                </small>
+              </label>
+
+              <div class="audioAssistGrid">
+                <label class="fieldCard compactField">
+                  <span class="fieldLabel">Loop style</span>
+                  <select
+                    [(ngModel)]="seamlessAudioBlendEnabled"
+                    (ngModelChange)="onAudioSettingsChange()"
+                  >
+                    <option [ngValue]="true">Smooth seamless repeat</option>
+                    <option [ngValue]="false">Standard repeat</option>
+                  </select>
+                  <small class="fieldNote">
+                    Use overlap blending so repeat points feel smoother.
+                  </small>
+                </label>
+
+                <label class="fieldCard compactField">
+                  <span class="fieldLabel">Loop crossfade</span>
+                  <input
+                    type="range"
+                    min="0.05"
+                    max="0.4"
+                    step="0.01"
+                    [(ngModel)]="audioLoopCrossfade"
+                    (ngModelChange)="onAudioSettingsChange()"
+                  />
+                  <small class="fieldNote">
+                    {{ audioLoopCrossfade.toFixed(2) }}s overlap for softer loop joins.
+                  </small>
+                </label>
+              </div>
+
+              <button class="btn subtle" type="button" (click)="removeAudio()">
+                Remove soundtrack
+              </button>
+            </div>
+
+            <ng-template #noAudio>
+              <div class="emptyHint">
+                No soundtrack yet. You can still export without music.
+              </div>
+            </ng-template>
+          </div>
+        </article>
+
+        <article class="glassCard sectionCard">
+          <div class="cardHead">
+            <div>
+              <h2>Self record</h2>
+              <p>Capture your face, intro, greeting, or short talking clip.</p>
+            </div>
+            <span class="headBadge">{{ recording ? "Recording" : "Ready" }}</span>
+          </div>
+
+          <div class="cameraStage">
+            <video #liveVideo autoplay muted playsinline></video>
+            <div class="cameraOverlay" *ngIf="!cameraReady">Camera preview will appear here</div>
+          </div>
+
+          <div class="cameraActions">
+            <button class="btn ghost" type="button" (click)="startCamera()">
+              {{ cameraReady ? "Camera active" : "Start camera" }}
+            </button>
+
+            <button class="btn primary" type="button" (click)="startRecording()" [disabled]="recording">
+              ⏺️ Record
+            </button>
+
+            <button class="btn subtle" type="button" (click)="stopRecording()" [disabled]="!recording">
+              ⏹ Stop
+            </button>
+
+            <button class="btn ghost" type="button" (click)="stopCamera()" [disabled]="!cameraReady && !recording">
+              Close camera
+            </button>
+          </div>
+
+          <div class="clipsGrid" *ngIf="recordedClips.length">
+            <div class="clipCard" *ngFor="let clip of recordedClips; trackBy: trackClip">
+              <video [src]="clip.url" controls playsinline></video>
+
+              <div class="clipMeta">
+                <strong>{{ clip.name }}</strong>
+                <span>{{ formatSeconds(clip.duration) }}</span>
+              </div>
+
+              <div class="clipActions">
+                <button class="btn ghost small" type="button" (click)="downloadClip(clip)">Download</button>
+                <button class="btn subtle small" type="button" (click)="deleteClip(clip)">Delete</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </aside>
+
+      <section class="mainRail">
+        <article class="glassCard previewCard">
+          <div class="cardHead">
+            <div>
+              <h2>Live preview</h2>
+              <p>See the template styling and timing before export.</p>
+            </div>
+            <span class="headBadge">{{ activeTemplate.label }}</span>
+          </div>
+
+          <div class="stageShell">
+            <div
+              class="stageViewport"
+              [ngClass]="{
+                'r916': aspectPreset === '9:16',
+                'r169': aspectPreset === '16:9',
+                'r11': aspectPreset === '1:1'
+              }"
+            >
+              <canvas #previewCanvas></canvas>
+            </div>
+          </div>
+
+          <div class="transportBar">
+            <button class="btn primary" type="button" (click)="togglePreview()" [disabled]="!canPreview">
+              {{ previewPlaying ? "Pause" : "Play preview" }}
+            </button>
+
+            <button class="btn ghost" type="button" (click)="stopPreview(true)" [disabled]="!canPreview">
+              Reset
+            </button>
+
+            <button class="btn ghost" type="button" (click)="exportVideo()" [disabled]="!canExport">
+              Export
+            </button>
+          </div>
+
+          <label class="timelineRange">
+            <span>Timeline scrub</span>
+            <input
+              type="range"
+              min="0"
+              [max]="previewSliderMax"
+              step="0.01"
+              [value]="previewCurrentTime"
+              (input)="onPreviewScrub($event)"
+            />
+            <div class="timelineMeta">
+              <span>{{ formatSeconds(previewCurrentTime) }}</span>
+              <span>{{ formatSeconds(totalDuration) }}</span>
+            </div>
+          </label>
+
+          <div class="statusBar">
+            <div class="statusText">{{ statusText }}</div>
+          </div>
+        </article>
+
+        <article class="glassCard settingsCard">
+          <div class="cardHead">
+            <div>
+              <h2>Video settings</h2>
+              <p>Adjust format, transition, and export style.</p>
+            </div>
+          </div>
+
+          <div class="settingsGrid">
+            <label class="fieldCard">
+              <span class="fieldLabel">Aspect preset</span>
+              <div class="segmented">
+                <button type="button" [class.active]="aspectPreset === '9:16'" (click)="applyAspect('9:16')">9:16</button>
+                <button type="button" [class.active]="aspectPreset === '16:9'" (click)="applyAspect('16:9')">16:9</button>
+                <button type="button" [class.active]="aspectPreset === '1:1'" (click)="applyAspect('1:1')">1:1</button>
+              </div>
+            </label>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Default scene duration</span>
+              <input type="number" min="1" step="0.5" [(ngModel)]="defaultSlideDuration" (ngModelChange)="onPreviewSettingsChange()" />
+            </label>
+
+            <div class="fieldCard fieldCardWide timingCard">
+              <span class="fieldLabel">Smart video length</span>
+
+              <div class="segmented twoUp">
+                <button type="button" [class.active]="timingMode === 'best-auto'" (click)="applyTimingMode('best-auto')">
+                  Best auto
+                </button>
+                <button type="button" [class.active]="timingMode === 'target-total'" (click)="applyTimingMode('target-total')">
+                  My target
+                </button>
+              </div>
+
+              <div class="timingControlGrid">
+                <label class="inlineField">
+                  <span>Minutes</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="30"
+                    step="1"
+                    [(ngModel)]="targetVideoMinutes"
+                    [disabled]="timingMode === 'best-auto'"
+                    (ngModelChange)="onPreviewSettingsChange()"
+                  />
+                </label>
+
+                <label class="inlineField">
+                  <span>Seconds</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    step="1"
+                    [(ngModel)]="targetVideoSeconds"
+                    [disabled]="timingMode === 'best-auto'"
+                    (ngModelChange)="onPreviewSettingsChange()"
+                  />
+                </label>
+
+                <button class="btn primary" type="button" (click)="applySmartTiming()" [disabled]="!slides.length">
+                  Apply smart timing
+                </button>
+              </div>
+
+              <div class="sampleChips durationChips">
+                <button
+                  type="button"
+                  class="sampleChip"
+                  *ngFor="let preset of durationQuickPresets"
+                  (click)="applyDurationPreset(preset.seconds)"
+                >
+                  {{ preset.label }}
+                </button>
+              </div>
+
+              <small class="fieldNote">{{ smartTimingSummary }}</small>
+            </div>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">FPS</span>
+              <select [(ngModel)]="fps" (ngModelChange)="onPreviewSettingsChange()">
+                <option [ngValue]="24">24 FPS</option>
+                <option [ngValue]="30">30 FPS</option>
+              </select>
+            </label>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Transition</span>
+              <select [(ngModel)]="transition" (ngModelChange)="onPreviewSettingsChange()">
+                <option value="fade">Fade</option>
+                <option value="cross-zoom">Cross Zoom</option>
+              </select>
+            </label>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Transition duration</span>
+              <input
+                type="number"
+                min="0.2"
+                max="1.5"
+                step="0.05"
+                [(ngModel)]="transitionDuration"
+                (ngModelChange)="onPreviewSettingsChange()"
+              />
+            </label>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Watermark</span>
+              <input
+                type="text"
+                [(ngModel)]="watermarkText"
+                (ngModelChange)="onPreviewSettingsChange()"
+                placeholder="smartutilitiesai.com"
+              />
+            </label>
+          </div>
+
+          <div class="presetSamples">
+            <span class="fieldLabel">Publish target</span>
+
+            <div class="presetChoiceGrid">
+              <button
+                type="button"
+                class="presetChoiceCard"
+                *ngFor="let target of publishTargets"
+                [class.active]="isPublishTargetActive(target.id)"
+                (click)="applyPublishTarget(target.id)"
+              >
+                <span class="presetEmoji">{{ target.emoji }}</span>
+                <div class="presetCopy">
+                  <strong>{{ target.label }}</strong>
+                  <small>{{ target.description }}</small>
+                </div>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <article class="glassCard settingsCard">
+          <div class="cardHead">
+            <div>
+              <h2>Music title & ending scene</h2>
+              <p>Add soundtrack title, final message, and subscribe / like / share scene.</p>
+            </div>
+          </div>
+
+          <div class="settingsGrid">
+            <label class="fieldCard">
+              <span class="fieldLabel">Show music title</span>
+              <select [(ngModel)]="showMusicTitle" (ngModelChange)="onPreviewSettingsChange()">
+                <option [ngValue]="true">Show</option>
+                <option [ngValue]="false">Hide</option>
+              </select>
+            </label>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Music title</span>
+              <input
+                type="text"
+                [(ngModel)]="musicTitleText"
+                (ngModelChange)="onPreviewSettingsChange()"
+                placeholder="Enter music title"
+              />
+            </label>
+
+            <div class="fieldCard">
+              <span class="fieldLabel">Music title samples</span>
+              <div class="sampleChips">
+                <button
+                  type="button"
+                  class="sampleChip"
+                  *ngFor="let sample of musicTitleSamples"
+                  (click)="applyMusicTitleSample(sample)"
+                >
+                  {{ sample }}
+                </button>
+              </div>
+            </div>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Ending scene</span>
+              <select [(ngModel)]="outroEnabled" (ngModelChange)="onPreviewSettingsChange()">
+                <option [ngValue]="true">Enabled</option>
+                <option [ngValue]="false">Disabled</option>
+              </select>
+            </label>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Ending title</span>
+              <input
+                type="text"
+                [(ngModel)]="outroTitle"
+                (ngModelChange)="onPreviewSettingsChange()"
+                placeholder="Subscribe for more"
+              />
+            </label>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Ending message</span>
+              <input
+                type="text"
+                [(ngModel)]="outroMessage"
+                (ngModelChange)="onPreviewSettingsChange()"
+                placeholder="Like, share, and stay connected"
+              />
+            </label>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Primary CTA</span>
+              <input
+                type="text"
+                [(ngModel)]="outroPrimaryAction"
+                (ngModelChange)="onPreviewSettingsChange()"
+                placeholder="Subscribe"
+              />
+            </label>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Secondary CTAs</span>
+              <input
+                type="text"
+                [(ngModel)]="outroSecondaryActions"
+                (ngModelChange)="onPreviewSettingsChange()"
+                placeholder="Like • Share"
+              />
+            </label>
+
+            <label class="fieldCard">
+              <span class="fieldLabel">Ending duration</span>
+              <input
+                type="number"
+                min="1"
+                step="0.5"
+                [(ngModel)]="outroDuration"
+                (ngModelChange)="onPreviewSettingsChange()"
+              />
+            </label>
+          </div>
+
+          <div class="presetSamples">
+            <span class="fieldLabel">Ending scene samples</span>
+
+            <div class="sampleChips">
+              <button
+                type="button"
+                class="sampleChip"
+                *ngFor="let sample of outroSamples"
+                (click)="applyOutroSample(sample)"
+              >
+                {{ sample.title }}
+              </button>
+            </div>
+          </div>
+        </article>
+
+      </section>
+    </section>
+
+    <article class="glassCard sectionCard sceneEditorFullWidth">
+      <div class="cardHead">
+        <div>
+          <h2>Scene editor</h2>
+          <p>Fine-tune each image with duration, caption, motion, and overlay. Best auto timing is already applied by default, but you can change every frame here.</p>
+        </div>
+        <span class="headBadge">{{ formatSeconds(totalDuration) }}</span>
+      </div>
+
+      <div class="presetSamples">
+        <span class="fieldLabel">Picture animation packs</span>
+
+        <div class="presetChoiceGrid compactChoices">
+          <button
+            type="button"
+            class="presetChoiceCard"
+            *ngFor="let pack of motionPacks"
+            [class.active]="isMotionPackActive(pack.id)"
+            (click)="applyMotionPack(pack.id)"
+          >
+            <span class="presetEmoji">{{ pack.emoji }}</span>
+            <div class="presetCopy">
+              <strong>{{ pack.label }}</strong>
+              <small>{{ pack.description }}</small>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="slidesList" *ngIf="slides.length; else noSlides">
+        <div class="slideRow" *ngFor="let slide of slides; let i = index; trackBy: trackSlide">
+          <div class="thumbWrap">
+            <img [src]="slide.url" [alt]="slide.name" />
+            <span class="thumbIndex">{{ i + 1 }}</span>
+          </div>
+
+          <div class="slideBody">
+            <div class="slideTop">
+              <div class="slideTitle">{{ slide.name }}</div>
+
+              <div class="slideActions">
+                <button class="iconBtn" type="button" (click)="moveSlide(i, -1)" [disabled]="i === 0">↑</button>
+                <button class="iconBtn" type="button" (click)="moveSlide(i, 1)" [disabled]="i === slides.length - 1">↓</button>
+                <button class="iconBtn danger" type="button" (click)="removeSlide(slide)">✕</button>
+              </div>
+            </div>
+
+            <label class="inlineField">
+              <span>Caption</span>
+              <input
+                type="text"
+                [(ngModel)]="slide.caption"
+                (ngModelChange)="onSlideChanged()"
+                placeholder="Add a caption"
+              />
+            </label>
+
+            <div class="slideFieldGrid">
+              <label class="inlineField">
+                <span>Frame duration</span>
+                <input
+                  type="number"
+                  min="0.8"
+                  step="0.5"
+                  [(ngModel)]="slide.duration"
+                  (ngModelChange)="onSlideChanged()"
+                />
+              </label>
+
+              <label class="inlineField">
+                <span>Motion</span>
+                <select [(ngModel)]="slide.motion" (ngModelChange)="onSlideChanged()">
+                  <option
+                    *ngFor="let option of motionOptions"
+                    [ngValue]="option.value"
+                  >
+                    {{ option.label }}
+                  </option>
+                </select>
+              </label>
+
+              <label class="inlineField">
+                <span>Overlay</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="0.85"
+                  step="0.05"
+                  [(ngModel)]="slide.overlay"
+                  (ngModelChange)="onSlideChanged()"
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noSlides>
+        <div class="emptyHint large">
+          No photo scenes yet. Choose photos to begin.
+        </div>
+      </ng-template>
+    </article>
+
+    <div
+      class="exportModal"
+      *ngIf="exportModalState !== 'hidden'"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Export video"
+    >
+      <div class="exportBackdrop"></div>
+
+      <div class="exportDialog">
+        <button
+          class="closeModalBtn"
+          type="button"
+          (click)="closeExportModal()"
+          [disabled]="exportModalState === 'rendering'"
+          aria-label="Close export dialog"
+        >
+          ✕
+        </button>
+
+        <div class="exportIcon">
+          {{
+            exportModalState === 'rendering'
+              ? '🎬'
+              : exportModalState === 'ready'
+              ? '✅'
+              : '⚠️'
+          }}
+        </div>
+
+        <h3>
+          {{
+            exportModalState === 'rendering'
+              ? 'Creating your video'
+              : exportModalState === 'ready'
+              ? 'Video ready'
+              : 'Export issue'
+          }}
+        </h3>
+
+        <p>{{ exportStatusText }}</p>
+
+        <div class="modalProgressWrap" *ngIf="exportModalState === 'rendering' || exportModalState === 'ready'">
+          <div class="modalProgressTrack">
+            <div class="modalProgressFill" [style.width.%]="exportProgress"></div>
+          </div>
+          <span>{{ exportProgress }}%</span>
+        </div>
+
+        <div class="modalActions">
+          <button
+            class="btn primary"
+            type="button"
+            *ngIf="exportModalState === 'ready'"
+            (click)="downloadExport()"
+          >
+            Download video
+          </button>
+
+          <button
+            class="btn ghost"
+            type="button"
+            *ngIf="exportModalState === 'error'"
+            (click)="closeExportModal()"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

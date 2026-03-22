@@ -75,10 +75,6 @@ export class PdfToImagesPage implements OnDestroy {
   scale = signal<number>(2);
   jpgQuality = signal<number>(0.85);
 
-  doneAny = computed(() => {
-    return this.mobileDone() || this.items().some((i) => i.state === "done");
-  });
-
   toast = signal<Toast | null>(null);
 
   isMobile = signal(false);
@@ -94,9 +90,15 @@ export class PdfToImagesPage implements OnDestroy {
   doneAll = signal(0);
   totalAll = signal(0);
 
+  doneAny = computed(() => {
+    return this.mobileDone() || this.items().some((i) => i.state === "done");
+  });
+
   progressAllPct = computed(() => {
     const t = this.totalAll();
-    return t ? Math.round((this.doneAll() / t) * 100) : 0;
+    const pct = t ? Math.round((this.doneAll() / t) * 100) : 0;
+    if (this.busyAll() && pct < 5) return 5;
+    return pct;
   });
 
   settingsOpen = signal(false);
@@ -110,13 +112,18 @@ export class PdfToImagesPage implements OnDestroy {
   processModalOpen = signal(false);
   processDone = signal(false);
   processStatus = signal("Preparing…");
+  processDoneText = signal(
+    "Your image ZIP is ready. Click the button below to download it."
+  );
   processDoneBlob = signal<Blob | null>(null);
   processDoneUrl = signal("");
   processDoneName = signal("pdf-images.zip");
 
   processProgressPct = computed(() => {
     const t = this.totalAll();
-    return t ? Math.round((this.doneAll() / t) * 100) : 0;
+    const pct = t ? Math.round((this.doneAll() / t) * 100) : 0;
+    if (this.processModalOpen() && !this.processDone() && pct < 5) return 5;
+    return pct;
   });
 
   private _pdfjsLoaded: PdfJsModule | null = null;
@@ -145,7 +152,6 @@ export class PdfToImagesPage implements OnDestroy {
     if (m) {
       if (this.scale() > 1.5) this.scale.set(1.5);
       if (this.scale() < 1) this.scale.set(1);
-      this.format.set(this.format() ?? "jpg");
       this.jpgQuality.set(this.clamp(this.jpgQuality(), 0.6, 1));
     }
   }
@@ -182,25 +188,14 @@ export class PdfToImagesPage implements OnDestroy {
     const units = ["B", "KB", "MB", "GB"];
     let v = b;
     let i = 0;
+
     while (v >= 1024 && i < units.length - 1) {
       v = v / 1024;
       i++;
     }
+
     const n = i === 0 ? v.toFixed(0) : v.toFixed(1);
     return `${n} ${units[i]}`;
-  }
-
-  async convertOne(id: string): Promise<void> {
-    if (this.busyAll()) return;
-    const it = this.items().find((x) => x.id === id);
-    if (!it) return;
-
-    try {
-      await this.convertSingleItemDesktop(it);
-      this.showToast("ok", "Converted ✅");
-    } catch (e: any) {
-      this.showToast("bad", e?.message || "Conversion failed.");
-    }
   }
 
   async onPickMulti(ev: Event) {
@@ -278,6 +273,7 @@ export class PdfToImagesPage implements OnDestroy {
 
     try {
       const { pdfjs } = await this.loadPdfJs();
+
       for (const it of newItems) {
         try {
           const buf = await it.file.arrayBuffer();
@@ -289,11 +285,49 @@ export class PdfToImagesPage implements OnDestroy {
         } catch {
           this.patchItem(it.id, { pages: null });
         }
+
         await this.yieldUI(0);
       }
+
       this.showToast("ok", `Loaded ✅ (${this.items().length} file(s))`);
     } catch {
       this.showToast("warn", "Files loaded. Page count unavailable (still can convert).");
+    }
+  }
+
+  async convertOne(id: string): Promise<void> {
+    if (this.busyAll()) return;
+
+    const it = this.items().find((x) => x.id === id);
+    if (!it) return;
+
+    this.doneAll.set(0);
+    this.totalAll.set(Math.max(1, it.pages || 1));
+
+    this.openProcessModal(
+      `Converting ${it.name}…`,
+      `${this.baseName(it.name)}-${this.format()}.zip`,
+      "Your image ZIP is ready. Click the button below to download it."
+    );
+
+    const startedAt = performance.now();
+
+    try {
+      await this.convertSingleItemDesktop(it);
+
+      this.processDoneBlob.set(it.outZipBlob || null);
+      this.processDoneUrl.set(it.outZipUrl || "");
+      this.processDoneName.set(
+        it.outZipName || `${this.baseName(it.name)}-${this.format()}.zip`
+      );
+
+      await this.ensureMinModalTime(startedAt, 2000);
+
+      this.processStatus.set("Ready");
+      this.processDone.set(true);
+      this.showToast("ok", "Converted ✅");
+    } catch (e: any) {
+      this.handleProcessFailure(e?.message || "Conversion failed.");
     }
   }
 
@@ -316,13 +350,11 @@ export class PdfToImagesPage implements OnDestroy {
       return;
     }
 
-    this.processModalOpen.set(true);
-    this.processDone.set(false);
-    this.processStatus.set("Preparing files…");
-    this.revokeProcessDoneUrl();
-    this.processDoneBlob.set(null);
-    this.processDoneUrl.set("");
-    this.processDoneName.set("pdf-images.zip");
+    this.openProcessModal(
+      "Preparing files…",
+      `pdf-images-${this.format()}.zip`,
+      "Your image ZIP is ready. Click the button below to download it."
+    );
 
     const startedAt = performance.now();
 
@@ -354,6 +386,7 @@ export class PdfToImagesPage implements OnDestroy {
       const zipUrl = URL.createObjectURL(zipBlob);
 
       for (const it of this.items()) this.revokeItemUrls(it.id);
+
       if (this.items()[0]) {
         this.patchItem(this.items()[0].id, {
           outZipBlob: zipBlob,
@@ -366,43 +399,60 @@ export class PdfToImagesPage implements OnDestroy {
       this.processDoneUrl.set(zipUrl);
       this.processDoneName.set(zipName);
 
-      const MIN_MODAL_MS = 120000;
-      const elapsed = performance.now() - startedAt;
-      if (elapsed < MIN_MODAL_MS) await this.sleep(MIN_MODAL_MS - elapsed);
+      await this.ensureMinModalTime(startedAt, 2000);
 
       this.processStatus.set("Ready");
       this.processDone.set(true);
       this.mobileStatus.set("Ready ✅");
       this.mobileDone.set(true);
 
-      this.downloadProcessedZip();
       this.showToast("ok", "Converted ✅ Download your ZIP");
     } catch (e: any) {
       this.mobileStatus.set("Failed");
-      this.processModalOpen.set(false);
-      this.processDone.set(false);
-      this.showToast("bad", e?.message || "Conversion failed.");
-
       this.items.set(
         this.items().map((x) =>
           x.state === "processing" ? { ...x, state: "ready", progressPct: 0, done: 0 } : x
         )
       );
+      this.handleProcessFailure(e?.message || "Conversion failed.");
     }
   }
 
   async convertAll() {
     if (!this.canConvertAll()) return;
 
+    this.doneAll.set(0);
+
+    const targets = this.items().filter((it) => it.state === "ready" || it.state === "error");
+    const totalPages = targets.reduce((a, it) => a + (it.pages || 0), 0);
+    this.totalAll.set(totalPages || Math.max(1, targets.length));
+
+    this.openProcessModal(
+      "Preparing files…",
+      "",
+      "All files are ready. Use the Download ZIP buttons in the file list below."
+    );
+
+    const startedAt = performance.now();
+
     try {
-      for (const it of this.items()) {
-        if (it.state !== "ready" && it.state !== "error") continue;
+      for (const it of targets) {
+        this.processStatus.set(`Converting ${it.name}…`);
         await this.convertSingleItemDesktop(it);
         await this.yieldUI(0);
       }
+
+      await this.ensureMinModalTime(startedAt, 2000);
+
+      this.processDoneBlob.set(null);
+      this.processDoneUrl.set("");
+      this.processDoneName.set("");
+      this.processStatus.set("Ready");
+      this.processDone.set(true);
+
       this.showToast("ok", "All converted ✅");
     } catch (e: any) {
-      this.showToast("bad", e?.message || "Conversion failed.");
+      this.handleProcessFailure(e?.message || "Conversion failed.");
     }
   }
 
@@ -411,6 +461,8 @@ export class PdfToImagesPage implements OnDestroy {
 
     const zip = new JSZip();
     await this.convertIntoZip(zip, it.id);
+
+    this.processStatus.set("Building ZIP…");
 
     const zipBlob = await this.withTimeout(
       zip.generateAsync({
@@ -442,7 +494,7 @@ export class PdfToImagesPage implements OnDestroy {
       error: undefined,
       done: 0,
       total: 0,
-      progressPct: 0,
+      progressPct: 5,
     });
 
     try {
@@ -457,13 +509,25 @@ export class PdfToImagesPage implements OnDestroy {
       );
 
       const totalPages = pdf.numPages;
-      this.patchItem(id, { total: totalPages, pages: it.pages ?? totalPages });
+      this.patchItem(id, {
+        total: totalPages,
+        pages: it.pages ?? totalPages,
+        progressPct: 5,
+      });
 
       const fmt = this.format();
       const scale = this.clamp(this.scale(), 1, this.isMobile() ? 1.5 : 3);
       const quality = this.clamp(this.jpgQuality(), 0.6, 1);
 
       for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+        const prePct = Math.max(
+          5,
+          Math.min(95, Math.round((((pageNum - 1) + 0.15) / totalPages) * 100))
+        );
+
+        this.patchItem(id, { progressPct: prePct });
+        await this.yieldUI(0);
+
         const page: PdfPage = await this.withTimeout(
           pdf.getPage(pageNum),
           20000,
@@ -497,7 +561,10 @@ export class PdfToImagesPage implements OnDestroy {
         zip.file(name, blob);
 
         const pct = Math.round((pageNum / totalPages) * 100);
-        this.patchItem(id, { done: pageNum, progressPct: pct });
+        this.patchItem(id, {
+          done: pageNum,
+          progressPct: pct,
+        });
 
         this.doneAll.set(this.doneAll() + 1);
 
@@ -511,7 +578,7 @@ export class PdfToImagesPage implements OnDestroy {
       pdf.cleanup?.();
       await pdf.destroy?.();
 
-      this.patchItem(id, { state: "done" });
+      this.patchItem(id, { state: "done", progressPct: 100 });
     } catch (e: any) {
       this.patchItem(id, {
         state: "error",
@@ -520,20 +587,30 @@ export class PdfToImagesPage implements OnDestroy {
       throw e;
     }
   }
+downloadMobile() {
+  const first = this.items()[0];
+  if (!first?.outZipUrl) return;
 
-  downloadMobile() {
-    const first = this.items()[0];
-    if (!first?.outZipUrl) return;
-    this.downloadUrl(first.outZipUrl, first.outZipName || "pdf-images.zip");
-  }
+  this.downloadUrl(first.outZipUrl, first.outZipName || "pdf-images.zip");
 
-  downloadProcessedZip() {
-    const url = this.processDoneUrl();
-    const name = this.processDoneName();
-    if (!url) return;
-    this.downloadUrl(url, name);
+  window.setTimeout(() => {
     this.processModalOpen.set(false);
-  }
+    this.processDone.set(false);
+  }, 180);
+}
+downloadProcessedZip() {
+  const url = this.processDoneUrl();
+  const name = this.processDoneName();
+  if (!url) return;
+
+  this.downloadUrl(url, name);
+
+  // close modal after download is triggered
+  window.setTimeout(() => {
+    this.processModalOpen.set(false);
+    this.processDone.set(false);
+  }, 180);
+}
 
   closeProcessModal() {
     if (this.busyAll()) return;
@@ -574,6 +651,7 @@ export class PdfToImagesPage implements OnDestroy {
 
   removeItem(id: string) {
     if (this.busyAll()) return;
+
     this.revokeItemUrls(id);
     this.items.set(this.items().filter((x) => x.id !== id));
 
@@ -596,6 +674,9 @@ export class PdfToImagesPage implements OnDestroy {
     this.processModalOpen.set(false);
     this.processDone.set(false);
     this.processStatus.set("Preparing…");
+    this.processDoneText.set(
+      "Your image ZIP is ready. Click the button below to download it."
+    );
 
     if (clearItems) this.items.set([]);
     this.toast.set(null);
@@ -612,8 +693,14 @@ export class PdfToImagesPage implements OnDestroy {
   private revokeItemUrls(id: string) {
     const it = this.items().find((x) => x.id === id);
     if (!it) return;
+
     if (it.outZipUrl) URL.revokeObjectURL(it.outZipUrl);
-    this.patchItem(id, { outZipUrl: undefined, outZipBlob: undefined, outZipName: undefined });
+
+    this.patchItem(id, {
+      outZipUrl: undefined,
+      outZipBlob: undefined,
+      outZipName: undefined,
+    });
   }
 
   private revokePreviewUrl() {
@@ -637,7 +724,7 @@ export class PdfToImagesPage implements OnDestroy {
   private async loadPdfJs(): Promise<{ pdfjs: PdfJsModule }> {
     if (this._pdfjsLoaded) return { pdfjs: this._pdfjsLoaded };
 
-    const mod: any = await import("pdfjs-dist/build/pdf");
+    const mod: any = await import("pdfjs-dist/build/pdf.mjs");
     const pdfjs = mod as PdfJsModule;
 
     pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -647,6 +734,33 @@ export class PdfToImagesPage implements OnDestroy {
 
     this._pdfjsLoaded = pdfjs;
     return { pdfjs };
+  }
+
+  private openProcessModal(status: string, fileName: string, doneText: string) {
+    this.processModalOpen.set(true);
+    this.processDone.set(false);
+    this.processStatus.set(status);
+    this.processDoneText.set(doneText);
+
+    this.revokeProcessDoneUrl();
+    this.processDoneBlob.set(null);
+    this.processDoneUrl.set("");
+    this.processDoneName.set(fileName || "pdf-images.zip");
+  }
+
+  private async ensureMinModalTime(startedAt: number, minMs = 2000) {
+    const elapsed = performance.now() - startedAt;
+    if (elapsed < minMs) {
+      await this.sleep(minMs - elapsed);
+    }
+  }
+
+  private handleProcessFailure(message: string) {
+    this.processModalOpen.set(false);
+    this.processDone.set(false);
+    this.processDoneBlob.set(null);
+    this.processDoneUrl.set("");
+    this.showToast("bad", message);
   }
 
   private baseName(filename: string) {
@@ -691,9 +805,11 @@ export class PdfToImagesPage implements OnDestroy {
 
   private async withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
     let t: any;
+
     const timeout = new Promise<T>((_, rej) => {
       t = setTimeout(() => rej(new Error(`${label} timed out`)), ms);
     });
+
     try {
       return await Promise.race([p, timeout]);
     } finally {

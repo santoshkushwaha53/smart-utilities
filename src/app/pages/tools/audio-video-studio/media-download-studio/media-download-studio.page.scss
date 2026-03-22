@@ -83,8 +83,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
   background-size: 32px 32px;
   mask-image: radial-gradient(circle at center, black 34%, transparent 80%);
 }
@@ -92,7 +92,7 @@
 .pageWrap {
   position: relative;
   z-index: 1;
-  width: min(1100px, calc(100% - 24px));
+  width: min(1240px, calc(100% - 24px));
   margin: 0 auto;
   padding: 18px 0 42px;
 }
@@ -274,6 +274,10 @@
   outline: none;
 }
 
+.inputRow input::placeholder {
+  color: color-mix(in oklab, var(--ms-muted) 88%, transparent);
+}
+
 .fieldHelp {
   margin: 10px 0 0;
   color: var(--ms-muted);
@@ -301,7 +305,7 @@
   color: #06111d;
   box-shadow:
     0 16px 34px color-mix(in oklab, var(--ms-primary-a) 28%, transparent),
-    inset 0 1px 0 rgba(255,255,255,.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .browseHeroIcon {
@@ -311,7 +315,7 @@
   display: grid;
   place-items: center;
   font-size: 1.35rem;
-  background: rgba(255,255,255,.32);
+  background: rgba(255, 255, 255, 0.32);
 }
 
 .browseHeroText {
@@ -390,7 +394,7 @@
   padding: 7px 10px;
   border-radius: 999px;
   border: 1px solid var(--ms-border);
-  background: rgba(255,255,255,.05);
+  background: rgba(255, 255, 255, 0.05);
   font-size: 0.82rem;
 }
 
@@ -470,7 +474,8 @@
 .queueItem,
 .stepItem,
 .infoNote,
-.warnNote {
+.warnNote,
+.progressCard {
   border: 1px solid var(--ms-border);
   background: color-mix(in oklab, var(--ms-panel) 90%, transparent);
 }
@@ -518,7 +523,7 @@
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: rgba(255,255,255,.08);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .infoNote strong,
@@ -572,7 +577,7 @@
   display: grid;
   place-items: center;
   border-radius: 14px;
-  background: rgba(255,255,255,.06);
+  background: rgba(255, 255, 255, 0.06);
   font-size: 1.2rem;
 }
 
@@ -629,7 +634,8 @@
   transform: translateY(-1px);
 }
 
-.btn:disabled {
+.btn:disabled,
+.iconBtn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
   transform: none;
@@ -719,10 +725,94 @@
   font-size: 0.92rem;
 }
 
+.downloadModal {
+  width: min(560px, 100%);
+}
+
+.downloadIconWrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.downloadIcon {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  border-radius: 24px;
+  border: 1px solid var(--ms-border);
+  background: color-mix(in oklab, var(--ms-primary-a) 12%, var(--ms-panel));
+}
+
+.progressCard {
+  padding: 16px;
+  border-radius: 20px;
+}
+
+.progressTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.progressTop strong {
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.progressPercent {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ms-primary-a);
+  white-space: nowrap;
+}
+
+.progressBar {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--ms-border);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.progressFill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ms-primary-b), var(--ms-primary-a));
+  box-shadow: 0 10px 30px color-mix(in oklab, var(--ms-primary-a) 28%, transparent);
+  transition: width 0.2s ease;
+}
+
+.progressFill.done {
+  background: linear-gradient(90deg, #34d399, #22c55e);
+}
+
+.progressFill.error {
+  background: linear-gradient(90deg, #fb7185, #ef4444);
+}
+
+.downloadHint {
+  margin: 12px 0 0;
+  color: var(--ms-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.downloadHint.error {
+  color: #ffd2d2;
+}
+
 .modalActions {
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+  gap: 10px;
 }
 
 @media (max-width: 960px) {
@@ -740,7 +830,7 @@
 
 @media (max-width: 640px) {
   .pageWrap {
-    width: min(1100px, calc(100% - 16px));
+    width: min(1240px, calc(100% - 16px));
     padding-top: 12px;
   }
 
@@ -750,7 +840,9 @@
   .panelHead,
   .queueItem,
   .queueActions,
-  .actionZone {
+  .actionZone,
+  .progressTop,
+  .modalActions {
     display: grid;
     grid-template-columns: 1fr;
   }
@@ -771,5 +863,9 @@
   .mediaPreview,
   .iframePreview {
     aspect-ratio: 16 / 10;
+  }
+
+  .progressPercent {
+    justify-self: start;
   }
 }

@@ -8,7 +8,7 @@ import {
   computed,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
@@ -46,10 +46,18 @@ type ExperienceBadge = {
   hint: string;
 };
 
+type UsageCard = {
+  icon: string;
+  title: string;
+  value: string;
+  tone: QualityTone;
+  hint: string;
+};
+
 @Component({
   selector: 'app-internet-speed-test-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TitleCasePipe],
   templateUrl: './internet-speed-test.page.html',
   styleUrls: ['./internet-speed-test.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,12 +70,10 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
 
   @ViewChild('chartCanvas') chartCanvas?: ElementRef<HTMLCanvasElement>;
 
-  // IMPORTANT:
-  // ping should use a tiny file, not the 100 MB file
   private readonly pingTestUrl = '/assets/network/ping.txt';
   private readonly downloadTestUrl = '/assets/network/speed-test-100mb.bin';
   private readonly uploadTestUrl = '/api/network/upload-test';
-  private readonly storageKey = 'smartutilities_speed_test_history_v2';
+  private readonly storageKey = 'smartutilities_speed_test_history_v3';
 
   private chartAnimationId: number | null = null;
 
@@ -112,8 +118,19 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     return this.liveDownloadRate() ?? this.downloadMbps() ?? 0;
   });
 
+ protected readonly currentGaugeUnit = computed(() => {
+  const mbps = this.currentGaugeSpeed();
+  return `${mbps.toFixed(2)} Mbps`;
+});
+
+  protected readonly currentGaugeSub = computed(() => {
+    const mbps = this.currentGaugeSpeed();
+    if (!mbps) return '0 MB/s';
+    return `${(mbps / 8).toFixed(2)} MB/s`;
+  });
+
   protected readonly maxGaugeSpeed = computed(() => {
-    const current = this.currentGaugeSpeed();
+    const current = Math.max(this.currentGaugeSpeed(), this.downloadMbps() ?? 0, this.uploadMbps() ?? 0);
     if (current <= 25) return 25;
     if (current <= 50) return 50;
     if (current <= 100) return 100;
@@ -130,16 +147,93 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
   });
 
   protected readonly downloadQuality = computed(() => this.getDownloadQuality(this.downloadMbps()));
-  protected readonly streamingQuality = computed(() =>
-    this.getStreamingQuality(this.downloadMbps())
-  );
+  protected readonly streamingQuality = computed(() => this.getStreamingQuality(this.downloadMbps()));
   protected readonly callQuality = computed(() =>
-    this.getCallQuality(this.pingMs(), this.jitterMs(), this.downloadMbps())
+    this.getCallQuality(this.pingMs(), this.jitterMs(), this.downloadMbps(), this.uploadMbps())
   );
   protected readonly gamingQuality = computed(() =>
     this.getGamingQuality(this.pingMs(), this.jitterMs())
   );
   protected readonly verdictTone = computed<QualityTone>(() => this.getVerdictTone());
+
+  protected readonly connectionTier = computed(() => {
+    const d = this.downloadMbps();
+    const u = this.uploadMbps();
+    const p = this.pingMs();
+    if (d == null || p == null) return 'Not tested yet';
+    if (d >= 300 && (u ?? 0) >= 100 && p < 20) return 'Premium fiber-class feel';
+    if (d >= 100 && (u ?? 0) >= 20 && p < 35) return 'Very strong home broadband';
+    if (d >= 25 && p < 60) return 'Solid everyday connection';
+    if (d >= 10 && p < 100) return 'Basic usable connection';
+    return 'Weak or unstable right now';
+  });
+
+  protected readonly latencyLabel = computed(() => {
+    const p = this.pingMs();
+    if (p == null) return '—';
+    if (p < 20) return 'Very low latency';
+    if (p < 40) return 'Low latency';
+    if (p < 70) return 'Moderate latency';
+    if (p < 120) return 'High latency';
+    return 'Very high latency';
+  });
+
+  protected readonly stabilityLabel = computed(() => {
+    const j = this.jitterMs();
+    if (j == null) return '—';
+    if (j <= 5) return 'Very stable';
+    if (j <= 12) return 'Stable';
+    if (j <= 25) return 'A bit variable';
+    return 'Unstable';
+  });
+
+  protected readonly ispDisplay = computed(() => {
+    const isp = this.ispName();
+    return isp && isp !== '—' ? isp : 'Provider unavailable';
+  });
+
+
+  protected readonly uploadStatusLabel = computed(() => {
+    if (this.phase() === 'upload' && this.isRunning()) return 'Upload test running';
+    const u = this.uploadMbps();
+    if (u == null) return 'Endpoint required';
+    if (u >= 50) return 'Great for creators & backup';
+    if (u >= 20) return 'Strong for cloud sync';
+    if (u >= 8) return 'Good for meetings & files';
+    return 'Okay for light uploads';
+  });
+
+  protected readonly uploadHealthTone = computed<QualityTone>(() => {
+    const u = this.uploadMbps();
+    if (u == null) return 'warn';
+    if (u >= 20) return 'good';
+    if (u >= 8) return 'warn';
+    return 'risk';
+  });
+
+  protected readonly uploadNarrative = computed(() => {
+    const u = this.uploadMbps();
+    if (this.phase() === 'upload' && this.isRunning()) {
+      return 'The page is sending measured binary payloads to your upload endpoint to estimate real upstream capacity.';
+    }
+    if (u == null) {
+      return 'Upload speed needs the /api/network/upload-test endpoint. Once that route is available, this page can measure upstream speed for backups, calls, and file sharing.';
+    }
+    if (u >= 50) return 'Excellent upstream performance for cloud backup, large attachments, live streaming, and creator workflows.';
+    if (u >= 20) return 'Strong upload performance for video meetings, drive sync, and frequent file sharing.';
+    if (u >= 8) return 'Usable upload speed for normal calls, documents, and light cloud sync.';
+    return 'Upload is on the slower side, so large backups and file sharing may take longer.';
+  });
+
+  protected readonly uploadBenchmarks = computed(() => [
+    { label: '1 GB cloud backup', value: this.estimateUploadTime(1024) },
+    { label: '500 MB video upload', value: this.estimateUploadTime(500) },
+    { label: '25 MB attachment', value: this.estimateUploadTime(25) },
+    {
+      label: 'Payload tested',
+      value: this.testedBytesUpload() ? `${(this.testedBytesUpload() / 1024 / 1024).toFixed(2)} MB` : '—',
+    },
+  ]);
 
   protected readonly overallScore = computed(() => {
     const d = this.downloadMbps();
@@ -151,14 +245,16 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
 
     let score = 45;
 
-    if (d >= 150) score += 25;
+    if (d >= 300) score += 28;
+    else if (d >= 150) score += 24;
     else if (d >= 75) score += 20;
     else if (d >= 25) score += 15;
     else if (d >= 10) score += 10;
     else if (d >= 3) score += 5;
 
     if (u != null) {
-      if (u >= 50) score += 12;
+      if (u >= 100) score += 14;
+      else if (u >= 50) score += 12;
       else if (u >= 20) score += 9;
       else if (u >= 10) score += 6;
       else if (u >= 3) score += 3;
@@ -182,8 +278,9 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
   protected readonly overallLabel = computed(() => {
     const score = this.overallScore();
     if (score == null) return '—';
-    if (score >= 85) return 'Excellent';
-    if (score >= 70) return 'Good';
+    if (score >= 90) return 'Elite';
+    if (score >= 80) return 'Excellent';
+    if (score >= 65) return 'Good';
     if (score >= 50) return 'Average';
     return 'Poor';
   });
@@ -196,27 +293,57 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     return 'risk';
   });
 
+  protected readonly speedFacts = computed(() => {
+    const d = this.downloadMbps();
+    const u = this.uploadMbps();
+    return [
+      {
+        label: 'Download throughput',
+        value: d == null ? '—' : `${d.toFixed(2)} Mbps • ${(d / 8).toFixed(2)} MB/s`,
+      },
+      {
+        label: 'Upload throughput',
+        value: u == null ? 'Upload unavailable' : `${u.toFixed(2)} Mbps • ${(u / 8).toFixed(2)} MB/s`,
+      },
+      {
+        label: 'Latency profile',
+        value: `${this.latencyLabel()} • ${this.stabilityLabel()}`,
+      },
+      {
+        label: 'Network identity',
+        value: `${this.ispDisplay()} • ${this.publicIp()}`,
+      },
+    ];
+  });
+
+  protected readonly usageCards = computed<UsageCard[]>(() => [
+    this.makeUsageCard('🎬', 'Streaming', this.streamingQuality(), 'Netflix, YouTube, OTT, 4K playback'),
+    this.makeUsageCard('🎥', 'Video calls', this.callQuality(), 'Meet, Teams, Zoom, WhatsApp calls'),
+    this.makeUsageCard('🎮', 'Gaming', this.gamingQuality(), 'Fast-response and low-jitter play'),
+    this.makeUsageCard('☁️', 'Cloud backup', this.getUploadBadge(), 'Drive sync, backups, large file sending'),
+    this.makeUsageCard('💼', 'Remote work', this.getRemoteWorkBadge(), 'Docs, calls, uploads, dashboards'),
+    this.makeUsageCard('🌐', 'Browsing', this.getBrowsingBadge(), 'Pages, apps, shopping, normal use'),
+  ]);
+
   protected readonly metricExplanations = computed(() => [
-    { label: 'Download', text: 'Main speed for browsing, streaming, and downloading files.' },
-    { label: 'Upload', text: 'Useful for calls, cloud backups, file sending, and posting content.' },
-    { label: 'Ping', text: 'Lower is better for responsiveness in gaming, browsing, and calls.' },
-    { label: 'Jitter', text: 'Lower means your connection is more stable and consistent.' },
+    { label: 'Download', text: 'Main speed for browsing, streaming, app installs, and large file downloads.' },
+    { label: 'Upload', text: 'Important for cloud sync, sending files, live streaming, and video meetings.' },
+    { label: 'Ping', text: 'Latency between your device and the test server. Lower feels more responsive.' },
+    { label: 'Jitter', text: 'How much latency varies between attempts. Lower usually means a steadier connection.' },
+    { label: 'Provider / ASN', text: 'Approximate ISP and network owner derived from your public IP profile.' },
   ]);
 
   protected readonly connectionNarrative = computed(() => {
     const d = this.downloadMbps();
     const p = this.pingMs();
     const j = this.jitterMs();
+    const u = this.uploadMbps();
 
     if (d == null || p == null || j == null) {
-      return 'Run the speed test to see a realistic browser-based connection estimate, network profile, and practical quality analysis.';
+      return 'Run the test to see a realistic browser-based connection estimate, provider details, and practical quality analysis.';
     }
 
-    return `This connection delivered ${d.toFixed(2)} Mbps download, ${
-      this.uploadMbps() != null ? this.uploadMbps()!.toFixed(2) + ' Mbps upload, ' : ''
-    }${p.toFixed(1)} ms ping, and ${j.toFixed(1)} ms jitter. These measurements suggest ${
-      this.getOverallNarrative(d, p, j)
-    }`;
+    return `Your connection measured ${d.toFixed(2)} Mbps download${u != null ? `, ${u.toFixed(2)} Mbps upload,` : ','} ${p.toFixed(1)} ms ping, and ${j.toFixed(1)} ms jitter. That points to ${this.getOverallNarrative(d, u, p, j)}`;
   });
 
   protected readonly estimatedDownloadTime = computed(() => {
@@ -224,7 +351,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     const sizeMb = this.selectedFileSizeMb();
     if (!speed || speed <= 0) return '—';
 
-    const seconds = sizeMb / speed;
+    const seconds = sizeMb / (speed / 8);
     return this.formatDuration(seconds);
   });
 
@@ -235,6 +362,11 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
 
   protected readonly avgDownloadSpeed = computed(() => {
     const points = this.timeline().map((p) => p.downloadMbps ?? 0).filter((v) => v > 0);
+    return points.length ? points.reduce((a, b) => a + b, 0) / points.length : null;
+  });
+
+  protected readonly avgUploadSpeed = computed(() => {
+    const points = this.timeline().map((p) => p.uploadMbps ?? 0).filter((v) => v > 0);
     return points.length ? points.reduce((a, b) => a + b, 0) / points.length : null;
   });
 
@@ -274,15 +406,10 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
 
     return {
       previous,
-      downloadDiff,
-      pingDiff,
-      uploadDiff,
       downloadText:
         downloadDiff === 0
           ? 'Download is unchanged from your previous test.'
-          : `Download is ${Math.abs(downloadDiff).toFixed(2)} Mbps ${
-              downloadDiff > 0 ? 'faster' : 'slower'
-            } than your previous test.`,
+          : `Download is ${Math.abs(downloadDiff).toFixed(2)} Mbps ${downloadDiff > 0 ? 'faster' : 'slower'} than your previous test.`,
       pingText:
         pingDiff === 0
           ? 'Ping is unchanged from your previous test.'
@@ -291,10 +418,8 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
         uploadDiff == null
           ? 'No upload comparison is available yet.'
           : uploadDiff === 0
-          ? 'Upload is unchanged from your previous test.'
-          : `Upload is ${Math.abs(uploadDiff).toFixed(2)} Mbps ${
-              uploadDiff > 0 ? 'faster' : 'slower'
-            } than your previous test.`,
+            ? 'Upload is unchanged from your previous test.'
+            : `Upload is ${Math.abs(uploadDiff).toFixed(2)} Mbps ${uploadDiff > 0 ? 'faster' : 'slower'} than your previous test.`,
     };
   });
 
@@ -334,26 +459,24 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
       return tips;
     }
 
-    if (d >= 25) {
-      tips.push('Your connection looks good for HD streaming and everyday work.');
-    } else if (d < 10) {
-      tips.push('Download speed is on the lower side, so large downloads and high-quality streaming may feel slow.');
+    if (d >= 100) tips.push('Your download speed is strong for 4K streaming, large app installs, and quick downloads.');
+    else if (d >= 25) tips.push('Your connection looks good for HD streaming, browsing, and most normal work.');
+    else if (d < 10) tips.push('Download speed is on the lower side, so larger downloads and higher-quality streaming may feel slow.');
+
+    if (u == null) {
+      tips.push('Upload could not be tested. Check that your backend upload endpoint is deployed and reachable.');
+    } else if (u < 5) {
+      tips.push('Upload speed may feel limited for cloud sync, large attachments, or live streaming.');
+    } else if (u >= 20) {
+      tips.push('Upload speed is healthy for cloud backup, sending files, and video meetings.');
     }
 
-    if (u != null && u < 5) {
-      tips.push('Upload speed may feel limited for cloud sync, live streaming, or sending large files.');
-    }
+    if (p > 80) tips.push('Higher ping can make browsing and gaming feel less responsive.');
+    if (j > 20) tips.push('Higher jitter may affect call quality and real-time stability.');
 
-    if (p > 80) {
-      tips.push('Higher ping can make browsing and gaming feel less responsive.');
-    }
-
-    if (j > 20) {
-      tips.push('Higher jitter may affect call quality and real-time stability.');
-    }
-
-    tips.push('Try moving closer to the router or using a wired connection for more stable results.');
+    tips.push('Try a wired connection or move closer to the router for a more stable result.');
     tips.push('Pause large background downloads or sync apps before re-testing for a cleaner reading.');
+    tips.push('For faster broadband plans, use a larger non-compressible test file so the result stabilizes better.');
 
     return tips;
   });
@@ -375,59 +498,55 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
   }
 
   protected async runTest(): Promise<void> {
-  this.resetForNewRun();
-  this.errorMessage.set('');
-
-  try {
-    await this.fetchNetworkProfile();
-    await this.verifyTestAssets();
-
-    this.phase.set('ping');
+    this.resetForNewRun();
     this.errorMessage.set('');
-    this.statusText.set('Checking ping and jitter...');
-    this.progress.set(8);
 
-    const pingSamples = await this.measurePingAndJitter();
-    const avgPing = this.average(pingSamples);
-    const jitter = this.calculateJitter(pingSamples);
+    try {
+      await this.fetchNetworkProfile();
+      await this.verifyTestAssets();
 
-    this.pingMs.set(avgPing);
-    this.jitterMs.set(jitter);
-    this.responseTimeMs.set(avgPing);
+      this.phase.set('ping');
+      this.statusText.set('Checking ping and jitter...');
+      this.progress.set(8);
 
-    this.phase.set('download');
-    this.errorMessage.set('');
-    this.statusText.set('Testing download speed...');
-    this.progress.set(24);
+      const pingSamples = await this.measurePingAndJitter();
+      const avgPing = this.average(pingSamples);
+      const jitter = this.calculateJitter(pingSamples);
 
-    const download = await this.measureDownloadSpeed();
-    this.downloadMbps.set(download.mbps);
-    this.liveDownloadRate.set(download.mbps);
-    this.testedBytesDownload.set(download.bytes);
+      this.pingMs.set(avgPing);
+      this.jitterMs.set(jitter);
+      this.responseTimeMs.set(avgPing);
 
-    this.phase.set('upload');
-    this.errorMessage.set('');
-    this.statusText.set('Testing upload speed...');
-    this.progress.set(74);
+      this.phase.set('download');
+      this.statusText.set('Testing download speed...');
+      this.progress.set(24);
 
-    const upload = await this.measureUploadSpeedSafe();
-    this.uploadMbps.set(upload);
-    this.liveUploadRate.set(upload);
+      const download = await this.measureDownloadSpeed();
+      this.downloadMbps.set(download.mbps);
+      this.liveDownloadRate.set(download.mbps);
+      this.testedBytesDownload.set(download.bytes);
 
-    this.phase.set('complete');
-    this.errorMessage.set('');
-    this.progress.set(100);
-    this.statusText.set('Speed test completed.');
-    this.lastTestTimestamp.set(new Date().toLocaleString());
+      this.phase.set('upload');
+      this.statusText.set('Testing upload speed...');
+      this.progress.set(74);
 
-    this.pushHistory();
-  } catch (err: any) {
-    this.phase.set('error');
-    this.progress.set(100);
-    this.statusText.set('Speed test failed.');
-    this.errorMessage.set(err?.message || 'The speed test could not finish.');
+      const upload = await this.measureUploadSpeedSafe();
+      this.uploadMbps.set(upload);
+      this.liveUploadRate.set(upload);
+
+      this.phase.set('complete');
+      this.progress.set(100);
+      this.statusText.set('Speed test completed.');
+      this.lastTestTimestamp.set(new Date().toLocaleString());
+
+      this.pushHistory();
+    } catch (err: any) {
+      this.phase.set('error');
+      this.progress.set(100);
+      this.statusText.set('Speed test failed.');
+      this.errorMessage.set(err?.message || 'The speed test could not finish.');
+    }
   }
-}
 
   protected resetAll(): void {
     this.phase.set('idle');
@@ -477,8 +596,12 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
       uploadMbps: this.uploadMbps(),
       peakDownloadMbps: this.peakDownloadSpeed(),
       averageDownloadMbps: this.avgDownloadSpeed(),
+      averageUploadMbps: this.avgUploadSpeed(),
       overallScore: this.overallScore(),
       overallLabel: this.overallLabel(),
+      connectionTier: this.connectionTier(),
+      latencyLabel: this.latencyLabel(),
+      stabilityLabel: this.stabilityLabel(),
       downloadQuality: this.downloadQuality(),
       streamingQuality: this.streamingQuality(),
       callQuality: this.callQuality(),
@@ -582,7 +705,6 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
       }
 
       const data = await res.json();
-
       const ip = data?.ip || '—';
       const city = data?.city || '';
       const region = data?.region || '';
@@ -592,9 +714,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
       const timezone = data?.timezone || '—';
 
       const locationParts = [city, region, country].filter(Boolean);
-      const location = locationParts.length
-        ? locationParts.join(', ')
-        : 'Approximate location unavailable';
+      const location = locationParts.length ? locationParts.join(', ') : 'Approximate location unavailable';
 
       this.publicIp.set(ip);
       this.ispName.set(org);
@@ -649,9 +769,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
       }
 
       await res.text();
-
-      const end = performance.now();
-      const sample = end - start;
+      const sample = performance.now() - start;
 
       samples.push(sample);
       this.pushTimelinePoint(null, null, sample);
@@ -660,74 +778,86 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
 
     return samples;
   }
+protected readonly isLocalHost = computed(() => {
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1';
+});
 
+protected readonly testEnvironmentLabel = computed(() => {
+  return this.isLocalHost() ? 'Remote host test' : 'Live host test';
+});
+
+protected readonly resultAccuracyNote = computed(() => {
+  return this.isLocalHost()
+    ? 'You are running the UI locally, but the speed test is using the deployed host for more realistic results.'
+    : 'This result is measured from your browser to the current live host and is a browser-based real-world estimate.';
+});
   private async measureDownloadSpeed(): Promise<{ mbps: number; bytes: number }> {
-  const minTestDurationMs = 8000;
-  const startedAt = performance.now();
+    const minTestDurationMs = 12000;
+    const startedAt = performance.now();
 
-  let totalBytes = 0;
-  let round = 0;
+    let totalBytes = 0;
+    let round = 0;
 
-  while (performance.now() - startedAt < minTestDurationMs) {
-    round++;
+    while (performance.now() - startedAt < minTestDurationMs) {
+      round++;
 
-    const res = await fetch(`${this.downloadTestUrl}?download=${Date.now()}&r=${round}`, {
-      method: 'GET',
-      cache: 'no-store',
-    });
+      const res = await fetch(`${this.downloadTestUrl}?download=${Date.now()}&r=${round}`, {
+        method: 'GET',
+        cache: 'no-store',
+      });
 
-    if (!res.ok || !res.body) {
-      throw new Error(`Download test file fetch failed (${res.status})`);
-    }
+      if (!res.ok || !res.body) {
+        throw new Error(`Download test file fetch failed (${res.status})`);
+      }
 
-    const reader = res.body.getReader();
-    let done = false;
+      const reader = res.body.getReader();
+      let done = false;
 
-    while (!done) {
-      const chunk = await reader.read();
-      done = chunk.done;
+      while (!done) {
+        const chunk = await reader.read();
+        done = chunk.done;
 
-      if (chunk.value) {
-        totalBytes += chunk.value.byteLength;
+        if (chunk.value) {
+          totalBytes += chunk.value.byteLength;
+          const elapsedSeconds = (performance.now() - startedAt) / 1000;
 
-        const elapsedSeconds = (performance.now() - startedAt) / 1000;
-        if (elapsedSeconds > 0) {
-          const mbps = (totalBytes * 8) / elapsedSeconds / 1_000_000;
-          const rounded = Number(mbps.toFixed(2));
-          this.liveDownloadRate.set(rounded);
-          this.pushTimelinePoint(rounded, null, this.pingMs());
+          if (elapsedSeconds > 0) {
+            const mbps = (totalBytes * 8) / elapsedSeconds / 1_000_000;
+            const rounded = Number(mbps.toFixed(2));
+            this.liveDownloadRate.set(rounded);
+            this.pushTimelinePoint(rounded, null, this.pingMs());
 
-          const elapsedMs = performance.now() - startedAt;
-          const timePct = Math.min(1, elapsedMs / minTestDurationMs);
-          this.progress.set(24 + Math.round(timePct * 46));
+            const elapsedMs = performance.now() - startedAt;
+            const timePct = Math.min(1, elapsedMs / minTestDurationMs);
+            this.progress.set(24 + Math.round(timePct * 46));
+          }
         }
       }
     }
+
+    const elapsedSeconds = (performance.now() - startedAt) / 1000;
+    const finalMbps = (totalBytes * 8) / elapsedSeconds / 1_000_000;
+
+    return {
+      mbps: Number(finalMbps.toFixed(2)),
+      bytes: totalBytes,
+    };
   }
 
-  const elapsedSeconds = (performance.now() - startedAt) / 1000;
-  const finalMbps = (totalBytes * 8) / elapsedSeconds / 1_000_000;
-
-  return {
-    mbps: Number(finalMbps.toFixed(2)),
-    bytes: totalBytes,
-  };
-}
   private async measureUploadSpeedSafe(): Promise<number | null> {
     try {
       return await this.measureUploadSpeed();
     } catch (err) {
       console.warn('Upload test skipped or failed:', err);
       this.progress.set(95);
-      this.statusText.set(
-        'Download, ping, and jitter completed. Upload test is unavailable on this setup.'
-      );
+      this.statusText.set('Download, ping, and jitter completed. Upload test is unavailable on this setup.');
       return null;
     }
   }
 
   private async measureUploadSpeed(): Promise<number> {
-    const minUploadDurationMs = 5000;
+    const minUploadDurationMs = 8000;
     const chunkSizeBytes = 2 * 1024 * 1024;
     const startedAt = performance.now();
 
@@ -771,7 +901,6 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
 
     const elapsedSeconds = (performance.now() - startedAt) / 1000;
     const finalMbps = (totalUploadedBytes * 8) / elapsedSeconds / 1_000_000;
-
     return Number(finalMbps.toFixed(2));
   }
 
@@ -796,11 +925,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     this.saveHistory();
   }
 
-  private pushTimelinePoint(
-    downloadMbps: number | null,
-    uploadMbps: number | null,
-    pingMs: number | null
-  ): void {
+  private pushTimelinePoint(downloadMbps: number | null, uploadMbps: number | null, pingMs: number | null): void {
     this.timeline.update((points) => {
       const next: TimelinePoint[] = [
         ...points,
@@ -811,7 +936,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
           pingMs: pingMs == null ? null : Number(pingMs.toFixed(2)),
         },
       ];
-      return next.slice(-120);
+      return next.slice(-140);
     });
   }
 
@@ -829,9 +954,8 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
 
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.max(window.devicePixelRatio || 1, 1);
-
     const width = Math.max(300, Math.floor(rect.width));
-    const height = 220;
+    const height = 240;
 
     if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
       canvas.width = width * dpr;
@@ -842,21 +966,27 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const styles = getComputedStyle(canvas);
+    const chartBg = styles.getPropertyValue('--chart-bg').trim() || '#0b1220';
+    const chartGrid = styles.getPropertyValue('--chart-grid').trim() || 'rgba(148,163,184,.12)';
+    const chartText = styles.getPropertyValue('--chart-text').trim() || '#94a3b8';
+    const lineDown = styles.getPropertyValue('--chart-down').trim() || '#8b5cf6';
+    const lineUp = styles.getPropertyValue('--chart-up').trim() || '#22d3ee';
+    const fillDown = styles.getPropertyValue('--chart-down-fill').trim() || 'rgba(139,92,246,.12)';
+
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
-
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = chartBg;
     ctx.fillRect(0, 0, width, height);
 
-    const padL = 42;
-    const padR = 16;
+    const padL = 46;
+    const padR = 18;
     const padT = 18;
-    const padB = 28;
-
+    const padB = 30;
     const plotW = width - padL - padR;
     const plotH = height - padT - padB;
 
-    ctx.strokeStyle = 'rgba(124, 92, 255, 0.08)';
+    ctx.strokeStyle = chartGrid;
     ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
       const y = padT + (plotH / 4) * i;
@@ -867,14 +997,10 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     }
 
     const points = this.timeline();
-    const maxY = Math.max(
-      10,
-      ...points.map((p) => p.downloadMbps ?? 0),
-      ...points.map((p) => p.uploadMbps ?? 0)
-    );
+    const maxY = Math.max(10, ...points.map((p) => p.downloadMbps ?? 0), ...points.map((p) => p.uploadMbps ?? 0));
 
-    ctx.fillStyle = '#6b7280';
-    ctx.font = '12px sans-serif';
+    ctx.fillStyle = chartText;
+    ctx.font = '12px Inter, system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     for (let i = 0; i <= 4; i++) {
@@ -884,16 +1010,28 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     }
 
     if (points.length < 2) {
-      ctx.fillStyle = '#8b93a7';
+      ctx.fillStyle = chartText;
       ctx.textAlign = 'center';
       ctx.fillText('Run the test to see the live speed chart', width / 2, height / 2);
       return;
     }
 
-    const xFor = (index: number) =>
-      padL + (index / Math.max(points.length - 1, 1)) * plotW;
-    const yFor = (value: number) =>
-      padT + plotH - (value / maxY) * plotH;
+    const xFor = (index: number) => padL + (index / Math.max(points.length - 1, 1)) * plotW;
+    const yFor = (value: number) => padT + plotH - (value / maxY) * plotH;
+
+    const fillPath = new Path2D();
+    points.forEach((p, i) => {
+      const x = xFor(i);
+      const y = yFor(p.downloadMbps ?? 0);
+      if (i === 0) fillPath.moveTo(x, y);
+      else fillPath.lineTo(x, y);
+    });
+    fillPath.lineTo(xFor(points.length - 1), padT + plotH);
+    fillPath.lineTo(xFor(0), padT + plotH);
+    fillPath.closePath();
+
+    ctx.fillStyle = fillDown;
+    ctx.fill(fillPath);
 
     ctx.beginPath();
     points.forEach((p, i) => {
@@ -902,7 +1040,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = '#7c5cff';
+    ctx.strokeStyle = lineDown;
     ctx.lineWidth = 3;
     ctx.stroke();
 
@@ -915,22 +1053,22 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
-      ctx.strokeStyle = '#22c7d6';
+      ctx.strokeStyle = lineUp;
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
 
-    ctx.fillStyle = '#7c5cff';
-    ctx.fillRect(width - 170, 16, 12, 12);
-    ctx.fillStyle = '#4b5563';
+    ctx.fillStyle = lineDown;
+    ctx.fillRect(width - 180, 16, 12, 12);
+    ctx.fillStyle = chartText;
     ctx.textAlign = 'left';
-    ctx.fillText('Download', width - 152, 22);
+    ctx.fillText('Download', width - 162, 22);
 
     if (hasUpload) {
-      ctx.fillStyle = '#22c7d6';
-      ctx.fillRect(width - 84, 16, 12, 12);
-      ctx.fillStyle = '#4b5563';
-      ctx.fillText('Upload', width - 66, 22);
+      ctx.fillStyle = lineUp;
+      ctx.fillRect(width - 88, 16, 12, 12);
+      ctx.fillStyle = chartText;
+      ctx.fillText('Upload', width - 70, 22);
     }
   }
 
@@ -960,8 +1098,17 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     return `${mins}m ${secs}s`;
   }
 
+
+  private estimateUploadTime(sizeMb: number): string {
+    const speed = this.uploadMbps();
+    if (!speed || speed <= 0) return '—';
+    const seconds = sizeMb / (speed / 8);
+    return this.formatDuration(seconds);
+  }
+
   private getDownloadQuality(speed: number | null): string {
     if (speed == null) return '—';
+    if (speed >= 300) return 'Elite';
     if (speed >= 150) return 'Excellent';
     if (speed >= 75) return 'Very good';
     if (speed >= 25) return 'Good';
@@ -972,6 +1119,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
 
   private getStreamingQuality(speed: number | null): string {
     if (speed == null) return '—';
+    if (speed >= 50) return '4K+ ready';
     if (speed >= 25) return '4K streaming ready';
     if (speed >= 10) return 'HD streaming ready';
     if (speed >= 5) return 'Standard streaming okay';
@@ -979,15 +1127,11 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     return 'Streaming may buffer';
   }
 
-  private getCallQuality(
-    ping: number | null,
-    jitter: number | null,
-    speed: number | null
-  ): string {
-    if (ping == null || jitter == null || speed == null) return '—';
-    if (ping < 40 && jitter < 10 && speed >= 10) return 'Excellent for calls';
-    if (ping < 70 && jitter < 20 && speed >= 5) return 'Good for calls';
-    if (ping < 120 && jitter < 30 && speed >= 2) return 'Usable for calls';
+  private getCallQuality(ping: number | null, jitter: number | null, down: number | null, up: number | null): string {
+    if (ping == null || jitter == null || down == null) return '—';
+    if (ping < 40 && jitter < 10 && down >= 15 && (up ?? 0) >= 5) return 'Excellent for calls';
+    if (ping < 70 && jitter < 20 && down >= 5 && (up ?? 0) >= 2) return 'Good for calls';
+    if (ping < 120 && jitter < 30 && down >= 2) return 'Usable for calls';
     return 'Call quality may be unstable';
   }
 
@@ -1010,25 +1154,34 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
     return 'risk';
   }
 
-  private getOverallNarrative(download: number, ping: number, jitter: number): string {
-    if (download >= 50 && ping < 50 && jitter < 15) {
-      return 'a strong connection for work, streaming, downloads, and most real-time tasks.';
+  private getOverallNarrative(download: number, upload: number | null, ping: number, jitter: number): string {
+    if (download >= 100 && (upload ?? 0) >= 20 && ping < 40 && jitter < 12) {
+      return 'a strong connection for heavy work, large downloads, streaming, and most real-time tasks.';
     }
-    if (download >= 10 && ping < 100 && jitter < 30) {
-      return 'a generally usable connection for browsing, standard streaming, and most normal daily use.';
+    if (download >= 25 && ping < 80 && jitter < 25) {
+      return 'a generally solid connection for browsing, HD streaming, calls, and normal daily use.';
     }
-    return 'a weaker or less stable connection that may struggle with large downloads, higher-quality streaming, or sensitive real-time activities.';
+    return 'a weaker or less stable connection that may struggle with bigger downloads, higher-quality streaming, or sensitive real-time activities.';
   }
 
   private makeBadge(label: string, value: string, hint: string): ExperienceBadge {
-    const tone: QualityTone =
-      /excellent|strong|ready|good/i.test(value)
-        ? 'good'
-        : /fair|average|usable|casual|borderline/i.test(value)
+    const tone: QualityTone = /elite|excellent|strong|ready|good/i.test(value)
+      ? 'good'
+      : /fair|average|usable|casual|borderline|playable/i.test(value)
         ? 'warn'
         : 'risk';
 
     return { label, value, tone, hint };
+  }
+
+  private makeUsageCard(icon: string, title: string, value: string, hint: string): UsageCard {
+    const tone: QualityTone = /elite|excellent|strong|ready|good/i.test(value)
+      ? 'good'
+      : /fair|average|usable|casual|borderline|playable/i.test(value)
+        ? 'warn'
+        : 'risk';
+
+    return { icon, title, value, tone, hint };
   }
 
   private getBrowsingBadge(): string {
@@ -1061,6 +1214,7 @@ export class InternetSpeedTestPage implements AfterViewInit, OnDestroy {
   private getUploadBadge(): string {
     const u = this.uploadMbps();
     if (u == null) return 'Upload not tested';
+    if (u >= 50) return 'Excellent';
     if (u >= 20) return 'Good';
     if (u >= 8) return 'Usable';
     return 'Slow';
