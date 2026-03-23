@@ -72,46 +72,64 @@ isExporting = false;
     this.stopStageTicker();
   }
 
-  async runScan(): Promise<void> {
-    const value = this.url.trim();
+  private normalizeWebsiteUrl(value: string): string {
+  const v = (value || "").trim();
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return v;
+  return `https://${v}`;
+}
 
-    if (!value) {
-      this.errorMsg = "Please enter a website URL first.";
-      this.result = null;
-      return;
-    }
+async runScan(): Promise<void> {
+  const rawValue = this.url.trim();
 
-    this.errorMsg = "";
+  if (!rawValue) {
+    this.errorMsg = "Please enter a website URL first.";
     this.result = null;
-    this.loading = true;
-    this.startStageTicker();
-
-    try {
-      const res = await fetch(`/api/website-safety/check`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ url: value }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data?.message || "Scan failed.");
-      }
-
-      this.result = data as WebsiteSafetyResponse;
-    } catch (error: any) {
-      this.errorMsg =
-        typeof error?.message === "string"
-          ? error.message
-          : "Unable to scan this website right now.";
-    } finally {
-      this.loading = false;
-      this.stopStageTicker();
-    }
+    return;
   }
+
+  this.errorMsg = "";
+  this.result = null;
+  this.loading = true;
+  this.startStageTicker();
+
+  try {
+    const normalizedUrl = this.normalizeWebsiteUrl(rawValue);
+
+    const res = await fetch("/api/website-safety/check", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url: normalizedUrl }),
+    });
+
+    const rawText = await res.text();
+
+    let data: any = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      data = null;
+    }
+
+    if (!res.ok) {
+      throw new Error(
+        data?.message || rawText || `Scan failed with status ${res.status}.`
+      );
+    }
+
+    this.result = data as WebsiteSafetyResponse;
+  } catch (error: any) {
+    this.errorMsg =
+      typeof error?.message === "string"
+        ? error.message
+        : "Unable to scan this website right now.";
+  } finally {
+    this.loading = false;
+    this.stopStageTicker();
+  }
+}
 
 
   useSample(value: string): void {

@@ -21,7 +21,7 @@ export class GifMakerPage implements OnDestroy {
 
   videoUrl: string | null = null;
   resultUrl: string | null = null;
-
+metadataReady = false;
   fileName = '';
   fileSizeLabel = '';
   resultSizeLabel = '';
@@ -47,53 +47,92 @@ export class GifMakerPage implements OnDestroy {
   isSelectionPreviewing = false;
 
   async onVideoSelected(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input?.files?.[0];
+  const input = event.target as HTMLInputElement;
+  const file = input?.files?.[0];
 
-    this.errorText = '';
-    this.warningText = '';
-    this.revokeResultUrl();
+  this.errorText = "";
+  this.warningText = "";
+  this.revokeResultUrl();
 
-    if (!file) return;
+  if (!file) return;
 
-    if (!file.type.startsWith('video/')) {
-      this.errorText = 'Please choose a valid video file.';
-      return;
-    }
-
-    this.revokeVideoUrl();
-
-    this.fileName = file.name;
-    this.fileSizeLabel = this.formatBytes(file.size);
-    this.videoUrl = URL.createObjectURL(file);
-
-    if (file.size > 250 * 1024 * 1024) {
-      this.warningText =
-        'Large videos can slow browser GIF export. For best results, keep clips short and trimmed.';
-    }
-
-    this.progress = 0;
-    this.stageText = 'Video loaded';
+  if (!file.type.startsWith("video/")) {
+    this.errorText = "Please choose a valid video file.";
+    return;
   }
+
+  this.revokeVideoUrl();
+
+  this.metadataReady = false;
+  this.fileName = file.name;
+  this.fileSizeLabel = this.formatBytes(file.size);
+  this.videoUrl = URL.createObjectURL(file);
+
+  // sensible defaults before metadata comes
+  this.fps = 12;
+  this.quality = 82;
+  this.outputWidth = 480;
+  this.loopCount = 0;
+  this.trimStart = 0;
+  this.trimEnd = 0;
+
+  if (file.size > 250 * 1024 * 1024) {
+    this.warningText =
+      "Large videos can slow browser GIF export. For best results, keep clips short and trimmed.";
+  }
+
+  this.progress = 0;
+  this.stageText = "Video loaded";
+}
 
   onLoadedMetadata(): void {
-    const video = this.videoEl?.nativeElement;
-    if (!video) return;
+  const video = this.videoEl?.nativeElement;
+  if (!video) return;
 
-    this.duration = Number.isFinite(video.duration) ? video.duration : 0;
-    this.videoWidth = video.videoWidth || 0;
-    this.videoHeight = video.videoHeight || 0;
-    this.currentPreviewTime = 0;
-    this.trimStart = 0;
-    this.trimEnd = Math.min(this.duration || 0, 6);
+  this.duration = Number.isFinite(video.duration) ? video.duration : 0;
+  this.videoWidth = video.videoWidth || 0;
+  this.videoHeight = video.videoHeight || 0;
+  this.currentPreviewTime = 0;
 
-    if (this.videoWidth > 0) {
-      if (this.videoWidth <= 360) this.outputWidth = 320;
-      else if (this.videoWidth <= 520) this.outputWidth = 480;
-      else this.outputWidth = 640;
-    }
+  if (this.duration <= 0.2) {
+    this.metadataReady = false;
+    this.errorText = "This video is too short to convert into a GIF.";
+    return;
   }
 
+  this.applyDefaultSettings();
+  this.metadataReady = true;
+  this.stageText = "Ready to create GIF";
+}
+private applyDefaultSettings(): void {
+  const defaultClipSeconds = 5;
+
+  this.trimStart = 0;
+  this.trimEnd = Math.min(this.duration, defaultClipSeconds);
+
+  // if very short video, use full duration
+  if (this.trimEnd <= 0.2) {
+    this.trimEnd = this.duration;
+  }
+
+  // smart default output width
+  if (this.videoWidth > 0) {
+    if (this.videoWidth <= 360) this.outputWidth = 320;
+    else if (this.videoWidth <= 640) this.outputWidth = 480;
+    else this.outputWidth = 640;
+  } else {
+    this.outputWidth = 480;
+  }
+
+  // smart default fps
+  this.fps = this.duration <= 3 ? 14 : 12;
+
+  // balanced default quality
+  this.quality = 82;
+  this.loopCount = 0;
+
+  this.clampTrim();
+}
   onPreviewTimeUpdate(): void {
     const video = this.videoEl?.nativeElement;
     if (!video) return;
@@ -167,117 +206,227 @@ export class GifMakerPage implements OnDestroy {
   }
 
   async createGif(): Promise<void> {
-    if (!this.videoUrl || !this.videoEl?.nativeElement || !this.captureCanvas?.nativeElement) {
-      this.errorText = 'Please upload a video first.';
-      return;
-    }
+  if (this.isBusy) return;
 
-    if (this.trimDuration <= 0.2) {
-      this.errorText = 'Please choose a trim range longer than 0.2 seconds.';
-      return;
-    }
+  this.errorText = "";
+  this.warningText = "";
+  this.revokeResultUrl();
 
-    this.errorText = '';
-    this.warningText = '';
-    this.revokeResultUrl();
+  const video = this.videoEl?.nativeElement;
+  if (!video || !this.videoUrl) {
+    this.errorText = "Please upload a video first.";
+    return;
+  }
 
-    const video = this.videoEl.nativeElement;
-    const canvas = this.captureCanvas.nativeElement;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!this.metadataReady || this.duration <= 0.2) {
+    this.errorText = "Video is not ready yet. Please wait a moment and try again.";
+    return;
+  }
 
-    if (!ctx) {
-      this.errorText = 'Canvas could not be initialized.';
-      return;
-    }
+  if (this.trimEnd <= this.trimStart) {
+    this.errorText = "Please choose a valid trim range.";
+    return;
+  }
+
+  this.isBusy = true;
+  this.progress = 2;
+  this.stageText = "Preparing GIF export";
+
+  // let Angular/UI paint immediately
+  await this.nextFrame();
+
+  try {
+    // check worker exists
+const workerUrl = new URL("assets/gif/gif.worker.js", document.baseURI).toString();
+const workerOk = await this.checkWorker(workerUrl);
+if (!workerOk) {
+  throw new Error(
+    "GIF worker file was not found at /assets/gif/gif.worker.js. Please copy gif.worker.js into src/assets/gif/ and restart the app."
+  );
+}
+
+    this.progress = 6;
+    this.stageText = "Loading GIF engine";
+    await this.nextFrame();
+
+    const gifModule = await import("gif.js.optimized");
+    const GIFCtor: any = (gifModule as any).default ?? gifModule;
 
     const targetWidth = this.targetWidth;
     const targetHeight = this.targetHeight;
 
     if (!targetWidth || !targetHeight) {
-      this.errorText = 'Video dimensions are not available yet.';
+      throw new Error("Could not determine output dimensions from the video.");
+    }
+
+    const captureCanvas = document.createElement("canvas");
+    captureCanvas.width = targetWidth;
+    captureCanvas.height = targetHeight;
+
+    const ctx = captureCanvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) {
+      throw new Error("Canvas context could not be created.");
+    }
+
+    // use a separate hidden video for frame capture
+    const captureVideo = document.createElement("video");
+    captureVideo.src = this.videoUrl;
+    captureVideo.muted = true;
+    captureVideo.playsInline = true;
+    captureVideo.preload = "auto";
+    captureVideo.crossOrigin = "anonymous";
+
+    await this.waitForVideoReady(captureVideo);
+
+    const desiredFrames = Math.max(1, Math.round(this.trimDuration * this.fps));
+    const maxSafeFrames = 300;
+    const actualFrames = Math.min(desiredFrames, maxSafeFrames);
+
+    if (desiredFrames > maxSafeFrames) {
+      this.warningText =
+        `For browser stability, frames were reduced to ${actualFrames}. Try a shorter trim or lower FPS for larger videos.`;
+    }
+
+    const frameStep = this.trimDuration / actualFrames;
+    const frameDelay = Math.max(20, Math.round(frameStep * 1000));
+    const gifQuality = this.gifJsQuality;
+
+    const gif = new GIFCtor({
+      workers: 2,
+      quality: gifQuality,
+      workerScript: workerUrl,
+      width: targetWidth,
+      height: targetHeight,
+      repeat: this.loopCount,
+    });
+
+    this.progress = 10;
+    this.stageText = "Capturing frames";
+    await this.nextFrame();
+
+    for (let i = 0; i < actualFrames; i++) {
+      const t = Math.min(this.trimEnd, this.trimStart + i * frameStep);
+
+      this.stageText = `Capturing frame ${i + 1} of ${actualFrames}`;
+      this.progress = 10 + Math.round(((i + 1) / actualFrames) * 55);
+
+      await this.waitForSeek(captureVideo, t);
+
+      ctx.clearRect(0, 0, targetWidth, targetHeight);
+      ctx.drawImage(captureVideo, 0, 0, targetWidth, targetHeight);
+
+      gif.addFrame(captureCanvas, {
+        copy: true,
+        delay: frameDelay,
+      });
+
+      await this.nextFrame();
+    }
+
+    this.stageText = "Encoding GIF";
+    this.progress = 70;
+    await this.nextFrame();
+
+    const blob: Blob = await new Promise((resolve, reject) => {
+      let finished = false;
+
+      const timeout = window.setTimeout(() => {
+        if (finished) return;
+        finished = true;
+        reject(
+          new Error(
+            "GIF encoding timed out. Try a shorter trim, lower FPS, or smaller output width."
+          )
+        );
+      }, 120000);
+
+      gif.on("progress", (p: number) => {
+        if (finished) return;
+        this.stageText = "Encoding GIF";
+        this.progress = 70 + Math.round(p * 28);
+      });
+
+      gif.on("finished", (b: Blob) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timeout);
+        resolve(b);
+      });
+
+      try {
+        gif.render();
+      } catch (err) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timeout);
+        reject(err);
+      }
+    });
+
+    this.resultUrl = URL.createObjectURL(blob);
+    this.resultSizeLabel = this.formatBytes(blob.size);
+    this.progress = 100;
+    this.stageText = "GIF ready";
+  } catch (err: any) {
+    console.error("GIF export failed:", err);
+    this.errorText =
+      err?.message || "GIF export failed. Try a shorter clip or lower settings.";
+    this.stageText = "Export failed";
+    this.progress = 0;
+  } finally {
+    this.isBusy = false;
+  }
+}
+private async checkWorker(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, { method: "GET" });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+private async waitForVideoReady(video: HTMLVideoElement): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const done = () => {
+      cleanup();
+      resolve();
+    };
+
+    const fail = () => {
+      cleanup();
+      reject(new Error("Could not load video for GIF capture."));
+    };
+
+    const cleanup = () => {
+      clearTimeout(timer);
+      video.removeEventListener("loadeddata", done);
+      video.removeEventListener("canplay", done);
+      video.removeEventListener("error", fail);
+    };
+
+    const timer = window.setTimeout(() => {
+      cleanup();
+      reject(new Error("Video loading timed out."));
+    }, 15000);
+
+    if (video.readyState >= 2) {
+      cleanup();
+      resolve();
       return;
     }
 
-    canvas.width = targetWidth;
-    canvas.height = targetHeight;
-
-    this.isBusy = true;
-    this.progress = 2;
-    this.stageText = 'Preparing GIF export';
+    video.addEventListener("loadeddata", done, { once: true });
+    video.addEventListener("canplay", done, { once: true });
+    video.addEventListener("error", fail, { once: true });
 
     try {
-      const gifModule = await import('gif.js.optimized');
-      const GIFCtor: any = (gifModule as any).default ?? gifModule;
-
-      const desiredFrames = Math.max(1, Math.round(this.trimDuration * this.fps));
-      const maxSafeFrames = 420;
-      const actualFrames = Math.min(desiredFrames, maxSafeFrames);
-
-      if (desiredFrames > maxSafeFrames) {
-        this.warningText =
-          `Frame count was reduced for browser stability. Effective FPS is ${this.effectiveFps.toFixed(1)}.`;
-      }
-
-      const frameStep = this.trimDuration / actualFrames;
-      const frameDelay = Math.max(20, Math.round(frameStep * 1000));
-      const gifQuality = this.gifJsQuality;
-
-      const gif = new GIFCtor({
-        workers: 2,
-        quality: gifQuality,
-        workerScript: 'assets/gif/gif.worker.js',
-        width: targetWidth,
-        height: targetHeight,
-        repeat: this.loopCount,
-      });
-
-      video.pause();
-      this.isSelectionPreviewing = false;
-
-      for (let i = 0; i < actualFrames; i++) {
-        const t = Math.min(this.trimEnd, this.trimStart + i * frameStep);
-        this.stageText = `Capturing frames ${i + 1}/${actualFrames}`;
-        this.progress = Math.min(58, Math.round(((i + 1) / actualFrames) * 58));
-
-        await this.waitForSeek(video, t);
-        ctx.drawImage(video, 0, 0, targetWidth, targetHeight);
-        gif.addFrame(canvas, {
-          copy: true,
-          delay: frameDelay,
-        });
-
-        await this.nextFrame();
-      }
-
-      const blob: Blob = await new Promise((resolve, reject) => {
-        gif.on('progress', (p: number) => {
-          this.stageText = 'Encoding GIF';
-          this.progress = 60 + Math.round(p * 35);
-        });
-
-        gif.on('finished', (b: Blob) => resolve(b));
-
-        try {
-          gif.render();
-        } catch (err) {
-          reject(err);
-        }
-      });
-
-      this.resultUrl = URL.createObjectURL(blob);
-      this.resultSizeLabel = this.formatBytes(blob.size);
-      this.progress = 100;
-      this.stageText = 'GIF ready';
-    } catch (err: any) {
-      console.error(err);
-      this.errorText =
-        err?.message || 'GIF export failed. Try a shorter trim or lower FPS.';
-      this.stageText = 'Export failed';
-    } finally {
-      this.isBusy = false;
+      video.load();
+    } catch {
+      // ignore
     }
-  }
-
+  });
+}
   downloadGif(): void {
     if (!this.resultUrl) return;
 
@@ -293,26 +442,27 @@ export class GifMakerPage implements OnDestroy {
   }
 
   clearAll(): void {
-    this.pausePreview();
-    this.revokeVideoUrl();
-    this.revokeResultUrl();
+  this.pausePreview();
+  this.revokeVideoUrl();
+  this.revokeResultUrl();
 
-    this.videoUrl = null;
-    this.resultUrl = null;
-    this.fileName = '';
-    this.fileSizeLabel = '';
-    this.resultSizeLabel = '';
-    this.duration = 0;
-    this.currentPreviewTime = 0;
-    this.videoWidth = 0;
-    this.videoHeight = 0;
-    this.trimStart = 0;
-    this.trimEnd = 0;
-    this.progress = 0;
-    this.stageText = 'Ready';
-    this.errorText = '';
-    this.warningText = '';
-  }
+  this.metadataReady = false;
+  this.videoUrl = null;
+  this.resultUrl = null;
+  this.fileName = "";
+  this.fileSizeLabel = "";
+  this.resultSizeLabel = "";
+  this.duration = 0;
+  this.currentPreviewTime = 0;
+  this.videoWidth = 0;
+  this.videoHeight = 0;
+  this.trimStart = 0;
+  this.trimEnd = 0;
+  this.progress = 0;
+  this.stageText = "Ready";
+  this.errorText = "";
+  this.warningText = "";
+}
 
   get trimDuration(): number {
     return Math.max(0, this.trimEnd - this.trimStart);
@@ -341,9 +491,15 @@ export class GifMakerPage implements OnDestroy {
     return Math.round(this.targetWidth * (this.videoHeight / this.videoWidth));
   }
 
-  get canExport(): boolean {
-    return !!this.videoUrl && !this.isBusy && this.trimDuration > 0.2;
-  }
+ get canExport(): boolean {
+  return (
+    !!this.videoUrl &&
+    this.metadataReady &&
+    !this.isBusy &&
+    this.duration > 0.2 &&
+    this.trimEnd > this.trimStart
+  );
+}
 
   get qualityLabel(): string {
     if (this.quality >= 90) return 'High detail';
@@ -391,46 +547,41 @@ export class GifMakerPage implements OnDestroy {
   }
 
   private async waitForSeek(video: HTMLVideoElement, targetTime: number): Promise<void> {
-    const safeTime = this.clamp(targetTime, 0, Math.max(0, this.duration - 0.02));
+  const safeTime = this.clamp(targetTime, 0, Math.max(0, this.duration - 0.05));
 
-    if (Math.abs(video.currentTime - safeTime) < 0.03) {
-      return;
+  await new Promise<void>((resolve, reject) => {
+    const done = () => {
+      cleanup();
+      resolve();
+    };
+
+    const fail = () => {
+      cleanup();
+      reject(new Error("Video seek failed while capturing GIF frames."));
+    };
+
+    const cleanup = () => {
+      clearTimeout(timer);
+      video.removeEventListener("seeked", done);
+      video.removeEventListener("error", fail);
+    };
+
+    const timer = window.setTimeout(() => {
+      cleanup();
+      resolve();
+    }, 2000);
+
+    video.addEventListener("seeked", done, { once: true });
+    video.addEventListener("error", fail, { once: true });
+
+    try {
+      video.currentTime = safeTime;
+    } catch {
+      cleanup();
+      resolve();
     }
-
-    await new Promise<void>((resolve, reject) => {
-      const onSeeked = () => {
-        cleanup();
-        resolve();
-      };
-
-      const onError = () => {
-        cleanup();
-        reject(new Error('Video seek failed.'));
-      };
-
-      const cleanup = () => {
-        clearTimeout(timer);
-        video.removeEventListener('seeked', onSeeked);
-        video.removeEventListener('error', onError);
-      };
-
-      const timer = window.setTimeout(() => {
-        cleanup();
-        resolve();
-      }, 1500);
-
-      video.addEventListener('seeked', onSeeked);
-      video.addEventListener('error', onError);
-
-      try {
-        video.currentTime = safeTime;
-      } catch {
-        cleanup();
-        resolve();
-      }
-    });
-  }
-
+  });
+}
   private async nextFrame(): Promise<void> {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   }
