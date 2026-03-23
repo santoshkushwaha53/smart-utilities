@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, OnInit } from "@angular/core";
 import { RouterLink } from "@angular/router";
 
-type Tone = "ok" | "warn" | "muted" | "accent";
+type Tone = "ok" | "warn" | "accent" | "muted";
 
 interface FactRow {
   label: string;
@@ -11,14 +11,40 @@ interface FactRow {
   tone?: Tone;
 }
 
-interface TopResourceRow {
+interface SessionSample {
+  at: number;
+  totalBytes: number;
+  deltaBytes: number;
+  encodedBytes: number;
+  decodedBytes: number;
+}
+
+interface HostBreakdownRow {
+  host: string;
+  requestCount: number;
+  transferBytes: number;
+  encodedBytes: number;
+  decodedBytes: number;
+  maxDurationMs: number;
+  thirdParty: boolean;
+}
+
+interface ResourceRow {
   name: string;
   host: string;
+  initiatorType: string;
   transferBytes: number;
   encodedBytes: number;
   decodedBytes: number;
   durationMs: number;
-  initiatorType: string;
+  thirdParty: boolean;
+}
+
+interface InsightRow {
+  title: string;
+  value: string;
+  detail: string;
+  tone: Tone;
 }
 
 @Component({
@@ -29,8 +55,8 @@ interface TopResourceRow {
   styleUrls: ["./data-usage-calculator.page.scss"],
 })
 export class DataUsageCalculatorPage implements OnInit, OnDestroy {
-  lastUpdated = "";
   loading = true;
+  lastUpdated = "—";
 
   networkSupported = false;
   storageSupported = false;
@@ -64,23 +90,33 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
   storageUsagePercent: number | null = null;
   storageDetails: Array<{ key: string; value: number }> = [];
 
-  navigationTransferBytes = 0;
-  resourceTransferBytes = 0;
+  routeSessionStartedAt = Date.now();
+  routeSessionPerfStart = 0;
+
   totalTransferBytes = 0;
   totalEncodedBytes = 0;
   totalDecodedBytes = 0;
   measuredResourceCount = 0;
+  distinctHostCount = 0;
+  thirdPartyHostCount = 0;
   zeroByteResourceCount = 0;
   crossOriginLimited = false;
 
-  topResources: TopResourceRow[] = [];
+  sessionSamples: SessionSample[] = [];
+  topHosts: HostBreakdownRow[] = [];
+  topResources: ResourceRow[] = [];
 
-  private refreshTimer: number | null = null;
+  private readonly maxSamples = 36;
+  private sampleTimer: number | null = null;
+
   private readonly onlineHandler = () => this.refreshAll();
   private readonly resizeHandler = () => this.readViewport();
   private connectionChangeHandler?: () => void;
 
   ngOnInit(): void {
+    this.routeSessionStartedAt = Date.now();
+    this.routeSessionPerfStart = typeof performance !== "undefined" ? performance.now() : 0;
+
     this.refreshAll();
 
     window.addEventListener("online", this.onlineHandler);
@@ -93,18 +129,16 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
       webkitConnection?: EventTarget;
     };
 
-    const connection =
-      nav.connection || nav.mozConnection || nav.webkitConnection;
-
+    const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
     if (connection && "addEventListener" in connection) {
       this.connectionChangeHandler = () => this.readNetworkInfo();
       connection.addEventListener("change", this.connectionChangeHandler as EventListener);
     }
 
-    this.refreshTimer = window.setInterval(() => {
-      this.readSessionTransfer();
-      this.lastUpdated = this.formatTime(new Date());
-    }, 5000);
+    this.sampleTimer = window.setInterval(() => {
+      this.readSessionData();
+      this.lastUpdated = this.formatClock(new Date());
+    }, 2500);
   }
 
   ngOnDestroy(): void {
@@ -118,16 +152,14 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
       webkitConnection?: EventTarget;
     };
 
-    const connection =
-      nav.connection || nav.mozConnection || nav.webkitConnection;
-
+    const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
     if (connection && this.connectionChangeHandler) {
       connection.removeEventListener("change", this.connectionChangeHandler as EventListener);
     }
 
-    if (this.refreshTimer) {
-      window.clearInterval(this.refreshTimer);
-      this.refreshTimer = null;
+    if (this.sampleTimer) {
+      window.clearInterval(this.sampleTimer);
+      this.sampleTimer = null;
     }
   }
 
@@ -138,9 +170,9 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
     this.readDeviceInfo();
     this.readViewport();
     await this.readStorageInfo();
-    this.readSessionTransfer();
+    this.readSessionData();
 
-    this.lastUpdated = this.formatTime(new Date());
+    this.lastUpdated = this.formatClock(new Date());
     this.loading = false;
   }
 
@@ -174,20 +206,16 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
       };
     };
 
-    const connection =
-      nav.connection || nav.mozConnection || nav.webkitConnection;
+    const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
 
     this.networkSupported = !!connection;
-
     this.connectionType = connection?.type || "Not available";
     this.effectiveType = connection?.effectiveType || "Not available";
-    this.downlinkMbps =
-      typeof connection?.downlink === "number" ? connection.downlink : null;
+    this.downlinkMbps = typeof connection?.downlink === "number" ? connection.downlink : null;
     this.downlinkMaxMbps =
       typeof connection?.downlinkMax === "number" ? connection.downlinkMax : null;
     this.rttMs = typeof connection?.rtt === "number" ? connection.rtt : null;
-    this.saveData =
-      typeof connection?.saveData === "boolean" ? connection.saveData : null;
+    this.saveData = typeof connection?.saveData === "boolean" ? connection.saveData : null;
   }
 
   private readDeviceInfo(): void {
@@ -205,27 +233,18 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
       typeof navigator.hardwareConcurrency === "number"
         ? navigator.hardwareConcurrency
         : null;
-    this.deviceMemoryGb =
-      typeof nav.deviceMemory === "number" ? nav.deviceMemory : null;
+    this.deviceMemoryGb = typeof nav.deviceMemory === "number" ? nav.deviceMemory : null;
     this.maxTouchPoints =
-      typeof navigator.maxTouchPoints === "number"
-        ? navigator.maxTouchPoints
-        : null;
+      typeof navigator.maxTouchPoints === "number" ? navigator.maxTouchPoints : null;
 
-    const { browserName, browserVersion } = this.detectBrowser(navigator.userAgent);
-    this.browserName = browserName;
-    this.browserVersion = browserVersion;
+    const browser = this.detectBrowser(navigator.userAgent);
+    this.browserName = browser.browserName;
+    this.browserVersion = browser.browserVersion;
 
-    this.platformName =
-      nav.userAgentData?.platform ||
-      navigator.platform ||
-      "Unknown";
+    this.platformName = nav.userAgentData?.platform || navigator.platform || "Unknown";
 
     const brandText =
-      nav.userAgentData?.brands
-        ?.map((b) => `${b.brand} ${b.version}`)
-        .join(", ") || "";
-
+      nav.userAgentData?.brands?.map((b) => `${b.brand} ${b.version}`).join(", ") || "";
     if (brandText) {
       this.userAgentLabel = brandText;
     }
@@ -258,7 +277,7 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
       this.storageQuotaBytes = quota;
       this.storageUsagePercent =
         usage != null && quota != null && quota > 0
-          ? +(usage / quota * 100).toFixed(1)
+          ? +((usage / quota) * 100).toFixed(1)
           : null;
 
       const details = (estimate as { usageDetails?: Record<string, number> }).usageDetails;
@@ -276,113 +295,155 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
     }
   }
 
-  private readSessionTransfer(): void {
+  private readSessionData(): void {
     this.resourceTimingSupported =
-      !!window.performance &&
-      typeof window.performance.getEntriesByType === "function";
+      typeof performance !== "undefined" &&
+      typeof performance.getEntriesByType === "function";
 
     if (!this.resourceTimingSupported) {
-      this.navigationTransferBytes = 0;
-      this.resourceTransferBytes = 0;
       this.totalTransferBytes = 0;
       this.totalEncodedBytes = 0;
       this.totalDecodedBytes = 0;
       this.measuredResourceCount = 0;
+      this.distinctHostCount = 0;
+      this.thirdPartyHostCount = 0;
       this.zeroByteResourceCount = 0;
       this.crossOriginLimited = false;
+      this.topHosts = [];
       this.topResources = [];
       return;
     }
 
-    const resourceEntries = performance
+    const entries = performance
       .getEntriesByType("resource")
       .filter((entry): entry is PerformanceResourceTiming => {
-        return "transferSize" in entry;
+        return "transferSize" in entry && entry.startTime >= this.routeSessionPerfStart;
       });
 
-    const navigationEntry =
-      performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const hostMap = new Map<string, HostBreakdownRow>();
 
-    this.navigationTransferBytes = navigationEntry?.transferSize || 0;
+    let totalTransfer = 0;
+    let totalEncoded = 0;
+    let totalDecoded = 0;
+    let zeroBytes = 0;
+    let crossOriginLimited = false;
 
-    let resourceTransfer = 0;
-    let encoded = navigationEntry?.encodedBodySize || 0;
-    let decoded = navigationEntry?.decodedBodySize || 0;
-    let zeroByteCount = 0;
-    let crossOriginHidden = false;
+    const resources: ResourceRow[] = entries.map((entry) => {
+      const host = this.extractHost(entry.name);
+      const transfer = entry.transferSize || 0;
+      const encoded = entry.encodedBodySize || 0;
+      const decoded = entry.decodedBodySize || 0;
+      const duration = Math.round(entry.duration);
+      const thirdParty = this.isThirdParty(entry.name);
 
-    const rows: TopResourceRow[] = resourceEntries
-      .map((entry) => {
-        const transfer = entry.transferSize || 0;
-        const enc = entry.encodedBodySize || 0;
-        const dec = entry.decodedBodySize || 0;
+      totalTransfer += transfer;
+      totalEncoded += encoded;
+      totalDecoded += decoded;
 
-        resourceTransfer += transfer;
-        encoded += enc;
-        decoded += dec;
-
-        if (transfer === 0) {
-          zeroByteCount += 1;
-          if (this.isCrossOrigin(entry.name)) {
-            crossOriginHidden = true;
-          }
+      if (transfer === 0) {
+        zeroBytes += 1;
+        if (thirdParty) {
+          crossOriginLimited = true;
         }
+      }
 
-        return {
-          name: this.trimUrl(entry.name),
-          host: this.extractHost(entry.name),
-          transferBytes: transfer,
-          encodedBytes: enc,
-          decodedBytes: dec,
-          durationMs: Math.round(entry.duration),
-          initiatorType: entry.initiatorType || "resource",
-        };
-      })
+      const existing = hostMap.get(host) || {
+        host,
+        requestCount: 0,
+        transferBytes: 0,
+        encodedBytes: 0,
+        decodedBytes: 0,
+        maxDurationMs: 0,
+        thirdParty,
+      };
+
+      existing.requestCount += 1;
+      existing.transferBytes += transfer;
+      existing.encodedBytes += encoded;
+      existing.decodedBytes += decoded;
+      existing.maxDurationMs = Math.max(existing.maxDurationMs, duration);
+      existing.thirdParty = existing.thirdParty || thirdParty;
+      hostMap.set(host, existing);
+
+      return {
+        name: this.trimUrl(entry.name),
+        host,
+        initiatorType: entry.initiatorType || "resource",
+        transferBytes: transfer,
+        encodedBytes: encoded,
+        decodedBytes: decoded,
+        durationMs: duration,
+        thirdParty,
+      };
+    });
+
+    this.totalTransferBytes = totalTransfer;
+    this.totalEncodedBytes = totalEncoded;
+    this.totalDecodedBytes = totalDecoded;
+    this.measuredResourceCount = entries.length;
+    this.distinctHostCount = hostMap.size;
+    this.thirdPartyHostCount = Array.from(hostMap.values()).filter((x) => x.thirdParty).length;
+    this.zeroByteResourceCount = zeroBytes;
+    this.crossOriginLimited = crossOriginLimited;
+
+    this.topHosts = Array.from(hostMap.values())
       .sort((a, b) => {
-        const aScore = Math.max(a.transferBytes, a.encodedBytes, a.decodedBytes);
-        const bScore = Math.max(b.transferBytes, b.encodedBytes, b.decodedBytes);
-        return bScore - aScore;
+        const scoreA = Math.max(a.transferBytes, a.encodedBytes, a.decodedBytes);
+        const scoreB = Math.max(b.transferBytes, b.encodedBytes, b.decodedBytes);
+        return scoreB - scoreA;
       })
       .slice(0, 8);
 
-    this.resourceTransferBytes = resourceTransfer;
-    this.totalTransferBytes = this.navigationTransferBytes + this.resourceTransferBytes;
-    this.totalEncodedBytes = encoded;
-    this.totalDecodedBytes = decoded;
-    this.measuredResourceCount = resourceEntries.length;
-    this.zeroByteResourceCount = zeroByteCount;
-    this.crossOriginLimited = crossOriginHidden;
-    this.topResources = rows;
+    this.topResources = resources
+      .sort((a, b) => {
+        const scoreA = Math.max(a.transferBytes, a.encodedBytes, a.decodedBytes);
+        const scoreB = Math.max(b.transferBytes, b.encodedBytes, b.decodedBytes);
+        return scoreB - scoreA;
+      })
+      .slice(0, 10);
+
+    const previous = this.sessionSamples.length
+      ? this.sessionSamples[this.sessionSamples.length - 1].totalBytes
+      : 0;
+
+    const delta = Math.max(0, totalTransfer - previous);
+
+    this.sessionSamples = [
+      ...this.sessionSamples,
+      {
+        at: Date.now(),
+        totalBytes: totalTransfer,
+        deltaBytes: delta,
+        encodedBytes: totalEncoded,
+        decodedBytes: totalDecoded,
+      },
+    ].slice(-this.maxSamples);
   }
 
-  get heroMetrics(): FactRow[] {
+  get heroRows(): FactRow[] {
     return [
       {
         label: "Connection",
         value: this.online ? "Online" : "Offline",
-        helper: this.networkSupported ? this.effectiveType : "Basic status only",
+        helper: this.networkSupported ? this.effectiveType : "Basic online status only",
         tone: this.online ? "ok" : "warn",
       },
       {
-        label: "Estimated downlink",
+        label: "Downlink estimate",
         value: this.downlinkMbps != null ? `${this.downlinkMbps} Mbps` : "Not available",
-        helper: "Browser-reported connection estimate",
+        helper: "Browser-reported estimate",
         tone: "accent",
       },
       {
-        label: "Measured session transfer",
+        label: "Route session transfer",
         value: this.formatBytes(this.totalTransferBytes),
-        helper: `${this.measuredResourceCount} resource entries`,
+        helper: `${this.measuredResourceCount} measured requests`,
         tone: "accent",
       },
       {
-        label: "Site storage used",
-        value: this.formatBytes(this.storageUsageBytes),
-        helper:
-          this.storageUsagePercent != null
-            ? `${this.storageUsagePercent}% of origin quota`
-            : "Storage estimate unavailable",
-        tone: "muted",
+        label: "Distinct hosts",
+        value: `${this.distinctHostCount}`,
+        helper: `${this.thirdPartyHostCount} third-party`,
       },
     ];
   }
@@ -397,12 +458,10 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
       {
         label: "Connection type",
         value: this.connectionType,
-        helper: "wifi / cellular / ethernet where supported",
       },
       {
         label: "Effective network",
         value: this.effectiveType,
-        helper: "slow-2g / 2g / 3g / 4g where supported",
       },
       {
         label: "Downlink estimate",
@@ -423,7 +482,7 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
       },
       {
         label: "Last refreshed",
-        value: this.lastUpdated || "—",
+        value: this.lastUpdated,
       },
     ];
   }
@@ -439,25 +498,17 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
         value: this.platformName,
       },
       {
-        label: "User agent hints",
-        value: this.uaHintsSupported ? "Available" : "Not available",
-      },
-      {
         label: "CPU logical cores",
         value:
-          this.hardwareConcurrency != null
-            ? `${this.hardwareConcurrency}`
-            : "Not available",
+          this.hardwareConcurrency != null ? `${this.hardwareConcurrency}` : "Not available",
       },
       {
         label: "Approx. device memory",
-        value:
-          this.deviceMemoryGb != null ? `${this.deviceMemoryGb} GB` : "Not available",
+        value: this.deviceMemoryGb != null ? `${this.deviceMemoryGb} GB` : "Not available",
       },
       {
         label: "Touch points",
-        value:
-          this.maxTouchPoints != null ? `${this.maxTouchPoints}` : "Not available",
+        value: this.maxTouchPoints != null ? `${this.maxTouchPoints}` : "Not available",
       },
       {
         label: "Cookies",
@@ -498,53 +549,13 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
         value: this.formatBytes(this.storageUsageBytes),
       },
       {
-        label: "Available quota",
+        label: "Quota",
         value: this.formatBytes(this.storageQuotaBytes),
       },
       {
         label: "Usage percent",
         value:
           this.storageUsagePercent != null ? `${this.storageUsagePercent}%` : "Not available",
-      },
-    ];
-  }
-
-  get sessionRows(): FactRow[] {
-    return [
-      {
-        label: "Navigation transfer",
-        value: this.formatBytes(this.navigationTransferBytes),
-      },
-      {
-        label: "Resource transfer",
-        value: this.formatBytes(this.resourceTransferBytes),
-      },
-      {
-        label: "Total measured transfer",
-        value: this.formatBytes(this.totalTransferBytes),
-        tone: "accent",
-      },
-      {
-        label: "Encoded body total",
-        value: this.formatBytes(this.totalEncodedBytes),
-      },
-      {
-        label: "Decoded body total",
-        value: this.formatBytes(this.totalDecodedBytes),
-      },
-      {
-        label: "Measured resources",
-        value: `${this.measuredResourceCount}`,
-      },
-      {
-        label: "Zero-byte entries",
-        value: `${this.zeroByteResourceCount}`,
-        helper: "Common for cached or restricted cross-origin resources",
-      },
-      {
-        label: "Cross-origin detail limits",
-        value: this.crossOriginLimited ? "Present" : "Not detected",
-        tone: this.crossOriginLimited ? "warn" : "ok",
       },
     ];
   }
@@ -574,20 +585,218 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
     ];
   }
 
-  get sessionBars(): Array<{ label: string; value: number; width: number }> {
-    const items = [
-      { label: "Navigation", value: this.navigationTransferBytes },
-      { label: "Resources", value: this.resourceTransferBytes },
-      { label: "Encoded", value: this.totalEncodedBytes },
-      { label: "Decoded", value: this.totalDecodedBytes },
+  get sessionRows(): FactRow[] {
+    return [
+      {
+        label: "Route session age",
+        value: this.sessionAgeLabel,
+      },
+      {
+        label: "Measured transfer",
+        value: this.formatBytes(this.totalTransferBytes),
+        tone: "accent",
+      },
+      {
+        label: "Encoded payload",
+        value: this.formatBytes(this.totalEncodedBytes),
+      },
+      {
+        label: "Decoded payload",
+        value: this.formatBytes(this.totalDecodedBytes),
+      },
+      {
+        label: "Measured requests",
+        value: `${this.measuredResourceCount}`,
+      },
+      {
+        label: "Distinct hosts",
+        value: `${this.distinctHostCount}`,
+      },
+      {
+        label: "Zero-byte entries",
+        value: `${this.zeroByteResourceCount}`,
+        helper: "Often cached or cross-origin limited",
+      },
+      {
+        label: "Cross-origin byte limits",
+        value: this.crossOriginLimited ? "Present" : "Not detected",
+        tone: this.crossOriginLimited ? "warn" : "ok",
+      },
     ];
+  }
 
-    const max = Math.max(...items.map((x) => x.value), 1);
+  get insights(): InsightRow[] {
+    const rows: InsightRow[] = [];
 
-    return items.map((item) => ({
-      ...item,
-      width: Math.max(6, Math.round((item.value / max) * 100)),
-    }));
+    const topHost = this.topHosts[0];
+    const hostShare =
+      topHost && this.totalTransferBytes > 0
+        ? +((topHost.transferBytes / this.totalTransferBytes) * 100).toFixed(1)
+        : 0;
+
+    if (topHost) {
+      rows.push({
+        title: "Top transfer source",
+        value: topHost.host,
+        detail: `${hostShare}% of measured transfer in this route session came from this host.`,
+        tone: hostShare >= 50 ? "warn" : "accent",
+      });
+    }
+
+    if (this.saveData === true) {
+      rows.push({
+        title: "Data saver detected",
+        value: "Enabled",
+        detail:
+          "The browser reports a reduced-data preference, which may lower media quality or defer heavier transfers.",
+        tone: "ok",
+      });
+    }
+
+    if (this.effectiveType === "2g" || this.effectiveType === "slow-2g" || this.effectiveType === "3g") {
+      rows.push({
+        title: "Connection quality",
+        value: this.effectiveType.toUpperCase(),
+        detail:
+          "Heavier third-party assets and large decoded payloads may feel slower on this connection.",
+        tone: "warn",
+      });
+    }
+
+    if (
+      this.totalTransferBytes > 0 &&
+      this.totalDecodedBytes > this.totalTransferBytes * 2.5
+    ) {
+      rows.push({
+        title: "Decoded payload expansion",
+        value: "High",
+        detail:
+          "The browser is expanding compressed resources into a much larger decoded footprint, which can increase memory pressure.",
+        tone: "warn",
+      });
+    }
+
+    if (this.distinctHostCount >= 6) {
+      rows.push({
+        title: "Host spread",
+        value: `${this.distinctHostCount} hosts`,
+        detail:
+          "More hosts usually mean more DNS/TLS/network setup overhead during a session.",
+        tone: "warn",
+      });
+    }
+
+    if (!rows.length) {
+      rows.push({
+        title: "Session insight",
+        value: "Collecting data",
+        detail:
+          "Open the page, refresh data, or trigger more site activity to see stronger real-session patterns.",
+        tone: "muted",
+      });
+    }
+
+    return rows.slice(0, 4);
+  }
+
+  get hostRowsForView(): Array<
+    HostBreakdownRow & { sharePercent: number; width: number; label: string }
+  > {
+    const max = Math.max(
+      1,
+      ...this.topHosts.map((x) => Math.max(x.transferBytes, x.encodedBytes, x.decodedBytes))
+    );
+
+    return this.topHosts.map((row) => {
+      const score = Math.max(row.transferBytes, row.encodedBytes, row.decodedBytes);
+      const sharePercent =
+        this.totalTransferBytes > 0
+          ? +((row.transferBytes / this.totalTransferBytes) * 100).toFixed(1)
+          : 0;
+
+      return {
+        ...row,
+        sharePercent,
+        width: Math.max(6, Math.round((score / max) * 100)),
+        label: row.thirdParty ? "Third-party" : "Same origin",
+      };
+    });
+  }
+
+  get chartPoints(): string {
+    const values = this.sessionSamples.map((x) => x.deltaBytes);
+    if (!values.length) return "";
+
+    const max = Math.max(...values, 1);
+    return values
+      .map((value, index) => {
+        const x = values.length === 1 ? 0 : (index / (values.length - 1)) * 100;
+        const y = 44 - (value / max) * 40;
+        return `${x.toFixed(2)},${y.toFixed(2)}`;
+      })
+      .join(" ");
+  }
+
+  get chartAreaPoints(): string {
+    if (!this.chartPoints) return "";
+    return `0,44 ${this.chartPoints} 100,44`;
+  }
+
+  get latestBurstLabel(): string {
+    if (!this.sessionSamples.length) return "0 B";
+    return this.formatBytes(this.sessionSamples[this.sessionSamples.length - 1].deltaBytes);
+  }
+
+  get peakBurstLabel(): string {
+    if (!this.sessionSamples.length) return "0 B";
+    const max = Math.max(...this.sessionSamples.map((x) => x.deltaBytes), 0);
+    return this.formatBytes(max);
+  }
+
+  get avgBurstLabel(): string {
+    if (!this.sessionSamples.length) return "0 B";
+    const total = this.sessionSamples.reduce((sum, x) => sum + x.deltaBytes, 0);
+    return this.formatBytes(total / this.sessionSamples.length);
+  }
+
+  get sessionAgeLabel(): string {
+    const seconds = Math.max(1, Math.floor((Date.now() - this.routeSessionStartedAt) / 1000));
+    if (seconds < 60) return `${seconds}s`;
+    const minutes = Math.floor(seconds / 60);
+    const remSeconds = seconds % 60;
+    if (minutes < 60) return `${minutes}m ${remSeconds}s`;
+    const hours = Math.floor(minutes / 60);
+    const remMinutes = minutes % 60;
+    return `${hours}h ${remMinutes}m`;
+  }
+
+  toneClass(tone?: Tone): string {
+    switch (tone) {
+      case "ok":
+        return "tone-ok";
+      case "warn":
+        return "tone-warn";
+      case "accent":
+        return "tone-accent";
+      default:
+        return "tone-muted";
+    }
+  }
+
+  trackByLabel(_: number, row: FactRow): string {
+    return row.label;
+  }
+
+  trackByHost(_: number, row: HostBreakdownRow): string {
+    return row.host;
+  }
+
+  trackByResource(_: number, row: ResourceRow): string {
+    return `${row.host}-${row.name}-${row.initiatorType}`;
+  }
+
+  trackByInsight(_: number, row: InsightRow): string {
+    return `${row.title}-${row.value}`;
   }
 
   formatBytes(value: number | null | undefined): string {
@@ -611,27 +820,6 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
     if (!ms) return "0 ms";
     if (ms < 1000) return `${ms} ms`;
     return `${(ms / 1000).toFixed(2)} s`;
-  }
-
-  toneClass(tone?: Tone): string {
-    switch (tone) {
-      case "ok":
-        return "tone-ok";
-      case "warn":
-        return "tone-warn";
-      case "accent":
-        return "tone-accent";
-      default:
-        return "tone-muted";
-    }
-  }
-
-  trackByLabel(_: number, row: FactRow): string {
-    return row.label;
-  }
-
-  trackByResource(_: number, row: TopResourceRow): string {
-    return `${row.host}-${row.name}-${row.initiatorType}`;
   }
 
   private detectBrowser(ua: string): { browserName: string; browserVersion: string } {
@@ -658,9 +846,9 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
     try {
       const parsed = new URL(url);
       const path = `${parsed.pathname}${parsed.search}`;
-      return path.length > 76 ? `${path.slice(0, 73)}...` : path || "/";
+      return path.length > 90 ? `${path.slice(0, 87)}...` : path || "/";
     } catch {
-      return url.length > 76 ? `${url.slice(0, 73)}...` : url;
+      return url.length > 90 ? `${url.slice(0, 87)}...` : url;
     }
   }
 
@@ -672,15 +860,16 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
     }
   }
 
-  private isCrossOrigin(url: string): boolean {
+  private isThirdParty(url: string): boolean {
     try {
-      return new URL(url, window.location.href).origin !== window.location.origin;
+      const parsed = new URL(url, window.location.href);
+      return parsed.origin !== window.location.origin;
     } catch {
       return false;
     }
   }
 
-  private formatTime(date: Date): string {
+  private formatClock(date: Date): string {
     return new Intl.DateTimeFormat(undefined, {
       hour: "2-digit",
       minute: "2-digit",

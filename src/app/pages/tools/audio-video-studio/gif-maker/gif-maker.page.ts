@@ -7,12 +7,11 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { IonicModule } from '@ionic/angular';
 
 @Component({
   selector: 'app-gif-maker-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, IonicModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './gif-maker.page.html',
   styleUrls: ['./gif-maker.page.scss'],
 })
@@ -36,9 +35,9 @@ export class GifMakerPage implements OnDestroy {
   trimEnd = 0;
 
   fps = 12;
-  quality = 82; // higher = better
+  quality = 82;
   outputWidth = 480;
-  loopCount = 0; // 0 = infinite
+  loopCount = 0;
 
   isBusy = false;
   progress = 0;
@@ -354,7 +353,6 @@ export class GifMakerPage implements OnDestroy {
   }
 
   get gifJsQuality(): number {
-    // gif.js uses lower number = better quality
     return Math.max(1, Math.min(30, 31 - Math.round((this.quality / 100) * 30)));
   }
 
