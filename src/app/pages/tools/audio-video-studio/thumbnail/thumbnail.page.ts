@@ -32,11 +32,41 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
     width: number | null;
     height: number | null;
   }> = [
-    { key: "original", label: "Original", size: "Source size", width: null, height: null },
-    { key: "youtube", label: "YouTube", size: "1280 × 720", width: 1280, height: 720 },
-    { key: "square", label: "Square", size: "1080 × 1080", width: 1080, height: 1080 },
-    { key: "portrait", label: "Portrait", size: "1080 × 1350", width: 1080, height: 1350 },
-    { key: "story", label: "Story / Reel", size: "1080 × 1920", width: 1080, height: 1920 },
+    {
+      key: "original",
+      label: "Original",
+      size: "Source size",
+      width: null,
+      height: null,
+    },
+    {
+      key: "youtube",
+      label: "YouTube",
+      size: "1280 × 720",
+      width: 1280,
+      height: 720,
+    },
+    {
+      key: "square",
+      label: "Square",
+      size: "1080 × 1080",
+      width: 1080,
+      height: 1080,
+    },
+    {
+      key: "portrait",
+      label: "Portrait",
+      size: "1080 × 1350",
+      width: 1080,
+      height: 1350,
+    },
+    {
+      key: "story",
+      label: "Story / Reel",
+      size: "1080 × 1920",
+      width: 1080,
+      height: 1920,
+    },
   ];
 
   file: File | null = null;
@@ -68,12 +98,26 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
   headlinePosition: HeadlinePosition = "bottom";
   headlineScale = 78;
 
+  autoPresetNote = "";
+
+  showExportModal = false;
+  exportPreparing = false;
+  exportReady = false;
+  exportProgress = 0;
+  exportFileName = "";
+  preparedDownloadUrl: string | null = null;
+
+  private exportRunId = 0;
+  private exportIntervalId: number | null = null;
+
   ngAfterViewInit(): void {
     // no-op
   }
 
   ngOnDestroy(): void {
     this.revokeObjectUrl();
+    this.revokePreparedDownloadUrl();
+    this.clearExportInterval();
   }
 
   get hasVideo(): boolean {
@@ -87,7 +131,6 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
   get outputSizeLabel(): string {
     const video = this.videoEl?.nativeElement;
     if (!video) return this.selectedPreset.size;
-
     const { width, height } = this.getOutputSize(video);
     return `${width} × ${height}`;
   }
@@ -101,6 +144,7 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
     const file = input.files?.[0] ?? null;
     if (file) {
       this.loadFile(file);
+      input.value = "";
     }
   }
 
@@ -127,6 +171,12 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
     this.error = "";
     this.frameReady = false;
     this.isReady = false;
+    this.currentTime = 0;
+    this.duration = 0;
+    this.naturalWidth = 0;
+    this.naturalHeight = 0;
+    this.autoPresetNote = "";
+    this.closeExportModal();
 
     if (!file.type.startsWith("video/")) {
       this.error = "Please choose a valid video file.";
@@ -154,15 +204,17 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
     this.naturalHeight = video.videoHeight || 0;
     this.duration = Number.isFinite(video.duration) ? video.duration : 0;
 
+    this.applyAutoPresetFromSource(this.naturalWidth, this.naturalHeight);
+
     const firstFrameAt =
       this.duration > 1 ? Math.min(this.duration * 0.15, 3) : 0;
 
     this.isReady = true;
-    this.seekTo(firstFrameAt);
+    void this.seekTo(firstFrameAt);
   }
 
   onVideoError(): void {
-    this.error = "Unable to read video metadata. Try another file.";
+    this.error = "Unable to read the video. Try another file.";
     this.isReady = false;
     this.frameReady = false;
   }
@@ -194,11 +246,11 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
 
   onTimelineInput(value: number | string): void {
     const t = Number(value) || 0;
-    this.seekTo(t);
+    void this.seekTo(t);
   }
 
   jump(seconds: number): void {
-    this.seekTo(this.currentTime + seconds);
+    void this.seekTo(this.currentTime + seconds);
   }
 
   refreshPreview(): void {
@@ -218,37 +270,76 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
     this.refreshPreview();
   }
 
-  async exportThumbnail(): Promise<void> {
+  async openExportModal(): Promise<void> {
     if (!this.canExport) return;
+
+    this.error = "";
+    this.revokePreparedDownloadUrl();
+
+    const canvas = this.canvasEl?.nativeElement;
+    if (!canvas) {
+      this.error = "Preview canvas is not available.";
+      return;
+    }
 
     this.drawFrame();
 
-    const canvas = this.canvasEl?.nativeElement;
-    if (!canvas) return;
+    const runId = ++this.exportRunId;
+    this.showExportModal = true;
+    this.exportPreparing = true;
+    this.exportReady = false;
+    this.exportProgress = 0;
+    this.exportFileName = this.buildExportFileName();
 
     const mime = this.exportFormat === "png" ? "image/png" : "image/jpeg";
     const quality =
       this.exportFormat === "jpg" ? this.jpgQuality / 100 : undefined;
 
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob((b) => resolve(b), mime, quality);
+    const progressPromise = this.runMinimumProgress(2000, runId);
+    const blobPromise = new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), mime, quality);
     });
 
+    const [blob] = await Promise.all([blobPromise, progressPromise]);
+
+    if (runId !== this.exportRunId) return;
+
     if (!blob) {
-      this.error = "Could not export the thumbnail.";
+      this.exportPreparing = false;
+      this.exportReady = false;
+      this.exportProgress = 0;
+      this.error = "Could not prepare the thumbnail.";
       return;
     }
 
-    const ext = this.exportFormat === "png" ? "png" : "jpg";
-    const base = this.getBaseFileName();
-    const stamp = this.formatTimeForFile(this.currentTime);
+    this.preparedDownloadUrl = URL.createObjectURL(blob);
+    this.exportPreparing = false;
+    this.exportReady = true;
+    this.exportProgress = 100;
+  }
+
+  downloadPreparedFile(): void {
+    if (!this.preparedDownloadUrl || !this.exportReady) return;
 
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `${base}-thumbnail-${stamp}.${ext}`;
+    link.href = this.preparedDownloadUrl;
+    link.download = this.exportFileName;
     link.click();
 
-    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    setTimeout(() => {
+      this.closeExportModal();
+    }, 250);
+  }
+
+  closeExportModal(): void {
+    this.exportRunId += 1;
+    this.clearExportInterval();
+    this.showExportModal = false;
+    this.exportPreparing = false;
+    this.exportReady = false;
+    this.exportProgress = 0;
+    this.exportFileName = "";
+    this.revokePreparedDownloadUrl();
   }
 
   drawFrame(): void {
@@ -265,7 +356,7 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
     canvas.height = height;
 
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = "#0b1020";
+    ctx.fillStyle = "#091120";
     ctx.fillRect(0, 0, width, height);
 
     const sourceW = video.videoWidth;
@@ -386,17 +477,14 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
       }
     }
 
-    if (current) {
-      lines.push(current);
-    }
+    if (current) lines.push(current);
 
     if (lines.length > maxLines) {
       lines.length = maxLines;
     }
 
-    if (lines.length === maxLines && words.length) {
-      const last = lines[maxLines - 1];
-      lines[maxLines - 1] = last.length > 2 ? `${last}…` : last;
+    if (lines.length === maxLines) {
+      lines[maxLines - 1] = `${lines[maxLines - 1]}…`;
     }
 
     return lines;
@@ -414,6 +502,61 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
       width: this.selectedPreset.width || 1280,
       height: this.selectedPreset.height || 720,
     };
+  }
+
+  private applyAutoPresetFromSource(width: number, height: number): void {
+    if (!width || !height) return;
+
+    const ratio = width / height;
+    let preset: OutputPresetKey = "youtube";
+
+    if (ratio >= 1.2) {
+      preset = "youtube";
+    } else if (ratio >= 0.92 && ratio <= 1.08) {
+      preset = "square";
+    } else if (ratio < 0.68) {
+      preset = "story";
+    } else if (ratio < 1) {
+      preset = "portrait";
+    } else {
+      preset = "youtube";
+    }
+
+    this.aspectPreset = preset;
+    const label = this.presets.find((p) => p.key === preset)?.label ?? "Auto";
+    this.autoPresetNote = `${width} × ${height} → ${label} selected automatically`;
+  }
+
+  private async runMinimumProgress(durationMs: number, runId: number): Promise<void> {
+    this.clearExportInterval();
+
+    return new Promise<void>((resolve) => {
+      const start = performance.now();
+
+      this.exportIntervalId = window.setInterval(() => {
+        if (runId !== this.exportRunId) {
+          this.clearExportInterval();
+          resolve();
+          return;
+        }
+
+        const elapsed = performance.now() - start;
+        const ratio = Math.min(1, elapsed / durationMs);
+        this.exportProgress = Math.min(96, Math.max(6, Math.round(ratio * 96)));
+
+        if (elapsed >= durationMs) {
+          this.clearExportInterval();
+          resolve();
+        }
+      }, 40);
+    });
+  }
+
+  private buildExportFileName(): string {
+    const ext = this.exportFormat === "png" ? "png" : "jpg";
+    const base = this.getBaseFileName();
+    const stamp = this.formatTimeForFile(this.currentTime);
+    return `${base}-thumbnail-${stamp}.${ext}`;
   }
 
   private getBaseFileName(): string {
@@ -466,10 +609,24 @@ export class ThumbnailPage implements AfterViewInit, OnDestroy {
     return String(value).padStart(2, "0");
   }
 
+  private clearExportInterval(): void {
+    if (this.exportIntervalId !== null) {
+      window.clearInterval(this.exportIntervalId);
+      this.exportIntervalId = null;
+    }
+  }
+
   private revokeObjectUrl(): void {
     if (this.objectUrl) {
       URL.revokeObjectURL(this.objectUrl);
       this.objectUrl = null;
+    }
+  }
+
+  private revokePreparedDownloadUrl(): void {
+    if (this.preparedDownloadUrl) {
+      URL.revokeObjectURL(this.preparedDownloadUrl);
+      this.preparedDownloadUrl = null;
     }
   }
 }

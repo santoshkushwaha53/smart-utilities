@@ -7,18 +7,16 @@
   </div>
 
   <div class="pageWrap">
-    <!-- top bar -->
     <div class="topBar">
-      <a class="backBtn" routerLink="/tools/video-tools">← Back</a>
+      <a class="backBtn" routerLink="/tools/audio-video-studio">← Back</a>
 
       <div class="topPills">
-        <span class="pill">🎞️ GIF Studio</span>
+        <span class="pill">🗂️ GIF Studio</span>
         <span class="pill">⚡ Browser-only</span>
         <span class="pill">🔒 No upload</span>
       </div>
     </div>
 
-    <!-- hero -->
     <section class="hero glassCard">
       <div class="brandStrip" aria-hidden="true"></div>
 
@@ -27,8 +25,8 @@
           <div class="eyebrow">SmartUtilitiesAI • Video Tools</div>
           <h1>Create high-quality GIFs from videos</h1>
           <p class="heroSub">
-            Convert short video clips into shareable GIFs with trim, FPS, quality,
-            and size controls — all directly in your browser.
+            Convert short video clips into shareable GIFs with trim, FPS, quality, and size controls
+            — all directly in your browser.
           </p>
 
           <div class="featureChips">
@@ -61,9 +59,7 @@
       </div>
     </section>
 
-    <!-- main row -->
     <div class="mainGrid">
-      <!-- upload -->
       <section class="glassCard panel">
         <div class="panelHead">
           <div>
@@ -108,7 +104,6 @@
         </div>
       </section>
 
-      <!-- preview -->
       <section class="glassCard panel" *ngIf="videoUrl">
         <div class="panelHead">
           <div>
@@ -156,9 +151,7 @@
       </section>
     </div>
 
-    <!-- controls + result -->
     <div class="editorGrid" *ngIf="videoUrl">
-      <!-- controls -->
       <section class="glassCard panel">
         <div class="panelHead">
           <div>
@@ -168,39 +161,24 @@
         </div>
 
         <div class="controlGrid">
-          <!-- fps -->
           <div class="controlCard">
             <div class="controlTop">
               <label>FPS</label>
               <strong>{{ fps }}</strong>
             </div>
-            <input
-              type="range"
-              min="5"
-              max="24"
-              step="1"
-              [(ngModel)]="fps"
-            />
+            <input type="range" min="5" max="24" step="1" [(ngModel)]="fps" />
             <div class="miniHelp">Lower FPS = smaller GIF, higher FPS = smoother motion.</div>
           </div>
 
-          <!-- quality -->
           <div class="controlCard">
             <div class="controlTop">
               <label>Quality</label>
               <strong>{{ quality }}% • {{ qualityLabel }}</strong>
             </div>
-            <input
-              type="range"
-              min="45"
-              max="100"
-              step="1"
-              [(ngModel)]="quality"
-            />
+            <input type="range" min="45" max="100" step="1" [(ngModel)]="quality" />
             <div class="miniHelp">Higher quality keeps more detail but increases file size.</div>
           </div>
 
-          <!-- output width -->
           <div class="controlCard">
             <div class="controlTop">
               <label>Output width</label>
@@ -208,27 +186,15 @@
             </div>
 
             <div class="segmentRow">
-              <button
-                type="button"
-                [class.active]="outputWidth === 320"
-                (click)="outputWidth = 320"
-              >
+              <button type="button" [class.active]="outputWidth === 320" (click)="outputWidth = 320">
                 320
               </button>
 
-              <button
-                type="button"
-                [class.active]="outputWidth === 480"
-                (click)="outputWidth = 480"
-              >
+              <button type="button" [class.active]="outputWidth === 480" (click)="outputWidth = 480">
                 480
               </button>
 
-              <button
-                type="button"
-                [class.active]="outputWidth === 640"
-                (click)="outputWidth = 640"
-              >
+              <button type="button" [class.active]="outputWidth === 640" (click)="outputWidth = 640">
                 640
               </button>
             </div>
@@ -236,7 +202,6 @@
             <div class="miniHelp">Smaller width exports faster and keeps downloads lighter.</div>
           </div>
 
-          <!-- loop -->
           <div class="controlCard">
             <div class="controlTop">
               <label>Loop</label>
@@ -254,7 +219,6 @@
             <div class="miniHelp">Most GIFs look best with infinite looping.</div>
           </div>
 
-          <!-- trim start -->
           <div class="controlCard full">
             <div class="controlTop">
               <label>Trim start</label>
@@ -281,7 +245,6 @@
             />
           </div>
 
-          <!-- trim end -->
           <div class="controlCard full">
             <div class="controlTop">
               <label>Trim end</label>
@@ -337,8 +300,13 @@
             ⏸ Pause
           </button>
 
-          <button class="primaryBtn" type="button" [disabled]="!canExport" (click)="createGif()">
-            ✨ Create GIF
+          <button
+            class="primaryBtn"
+            type="button"
+            [disabled]="!canExport || isBusy"
+            (click)="createGif()"
+          >
+            {{ isBusy ? 'Creating GIF...' : '✨ Create GIF' }}
           </button>
 
           <button class="ghostBtn" type="button" (click)="clearAll()">
@@ -347,7 +315,6 @@
         </div>
       </section>
 
-      <!-- result -->
       <section class="glassCard panel">
         <div class="panelHead">
           <div>
@@ -380,8 +347,12 @@
           <div class="resultMeta">
             <span class="metaChip">🎉 GIF ready</span>
             <span class="metaChip">📦 {{ resultSizeLabel }}</span>
-            <span class="metaChip">🎞️ {{ safeFrameCount }} frames</span>
+            <span class="metaChip">🎞️ 1 GIF file • {{ safeFrameCount }} frames</span>
             <span class="metaChip">🖼️ {{ targetWidth }} × {{ targetHeight }}</span>
+          </div>
+
+          <div class="resultNote" *ngIf="resultUrl">
+            1 GIF file • {{ safeFrameCount }} frames • ready to download
           </div>
 
           <div class="downloadRow">
@@ -393,7 +364,6 @@
       </section>
     </div>
 
-    <!-- steps -->
     <section class="stepsWrap glassCard">
       <div class="panelHead">
         <div>
@@ -424,5 +394,82 @@
     </section>
   </div>
 
-  <canvas #captureCanvas class="hiddenCanvas"></canvas>
+  <!-- export modal -->
+  <div class="exportModalBackdrop" *ngIf="showExportModal">
+    <div class="exportModal glassCard" role="dialog" aria-modal="true" aria-label="GIF export progress">
+      <div class="exportModalHead">
+        <div>
+          <h3>{{ exportReady ? 'GIF Ready' : exportFailed ? 'Export Failed' : 'Creating GIF' }}</h3>
+          <p *ngIf="!exportReady && !exportFailed">
+            Please keep this tab open while your GIF is being generated.
+          </p>
+          <p *ngIf="exportReady">
+            Your GIF is ready. Download has been triggered once automatically.
+          </p>
+          <p *ngIf="exportFailed">
+            Something went wrong during GIF generation.
+          </p>
+        </div>
+
+        <button
+          class="modalCloseBtn"
+          type="button"
+          (click)="closeExportModal()"
+          [disabled]="isBusy"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="exportModalBody">
+        <div class="exportIcon">
+          {{ exportReady ? '✅' : exportFailed ? '⚠️' : '🪄' }}
+        </div>
+
+        <div class="exportStage">{{ stageText }}</div>
+
+        <div class="progressBar large">
+          <span [style.width.%]="progress"></span>
+        </div>
+
+        <div class="progressMeta">
+          <span>{{ progress }}%</span>
+          <span *ngIf="resultSizeLabel && exportReady">Size: {{ resultSizeLabel }}</span>
+        </div>
+
+        <div class="modalHint" *ngIf="!exportReady && !exportFailed">
+          Processing locally in your browser…
+        </div>
+
+        <div class="modalHint success" *ngIf="exportReady">
+          1 GIF file • {{ safeFrameCount }} frames • ready to download
+        </div>
+
+        <div class="message error" *ngIf="exportFailed && errorText">
+          ⚠️ {{ errorText }}
+        </div>
+      </div>
+
+      <div class="exportModalActions">
+        <button
+          class="secondaryBtn"
+          type="button"
+          *ngIf="exportReady"
+          (click)="triggerDownload()"
+        >
+          ⬇ Download GIF
+        </button>
+
+        <button
+          class="ghostBtn"
+          type="button"
+          (click)="closeExportModal()"
+          [disabled]="isBusy"
+        >
+          {{ exportReady || exportFailed ? 'Close' : 'Working...' }}
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
