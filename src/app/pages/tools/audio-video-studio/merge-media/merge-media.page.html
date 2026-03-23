@@ -1,0 +1,406 @@
+<div class="theme mergeMediaPage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <div class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">SmartUtilitiesAI • Audio + Video Studio • Merge Media</span>
+      </div>
+      <div class="miniRight">
+        <span class="miniPill">Browser Merge • Max 21 Minutes</span>
+      </div>
+    </div>
+
+    <section class="hero glass">
+      <div class="heroCopy">
+        <div class="eyebrow">🎞️ Premium Merge Studio</div>
+        <h1>Merge multiple videos or multiple audios with smooth transitions</h1>
+        <p class="heroSub">
+          Upload your clips, arrange their order, keep the total under 21 minutes, and export one final file.
+          Audio export is browser-local WAV. Video export is browser-recorded and usually downloads as WebM.
+        </p>
+
+        <div class="heroChips">
+          <span class="chip">🎬 Multi-video merge</span>
+          <span class="chip">🎵 Multi-audio merge</span>
+          <span class="chip">✨ Smooth transitions</span>
+          <span class="chip">⬇️ Popup progress + download</span>
+        </div>
+      </div>
+
+      <div class="heroSide glass">
+        <div class="heroStat">
+          <span class="statLabel">Modes</span>
+          <strong>Video joiner + Audio joiner</strong>
+        </div>
+        <div class="heroStat">
+          <span class="statLabel">Limit</span>
+          <strong>Up to 21 minutes total</strong>
+        </div>
+        <div class="heroStat">
+          <span class="statLabel">Output</span>
+          <strong>WAV for audio • WebM/MP4 for video</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="tabsBar glass">
+      <button
+        type="button"
+        class="tabBtn"
+        [class.active]="activeTab === 'video'"
+        (click)="setTab('video')"
+      >
+        🎬 Merge Videos
+      </button>
+
+      <button
+        type="button"
+        class="tabBtn"
+        [class.active]="activeTab === 'audio'"
+        (click)="setTab('audio')"
+      >
+        🎵 Merge Audios
+      </button>
+    </section>
+
+    <section class="steps glass">
+      <div class="step done">
+        <span class="stepNo">1</span>
+        <div>
+          <strong>Upload files</strong>
+          <p>Add 2 or more {{ activeTab === 'video' ? 'video clips' : 'audio tracks' }}</p>
+        </div>
+      </div>
+
+      <div class="stepConnector"></div>
+
+      <div class="step" [class.done]="currentCount >= 2">
+        <span class="stepNo">2</span>
+        <div>
+          <strong>Arrange order</strong>
+          <p>Move clips up or down before export</p>
+        </div>
+      </div>
+
+      <div class="stepConnector"></div>
+
+      <div class="step" [class.done]="!!outputUrl">
+        <span class="stepNo">3</span>
+        <div>
+          <strong>Merge & download</strong>
+          <p>Show popup progress and save final file</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <article class="glass toolCard">
+        <div class="cardHead">
+          <div>
+            <span class="eyebrow small">
+              {{ activeTab === 'video' ? '🎥 Upload clips' : '🎧 Upload tracks' }}
+            </span>
+            <h2>{{ activeTab === 'video' ? 'Select videos' : 'Select audios' }}</h2>
+          </div>
+        </div>
+
+        <input
+          #videoPicker
+          *ngIf="activeTab === 'video'"
+          type="file"
+          hidden
+          multiple
+          [accept]="acceptedVideo"
+          (change)="onFilesSelected($event, 'video')"
+        />
+
+        <input
+          #audioPicker
+          *ngIf="activeTab === 'audio'"
+          type="file"
+          hidden
+          multiple
+          [accept]="acceptedAudio"
+          (change)="onFilesSelected($event, 'audio')"
+        />
+
+        <div
+          class="dropZone"
+          [class.dragging]="isDragging"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave()"
+          (drop)="onDropFiles($event, activeTab)"
+        >
+          <div class="dropIcon">{{ activeTab === 'video' ? '🎞️' : '🎼' }}</div>
+          <h3>
+            {{ activeTab === 'video'
+              ? 'Browse or drop multiple video files'
+              : 'Browse or drop multiple audio files' }}
+          </h3>
+          <p>
+            {{ activeTab === 'video'
+              ? 'MP4, MOV, WEBM, MKV, AVI'
+              : 'MP3, WAV, M4A, AAC, OGG' }}
+          </p>
+
+          <button
+            *ngIf="activeTab === 'video'"
+            type="button"
+            class="btn primary"
+            (click)="openVideoPicker()"
+          >
+            Browse videos
+          </button>
+
+          <button
+            *ngIf="activeTab === 'audio'"
+            type="button"
+            class="btn primary"
+            (click)="openAudioPicker()"
+          >
+            Browse audios
+          </button>
+        </div>
+      </article>
+
+      <article class="glass toolCard">
+        <div class="cardHead">
+          <div>
+            <span class="eyebrow small">⚙️ Merge settings</span>
+            <h2>Transition & limits</h2>
+          </div>
+        </div>
+
+        <div class="settingsBlock">
+          <label class="switchRow">
+            <span>Smooth transition between clips</span>
+            <input
+              type="checkbox"
+              [checked]="activeTransitionEnabled"
+              (change)="onTransitionEnabledChange($any($event.target).checked)"
+            />
+          </label>
+
+          <div class="fieldGroup">
+            <label>Transition duration</label>
+            <select
+              class="selectControl"
+              [ngModel]="activeTransitionDuration"
+              (ngModelChange)="onTransitionDurationChange($event)"
+            >
+              <option [ngValue]="0.3">0.3 sec</option>
+              <option [ngValue]="0.5">0.5 sec</option>
+              <option [ngValue]="0.8">0.8 sec</option>
+              <option [ngValue]="1.0">1.0 sec</option>
+            </select>
+          </div>
+
+          <div class="summaryGrid">
+            <div class="summaryItem">
+              <span class="summaryLabel">Files</span>
+              <strong>{{ currentCount }}</strong>
+            </div>
+            <div class="summaryItem">
+              <span class="summaryLabel">Total duration</span>
+              <strong>{{ formatDuration(currentTotalDuration) }}</strong>
+            </div>
+            <div class="summaryItem">
+              <span class="summaryLabel">Max allowed</span>
+              <strong>21:00</strong>
+            </div>
+          </div>
+
+          <div class="limitNote" [class.error]="overLimit">
+            <span *ngIf="!overLimit">✅ Total duration is within the 21-minute limit.</span>
+            <span *ngIf="overLimit">⚠️ Total duration is over 21 minutes. Remove some files before merging.</span>
+          </div>
+
+          <div class="limitNote error" *ngIf="hasUnknownDuration">
+            ⚠️ One or more files have unknown duration. Please use files with readable metadata before merging.
+          </div>
+
+          <div class="helperNote" *ngIf="activeTab === 'video'">
+            Browser-only video export depends on browser support, so the final download is usually WebM.
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="listCard glass">
+      <div class="listHead">
+        <div>
+          <span class="eyebrow small">📚 Merge order</span>
+          <h2>{{ activeTab === 'video' ? 'Video timeline' : 'Audio timeline' }}</h2>
+        </div>
+
+        <button
+          type="button"
+          class="btn ghost"
+          *ngIf="currentCount"
+          (click)="clearList(activeTab)"
+        >
+          Clear all
+        </button>
+      </div>
+
+      <div class="emptyState" *ngIf="!currentCount">
+        <div class="emptyIcon">{{ activeTab === 'video' ? '🎬' : '🎵' }}</div>
+        <h3>No files added yet</h3>
+        <p>Add at least 2 {{ activeTab === 'video' ? 'videos' : 'audios' }} to start merging.</p>
+      </div>
+
+      <div class="itemsGrid" *ngIf="currentCount">
+        <article class="itemCard" *ngFor="let item of currentItems; let i = index; trackBy: trackById">
+          <div class="thumb" *ngIf="activeTab === 'video'">
+            <video [src]="item.url" preload="metadata" muted playsinline></video>
+          </div>
+
+          <div class="thumb audioThumb" *ngIf="activeTab === 'audio'">
+            <span>🎵</span>
+          </div>
+
+          <div class="itemBody">
+            <div class="itemTop">
+              <span class="orderBadge">#{{ i + 1 }}</span>
+              <h3>{{ item.name }}</h3>
+            </div>
+
+            <div class="metaLine">
+              <span>{{ formatDuration(item.duration) }}</span>
+              <span>{{ formatBytes(item.size) }}</span>
+            </div>
+
+            <div class="previewBlock" *ngIf="activeTab === 'audio'">
+              <audio [src]="item.url" controls></audio>
+            </div>
+
+            <div class="actionsRow">
+              <button type="button" class="miniBtn" (click)="moveItem(activeTab, item.id, -1)" [disabled]="i === 0">
+                ↑
+              </button>
+              <button type="button" class="miniBtn" (click)="moveItem(activeTab, item.id, 1)" [disabled]="i === currentItems.length - 1">
+                ↓
+              </button>
+              <button type="button" class="miniBtn danger" (click)="removeItem(activeTab, item.id)">
+                Remove
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="actionBar glass">
+      <div class="actionCopy">
+        <h3>
+          {{ activeTab === 'video' ? 'Ready to merge your videos?' : 'Ready to merge your audios?' }}
+        </h3>
+        <p>
+          {{ activeTab === 'video'
+            ? 'This will join your clips in-browser and export one final video file.'
+            : 'This will join your tracks in-browser and export one WAV file.' }}
+        </p>
+      </div>
+
+      <div class="actionBtns">
+        <button type="button" class="btn ghost lg" (click)="clearList(activeTab)">
+          Reset
+        </button>
+        <button type="button" class="btn primary lg" [disabled]="!canMerge" (click)="mergeNow()">
+          {{ isBusy ? 'Merging...' : (activeTab === 'video' ? 'Merge videos' : 'Merge audios') }}
+        </button>
+      </div>
+    </section>
+
+    <section class="resultCard glass" *ngIf="outputUrl">
+      <div class="cardHead">
+        <div>
+          <span class="eyebrow small">✅ Output ready</span>
+          <h2>{{ outputType === 'video' ? 'Merged video' : 'Merged audio' }}</h2>
+        </div>
+      </div>
+
+      <div class="previewWrap" *ngIf="outputType === 'video'">
+        <video class="resultVideo" [src]="outputUrl" controls playsinline></video>
+      </div>
+
+      <div class="previewWrap audioOnly" *ngIf="outputType === 'audio'">
+        <audio class="resultAudio" [src]="outputUrl" controls></audio>
+      </div>
+
+      <div class="resultActions">
+        <button type="button" class="btn primary" (click)="downloadOutput()">
+          Download {{ outputName || (outputType === 'video' ? 'Video' : 'Audio') }}
+        </button>
+      </div>
+    </section>
+
+    <section class="errorCard glass" *ngIf="hasError && errorText && !showModal">
+      <div class="errorTitle">⚠️ Something needs attention</div>
+      <p>{{ errorText }}</p>
+    </section>
+  </div>
+
+  <div class="modalOverlay" *ngIf="showModal">
+    <div class="modalCard glass" role="dialog" aria-modal="true" aria-label="Merge progress">
+      <button
+        type="button"
+        class="modalClose"
+        (click)="closeModal()"
+        [disabled]="isBusy"
+        aria-label="Close"
+      >
+        ✕
+      </button>
+
+      <div class="modalIcon" [class.done]="isDone" [class.error]="hasError">
+        <span *ngIf="!isDone && !hasError">{{ activeTab === 'video' ? '🎬' : '🎵' }}</span>
+        <span *ngIf="isDone">✅</span>
+        <span *ngIf="hasError">⚠️</span>
+      </div>
+
+      <h3 class="modalTitle">
+        <ng-container *ngIf="isBusy">
+          {{ activeTab === 'video' ? 'Merging your videos...' : 'Merging your audios...' }}
+        </ng-container>
+        <ng-container *ngIf="isDone">Your file is ready</ng-container>
+        <ng-container *ngIf="hasError && !isBusy">Merge failed</ng-container>
+      </h3>
+
+      <p class="modalSub">{{ progressLabel }}</p>
+
+      <div class="progressTrack">
+        <div class="progressFill" [style.width.%]="progressValue"></div>
+      </div>
+
+      <div class="progressMeta">
+        <span>{{ progressValue }}%</span>
+        <span>{{ isBusy ? 'Processing' : (isDone ? 'Ready' : 'Stopped') }}</span>
+      </div>
+
+      <div class="statusLog">{{ hasError ? errorText : statusText }}</div>
+
+      <div class="modalActions">
+        <button type="button" class="btn ghost" (click)="closeModal()" [disabled]="isBusy">
+          Close
+        </button>
+
+        <button
+          type="button"
+          class="btn primary"
+          *ngIf="isDone && outputUrl"
+          (click)="downloadOutput()"
+        >
+          Download
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

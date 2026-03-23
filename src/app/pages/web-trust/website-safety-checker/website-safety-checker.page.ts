@@ -87,7 +87,7 @@ isExporting = false;
     this.startStageTicker();
 
     try {
-     const res = await fetch(`/api/website-safety/check`, {
+      const res = await fetch(`/api/website-safety/check`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -112,6 +112,7 @@ isExporting = false;
       this.stopStageTicker();
     }
   }
+
 
   useSample(value: string): void {
     this.url = value;

@@ -1,10 +1,9 @@
-// src/app/pages/video-trim-split/video-trim-split.page.ts
 import { CommonModule } from "@angular/common";
 import { Component, ElementRef, OnDestroy, ViewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { fetchFile, toBlobURL } from "@ffmpeg/util";
+import { fetchFile } from "@ffmpeg/util";
 
 type Mode = "trim" | "splitParts" | "splitEvery";
 type StatusType = "ok" | "warn" | "bad" | "info";
@@ -17,10 +16,6 @@ type OutputItem = {
   duration: number;
 };
 
-type CoreProbe = {
-  needsWorker: boolean;
-};
-
 @Component({
   standalone: true,
   selector: "app-video-trim-split-page",
@@ -31,7 +26,7 @@ type CoreProbe = {
 export class VideoTrimSplitPage implements OnDestroy {
   @ViewChild("fileInput") fileInput?: ElementRef<HTMLInputElement>;
   @ViewChild("player") playerRef?: ElementRef<HTMLVideoElement>;
-private readonly ffmpegVariant: "st" | "mt" = "st";
+
   mode: Mode = "trim";
 
   selectedFile: File | null = null;
@@ -61,17 +56,13 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
   private ffmpegLoaded = false;
   private ffmpegLoading = false;
   private ffmpegEventsBound = false;
+  private ffmpegLoadPromise: Promise<boolean> | null = null;
 
   private totalJobs = 1;
   private currentJobIndex = 0;
 
-  // Blob URLs used by ffmpeg.load() (keep until destroy; revoking too early can break workers)
-  private coreBlobUrl: string | null = null;
-  private wasmBlobUrl: string | null = null;
-  private workerBlobUrl: string | null = null;
-
-  // Put files here: src/assets/ffmpeg/ffmpeg-core.js + ffmpeg-core.wasm (+ ffmpeg-core.worker.js if MT)
   private readonly FFMPEG_ASSET_DIR = "assets/ffmpeg";
+  private readonly FFMPEG_LOAD_TIMEOUT_MS = 30000;
 
   get hasFile(): boolean {
     return !!this.selectedFile;
@@ -198,11 +189,22 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
       return;
     }
 
+    if (this.mode === "trim") {
+      this.clampTrim();
+      if (!this.canTrim) {
+        this.showStatus("Please choose a valid trim range.", "warn");
+        return;
+      }
+    }
+
     const ok = await this.ensureFfmpeg();
     if (!ok) return;
 
-    if (this.mode === "trim") await this.runTrim();
-    else await this.runSplit();
+    if (this.mode === "trim") {
+      await this.runTrim();
+    } else {
+      await this.runSplit();
+    }
   }
 
   private showStatus(message: string, type: StatusType = "info"): void {
@@ -224,12 +226,7 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
     return name.replace(/[^\w.-]+/g, "_");
   }
 
-  private isIsolated(): boolean {
-    return (globalThis as any).crossOriginIsolated === true;
-  }
-
   private assetUrl(fileName: string): string {
-    // base-href safe (works when app is deployed under a sub-path)
     return new URL(`${this.FFMPEG_ASSET_DIR}/${fileName}`, document.baseURI).toString();
   }
 
@@ -249,56 +246,54 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
   }
 
   private looksLikeHtml(text: string): boolean {
-    const t = (text || "").trim().slice(0, 200).toLowerCase();
+    const t = (text || "").trim().slice(0, 240).toLowerCase();
     return t.startsWith("<!doctype") || t.startsWith("<html") || t.includes("<head");
   }
 
+  private async ensureTextAsset(fileName: string): Promise<void> {
+    const url = this.assetUrl(fileName);
+    const res = await this.fetchWithTimeout(url, 15000);
+
+    if (!res.ok) {
+      throw new Error(`Missing FFmpeg asset: ${fileName} (${res.status})`);
+    }
+
+    const text = await res.text();
+    if (this.looksLikeHtml(text)) {
+      throw new Error(`${fileName} is returning HTML instead of the real asset.`);
+    }
+  }
+
+  private async ensureWasmAsset(fileName: string): Promise<void> {
+    const url = this.assetUrl(fileName);
+    const res = await this.fetchWithTimeout(url, 15000);
+
+    if (!res.ok) {
+      throw new Error(`Missing FFmpeg asset: ${fileName} (${res.status})`);
+    }
+
+    const buf = await res.arrayBuffer();
+    const header = new Uint8Array(buf.slice(0, 4));
+    const isWasm =
+      header.length === 4 &&
+      header[0] === 0x00 &&
+      header[1] === 0x61 &&
+      header[2] === 0x73 &&
+      header[3] === 0x6d;
+
+    if (!isWasm) {
+      throw new Error(`${fileName} is not a valid WASM file.`);
+    }
+  }
+
   private async probeAssets(): Promise<void> {
-  const coreJsUrl = this.assetUrl("ffmpeg-core.js");
-  const wasmUrl = this.assetUrl("ffmpeg-core.wasm");
+    this.processingText = "Checking FFmpeg assets...";
 
-  this.processingText = "Checking FFmpeg core.js...";
-  const coreRes = await this.fetchWithTimeout(coreJsUrl, 20000);
-  if (!coreRes.ok) {
-    throw new Error(`Missing FFmpeg asset: ffmpeg-core.js (${coreRes.status})`);
-  }
-
-  const coreText = await coreRes.text();
-  if (this.looksLikeHtml(coreText)) {
-    throw new Error(
-      "ffmpeg-core.js is returning HTML. Your server is likely sending index.html instead of the real asset."
-    );
-  }
-
-  this.processingText = "Checking FFmpeg core.wasm...";
-  const wasmRes = await this.fetchWithTimeout(wasmUrl, 20000);
-  if (!wasmRes.ok) {
-    throw new Error(`Missing FFmpeg asset: ffmpeg-core.wasm (${wasmRes.status})`);
-  }
-
-  const wasmBuf = await wasmRes.arrayBuffer();
-  const header = new Uint8Array(wasmBuf.slice(0, 4));
-  const isWasm =
-    header.length === 4 &&
-    header[0] === 0x00 &&
-    header[1] === 0x61 &&
-    header[2] === 0x73 &&
-    header[3] === 0x6d;
-
-  if (!isWasm) {
-    throw new Error(
-      "ffmpeg-core.wasm is not a real WASM file. Your server is likely returning HTML instead."
-    );
-  }
-}
-
-  private revokeCoreBlobUrls(): void {
-    if (this.coreBlobUrl) URL.revokeObjectURL(this.coreBlobUrl);
-    if (this.wasmBlobUrl) URL.revokeObjectURL(this.wasmBlobUrl);
-    if (this.workerBlobUrl) URL.revokeObjectURL(this.workerBlobUrl);
-    this.coreBlobUrl = null;
-    this.wasmBlobUrl = null;
-    this.workerBlobUrl = null;
+    await this.ensureTextAsset("ffmpeg-core.js");
+    await this.ensureWasmAsset("ffmpeg-core.wasm");
+    await this.ensureTextAsset("worker.js");
+    await this.ensureTextAsset("const.js");
+    await this.ensureTextAsset("errors.js");
   }
 
   private bindFfmpegEvents(): void {
@@ -307,7 +302,7 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
     this.ffmpeg.on("log", ({ message }) => {
       const clean = (message || "").trim();
       if (!clean) return;
-      this.processingText = clean.length > 120 ? `${clean.slice(0, 120)}...` : clean;
+      this.processingText = clean.length > 140 ? `${clean.slice(0, 140)}...` : clean;
     });
 
     this.ffmpeg.on("progress", ({ progress }) => {
@@ -318,74 +313,155 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
     this.ffmpegEventsBound = true;
   }
 
- async ensureFfmpeg(): Promise<boolean> {
-  if (this.ffmpegLoaded && this.ffmpeg) return true;
+  async ensureFfmpeg(): Promise<boolean> {
+    if (this.ffmpegLoaded && this.ffmpeg) return true;
 
-  if (this.ffmpegLoading) {
-    this.showStatus("FFmpeg is already loading…", "info");
-    return false;
+    if (this.ffmpegLoading && this.ffmpegLoadPromise) {
+      return this.ffmpegLoadPromise;
+    }
+
+    this.ffmpegLoading = true;
+    this.processing = true;
+    this.progress = 5;
+    this.processingText = "Loading FFmpeg engine...";
+
+    this.ffmpegLoadPromise = (async () => {
+      try {
+        await this.probeAssets();
+
+        this.ffmpeg = new FFmpeg();
+        this.ffmpegEventsBound = false;
+        this.bindFfmpegEvents();
+
+        const coreURL = this.assetUrl("ffmpeg-core.js");
+        const wasmURL = this.assetUrl("ffmpeg-core.wasm");
+        const classWorkerURL = this.assetUrl("worker.js");
+
+        this.processingText = "Booting FFmpeg...";
+        this.progress = 10;
+
+        await Promise.race([
+          this.ffmpeg.load({
+            coreURL,
+            wasmURL,
+            classWorkerURL,
+          }),
+          new Promise<void>((_, reject) =>
+            setTimeout(
+              () =>
+                reject(
+                  new Error(
+                    "FFmpeg worker load timeout. Please confirm worker.js, const.js and errors.js exist in assets/ffmpeg."
+                  )
+                ),
+              this.FFMPEG_LOAD_TIMEOUT_MS
+            )
+          ),
+        ]);
+
+        this.ffmpegLoaded = true;
+        this.progress = 100;
+        this.processingText = "FFmpeg ready";
+        this.showStatus("FFmpeg loaded successfully.", "ok");
+        return true;
+      } catch (error) {
+        console.error("FFmpeg load failed:", error);
+
+        try {
+          (this.ffmpeg as any)?.terminate?.();
+        } catch {
+          // ignore
+        }
+
+        this.ffmpeg = null;
+        this.ffmpegLoaded = false;
+        this.progress = 0;
+        this.processingText = "FFmpeg load failed";
+        this.showStatus(String((error as Error)?.message || error), "bad");
+        return false;
+      } finally {
+        this.ffmpegLoading = false;
+        this.processing = false;
+        this.ffmpegLoadPromise = null;
+      }
+    })();
+
+    return this.ffmpegLoadPromise;
   }
 
-  this.ffmpegLoading = true;
-  this.processing = true;
-  this.progress = 5;
-  this.processingText = "Loading FFmpeg engine...";
+  private async exportSegment(
+    inputName: string,
+    outputName: string,
+    start: number,
+    duration: number,
+    label: string
+  ): Promise<void> {
+    if (!this.ffmpeg) throw new Error("FFmpeg not initialized.");
 
-  try {
-    await this.probeAssets();
+    const startText = Math.max(0, start).toFixed(2);
+    const durationText = Math.max(0.1, duration).toFixed(2);
 
-    this.ffmpeg = new FFmpeg();
-    this.ffmpegEventsBound = false;
-    this.bindFfmpegEvents();
-
-    this.revokeCoreBlobUrls();
-
-    const cacheBust = `v=${Date.now()}`;
-    const coreJsUrl = `${this.assetUrl("ffmpeg-core.js")}?${cacheBust}`;
-    const wasmUrl = `${this.assetUrl("ffmpeg-core.wasm")}?${cacheBust}`;
-
-    this.processingText = "Preparing FFmpeg core...";
-    this.coreBlobUrl = await toBlobURL(coreJsUrl, "text/javascript");
-    this.wasmBlobUrl = await toBlobURL(wasmUrl, "application/wasm");
-
-    this.processingText = "Booting FFmpeg...";
-    this.progress = 8;
-
-    await Promise.race([
-      this.ffmpeg.load({
-        coreURL: this.coreBlobUrl,
-        wasmURL: this.wasmBlobUrl,
-      }),
-      new Promise<void>((_, reject) =>
-        setTimeout(() => reject(new Error("FFmpeg load timeout after 45 seconds")), 45000)
-      ),
-    ]);
-
-    this.ffmpegLoaded = true;
-    this.progress = 100;
-    this.processingText = "FFmpeg ready";
-    this.showStatus("FFmpeg loaded successfully.", "ok");
-    return true;
-  } catch (error) {
-    console.error("FFmpeg load failed:", error);
+    const baseArgs = [
+      "-y",
+      "-ss",
+      startText,
+      "-i",
+      inputName,
+      "-t",
+      durationText,
+      "-map",
+      "0:v:0?",
+      "-map",
+      "0:a:0?",
+      "-movflags",
+      "+faststart",
+    ];
 
     try {
-      (this.ffmpeg as any)?.terminate?.();
-    } catch {}
+      this.processingText = `${label} • fast copy...`;
+      await this.ffmpeg.exec([...baseArgs, "-c", "copy", outputName]);
+    } catch (copyError) {
+      console.warn("Fast copy failed, retrying with re-encode:", copyError);
+      await this.safeDelete(outputName);
 
-    this.ffmpeg = null;
-    this.ffmpegLoaded = false;
-    this.revokeCoreBlobUrls();
+      try {
+        this.processingText = `${label} • re-encoding for accurate cut...`;
+        await this.ffmpeg.exec([
+          ...baseArgs,
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-crf",
+          "23",
+          "-pix_fmt",
+          "yuv420p",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "128k",
+          outputName,
+        ]);
+      } catch (h264Error) {
+        console.warn("libx264 path failed, retrying with mpeg4 fallback:", h264Error);
+        await this.safeDelete(outputName);
 
-    this.progress = 0;
-    this.processingText = "FFmpeg load failed";
-    this.showStatus(String((error as Error)?.message || error), "bad");
-    return false;
-  } finally {
-    this.ffmpegLoading = false;
-    this.processing = false;
+        this.processingText = `${label} • fallback encode...`;
+        await this.ffmpeg.exec([
+          ...baseArgs,
+          "-c:v",
+          "mpeg4",
+          "-q:v",
+          "5",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "128k",
+          outputName,
+        ]);
+      }
+    }
   }
-}
 
   async runTrim(): Promise<void> {
     if (!this.selectedFile || !this.ffmpeg) return;
@@ -404,9 +480,7 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
     const duration = Math.max(0.1, end - start);
 
     const inputName = this.safeFileName(this.selectedFile.name);
-    const outputName = this.safeFileName(
-      `${this.baseFileName(this.selectedFile.name)}-trimmed.mp4`
-    );
+    const outputName = this.safeFileName(`${this.baseFileName(this.selectedFile.name)}-trimmed.mp4`);
 
     this.processing = true;
     this.progress = 4;
@@ -417,20 +491,7 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
     try {
       await this.ffmpeg.writeFile(inputName, await fetchFile(this.selectedFile));
 
-      await this.ffmpeg.exec([
-        "-y",
-        "-ss",
-        start.toFixed(2),
-        "-i",
-        inputName,
-        "-t",
-        duration.toFixed(2),
-        "-c",
-        "copy",
-        "-movflags",
-        "+faststart",
-        outputName,
-      ]);
+      await this.exportSegment(inputName, outputName, start, duration, "Creating trimmed video");
 
       const data = await this.ffmpeg.readFile(outputName);
       const bytes = data as Uint8Array;
@@ -452,10 +513,7 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
       this.showStatus("Video trimmed successfully.", "ok");
     } catch (error) {
       console.error(error);
-      this.showStatus(
-        "Trim failed. If the cut must be frame-accurate, re-encode instead of -c copy (MP4 works best).",
-        "bad"
-      );
+      this.showStatus("Trim failed. Please try MP4 input or a shorter clip.", "bad");
     } finally {
       await this.safeDelete(inputName);
       await this.safeDelete(outputName);
@@ -477,11 +535,13 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
         const start = i * each;
         const duration = i === parts - 1 ? this.videoDuration - start : each;
 
-        segments.push({
-          start,
-          duration,
-          name: `${base}-part-${String(i + 1).padStart(2, "0")}.mp4`,
-        });
+        if (duration > 0.05) {
+          segments.push({
+            start,
+            duration,
+            name: `${base}-part-${String(i + 1).padStart(2, "0")}.mp4`,
+          });
+        }
       }
     } else {
       const every = Math.max(1, Math.floor(this.toNum(this.splitEverySeconds)));
@@ -491,12 +551,19 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
         const start = i * every;
         const duration = Math.min(every, this.videoDuration - start);
 
-        segments.push({
-          start,
-          duration,
-          name: `${base}-chunk-${String(i + 1).padStart(2, "0")}.mp4`,
-        });
+        if (duration > 0.05) {
+          segments.push({
+            start,
+            duration,
+            name: `${base}-chunk-${String(i + 1).padStart(2, "0")}.mp4`,
+          });
+        }
       }
+    }
+
+    if (!segments.length) {
+      this.showStatus("No valid split segments were created.", "warn");
+      return;
     }
 
     this.resetOutputsOnly();
@@ -515,22 +582,14 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
       for (let i = 0; i < segments.length; i++) {
         const segment = segments[i];
         this.currentJobIndex = i;
-        this.processingText = `Creating ${i + 1} of ${segments.length}...`;
 
-        await this.ffmpeg.exec([
-          "-y",
-          "-ss",
-          segment.start.toFixed(2),
-          "-i",
+        await this.exportSegment(
           inputName,
-          "-t",
-          segment.duration.toFixed(2),
-          "-c",
-          "copy",
-          "-movflags",
-          "+faststart",
           segment.name,
-        ]);
+          segment.start,
+          segment.duration,
+          `Creating ${i + 1} of ${segments.length}`
+        );
 
         const data = await this.ffmpeg.readFile(segment.name);
         const bytes = data as Uint8Array;
@@ -553,10 +612,7 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
       this.showStatus(`Created ${segments.length} video file(s).`, "ok");
     } catch (error) {
       console.error(error);
-      this.showStatus(
-        "Split failed. If some parts start on black frames, re-encode instead of -c copy (MP4 works best).",
-        "bad"
-      );
+      this.showStatus("Split failed. Please try MP4 input or a shorter duration per chunk.", "bad");
     } finally {
       await this.safeDelete(inputName);
       this.processing = false;
@@ -588,7 +644,9 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
       const { default: JSZip } = await import("jszip");
       const zip = new JSZip();
 
-      for (const item of this.outputs) zip.file(item.name, item.blob);
+      for (const item of this.outputs) {
+        zip.file(item.name, item.blob);
+      }
 
       const zipBlob = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(zipBlob);
@@ -634,7 +692,9 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
   }
 
   resetOutputsOnly(): void {
-    for (const item of this.outputs) URL.revokeObjectURL(item.url);
+    for (const item of this.outputs) {
+      URL.revokeObjectURL(item.url);
+    }
     this.outputs = [];
   }
 
@@ -647,10 +707,7 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
     const s = total % 60;
 
     if (h > 0) {
-      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(
-        2,
-        "0"
-      )}`;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
@@ -684,6 +741,5 @@ private readonly ffmpegVariant: "st" | "mt" = "st";
 
     this.ffmpeg = null;
     this.ffmpegLoaded = false;
-    this.revokeCoreBlobUrls();
   }
 }

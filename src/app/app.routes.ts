@@ -1353,6 +1353,7 @@ export const routes: Routes = [
 },
 {
   path: "tools/audio-video-studio",
+  pathMatch: "full",
   title: "Audio + Video Studio — Browser-Based Media Utilities | SmartUtilitiesAI",
   loadComponent: () =>
     import("./pages/tools/audio-video-studio/audio-video-studio.page").then(
@@ -1471,7 +1472,56 @@ export const routes: Routes = [
   },
 },
 {
-  path: "tools/audio-video/animation-video-studio",
+  path: "tools/audio-video-studio/merge-media",
+  title: "Merge Videos & Audio — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/merge-media/merge-media.page").then(
+      (m) => m.MergeMediaPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Merge Videos & Audio",
+      subtitle:
+        "Upload multiple video clips or audio tracks, merge them locally in a premium browser-first workflow, apply smooth transitions between clips, and download the final file.",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio/gif-maker",
+  title: "GIF Maker — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/gif-maker/gif-maker.page").then(
+      (m) => m.GifMakerPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "GIF Maker",
+      subtitle:
+        "Upload a video, trim the clip, adjust FPS, quality, and output size, then convert it into a GIF locally in a premium browser-first workflow.",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio/thumbnail",
+  title: "Thumbnail Maker | SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/thumbnail/thumbnail.page").then(
+      (m) => m.ThumbnailPage
+    ),
+  data: {
+    seo: {
+      title: "Thumbnail Maker | SmartUtilitiesAI",
+      description:
+        "Upload a video, choose the best frame, and export thumbnail images as PNG or JPG directly in your browser.",
+      keywords:
+        "thumbnail maker, video thumbnail creator, export video frame, youtube thumbnail maker, browser thumbnail tool",
+    },
+  },
+},
+{
+  path: "tools/audio-video-studio/animation-video-studio",
   title: "Animation Video Studio — SmartUtilitiesAI",
   loadComponent: () =>
     import("./pages/tools/audio-video-studio/animation-video/animation-video-studio.page").then(
@@ -1481,30 +1531,14 @@ export const routes: Routes = [
 {
   path: "tools/audio-video-studio/creative-video-maker",
   loadComponent: () =>
-    import("./pages/tools/audio-video-studio/creative-video-maker/creative-video-maker.page")
-      .then((m) => m.CreativeVideoMakerPage),
+    import("./pages/tools/audio-video-studio/creative-video-maker/creative-video-maker.page").then(
+      (m) => m.CreativeVideoMakerPage
+    ),
 },
 {
   path: "tools/audio-video-studio/:slug",
-  title: "Audio & Video Studio Tool — Browser-Based Media Utilities | SmartUtilitiesAI",
-  loadComponent: () =>
-    import("./pages/tools/audio-video-studio/audio-video-studio.page").then(
-      (m) => m.AudioVideoStudioPage
-    ),
-  data: {
-    seo: {
-      title: "Audio & Video Studio Tool — Browser-Based Media Utilities | SmartUtilitiesAI",
-      description:
-        "Use browser-based audio and video tools for quick editing, conversion, extraction, and media workflows with privacy-friendly local processing.",
-      keywords:
-        "audio video tools, media tools, browser video tools, browser audio tools, local processing media tools, SmartUtilitiesAI",
-    },
-    trustHero: {
-      enabled: true,
-      title: "Audio/Video Tool",
-      subtitle: "Local processing — your files stay in your browser.",
-    },
-  },
+  pathMatch: "full",
+  redirectTo: "tools/audio-video-studio",
 },
 {
   path: "tools/web-trust",
@@ -1526,6 +1560,52 @@ export const routes: Routes = [
       title: "Web Trust & Network",
       subtitle:
         "Check website trust signals, domain origin, website history, internet speed, and data usage with privacy-friendly, easy-to-understand tools.",
+    },
+  },
+},
+{
+  path: "tools/web-trust/device-security-check",
+  title: "Device Security & Browser Risk Check | SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/web-trust/device-security-check/device-security-check.page").then(
+      (m) => m.DeviceSecurityCheckPage
+    ),
+  data: {
+    seo: {
+      title: "Device Security & Browser Risk Check | SmartUtilitiesAI",
+      description:
+        "Check real browser permissions, storage pressure, browser security context, suspicious selected files, and privacy-safe device risk signals.",
+      keywords:
+        "device security check, browser security check, suspicious file scanner, permission audit, browser risk scanner, smartutilitiesai",
+    },
+    pageInfo: {
+      title: "Device Security & Browser Risk Check",
+      description:
+        "Privacy-friendly browser-based security health check using real browser-visible signals only.",
+    },
+  },
+},
+{
+  path: "tools/web-trust/device-system-assistant",
+  title: "Device System Assistant — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/web-trust/device-system-assistant/device-system-assistant.page").then(
+      (m) => m.DeviceSystemAssistantPage
+    ),
+  data: {
+    seo: {
+      title:
+        "Device System Assistant — Check Device, CPU, GPU, Memory, Network & Battery | SmartUtilitiesAI",
+      description:
+        "Inspect browser-visible device details such as CPU, memory, GPU, battery, storage quota, screen, network quality, and helpful optimization tips for desktop and mobile.",
+      keywords:
+        "device system assistant, device info checker, browser device details, cpu memory gpu checker, battery status checker, network quality checker, mobile device info, desktop device info",
+    },
+    trustHero: {
+      enabled: true,
+      title: "Device System Assistant",
+      subtitle:
+        "See device, CPU, memory, GPU, battery, storage signals, network quality, and browser capability details in a friendly dashboard.",
     },
   },
 },
@@ -1558,6 +1638,22 @@ export const routes: Routes = [
       title: "Website Safety Checker",
       subtitle:
         "Check whether a website looks safe, risky, or suspicious with live trust signals like HTTPS, domain age, redirects, policy pages, contact details, and warning patterns in a premium trust dashboard.",
+    },
+  },
+},
+{
+  path: "tools/web-trust/data-usage-calculator",
+  title: "Data Usage Calculator | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/web-trust/data-usage-calculator/data-usage-calculator.page").then(
+      (m) => m.DataUsageCalculatorPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Data Usage Calculator",
+      subtitle:
+        "Estimate how much internet data browsing, streaming, meetings, gaming, downloads, updates, and cloud backups can consume with a premium usage planner and household-friendly calculator.",
     },
   },
 },

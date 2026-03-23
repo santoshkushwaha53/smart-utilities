@@ -392,6 +392,10 @@
             </button>
           </div>
 
+          <div class="browserExportInlineNote" [class.warn]="isOverBrowserVideoLimit">
+            {{ browserLimitStatusMessage }}
+          </div>
+
           <label class="timelineRange">
             <span>Timeline scrub</span>
             <input
@@ -413,263 +417,105 @@
           </div>
         </article>
 
-        <article class="glassCard settingsCard">
+        <article class="glassCard settingsLauncherCard">
           <div class="cardHead">
             <div>
               <h2>Video settings</h2>
-              <p>Adjust format, transition, and export style.</p>
-            </div>
-          </div>
-
-          <div class="settingsGrid">
-            <label class="fieldCard">
-              <span class="fieldLabel">Aspect preset</span>
-              <div class="segmented">
-                <button type="button" [class.active]="aspectPreset === '9:16'" (click)="applyAspect('9:16')">9:16</button>
-                <button type="button" [class.active]="aspectPreset === '16:9'" (click)="applyAspect('16:9')">16:9</button>
-                <button type="button" [class.active]="aspectPreset === '1:1'" (click)="applyAspect('1:1')">1:1</button>
-              </div>
-            </label>
-
-            <label class="fieldCard">
-              <span class="fieldLabel">Default scene duration</span>
-              <input type="number" min="1" step="0.5" [(ngModel)]="defaultSlideDuration" (ngModelChange)="onPreviewSettingsChange()" />
-            </label>
-
-            <div class="fieldCard fieldCardWide timingCard">
-              <span class="fieldLabel">Smart video length</span>
-
-              <div class="segmented twoUp">
-                <button type="button" [class.active]="timingMode === 'best-auto'" (click)="applyTimingMode('best-auto')">
-                  Best auto
-                </button>
-                <button type="button" [class.active]="timingMode === 'target-total'" (click)="applyTimingMode('target-total')">
-                  My target
-                </button>
-              </div>
-
-              <div class="timingControlGrid">
-                <label class="inlineField">
-                  <span>Minutes</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="30"
-                    step="1"
-                    [(ngModel)]="targetVideoMinutes"
-                    [disabled]="timingMode === 'best-auto'"
-                    (ngModelChange)="onPreviewSettingsChange()"
-                  />
-                </label>
-
-                <label class="inlineField">
-                  <span>Seconds</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="59"
-                    step="1"
-                    [(ngModel)]="targetVideoSeconds"
-                    [disabled]="timingMode === 'best-auto'"
-                    (ngModelChange)="onPreviewSettingsChange()"
-                  />
-                </label>
-
-                <button class="btn primary" type="button" (click)="applySmartTiming()" [disabled]="!slides.length">
-                  Apply smart timing
-                </button>
-              </div>
-
-              <div class="sampleChips durationChips">
-                <button
-                  type="button"
-                  class="sampleChip"
-                  *ngFor="let preset of durationQuickPresets"
-                  (click)="applyDurationPreset(preset.seconds)"
-                >
-                  {{ preset.label }}
-                </button>
-              </div>
-
-              <small class="fieldNote">{{ smartTimingSummary }}</small>
+              <p>Open a clean popup to adjust format, smart duration, publish target, music title, and ending scene.</p>
             </div>
 
-            <label class="fieldCard">
-              <span class="fieldLabel">FPS</span>
-              <select [(ngModel)]="fps" (ngModelChange)="onPreviewSettingsChange()">
-                <option [ngValue]="24">24 FPS</option>
-                <option [ngValue]="30">30 FPS</option>
-              </select>
-            </label>
+            <div class="settingsHeadActions">
+              <button class="btn ghost" type="button" (click)="applyBestDefaults()">
+                ✨ Best defaults
+              </button>
 
-            <label class="fieldCard">
-              <span class="fieldLabel">Transition</span>
-              <select [(ngModel)]="transition" (ngModelChange)="onPreviewSettingsChange()">
-                <option value="fade">Fade</option>
-                <option value="cross-zoom">Cross Zoom</option>
-              </select>
-            </label>
-
-            <label class="fieldCard">
-              <span class="fieldLabel">Transition duration</span>
-              <input
-                type="number"
-                min="0.2"
-                max="1.5"
-                step="0.05"
-                [(ngModel)]="transitionDuration"
-                (ngModelChange)="onPreviewSettingsChange()"
-              />
-            </label>
-
-            <label class="fieldCard">
-              <span class="fieldLabel">Watermark</span>
-              <input
-                type="text"
-                [(ngModel)]="watermarkText"
-                (ngModelChange)="onPreviewSettingsChange()"
-                placeholder="smartutilitiesai.com"
-              />
-            </label>
-          </div>
-
-          <div class="presetSamples">
-            <span class="fieldLabel">Publish target</span>
-
-            <div class="presetChoiceGrid">
-              <button
-                type="button"
-                class="presetChoiceCard"
-                *ngFor="let target of publishTargets"
-                [class.active]="isPublishTargetActive(target.id)"
-                (click)="applyPublishTarget(target.id)"
-              >
-                <span class="presetEmoji">{{ target.emoji }}</span>
-                <div class="presetCopy">
-                  <strong>{{ target.label }}</strong>
-                  <small>{{ target.description }}</small>
-                </div>
+              <button class="btn primary settingsOpenBtn" type="button" (click)="openSettingsModal()">
+                ⚙️ Open settings
               </button>
             </div>
           </div>
-        </article>
 
-        <article class="glassCard settingsCard">
-          <div class="cardHead">
-            <div>
-              <h2>Music title & ending scene</h2>
-              <p>Add soundtrack title, final message, and subscribe / like / share scene.</p>
+          <div class="settingsSummaryGrid">
+            <div class="settingsSummaryChip">
+              <span>Publish target</span>
+              <strong>{{ activePublishTarget.label }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Aspect</span>
+              <strong>{{ aspectPreset }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Smart mode</span>
+              <strong>{{ smartModeLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Smart target</span>
+              <strong>{{ smartTargetDisplay }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Export speed</span>
+              <strong>{{ exportSpeedLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Export size</span>
+              <strong>{{ exportResolutionLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Export FPS</span>
+              <strong>{{ exportFpsLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Device check</span>
+              <strong>{{ deviceCheckSummary }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Transition</span>
+              <strong>{{ transition === 'cross-zoom' ? 'Cross Zoom' : 'Fade' }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Captions</span>
+              <strong>{{ captionsStatusLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Live effect</span>
+              <strong>{{ liveEffectsStatusLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Branding</span>
+              <strong>{{ brandingStatusLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Ending share</span>
+              <strong>{{ endingShareIconsSummary }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip noticeChip">
+              <span>Browser mode</span>
+              <strong>One local video at a time • max {{ browserVideoLimitLabel }}</strong>
             </div>
           </div>
 
-          <div class="settingsGrid">
-            <label class="fieldCard">
-              <span class="fieldLabel">Show music title</span>
-              <select [(ngModel)]="showMusicTitle" (ngModelChange)="onPreviewSettingsChange()">
-                <option [ngValue]="true">Show</option>
-                <option [ngValue]="false">Hide</option>
-              </select>
-            </label>
-
-            <label class="fieldCard">
-              <span class="fieldLabel">Music title</span>
-              <input
-                type="text"
-                [(ngModel)]="musicTitleText"
-                (ngModelChange)="onPreviewSettingsChange()"
-                placeholder="Enter music title"
-              />
-            </label>
-
-            <div class="fieldCard">
-              <span class="fieldLabel">Music title samples</span>
-              <div class="sampleChips">
-                <button
-                  type="button"
-                  class="sampleChip"
-                  *ngFor="let sample of musicTitleSamples"
-                  (click)="applyMusicTitleSample(sample)"
-                >
-                  {{ sample }}
-                </button>
-              </div>
+          <div class="settingsSummaryFoot">
+            <div class="settingsSummaryNotes">
+              <div class="statusMiniText">{{ smartTimingSummary }}</div>
+              <div class="browserModeNote" [class.warn]="isOverBrowserVideoLimit">{{ browserLimitStatusMessage }}</div>
             </div>
-
-            <label class="fieldCard">
-              <span class="fieldLabel">Ending scene</span>
-              <select [(ngModel)]="outroEnabled" (ngModelChange)="onPreviewSettingsChange()">
-                <option [ngValue]="true">Enabled</option>
-                <option [ngValue]="false">Disabled</option>
-              </select>
-            </label>
-
-            <label class="fieldCard">
-              <span class="fieldLabel">Ending title</span>
-              <input
-                type="text"
-                [(ngModel)]="outroTitle"
-                (ngModelChange)="onPreviewSettingsChange()"
-                placeholder="Subscribe for more"
-              />
-            </label>
-
-            <label class="fieldCard">
-              <span class="fieldLabel">Ending message</span>
-              <input
-                type="text"
-                [(ngModel)]="outroMessage"
-                (ngModelChange)="onPreviewSettingsChange()"
-                placeholder="Like, share, and stay connected"
-              />
-            </label>
-
-            <label class="fieldCard">
-              <span class="fieldLabel">Primary CTA</span>
-              <input
-                type="text"
-                [(ngModel)]="outroPrimaryAction"
-                (ngModelChange)="onPreviewSettingsChange()"
-                placeholder="Subscribe"
-              />
-            </label>
-
-            <label class="fieldCard">
-              <span class="fieldLabel">Secondary CTAs</span>
-              <input
-                type="text"
-                [(ngModel)]="outroSecondaryActions"
-                (ngModelChange)="onPreviewSettingsChange()"
-                placeholder="Like • Share"
-              />
-            </label>
-
-            <label class="fieldCard">
-              <span class="fieldLabel">Ending duration</span>
-              <input
-                type="number"
-                min="1"
-                step="0.5"
-                [(ngModel)]="outroDuration"
-                (ngModelChange)="onPreviewSettingsChange()"
-              />
-            </label>
-          </div>
-
-          <div class="presetSamples">
-            <span class="fieldLabel">Ending scene samples</span>
-
-            <div class="sampleChips">
-              <button
-                type="button"
-                class="sampleChip"
-                *ngFor="let sample of outroSamples"
-                (click)="applyOutroSample(sample)"
-              >
-                {{ sample.title }}
-              </button>
-            </div>
+            <button class="btn ghost" type="button" (click)="openSettingsModal()">Edit video setup</button>
           </div>
         </article>
+
 
       </section>
     </section>
@@ -678,7 +524,7 @@
       <div class="cardHead">
         <div>
           <h2>Scene editor</h2>
-          <p>Fine-tune each image with duration, caption, motion, and overlay. Best auto timing is already applied by default, but you can change every frame here.</p>
+          <p>Fine-tune each image with duration, motion, overlay, and optional captions. By default the video stays clean with no captions until you switch them on in settings.</p>
         </div>
         <span class="headBadge">{{ formatSeconds(totalDuration) }}</span>
       </div>
@@ -721,13 +567,14 @@
               </div>
             </div>
 
-            <label class="inlineField">
-              <span>Caption</span>
+            <label class="inlineField" [class.isDisabled]="!captionsEnabled">
+              <span>Caption <small class="inlineMuted">{{ captionsEnabled ? 'live animated text' : 'off by default' }}</small></span>
               <input
                 type="text"
                 [(ngModel)]="slide.caption"
                 (ngModelChange)="onSlideChanged()"
-                placeholder="Add a caption"
+                [disabled]="!captionsEnabled"
+                [placeholder]="captionsEnabled ? 'Add a live caption' : 'Turn captions on in settings first'"
               />
             </label>
 
@@ -779,6 +626,434 @@
     </article>
 
     <div
+      class="settingsModal"
+      *ngIf="settingsModalOpen"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Video settings"
+    >
+      <button class="exportBackdrop modalBackdropBtn" type="button" (click)="closeSettingsModal()" aria-label="Close settings"></button>
+
+      <div class="settingsDialog">
+        <div class="settingsDialogHead">
+          <div class="settingsHeroIntro">
+            <div>
+              <h3>Video settings</h3>
+              <p>Choose the best default video style, or set your own target length and export format.</p>
+            </div>
+
+            <div class="quickStatPills">
+              <span class="quickStat">🎯 {{ smartModeLabel }}</span>
+              <span class="quickStat">⏱️ {{ smartTargetDisplay }}</span>
+              <span class="quickStat">🖼️ {{ totalSlides }} scenes</span>
+              <span class="quickStat">📐 {{ aspectPreset }}</span>
+              <span class="quickStat quickStatBrowser">💻 Max {{ browserVideoLimitLabel }}</span>
+              <span class="quickStat">⚡ {{ exportSpeedLabel }}</span>
+            </div>
+          </div>
+
+          <button
+            class="closeModalBtn"
+            type="button"
+            (click)="closeSettingsModal()"
+            aria-label="Close settings dialog"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="settingsDialogBody">
+          <article class="settingsPanelCard">
+            <div class="cardHead compact">
+              <div>
+                <h2>Format, timing, and export</h2>
+                <p>Pick the publish target, frame pacing, and export look.</p>
+              </div>
+            </div>
+
+            <div class="settingsGrid modalSettingsGrid">
+              <div class="fieldCard fieldCardWide cleanVideoNote">
+                <span class="fieldLabel">Clean video by default</span>
+                <p>No captions or SmartUtilitiesAI branding are added unless the user turns them on. Live photo effects stay on to make uploaded pictures feel more alive.</p>
+              </div>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Aspect preset</span>
+                <div class="segmented">
+                  <button type="button" [class.active]="aspectPreset === '9:16'" (click)="applyAspect('9:16')">9:16</button>
+                  <button type="button" [class.active]="aspectPreset === '16:9'" (click)="applyAspect('16:9')">16:9</button>
+                  <button type="button" [class.active]="aspectPreset === '1:1'" (click)="applyAspect('1:1')">1:1</button>
+                </div>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Default scene duration</span>
+                <input type="number" min="1" step="0.5" [(ngModel)]="defaultSlideDuration" (ngModelChange)="onPreviewSettingsChange()" />
+                <small class="fieldHint">Use this as the starting frame length. Best auto can still rebalance every image for you.</small>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">FPS</span>
+                <select [(ngModel)]="fps" (ngModelChange)="onPreviewSettingsChange()">
+                  <option [ngValue]="24">24 FPS</option>
+                  <option [ngValue]="30">30 FPS</option>
+                </select>
+              </label>
+
+              <div class="fieldCard">
+                <span class="fieldLabel">Export speed</span>
+
+                <div class="segmented threeUp">
+                  <button type="button" [class.active]="exportSpeedPreset === 'fast'" (click)="setExportSpeed('fast')">
+                    Fast
+                  </button>
+                  <button type="button" [class.active]="exportSpeedPreset === 'balanced'" (click)="setExportSpeed('balanced')">
+                    Balanced
+                  </button>
+                  <button type="button" [class.active]="exportSpeedPreset === 'quality'" (click)="setExportSpeed('quality')">
+                    Quality
+                  </button>
+                </div>
+
+                <small class="fieldHint">{{ exportSpeedHelper }}</small>
+                <small class="fieldNote">Estimated browser export time: about {{ exportEtaLabel }} • {{ exportResolutionLabel }} • {{ exportFpsLabel }} • one video at a time</small>
+                <small class="fieldNote">{{ deviceCheckSummary }}</small>
+              </div>
+
+              <div class="fieldCard fieldCardWide timingCard">
+                <span class="fieldLabel">Smart video length</span>
+                <small class="fieldHint">Choose Best auto if you are not sure. It uses balanced default timings for better-looking videos.</small>
+
+                <div class="segmented twoUp">
+                  <button type="button" [class.active]="timingMode === 'best-auto'" (click)="applyTimingMode('best-auto')">
+                    Best auto
+                  </button>
+                  <button type="button" [class.active]="timingMode === 'target-total'" (click)="applyTimingMode('target-total')">
+                    My target
+                  </button>
+                </div>
+
+                <div class="timingMetaRow">
+                  <span class="timingMetaChip">Target: {{ smartTargetDisplay }}</span>
+                  <span class="timingMetaChip">Estimated: {{ estimatedPerSlideDuration }}</span>
+                  <span class="timingMetaChip">Scenes: {{ totalSlides }}</span>
+                </div>
+
+                <div class="timingControlGrid">
+                  <label class="inlineField">
+                    <span>Minutes</span>
+                    <input
+                      type="number"
+                      min="0"
+                      [max]="browserVideoLimitMinutes"
+                      step="1"
+                      [(ngModel)]="targetVideoMinutes"
+                      [disabled]="timingMode === 'best-auto'"
+                      (ngModelChange)="onPreviewSettingsChange()"
+                    />
+                  </label>
+
+                  <label class="inlineField">
+                    <span>Seconds</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="59"
+                      step="1"
+                      [(ngModel)]="targetVideoSeconds"
+                      [disabled]="timingMode === 'best-auto' || targetVideoMinutes >= browserVideoLimitMinutes"
+                      (ngModelChange)="onPreviewSettingsChange()"
+                    />
+                  </label>
+
+                  <button class="btn primary" type="button" (click)="applySmartTiming()" [disabled]="!slides.length">
+                    Apply smart timing
+                  </button>
+                </div>
+
+                <small class="fieldHint">You can set a custom video target up to {{ browserVideoLimitLabel }} total. This browser-based studio creates one local video at a time. When Minutes reaches {{ browserVideoLimitMinutes }}, Seconds stays at 00.</small>
+
+                <div class="sampleChips durationChips">
+                  <button
+                    type="button"
+                    class="sampleChip"
+                    *ngFor="let preset of durationQuickPresets"
+                    (click)="applyDurationPreset(preset.seconds)"
+                  >
+                    {{ preset.label }}
+                  </button>
+                </div>
+
+                <small class="fieldNote">{{ smartTimingSummary }}</small>
+                <small class="fieldNote browserModeInline" [class.warn]="isOverBrowserVideoLimit">{{ browserLimitStatusMessage }}</small>
+              </div>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Transition</span>
+                <select [(ngModel)]="transition" (ngModelChange)="onPreviewSettingsChange()">
+                  <option value="fade">Fade</option>
+                  <option value="cross-zoom">Cross Zoom</option>
+                </select>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Transition duration</span>
+                <input
+                  type="number"
+                  min="0.2"
+                  max="1.5"
+                  step="0.05"
+                  [(ngModel)]="transitionDuration"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                />
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Captions</span>
+                <select [(ngModel)]="captionsEnabled" (ngModelChange)="onPreviewSettingsChange()">
+                  <option [ngValue]="false">Off by default</option>
+                  <option [ngValue]="true">On when text is added</option>
+                </select>
+                <small class="fieldHint">Keep the video clean by default, or switch captions on for animated text overlays.</small>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Brand watermark</span>
+                <select [(ngModel)]="brandingEnabled" (ngModelChange)="onPreviewSettingsChange()">
+                  <option [ngValue]="false">Off by default</option>
+                  <option [ngValue]="true">Show custom brand</option>
+                </select>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Watermark text</span>
+                <input
+                  type="text"
+                  [(ngModel)]="watermarkText"
+                  [disabled]="!brandingEnabled"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                  placeholder="Enter your site or brand"
+                />
+                <small class="fieldHint">Only shown when Brand watermark is enabled.</small>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Live photo effect</span>
+                <select [(ngModel)]="livePhotoEffectsEnabled" (ngModelChange)="onPreviewSettingsChange()">
+                  <option [ngValue]="true">On</option>
+                  <option [ngValue]="false">Off</option>
+                </select>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Live effect style</span>
+                <select [(ngModel)]="liveEffectStyle" [disabled]="!livePhotoEffectsEnabled" (ngModelChange)="onPreviewSettingsChange()">
+                  <option *ngFor="let option of liveEffectOptions" [ngValue]="option.value">{{ option.label }}</option>
+                </select>
+                <small class="fieldHint">{{ liveEffectHelper }}</small>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Live effect strength</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  [(ngModel)]="liveEffectStrength"
+                  [disabled]="!livePhotoEffectsEnabled"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                />
+                <small class="fieldHint">Current strength: {{ (liveEffectStrength * 100) | number:'1.0-0' }}%</small>
+              </label>
+            </div>
+
+            <div class="presetSamples modalPublishTargets">
+              <span class="fieldLabel">Publish target</span>
+
+              <div class="presetChoiceGrid">
+                <button
+                  type="button"
+                  class="presetChoiceCard"
+                  *ngFor="let target of publishTargets"
+                  [class.active]="isPublishTargetActive(target.id)"
+                  (click)="applyPublishTarget(target.id)"
+                >
+                  <span class="presetEmoji">{{ target.emoji }}</span>
+                  <div class="presetCopy">
+                    <strong>{{ target.label }}</strong>
+                    <small>{{ target.description }}</small>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <article class="settingsPanelCard">
+            <div class="cardHead compact">
+              <div>
+                <h2>Music title & ending scene</h2>
+                <p>Keep it clean by default, then optionally add soundtrack labels, a polished last slide, and the share icons the user wants.</p>
+              </div>
+            </div>
+
+            <div class="settingsGrid modalSettingsGrid">
+              <label class="fieldCard">
+                <span class="fieldLabel">Show music title</span>
+                <select [(ngModel)]="showMusicTitle" (ngModelChange)="onPreviewSettingsChange()">
+                  <option [ngValue]="true">Show</option>
+                  <option [ngValue]="false">Hide</option>
+                </select>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Music title</span>
+                <input
+                  type="text"
+                  [(ngModel)]="musicTitleText"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                  placeholder="Optional — show only if you want a music label"
+                />
+                <small class="fieldHint">Leave this blank for a clean video. It appears only when you switch on the music title.</small>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Ending scene</span>
+                <select [(ngModel)]="outroEnabled" (ngModelChange)="onPreviewSettingsChange()">
+                  <option [ngValue]="true">Enabled</option>
+                  <option [ngValue]="false">Disabled</option>
+                </select>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Share icons on ending</span>
+                <select [(ngModel)]="outroShareIconsEnabled" [disabled]="!outroEnabled" (ngModelChange)="onPreviewSettingsChange()">
+                  <option [ngValue]="true">Show selected icons</option>
+                  <option [ngValue]="false">Text only</option>
+                </select>
+              </label>
+
+              <div class="fieldCard fieldCardWide">
+                <span class="fieldLabel">Music title samples</span>
+                <div class="sampleChips">
+                  <button
+                    type="button"
+                    class="sampleChip"
+                    *ngFor="let sample of musicTitleSamples"
+                    (click)="applyMusicTitleSample(sample)"
+                  >
+                    {{ sample }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="fieldCard fieldCardWide">
+                <span class="fieldLabel">Choose share icons</span>
+                <div class="iconToggleGrid" [class.isDisabled]="!outroEnabled || !outroShareIconsEnabled">
+                  <button
+                    type="button"
+                    class="iconToggleBtn"
+                    *ngFor="let item of shareIconOptions"
+                    [class.active]="isOutroShareIconActive(item.id)"
+                    [disabled]="!outroEnabled || !outroShareIconsEnabled"
+                    (click)="toggleOutroShareIcon(item.id)"
+                  >
+                    <span class="iconDot" [style.background]="item.color"></span>
+                    <span class="iconEmoji">{{ item.emoji }}</span>
+                    <span>{{ item.label }}</span>
+                  </button>
+                </div>
+                <small class="fieldHint">Pick the share destinations you want to show. With no ending text, the last screen stays clean and icon-focused.</small>
+              </div>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Ending title</span>
+                <input
+                  type="text"
+                  [(ngModel)]="outroTitle"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                  placeholder="Optional — leave blank for an icons-only ending"
+                />
+              </label>
+
+              <label class="fieldCard fieldCardWide">
+                <span class="fieldLabel">Ending message</span>
+                <input
+                  type="text"
+                  [(ngModel)]="outroMessage"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                  placeholder="Optional — add a short ending message"
+                />
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Primary CTA</span>
+                <input
+                  type="text"
+                  [(ngModel)]="outroPrimaryAction"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                  placeholder="Optional — primary button text"
+                />
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Secondary CTAs</span>
+                <input
+                  type="text"
+                  [(ngModel)]="outroSecondaryActions"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                  placeholder="Optional — example: Save • Share"
+                />
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Ending duration</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="0.5"
+                  [(ngModel)]="outroDuration"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                />
+              </label>
+            </div>
+
+            <div class="presetSamples">
+              <span class="fieldLabel">Ending scene samples</span>
+
+              <div class="sampleChips">
+                <button
+                  type="button"
+                  class="sampleChip"
+                  *ngFor="let sample of outroSamples"
+                  (click)="applyOutroSample(sample)"
+                >
+                  {{ sample.title }}
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="settingsDialogFoot">
+          <div class="settingsFootActions">
+            <button class="btn ghost" type="button" (click)="applyBestDefaults()">
+              ✨ Use best defaults
+            </button>
+
+            <button class="btn ghost" type="button" (click)="closeSettingsModal()">
+              Close
+            </button>
+          </div>
+
+          <button class="btn primary" type="button" (click)="applySettingsAndClose()">
+            Apply settings
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
       class="exportModal"
       *ngIf="exportModalState !== 'hidden'"
       role="dialog"
@@ -804,6 +1079,8 @@
               ? '🎬'
               : exportModalState === 'ready'
               ? '✅'
+              : exportModalState === 'warning'
+              ? '🛡️'
               : '⚠️'
           }}
         </div>
@@ -814,11 +1091,42 @@
               ? 'Creating your video'
               : exportModalState === 'ready'
               ? 'Video ready'
+              : exportModalState === 'warning'
+              ? 'Check device before export'
               : 'Export issue'
           }}
         </h3>
 
         <p>{{ exportStatusText }}</p>
+
+        <div class="exportStats" *ngIf="exportModalState === 'warning' || exportModalState === 'rendering' || exportModalState === 'ready'">
+          <span class="exportStat">{{ exportSpeedLabel }}</span>
+          <span class="exportStat">{{ exportResolutionLabel }}</span>
+          <span class="exportStat">{{ exportFpsLabel }}</span>
+          <span class="exportStat">ETA {{ exportEtaLabel }}</span>
+        </div>
+
+        <div class="exportHelper" *ngIf="exportModalState === 'rendering'">
+          {{ exportSpeedHelper }}
+        </div>
+        <div class="exportHelper" *ngIf="exportModalState === 'warning'">
+          Browser-only export cannot guarantee a {{ browserVideoLimitLabel }} video will finish in 3 to 5 minutes. These checks help keep it more reliable.
+        </div>
+
+        <div class="exportWarningCard" *ngIf="exportModalState === 'warning' && exportWarningMessages.length">
+          <div class="exportWarningTitle">Device & storage checks</div>
+          <ul>
+            <li *ngFor="let warning of exportWarningMessages">{{ warning }}</li>
+          </ul>
+        </div>
+
+        <div class="exportBrowserNote">
+          Browser-based local export creates one video at a time, up to {{ browserVideoLimitLabel }} per run.
+        </div>
+
+        <div class="exportDeviceNote" *ngIf="exportPreflight">
+          {{ deviceCheckSummary }}
+        </div>
 
         <div class="modalProgressWrap" *ngIf="exportModalState === 'rendering' || exportModalState === 'ready'">
           <div class="modalProgressTrack">
@@ -831,6 +1139,24 @@
           <button
             class="btn primary"
             type="button"
+            *ngIf="exportModalState === 'warning'"
+            (click)="useFastExportAndContinue()"
+          >
+            Use Fast & continue
+          </button>
+
+          <button
+            class="btn ghost"
+            type="button"
+            *ngIf="exportModalState === 'warning'"
+            (click)="proceedExportAnyway()"
+          >
+            Continue anyway
+          </button>
+
+          <button
+            class="btn primary"
+            type="button"
             *ngIf="exportModalState === 'ready'"
             (click)="downloadExport()"
           >
@@ -840,7 +1166,7 @@
           <button
             class="btn ghost"
             type="button"
-            *ngIf="exportModalState === 'error'"
+            *ngIf="exportModalState === 'warning' || exportModalState === 'error'"
             (click)="closeExportModal()"
           >
             Close

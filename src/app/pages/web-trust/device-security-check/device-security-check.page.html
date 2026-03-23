@@ -1,0 +1,465 @@
+<div class="securityPage theme-page">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <section class="hero">
+    <div class="heroTop">
+      <a routerLink="/tools/web-trust" class="backBtn">← Back</a>
+
+      <div class="heroActions">
+        <button class="ghostBtn" type="button" (click)="runFullScan()" [disabled]="loading">
+          {{ loading ? "Scanning..." : "Refresh scan" }}
+        </button>
+        <button class="ghostBtn" type="button" (click)="downloadJsonReport()">Download JSON</button>
+        <button class="primaryBtn" type="button" (click)="exportPdf()">Export PDF</button>
+      </div>
+    </div>
+
+    <div class="heroGrid">
+      <div class="heroCopy card glass">
+        <div class="eyebrow">🛡️ SmartUtilitiesAI Security Lab</div>
+        <h1>Device Security & Browser Risk Check</h1>
+        <p class="lead">
+          Check real browser security signals, permission exposure, local storage pressure, device
+          hints, and suspicious files you choose locally — all in a privacy-friendly browser page.
+        </p>
+
+        <div class="heroMeta">
+          <div class="metaChip">📡 Live browser data</div>
+          <div class="metaChip">🔒 No fake values</div>
+          <div class="metaChip">📱 Mobile responsive</div>
+          <div class="metaChip">🗂️ Optional file scan</div>
+        </div>
+
+        <div class="heroInlineStats">
+          <div class="inlineStat">
+            <span>Last scan</span>
+            <strong>{{ scannedAt || "Not scanned yet" }}</strong>
+          </div>
+          <div class="inlineStat">
+            <span>Issues</span>
+            <strong>{{ issues.length }}</strong>
+          </div>
+          <div class="inlineStat">
+            <span>Risk score</span>
+            <strong>{{ scoreInverse }}/100</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="scoreCard card glass">
+        <div
+          class="scoreRing"
+          [class.good]="scoreTone === 'good'"
+          [class.warn]="scoreTone === 'warn'"
+          [class.danger]="scoreTone === 'danger'"
+          [style.--score-angle]="scoreAngle"
+        >
+          <div class="scoreInner">
+            <div class="scoreValue">{{ securityScore }}</div>
+            <div class="scoreUnit">/ 100</div>
+          </div>
+        </div>
+
+        <div class="scoreText">
+          <div class="scoreLabel" [ngClass]="toneClass(scoreTone)">{{ scoreLabel }}</div>
+          <p>{{ summaryText }}</p>
+        </div>
+
+        <div class="statGrid">
+          <div class="miniStat">
+            <span class="miniLabel">Granted permissions</span>
+            <strong>{{ grantedCount }}</strong>
+          </div>
+          <div class="miniStat">
+            <span class="miniLabel">Denied permissions</span>
+            <strong>{{ deniedCount }}</strong>
+          </div>
+          <div class="miniStat">
+            <span class="miniLabel">Suspicious files</span>
+            <strong>{{ suspiciousFiles.length }}</strong>
+          </div>
+          <div class="miniStat">
+            <span class="miniLabel">High-risk files</span>
+            <strong>{{ fileSummary.highRiskFiles }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cardsGrid analyticsGrid">
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>Exposure analytics</h2>
+          <p>Real breakdown from current browser and selected-file signals.</p>
+        </div>
+      </div>
+
+      <div class="barChart">
+        <div class="barRow" *ngFor="let bar of exposureBars">
+          <div class="barHead">
+            <div class="barLabel">{{ bar.label }}</div>
+            <div class="barValue" [ngClass]="toneClass(bar.tone)">{{ bar.value }}%</div>
+          </div>
+
+          <div class="barTrack">
+            <span
+              class="barFill"
+              [ngClass]="toneClass(bar.tone)"
+              [style.width.%]="bar.value"
+            ></span>
+          </div>
+
+          <div class="barDetail">{{ bar.detail }}</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>Issue composition</h2>
+          <p>Current scan finding mix by severity.</p>
+        </div>
+      </div>
+
+      <div class="donutWrap">
+        <div class="issueDonut" [style.background]="issueDonutBackground">
+          <div class="issueDonutInner">
+            <strong>{{ issues.length }}</strong>
+            <span>Total</span>
+          </div>
+        </div>
+
+        <div class="legendList">
+          <div class="legendItem">
+            <span class="legendSwatch high"></span>
+            <div>
+              <strong>{{ issueHighCount }}</strong>
+              <span>High</span>
+            </div>
+          </div>
+
+          <div class="legendItem">
+            <span class="legendSwatch medium"></span>
+            <div>
+              <strong>{{ issueMediumCount }}</strong>
+              <span>Medium</span>
+            </div>
+          </div>
+
+          <div class="legendItem">
+            <span class="legendSwatch low"></span>
+            <div>
+              <strong>{{ issueLowCount }}</strong>
+              <span>Low</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="cardsGrid">
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>Priority findings</h2>
+          <p>Live issues generated from browser-visible checks and selected scans.</p>
+        </div>
+      </div>
+
+      <div class="emptyState" *ngIf="!issues.length">
+        ✅ No major findings from the current browser-visible scan.
+      </div>
+
+      <div class="issueList" *ngIf="issues.length">
+        <div class="issueCard" *ngFor="let issue of issues" [ngClass]="riskClass(issue.level)">
+          <div class="issueTop">
+            <span class="issueBadge" [ngClass]="riskClass(issue.level)">
+              {{ issue.level | uppercase }}
+            </span>
+            <h3>{{ issue.title }}</h3>
+          </div>
+          <p>{{ issue.detail }}</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>Quick actions</h2>
+          <p>Run browser refresh or scan files/folders you choose locally.</p>
+        </div>
+      </div>
+
+      <div class="actionGrid">
+        <button class="actionBtn primary" type="button" (click)="triggerFileScan()">
+          📄 Scan files
+        </button>
+        <button class="actionBtn" type="button" (click)="triggerFolderScan()">
+          📁 Scan folder
+        </button>
+        <button class="actionBtn" type="button" (click)="runFullScan()" [disabled]="loading">
+          🔄 Re-check browser
+        </button>
+      </div>
+
+      <input #fileInput type="file" multiple class="hiddenInput" (change)="onFilesSelected($event)" />
+
+      <input
+        #folderInput
+        type="file"
+        multiple
+        webkitdirectory
+        directory
+        class="hiddenInput"
+        (change)="onFolderSelected($event)"
+      />
+
+      <div class="scanSummary">
+        <div class="summaryRow">
+          <span>Source</span>
+          <strong>{{ fileSummary.source }}</strong>
+        </div>
+        <div class="summaryRow">
+          <span>Total files</span>
+          <strong>{{ fileSummary.totalFiles }}</strong>
+        </div>
+        <div class="summaryRow">
+          <span>Total size</span>
+          <strong>{{ fileSummary.totalBytes | number }} bytes</strong>
+        </div>
+        <div class="summaryRow">
+          <span>Risky files</span>
+          <strong>{{ fileSummary.riskyFiles }}</strong>
+        </div>
+        <div class="summaryRow">
+          <span>High-risk files</span>
+          <strong>{{ fileSummary.highRiskFiles }}</strong>
+        </div>
+      </div>
+
+      <div class="notice">
+        This page checks only browser-visible security signals and files or folders you explicitly choose.
+      </div>
+    </article>
+  </section>
+
+  <section class="cardsGrid">
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>Permission audit</h2>
+          <p>Live browser permission states for this page context.</p>
+        </div>
+
+        <div class="pillRow">
+          <span class="pill good">Granted: {{ grantedCount }}</span>
+          <span class="pill warn">Prompt: {{ promptCount }}</span>
+          <span class="pill danger">Denied: {{ deniedCount }}</span>
+          <span class="pill neutral">Unsupported: {{ unsupportedCount }}</span>
+        </div>
+      </div>
+
+      <div class="permGrid">
+        <div class="permCard" *ngFor="let perm of permissionRows">
+          <div class="permHead">
+            <h3>{{ perm.label }}</h3>
+            <span class="permState" [ngClass]="permissionClass(perm.state)">
+              {{ perm.state }}
+            </span>
+          </div>
+          <p>{{ perm.notes || "Live permission status from the current browser context." }}</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>Browser overview</h2>
+          <p>Current browser and session context details.</p>
+        </div>
+      </div>
+
+      <div class="metricList">
+        <div class="metricRow" *ngFor="let row of browserInfo">
+          <div class="metricTitle">{{ row.label }}</div>
+          <div class="metricValueWrap">
+            <div class="metricValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
+            <div class="metricHint" *ngIf="row.hint">{{ row.hint }}</div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="cardsGrid">
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>System & connection signals</h2>
+          <p>Real browser-exposed capability data from the current device.</p>
+        </div>
+      </div>
+
+      <div class="metricList">
+        <div class="metricRow" *ngFor="let row of systemInfo">
+          <div class="metricTitle">{{ row.label }}</div>
+          <div class="metricValueWrap">
+            <div class="metricValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
+            <div class="metricHint" *ngIf="row.hint">{{ row.hint }}</div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>Storage pressure</h2>
+          <p>Origin-level browser storage usage and persistence details.</p>
+        </div>
+      </div>
+
+      <div class="storageMeter" *ngIf="storageUsagePct !== null">
+        <div class="meterTrack">
+          <span
+            class="meterFill"
+            [style.width.%]="storageUsagePct"
+            [class.warn]="storageUsagePct >= 60 && storageUsagePct < 85"
+            [class.danger]="storageUsagePct >= 85"
+          ></span>
+        </div>
+        <div class="meterText">{{ storageUsagePct | number : "1.0-1" }}% used</div>
+      </div>
+
+      <div class="metricList">
+        <div class="metricRow" *ngFor="let row of storageInfo">
+          <div class="metricTitle">{{ row.label }}</div>
+          <div class="metricValueWrap">
+            <div class="metricValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
+            <div class="metricHint" *ngIf="row.hint">{{ row.hint }}</div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="cardsGrid">
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>API support matrix</h2>
+          <p>Helpful browser capabilities available on this device/browser.</p>
+        </div>
+      </div>
+
+      <div class="supportGrid">
+        <div class="supportCard" *ngFor="let row of supportRows">
+          <div class="supportTitle">{{ row.label }}</div>
+          <div class="supportValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>Recommended actions</h2>
+          <p>Built from the issues actually detected in this scan.</p>
+        </div>
+      </div>
+
+      <ul class="recoList">
+        <li *ngFor="let item of recommendations">{{ item }}</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="card panel">
+    <div class="panelHead">
+      <div>
+        <h2>Suspicious file results</h2>
+        <p>Files are listed only when they match risky patterns.</p>
+      </div>
+    </div>
+
+    <div class="emptyState" *ngIf="!suspiciousFiles.length">
+      No suspicious files found in the current selected scan.
+    </div>
+
+    <div class="fileGrid" *ngIf="suspiciousFiles.length">
+      <div class="fileCard" *ngFor="let item of suspiciousFiles">
+        <div class="fileTop">
+          <div class="fileName">{{ item.name }}</div>
+          <span class="fileRisk" [ngClass]="riskClass(item.risk)">{{ item.risk }}</span>
+        </div>
+
+        <div class="fileMeta">
+          <div><span>Path:</span> <strong>{{ item.path }}</strong></div>
+          <div><span>Type:</span> <strong>.{{ item.extension }}</strong></div>
+          <div><span>Size:</span> <strong>{{ item.sizeText }}</strong></div>
+        </div>
+
+        <ul class="reasonList">
+          <li *ngFor="let reason of item.reasons">{{ reason }}</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="cardsGrid infoGrid">
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>FAQ</h2>
+          <p>Helpful answers for users about what this page can and cannot inspect.</p>
+        </div>
+      </div>
+
+      <div class="faqList">
+        <details class="faqItem" *ngFor="let item of faqItems">
+          <summary>{{ item.q }}</summary>
+          <p>{{ item.a }}</p>
+        </details>
+      </div>
+    </article>
+
+    <article class="card panel">
+      <div class="panelHead">
+        <div>
+          <h2>About this report</h2>
+          <p>Transparent scope for privacy-friendly browser security checks.</p>
+        </div>
+      </div>
+
+      <div class="pageInfoBox">
+        <div class="infoLine">
+          <span>Scope</span>
+          <strong>Browser-visible signals + selected local files only</strong>
+        </div>
+        <div class="infoLine">
+          <span>Full device scan</span>
+          <strong>Not available in a normal website</strong>
+        </div>
+        <div class="infoLine">
+          <span>Best use</span>
+          <strong>Permission review, suspicious download check, quick browser health audit</strong>
+        </div>
+        <div class="infoLine">
+          <span>PDF export</span>
+          <strong>Use “Export PDF” and save from your browser print dialog</strong>
+        </div>
+      </div>
+    </article>
+  </section>
+</div>

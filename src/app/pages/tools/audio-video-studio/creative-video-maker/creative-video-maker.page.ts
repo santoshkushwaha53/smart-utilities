@@ -24,7 +24,7 @@ type MotionPreset =
   | "none";
 type AspectPreset = "9:16" | "16:9" | "1:1";
 type TransitionPreset = "fade" | "cross-zoom";
-type ExportModalState = "hidden" | "rendering" | "ready" | "error";
+type ExportModalState = "hidden" | "warning" | "rendering" | "ready" | "error";
 type PublishTargetId =
   | "custom"
   | "youtube-video"
@@ -35,7 +35,15 @@ type PublishTargetId =
   | "facebook-story";
 type MotionPackId = "template" | "smooth" | "live" | "cinematic" | "calm";
 type TimingMode = "best-auto" | "target-total";
-
+type ExportSpeedPreset = "fast" | "balanced" | "quality";
+type LiveEffectStyle = "natural" | "cinematic" | "dreamy";
+type ShareIconId =
+  | "whatsapp"
+  | "instagram"
+  | "youtube"
+  | "facebook"
+  | "telegram"
+  | "x";
 
 interface SlideAsset {
   id: string;
@@ -112,6 +120,32 @@ interface ScheduledAudioNode {
   gain: GainNode;
 }
 
+interface ExportPlan {
+  width: number;
+  height: number;
+  fps: number;
+  bitrate: number;
+  modeLabel: string;
+  helper: string;
+}
+
+interface ExportPreflightAssessment {
+  recommendedPreset: ExportSpeedPreset;
+  requiresConfirmation: boolean;
+  memoryGB: number | null;
+  cpuCores: number | null;
+  freeBytes: number | null;
+  estimatedOutputBytes: number;
+  messages: string[];
+}
+
+interface ShareIconOption {
+  id: ShareIconId;
+  label: string;
+  emoji: string;
+  color: string;
+}
+
 @Component({
   standalone: true,
   selector: "app-creative-video-maker-page",
@@ -142,7 +176,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected defaultSlideDuration = 3;
   protected transitionDuration = 0.55;
 
-  protected watermarkText = "smartutilitiesai.com";
+  protected watermarkText = "";
 
   protected slides: SlideAsset[] = [];
 
@@ -159,6 +193,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected timingMode: TimingMode = "best-auto";
   protected targetVideoMinutes = 1;
   protected targetVideoSeconds = 0;
+  protected readonly browserVideoLimitMinutes = 21;
+  protected readonly browserVideoLimitSeconds = this.browserVideoLimitMinutes * 60;
 
   protected previewCurrentTime = 0;
   protected previewPlaying = false;
@@ -168,29 +204,69 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected recordedClips: RecordedClip[] = [];
 
   protected statusText =
-    "Add photos, choose a template, include music, preview, and export locally.";
+    "Add photos, choose a template, include music, preview, and export locally. Browser mode supports one video at a time up to 21 minutes.";
 
   protected exportModalState: ExportModalState = "hidden";
+  protected settingsModalOpen = false;
   protected exportProgress = 0;
   protected exportStatusText = "";
+  protected exportSpeedPreset: ExportSpeedPreset = "balanced";
+  protected exportPreflight: ExportPreflightAssessment | null = null;
+  protected exportPreflightAccepted = false;
   protected pendingExportBlob: Blob | null = null;
   protected pendingExportFileName = "";
 
   protected selectedTemplateId = "story";
 
+  protected captionsEnabled = false;
+  protected brandingEnabled = false;
+  protected livePhotoEffectsEnabled = true;
+  protected liveEffectStyle: LiveEffectStyle = "natural";
+  protected liveEffectStrength = 0.72;
+  protected outroShareIconsEnabled = true;
+  protected outroShareIconIds: ShareIconId[] = ["whatsapp", "instagram", "youtube"];
+
   protected musicTitleText = "";
-  protected showMusicTitle = true;
+  protected showMusicTitle = false;
 
   protected outroEnabled = true;
-  protected outroTitle = "Subscribe for more";
-  protected outroMessage = "Like, share, and stay connected for more videos.";
-  protected outroPrimaryAction = "Subscribe";
-  protected outroSecondaryActions = "Like • Share";
+  protected outroTitle = "";
+  protected outroMessage = "";
+  protected outroPrimaryAction = "";
+  protected outroSecondaryActions = "";
   protected outroDuration = 2.8;
+  protected previewChromeEnabled = false;
 
   // hidden by default to save space
   protected templatesCollapsed = true;
   protected audioPresetsCollapsed = true;
+
+  protected readonly liveEffectOptions: Array<{ value: LiveEffectStyle; label: string; helper: string }> = [
+    {
+      value: "natural",
+      label: "Natural live",
+      helper: "Clean realistic depth, soft light movement, and subtle polish.",
+    },
+    {
+      value: "cinematic",
+      label: "Cinematic",
+      helper: "Premium contrast, richer atmosphere, and stronger cinematic motion.",
+    },
+    {
+      value: "dreamy",
+      label: "Dreamy glow",
+      helper: "Soft bloom, gentle glow, and romantic floating light.",
+    },
+  ];
+
+  protected readonly shareIconOptions: ShareIconOption[] = [
+    { id: "whatsapp", label: "WhatsApp", emoji: "💬", color: "#25D366" },
+    { id: "instagram", label: "Instagram", emoji: "📸", color: "#E1306C" },
+    { id: "youtube", label: "YouTube", emoji: "▶️", color: "#FF0033" },
+    { id: "facebook", label: "Facebook", emoji: "👍", color: "#1877F2" },
+    { id: "telegram", label: "Telegram", emoji: "✈️", color: "#229ED9" },
+    { id: "x", label: "X", emoji: "✕", color: "#0F172A" },
+  ];
 
   protected readonly motionOptions: Array<{ value: MotionPreset; label: string }> = [
     { value: "zoom-in", label: "Zoom in" },
@@ -736,6 +812,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     this.applyTemplate(this.selectedTemplateId, false);
     this.repaintPreview();
+    void this.refreshExportPreflight();
   }
 
   ngOnDestroy(): void {
@@ -777,7 +854,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   }
 
   protected get canExport(): boolean {
-    return this.totalSlides > 0 && this.exportModalState !== "rendering";
+    return this.totalSlides > 0 && this.exportModalState !== "rendering" && !this.isOverBrowserVideoLimit;
   }
 
   protected get aspectLabel(): string {
@@ -791,6 +868,13 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     );
   }
 
+  protected get activePublishTarget(): PublishTargetPreset {
+    return (
+      this.publishTargets.find((item) => item.id === this.selectedPublishTargetId) ??
+      this.publishTargets[0]
+    );
+  }
+
   protected get filteredAudioPresets(): AudioPreset[] {
     const exact = this.audioPresets.filter((item) =>
       item.templates.includes(this.selectedTemplateId)
@@ -799,10 +883,10 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   }
 
   protected get manualTargetDurationSeconds(): number {
-    const minutes = Number.isFinite(this.targetVideoMinutes) ? this.targetVideoMinutes : 0;
-    const seconds = Number.isFinite(this.targetVideoSeconds) ? this.targetVideoSeconds : 0;
+    const minutes = Number(this.targetVideoMinutes) || 0;
+    const seconds = Number(this.targetVideoSeconds) || 0;
 
-    return this.clamp(Math.round(minutes * 60 + seconds), 5, 1800);
+    return this.clamp(Math.round(minutes * 60 + seconds), 5, this.browserVideoLimitSeconds);
   }
 
   protected get recommendedTargetDurationSeconds(): number {
@@ -832,6 +916,174 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     return `Best auto can size each frame for you. Current smart target: ${this.formatSeconds(target)} total. You can still adjust every image below.`;
   }
 
+  protected get smartTargetDisplay(): string {
+    const target = this.timingMode === "best-auto"
+      ? this.recommendedTargetDurationSeconds
+      : this.manualTargetDurationSeconds;
+
+    return this.formatSeconds(target);
+  }
+
+  protected get smartModeLabel(): string {
+    return this.timingMode === "best-auto" ? "Best auto" : "My target";
+  }
+
+  protected get browserVideoLimitLabel(): string {
+    return this.formatSeconds(this.browserVideoLimitSeconds);
+  }
+
+  protected get isOverBrowserVideoLimit(): boolean {
+    return this.totalDuration > this.browserVideoLimitSeconds + 0.001;
+  }
+
+  protected get browserVideoSingleRunNotice(): string {
+    return `Browser mode: create one local video at a time, up to ${this.browserVideoLimitLabel} per export. Long exports may still take close to playback time.`;
+  }
+
+  protected get browserLimitStatusMessage(): string {
+    return this.isOverBrowserVideoLimit
+      ? `Current video is ${this.formatSeconds(this.totalDuration)}. Browser export is limited to ${this.browserVideoLimitLabel} at a time. Reduce frame lengths or use Best auto.`
+      : this.browserVideoSingleRunNotice;
+  }
+
+  protected get captionsStatusLabel(): string {
+    return this.captionsEnabled ? "On when text is added" : "Off by default";
+  }
+
+  protected get brandingStatusLabel(): string {
+    return this.brandingEnabled && this.watermarkText.trim() ? this.watermarkText.trim() : "Off by default";
+  }
+
+  protected get liveEffectsStatusLabel(): string {
+    if (!this.livePhotoEffectsEnabled) return "Off";
+    return this.liveEffectOptions.find((item) => item.value === this.liveEffectStyle)?.label ?? "Natural live";
+  }
+
+  protected get liveEffectHelper(): string {
+    return this.liveEffectOptions.find((item) => item.value === this.liveEffectStyle)?.helper ?? "Clean realistic depth, soft light movement, and subtle polish.";
+  }
+
+  protected get endingShareIconsSummary(): string {
+    if (!this.outroEnabled) return "Ending off";
+    if (this.outroShareIconsEnabled && this.selectedShareIconOptions.length) {
+      return this.selectedShareIconOptions.map((item) => item.label).join(" • ");
+    }
+
+    if (
+      this.outroTitle.trim() ||
+      this.outroMessage.trim() ||
+      this.outroPrimaryAction.trim() ||
+      this.outroSecondaryActions.trim()
+    ) {
+      return "Text ending";
+    }
+
+    return "Clean ending";
+  }
+
+  protected get selectedShareIconOptions(): ShareIconOption[] {
+    return this.shareIconOptions.filter((item) => this.outroShareIconIds.includes(item.id));
+  }
+
+  protected get exportSpeedLabel(): string {
+    switch (this.exportSpeedPreset) {
+      case "fast":
+        return "Fast export";
+      case "quality":
+        return "High quality";
+      default:
+        return "Balanced";
+    }
+  }
+
+  protected get exportSpeedHelper(): string {
+    switch (this.exportSpeedPreset) {
+      case "fast":
+        return "Fast export lowers resolution and FPS for the most reliable browser-only export.";
+      case "quality":
+        return "High quality keeps more detail, but it can raise browser memory load and export time for long videos.";
+      default:
+        return "Balanced keeps decent quality while lowering browser load for steadier export.";
+    }
+  }
+
+  protected get exportResolutionLabel(): string {
+    const plan = this.getExportPlan();
+    return `${plan.width} × ${plan.height}`;
+  }
+
+  protected get exportFpsLabel(): string {
+    return `${this.getExportPlan().fps} FPS`;
+  }
+
+  protected get exportEtaLabel(): string {
+    const durationMinutes = this.totalDuration / 60;
+    const baseMultiplier =
+      this.exportSpeedPreset === "quality"
+        ? 1.06
+        : this.exportSpeedPreset === "balanced"
+        ? 0.98
+        : 0.88;
+
+    let estimatedSeconds = Math.ceil(Math.max(20, this.totalDuration * baseMultiplier));
+
+    if (durationMinutes >= 10) {
+      estimatedSeconds = Math.ceil(estimatedSeconds * 1.08);
+    }
+
+    if (this.exportPreflight?.memoryGB && this.exportPreflight.memoryGB <= 4) {
+      estimatedSeconds = Math.ceil(estimatedSeconds * 1.15);
+    }
+
+    if (this.exportPreflight?.cpuCores && this.exportPreflight.cpuCores <= 4) {
+      estimatedSeconds = Math.ceil(estimatedSeconds * 1.08);
+    }
+
+    return this.formatSeconds(estimatedSeconds);
+  }
+
+  protected get deviceCheckSummary(): string {
+    if (!this.exportPreflight) {
+      return "Device check runs before export to warn about weak memory, limited browser storage, or slower long renders.";
+    }
+
+    const parts: string[] = [];
+
+    if (this.exportPreflight.memoryGB) {
+      parts.push(`${this.exportPreflight.memoryGB} GB memory`);
+    }
+
+    if (this.exportPreflight.cpuCores) {
+      parts.push(`${this.exportPreflight.cpuCores} CPU threads`);
+    }
+
+    if (this.exportPreflight.freeBytes !== null) {
+      parts.push(`${this.formatBytes(this.exportPreflight.freeBytes)} browser storage free`);
+    }
+
+    parts.push(`est. output ${this.formatBytes(this.exportPreflight.estimatedOutputBytes)}`);
+
+    return parts.join(" • ");
+  }
+
+  protected get exportWarningMessages(): string[] {
+    return this.exportPreflight?.messages ?? [];
+  }
+
+  protected get estimatedPerSlideDuration(): string {
+    if (!this.slides.length) {
+      return `${this.safeDuration(this.defaultSlideDuration).toFixed(1)}s / frame`;
+    }
+
+    const target = this.timingMode === "best-auto"
+      ? this.recommendedTargetDurationSeconds
+      : this.manualTargetDurationSeconds;
+    const outro = this.outroEnabled ? this.safeDuration(this.outroDuration) : 0;
+    const perSlide = Math.max(1.1, (target - outro) / this.slides.length);
+
+    return `${perSlide.toFixed(1)}s / frame`;
+  }
+
   protected trackSlide(_: number, slide: SlideAsset): string {
     return slide.id;
   }
@@ -856,20 +1108,51 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     return this.selectedMotionPackId === id;
   }
 
+  protected toggleOutroShareIcon(id: ShareIconId): void {
+    const exists = this.outroShareIconIds.includes(id);
+
+    if (exists) {
+      this.outroShareIconIds = this.outroShareIconIds.filter((item) => item !== id);
+    } else {
+      this.outroShareIconIds = [...this.outroShareIconIds, id];
+    }
+
+    if (!this.outroShareIconIds.length) {
+      this.outroShareIconsEnabled = false;
+    }
+
+    this.repaintPreview();
+  }
+
+  protected isOutroShareIconActive(id: ShareIconId): boolean {
+    return this.outroShareIconIds.includes(id);
+  }
+
   protected applyTimingMode(mode: TimingMode): void {
     this.timingMode = mode;
+    this.normalizeTimingInputs();
 
-    if (mode === "best-auto") {
+    if (mode === "target-total" && this.manualTargetDurationSeconds < 6) {
+      const recommended = this.recommendedTargetDurationSeconds;
+      this.targetVideoMinutes = Math.floor(recommended / 60);
+      this.targetVideoSeconds = recommended % 60;
+    }
+
+    if (mode === "best-auto" && this.slides.length) {
       this.applySmartTiming();
     }
   }
 
   protected applyDurationPreset(seconds: number): void {
-    const safeSeconds = this.clamp(Math.round(seconds), 5, 1800);
+    const safeSeconds = this.clamp(Math.round(seconds), 5, this.browserVideoLimitSeconds);
     this.timingMode = "target-total";
     this.targetVideoMinutes = Math.floor(safeSeconds / 60);
     this.targetVideoSeconds = safeSeconds % 60;
     this.applySmartTiming();
+  }
+
+  protected setExportSpeed(preset: ExportSpeedPreset): void {
+    this.exportSpeedPreset = preset;
   }
 
   protected applySmartTiming(): void {
@@ -878,27 +1161,47 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       return;
     }
 
+    this.normalizeTimingInputs();
+
     const targetTotal = this.timingMode === "best-auto"
       ? this.recommendedTargetDurationSeconds
       : this.manualTargetDurationSeconds;
 
     const outro = this.outroEnabled ? this.safeDuration(this.outroDuration) : 0;
     const minimumPerSlide = 1.1;
-    const maximumPerSlide = 8;
     const minimumSlidesTotal = this.slides.length * minimumPerSlide;
     const availableForSlides = Math.max(minimumSlidesTotal, targetTotal - outro);
-    const computedPerSlide = this.clamp(availableForSlides / this.slides.length, minimumPerSlide, maximumPerSlide);
+
+    let computedPerSlide = availableForSlides / this.slides.length;
+    let cappedForComfort = false;
+
+    if (computedPerSlide < minimumPerSlide) {
+      computedPerSlide = minimumPerSlide;
+    }
+
+    if (this.timingMode === "best-auto" && computedPerSlide > 8) {
+      computedPerSlide = 8;
+      cappedForComfort = true;
+    }
+
+    const safePerSlide = Number(computedPerSlide.toFixed(2));
 
     this.slides = this.slides.map((slide) => ({
       ...slide,
-      duration: Number(computedPerSlide.toFixed(2)),
+      duration: safePerSlide,
     }));
 
-    const actualTotal = this.slides.length * computedPerSlide + outro;
-    this.statusText =
-      this.timingMode === "best-auto"
-        ? `Best timing applied. Each image now uses about ${computedPerSlide.toFixed(1)}s for a ${this.formatSeconds(actualTotal)} video.`
-        : `Custom target timing applied. Each image now uses about ${computedPerSlide.toFixed(1)}s for a ${this.formatSeconds(actualTotal)} video.`;
+    const actualTotal = this.slides.length * safePerSlide + outro;
+
+    if (cappedForComfort) {
+      this.statusText =
+        `Best auto kept the timing comfortable. Each image now uses ${safePerSlide.toFixed(1)}s and the video becomes ${this.formatSeconds(actualTotal)}. Switch to My target if you want longer frame holds.`;
+    } else {
+      this.statusText =
+        this.timingMode === "best-auto"
+          ? `Best timing applied. Each image now uses about ${safePerSlide.toFixed(1)}s for a ${this.formatSeconds(actualTotal)} video.`
+          : `Custom target timing applied. Each image now uses about ${safePerSlide.toFixed(1)}s so your video reaches about ${this.formatSeconds(actualTotal)} total.`;
+    }
 
     this.onPreviewSettingsChange();
   }
@@ -1051,13 +1354,12 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     }
 
     this.defaultSlideDuration = template.slideDuration;
-    this.watermarkText = template.watermark;
+    if (this.brandingEnabled) {
+      this.watermarkText = template.watermark;
+    }
 
-    this.musicTitleText = template.musicTitleSample;
-    this.outroTitle = template.outroTitle;
-    this.outroMessage = template.outroMessage;
-    this.outroPrimaryAction = template.outroPrimaryAction;
-    this.outroSecondaryActions = template.outroSecondaryActions;
+    // Keep optional soundtrack label and ending text empty by default.
+    // Users can add them manually or from the sample chips in settings.
 
     const motionSequence = this.getMotionSequenceForPack(this.selectedMotionPackId, template);
 
@@ -1067,7 +1369,10 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         duration: template.slideDuration,
         overlay: template.overlay,
         motion: motionSequence[index % motionSequence.length],
-        caption: slide.caption?.trim() || template.captionExample,
+        caption:
+          this.captionsEnabled && (slide.caption?.trim() || template.captionExample)
+            ? slide.caption?.trim() || template.captionExample
+            : "",
       }));
 
       this.statusText = `${template.label} template applied to your scenes.`;
@@ -1083,9 +1388,113 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected onPreviewSettingsChange(): void {
     this.defaultSlideDuration = this.safeDuration(this.defaultSlideDuration);
     this.outroDuration = this.safeDuration(this.outroDuration);
-    this.targetVideoMinutes = Math.max(0, Math.floor(Number(this.targetVideoMinutes) || 0));
-    this.targetVideoSeconds = this.clamp(Math.floor(Number(this.targetVideoSeconds) || 0), 0, 59);
+    this.liveEffectStrength = this.clamp(this.liveEffectStrength, 0, 1);
+
+    if (!this.brandingEnabled) {
+      this.watermarkText = "";
+    }
+
+    if (!this.captionsEnabled) {
+      this.slides = this.slides.map((slide) => ({ ...slide, caption: slide.caption?.trim() || "" }));
+    }
+
+    this.musicTitleText = this.musicTitleText.trim();
+    this.outroTitle = this.outroTitle.trim();
+    this.outroMessage = this.outroMessage.trim();
+    this.outroPrimaryAction = this.outroPrimaryAction.trim();
+    this.outroSecondaryActions = this.outroSecondaryActions
+      .split("•")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .join(" • ");
+
+    if (!this.outroShareIconsEnabled) {
+      this.outroShareIconIds = [];
+    } else if (!this.outroShareIconIds.length) {
+      this.outroShareIconIds = ["whatsapp", "instagram", "youtube"];
+    }
+
+    this.normalizeTimingInputs();
     this.repaintPreview();
+  }
+
+  protected openSettingsModal(): void {
+    this.normalizeTimingInputs();
+    this.settingsModalOpen = true;
+    void this.refreshExportPreflight();
+  }
+
+  protected closeSettingsModal(): void {
+    this.settingsModalOpen = false;
+  }
+
+  protected applyBestDefaults(): void {
+    this.selectedPublishTargetId = "custom";
+    this.selectedMotionPackId = "template";
+    this.timingMode = "best-auto";
+    this.exportSpeedPreset = "balanced";
+    this.audioLoopEnabled = true;
+    this.seamlessAudioBlendEnabled = true;
+    this.audioLoopCrossfade = 0.18;
+    this.captionsEnabled = false;
+    this.brandingEnabled = false;
+    this.livePhotoEffectsEnabled = true;
+    this.liveEffectStyle = "natural";
+    this.liveEffectStrength = 0.72;
+    this.showMusicTitle = false;
+    this.outroEnabled = true;
+    this.outroShareIconsEnabled = true;
+    this.outroShareIconIds = ["whatsapp", "instagram", "youtube"];
+    this.watermarkText = "";
+    this.outroTitle = "";
+    this.outroMessage = "";
+    this.outroPrimaryAction = "";
+    this.outroSecondaryActions = "";
+
+    this.applyTemplate(this.selectedTemplateId, false);
+
+    if (this.slides.length) {
+      this.applyMotionPack("template");
+      this.applySmartTiming();
+    } else {
+      this.onPreviewSettingsChange();
+      this.statusText = "Best default video settings are ready. Add photos and start preview.";
+    }
+  }
+
+  protected applySettingsAndClose(): void {
+    this.onPreviewSettingsChange();
+
+    if (this.slides.length) {
+      this.applySmartTiming();
+    }
+
+    this.settingsModalOpen = false;
+    this.statusText = this.slides.length
+      ? this.browserLimitStatusMessage
+      : "Video settings saved. Add photos to generate the full video flow.";
+  }
+
+  private normalizeTimingInputs(): void {
+    let minutes = Math.max(0, Math.floor(Number(this.targetVideoMinutes) || 0));
+    let seconds = Math.max(0, Math.floor(Number(this.targetVideoSeconds) || 0));
+
+    if (seconds >= 60) {
+      minutes += Math.floor(seconds / 60);
+      seconds = seconds % 60;
+    }
+
+    if (minutes > this.browserVideoLimitMinutes) {
+      minutes = this.browserVideoLimitMinutes;
+      seconds = 0;
+    }
+
+    if (minutes === this.browserVideoLimitMinutes && seconds > 0) {
+      seconds = 0;
+    }
+
+    this.targetVideoMinutes = minutes;
+    this.targetVideoSeconds = seconds;
   }
 
   protected applyMusicTitleSample(sample: string): void {
@@ -1105,6 +1514,10 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.outroPrimaryAction = sample.primaryAction;
     this.outroSecondaryActions = sample.secondaryActions;
     this.outroEnabled = true;
+    this.outroShareIconsEnabled = true;
+    if (!this.outroShareIconIds.length) {
+      this.outroShareIconIds = ["whatsapp", "instagram", "youtube"];
+    }
     this.repaintPreview();
   }
 
@@ -1131,7 +1544,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         slide.duration = template.slideDuration;
         slide.overlay = template.overlay;
         slide.motion = motionSequence[(this.slides.length + i) % motionSequence.length];
-        slide.caption = template.captionExample;
+        slide.caption = this.captionsEnabled ? template.captionExample : "";
         created.push(slide);
       } catch {
         // ignore invalid image
@@ -1209,7 +1622,16 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     for (const slide of this.slides) {
       slide.duration = this.safeDuration(slide.duration);
       slide.overlay = this.clamp(slide.overlay, 0, 0.85);
+      if (!this.captionsEnabled) {
+        slide.caption = slide.caption?.trim() || "";
+      }
     }
+
+    this.liveEffectStrength = this.clamp(this.liveEffectStrength, 0, 1);
+
+    this.statusText = this.isOverBrowserVideoLimit
+      ? this.browserLimitStatusMessage
+      : "Scene updated. You can still fine-tune every frame here.";
 
     this.repaintPreview();
   }
@@ -1388,6 +1810,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.exportModalState = "hidden";
     this.exportProgress = 0;
     this.exportStatusText = "";
+    this.exportPreflightAccepted = false;
     this.pendingExportBlob = null;
     this.pendingExportFileName = "";
   }
@@ -1403,20 +1826,103 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     }, 650);
   }
 
+  private getExportPlan(): ExportPlan {
+    const sourceLongSide = Math.max(this.canvasWidth, this.canvasHeight);
+    const maxLongSide =
+      this.exportSpeedPreset === "fast"
+        ? 720
+        : this.exportSpeedPreset === "balanced"
+        ? 960
+        : Math.min(sourceLongSide, 1280);
+
+    const scale = Math.min(1, maxLongSide / Math.max(sourceLongSide, 1));
+
+    return {
+      width: this.toEven(this.canvasWidth * scale),
+      height: this.toEven(this.canvasHeight * scale),
+      fps:
+        this.exportSpeedPreset === "fast"
+          ? 12
+          : this.exportSpeedPreset === "balanced"
+          ? 18
+          : Math.max(24, Math.min(this.fps, 30)),
+      bitrate:
+        this.exportSpeedPreset === "fast"
+          ? 2_200_000
+          : this.exportSpeedPreset === "balanced"
+          ? 4_000_000
+          : 7_000_000,
+      modeLabel:
+        this.exportSpeedPreset === "fast"
+          ? "Fast export"
+          : this.exportSpeedPreset === "balanced"
+          ? "Balanced export"
+          : "High quality export",
+      helper:
+        this.exportSpeedPreset === "fast"
+          ? "Most reliable browser-only mode for long videos and weaker laptops or phones."
+          : this.exportSpeedPreset === "balanced"
+          ? "Decent quality with lower browser load for steadier export."
+          : "Highest detail, but it uses more memory and can be slower for long videos."
+    };
+  }
+
+  private toEven(value: number): number {
+    const rounded = Math.max(2, Math.round(value));
+    return rounded % 2 === 0 ? rounded : rounded - 1;
+  }
+
   protected async exportVideo(): Promise<void> {
+    if (this.exportModalState === "rendering") return;
+
+    if (this.isOverBrowserVideoLimit) {
+      this.exportModalState = "error";
+      this.exportProgress = 0;
+      this.exportStatusText = `Browser-based export supports one video at a time up to ${this.browserVideoLimitLabel}. Current video is ${this.formatSeconds(this.totalDuration)}. Reduce scene durations or apply Best auto.`;
+      this.statusText = `Shorten the video to ${this.browserVideoLimitLabel} or less before exporting.`;
+      return;
+    }
+
     if (!this.canExport) return;
 
+    const exportPlan = this.getExportPlan();
+    const preflight = await this.assessExportPreflight(exportPlan);
+    this.exportPreflight = preflight;
+
+    if (preflight.requiresConfirmation && !this.exportPreflightAccepted) {
+      this.exportModalState = "warning";
+      this.exportProgress = 0;
+      this.exportStatusText = `This ${this.formatSeconds(this.totalDuration)} browser export may take longer or feel heavier on this device.`;
+      this.statusText = "Device and storage warning ready. Review it before exporting.";
+      return;
+    }
+
+    await this.runExport(exportPlan);
+  }
+
+  protected proceedExportAnyway(): void {
+    this.exportPreflightAccepted = true;
+    void this.exportVideo();
+  }
+
+  protected useFastExportAndContinue(): void {
+    this.exportSpeedPreset = "fast";
+    this.exportPreflightAccepted = true;
+    void this.exportVideo();
+  }
+
+  private async runExport(exportPlan: ExportPlan): Promise<void> {
     this.stopPreview(false);
 
     this.exportModalState = "rendering";
     this.exportProgress = 0;
-    this.exportStatusText = "Preparing studio export…";
+    this.exportStatusText = `Preparing ${exportPlan.modeLabel.toLowerCase()}…`;
     this.pendingExportBlob = null;
     this.pendingExportFileName = "";
 
     const exportCanvas = document.createElement("canvas");
-    exportCanvas.width = this.canvasWidth;
-    exportCanvas.height = this.canvasHeight;
+    exportCanvas.width = exportPlan.width;
+    exportCanvas.height = exportPlan.height;
 
     const ctx = exportCanvas.getContext("2d");
     if (!ctx) {
@@ -1425,7 +1931,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const stream = exportCanvas.captureStream(this.fps);
+    const stream = exportCanvas.captureStream(exportPlan.fps);
     let exportAudioCleanup: (() => Promise<void>) | null = null;
     let startExportAudio: (() => Promise<void>) | null = null;
 
@@ -1446,10 +1952,10 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       const recorder = mimeType
         ? new MediaRecorder(stream, {
             mimeType,
-            videoBitsPerSecond: 10_000_000,
+            videoBitsPerSecond: exportPlan.bitrate,
           })
         : new MediaRecorder(stream, {
-            videoBitsPerSecond: 10_000_000,
+            videoBitsPerSecond: exportPlan.bitrate,
           });
 
       const stopped = new Promise<void>((resolve) => {
@@ -1462,32 +1968,49 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         }
       };
 
-      recorder.start(200);
+      recorder.start(1000);
 
       if (startExportAudio) {
         await startExportAudio();
       }
 
-      const frameDelay = 1000 / this.fps;
+      const frameDelay = 1000 / exportPlan.fps;
       const totalMs = Math.max(300, Math.ceil(this.totalDuration * 1000));
       const wallClockStart = performance.now();
+      let frameCounter = 0;
 
       for (let elapsed = 0; elapsed <= totalMs; elapsed += frameDelay) {
         const currentSeconds = Math.min(this.totalDuration, elapsed / 1000);
-        this.renderTimelineFrame(ctx, exportCanvas, currentSeconds);
+        this.renderTimelineFrame(ctx, exportCanvas, currentSeconds, false);
+        frameCounter += 1;
 
         this.exportProgress = Math.round(
           (currentSeconds / Math.max(this.totalDuration, 0.001)) * 100
         );
 
-        this.exportStatusText = `Rendering video… ${this.exportProgress}%`;
+        const elapsedWallClockSeconds = Math.max(
+          0,
+          Math.floor((performance.now() - wallClockStart) / 1000)
+        );
+        const remainingWallClockSeconds = Math.max(
+          0,
+          Math.ceil(Math.max(this.totalDuration - elapsedWallClockSeconds, 0))
+        );
+
+        this.exportStatusText = `Rendering video… ${this.exportProgress}% • elapsed ${this.formatSeconds(
+          elapsedWallClockSeconds
+        )} • about ${this.formatSeconds(remainingWallClockSeconds)} left`;
 
         const targetTime = wallClockStart + elapsed;
         const wait = targetTime - performance.now();
         await this.sleep(wait > 0 ? wait : 0);
+
+        if (frameCounter % Math.max(18, exportPlan.fps) === 0) {
+          await this.sleep(0);
+        }
       }
 
-      await this.sleep(220);
+      await this.sleep(180);
       recorder.stop();
       await stopped;
 
@@ -1499,12 +2022,12 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       this.pendingExportFileName = `smartutilitiesai-creative-video-${Date.now()}.webm`;
       this.exportModalState = "ready";
       this.exportProgress = 100;
-      this.exportStatusText = "Your video is ready to download.";
+      this.exportStatusText = `Your video is ready. ${exportPlan.width} × ${exportPlan.height} • ${exportPlan.fps} FPS • ${exportPlan.modeLabel}.`;
       this.statusText = "Export completed successfully.";
     } catch {
       this.exportModalState = "error";
       this.exportStatusText =
-        "Export failed in this browser. Try Chrome/Edge or reduce the scene count.";
+        `Export failed in this browser. Use Fast export, keep the video within ${this.browserVideoLimitLabel}, and close other heavy tabs before trying again.`;
       this.statusText = "Export failed.";
     } finally {
       if (exportAudioCleanup) {
@@ -1514,6 +2037,101 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       stream.getTracks().forEach((track) => track.stop());
       this.repaintPreview();
     }
+  }
+
+  private async refreshExportPreflight(): Promise<void> {
+    this.exportPreflight = await this.assessExportPreflight(this.getExportPlan());
+  }
+
+  private async assessExportPreflight(
+    exportPlan: ExportPlan
+  ): Promise<ExportPreflightAssessment> {
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const memoryGB = typeof nav.deviceMemory === "number" ? nav.deviceMemory : null;
+    const cpuCores =
+      typeof navigator.hardwareConcurrency === "number"
+        ? navigator.hardwareConcurrency
+        : null;
+
+    let freeBytes: number | null = null;
+
+    try {
+      if (navigator.storage?.estimate) {
+        const estimate = await navigator.storage.estimate();
+        if (typeof estimate.quota === "number" && typeof estimate.usage === "number") {
+          freeBytes = Math.max(0, estimate.quota - estimate.usage);
+        }
+      }
+    } catch {
+      freeBytes = null;
+    }
+
+    const estimatedOutputBytes = Math.ceil(
+      ((exportPlan.bitrate / 8) * Math.max(this.totalDuration, 1)) * 1.18
+    );
+
+    const messages: string[] = [];
+    let recommendedPreset: ExportSpeedPreset = this.exportSpeedPreset;
+
+    if (this.totalDuration > 12 * 60 && this.exportSpeedPreset !== "fast") {
+      recommendedPreset = "fast";
+      messages.push(
+        `Long browser exports above 12 minutes are steadier in Fast mode. ${this.exportSpeedLabel} can take longer on this device.`
+      );
+    }
+
+    if (memoryGB !== null && memoryGB <= 4) {
+      recommendedPreset = "fast";
+      messages.push(
+        `This device reports about ${memoryGB} GB memory, so long export jobs can slow down or crash if other heavy tabs stay open.`
+      );
+    }
+
+    if (cpuCores !== null && cpuCores <= 4) {
+      messages.push(
+        `CPU resources look limited (${cpuCores} threads), so animation-heavy scenes may export more slowly.`
+      );
+    }
+
+    if (freeBytes !== null && freeBytes < Math.max(estimatedOutputBytes * 2, 900 * 1024 * 1024)) {
+      recommendedPreset = "fast";
+      messages.push(
+        `Available browser storage looks tight (${this.formatBytes(freeBytes)} free). Export may need more temporary space and can fail if storage fills up.`
+      );
+    }
+
+    if (!messages.length && this.totalDuration >= 18 * 60 && this.exportSpeedPreset === "quality") {
+      recommendedPreset = "fast";
+      messages.push(
+        `A ${this.formatSeconds(this.totalDuration)} Quality export is heavy for browser mode. Fast export will be more reliable.`
+      );
+    }
+
+    return {
+      recommendedPreset,
+      requiresConfirmation: messages.length > 0,
+      memoryGB,
+      cpuCores,
+      freeBytes,
+      estimatedOutputBytes,
+      messages,
+    };
+  }
+
+  private formatBytes(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
+
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let value = bytes;
+    let unitIndex = 0;
+
+    while (value >= 1024 && unitIndex < units.length - 1) {
+      value /= 1024;
+      unitIndex += 1;
+    }
+
+    const precision = unitIndex <= 1 ? 0 : value >= 10 ? 1 : 2;
+    return `${value.toFixed(precision)} ${units[unitIndex]}`;
   }
 
   protected formatSeconds(value: number): string {
@@ -1533,7 +2151,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    this.renderTimelineFrame(ctx, canvas, this.previewCurrentTime);
+    this.renderTimelineFrame(ctx, canvas, this.previewCurrentTime, this.previewChromeEnabled);
   }
 
   private tickPreview = (timestamp: number): void => {
@@ -1581,7 +2199,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   private renderTimelineFrame(
     ctx: CanvasRenderingContext2D,
     canvas: HTMLCanvasElement,
-    timeSeconds: number
+    timeSeconds: number,
+    includeHud = false
   ): void {
     const cw = canvas.width;
     const ch = canvas.height;
@@ -1603,14 +2222,12 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         1
       );
 
-      this.drawOutroScene(ctx, cw, ch, outroProgress);
-      this.drawHud(ctx, cw, ch, timeSeconds);
+      this.drawOutroScene(ctx, cw, ch, outroProgress, includeHud ? timeSeconds : null);
       return;
     }
 
     if (!this.slides.length) {
-      this.drawOutroScene(ctx, cw, ch, 0);
-      this.drawHud(ctx, cw, ch, timeSeconds);
+      this.drawOutroScene(ctx, cw, ch, 0, includeHud ? timeSeconds : null);
       return;
     }
 
@@ -1649,7 +2266,9 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       this.drawSlide(ctx, cw, ch, slide, localProgress, 1, 0);
     }
 
-    this.drawHud(ctx, cw, ch, timeSeconds);
+    if (includeHud) {
+      this.drawHud(ctx, cw, ch, timeSeconds);
+    }
   }
 
   private drawMusicTitle(
@@ -1679,100 +2298,160 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     ctx: CanvasRenderingContext2D,
     cw: number,
     ch: number,
-    progress: number
+    progress: number,
+    hudTimeSeconds: number | null = null
   ): void {
     const bg = ctx.createLinearGradient(0, 0, cw, ch);
-    bg.addColorStop(0, "#0b1020");
-    bg.addColorStop(0.55, "#101933");
-    bg.addColorStop(1, "#17102a");
+    bg.addColorStop(0, "#060d1b");
+    bg.addColorStop(0.52, "#0b1630");
+    bg.addColorStop(1, "#16102a");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, cw, ch);
 
-    const glow1 = ctx.createRadialGradient(cw * 0.25, ch * 0.2, 20, cw * 0.25, ch * 0.2, cw * 0.4);
-    glow1.addColorStop(0, "rgba(139,92,246,0.35)");
-    glow1.addColorStop(1, "rgba(139,92,246,0)");
-    ctx.fillStyle = glow1;
+    const ambientA = ctx.createRadialGradient(cw * 0.22, ch * 0.18, 18, cw * 0.22, ch * 0.18, cw * 0.42);
+    ambientA.addColorStop(0, "rgba(99,102,241,0.32)");
+    ambientA.addColorStop(1, "rgba(99,102,241,0)");
+    ctx.fillStyle = ambientA;
     ctx.fillRect(0, 0, cw, ch);
 
-    const glow2 = ctx.createRadialGradient(cw * 0.8, ch * 0.22, 20, cw * 0.8, ch * 0.22, cw * 0.32);
-    glow2.addColorStop(0, "rgba(236,72,153,0.28)");
-    glow2.addColorStop(1, "rgba(236,72,153,0)");
-    ctx.fillStyle = glow2;
+    const ambientB = ctx.createRadialGradient(cw * 0.78, ch * 0.22, 18, cw * 0.78, ch * 0.22, cw * 0.34);
+    ambientB.addColorStop(0, "rgba(236,72,153,0.24)");
+    ambientB.addColorStop(1, "rgba(236,72,153,0)");
+    ctx.fillStyle = ambientB;
     ctx.fillRect(0, 0, cw, ch);
 
-    const shift = 20 * (1 - progress);
-    const alpha = 0.65 + progress * 0.35;
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-
-    const cardW = cw * 0.78;
-    const cardX = (cw - cardW) / 2;
-    const cardY = ch * 0.23 + shift;
-    const cardH = ch * 0.46;
-
-    this.fillRoundRect(ctx, cardX, cardY, cardW, cardH, 34, "rgba(8, 13, 29, 0.64)");
-    this.strokeRoundRect(ctx, cardX, cardY, cardW, cardH, 34, "rgba(255,255,255,0.12)");
-
-    ctx.fillStyle = "rgba(255,255,255,0.97)";
-    ctx.font = `800 ${Math.max(30, Math.floor(cw * 0.04))}px Inter, Arial, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(this.outroTitle || "Subscribe for more", cw / 2, cardY + 78);
-
-    const message = this.outroMessage || "Like, share, and stay connected for more videos.";
-    const lines = this.wrapText(
-      ctx,
-      message,
-      cardW - 80,
-      3,
-      Math.max(18, Math.floor(cw * 0.022))
-    );
-
-    ctx.fillStyle = "rgba(226,232,240,0.88)";
-    ctx.font = `600 ${Math.max(18, Math.floor(cw * 0.022))}px Inter, Arial, sans-serif`;
-
-    lines.forEach((line, i) => {
-      ctx.fillText(line, cw / 2, cardY + 148 + i * 34);
-    });
-
-    const primaryY = cardY + cardH - 120;
-    this.fillRoundRect(
-      ctx,
-      cw / 2 - 120,
-      primaryY,
-      240,
-      52,
-      999,
-      "rgba(255,255,255,0.94)"
-    );
-
-    ctx.fillStyle = "rgba(15,23,42,0.95)";
-    ctx.font = `800 ${Math.max(18, Math.floor(cw * 0.02))}px Inter, Arial, sans-serif`;
-    ctx.fillText(this.outroPrimaryAction || "Subscribe", cw / 2, primaryY + 26);
-
-    const chips = (this.outroSecondaryActions || "Like • Share")
+    const iconItems = this.outroShareIconsEnabled ? this.selectedShareIconOptions : [];
+    const title = this.outroTitle.trim();
+    const message = this.outroMessage.trim();
+    const primary = this.outroPrimaryAction.trim();
+    const chips = this.outroSecondaryActions
       .split("•")
-      .map((v) => v.trim())
+      .map((value) => value.trim())
       .filter(Boolean);
 
-    const chipY = primaryY + 72;
-    const chipWidth = 118;
-    const gap = 14;
-    const totalWidth = chips.length * chipWidth + Math.max(0, chips.length - 1) * gap;
-    let startX = cw / 2 - totalWidth / 2;
+    const hasTitle = !!title;
+    const hasMessage = !!message;
+    const hasPrimary = !!primary;
+    const hasChips = chips.length > 0;
+    const hasIcons = iconItems.length > 0;
+    const textMode = hasTitle || hasMessage || hasPrimary || hasChips;
 
-    ctx.font = `700 ${Math.max(16, Math.floor(cw * 0.016))}px Inter, Arial, sans-serif`;
+    const floatY = (1 - progress) * 20;
+    const panelW = Math.min(cw * 0.82, 760);
+    const panelX = (cw - panelW) / 2;
+    const panelTop = ch * (textMode ? 0.23 : 0.43) + floatY;
+    const panelH = textMode ? Math.min(ch * 0.50, 480) : Math.min(ch * 0.2, 170);
 
-    for (const chip of chips) {
-      this.fillRoundRect(ctx, startX, chipY, chipWidth, 42, 999, "rgba(255,255,255,0.08)");
-      this.strokeRoundRect(ctx, startX, chipY, chipWidth, 42, 999, "rgba(255,255,255,0.10)");
-      ctx.fillStyle = "rgba(255,255,255,0.94)";
-      ctx.fillText(chip, startX + chipWidth / 2, chipY + 21);
-      startX += chipWidth + gap;
+    ctx.save();
+    ctx.globalAlpha = 0.7 + progress * 0.3;
+
+    if (textMode) {
+      this.fillRoundRect(ctx, panelX, panelTop, panelW, panelH, 36, "rgba(8, 13, 29, 0.72)");
+      this.strokeRoundRect(ctx, panelX, panelTop, panelW, panelH, 36, "rgba(255,255,255,0.12)");
+
+      const sheen = ctx.createLinearGradient(panelX, panelTop, panelX + panelW, panelTop + panelH);
+      sheen.addColorStop(0, "rgba(255,255,255,0.07)");
+      sheen.addColorStop(0.5, "rgba(255,255,255,0.02)");
+      sheen.addColorStop(1, "rgba(255,255,255,0.06)");
+      this.fillRoundRect(ctx, panelX + 1, panelTop + 1, panelW - 2, panelH - 2, 34, sheen);
     }
 
-    this.drawMusicTitle(ctx, cw, ch);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    let cursorY = textMode ? panelTop + 78 : panelTop + panelH / 2;
+
+    if (hasTitle) {
+      ctx.fillStyle = "rgba(255,255,255,0.97)";
+      ctx.font = `800 ${Math.max(30, Math.floor(cw * 0.038))}px Inter, Arial, sans-serif`;
+      ctx.fillText(title, cw / 2, cursorY);
+      cursorY += 54;
+    }
+
+    if (hasMessage) {
+      ctx.fillStyle = "rgba(226,232,240,0.9)";
+      ctx.font = `600 ${Math.max(18, Math.floor(cw * 0.02))}px Inter, Arial, sans-serif`;
+      const lines = this.wrapText(ctx, message, Math.min(panelW - 76, cw * 0.72), 3, Math.max(18, Math.floor(cw * 0.02)));
+      lines.forEach((line, index) => {
+        ctx.fillText(line, cw / 2, cursorY + index * 32);
+      });
+      cursorY += lines.length * 32 + 26;
+    }
+
+    if (hasPrimary) {
+      const buttonW = Math.min(280, panelW - 80);
+      const buttonH = 54;
+      const buttonX = cw / 2 - buttonW / 2;
+      const buttonY = cursorY;
+      const buttonFill = ctx.createLinearGradient(buttonX, buttonY, buttonX + buttonW, buttonY + buttonH);
+      buttonFill.addColorStop(0, "rgba(139,92,246,0.96)");
+      buttonFill.addColorStop(1, "rgba(236,72,153,0.96)");
+      this.fillRoundRect(ctx, buttonX, buttonY, buttonW, buttonH, 999, buttonFill);
+      this.strokeRoundRect(ctx, buttonX, buttonY, buttonW, buttonH, 999, "rgba(255,255,255,0.22)");
+      ctx.fillStyle = "rgba(255,255,255,0.98)";
+      ctx.font = `800 ${Math.max(18, Math.floor(cw * 0.019))}px Inter, Arial, sans-serif`;
+      ctx.fillText(primary, cw / 2, buttonY + buttonH / 2 + 1);
+      cursorY += buttonH + 20;
+    }
+
+    if (hasChips) {
+      const chipGap = 12;
+      const chipHeight = 40;
+      const chipPadding = 20;
+      ctx.font = `700 ${Math.max(15, Math.floor(cw * 0.015))}px Inter, Arial, sans-serif`;
+      const metrics = chips.map((chip) => Math.max(94, ctx.measureText(chip).width + chipPadding * 2));
+      const totalWidth = metrics.reduce((sum, width) => sum + width, 0) + Math.max(0, metrics.length - 1) * chipGap;
+      let chipX = cw / 2 - totalWidth / 2;
+      for (let index = 0; index < chips.length; index += 1) {
+        const chipWidth = metrics[index];
+        this.fillRoundRect(ctx, chipX, cursorY, chipWidth, chipHeight, 999, "rgba(255,255,255,0.08)");
+        this.strokeRoundRect(ctx, chipX, cursorY, chipWidth, chipHeight, 999, "rgba(255,255,255,0.12)");
+        ctx.fillStyle = "rgba(255,255,255,0.94)";
+        ctx.fillText(chips[index], chipX + chipWidth / 2, cursorY + chipHeight / 2 + 1);
+        chipX += chipWidth + chipGap;
+      }
+      cursorY += chipHeight + 26;
+    }
+
+    if (hasIcons) {
+      const iconSize = Math.max(52, Math.min(68, Math.floor(cw * 0.11)));
+      const iconGap = Math.max(12, Math.floor(iconSize * 0.26));
+      const totalWidth = iconItems.length * iconSize + Math.max(0, iconItems.length - 1) * iconGap;
+      let iconX = cw / 2 - totalWidth / 2;
+      const iconY = textMode ? Math.min(cursorY, panelTop + panelH - iconSize - 26) : panelTop + (panelH - iconSize) / 2;
+
+      for (const icon of iconItems) {
+        const glow = ctx.createRadialGradient(iconX + iconSize / 2, iconY + iconSize / 2, 8, iconX + iconSize / 2, iconY + iconSize / 2, iconSize * 0.95);
+        glow.addColorStop(0, this.withAlpha(icon.color, 0.36));
+        glow.addColorStop(1, this.withAlpha(icon.color, 0));
+        ctx.fillStyle = glow;
+        ctx.fillRect(iconX - 18, iconY - 18, iconSize + 36, iconSize + 36);
+
+        this.fillRoundRect(ctx, iconX, iconY, iconSize, iconSize, 20, "rgba(255,255,255,0.10)");
+        this.strokeRoundRect(ctx, iconX, iconY, iconSize, iconSize, 20, this.withAlpha(icon.color, 0.72), 1.4);
+
+        ctx.fillStyle = "rgba(255,255,255,0.98)";
+        ctx.font = `800 ${Math.max(22, Math.floor(iconSize * 0.42))}px Inter, Arial, sans-serif`;
+        ctx.fillText(icon.emoji, iconX + iconSize / 2, iconY + iconSize / 2 + 1);
+        iconX += iconSize + iconGap;
+      }
+    }
+
+    const bottomText = !textMode && !hasIcons ? "" : "";
+    if (bottomText) {
+      ctx.fillStyle = "rgba(226,232,240,0.68)";
+      ctx.font = `600 ${Math.max(16, Math.floor(cw * 0.016))}px Inter, Arial, sans-serif`;
+      ctx.fillText(bottomText, cw / 2, panelTop + panelH + 46);
+    }
+
+    if (hudTimeSeconds !== null) {
+      this.drawHud(ctx, cw, ch, hudTimeSeconds);
+    }
+
+    if (this.showMusicTitle && this.musicTitleText.trim()) {
+      this.drawMusicTitle(ctx, cw, ch);
+    }
+
     ctx.restore();
   }
 
@@ -1868,7 +2547,13 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     ctx.save();
     ctx.globalAlpha = this.clamp(alpha, 0, 1);
+    ctx.filter = this.getPhotoFilter(progress);
     ctx.drawImage(image, x, y, drawWidth, drawHeight);
+    ctx.filter = "none";
+
+    if (this.livePhotoEffectsEnabled) {
+      this.drawLivePhotoAtmosphere(ctx, cw, ch, progress);
+    }
 
     const overlay = this.clamp(slide.overlay, 0, 0.85);
     const gradient = ctx.createLinearGradient(0, ch * 0.22, 0, ch);
@@ -1877,40 +2562,124 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, cw, ch);
 
-    if (slide.caption.trim()) {
-      this.drawCaption(ctx, cw, ch, slide.caption.trim());
+    if (this.captionsEnabled && slide.caption.trim()) {
+      this.drawCaption(ctx, cw, ch, slide.caption.trim(), progress);
     }
+
 
     this.drawMusicTitle(ctx, cw, ch);
     ctx.restore();
+  }
+
+  private getPhotoFilter(progress: number): string {
+    if (!this.livePhotoEffectsEnabled) {
+      return "none";
+    }
+
+    const intensity = this.clamp(this.liveEffectStrength, 0, 1);
+
+    switch (this.liveEffectStyle) {
+      case "cinematic": {
+        const contrast = (1.04 + intensity * 0.08).toFixed(2);
+        const saturate = (1.02 + intensity * 0.1).toFixed(2);
+        const brightness = (0.96 + intensity * 0.04 + Math.sin(progress * Math.PI) * 0.015).toFixed(2);
+        return `contrast(${contrast}) saturate(${saturate}) brightness(${brightness})`;
+      }
+      case "dreamy": {
+        const saturate = (1.04 + intensity * 0.06).toFixed(2);
+        const brightness = (1 + intensity * 0.06).toFixed(2);
+        return `saturate(${saturate}) brightness(${brightness})`;
+      }
+      default: {
+        const contrast = (1.02 + intensity * 0.04).toFixed(2);
+        const brightness = (0.98 + intensity * 0.03 + Math.sin(progress * Math.PI) * 0.01).toFixed(2);
+        return `contrast(${contrast}) brightness(${brightness})`;
+      }
+    }
+  }
+
+  private drawLivePhotoAtmosphere(
+    ctx: CanvasRenderingContext2D,
+    cw: number,
+    ch: number,
+    progress: number
+  ): void {
+    const intensity = this.clamp(this.liveEffectStrength, 0, 1);
+    const sweepX = cw * (0.18 + progress * 0.64);
+    const sweepY = ch * (0.24 + Math.sin(progress * Math.PI * 2) * 0.05);
+    const sweep = ctx.createRadialGradient(sweepX, sweepY, 10, sweepX, sweepY, cw * 0.36);
+
+    if (this.liveEffectStyle === "dreamy") {
+      sweep.addColorStop(0, `rgba(255, 216, 238, ${0.13 + intensity * 0.09})`);
+      sweep.addColorStop(1, "rgba(255, 216, 238, 0)");
+    } else if (this.liveEffectStyle === "cinematic") {
+      sweep.addColorStop(0, `rgba(255, 212, 158, ${0.10 + intensity * 0.07})`);
+      sweep.addColorStop(1, "rgba(255, 212, 158, 0)");
+    } else {
+      sweep.addColorStop(0, `rgba(255,255,255, ${0.08 + intensity * 0.05})`);
+      sweep.addColorStop(1, "rgba(255,255,255, 0)");
+    }
+
+    ctx.fillStyle = sweep;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const particleCount = this.liveEffectStyle === "cinematic" ? 5 : 7;
+    ctx.fillStyle = this.liveEffectStyle === "dreamy" ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.11)";
+
+    for (let i = 0; i < particleCount; i += 1) {
+      const drift = progress * (i % 2 === 0 ? 1 : -1);
+      const px = ((cw * 0.16) + i * (cw * 0.12) + drift * cw * 0.08) % (cw + 80);
+      const py = ch * (0.18 + (i * 0.11) % 0.55) + Math.sin(progress * Math.PI * 2 + i) * 18;
+      const radius = 2 + (i % 3) * 1.8;
+      ctx.beginPath();
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   private drawCaption(
     ctx: CanvasRenderingContext2D,
     cw: number,
     ch: number,
-    text: string
+    text: string,
+    progress: number
   ): void {
-    const boxWidth = cw * 0.78;
+    const boxWidth = cw * 0.8;
     const x = (cw - boxWidth) / 2;
-    const y = ch * 0.72;
+    const lift = (1 - this.clamp(progress * 1.8, 0, 1)) * 22;
+    const y = ch * 0.72 + lift;
 
     const fontSize = Math.max(24, Math.floor(cw * 0.03));
-    const lines = this.wrapText(ctx, text, boxWidth - 56, 2, fontSize);
+    const lines = this.wrapText(ctx, text, boxWidth - 64, 2, fontSize);
     const lineHeight = Math.max(38, cw * 0.028);
-    const boxHeight = lines.length * lineHeight + 36;
+    const boxHeight = lines.length * lineHeight + 42;
+    const reveal = 0.68 + this.clamp(progress * 1.8, 0, 1) * 0.32;
 
-    this.fillRoundRect(ctx, x, y, boxWidth, boxHeight, 28, "rgba(8, 13, 29, 0.62)");
-    this.strokeRoundRect(ctx, x, y, boxWidth, boxHeight, 28, "rgba(255,255,255,0.12)");
+    ctx.save();
+    ctx.globalAlpha *= reveal;
 
-    ctx.fillStyle = "rgba(255,255,255,0.96)";
-    ctx.font = `700 ${fontSize}px Inter, Arial, sans-serif`;
+    this.fillRoundRect(ctx, x, y, boxWidth, boxHeight, 28, "rgba(7, 12, 28, 0.68)");
+    this.strokeRoundRect(ctx, x, y, boxWidth, boxHeight, 28, "rgba(255,255,255,0.14)");
+
+    const accent = ctx.createLinearGradient(x, y, x + boxWidth, y);
+    accent.addColorStop(0, "rgba(255,255,255,0.08)");
+    accent.addColorStop(0.5, "rgba(255,255,255,0.24)");
+    accent.addColorStop(1, "rgba(255,255,255,0.08)");
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    this.roundRectPath(ctx, x + 20, y + 14, boxWidth - 40, 6, 999);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255,255,255,0.97)";
+    ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
     lines.forEach((line, index) => {
-      ctx.fillText(line, cw / 2, y + 22 + lineHeight / 2 + index * lineHeight);
+      ctx.fillText(line, cw / 2, y + 28 + lineHeight / 2 + index * lineHeight);
     });
+
+    ctx.restore();
   }
 
   private drawHud(
@@ -1961,10 +2730,12 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       "rgba(255,255,255,0.96)"
     );
 
-    ctx.fillStyle = "rgba(255,255,255,0.86)";
-    ctx.textAlign = "right";
-    ctx.font = `700 ${Math.max(16, Math.floor(cw * 0.014))}px Inter, Arial, sans-serif`;
-    ctx.fillText(this.watermarkText, cw - 32, ch - 66);
+    if (this.brandingEnabled && this.watermarkText.trim()) {
+      ctx.fillStyle = "rgba(255,255,255,0.86)";
+      ctx.textAlign = "right";
+      ctx.font = `700 ${Math.max(16, Math.floor(cw * 0.014))}px Inter, Arial, sans-serif`;
+      ctx.fillText(this.watermarkText.trim(), cw - 32, ch - 66);
+    }
   }
 
   private drawEmptyState(
@@ -2445,6 +3216,22 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     return lines.length ? lines : [text];
   }
 
+  private withAlpha(color: string, alpha: number): string {
+    if (color.startsWith("#")) {
+      const hex = color.slice(1);
+      const normalized = hex.length === 3
+        ? hex.split("").map((part) => part + part).join("")
+        : hex.padEnd(6, "0").slice(0, 6);
+      const value = Number.parseInt(normalized, 16);
+      const r = (value >> 16) & 255;
+      const g = (value >> 8) & 255;
+      const b = value & 255;
+      return `rgba(${r}, ${g}, ${b}, ${this.clamp(alpha, 0, 1)})`;
+    }
+
+    return color;
+  }
+
   private fillRoundRect(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -2452,12 +3239,11 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     width: number,
     height: number,
     radius: number,
-    fill: string
+    fillStyle: string | CanvasGradient
   ): void {
     ctx.save();
-    ctx.beginPath();
+    ctx.fillStyle = fillStyle;
     this.roundRectPath(ctx, x, y, width, height, radius);
-    ctx.fillStyle = fill;
     ctx.fill();
     ctx.restore();
   }
@@ -2469,13 +3255,13 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     width: number,
     height: number,
     radius: number,
-    stroke: string
+    strokeStyle: string | CanvasGradient,
+    lineWidth = 1
   ): void {
     ctx.save();
-    ctx.beginPath();
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = lineWidth;
     this.roundRectPath(ctx, x, y, width, height, radius);
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.restore();
   }

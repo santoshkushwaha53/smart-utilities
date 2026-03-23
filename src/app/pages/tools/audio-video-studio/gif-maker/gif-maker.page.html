@@ -1,0 +1,428 @@
+<div class="gifMakerPage theme">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <!-- top bar -->
+    <div class="topBar">
+      <a class="backBtn" routerLink="/tools/video-tools">← Back</a>
+
+      <div class="topPills">
+        <span class="pill">🎞️ GIF Studio</span>
+        <span class="pill">⚡ Browser-only</span>
+        <span class="pill">🔒 No upload</span>
+      </div>
+    </div>
+
+    <!-- hero -->
+    <section class="hero glassCard">
+      <div class="brandStrip" aria-hidden="true"></div>
+
+      <div class="heroGrid">
+        <div class="heroCopy">
+          <div class="eyebrow">SmartUtilitiesAI • Video Tools</div>
+          <h1>Create high-quality GIFs from videos</h1>
+          <p class="heroSub">
+            Convert short video clips into shareable GIFs with trim, FPS, quality,
+            and size controls — all directly in your browser.
+          </p>
+
+          <div class="featureChips">
+            <span class="chip">Trim clip</span>
+            <span class="chip">FPS control</span>
+            <span class="chip">Quality tuning</span>
+            <span class="chip">Output width</span>
+            <span class="chip">Instant download</span>
+          </div>
+        </div>
+
+        <div class="heroStats">
+          <div class="statCard">
+            <strong>{{ fps }}</strong>
+            <span>FPS</span>
+          </div>
+          <div class="statCard">
+            <strong>{{ quality }}%</strong>
+            <span>Quality</span>
+          </div>
+          <div class="statCard">
+            <strong>{{ trimDurationLabel }}</strong>
+            <span>Trim length</span>
+          </div>
+          <div class="statCard">
+            <strong>{{ targetWidth }}px</strong>
+            <span>Output width</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- main row -->
+    <div class="mainGrid">
+      <!-- upload -->
+      <section class="glassCard panel">
+        <div class="panelHead">
+          <div>
+            <h2>Upload video</h2>
+            <p>Select a video file and choose the best clip for your GIF.</p>
+          </div>
+        </div>
+
+        <label class="uploadBox">
+          <input type="file" accept="video/*" (change)="onVideoSelected($event)" hidden />
+          <div class="uploadIcon">🎬</div>
+          <div class="uploadText">
+            <strong>Choose video</strong>
+            <span>MP4, WebM, MOV and common browser-supported formats</span>
+          </div>
+        </label>
+
+        <div class="metaWrap" *ngIf="fileName">
+          <span class="metaChip">📁 {{ fileName }}</span>
+          <span class="metaChip">📦 {{ fileSizeLabel }}</span>
+          <span class="metaChip" *ngIf="duration">⏱️ {{ formatTime(duration) }}</span>
+          <span class="metaChip" *ngIf="videoWidth && videoHeight">
+            🖼️ {{ videoWidth }} × {{ videoHeight }}
+          </span>
+        </div>
+
+        <div class="message error" *ngIf="errorText">
+          ⚠️ {{ errorText }}
+        </div>
+
+        <div class="message warn" *ngIf="warningText">
+          ✨ {{ warningText }}
+        </div>
+
+        <div class="tipsBox">
+          <div class="tipsTitle">Best results</div>
+          <ul>
+            <li>Keep GIF clips short, ideally 3–8 seconds.</li>
+            <li>Use 10–15 FPS for smooth and lighter GIFs.</li>
+            <li>Use lower width for faster export and smaller downloads.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- preview -->
+      <section class="glassCard panel" *ngIf="videoUrl">
+        <div class="panelHead">
+          <div>
+            <h2>Preview & trim</h2>
+            <p>Move through the video and set the start and end for your GIF.</p>
+          </div>
+        </div>
+
+        <div class="videoShell">
+          <video
+            #videoEl
+            class="previewVideo"
+            [src]="videoUrl"
+            controls
+            playsinline
+            preload="metadata"
+            (loadedmetadata)="onLoadedMetadata()"
+            (timeupdate)="onPreviewTimeUpdate()"
+          ></video>
+        </div>
+
+        <div class="timelineInfo">
+          <span>Current: {{ formatTime(currentPreviewTime) }}</span>
+          <span>Start: {{ formatTime(trimStart) }}</span>
+          <span>End: {{ formatTime(trimEnd) }}</span>
+        </div>
+
+        <div class="quickActions">
+          <button class="softBtn" type="button" (click)="setStartFromCurrent()">
+            Set start from current
+          </button>
+          <button class="softBtn" type="button" (click)="setEndFromCurrent()">
+            Set end from current
+          </button>
+          <button class="softBtn" type="button" (click)="applyQuickTrim(3)">
+            3s clip
+          </button>
+          <button class="softBtn" type="button" (click)="applyQuickTrim(5)">
+            5s clip
+          </button>
+          <button class="softBtn" type="button" (click)="applyQuickTrim(8)">
+            8s clip
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- controls + result -->
+    <div class="editorGrid" *ngIf="videoUrl">
+      <!-- controls -->
+      <section class="glassCard panel">
+        <div class="panelHead">
+          <div>
+            <h2>Export controls</h2>
+            <p>Fine-tune frame rate, quality, trim range and output size.</p>
+          </div>
+        </div>
+
+        <div class="controlGrid">
+          <!-- fps -->
+          <div class="controlCard">
+            <div class="controlTop">
+              <label>FPS</label>
+              <strong>{{ fps }}</strong>
+            </div>
+            <input
+              type="range"
+              min="5"
+              max="24"
+              step="1"
+              [(ngModel)]="fps"
+            />
+            <div class="miniHelp">Lower FPS = smaller GIF, higher FPS = smoother motion.</div>
+          </div>
+
+          <!-- quality -->
+          <div class="controlCard">
+            <div class="controlTop">
+              <label>Quality</label>
+              <strong>{{ quality }}% • {{ qualityLabel }}</strong>
+            </div>
+            <input
+              type="range"
+              min="45"
+              max="100"
+              step="1"
+              [(ngModel)]="quality"
+            />
+            <div class="miniHelp">Higher quality keeps more detail but increases file size.</div>
+          </div>
+
+          <!-- output width -->
+          <div class="controlCard">
+            <div class="controlTop">
+              <label>Output width</label>
+              <strong>{{ targetWidth }}px</strong>
+            </div>
+
+            <div class="segmentRow">
+              <button
+                type="button"
+                [class.active]="outputWidth === 320"
+                (click)="outputWidth = 320"
+              >
+                320
+              </button>
+
+              <button
+                type="button"
+                [class.active]="outputWidth === 480"
+                (click)="outputWidth = 480"
+              >
+                480
+              </button>
+
+              <button
+                type="button"
+                [class.active]="outputWidth === 640"
+                (click)="outputWidth = 640"
+              >
+                640
+              </button>
+            </div>
+
+            <div class="miniHelp">Smaller width exports faster and keeps downloads lighter.</div>
+          </div>
+
+          <!-- loop -->
+          <div class="controlCard">
+            <div class="controlTop">
+              <label>Loop</label>
+              <strong>{{ loopCount === 0 ? 'Infinite' : loopCount + ' times' }}</strong>
+            </div>
+
+            <select [(ngModel)]="loopCount">
+              <option [ngValue]="0">Infinite loop</option>
+              <option [ngValue]="1">1 time</option>
+              <option [ngValue]="2">2 times</option>
+              <option [ngValue]="3">3 times</option>
+              <option [ngValue]="5">5 times</option>
+            </select>
+
+            <div class="miniHelp">Most GIFs look best with infinite looping.</div>
+          </div>
+
+          <!-- trim start -->
+          <div class="controlCard full">
+            <div class="controlTop">
+              <label>Trim start</label>
+              <strong>{{ formatTime(trimStart) }}</strong>
+            </div>
+
+            <input
+              type="range"
+              min="0"
+              [max]="duration"
+              step="0.01"
+              [(ngModel)]="trimStart"
+              (input)="clampTrim()"
+            />
+
+            <input
+              class="numberInput"
+              type="number"
+              min="0"
+              [max]="duration"
+              step="0.01"
+              [(ngModel)]="trimStart"
+              (change)="clampTrim()"
+            />
+          </div>
+
+          <!-- trim end -->
+          <div class="controlCard full">
+            <div class="controlTop">
+              <label>Trim end</label>
+              <strong>{{ formatTime(trimEnd) }}</strong>
+            </div>
+
+            <input
+              type="range"
+              min="0"
+              [max]="duration"
+              step="0.01"
+              [(ngModel)]="trimEnd"
+              (input)="clampTrim()"
+            />
+
+            <input
+              class="numberInput"
+              type="number"
+              min="0"
+              [max]="duration"
+              step="0.01"
+              [(ngModel)]="trimEnd"
+              (change)="clampTrim()"
+            />
+          </div>
+        </div>
+
+        <div class="summaryStrip">
+          <div class="sumCard">
+            <span>Trim length</span>
+            <strong>{{ trimDurationLabel }}</strong>
+          </div>
+          <div class="sumCard">
+            <span>Estimated frames</span>
+            <strong>{{ safeFrameCount }}</strong>
+          </div>
+          <div class="sumCard">
+            <span>Effective FPS</span>
+            <strong>{{ effectiveFps.toFixed(1) }}</strong>
+          </div>
+          <div class="sumCard">
+            <span>Output size</span>
+            <strong>{{ targetWidth }} × {{ targetHeight }}</strong>
+          </div>
+        </div>
+
+        <div class="actionRow">
+          <button class="secondaryBtn" type="button" (click)="previewSelection()">
+            ▶ Preview selection
+          </button>
+
+          <button class="secondaryBtn" type="button" (click)="pausePreview()">
+            ⏸ Pause
+          </button>
+
+          <button class="primaryBtn" type="button" [disabled]="!canExport" (click)="createGif()">
+            ✨ Create GIF
+          </button>
+
+          <button class="ghostBtn" type="button" (click)="clearAll()">
+            Clear
+          </button>
+        </div>
+      </section>
+
+      <!-- result -->
+      <section class="glassCard panel">
+        <div class="panelHead">
+          <div>
+            <h2>Export result</h2>
+            <p>Your GIF preview and download will appear here.</p>
+          </div>
+        </div>
+
+        <div class="progressWrap" *ngIf="isBusy">
+          <div class="progressTop">
+            <span>{{ stageText }}</span>
+            <strong>{{ progress }}%</strong>
+          </div>
+          <div class="progressBar">
+            <span [style.width.%]="progress"></span>
+          </div>
+        </div>
+
+        <div class="resultEmpty" *ngIf="!resultUrl && !isBusy">
+          <div class="emptyIcon">🪄</div>
+          <h3>No GIF yet</h3>
+          <p>Upload a video, trim your clip, adjust FPS and quality, then create your GIF.</p>
+        </div>
+
+        <div class="resultCard" *ngIf="resultUrl">
+          <div class="resultPreview">
+            <img [src]="resultUrl" alt="Generated GIF preview" />
+          </div>
+
+          <div class="resultMeta">
+            <span class="metaChip">🎉 GIF ready</span>
+            <span class="metaChip">📦 {{ resultSizeLabel }}</span>
+            <span class="metaChip">🎞️ {{ safeFrameCount }} frames</span>
+            <span class="metaChip">🖼️ {{ targetWidth }} × {{ targetHeight }}</span>
+          </div>
+
+          <div class="downloadRow">
+            <button class="primaryBtn" type="button" (click)="downloadGif()">
+              ⬇ Download GIF
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- steps -->
+    <section class="stepsWrap glassCard">
+      <div class="panelHead">
+        <div>
+          <h2>How it works</h2>
+          <p>Simple, fast, and fully browser-based.</p>
+        </div>
+      </div>
+
+      <div class="stepsGrid">
+        <div class="stepCard">
+          <div class="stepNum">1</div>
+          <h3>Upload your video</h3>
+          <p>Choose a video clip from your device. Nothing is uploaded to a server.</p>
+        </div>
+
+        <div class="stepCard">
+          <div class="stepNum">2</div>
+          <h3>Trim and optimize</h3>
+          <p>Pick the exact clip range, adjust FPS, set quality, and choose output width.</p>
+        </div>
+
+        <div class="stepCard">
+          <div class="stepNum">3</div>
+          <h3>Create and download</h3>
+          <p>Generate a clean GIF preview and download it instantly when ready.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <canvas #captureCanvas class="hiddenCanvas"></canvas>
+</div>

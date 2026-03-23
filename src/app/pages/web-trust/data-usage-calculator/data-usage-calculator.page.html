@@ -1,0 +1,243 @@
+<div class="dataUsagePage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <div class="topBar cardShell">
+      <div class="topMeta">
+        <span class="liveDot" aria-hidden="true"></span>
+        <span>SmartUtilitiesAI • Web Trust • Real Browser Data</span>
+      </div>
+
+      <div class="topActions">
+        <a routerLink="/tools/web-trust" class="ghostBtn">← Back</a>
+        <button type="button" class="primaryBtn" (click)="refreshAll()">Refresh live data</button>
+      </div>
+    </div>
+
+    <section class="hero cardShell">
+      <div class="heroLeft">
+        <p class="eyebrow">📶 Data Usage Calculator</p>
+        <h1>Live connection, browser, storage and session transfer analyzer</h1>
+        <p class="heroSub">
+          This page shows only real values your browser and system actually expose.
+          No sample household profiles, no fake usage totals, and no dummy data.
+        </p>
+
+        <div class="noticeCard">
+          <div class="noticeIcon">🛡️</div>
+          <div>
+            <strong>Real-data mode only</strong>
+            <p>
+              Exact device-wide carrier or OS data-usage totals are not available to a normal website,
+              so this page reports only live browser-accessible signals and measured session transfer.
+            </p>
+          </div>
+        </div>
+
+        <div class="statusRow">
+          <span class="statusPill" [class.ok]="online" [class.warn]="!online">
+            {{ online ? 'Online' : 'Offline' }}
+          </span>
+          <span class="statusPill">{{ networkSupported ? 'Network API available' : 'Basic network info only' }}</span>
+          <span class="statusPill">{{ resourceTimingSupported ? 'Session measurement active' : 'Session measurement unavailable' }}</span>
+          <span class="statusPill">Updated {{ lastUpdated || '—' }}</span>
+        </div>
+      </div>
+
+      <div class="heroRight">
+        <article
+          class="metricCard"
+          *ngFor="let row of heroMetrics; trackBy: trackByLabel"
+        >
+          <div class="metricLabel">{{ row.label }}</div>
+          <div class="metricValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
+          <div class="metricHelp">{{ row.helper }}</div>
+        </article>
+      </div>
+    </section>
+
+    <div class="triStrip" aria-hidden="true">
+      <span class="saff"></span>
+      <span class="navy"></span>
+      <span class="green"></span>
+    </div>
+
+    <div class="contentGrid">
+      <div class="mainCol">
+        <section class="panel cardShell">
+          <div class="sectionHead">
+            <div>
+              <p class="kicker">Live connection</p>
+              <h2>Network information from the browser</h2>
+            </div>
+            <span class="headBadge">Real time</span>
+          </div>
+
+          <div class="factsGrid">
+            <article
+              class="factCard"
+              *ngFor="let row of networkRows; trackBy: trackByLabel"
+            >
+              <div class="factLabel">{{ row.label }}</div>
+              <div class="factValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
+              <div class="factHelp" *ngIf="row.helper">{{ row.helper }}</div>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel cardShell">
+          <div class="sectionHead">
+            <div>
+              <p class="kicker">Measured usage</p>
+              <h2>Current page and session transfer</h2>
+            </div>
+            <span class="headBadge subtle">{{ measuredResourceCount }} resources</span>
+          </div>
+
+          <div class="barsWrap">
+            <div class="barRow" *ngFor="let bar of sessionBars">
+              <div class="barTop">
+                <span>{{ bar.label }}</span>
+                <strong>{{ formatBytes(bar.value) }}</strong>
+              </div>
+              <div class="barTrack">
+                <div class="barFill" [style.width.%]="bar.width"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="factsGrid compactFacts">
+            <article
+              class="factCard"
+              *ngFor="let row of sessionRows; trackBy: trackByLabel"
+            >
+              <div class="factLabel">{{ row.label }}</div>
+              <div class="factValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
+              <div class="factHelp" *ngIf="row.helper">{{ row.helper }}</div>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel cardShell">
+          <div class="sectionHead">
+            <div>
+              <p class="kicker">Largest resources</p>
+              <h2>Top measured requests in this session</h2>
+            </div>
+            <span class="headBadge subtle">Live browser timing</span>
+          </div>
+
+          <div class="resourceList" *ngIf="topResources.length; else noResources">
+            <article
+              class="resourceRow"
+              *ngFor="let res of topResources; trackBy: trackByResource"
+            >
+              <div class="resourceMain">
+                <div class="resourceTitle">{{ res.name }}</div>
+                <div class="resourceMeta">
+                  <span>{{ res.host }}</span>
+                  <span>{{ res.initiatorType || 'resource' }}</span>
+                  <span>{{ formatDuration(res.durationMs) }}</span>
+                </div>
+              </div>
+
+              <div class="resourceStats">
+                <div><span>Transfer</span><strong>{{ formatBytes(res.transferBytes) }}</strong></div>
+                <div><span>Encoded</span><strong>{{ formatBytes(res.encodedBytes) }}</strong></div>
+                <div><span>Decoded</span><strong>{{ formatBytes(res.decodedBytes) }}</strong></div>
+              </div>
+            </article>
+          </div>
+
+          <ng-template #noResources>
+            <div class="emptyState">
+              No measurable resource timing entries yet for this session.
+            </div>
+          </ng-template>
+        </section>
+      </div>
+
+      <aside class="sideCol">
+        <section class="panel cardShell">
+          <div class="sectionHead">
+            <div>
+              <p class="kicker">Device snapshot</p>
+              <h2>Browser and system details</h2>
+            </div>
+            <span class="headBadge">Detected</span>
+          </div>
+
+          <div class="factsGrid sideFacts">
+            <article
+              class="factCard"
+              *ngFor="let row of deviceRows; trackBy: trackByLabel"
+            >
+              <div class="factLabel">{{ row.label }}</div>
+              <div class="factValue">{{ row.value }}</div>
+              <div class="factHelp" *ngIf="row.helper">{{ row.helper }}</div>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel cardShell">
+          <div class="sectionHead">
+            <div>
+              <p class="kicker">Storage</p>
+              <h2>Origin quota and usage</h2>
+            </div>
+            <span class="headBadge subtle">
+              {{ storageSupported ? 'Supported' : 'Unavailable' }}
+            </span>
+          </div>
+
+          <div class="factsGrid sideFacts">
+            <article
+              class="factCard"
+              *ngFor="let row of storageRows; trackBy: trackByLabel"
+            >
+              <div class="factLabel">{{ row.label }}</div>
+              <div class="factValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
+              <div class="factHelp" *ngIf="row.helper">{{ row.helper }}</div>
+            </article>
+          </div>
+
+          <div class="usageDetails" *ngIf="storageDetails.length">
+            <div class="usageDetailsTitle">Storage breakdown</div>
+
+            <div class="usageDetailsList">
+              <div class="usageDetailsRow" *ngFor="let item of storageDetails">
+                <span>{{ item.key }}</span>
+                <strong>{{ formatBytes(item.value) }}</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel cardShell">
+          <div class="sectionHead">
+            <div>
+              <p class="kicker">Support</p>
+              <h2>Available browser APIs</h2>
+            </div>
+            <span class="headBadge subtle">Compatibility</span>
+          </div>
+
+          <div class="factsGrid sideFacts">
+            <article
+              class="factCard"
+              *ngFor="let row of supportRows; trackBy: trackByLabel"
+            >
+              <div class="factLabel">{{ row.label }}</div>
+              <div class="factValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
+            </article>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+</div>

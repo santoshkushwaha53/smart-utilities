@@ -1,0 +1,442 @@
+<div class="thumbnailPage theme">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageShell">
+    <header class="topBar">
+      <a class="backBtn" routerLink="/tools/audio-video-studio">← Back</a>
+
+      <div class="topPills">
+        <span class="pill warm">📸 Thumbnail Maker</span>
+        <span class="pill">Browser-only</span>
+        <span class="pill">PNG / JPG</span>
+      </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="heroCard heroCardThumb">
+      <div class="heroMain">
+        <div class="eyebrow">Quick video frame export</div>
+        <h1>Thumbnail Maker</h1>
+        <p class="heroDesc">
+          Upload a video, scrub to the best frame, polish the look, and export a
+          clean thumbnail as PNG or JPG — fully in the browser.
+        </p>
+
+        <div class="heroActions">
+          <button
+            type="button"
+            class="primaryBtn"
+            (click)="fileInput.click()"
+          >
+            Choose video
+          </button>
+
+          <button
+            type="button"
+            class="ghostBtn"
+            [disabled]="!canExport"
+            (click)="exportThumbnail()"
+          >
+            Export {{ exportFormat.toUpperCase() }}
+          </button>
+        </div>
+      </div>
+
+      <div class="heroMeta">
+        <div class="metaBox">
+          <strong>1</strong>
+          <span>Upload video</span>
+        </div>
+        <div class="metaBox">
+          <strong>2</strong>
+          <span>Pick frame</span>
+        </div>
+        <div class="metaBox">
+          <strong>3</strong>
+          <span>Export image</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN WORK AREA -->
+    <section class="workGrid">
+      <!-- SOURCE -->
+      <div class="panel glass sourcePanel">
+        <div class="panelHead">
+          <div>
+            <h2>Source video</h2>
+            <p>Choose a file and move to the exact moment you want.</p>
+          </div>
+
+          <button
+            type="button"
+            class="ghostBtn"
+            (click)="fileInput.click()"
+          >
+            Change video
+          </button>
+        </div>
+
+        <input
+          #fileInput
+          type="file"
+          accept="video/*"
+          hidden
+          (change)="onFileChange($event)"
+        />
+
+        <div
+          class="uploadZone"
+          [class.dragging]="isDragging"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+        >
+          <div class="uploadInner" *ngIf="!hasVideo">
+            <div class="uploadIcon">🎬</div>
+            <h3>Drop your video here</h3>
+            <p>
+              Pick any browser-supported video and capture the exact frame you
+              want for your thumbnail.
+            </p>
+
+            <div class="heroActions centered">
+              <button
+                type="button"
+                class="primaryBtn"
+                (click)="fileInput.click()"
+              >
+                Choose video
+              </button>
+            </div>
+          </div>
+
+          <div class="sourceWrap" *ngIf="hasVideo">
+            <video
+              #videoEl
+              class="sourceVideo"
+              [src]="objectUrl || ''"
+              playsinline
+              muted
+              preload="metadata"
+              (loadedmetadata)="onLoadedMetadata()"
+              (error)="onVideoError()"
+            ></video>
+
+            <div class="sourceOverlay" *ngIf="isSeeking">
+              <span class="loader"></span>
+              <span>Loading frame…</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="errorBox" *ngIf="error">
+          ⚠️ {{ error }}
+        </div>
+
+        <div class="metaChips" *ngIf="file">
+          <span class="chip">📄 {{ file.name }}</span>
+          <span class="chip">💾 {{ formatBytes(file.size) }}</span>
+          <span class="chip" *ngIf="naturalWidth && naturalHeight">
+            🧭 {{ naturalWidth }} × {{ naturalHeight }}
+          </span>
+          <span class="chip" *ngIf="duration">⏱️ {{ formatTime(duration) }}</span>
+        </div>
+
+        <div class="timelineCard" *ngIf="hasVideo && isReady">
+          <div class="timeRow">
+            <strong>{{ formatTime(currentTime) }}</strong>
+            <span>{{ formatTime(duration) }}</span>
+          </div>
+
+          <input
+            class="timeline"
+            type="range"
+            min="0"
+            [max]="duration || 0"
+            step="0.05"
+            [ngModel]="currentTime"
+            (ngModelChange)="onTimelineInput($event)"
+          />
+
+          <div class="jumpRow">
+            <button type="button" class="ghostBtn" (click)="jump(-5)">-5s</button>
+            <button type="button" class="ghostBtn" (click)="jump(-1)">-1s</button>
+            <button type="button" class="ghostBtn" (click)="jump(1)">+1s</button>
+            <button type="button" class="ghostBtn" (click)="jump(5)">+5s</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREVIEW -->
+      <div class="panel glass previewPanel">
+        <div class="panelHead">
+          <div>
+            <h2>Thumbnail preview</h2>
+            <p>Preview the exported image with your selected size and styling.</p>
+          </div>
+
+          <div class="previewHeadActions">
+            <div class="segmented exportSeg">
+              <button
+                type="button"
+                [class.active]="exportFormat === 'png'"
+                (click)="exportFormat = 'png'"
+              >
+                PNG
+              </button>
+              <button
+                type="button"
+                [class.active]="exportFormat === 'jpg'"
+                (click)="exportFormat = 'jpg'"
+              >
+                JPG
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="primaryBtn"
+              [disabled]="!canExport"
+              (click)="exportThumbnail()"
+            >
+              Export {{ exportFormat.toUpperCase() }}
+            </button>
+          </div>
+        </div>
+
+        <div class="previewStage">
+          <canvas #canvasEl class="previewCanvas"></canvas>
+
+          <div class="emptyState" *ngIf="!hasVideo">
+            <div class="emptyIcon">🖼️</div>
+            <h3>Your thumbnail preview will appear here</h3>
+            <p>Upload a video and choose a frame to start designing.</p>
+          </div>
+        </div>
+
+        <div class="previewMeta" *ngIf="hasVideo && frameReady">
+          <span class="chip accent">Output: {{ outputSizeLabel }}</span>
+          <span class="chip">Fit: {{ fitMode }}</span>
+          <span class="chip">Format: {{ exportFormat.toUpperCase() }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="panel glass settingsPanel" *ngIf="hasVideo && isReady">
+      <div class="panelHead">
+        <div>
+          <h2>Thumbnail settings</h2>
+          <p>Adjust layout, style, text, and export quality.</p>
+        </div>
+
+        <button type="button" class="ghostBtn" (click)="resetAdjustments()">
+          Reset all
+        </button>
+      </div>
+
+      <div class="controlsGrid">
+        <!-- Layout -->
+        <div class="controlCard">
+          <h3>Layout</h3>
+
+          <label class="label">Size preset</label>
+          <div class="presetGrid">
+            <button
+              type="button"
+              class="presetBtn"
+              *ngFor="let preset of presets"
+              [class.active]="aspectPreset === preset.key"
+              (click)="aspectPreset = preset.key; refreshPreview()"
+            >
+              <span>{{ preset.label }}</span>
+              <small>{{ preset.size }}</small>
+            </button>
+          </div>
+
+          <label class="label">Fit mode</label>
+          <div class="segmented">
+            <button
+              type="button"
+              [class.active]="fitMode === 'cover'"
+              (click)="fitMode = 'cover'; refreshPreview()"
+            >
+              Cover
+            </button>
+            <button
+              type="button"
+              [class.active]="fitMode === 'contain'"
+              (click)="fitMode = 'contain'; refreshPreview()"
+            >
+              Contain
+            </button>
+          </div>
+        </div>
+
+        <!-- Look -->
+        <div class="controlCard">
+          <h3>Look</h3>
+
+          <label class="rangeLabel">
+            <span>Brightness</span>
+            <strong>{{ brightness }}%</strong>
+          </label>
+          <input
+            type="range"
+            min="60"
+            max="150"
+            step="1"
+            [(ngModel)]="brightness"
+            (input)="refreshPreview()"
+          />
+
+          <label class="rangeLabel">
+            <span>Contrast</span>
+            <strong>{{ contrast }}%</strong>
+          </label>
+          <input
+            type="range"
+            min="60"
+            max="160"
+            step="1"
+            [(ngModel)]="contrast"
+            (input)="refreshPreview()"
+          />
+
+          <label class="rangeLabel">
+            <span>Saturation</span>
+            <strong>{{ saturation }}%</strong>
+          </label>
+          <input
+            type="range"
+            min="0"
+            max="180"
+            step="1"
+            [(ngModel)]="saturation"
+            (input)="refreshPreview()"
+          />
+
+          <label class="rangeLabel">
+            <span>Blur</span>
+            <strong>{{ blur }}px</strong>
+          </label>
+          <input
+            type="range"
+            min="0"
+            max="8"
+            step="0.2"
+            [(ngModel)]="blur"
+            (input)="refreshPreview()"
+          />
+        </div>
+
+        <!-- Text -->
+        <div class="controlCard">
+          <h3>Headline</h3>
+
+          <label class="label">Optional text</label>
+          <textarea
+            rows="3"
+            [(ngModel)]="headline"
+            (input)="refreshPreview()"
+            placeholder="Add thumbnail text here..."
+          ></textarea>
+
+          <div class="checkRow">
+            <label class="check">
+              <input
+                type="checkbox"
+                [(ngModel)]="showGradient"
+                (change)="refreshPreview()"
+              />
+              <span>Add dark gradient</span>
+            </label>
+          </div>
+
+          <label class="rangeLabel">
+            <span>Text size</span>
+            <strong>{{ headlineScale }}%</strong>
+          </label>
+          <input
+            type="range"
+            min="45"
+            max="110"
+            step="1"
+            [(ngModel)]="headlineScale"
+            (input)="refreshPreview()"
+          />
+
+          <label class="label">Text position</label>
+          <div class="segmented">
+            <button
+              type="button"
+              [class.active]="headlinePosition === 'top'"
+              (click)="headlinePosition = 'top'; refreshPreview()"
+            >
+              Top
+            </button>
+            <button
+              type="button"
+              [class.active]="headlinePosition === 'bottom'"
+              (click)="headlinePosition = 'bottom'; refreshPreview()"
+            >
+              Bottom
+            </button>
+          </div>
+        </div>
+
+        <!-- Export -->
+        <div class="controlCard">
+          <h3>Export</h3>
+
+          <label class="label">File format</label>
+          <div class="segmented">
+            <button
+              type="button"
+              [class.active]="exportFormat === 'png'"
+              (click)="exportFormat = 'png'"
+            >
+              PNG
+            </button>
+            <button
+              type="button"
+              [class.active]="exportFormat === 'jpg'"
+              (click)="exportFormat = 'jpg'"
+            >
+              JPG
+            </button>
+          </div>
+
+          <div class="jpgBlock" *ngIf="exportFormat === 'jpg'">
+            <label class="rangeLabel">
+              <span>JPG quality</span>
+              <strong>{{ jpgQuality }}%</strong>
+            </label>
+            <input
+              type="range"
+              min="60"
+              max="100"
+              step="1"
+              [(ngModel)]="jpgQuality"
+            />
+          </div>
+
+          <button
+            type="button"
+            class="primaryBtn full"
+            [disabled]="!canExport"
+            (click)="exportThumbnail()"
+          >
+            Export {{ exportFormat.toUpperCase() }}
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,302 @@
+<div class="theme mergeStudioPage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <div class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">SmartUtilitiesAI • Video Studio • Audio + Video Merge</span>
+      </div>
+      <div class="miniRight">
+        <span class="miniPill">Browser Merge • No Server Upload</span>
+      </div>
+    </div>
+
+    <section class="hero glass">
+      <div class="heroCopy">
+        <div class="eyebrow">🎬 Premium Audio + Video Merger</div>
+        <h1>Merge audio into video with a polished download flow</h1>
+        <p class="heroSub">
+          Upload one video and one audio file, merge them in-browser, and download the final MP4.
+          Built with your premium website style, responsive cards, and a clean progress modal.
+        </p>
+
+        <div class="heroChips">
+          <span class="chip">⚡ Smooth popup progress</span>
+          <span class="chip">📱 Mobile friendly</span>
+          <span class="chip">🎵 Replace soundtrack</span>
+          <span class="chip">⬇️ Download ready</span>
+        </div>
+      </div>
+
+      <div class="heroSide glass">
+        <div class="heroStat">
+          <span class="statLabel">Best use</span>
+          <strong>Add music / narration to video</strong>
+        </div>
+        <div class="heroStat">
+          <span class="statLabel">Output</span>
+          <strong>MP4 download</strong>
+        </div>
+        <div class="heroStat">
+          <span class="statLabel">Works best</span>
+          <strong>Smaller files for faster browser processing</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="steps glass" aria-label="Process steps">
+      <div class="step done">
+        <span class="stepNo">1</span>
+        <div>
+          <strong>Choose video</strong>
+          <p>Pick the video file to keep</p>
+        </div>
+      </div>
+
+      <div class="stepConnector"></div>
+
+      <div class="step" [class.done]="!!audioFile">
+        <span class="stepNo">2</span>
+        <div>
+          <strong>Choose audio</strong>
+          <p>Select the soundtrack or voiceover</p>
+        </div>
+      </div>
+
+      <div class="stepConnector"></div>
+
+      <div class="step" [class.done]="hasOutput">
+        <span class="stepNo">3</span>
+        <div>
+          <strong>Merge & download</strong>
+          <p>Export your final MP4 file</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <!-- VIDEO -->
+      <article class="glass toolCard">
+        <div class="cardHead">
+          <div>
+            <span class="eyebrow small">🎥 Source Video</span>
+            <h2>Upload video</h2>
+          </div>
+        </div>
+
+        <input
+          #videoInput
+          type="file"
+          hidden
+          [accept]="acceptedVideo"
+          (change)="onVideoSelected($event)"
+        />
+
+        <div
+          class="dropZone"
+          [class.dragging]="isDraggingVideo"
+          (dragover)="onDragOver($event, 'video')"
+          (dragleave)="onDragLeave('video')"
+          (drop)="onDrop($event, 'video')"
+        >
+          <div class="dropIcon">🎞️</div>
+          <h3>{{ videoFile ? 'Video selected' : 'Browse or drop video here' }}</h3>
+          <p>
+            MP4, MOV, WEBM, MKV, AVI
+          </p>
+
+          <button type="button" class="btn primary" (click)="videoInput.click()">
+            {{ videoFile ? 'Change video' : 'Browse video' }}
+          </button>
+        </div>
+
+        <div class="fileMeta" *ngIf="videoFile">
+          <div class="metaRow">
+            <span>File</span>
+            <strong>{{ videoFile.name }}</strong>
+          </div>
+          <div class="metaRow">
+            <span>Size</span>
+            <strong>{{ formatBytes(videoFile.size) }}</strong>
+          </div>
+          <div class="metaActions">
+            <button type="button" class="btn ghost" (click)="removeVideo()">Remove</button>
+          </div>
+        </div>
+
+        <div class="previewWrap" *ngIf="videoPreviewUrl">
+          <video class="previewVideo" [src]="videoPreviewUrl" controls playsinline></video>
+        </div>
+      </article>
+
+      <!-- AUDIO -->
+      <article class="glass toolCard">
+        <div class="cardHead">
+          <div>
+            <span class="eyebrow small">🎵 New Soundtrack</span>
+            <h2>Upload audio</h2>
+          </div>
+        </div>
+
+        <input
+          #audioInput
+          type="file"
+          hidden
+          [accept]="acceptedAudio"
+          (change)="onAudioSelected($event)"
+        />
+
+        <div
+          class="dropZone alt"
+          [class.dragging]="isDraggingAudio"
+          (dragover)="onDragOver($event, 'audio')"
+          (dragleave)="onDragLeave('audio')"
+          (drop)="onDrop($event, 'audio')"
+        >
+          <div class="dropIcon">🎧</div>
+          <h3>{{ audioFile ? 'Audio selected' : 'Browse or drop audio here' }}</h3>
+          <p>
+            MP3, WAV, M4A, AAC, OGG
+          </p>
+
+          <button type="button" class="btn primary" (click)="audioInput.click()">
+            {{ audioFile ? 'Change audio' : 'Browse audio' }}
+          </button>
+        </div>
+
+        <div class="fileMeta" *ngIf="audioFile">
+          <div class="metaRow">
+            <span>File</span>
+            <strong>{{ audioFile.name }}</strong>
+          </div>
+          <div class="metaRow">
+            <span>Size</span>
+            <strong>{{ formatBytes(audioFile.size) }}</strong>
+          </div>
+          <div class="metaActions">
+            <button type="button" class="btn ghost" (click)="removeAudio()">Remove</button>
+          </div>
+        </div>
+
+        <div class="previewWrap audioOnly" *ngIf="audioPreviewUrl">
+          <audio class="previewAudio" [src]="audioPreviewUrl" controls></audio>
+        </div>
+      </article>
+    </section>
+
+    <section class="actionBar glass">
+      <div class="actionCopy">
+        <h3>Ready to create your merged file?</h3>
+        <p>
+          The selected audio will replace the existing sound in the video and export as MP4.
+        </p>
+      </div>
+
+      <div class="actionBtns">
+        <button type="button" class="btn ghost lg" (click)="clearAll()">
+          Reset
+        </button>
+        <button
+          type="button"
+          class="btn primary lg"
+          [disabled]="!canMerge"
+          (click)="mergeNow()"
+        >
+          {{ isBusy ? 'Merging...' : 'Merge audio + video' }}
+        </button>
+      </div>
+    </section>
+
+    <section class="resultCard glass" *ngIf="hasOutput">
+      <div class="cardHead">
+        <div>
+          <span class="eyebrow small">✅ Output Ready</span>
+          <h2>Final merged video</h2>
+        </div>
+      </div>
+
+      <div class="previewWrap">
+        <video class="previewVideo" [src]="outputUrl" controls playsinline></video>
+      </div>
+
+      <div class="resultActions">
+        <button type="button" class="btn primary" (click)="downloadOutput()">
+          Download merged video
+        </button>
+      </div>
+    </section>
+
+    <section class="errorCard glass" *ngIf="hasError && errorText && !showModal">
+      <div class="errorTitle">⚠️ Something needs attention</div>
+      <p>{{ errorText }}</p>
+    </section>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modalOverlay" *ngIf="showModal">
+    <div class="modalCard glass" role="dialog" aria-modal="true" aria-label="Merge progress">
+      <button
+        type="button"
+        class="modalClose"
+        (click)="closeModal()"
+        [disabled]="isBusy"
+        aria-label="Close"
+      >
+        ✕
+      </button>
+
+      <div class="modalIcon" [class.done]="isDone" [class.error]="hasError">
+        <span *ngIf="!isDone && !hasError">🎬</span>
+        <span *ngIf="isDone">✅</span>
+        <span *ngIf="hasError">⚠️</span>
+      </div>
+
+      <h3 class="modalTitle">
+        <ng-container *ngIf="isBusy">Merging your file...</ng-container>
+        <ng-container *ngIf="isDone">Your merged file is ready</ng-container>
+        <ng-container *ngIf="hasError && !isBusy">Merge failed</ng-container>
+      </h3>
+
+      <p class="modalSub">{{ progressLabel }}</p>
+
+      <div class="progressTrack" aria-hidden="true">
+        <div class="progressFill" [style.width.%]="progressValue"></div>
+      </div>
+
+      <div class="progressMeta">
+        <span>{{ progressValue }}%</span>
+        <span>{{ isBusy ? 'Processing' : (isDone ? 'Ready' : 'Stopped') }}</span>
+      </div>
+
+      <div class="statusLog">
+        {{ hasError ? errorText : logText }}
+      </div>
+
+      <div class="modalActions">
+        <button
+          type="button"
+          class="btn ghost"
+          (click)="closeModal()"
+          [disabled]="isBusy"
+        >
+          Close
+        </button>
+
+        <button
+          type="button"
+          class="btn primary"
+          *ngIf="isDone && outputUrl"
+          (click)="downloadOutput()"
+        >
+          Download MP4
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

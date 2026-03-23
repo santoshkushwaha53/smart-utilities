@@ -1,0 +1,937 @@
+<div class="theme deviceAssistTheme">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap" id="device-report-root">
+    <div class="topBackRow" data-pdf-hide="true">
+      <a class="backBtn" routerLink="/tools/web-trust">← Back to Web Trust & Network</a>
+    </div>
+
+    <div class="topMini">
+      <div class="miniLeft">
+        <span class="miniDot" aria-hidden="true"></span>
+        <span class="miniText">SmartUtilitiesAI • Device System Assistant</span>
+      </div>
+
+      <div class="miniRight">
+        <span class="miniPill">100% Local-First</span>
+        <span class="miniPill">Desktop + Mobile Friendly</span>
+      </div>
+    </div>
+
+    <header class="hubHero">
+      <div class="heroCopy">
+        <div class="eyebrow">🖥️ Full Device Insight Dashboard</div>
+        <h1>See what this device can handle</h1>
+        <p class="heroSub">
+          Get a premium live overview of device identity, display, CPU, memory, graphics,
+          battery, network quality, storage signals, permissions, sensors, browser support,
+          and practical optimization guidance in one informative page.
+        </p>
+
+        <div class="heroMeta">
+          <span class="metaPill">📱 Mobile aware</span>
+          <span class="metaPill">💻 Desktop aware</span>
+          <span class="metaPill">📊 Analysis charts</span>
+          <span class="metaPill">📁 Folder analyzer</span>
+          <span class="metaPill">📄 PDF report</span>
+        </div>
+
+        <div class="heroStatsGrid">
+          <article class="heroStat">
+            <span class="heroStatLabel">Readiness</span>
+            <strong>{{ healthScore }}/100</strong>
+            <small>{{ profileLabel }}</small>
+          </article>
+
+          <article class="heroStat">
+            <span class="heroStatLabel">Device</span>
+            <strong>{{ snapshot.deviceType }}</strong>
+            <small>{{ snapshot.os }}</small>
+          </article>
+
+          <article class="heroStat">
+            <span class="heroStatLabel">CPU + RAM</span>
+            <strong>{{ snapshot.hardware.cores || "?" }} cores</strong>
+            <small>
+              {{
+                snapshot.hardware.memoryGb
+                  ? snapshot.hardware.memoryGb + " GB approx"
+                  : "Memory not available"
+              }}
+            </small>
+          </article>
+
+          <article class="heroStat">
+            <span class="heroStatLabel">Network</span>
+            <strong>{{ snapshot.network.effectiveType }}</strong>
+            <small>
+              {{
+                snapshot.network.downlinkMbps !== null
+                  ? snapshot.network.downlinkMbps + " Mbps"
+                  : "Downlink not available"
+              }}
+            </small>
+          </article>
+        </div>
+      </div>
+
+      <div class="heroActions" data-pdf-hide="true">
+        <button class="heroBtn primary" type="button" (click)="refreshScan()">
+          {{ loading ? "Scanning..." : "🔄 Refresh scan" }}
+        </button>
+
+        <button class="heroBtn ghost" type="button" (click)="exportReport()">
+          ⬇️ Export JSON
+        </button>
+
+        <button class="heroBtn ghost" type="button" (click)="downloadPdfReport()">
+          {{ pdfBusy ? "Building PDF..." : "📄 Download PDF" }}
+        </button>
+
+        <button
+          *ngIf="folderAnalysisSupported"
+          class="heroBtn ghost"
+          type="button"
+          (click)="pickFolderAndAnalyze()"
+        >
+          📂 Analyze folder
+        </button>
+      </div>
+    </header>
+
+    <nav class="quickNav" data-pdf-hide="true" aria-label="Quick navigation">
+      <a href="#overview" class="quickNavChip">Overview</a>
+      <a href="#analysis" class="quickNavChip">Analysis</a>
+      <a href="#details" class="quickNavChip">Details</a>
+      <a href="#tips" class="quickNavChip">Tips</a>
+      <a href="#storage-folders" class="quickNavChip">Folders</a>
+      <a href="#faq" class="quickNavChip">FAQ</a>
+    </nav>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode done">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Inspect device</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="!loading && !error">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Review health</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="analysisMetrics.length > 0">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Analyze with charts</span>
+      </div>
+
+      <span class="stepConnector" aria-hidden="true"></span>
+
+      <div class="stepNode" [class.done]="tips.length > 0">
+        <span class="stepCircle">4</span>
+        <span class="stepText">Optimize usage</span>
+      </div>
+    </div>
+
+    <section class="adSceneCard" data-pdf-hide="true">
+      <div class="adSceneInner">
+        <div class="adSceneHead">
+          <span class="adBadge">Sponsored</span>
+          <h3>Recommended tools & offers</h3>
+        </div>
+
+        <div class="adPlaceholder">
+          <div class="adBox">
+            <span>Google Ad Area</span>
+            <small>Place your AdSense or ad component here</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="noticeBar">
+      <div class="noticeIcon">🔒</div>
+      <div class="noticeBody">
+        <h3>Privacy-aware system assistant</h3>
+        <p>
+          This page shows what the browser can safely access. Installed apps,
+          app-wise storage, exact drive free space, and full device inventory
+          are intentionally not exposed to normal websites.
+        </p>
+      </div>
+    </div>
+
+    <div class="errorBanner" *ngIf="error">
+      ⚠️ {{ error }}
+    </div>
+
+    <section class="summaryGrid" id="overview">
+      <article class="summaryCard">
+        <span class="summaryIcon">🧩</span>
+        <div class="summaryBody">
+          <span class="summaryLabel">Device type</span>
+          <strong>{{ snapshot.deviceType }}</strong>
+          <small>{{ snapshot.model }}</small>
+        </div>
+      </article>
+
+      <article class="summaryCard">
+        <span class="summaryIcon">🪟</span>
+        <div class="summaryBody">
+          <span class="summaryLabel">OS + browser</span>
+          <strong>{{ snapshot.os }}</strong>
+          <small>{{ snapshot.browser }} {{ snapshot.browserVersion }}</small>
+        </div>
+      </article>
+
+      <article class="summaryCard">
+        <span class="summaryIcon">⚙️</span>
+        <div class="summaryBody">
+          <span class="summaryLabel">CPU + memory</span>
+          <strong>{{ snapshot.hardware.cores || "?" }} cores</strong>
+          <small>
+            {{
+              snapshot.hardware.memoryGb
+                ? snapshot.hardware.memoryGb + " GB approx"
+                : "Approx RAM not available"
+            }}
+          </small>
+        </div>
+      </article>
+
+      <article class="summaryCard">
+        <span class="summaryIcon">📶</span>
+        <div class="summaryBody">
+          <span class="summaryLabel">Network</span>
+          <strong>{{ snapshot.network.effectiveType }}</strong>
+          <small>
+            {{
+              snapshot.network.downlinkMbps !== null
+                ? snapshot.network.downlinkMbps + " Mbps downlink"
+                : "Downlink not available"
+            }}
+          </small>
+        </div>
+      </article>
+
+      <article class="summaryCard">
+        <span class="summaryIcon">🔋</span>
+        <div class="summaryBody">
+          <span class="summaryLabel">Battery</span>
+          <strong>
+            {{
+              snapshot.battery.levelPct !== null
+                ? snapshot.battery.levelPct + "%"
+                : "Not available"
+            }}
+          </strong>
+          <small>
+            {{
+              snapshot.battery.charging === null
+                ? "Battery status unavailable"
+                : snapshot.battery.charging
+                ? "Charging"
+                : "On battery"
+            }}
+          </small>
+        </div>
+      </article>
+
+      <article class="summaryCard">
+        <span class="summaryIcon">💾</span>
+        <div class="summaryBody">
+          <span class="summaryLabel">Site storage</span>
+          <strong>
+            {{
+              snapshot.storage.usagePct !== null
+                ? snapshot.storage.usagePct + "% of quota"
+                : "Not available"
+            }}
+          </strong>
+          <small>{{ formatBytes(snapshot.storage.usage) }} used</small>
+        </div>
+      </article>
+    </section>
+
+    <section class="dashboardGrid">
+      <article class="glassCard scoreCard">
+        <div class="cardHead">
+          <div>
+            <h2>Device readiness</h2>
+            <p>Estimated suitability for browser-based tools and heavier workflows</p>
+          </div>
+
+          <span
+            class="statusBadge"
+            [ngClass]="{
+              good: healthScore >= 85,
+              mid: healthScore >= 70 && healthScore < 85,
+              warn: healthScore < 70
+            }"
+          >
+            {{ profileLabel }}
+          </span>
+        </div>
+
+        <div class="scoreWrap">
+          <div class="scoreRing" [style.--score]="healthScore">
+            <div class="scoreInner">
+              <strong>{{ healthScore }}</strong>
+              <span>/100</span>
+            </div>
+          </div>
+
+          <div class="scoreText">
+            <h3>{{ profileLabel }}</h3>
+            <p>{{ readinessMessage }}</p>
+
+            <div class="miniPillRow">
+              <span class="softPill">🌐 {{ snapshot.secureContext ? "Secure context" : "Non-secure context" }}</span>
+              <span class="softPill">📡 {{ snapshot.online ? "Online" : "Offline" }}</span>
+              <span class="softPill">🎮 {{ snapshot.support.webgl ? "WebGL ready" : "WebGL unavailable" }}</span>
+              <span class="softPill">🌓 {{ snapshot.preferences.theme }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="meterBlock" *ngIf="snapshot.storage.usagePct !== null">
+          <div class="meterLabelRow">
+            <span>Site storage usage</span>
+            <strong>{{ snapshot.storage.usagePct }}%</strong>
+          </div>
+          <div class="meter">
+            <span class="meterFill" [style.width.%]="snapshot.storage.usagePct"></span>
+          </div>
+          <small class="muted">{{ snapshot.storage.note }}</small>
+        </div>
+      </article>
+
+      <article class="glassCard">
+        <div class="cardHead">
+          <div>
+            <h2>Best use on this device</h2>
+            <p>Practical guidance for the current device profile</p>
+          </div>
+        </div>
+
+        <div class="workloadGrid">
+          <div class="softCard" *ngFor="let item of workloadGuide">
+            <div class="softIcon">{{ item.icon }}</div>
+            <div class="softBody">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.body }}</p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="glassCard supportSnapshotCard">
+      <div class="cardHead">
+        <div>
+          <h2>At a glance</h2>
+          <p>Fast capability snapshot for browser APIs and experience readiness</p>
+        </div>
+      </div>
+
+      <div class="pillGrid">
+        <span class="capPill" [class.ok]="snapshot.input.touchSupported" [class.no]="!snapshot.input.touchSupported">
+          {{ snapshot.input.touchSupported ? "✅ Touch support" : "❌ Touch support" }}
+        </span>
+        <span class="capPill" [class.ok]="snapshot.input.shareSupported" [class.no]="!snapshot.input.shareSupported">
+          {{ snapshot.input.shareSupported ? "✅ Share API" : "❌ Share API" }}
+        </span>
+        <span class="capPill" [class.ok]="snapshot.input.clipboardSupported" [class.no]="!snapshot.input.clipboardSupported">
+          {{ snapshot.input.clipboardSupported ? "✅ Clipboard" : "❌ Clipboard" }}
+        </span>
+        <span class="capPill" [class.ok]="snapshot.support.webAssembly" [class.no]="!snapshot.support.webAssembly">
+          {{ snapshot.support.webAssembly ? "✅ WebAssembly" : "❌ WebAssembly" }}
+        </span>
+        <span class="capPill" [class.ok]="snapshot.support.serviceWorker" [class.no]="!snapshot.support.serviceWorker">
+          {{ snapshot.support.serviceWorker ? "✅ Service Worker" : "❌ Service Worker" }}
+        </span>
+        <span class="capPill" [class.ok]="snapshot.sensors.motionSupported" [class.no]="!snapshot.sensors.motionSupported">
+          {{ snapshot.sensors.motionSupported ? "✅ Motion sensor" : "❌ Motion sensor" }}
+        </span>
+        <span class="capPill" [class.ok]="snapshot.sensors.orientationSupported" [class.no]="!snapshot.sensors.orientationSupported">
+          {{ snapshot.sensors.orientationSupported ? "✅ Orientation sensor" : "❌ Orientation sensor" }}
+        </span>
+        <span class="capPill" [class.ok]="snapshot.support.fsAccess" [class.no]="!snapshot.support.fsAccess">
+          {{ snapshot.support.fsAccess ? "✅ Folder access API" : "❌ Folder access API" }}
+        </span>
+      </div>
+    </section>
+
+    <section class="glassCard analysisHeroCard" id="analysis">
+      <div class="cardHead">
+        <div>
+          <h2>Pro analysis dashboard</h2>
+          <p>Visual charts to analyze performance, storage, network, compatibility, mobility, and privacy readiness.</p>
+        </div>
+
+        <span class="miniPill">Charts update on every scan</span>
+      </div>
+
+      <div class="analysisGrid">
+        <div class="chartCard radarCard">
+          <h3>Device profile radar</h3>
+
+          <div class="radarWrap">
+            <svg class="radarSvg" viewBox="0 0 220 220" aria-label="Device analysis radar chart">
+              <g class="radarRings">
+                <polygon *ngFor="let ring of radarRingPoints" [attr.points]="ring"></polygon>
+              </g>
+
+              <g class="radarAxes">
+                <line
+                  *ngFor="let axis of radarAxes"
+                  x1="110"
+                  y1="110"
+                  [attr.x2]="axis.x"
+                  [attr.y2]="axis.y"
+                ></line>
+              </g>
+
+              <polygon class="radarArea" [attr.points]="radarPolygonPoints"></polygon>
+
+              <g class="radarDots">
+                <circle
+                  *ngFor="let axis of radarAxes"
+                  [attr.cx]="110 + ((axis.x - 110) * axis.score / 100)"
+                  [attr.cy]="110 + ((axis.y - 110) * axis.score / 100)"
+                  r="4"
+                ></circle>
+              </g>
+            </svg>
+
+            <div class="radarLegend">
+              <div class="radarLegendItem" *ngFor="let axis of radarAxes">
+                <span class="legendIcon">{{ axis.icon }}</span>
+                <div>
+                  <strong>{{ axis.label }}</strong>
+                  <small>{{ axis.score }}/100</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chartCard barsCard">
+          <h3>Category scores</h3>
+
+          <div class="scoreBars">
+            <div class="scoreRow" *ngFor="let metric of analysisMetrics">
+              <div class="scoreRowHead">
+                <span class="scoreLabel">{{ metric.icon }} {{ metric.label }}</span>
+                <strong>{{ metric.score }}</strong>
+              </div>
+
+              <div class="scoreTrack">
+                <span
+                  class="scoreFill"
+                  [ngClass]="statusTone(metric.score)"
+                  [style.width.%]="metric.score"
+                ></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="analysisMiniStats">
+            <article class="miniStatCard" *ngFor="let metric of analysisMetrics">
+              <span>{{ metric.icon }}</span>
+              <strong>{{ metric.score }}</strong>
+              <small>{{ metric.label }}</small>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <div class="tipGrid analysisNotesGrid">
+        <article class="tipCard" *ngFor="let note of analysisNotes" [ngClass]="note.tone">
+          <div class="tipIcon">{{ note.icon }}</div>
+          <div class="tipBody">
+            <h3>{{ note.title }}</h3>
+            <p>{{ note.body }}</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="detailGrid" id="details">
+      <article class="glassCard">
+        <div class="cardHead">
+          <div>
+            <h2>Device & browser</h2>
+            <p>General browser-visible details about the current device</p>
+          </div>
+        </div>
+
+        <div class="kvGrid">
+          <div class="kv"><span>Device type</span><strong>{{ snapshot.deviceType }}</strong></div>
+          <div class="kv"><span>Model</span><strong>{{ snapshot.model }}</strong></div>
+          <div class="kv"><span>OS</span><strong>{{ snapshot.os }}</strong></div>
+          <div class="kv"><span>Browser</span><strong>{{ snapshot.browser }}</strong></div>
+          <div class="kv"><span>Browser version</span><strong>{{ snapshot.browserVersion }}</strong></div>
+          <div class="kv"><span>Locale</span><strong>{{ snapshot.locale }}</strong></div>
+          <div class="kv"><span>Timezone</span><strong>{{ snapshot.timezone }}</strong></div>
+          <div class="kv"><span>Online</span><strong>{{ yesNo(snapshot.online) }}</strong></div>
+          <div class="kv"><span>Secure context</span><strong>{{ yesNo(snapshot.secureContext) }}</strong></div>
+          <div class="kv"><span>Theme preference</span><strong>{{ snapshot.preferences.theme }}</strong></div>
+          <div class="kv"><span>Touch points</span><strong>{{ snapshot.touchPoints }}</strong></div>
+          <div class="kv"><span>Pointer hint</span><strong>{{ snapshot.input.pointerHint }}</strong></div>
+        </div>
+      </article>
+
+      <article class="glassCard">
+        <div class="cardHead">
+          <div>
+            <h2>Display</h2>
+            <p>Screen, viewport, density, and orientation details</p>
+          </div>
+        </div>
+
+        <div class="kvGrid">
+          <div class="kv"><span>Screen width</span><strong>{{ snapshot.display.screenWidth }}</strong></div>
+          <div class="kv"><span>Screen height</span><strong>{{ snapshot.display.screenHeight }}</strong></div>
+          <div class="kv"><span>Viewport width</span><strong>{{ snapshot.display.viewportWidth }}</strong></div>
+          <div class="kv"><span>Viewport height</span><strong>{{ snapshot.display.viewportHeight }}</strong></div>
+          <div class="kv"><span>Pixel ratio</span><strong>{{ snapshot.display.pixelRatio }}</strong></div>
+          <div class="kv"><span>Color depth</span><strong>{{ snapshot.display.colorDepth }}</strong></div>
+          <div class="kv kvSpan2"><span>Orientation</span><strong>{{ snapshot.display.orientation }}</strong></div>
+        </div>
+      </article>
+
+      <article class="glassCard">
+        <div class="cardHead">
+          <div>
+            <h2>Hardware & graphics</h2>
+            <p>CPU, memory, graphics, and browser processing signals</p>
+          </div>
+        </div>
+
+        <div class="kvGrid">
+          <div class="kv"><span>CPU logical cores</span><strong>{{ snapshot.hardware.cores || "Not available" }}</strong></div>
+          <div class="kv"><span>Approx RAM</span><strong>{{ snapshot.hardware.memoryGb ? snapshot.hardware.memoryGb + " GB" : "Not available" }}</strong></div>
+          <div class="kv"><span>Architecture</span><strong>{{ snapshot.architecture }}</strong></div>
+          <div class="kv"><span>Bitness</span><strong>{{ snapshot.bitness }}</strong></div>
+          <div class="kv"><span>Platform version</span><strong>{{ snapshot.platformVersion }}</strong></div>
+          <div class="kv"><span>GPU vendor</span><strong>{{ snapshot.hardware.gpuVendor }}</strong></div>
+          <div class="kv kvSpan2"><span>GPU renderer</span><strong>{{ snapshot.hardware.gpuRenderer }}</strong></div>
+        </div>
+      </article>
+
+      <article class="glassCard">
+        <div class="cardHead">
+          <div>
+            <h2>Input & interaction</h2>
+            <p>Touch, sharing, clipboard, and fullscreen support</p>
+          </div>
+        </div>
+
+        <div class="kvGrid">
+          <div class="kv"><span>Touch support</span><strong>{{ yesNo(snapshot.input.touchSupported, "Available", "Limited") }}</strong></div>
+          <div class="kv"><span>Max touch points</span><strong>{{ snapshot.input.maxTouchPoints }}</strong></div>
+          <div class="kv"><span>Pointer type hint</span><strong>{{ snapshot.input.pointerHint }}</strong></div>
+          <div class="kv"><span>Share support</span><strong>{{ yesNo(snapshot.input.shareSupported, "Available", "Limited") }}</strong></div>
+          <div class="kv"><span>Clipboard support</span><strong>{{ yesNo(snapshot.input.clipboardSupported, "Available", "Limited") }}</strong></div>
+          <div class="kv"><span>Fullscreen support</span><strong>{{ yesNo(snapshot.input.fullscreenSupported, "Available", "Limited") }}</strong></div>
+        </div>
+      </article>
+
+      <article class="glassCard">
+        <div class="cardHead">
+          <div>
+            <h2>Network & battery</h2>
+            <p>Connection quality and power state where the browser exposes it</p>
+          </div>
+        </div>
+
+        <div class="kvGrid">
+          <div class="kv"><span>Connection type</span><strong>{{ snapshot.network.type }}</strong></div>
+          <div class="kv"><span>Effective type</span><strong>{{ snapshot.network.effectiveType }}</strong></div>
+          <div class="kv"><span>Downlink</span><strong>{{ snapshot.network.downlinkMbps !== null ? snapshot.network.downlinkMbps + " Mbps" : "Not available" }}</strong></div>
+          <div class="kv"><span>RTT</span><strong>{{ snapshot.network.rttMs !== null ? snapshot.network.rttMs + " ms" : "Not available" }}</strong></div>
+          <div class="kv"><span>Save-Data</span><strong>{{ yesNo(snapshot.network.saveData, "On", "Off") }}</strong></div>
+          <div class="kv"><span>Battery level</span><strong>{{ snapshot.battery.levelPct !== null ? snapshot.battery.levelPct + "%" : "Not available" }}</strong></div>
+          <div class="kv"><span>Charging</span><strong>{{ yesNo(snapshot.battery.charging) }}</strong></div>
+          <div class="kv"><span>Charge time</span><strong>{{ formatBatteryTime(snapshot.battery.chargingTime) }}</strong></div>
+          <div class="kv"><span>Discharge time</span><strong>{{ formatBatteryTime(snapshot.battery.dischargingTime) }}</strong></div>
+        </div>
+      </article>
+
+      <article class="glassCard">
+        <div class="cardHead">
+          <div>
+            <h2>Storage & browser capability</h2>
+            <p>Storage figures here are for this site or origin quota, not whole-device storage</p>
+          </div>
+        </div>
+
+        <div class="kvGrid">
+          <div class="kv"><span>Site storage used</span><strong>{{ formatBytes(snapshot.storage.usage) }}</strong></div>
+          <div class="kv"><span>Site storage quota</span><strong>{{ formatBytes(snapshot.storage.quota) }}</strong></div>
+          <div class="kv"><span>Usage of quota</span><strong>{{ formatPercent(snapshot.storage.usagePct) }}</strong></div>
+          <div class="kv"><span>Persistent storage</span><strong>{{ yesNo(snapshot.storage.persisted) }}</strong></div>
+        </div>
+
+        <div class="pillGrid">
+          <span class="capPill" [class.ok]="snapshot.support.webgl" [class.no]="!snapshot.support.webgl">
+            {{ snapshot.support.webgl ? "✅ WebGL" : "❌ WebGL" }}
+          </span>
+          <span class="capPill" [class.ok]="snapshot.support.webgpu" [class.no]="!snapshot.support.webgpu">
+            {{ snapshot.support.webgpu ? "✅ WebGPU" : "❌ WebGPU" }}
+          </span>
+          <span class="capPill" [class.ok]="snapshot.support.serviceWorker" [class.no]="!snapshot.support.serviceWorker">
+            {{ snapshot.support.serviceWorker ? "✅ Service Worker" : "❌ Service Worker" }}
+          </span>
+          <span class="capPill" [class.ok]="snapshot.support.webAssembly" [class.no]="!snapshot.support.webAssembly">
+            {{ snapshot.support.webAssembly ? "✅ WebAssembly" : "❌ WebAssembly" }}
+          </span>
+          <span class="capPill" [class.ok]="snapshot.support.sharedArrayBuffer" [class.no]="!snapshot.support.sharedArrayBuffer">
+            {{ snapshot.support.sharedArrayBuffer ? "✅ SharedArrayBuffer" : "❌ SharedArrayBuffer" }}
+          </span>
+          <span class="capPill" [class.ok]="snapshot.support.crossOriginIsolated" [class.no]="!snapshot.support.crossOriginIsolated">
+            {{ snapshot.support.crossOriginIsolated ? "✅ Cross-origin isolated" : "❌ Cross-origin isolated" }}
+          </span>
+        </div>
+      </article>
+
+      <article class="glassCard">
+        <div class="cardHead">
+          <div>
+            <h2>Permissions</h2>
+            <p>Permission states with graceful fallback labels</p>
+          </div>
+        </div>
+
+        <div class="kvGrid">
+          <div class="kv"><span>Geolocation</span><strong>{{ snapshot.permissions.geolocation }}</strong></div>
+          <div class="kv"><span>Camera</span><strong>{{ snapshot.permissions.camera }}</strong></div>
+          <div class="kv"><span>Microphone</span><strong>{{ snapshot.permissions.microphone }}</strong></div>
+          <div class="kv"><span>Notifications</span><strong>{{ snapshot.permissions.notifications }}</strong></div>
+          <div class="kv kvSpan2"><span>Status labels</span><strong>Available · Limited · Permission required · HTTPS required · Not supported</strong></div>
+        </div>
+      </article>
+
+      <article class="glassCard">
+        <div class="cardHead">
+          <div>
+            <h2>Sensors & preferences</h2>
+            <p>Motion and orientation support, cookies, storage, and user preferences</p>
+          </div>
+        </div>
+
+        <div class="kvGrid">
+          <div class="kv"><span>Motion support</span><strong>{{ yesNo(snapshot.sensors.motionSupported, "Available", "Limited") }}</strong></div>
+          <div class="kv"><span>Orientation support</span><strong>{{ yesNo(snapshot.sensors.orientationSupported, "Available", "Limited") }}</strong></div>
+          <div class="kv"><span>Motion permission request</span><strong>{{ yesNo(snapshot.sensors.motionPermissionRequired, "Required", "Not required") }}</strong></div>
+          <div class="kv"><span>Orientation permission request</span><strong>{{ yesNo(snapshot.sensors.orientationPermissionRequired, "Required", "Not required") }}</strong></div>
+          <div class="kv"><span>Cookies enabled</span><strong>{{ yesNo(snapshot.preferences.cookiesEnabled, "Yes", "No") }}</strong></div>
+          <div class="kv"><span>Local storage</span><strong>{{ yesNo(snapshot.preferences.localStorage, "Available", "Limited") }}</strong></div>
+          <div class="kv"><span>Session storage</span><strong>{{ yesNo(snapshot.preferences.sessionStorage, "Available", "Limited") }}</strong></div>
+          <div class="kv"><span>Theme preference</span><strong>{{ snapshot.preferences.theme }}</strong></div>
+        </div>
+      </article>
+
+      <article class="glassCard">
+        <div class="cardHead">
+          <div>
+            <h2>Chromium advanced info</h2>
+            <p>Client hints and advanced browser identity values when available</p>
+          </div>
+        </div>
+
+        <div class="kvGrid">
+          <div class="kv kvSpan2"><span>UA brands</span><strong>{{ snapshot.advanced.uaBrands }}</strong></div>
+          <div class="kv"><span>UA platform</span><strong>{{ snapshot.advanced.uaPlatform }}</strong></div>
+          <div class="kv"><span>UA platform version</span><strong>{{ snapshot.advanced.uaPlatformVersion }}</strong></div>
+          <div class="kv"><span>UA architecture</span><strong>{{ snapshot.advanced.uaArchitecture }}</strong></div>
+          <div class="kv"><span>UA bitness</span><strong>{{ snapshot.advanced.uaBitness }}</strong></div>
+          <div class="kv"><span>UA model</span><strong>{{ snapshot.advanced.uaModel }}</strong></div>
+          <div class="kv"><span>UA mobile flag</span><strong>{{ snapshot.advanced.uaMobile }}</strong></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="glassCard tipSection" id="tips">
+      <div class="cardHead">
+        <div>
+          <h2>Actionable tips</h2>
+          <p>Suggestions based on the current device, network, battery, and browser profile</p>
+        </div>
+      </div>
+
+      <div class="tipGrid">
+        <article class="tipCard" *ngFor="let tip of tips" [ngClass]="tip.tone">
+          <div class="tipIcon">{{ tip.icon }}</div>
+          <div class="tipBody">
+            <h3>{{ tip.title }}</h3>
+            <p>{{ tip.body }}</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="glassCard folderCard" id="storage-folders">
+      <div class="cardHead">
+        <div>
+          <h2>Optional folder size analyzer</h2>
+          <p>
+            This helps find large files in a folder the user manually selects.
+            It does not scan installed apps or the whole device automatically.
+          </p>
+        </div>
+
+        <div class="inlineActions" data-pdf-hide="true">
+          <button
+            *ngIf="folderAnalysisSupported"
+            class="heroBtn ghost small"
+            type="button"
+            (click)="pickFolderAndAnalyze()"
+          >
+            📂 Pick folder
+          </button>
+
+          <button
+            *ngIf="largestFiles.length || largestFolders.length"
+            class="heroBtn ghost small"
+            type="button"
+            (click)="clearFolderAnalysis()"
+          >
+            ✖ Clear
+          </button>
+        </div>
+      </div>
+
+      <p class="folderMessage">{{ folderMessage }}</p>
+
+      <div class="scanState" *ngIf="folderStatus === 'scanning'">
+        <span class="spinner" aria-hidden="true"></span>
+        <div>
+          <strong>Scanning selected folder</strong>
+          <p>Every file is measured locally in the browser.</p>
+        </div>
+      </div>
+
+      <div class="folderSummaryGrid" *ngIf="folderStatus === 'done'">
+        <article class="summaryMini">
+          <span>Folder</span>
+          <strong>{{ folderRootName }}</strong>
+        </article>
+        <article class="summaryMini">
+          <span>Total files</span>
+          <strong>{{ folderSummary.totalFiles }}</strong>
+        </article>
+        <article class="summaryMini">
+          <span>Total folders</span>
+          <strong>{{ folderSummary.totalFolders }}</strong>
+        </article>
+        <article class="summaryMini">
+          <span>Total size</span>
+          <strong>{{ formatBytes(folderSummary.totalBytes) }}</strong>
+        </article>
+      </div>
+
+      <div class="folderLists" *ngIf="folderStatus === 'done'">
+        <div class="listCard">
+          <div class="listHead">
+            <h3>Largest folders</h3>
+            <span>{{ largestFolders.length }} shown</span>
+          </div>
+
+          <div class="listRows" *ngIf="largestFolders.length; else noFolders">
+            <div class="listRow head">
+              <div class="path">Path</div>
+              <div class="size">Size</div>
+            </div>
+
+            <div class="listRow" *ngFor="let item of largestFolders">
+              <div class="path">{{ item.path }}</div>
+              <div class="size">{{ formatBytes(item.size) }}</div>
+            </div>
+          </div>
+
+          <ng-template #noFolders>
+            <div class="emptyState">No folder data found.</div>
+          </ng-template>
+        </div>
+
+        <div class="listCard">
+          <div class="listHead">
+            <h3>Largest files</h3>
+            <span>{{ largestFiles.length }} shown</span>
+          </div>
+
+          <div class="listRows" *ngIf="largestFiles.length; else noFiles">
+            <div class="listRow head">
+              <div class="path">Path</div>
+              <div class="size">Size</div>
+            </div>
+
+            <div class="listRow" *ngFor="let item of largestFiles">
+              <div class="path">{{ item.path }}</div>
+              <div class="size">{{ formatBytes(item.size) }}</div>
+            </div>
+          </div>
+
+          <ng-template #noFiles>
+            <div class="emptyState">No file data found.</div>
+          </ng-template>
+        </div>
+      </div>
+    </section>
+
+    <section class="glassCard pageInfoCard">
+      <div class="cardHead">
+        <div>
+          <h2>Page info</h2>
+          <p>What this tool can do well and what it cannot access from a normal browser</p>
+        </div>
+      </div>
+
+      <div class="pageInfoGrid">
+        <article class="pageInfoItem">
+          <div class="pageInfoIcon">✅</div>
+          <div>
+            <h3>What this page can show</h3>
+            <p>
+              Device type, browser details, approximate memory, CPU cores, screen,
+              battery, network condition, permissions, sensors, GPU hints, browser support,
+              and local folder analysis.
+            </p>
+          </div>
+        </article>
+
+        <article class="pageInfoItem">
+          <div class="pageInfoIcon">⚠️</div>
+          <div>
+            <h3>What this page cannot show</h3>
+            <p>
+              Installed apps list, app-wise storage usage, exact whole-drive free space,
+              and full system inventory are not exposed to standard websites.
+            </p>
+          </div>
+        </article>
+
+        <article class="pageInfoItem">
+          <div class="pageInfoIcon">💡</div>
+          <div>
+            <h3>Best results</h3>
+            <p>
+              For richer signals, use a modern Chromium-based browser and run the page on
+              HTTPS or localhost.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="glassCard faqCard" id="faq">
+      <div class="cardHead">
+        <div>
+          <h2>Frequently asked questions</h2>
+          <p>Simple answers for desktop and mobile users</p>
+        </div>
+      </div>
+
+      <div class="faqList">
+        <details class="faqItem" open>
+          <summary>Can this page show all information about my device?</summary>
+          <div class="faqAnswer">
+            No. It can show many useful browser-visible signals, but it cannot access everything in the system.
+          </div>
+        </details>
+
+        <details class="faqItem">
+          <summary>Can it detect whether I am on mobile or desktop?</summary>
+          <div class="faqAnswer">
+            Yes. It estimates the device type using browser, screen, and touch information.
+          </div>
+        </details>
+
+        <details class="faqItem">
+          <summary>Why is storage not showing full disk free space?</summary>
+          <div class="faqAnswer">
+            Browsers normally expose only storage quota details for the current site, not full system drive information.
+          </div>
+        </details>
+
+        <details class="faqItem">
+          <summary>Why do some fields say not available?</summary>
+          <div class="faqAnswer">
+            Different browsers expose different APIs. Some device details are hidden for privacy and security reasons.
+          </div>
+        </details>
+
+        <details class="faqItem">
+          <summary>Can this help me optimize performance?</summary>
+          <div class="faqAnswer">
+            Yes. The page gives guidance about exports, network conditions, battery usage, and better workflow choices.
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="glassCard limitationCard">
+      <div class="cardHead">
+        <div>
+          <h2>Important limits</h2>
+          <p>Clear labels so the user understands what the browser can and cannot know</p>
+        </div>
+      </div>
+
+      <div class="limitList">
+        <div class="limitItem">
+          <span class="limitIcon">🚫</span>
+          <div>
+            <h3>Installed app sizes are not available here</h3>
+            <p>Use the operating system’s own storage settings for per-app disk usage.</p>
+          </div>
+        </div>
+
+        <div class="limitItem">
+          <span class="limitIcon">💽</span>
+          <div>
+            <h3>Storage quota is site storage, not full disk free space</h3>
+            <p>The page shows browser-origin storage numbers, not complete drive statistics.</p>
+          </div>
+        </div>
+
+        <div class="limitItem">
+          <span class="limitIcon">🧭</span>
+          <div>
+            <h3>More detail appears in better-supported browsers</h3>
+            <p>Chromium-based browsers typically expose more signals than some others.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="mobileActionDock" data-pdf-hide="true">
+      <button class="dockBtn primary" type="button" (click)="refreshScan()">
+        🔄 Scan
+      </button>
+
+      <button class="dockBtn" type="button" (click)="downloadPdfReport()">
+        {{ pdfBusy ? "..." : "PDF" }}
+      </button>
+
+      <button
+        *ngIf="folderAnalysisSupported"
+        class="dockBtn"
+        type="button"
+        (click)="pickFolderAndAnalyze()"
+      >
+        Folder
+      </button>
+    </div>
+  </div>
+</div>
