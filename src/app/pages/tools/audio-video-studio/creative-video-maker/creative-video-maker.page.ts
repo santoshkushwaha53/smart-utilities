@@ -8,6 +8,15 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
+import {
+  Output,
+  BufferTarget,
+  WebMOutputFormat,
+  CanvasSource,
+  AudioBufferSource as MediabunnyAudioBufferSource,
+  getFirstEncodableVideoCodec,
+  getFirstEncodableAudioCodec,
+} from "mediabunny";
 
 type MotionPreset =
   | "zoom-in"
@@ -1931,90 +1940,130 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const stream = exportCanvas.captureStream(exportPlan.fps);
-    let exportAudioCleanup: (() => Promise<void>) | null = null;
-    let startExportAudio: (() => Promise<void>) | null = null;
+ const format = new WebMOutputFormat();
+const target = new BufferTarget();
+let output: Output<WebMOutputFormat, BufferTarget> | undefined;
 
-    try {
-      if (this.audioUrl) {
-        const preparedAudio = await this.prepareExportAudio(stream);
-        startExportAudio = preparedAudio.start;
-        exportAudioCleanup = preparedAudio.cleanup;
-      }
+try {
+  output = new Output({
+    format,
+    target,
+  });
 
-      const mimeType = this.pickSupportedMime([
-        "video/webm;codecs=vp9,opus",
-        "video/webm;codecs=vp8,opus",
-        "video/webm",
-      ]);
+  const videoCodec =
+    (await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), {
+      width: exportPlan.width,
+      height: exportPlan.height,
+    })) ?? "vp8";
 
-      const chunks: Blob[] = [];
-      const recorder = mimeType
-        ? new MediaRecorder(stream, {
-            mimeType,
-            videoBitsPerSecond: exportPlan.bitrate,
-          })
-        : new MediaRecorder(stream, {
-            videoBitsPerSecond: exportPlan.bitrate,
-          });
+  const videoSource = new CanvasSource(exportCanvas, {
+    codec: videoCodec,
+    bitrate: exportPlan.bitrate,
+  });
 
-      const stopped = new Promise<void>((resolve) => {
-        recorder.onstop = () => resolve();
-      });
+  output.addVideoTrack(videoSource);
 
-      recorder.ondataavailable = (event: BlobEvent) => {
-        if (event.data.size > 0) {
-          chunks.push(event.data);
+      const mixedAudio = await this.buildExportAudioBuffer();
+      if (mixedAudio) {
+        const audioCodec =
+          (await getFirstEncodableAudioCodec(format.getSupportedAudioCodecs())) ?? "opus";
+
+        const audioBitrate = this.exportSpeedPreset === "quality"
+          ? 160_000
+          : this.exportSpeedPreset === "balanced"
+          ? 128_000
+          : 96_000;
+
+        const audioSource = new MediabunnyAudioBufferSource({
+          codec: audioCodec,
+          bitrate: audioBitrate,
+        });
+        output.addAudioTrack(audioSource);
+
+        await output.start();
+
+        const frameDuration = 1 / Math.max(1, exportPlan.fps);
+        const totalFrames = Math.max(1, Math.ceil(this.totalDuration * exportPlan.fps));
+        const wallClockStart = performance.now();
+
+        for (let frameIndex = 0; frameIndex < totalFrames; frameIndex += 1) {
+          const timestamp = Math.min(this.totalDuration, frameIndex * frameDuration);
+          const remaining = Math.max(0, this.totalDuration - timestamp);
+          const duration = Math.max(
+            1 / Math.max(1, exportPlan.fps),
+            Math.min(frameDuration, remaining || frameDuration)
+          );
+
+          this.renderTimelineFrame(ctx, exportCanvas, timestamp, false);
+          await videoSource.add(
+            timestamp,
+            duration,
+            frameIndex % Math.max(1, exportPlan.fps * 2) === 0 ? { keyFrame: true } : undefined
+          );
+
+          const progress = Math.round(((frameIndex + 1) / totalFrames) * 100);
+          this.exportProgress = progress;
+
+          const elapsedSeconds = Math.max(0.1, (performance.now() - wallClockStart) / 1000);
+          const framesPerSecond = (frameIndex + 1) / elapsedSeconds;
+          const remainingFrames = Math.max(0, totalFrames - frameIndex - 1);
+          const remainingSeconds = framesPerSecond > 0 ? Math.ceil(remainingFrames / framesPerSecond) : 0;
+
+          this.exportStatusText = `Encoding video… ${progress}% • ${frameIndex + 1}/${totalFrames} frames • about ${this.formatSeconds(remainingSeconds)} left`;
+
+          if (frameIndex % Math.max(12, exportPlan.fps) === 0) {
+            await this.sleep(0);
+          }
         }
-      };
 
-      recorder.start(1000);
+        await audioSource.add(mixedAudio);
+      } else {
+        await output.start();
 
-      if (startExportAudio) {
-        await startExportAudio();
-      }
+        const frameDuration = 1 / Math.max(1, exportPlan.fps);
+        const totalFrames = Math.max(1, Math.ceil(this.totalDuration * exportPlan.fps));
+        const wallClockStart = performance.now();
 
-      const frameDelay = 1000 / exportPlan.fps;
-      const totalMs = Math.max(300, Math.ceil(this.totalDuration * 1000));
-      const wallClockStart = performance.now();
-      let frameCounter = 0;
+        for (let frameIndex = 0; frameIndex < totalFrames; frameIndex += 1) {
+          const timestamp = Math.min(this.totalDuration, frameIndex * frameDuration);
+          const remaining = Math.max(0, this.totalDuration - timestamp);
+          const duration = Math.max(
+            1 / Math.max(1, exportPlan.fps),
+            Math.min(frameDuration, remaining || frameDuration)
+          );
 
-      for (let elapsed = 0; elapsed <= totalMs; elapsed += frameDelay) {
-        const currentSeconds = Math.min(this.totalDuration, elapsed / 1000);
-        this.renderTimelineFrame(ctx, exportCanvas, currentSeconds, false);
-        frameCounter += 1;
+          this.renderTimelineFrame(ctx, exportCanvas, timestamp, false);
+          await videoSource.add(
+            timestamp,
+            duration,
+            frameIndex % Math.max(1, exportPlan.fps * 2) === 0 ? { keyFrame: true } : undefined
+          );
 
-        this.exportProgress = Math.round(
-          (currentSeconds / Math.max(this.totalDuration, 0.001)) * 100
-        );
+          const progress = Math.round(((frameIndex + 1) / totalFrames) * 100);
+          this.exportProgress = progress;
 
-        const elapsedWallClockSeconds = Math.max(
-          0,
-          Math.floor((performance.now() - wallClockStart) / 1000)
-        );
-        const remainingWallClockSeconds = Math.max(
-          0,
-          Math.ceil(Math.max(this.totalDuration - elapsedWallClockSeconds, 0))
-        );
+          const elapsedSeconds = Math.max(0.1, (performance.now() - wallClockStart) / 1000);
+          const framesPerSecond = (frameIndex + 1) / elapsedSeconds;
+          const remainingFrames = Math.max(0, totalFrames - frameIndex - 1);
+          const remainingSeconds = framesPerSecond > 0 ? Math.ceil(remainingFrames / framesPerSecond) : 0;
 
-        this.exportStatusText = `Rendering video… ${this.exportProgress}% • elapsed ${this.formatSeconds(
-          elapsedWallClockSeconds
-        )} • about ${this.formatSeconds(remainingWallClockSeconds)} left`;
+          this.exportStatusText = `Encoding video… ${progress}% • ${frameIndex + 1}/${totalFrames} frames • about ${this.formatSeconds(remainingSeconds)} left`;
 
-        const targetTime = wallClockStart + elapsed;
-        const wait = targetTime - performance.now();
-        await this.sleep(wait > 0 ? wait : 0);
-
-        if (frameCounter % Math.max(18, exportPlan.fps) === 0) {
-          await this.sleep(0);
+          if (frameIndex % Math.max(12, exportPlan.fps) === 0) {
+            await this.sleep(0);
+          }
         }
       }
 
-      await this.sleep(180);
-      recorder.stop();
-      await stopped;
+     await output.finalize();
 
-      const blob = new Blob(chunks, {
+const mimeType = await output.getMimeType().catch(() => "video/webm");
+const buffer = target.buffer;
+if (!buffer) {
+  throw new Error("Export buffer is empty.");
+}
+
+      const blob = new Blob([buffer], {
         type: mimeType || "video/webm",
       });
 
@@ -2024,19 +2073,57 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       this.exportProgress = 100;
       this.exportStatusText = `Your video is ready. ${exportPlan.width} × ${exportPlan.height} • ${exportPlan.fps} FPS • ${exportPlan.modeLabel}.`;
       this.statusText = "Export completed successfully.";
-    } catch {
+    } catch (error) {
+      console.error(error);
       this.exportModalState = "error";
-      this.exportStatusText =
-        `Export failed in this browser. Use Fast export, keep the video within ${this.browserVideoLimitLabel}, and close other heavy tabs before trying again.`;
+      this.exportStatusText = `Export failed in this browser. Switch to Fast export, keep the video within ${this.browserVideoLimitLabel}, and try again.`;
       this.statusText = "Export failed.";
-    } finally {
-      if (exportAudioCleanup) {
-        await exportAudioCleanup().catch(() => undefined);
-      }
 
-      stream.getTracks().forEach((track) => track.stop());
+      if (output) {
+        await output.cancel().catch(() => undefined);
+      }
+    } finally {
       this.repaintPreview();
     }
+  }
+
+  private async buildExportAudioBuffer(): Promise<AudioBuffer | null> {
+    const decoded = this.decodedAudioBuffer ?? (this.audioUrl ? await this.decodeAudioTrack(this.audioUrl) : null);
+    if (!decoded) {
+      return null;
+    }
+
+    this.decodedAudioBuffer = decoded;
+
+    const totalPlayForSeconds = Math.max(
+      0.05,
+      Math.min(
+        this.totalDuration,
+        this.audioLoopEnabled ? this.totalDuration : decoded.duration
+      )
+    );
+
+    const sampleRate = Math.max(22050, Math.min(48000, decoded.sampleRate || 48000));
+    const channelCount = Math.max(1, Math.min(2, decoded.numberOfChannels || 2));
+
+    const offlineContext = new OfflineAudioContext({
+      numberOfChannels: channelCount,
+      length: Math.max(1, Math.ceil(totalPlayForSeconds * sampleRate)),
+      sampleRate,
+    });
+
+    this.scheduleBufferedAudioTimeline({
+      ctx: offlineContext,
+      destination: offlineContext.destination,
+      buffer: decoded,
+      offsetSeconds: 0,
+      totalPlayForSeconds,
+      loopEnabled: this.audioLoopEnabled,
+      crossfadeSeconds: this.seamlessAudioBlendEnabled ? this.audioLoopCrossfade : 0,
+      volume: this.audioVolume,
+    });
+
+    return await offlineContext.startRendering();
   }
 
   private async refreshExportPreflight(): Promise<void> {
@@ -2966,7 +3053,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   }
 
   private scheduleBufferedAudioTimeline(options: {
-    ctx: AudioContext;
+    ctx: AudioContext | OfflineAudioContext;
     destination: AudioNode;
     buffer: AudioBuffer;
     offsetSeconds: number;

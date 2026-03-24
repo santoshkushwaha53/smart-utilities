@@ -1,0 +1,440 @@
+<div class="theme avTheme audioConverterTheme">
+  <div class="pageWrap">
+    <section class="pageShell">
+      <nav class="topMiniNav">
+        <a class="menuBack" routerLink="/tools/audio-video-studio">← Back to Studio</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/convert-video">🎞️ Video Converter</a>
+        <a class="menuChip" routerLink="/tools/audio-video-studio/trim-audio">✂️ Trim Audio</a>
+      </nav>
+
+      <header class="heroBar">
+        <div class="heroLeft">
+          <div class="heroEyebrow">Pro audio tool</div>
+          <h1>Audio Converter</h1>
+          <p>
+            Convert audio to WAV, OGG, or AAC with local browser processing, trim controls,
+            quality presets, and a clean SmartUtilitiesAI download flow.
+          </p>
+        </div>
+
+        <div class="heroRight">
+          <div class="heroMiniStat">
+            <strong>100% local</strong>
+            <span>No uploads</span>
+          </div>
+
+          <button class="heroBtn primary" type="button" [disabled]="!canConvert" (click)="convertAudio()">
+            {{ busy ? 'Converting...' : 'Convert Audio' }}
+          </button>
+        </div>
+      </header>
+
+      <div class="stepsBar">
+        <div class="stepItem done">
+          <span class="stepNo">1</span>
+          <span class="stepLabel">Choose</span>
+        </div>
+        <div class="stepLine"></div>
+        <div class="stepItem" [class.active]="hasInput">
+          <span class="stepNo">2</span>
+          <span class="stepLabel">Adjust</span>
+        </div>
+        <div class="stepLine"></div>
+        <div class="stepItem" [class.active]="busy || progress > 0">
+          <span class="stepNo">3</span>
+          <span class="stepLabel">Convert</span>
+        </div>
+        <div class="stepLine"></div>
+        <div class="stepItem" [class.active]="hasOutput">
+          <span class="stepNo">4</span>
+          <span class="stepLabel">Download</span>
+        </div>
+      </div>
+
+      <input #fileInput type="file" hidden [accept]="acceptedTypes" (change)="onFileSelected($event)" />
+
+      <section
+        class="sourceCard"
+        [class.dragging]="dragActive"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <div class="sourceMain" *ngIf="!hasInput; else selectedAudioTop">
+          <div class="sourceIcon">🎧</div>
+
+          <div class="sourceText">
+            <h2>Choose or drop your audio</h2>
+            <p>MP3, WAV, M4A, AAC, OGG, FLAC, OPUS and more. Convert locally with preview and export controls.</p>
+          </div>
+
+          <div class="sourceActions">
+            <button class="browseBtn" type="button" (click)="fileInput.click()">Browse Audio</button>
+          </div>
+
+          <div class="dropHint">Drag and drop file here</div>
+        </div>
+
+        <ng-template #selectedAudioTop>
+          <div class="selectedTop">
+            <div class="selectedMeta">
+              <div class="selectedIcon">🎵</div>
+              <div>
+                <div class="selectedName">{{ inputName }}</div>
+                <div class="selectedSub">
+                  {{ inputSize }} • {{ inputDurationLabel }} • {{ inputSampleRateLabel }} • {{ inputChannelsLabel }}
+                </div>
+              </div>
+            </div>
+
+            <div class="selectedActions">
+              <button class="heroBtn primary" type="button" (click)="fileInput.click()">Replace Audio</button>
+              <button class="heroBtn danger" type="button" (click)="resetAll()">Remove</button>
+            </div>
+          </div>
+        </ng-template>
+      </section>
+
+      <div class="statusBar" *ngIf="hasInput || statusText">
+        <div class="statusItem" *ngIf="hasInput">
+          <span class="statusLabel">Source</span>
+          <strong>Ready</strong>
+        </div>
+
+        <div class="statusItem">
+          <span class="statusLabel">Engine</span>
+          <strong class="goodText">Browser local</strong>
+        </div>
+
+        <div class="statusItem" *ngIf="busy">
+          <span class="statusLabel">Processing</span>
+          <strong>{{ progress }}%</strong>
+        </div>
+
+        <div class="statusItem" *ngIf="hasOutput">
+          <span class="statusLabel">Output</span>
+          <strong class="goodText">Ready</strong>
+        </div>
+
+        <div class="statusItem" *ngIf="statusText">
+          <span class="statusLabel">Status</span>
+          <strong
+            [class.goodText]="statusType === 'ok'"
+            [class.warnText]="statusType === 'info'"
+            [class.dangerText]="statusType === 'error'"
+          >
+            {{ statusText }}
+          </strong>
+        </div>
+      </div>
+
+      <section class="editorGrid" *ngIf="hasInput">
+        <article class="panel panelPreview">
+          <div class="panelHead">
+            <div>
+              <h3>Preview</h3>
+              <p>Preview your source audio before conversion.</p>
+            </div>
+
+            <div class="headActions">
+              <button class="chip" type="button" (click)="fileInput.click()">Replace</button>
+              <button class="chip" type="button" (click)="resetAll()">Reset</button>
+            </div>
+          </div>
+
+          <div class="audioStage">
+            <div class="waveAura"></div>
+            <div class="audioPreviewCard">
+              <div class="audioPreviewHead">
+                <div>
+                  <div class="musicEyebrow">Source preview</div>
+                  <div class="musicName">{{ inputName || 'Selected audio' }}</div>
+                </div>
+                <div class="chip soft">{{ outputFormat | uppercase }}</div>
+              </div>
+
+              <audio class="audioEl" controls [src]="inputObjectUrl" (loadedmetadata)="onAudioMetaLoaded($event)"></audio>
+            </div>
+          </div>
+
+          <div class="timelineCard">
+            <div class="timelineHead">
+              <span>Audio details</span>
+              <strong>{{ inputDurationLabel }}</strong>
+            </div>
+
+            <div class="videoMetaGrid">
+              <div class="metaTile">
+                <span>Duration</span>
+                <strong>{{ inputDurationLabel }}</strong>
+              </div>
+              <div class="metaTile">
+                <span>Sample rate</span>
+                <strong>{{ inputSampleRateLabel }}</strong>
+              </div>
+              <div class="metaTile">
+                <span>Channels</span>
+                <strong>{{ inputChannelsLabel }}</strong>
+              </div>
+              <div class="metaTile">
+                <span>Size</span>
+                <strong>{{ inputSize }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="timelineCard">
+            <div class="timelineHead">
+              <span>Conversion progress</span>
+              <strong>{{ progress }}%</strong>
+            </div>
+
+            <div class="downloadProgressTrack compact">
+              <div class="downloadProgressFill" [style.width.%]="progress"></div>
+            </div>
+
+            <div class="trustMini alt">
+              <div class="trustMiniItem">🔒 Audio stays on your device</div>
+              <div class="trustMiniItem">⚡ Fast browser conversion flow</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel panelControls">
+          <div class="panelHead">
+            <div>
+              <h3>Output settings</h3>
+              <p>Choose the final format, trim range, and audio preferences.</p>
+            </div>
+          </div>
+
+          <div class="controlGroup">
+            <label>Output format</label>
+            <div class="formatTabs">
+              <button class="tab" type="button" [class.active]="outputFormat === 'wav'" (click)="outputFormat = 'wav'">WAV</button>
+              <button class="tab" type="button" [class.active]="outputFormat === 'ogg'" (click)="outputFormat = 'ogg'">OGG</button>
+              <button class="tab" type="button" [class.active]="outputFormat === 'aac'" (click)="outputFormat = 'aac'">AAC</button>
+            </div>
+          </div>
+
+          <div class="controlGroup">
+            <label>Quality</label>
+            <div class="formatTabs">
+              <button class="tab" type="button" [class.active]="quality === 'low'" (click)="quality = 'low'">Low</button>
+              <button class="tab" type="button" [class.active]="quality === 'balanced'" (click)="quality = 'balanced'">Balanced</button>
+              <button class="tab" type="button" [class.active]="quality === 'high'" (click)="quality = 'high'">High</button>
+            </div>
+          </div>
+
+          <div class="selectGrid">
+            <div class="controlGroup">
+              <label for="sampleRate">Sample rate</label>
+              <select id="sampleRate" [(ngModel)]="sampleRate">
+                <option [ngValue]="48000">48,000 Hz</option>
+                <option [ngValue]="44100">44,100 Hz</option>
+                <option [ngValue]="32000">32,000 Hz</option>
+                <option [ngValue]="22050">22,050 Hz</option>
+                <option [ngValue]="16000">16,000 Hz</option>
+              </select>
+            </div>
+
+            <div class="controlGroup">
+              <label for="channels">Channels</label>
+              <select id="channels" [(ngModel)]="channelMode">
+                <option value="source">Keep source</option>
+                <option value="stereo">Stereo</option>
+                <option value="mono">Mono</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="selectGrid">
+            <div class="controlGroup">
+              <label for="trimStart">Trim start (sec)</label>
+              <input id="trimStart" type="number" min="0" step="1" [(ngModel)]="trimStart" />
+            </div>
+
+            <div class="controlGroup">
+              <label for="trimEnd">Trim end (sec)</label>
+              <input id="trimEnd" type="number" min="0" step="1" [(ngModel)]="trimEnd" />
+            </div>
+          </div>
+
+          <div class="actionRow">
+            <button class="btn primary big" type="button" [disabled]="!canConvert" (click)="convertAudio()">
+              {{ busy ? 'Converting...' : 'Convert Audio' }}
+            </button>
+            <button class="btn ghost big" type="button" [disabled]="busy" (click)="resetAll()">Reset Tool</button>
+          </div>
+
+          <div class="trustMini">
+            <div class="trustMiniItem">🎧 Best for music, voice notes, podcasts, and client assets</div>
+            <div class="trustMiniItem">🧠 Use WAV for maximum compatibility if other formats fail</div>
+          </div>
+
+          <div class="musicCard" *ngIf="hasOutput">
+            <div class="musicTop">
+              <div>
+                <div class="musicEyebrow">Output info</div>
+                <div class="musicName">Converted Result</div>
+              </div>
+            </div>
+
+            <div class="outputList">
+              <div class="outputItem">
+                <div class="outputLeft">
+                  <strong>{{ outputFileName || 'Converted file' }}</strong>
+                  <span>{{ outputMime }}</span>
+                </div>
+
+                <div class="outputRight">
+                  <small>{{ outputSize }}</small>
+                  <button class="chip primary" type="button" (click)="downloadOutput()">Download</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="audioStage resultStage" *ngIf="hasOutput">
+            <div class="audioPreviewCard slim">
+              <div class="audioPreviewHead">
+                <div>
+                  <div class="musicEyebrow">Output preview</div>
+                  <div class="musicName">Converted Audio</div>
+                </div>
+              </div>
+              <audio class="audioEl" controls [src]="outputObjectUrl"></audio>
+            </div>
+          </div>
+
+          <div class="exportSummary" *ngIf="hasOutput">
+            <div class="sumRow"><span>Output count</span><strong>1</strong></div>
+            <div class="sumRow"><span>Format</span><strong>{{ outputFormat | uppercase }}</strong></div>
+            <div class="sumRow"><span>Status</span><strong>Ready to download</strong></div>
+          </div>
+
+          <button class="btn primary big" type="button" [disabled]="!hasOutput || busy" (click)="downloadOutput()">
+            ⬇ Download Audio
+          </button>
+        </article>
+      </section>
+
+      <section class="infoSection">
+        <div class="infoHero">
+          <div class="infoEyebrow">Why use this audio converter</div>
+          <h2>Convert audio quickly without opening heavy desktop apps</h2>
+          <p>
+            This page helps users upload one audio file, preview it, choose the target format,
+            adjust trim range, sample rate, channels, and quality, then export the final file locally.
+          </p>
+        </div>
+
+        <div class="infoGrid">
+          <article class="infoCard">
+            <div class="infoIconTile">🎵</div>
+            <h3>What this page can do</h3>
+            <p>Convert common audio files into WAV, OGG, or AAC output directly inside the browser.</p>
+          </article>
+
+          <article class="infoCard">
+            <div class="infoIconTile">🛠️</div>
+            <h3>How to use it</h3>
+            <p>Choose the file, set the output format, adjust trim and audio settings, then convert and download.</p>
+          </article>
+
+          <article class="infoCard">
+            <div class="infoIconTile">🚀</div>
+            <h3>How it helps users</h3>
+            <p>Useful for podcasts, voice recordings, reels background audio, tutorials, meetings, and quick edits.</p>
+          </article>
+        </div>
+
+        <div class="infoBenefitStrip">
+          <div class="benefitItem">
+            <span class="benefitEmoji">🔒</span>
+            <div>
+              <strong>Private workflow</strong>
+              <p>Your audio stays on your device during processing.</p>
+            </div>
+          </div>
+
+          <div class="benefitItem">
+            <span class="benefitEmoji">⚡</span>
+            <div>
+              <strong>Fast local flow</strong>
+              <p>Upload, convert, preview, and export in a premium browser-first UI.</p>
+            </div>
+          </div>
+
+          <div class="benefitItem">
+            <span class="benefitEmoji">🎯</span>
+            <div>
+              <strong>Made for real use</strong>
+              <p>Great for creators, students, office users, and everyday media work.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <div class="downloadModal" *ngIf="modalVisible">
+    <div class="downloadModal__backdrop" (click)="closeModal()"></div>
+
+    <div class="downloadModal__card">
+      <div class="downloadModal__top">
+        <div>
+          <div class="downloadEyebrow">
+            {{ modalState === 'ready' ? 'Step 3 • Ready' : modalState === 'error' ? 'Step 2 • Check settings' : 'Step 2 • Processing' }}
+          </div>
+          <h3>{{ modalTitle }}</h3>
+          <p>{{ inputName || 'Audio file' }}</p>
+        </div>
+      </div>
+
+      <div class="modalSteps">
+        <div class="modalStep done">
+          <span>1</span>
+          <strong>Audio uploaded</strong>
+        </div>
+        <div class="modalStep" [class.active]="modalState === 'processing'" [class.done]="modalState === 'ready'">
+          <span>2</span>
+          <strong>Converting audio</strong>
+        </div>
+        <div class="modalStep" [class.done]="modalState === 'ready'" [class.active]="modalState === 'ready'">
+          <span>3</span>
+          <strong>Download ready</strong>
+        </div>
+      </div>
+
+      <div class="downloadProgressCard">
+        <div class="downloadProgressHead">
+          <span>{{ modalText }}</span>
+          <strong>{{ progress }}%</strong>
+        </div>
+
+        <div class="downloadProgressTrack">
+          <div class="downloadProgressFill" [style.width.%]="progress"></div>
+        </div>
+
+        <p class="downloadProgressText">
+          {{ statusText || 'Preparing your file...' }}
+        </p>
+      </div>
+
+      <div class="modalActions">
+        <button class="btn ghost big" type="button" *ngIf="modalState === 'processing'" (click)="cancelConversion()">
+          Cancel
+        </button>
+
+        <button class="btn primary big" type="button" *ngIf="modalState === 'ready'" (click)="downloadOutput()">
+          ⬇ Download Audio
+        </button>
+
+        <button class="btn ghost big" type="button" *ngIf="modalState === 'ready' || modalState === 'error'" (click)="closeModal()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1504,6 +1504,22 @@ export const routes: Routes = [
   },
 },
 {
+  path: "tools/audio-video-studio/convert-audio",
+  title: "Audio Converter — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/audio-converter/audio-converter.page").then(
+      (m) => m.AudioConverterPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Audio Converter",
+      subtitle:
+        "Upload audio, trim the clip, choose format, bitrate, sample rate, and mono/stereo settings, then convert it locally in a premium browser-first workflow.",
+    },
+  },
+},
+{
   path: "tools/audio-video-studio/thumbnail",
   title: "Thumbnail Maker | SmartUtilitiesAI",
   loadComponent: () =>
