@@ -1537,6 +1537,22 @@ export const routes: Routes = [
   },
 },
 {
+  path: "tools/local-share",
+  title: "Direct Device Share — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/local-share/local-share.page").then(
+      (m) => m.LocalSharePage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Direct Device Share",
+      subtitle:
+        "Pair devices with a QR code, establish a secure WebRTC connection, and transfer files, photos, and videos directly in the browser without uploading file data to the server.",
+    },
+  },
+},
+{
   path: "tools/audio-video-studio/animation-video-studio",
   title: "Animation Video Studio — SmartUtilitiesAI",
   loadComponent: () =>

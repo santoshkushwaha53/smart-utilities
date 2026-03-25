@@ -1,0 +1,345 @@
+<section class="sharePage">
+  <div class="bgBlob blobA"></div>
+  <div class="bgBlob blobB"></div>
+  <div class="gridGlow"></div>
+
+  <div class="pageWrap">
+    <section class="heroCard cardGlass">
+      <div class="heroTop">
+        <div>
+          <div class="miniPills">
+            <span class="miniPill">Privacy-first</span>
+            <span class="miniPill">Browser direct</span>
+            <span class="miniPill">No server file storage</span>
+          </div>
+
+          <h1>Direct Device Share</h1>
+          <p class="heroSub">
+            Pair devices with a QR code, establish a secure WebRTC connection,
+            and transfer files, videos, and photos directly inside the browser.
+          </p>
+        </div>
+
+        <div class="heroStats">
+          <div class="statCard">
+            <span>Flow</span>
+            <strong>QR → Connect → Send</strong>
+          </div>
+          <div class="statCard">
+            <span>Transport</span>
+            <strong>WebRTC DataChannel</strong>
+          </div>
+          <div class="statCard">
+            <span>Server role</span>
+            <strong>Signaling only</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="stepsRow">
+        <div class="stepItem active">
+          <span>1</span>
+          <div>
+            <strong>Pair</strong>
+            <small>Scan QR or join room</small>
+          </div>
+        </div>
+        <div class="stepItem">
+          <span>2</span>
+          <div>
+            <strong>Connect</strong>
+            <small>Encrypted peer-to-peer session</small>
+          </div>
+        </div>
+        <div class="stepItem">
+          <span>3</span>
+          <div>
+            <strong>Transfer</strong>
+            <small>Direct file sharing in browser</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="topGrid">
+      <article class="cardGlass configCard">
+        <div class="sectionHead">
+          <h2>Session setup</h2>
+          <p>Choose the transfer flow that fits your environment.</p>
+        </div>
+
+       <div class="modeTabs">
+  <button
+    type="button"
+    class="modeChip"
+    [class.active]="flowMode() === 'signaling'"
+    (click)="useSignalingMode()"
+  >
+    <span class="modeChipIcon">⚡</span>
+    <span class="modeChipText">
+      <strong>QR + Signaling</strong>
+      <small>Fast pairing with tiny relay server</small>
+    </span>
+  </button>
+
+  <button
+    type="button"
+    class="modeChip"
+    [class.active]="flowMode() === 'manual'"
+    (click)="useManualMode()"
+  >
+    <span class="modeChipIcon">⇄</span>
+    <span class="modeChipText">
+      <strong>Manual SDP</strong>
+      <small>Paste offer and answer by hand</small>
+    </span>
+  </button>
+</div>
+
+        <div class="formGrid">
+          <label class="field">
+            <span>Room code</span>
+            <input [(ngModel)]="roomId" (ngModelChange)="refreshPairLink()" />
+          </label>
+
+          <label class="field" *ngIf="flowMode() === 'signaling'">
+            <span>Signaling server</span>
+            <input
+              [(ngModel)]="signalingUrl"
+              (ngModelChange)="refreshPairLink()"
+              placeholder="ws://localhost:8787"
+            />
+          </label>
+        </div>
+
+        <div class="inlineActions">
+          <button type="button" class="btn btnPrimary" (click)="connectSignaling('sender')">
+            Connect as sender
+          </button>
+          <button type="button" class="btn btnGhost" (click)="connectSignaling('receiver')">
+            Connect as receiver
+          </button>
+          <button type="button" class="btn btnSubtle" (click)="resetAll()">
+            Reset
+          </button>
+        </div>
+
+        <div class="statusGrid">
+          <div class="statusPill">
+            <span>Role</span>
+            <strong>{{ role() }}</strong>
+          </div>
+          <div class="statusPill">
+            <span>Signal</span>
+            <strong>{{ signalState }}</strong>
+          </div>
+          <div class="statusPill">
+            <span>Peer</span>
+            <strong>{{ connectionState }}</strong>
+          </div>
+          <div class="statusPill">
+            <span>Channel</span>
+            <strong>{{ dataChannelState }}</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="cardGlass pairCard">
+        <div class="sectionHead">
+          <h2>QR pair code</h2>
+          <p>
+            Best for the signaling flow. The QR opens the receiver device into the
+            same room. Files still go device-to-device.
+          </p>
+        </div>
+
+        <div class="pairWrap">
+  <div class="qrBox" [class.hasQr]="!!pairQrDataUrl">
+    <ng-container *ngIf="pairQrDataUrl; else qrFallbackTpl">
+      <img [src]="pairQrDataUrl" alt="Pair QR code" />
+      <div class="qrHint">
+        Scan this QR on the receiver device to join the same room.
+      </div>
+    </ng-container>
+
+    <ng-template #qrFallbackTpl>
+      <div class="qrFallback">
+        <div class="qrFallbackIcon">⌁</div>
+        <strong>QR unavailable</strong>
+        <small>
+          {{ qrError || "Could not generate the QR code." }}
+        </small>
+      </div>
+    </ng-template>
+  </div>
+
+  <div class="pairMeta">
+    <div class="pairMetaRow">
+      <span>Room</span>
+      <strong>{{ roomId }}</strong>
+    </div>
+
+    <div class="pairMetaRow">
+      <span>Link</span>
+      <small class="pairLinkText">{{ pairLink }}</small>
+    </div>
+
+    <div class="inlineActions">
+      <button type="button" class="btn btnGhost" (click)="copy(pairLink)">
+        Copy link
+      </button>
+      <button type="button" class="btn btnPrimary" (click)="refreshPairLink()">
+        Refresh QR
+      </button>
+    </div>
+  </div>
+</div>
+      </article>
+    </section>
+
+    <section class="workGrid">
+      <article class="cardGlass senderCard">
+        <div class="sectionHead">
+          <h2>Sender device</h2>
+          <p>Select a file, create an offer, connect, then send directly.</p>
+        </div>
+
+        <div class="uploadBox" (click)="triggerFilePicker()">
+          <input
+            #filePicker
+            type="file"
+            hidden
+            (change)="onFilePicked($event)"
+          />
+          <div class="uploadIcon">⇪</div>
+          <div class="uploadText">
+            <strong>{{ fileName || "Choose file, photo, or video" }}</strong>
+            <small>{{ fileSizeLabel || "Your file never uploads to your server" }}</small>
+          </div>
+        </div>
+
+        <div class="inlineActions">
+          <button type="button" class="btn btnPrimary" (click)="createOffer()">
+            Create offer
+          </button>
+          <button type="button" class="btn btnGhost" (click)="sendFile()" [disabled]="!canSendNow()">
+            Send file
+          </button>
+        </div>
+
+        <div class="panel" *ngIf="flowMode() === 'manual' || senderOfferText">
+          <div class="panelHead">
+            <strong>Offer</strong>
+            <button type="button" class="textBtn" (click)="copy(senderOfferText)">Copy</button>
+          </div>
+          <textarea [(ngModel)]="senderOfferText" rows="7"></textarea>
+        </div>
+
+        <div class="panel" *ngIf="flowMode() === 'manual' || senderAnswerText">
+          <div class="panelHead">
+            <strong>Answer</strong>
+            <button type="button" class="textBtn" (click)="copy(senderAnswerText)">Copy</button>
+          </div>
+          <textarea [(ngModel)]="senderAnswerText" rows="7"></textarea>
+          <div class="inlineActions">
+            <button type="button" class="btn btnGhost" (click)="applyAnswer()">
+              Apply answer
+            </button>
+          </div>
+        </div>
+
+        <div class="progressCard">
+          <div class="progressHead">
+            <strong>Send progress</strong>
+            <span>{{ transferPercent }}%</span>
+          </div>
+          <div class="progressBar">
+            <div class="progressFill" [style.width.%]="transferPercent"></div>
+          </div>
+          <small>{{ bytesSent | number }} bytes sent</small>
+        </div>
+      </article>
+
+      <article class="cardGlass receiverCard">
+        <div class="sectionHead">
+          <h2>Receiver device</h2>
+          <p>Join the room by QR/signaling, or paste the manual offer and create an answer.</p>
+        </div>
+
+        <div class="inlineActions">
+          <button type="button" class="btn btnPrimary" (click)="connectSignaling('receiver')">
+            Join room
+          </button>
+          <button type="button" class="btn btnGhost" (click)="createAnswerFromOffer()">
+            Create answer
+          </button>
+        </div>
+
+        <div class="panel">
+          <div class="panelHead">
+            <strong>Incoming offer</strong>
+            <button type="button" class="textBtn" (click)="copy(receiverOfferText)">Copy</button>
+          </div>
+          <textarea [(ngModel)]="receiverOfferText" rows="7"></textarea>
+        </div>
+
+        <div class="panel">
+          <div class="panelHead">
+            <strong>Generated answer</strong>
+            <button type="button" class="textBtn" (click)="copy(receiverAnswerText)">Copy</button>
+          </div>
+          <textarea [(ngModel)]="receiverAnswerText" rows="7"></textarea>
+        </div>
+
+        <div class="progressCard">
+          <div class="progressHead">
+            <strong>Receive progress</strong>
+            <span>{{ receivingPercent }}%</span>
+          </div>
+          <div class="progressBar">
+            <div class="progressFill" [style.width.%]="receivingPercent"></div>
+          </div>
+          <small>{{ bytesReceived | number }} bytes received</small>
+        </div>
+
+        <a
+          *ngIf="remoteReady && remoteDownloadUrl"
+          class="btn btnPrimary downloadBtn"
+          [href]="remoteDownloadUrl"
+          [download]="remoteFileName"
+        >
+          {{ downloadLabel() }}
+        </a>
+      </article>
+    </section>
+
+    <section class="bottomGrid">
+      <article class="cardGlass infoCard">
+        <div class="sectionHead">
+          <h2>Why this design works</h2>
+          <p>Built for SmartUtilitiesAI local-first and privacy-first positioning.</p>
+        </div>
+
+        <ul class="featureList">
+          <li>Files move over WebRTC, not through your backend.</li>
+          <li>QR pairing makes same Wi-Fi and hotspot sharing feel premium.</li>
+          <li>Manual SDP fallback still works when no signaling service is available.</li>
+          <li>The optional server only relays small offer/answer messages.</li>
+        </ul>
+      </article>
+
+      <article class="cardGlass logCard">
+        <div class="sectionHead">
+          <h2>Session activity</h2>
+          <p>Helpful for debugging real device connections.</p>
+        </div>
+
+        <div class="logList">
+          <div class="logItem" *ngFor="let item of logs()">
+            {{ item }}
+          </div>
+        </div>
+      </article>
+    </section>
+  </div>
+</section>

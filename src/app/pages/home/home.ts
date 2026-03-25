@@ -292,6 +292,17 @@ export class HomeComponent {
     badge: "New",
     keywords: "website safety checker fake website fraud scam phishing domain origin website history whois ssl https website trust network speed test internet speed download upload ping jitter data usage bandwidth site checker",
   },
+  {
+  title: "Direct Device Share",
+  desc: "Share files, photos, and videos between nearby devices using QR pairing and secure browser-to-browser transfer.",
+  cta: "Open Direct Share",
+  path: "/tools/local-share",
+  accent: "cyan",
+  icon: "qr",
+  badge: "New",
+  keywords:
+    "direct share webrtc qr pair local transfer p2p nearby share hotspot wifi browser file photo video no upload privacy",
+},
   // {
   //   title: "Student Exam Helper",
   //   desc: "Prepare photos, signatures, PDFs, and documents for form uploads.",

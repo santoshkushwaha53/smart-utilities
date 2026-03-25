@@ -77,8 +77,8 @@ export class VideoEditorPage implements OnDestroy {
   audioMode = signal<AudioMode>("mix");
 
   exportFormat = signal<ExportFormat>("mp4");
-  exportQuality = signal("high");
-  exportResolution = signal("1080p");
+  exportQuality = signal("balanced");
+  exportResolution = signal("720p");
 
   lastExportUrl = signal<string | null>(null);
   lastExportName = signal("");
