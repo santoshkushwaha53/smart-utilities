@@ -2,10 +2,19 @@ import { CommonModule } from "@angular/common";
 import { Component, ElementRef, OnDestroy, ViewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
-import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { fetchFile } from "@ffmpeg/util";
+import {
+  ALL_FORMATS,
+  BlobSource,
+  BufferTarget,
+  Conversion,
+  Input,
+  Mp4OutputFormat,
+  Output,
+  WebMOutputFormat,
+} from "mediabunny";
 
 type Mode = "trim" | "splitParts" | "splitEvery";
+type ExportFormat = "mp4" | "webm";
 type StatusType = "ok" | "warn" | "bad" | "info";
 
 type OutputItem = {
@@ -14,6 +23,8 @@ type OutputItem = {
   blob: Blob;
   size: number;
   duration: number;
+  mimeType: string;
+  format: ExportFormat;
 };
 
 @Component({
@@ -28,6 +39,7 @@ export class VideoTrimSplitPage implements OnDestroy {
   @ViewChild("player") playerRef?: ElementRef<HTMLVideoElement>;
 
   mode: Mode = "trim";
+  exportFormat: ExportFormat = "mp4";
 
   selectedFile: File | null = null;
   inputObjectUrl = "";
@@ -36,6 +48,7 @@ export class VideoTrimSplitPage implements OnDestroy {
   videoDuration = 0;
   videoWidth = 0;
   videoHeight = 0;
+  hasAudio = false;
 
   trimStart = 0;
   trimEnd = 0;
@@ -48,21 +61,15 @@ export class VideoTrimSplitPage implements OnDestroy {
   processing = false;
   progress = 0;
   processingText = "";
+  currentFileSize = 0;
 
   statusMessage = "";
   statusType: StatusType = "info";
 
-  private ffmpeg: FFmpeg | null = null;
-  private ffmpegLoaded = false;
-  private ffmpegLoading = false;
-  private ffmpegEventsBound = false;
-  private ffmpegLoadPromise: Promise<boolean> | null = null;
-
+  private activeConversion: Conversion | null = null;
+  private cancelRequested = false;
   private totalJobs = 1;
   private currentJobIndex = 0;
-
-  private readonly FFMPEG_ASSET_DIR = "assets/ffmpeg";
-  private readonly FFMPEG_LOAD_TIMEOUT_MS = 30000;
 
   get hasFile(): boolean {
     return !!this.selectedFile;
@@ -72,6 +79,12 @@ export class VideoTrimSplitPage implements OnDestroy {
     const start = this.toNum(this.trimStart);
     const end = this.toNum(this.trimEnd);
     return !!this.selectedFile && this.videoDuration > 0 && end > start;
+  }
+
+  get canProcess(): boolean {
+    if (!this.selectedFile || this.processing) return false;
+    if (this.mode === "trim") return this.canTrim;
+    return this.videoDuration > 0;
   }
 
   get expectedSegments(): number {
@@ -85,6 +98,16 @@ export class VideoTrimSplitPage implements OnDestroy {
     return Math.max(1, Math.ceil(this.videoDuration / every));
   }
 
+  get outputFormatLabel(): string {
+    return this.exportFormat.toUpperCase();
+  }
+
+  get outputFormatDescription(): string {
+    return this.exportFormat === "mp4"
+      ? "Best for sharing, uploads and wide compatibility"
+      : "Great fallback when MP4 encoding is not available in this browser";
+  }
+
   openPicker(): void {
     this.fileInput?.nativeElement.click();
   }
@@ -92,7 +115,9 @@ export class VideoTrimSplitPage implements OnDestroy {
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
-    if (file) this.loadFile(file);
+    if (file) {
+      void this.loadFile(file);
+    }
     input.value = "";
   }
 
@@ -110,10 +135,12 @@ export class VideoTrimSplitPage implements OnDestroy {
     event.preventDefault();
     this.isDragOver = false;
     const file = event.dataTransfer?.files?.[0] ?? null;
-    if (file) this.loadFile(file);
+    if (file) {
+      void this.loadFile(file);
+    }
   }
 
-  loadFile(file: File): void {
+  async loadFile(file: File): Promise<void> {
     if (!file.type.startsWith("video/")) {
       this.showStatus("Please choose a valid video file.", "warn");
       return;
@@ -131,23 +158,55 @@ export class VideoTrimSplitPage implements OnDestroy {
     this.videoDuration = 0;
     this.videoWidth = 0;
     this.videoHeight = 0;
+    this.hasAudio = false;
     this.trimStart = 0;
     this.trimEnd = 0;
 
-    this.showStatus("Video loaded. Choose Trim or Split.", "ok");
+    this.showStatus("Reading video details…", "info");
+
+    try {
+      const input = this.createInput(file);
+
+      try {
+        const duration = await input.computeDuration();
+        const videoTrack = await input.getPrimaryVideoTrack();
+        const audioTrack = await input.getPrimaryAudioTrack();
+
+        this.videoDuration = Number.isFinite(duration) ? duration : 0;
+        this.videoWidth = videoTrack?.displayWidth || 0;
+        this.videoHeight = videoTrack?.displayHeight || 0;
+        this.hasAudio = !!audioTrack;
+        this.trimStart = 0;
+        this.trimEnd = this.videoDuration || 0;
+
+        this.showStatus("Video loaded. Choose trim or split mode.", "ok");
+      } finally {
+        input.dispose();
+      }
+    } catch (error) {
+      console.error(error);
+      this.showStatus("Could not read this video. Please try MP4, MOV or WebM.", "bad");
+    }
   }
 
   onPreviewLoaded(event: Event): void {
     const video = event.target as HTMLVideoElement;
-    this.videoDuration = Number.isFinite(video.duration) ? video.duration : 0;
-    this.videoWidth = video.videoWidth || 0;
-    this.videoHeight = video.videoHeight || 0;
-    this.trimStart = 0;
-    this.trimEnd = this.videoDuration || 0;
+
+    if (!this.videoDuration && Number.isFinite(video.duration)) {
+      this.videoDuration = video.duration;
+      this.trimEnd = video.duration;
+    }
+
+    if (!this.videoWidth) this.videoWidth = video.videoWidth || 0;
+    if (!this.videoHeight) this.videoHeight = video.videoHeight || 0;
   }
 
   setMode(mode: Mode): void {
     this.mode = mode;
+  }
+
+  setExportFormat(format: ExportFormat): void {
+    this.exportFormat = format;
   }
 
   clampTrim(): void {
@@ -160,7 +219,7 @@ export class VideoTrimSplitPage implements OnDestroy {
     this.trimEnd = Math.max(0, Math.min(this.trimEnd, this.videoDuration));
 
     if (this.trimEnd <= this.trimStart) {
-      this.trimEnd = Math.min(this.videoDuration, this.trimStart + 0.5);
+      this.trimEnd = Math.min(this.videoDuration, this.trimStart + 0.25);
     }
   }
 
@@ -170,8 +229,11 @@ export class VideoTrimSplitPage implements OnDestroy {
 
     const t = Math.max(0, Math.min(player.currentTime || 0, this.videoDuration));
 
-    if (kind === "start") this.trimStart = t;
-    else this.trimEnd = t;
+    if (kind === "start") {
+      this.trimStart = t;
+    } else {
+      this.trimEnd = t;
+    }
 
     this.clampTrim();
   }
@@ -179,6 +241,7 @@ export class VideoTrimSplitPage implements OnDestroy {
   jumpTo(seconds: number): void {
     const player = this.playerRef?.nativeElement;
     if (!player || !this.videoDuration) return;
+
     player.currentTime = Math.max(0, Math.min(this.toNum(seconds), this.videoDuration));
     player.play().catch(() => {});
   }
@@ -197,14 +260,281 @@ export class VideoTrimSplitPage implements OnDestroy {
       }
     }
 
-    const ok = await this.ensureFfmpeg();
-    if (!ok) return;
+    this.cancelRequested = false;
+    this.resetOutputsOnly();
 
     if (this.mode === "trim") {
       await this.runTrim();
     } else {
       await this.runSplit();
     }
+  }
+
+  async cancelProcessing(): Promise<void> {
+    if (!this.processing || !this.activeConversion) return;
+
+    this.cancelRequested = true;
+    this.processingText = "Canceling…";
+
+    try {
+      await this.activeConversion.cancel();
+    } catch {
+      // ignore
+    }
+  }
+
+  private createInput(file: File): Input {
+    return new Input({
+      formats: ALL_FORMATS,
+      source: new BlobSource(file),
+    });
+  }
+
+  private createOutput(format: ExportFormat): Output<Mp4OutputFormat | WebMOutputFormat, BufferTarget> {
+    return new Output({
+      format:
+        format === "mp4"
+          ? new Mp4OutputFormat({ fastStart: "in-memory" })
+          : new WebMOutputFormat(),
+      target: new BufferTarget(),
+    });
+  }
+
+  private getOutputMimeType(format: ExportFormat): string {
+    return format === "mp4" ? "video/mp4" : "video/webm";
+  }
+
+  private getOutputExtension(format: ExportFormat): string {
+    return format === "mp4" ? "mp4" : "webm";
+  }
+
+  private buildOutputName(baseName: string, suffix: string, format: ExportFormat): string {
+    return `${this.safeFileName(baseName)}-${suffix}.${this.getOutputExtension(format)}`;
+  }
+
+  private async runTrim(): Promise<void> {
+    if (!this.selectedFile) return;
+
+    const start = this.toNum(this.trimStart);
+    const end = this.toNum(this.trimEnd);
+    const duration = Math.max(0.05, end - start);
+
+    this.processing = true;
+    this.progress = 4;
+    this.processingText = "Preparing trim…";
+    this.currentFileSize = 0;
+    this.totalJobs = 1;
+    this.currentJobIndex = 0;
+
+    const input = this.createInput(this.selectedFile);
+    const output = this.createOutput(this.exportFormat);
+
+    try {
+      output.target.onwrite = (_start, finish) => {
+        this.currentFileSize = Math.max(this.currentFileSize, finish);
+      };
+
+      const conversion = await Conversion.init({
+        input,
+        output,
+        trim: { start, end },
+      });
+
+      if (!conversion.isValid) {
+        throw new Error(this.buildInvalidConversionMessage());
+      }
+
+      this.activeConversion = conversion;
+      conversion.onProgress = (segmentProgress: number) => {
+        this.progress = Math.max(6, Math.min(99, Math.round(segmentProgress * 100)));
+        this.processingText = `Trimming video • ${this.outputFormatLabel}`;
+      };
+
+      await conversion.execute();
+
+      const buffer = output.target.buffer;
+      if (!buffer) {
+        throw new Error("No output was generated.");
+      }
+
+      const blob = new Blob([buffer], { type: this.getOutputMimeType(this.exportFormat) });
+      const url = URL.createObjectURL(blob);
+      const outputName = this.buildOutputName(this.baseFileName(this.selectedFile.name), "trimmed", this.exportFormat);
+
+      this.outputs = [
+        {
+          name: outputName,
+          url,
+          blob,
+          size: blob.size,
+          duration,
+          mimeType: this.getOutputMimeType(this.exportFormat),
+          format: this.exportFormat,
+        },
+      ];
+
+      this.progress = 100;
+      this.processingText = "Trim completed.";
+      this.showStatus(`Trim complete. Your ${this.outputFormatLabel} file is ready.`, "ok");
+    } catch (error) {
+      console.error(error);
+
+      if (this.cancelRequested) {
+        this.showStatus("Processing canceled.", "warn");
+      } else {
+        this.showStatus(
+          (error as Error)?.message || "Trim failed. Try switching export format or using a shorter clip.",
+          "bad"
+        );
+      }
+    } finally {
+      this.activeConversion = null;
+      this.processing = false;
+      input.dispose();
+    }
+  }
+
+  private async runSplit(): Promise<void> {
+    if (!this.selectedFile || !this.videoDuration) return;
+
+    const segments = this.buildSegments();
+    if (!segments.length) {
+      this.showStatus("No valid split segments were created.", "warn");
+      return;
+    }
+
+    this.processing = true;
+    this.progress = 2;
+    this.processingText = "Preparing split…";
+    this.currentFileSize = 0;
+    this.totalJobs = segments.length;
+    this.currentJobIndex = 0;
+
+    const input = this.createInput(this.selectedFile);
+
+    try {
+      for (let i = 0; i < segments.length; i++) {
+        if (this.cancelRequested) {
+          throw new Error("Processing canceled.");
+        }
+
+        const segment = segments[i];
+        const output = this.createOutput(this.exportFormat);
+
+        output.target.onwrite = (_start, finish) => {
+          this.currentFileSize = Math.max(this.currentFileSize, finish);
+        };
+
+        const conversion = await Conversion.init({
+          input,
+          output,
+          trim: { start: segment.start, end: segment.start + segment.duration },
+        });
+
+        if (!conversion.isValid) {
+          throw new Error(this.buildInvalidConversionMessage());
+        }
+
+        this.currentJobIndex = i;
+        this.activeConversion = conversion;
+
+        conversion.onProgress = (segmentProgress: number) => {
+          const overall = ((i + segmentProgress) / segments.length) * 100;
+          this.progress = Math.max(3, Math.min(99, Math.round(overall)));
+          this.processingText = `Creating part ${i + 1} of ${segments.length} • ${this.outputFormatLabel}`;
+        };
+
+        await conversion.execute();
+
+        const buffer = output.target.buffer;
+        if (!buffer) {
+          throw new Error(`Part ${i + 1} could not be generated.`);
+        }
+
+        const blob = new Blob([buffer], { type: this.getOutputMimeType(this.exportFormat) });
+        const url = URL.createObjectURL(blob);
+
+        this.outputs.push({
+          name: segment.name,
+          url,
+          blob,
+          size: blob.size,
+          duration: segment.duration,
+          mimeType: this.getOutputMimeType(this.exportFormat),
+          format: this.exportFormat,
+        });
+
+        this.activeConversion = null;
+      }
+
+      this.progress = 100;
+      this.processingText = "Split completed.";
+      this.showStatus(`Created ${segments.length} ${this.outputFormatLabel} file(s).`, "ok");
+    } catch (error) {
+      console.error(error);
+
+      if (this.cancelRequested) {
+        this.showStatus("Processing canceled.", "warn");
+      } else {
+        this.showStatus(
+          (error as Error)?.message || "Split failed. Try another output format or smaller segments.",
+          "bad"
+        );
+      }
+    } finally {
+      this.activeConversion = null;
+      this.processing = false;
+      input.dispose();
+    }
+  }
+
+  private buildSegments(): Array<{ start: number; duration: number; name: string }> {
+    const items: Array<{ start: number; duration: number; name: string }> = [];
+    const base = this.baseFileName(this.selectedFile?.name || "video");
+
+    if (this.mode === "splitParts") {
+      const parts = Math.max(2, Math.floor(this.toNum(this.splitParts)));
+      const each = this.videoDuration / parts;
+
+      for (let i = 0; i < parts; i++) {
+        const start = i * each;
+        const duration = i === parts - 1 ? this.videoDuration - start : each;
+
+        if (duration > 0.05) {
+          items.push({
+            start,
+            duration,
+            name: this.buildOutputName(base, `part-${String(i + 1).padStart(2, "0")}`, this.exportFormat),
+          });
+        }
+      }
+
+      return items;
+    }
+
+    const every = Math.max(1, Math.floor(this.toNum(this.splitEverySeconds)));
+    const count = Math.ceil(this.videoDuration / every);
+
+    for (let i = 0; i < count; i++) {
+      const start = i * every;
+      const duration = Math.min(every, this.videoDuration - start);
+
+      if (duration > 0.05) {
+        items.push({
+          start,
+          duration,
+          name: this.buildOutputName(base, `chunk-${String(i + 1).padStart(2, "0")}`, this.exportFormat),
+        });
+      }
+    }
+
+    return items;
+  }
+
+  private buildInvalidConversionMessage(): string {
+    return this.exportFormat === "mp4"
+      ? "This browser cannot create MP4 for this source. Switch Export Format to WebM or try Chrome/Edge with a standard MP4/MOV input."
+      : "This browser cannot create WebM for this source. Try MP4 export instead.";
   }
 
   private showStatus(message: string, type: StatusType = "info"): void {
@@ -224,408 +554,6 @@ export class VideoTrimSplitPage implements OnDestroy {
 
   private safeFileName(name: string): string {
     return name.replace(/[^\w.-]+/g, "_");
-  }
-
-  private assetUrl(fileName: string): string {
-    return new URL(`${this.FFMPEG_ASSET_DIR}/${fileName}`, document.baseURI).toString();
-  }
-
-  private async fetchWithTimeout(url: string, timeoutMs = 15000): Promise<Response> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-      return await fetch(url, {
-        method: "GET",
-        cache: "no-store",
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  private looksLikeHtml(text: string): boolean {
-    const t = (text || "").trim().slice(0, 240).toLowerCase();
-    return t.startsWith("<!doctype") || t.startsWith("<html") || t.includes("<head");
-  }
-
-  private async ensureTextAsset(fileName: string): Promise<void> {
-    const url = this.assetUrl(fileName);
-    const res = await this.fetchWithTimeout(url, 15000);
-
-    if (!res.ok) {
-      throw new Error(`Missing FFmpeg asset: ${fileName} (${res.status})`);
-    }
-
-    const text = await res.text();
-    if (this.looksLikeHtml(text)) {
-      throw new Error(`${fileName} is returning HTML instead of the real asset.`);
-    }
-  }
-
-  private async ensureWasmAsset(fileName: string): Promise<void> {
-    const url = this.assetUrl(fileName);
-    const res = await this.fetchWithTimeout(url, 15000);
-
-    if (!res.ok) {
-      throw new Error(`Missing FFmpeg asset: ${fileName} (${res.status})`);
-    }
-
-    const buf = await res.arrayBuffer();
-    const header = new Uint8Array(buf.slice(0, 4));
-    const isWasm =
-      header.length === 4 &&
-      header[0] === 0x00 &&
-      header[1] === 0x61 &&
-      header[2] === 0x73 &&
-      header[3] === 0x6d;
-
-    if (!isWasm) {
-      throw new Error(`${fileName} is not a valid WASM file.`);
-    }
-  }
-
-  private async probeAssets(): Promise<void> {
-    this.processingText = "Checking FFmpeg assets...";
-
-    await this.ensureTextAsset("ffmpeg-core.js");
-    await this.ensureWasmAsset("ffmpeg-core.wasm");
-    await this.ensureTextAsset("worker.js");
-    await this.ensureTextAsset("const.js");
-    await this.ensureTextAsset("errors.js");
-  }
-
-  private bindFfmpegEvents(): void {
-    if (!this.ffmpeg || this.ffmpegEventsBound) return;
-
-    this.ffmpeg.on("log", ({ message }) => {
-      const clean = (message || "").trim();
-      if (!clean) return;
-      this.processingText = clean.length > 140 ? `${clean.slice(0, 140)}...` : clean;
-    });
-
-    this.ffmpeg.on("progress", ({ progress }) => {
-      const computed = ((this.currentJobIndex + progress) / Math.max(1, this.totalJobs)) * 100;
-      this.progress = Math.max(8, Math.min(99, Math.round(computed)));
-    });
-
-    this.ffmpegEventsBound = true;
-  }
-
-  async ensureFfmpeg(): Promise<boolean> {
-    if (this.ffmpegLoaded && this.ffmpeg) return true;
-
-    if (this.ffmpegLoading && this.ffmpegLoadPromise) {
-      return this.ffmpegLoadPromise;
-    }
-
-    this.ffmpegLoading = true;
-    this.processing = true;
-    this.progress = 5;
-    this.processingText = "Loading FFmpeg engine...";
-
-    this.ffmpegLoadPromise = (async () => {
-      try {
-        await this.probeAssets();
-
-        this.ffmpeg = new FFmpeg();
-        this.ffmpegEventsBound = false;
-        this.bindFfmpegEvents();
-
-        const coreURL = this.assetUrl("ffmpeg-core.js");
-        const wasmURL = this.assetUrl("ffmpeg-core.wasm");
-        const classWorkerURL = this.assetUrl("worker.js");
-
-        this.processingText = "Booting FFmpeg...";
-        this.progress = 10;
-
-        await Promise.race([
-          this.ffmpeg.load({
-            coreURL,
-            wasmURL,
-            classWorkerURL,
-          }),
-          new Promise<void>((_, reject) =>
-            setTimeout(
-              () =>
-                reject(
-                  new Error(
-                    "FFmpeg worker load timeout. Please confirm worker.js, const.js and errors.js exist in assets/ffmpeg."
-                  )
-                ),
-              this.FFMPEG_LOAD_TIMEOUT_MS
-            )
-          ),
-        ]);
-
-        this.ffmpegLoaded = true;
-        this.progress = 100;
-        this.processingText = "FFmpeg ready";
-        this.showStatus("FFmpeg loaded successfully.", "ok");
-        return true;
-      } catch (error) {
-        console.error("FFmpeg load failed:", error);
-
-        try {
-          (this.ffmpeg as any)?.terminate?.();
-        } catch {
-          // ignore
-        }
-
-        this.ffmpeg = null;
-        this.ffmpegLoaded = false;
-        this.progress = 0;
-        this.processingText = "FFmpeg load failed";
-        this.showStatus(String((error as Error)?.message || error), "bad");
-        return false;
-      } finally {
-        this.ffmpegLoading = false;
-        this.processing = false;
-        this.ffmpegLoadPromise = null;
-      }
-    })();
-
-    return this.ffmpegLoadPromise;
-  }
-
-  private async exportSegment(
-    inputName: string,
-    outputName: string,
-    start: number,
-    duration: number,
-    label: string
-  ): Promise<void> {
-    if (!this.ffmpeg) throw new Error("FFmpeg not initialized.");
-
-    const startText = Math.max(0, start).toFixed(2);
-    const durationText = Math.max(0.1, duration).toFixed(2);
-
-    const baseArgs = [
-      "-y",
-      "-ss",
-      startText,
-      "-i",
-      inputName,
-      "-t",
-      durationText,
-      "-map",
-      "0:v:0?",
-      "-map",
-      "0:a:0?",
-      "-movflags",
-      "+faststart",
-    ];
-
-    try {
-      this.processingText = `${label} • fast copy...`;
-      await this.ffmpeg.exec([...baseArgs, "-c", "copy", outputName]);
-    } catch (copyError) {
-      console.warn("Fast copy failed, retrying with re-encode:", copyError);
-      await this.safeDelete(outputName);
-
-      try {
-        this.processingText = `${label} • re-encoding for accurate cut...`;
-        await this.ffmpeg.exec([
-          ...baseArgs,
-          "-c:v",
-          "libx264",
-          "-preset",
-          "veryfast",
-          "-crf",
-          "23",
-          "-pix_fmt",
-          "yuv420p",
-          "-c:a",
-          "aac",
-          "-b:a",
-          "128k",
-          outputName,
-        ]);
-      } catch (h264Error) {
-        console.warn("libx264 path failed, retrying with mpeg4 fallback:", h264Error);
-        await this.safeDelete(outputName);
-
-        this.processingText = `${label} • fallback encode...`;
-        await this.ffmpeg.exec([
-          ...baseArgs,
-          "-c:v",
-          "mpeg4",
-          "-q:v",
-          "5",
-          "-c:a",
-          "aac",
-          "-b:a",
-          "128k",
-          outputName,
-        ]);
-      }
-    }
-  }
-
-  async runTrim(): Promise<void> {
-    if (!this.selectedFile || !this.ffmpeg) return;
-
-    this.clampTrim();
-
-    if (!this.canTrim) {
-      this.showStatus("Please choose a valid trim range.", "warn");
-      return;
-    }
-
-    this.resetOutputsOnly();
-
-    const start = this.toNum(this.trimStart);
-    const end = this.toNum(this.trimEnd);
-    const duration = Math.max(0.1, end - start);
-
-    const inputName = this.safeFileName(this.selectedFile.name);
-    const outputName = this.safeFileName(`${this.baseFileName(this.selectedFile.name)}-trimmed.mp4`);
-
-    this.processing = true;
-    this.progress = 4;
-    this.processingText = "Preparing trim...";
-    this.totalJobs = 1;
-    this.currentJobIndex = 0;
-
-    try {
-      await this.ffmpeg.writeFile(inputName, await fetchFile(this.selectedFile));
-
-      await this.exportSegment(inputName, outputName, start, duration, "Creating trimmed video");
-
-      const data = await this.ffmpeg.readFile(outputName);
-      const bytes = data as Uint8Array;
-      const blob = new Blob([bytes], { type: "video/mp4" });
-      const url = URL.createObjectURL(blob);
-
-      this.outputs = [
-        {
-          name: outputName,
-          url,
-          blob,
-          size: blob.size,
-          duration,
-        },
-      ];
-
-      this.progress = 100;
-      this.processingText = "Trim completed.";
-      this.showStatus("Video trimmed successfully.", "ok");
-    } catch (error) {
-      console.error(error);
-      this.showStatus("Trim failed. Please try MP4 input or a shorter clip.", "bad");
-    } finally {
-      await this.safeDelete(inputName);
-      await this.safeDelete(outputName);
-      this.processing = false;
-    }
-  }
-
-  async runSplit(): Promise<void> {
-    if (!this.selectedFile || !this.videoDuration || !this.ffmpeg) return;
-
-    const segments: Array<{ start: number; duration: number; name: string }> = [];
-    const base = this.safeFileName(this.baseFileName(this.selectedFile.name));
-
-    if (this.mode === "splitParts") {
-      const parts = Math.max(2, Math.floor(this.toNum(this.splitParts)));
-      const each = this.videoDuration / parts;
-
-      for (let i = 0; i < parts; i++) {
-        const start = i * each;
-        const duration = i === parts - 1 ? this.videoDuration - start : each;
-
-        if (duration > 0.05) {
-          segments.push({
-            start,
-            duration,
-            name: `${base}-part-${String(i + 1).padStart(2, "0")}.mp4`,
-          });
-        }
-      }
-    } else {
-      const every = Math.max(1, Math.floor(this.toNum(this.splitEverySeconds)));
-      const count = Math.ceil(this.videoDuration / every);
-
-      for (let i = 0; i < count; i++) {
-        const start = i * every;
-        const duration = Math.min(every, this.videoDuration - start);
-
-        if (duration > 0.05) {
-          segments.push({
-            start,
-            duration,
-            name: `${base}-chunk-${String(i + 1).padStart(2, "0")}.mp4`,
-          });
-        }
-      }
-    }
-
-    if (!segments.length) {
-      this.showStatus("No valid split segments were created.", "warn");
-      return;
-    }
-
-    this.resetOutputsOnly();
-
-    const inputName = this.safeFileName(this.selectedFile.name);
-
-    this.processing = true;
-    this.progress = 2;
-    this.processingText = "Preparing split...";
-    this.totalJobs = segments.length;
-    this.currentJobIndex = 0;
-
-    try {
-      await this.ffmpeg.writeFile(inputName, await fetchFile(this.selectedFile));
-
-      for (let i = 0; i < segments.length; i++) {
-        const segment = segments[i];
-        this.currentJobIndex = i;
-
-        await this.exportSegment(
-          inputName,
-          segment.name,
-          segment.start,
-          segment.duration,
-          `Creating ${i + 1} of ${segments.length}`
-        );
-
-        const data = await this.ffmpeg.readFile(segment.name);
-        const bytes = data as Uint8Array;
-        const blob = new Blob([bytes], { type: "video/mp4" });
-        const url = URL.createObjectURL(blob);
-
-        this.outputs.push({
-          name: segment.name,
-          url,
-          blob,
-          size: blob.size,
-          duration: segment.duration,
-        });
-
-        await this.safeDelete(segment.name);
-      }
-
-      this.progress = 100;
-      this.processingText = "Split completed.";
-      this.showStatus(`Created ${segments.length} video file(s).`, "ok");
-    } catch (error) {
-      console.error(error);
-      this.showStatus("Split failed. Please try MP4 input or a shorter duration per chunk.", "bad");
-    } finally {
-      await this.safeDelete(inputName);
-      this.processing = false;
-    }
-  }
-
-  private async safeDelete(name: string): Promise<void> {
-    if (!this.ffmpeg) return;
-    try {
-      await this.ffmpeg.deleteFile(name);
-    } catch {
-      // ignore
-    }
   }
 
   downloadOutput(item: OutputItem): void {
@@ -653,13 +581,13 @@ export class VideoTrimSplitPage implements OnDestroy {
 
       this.triggerDownload(
         url,
-        `${this.safeFileName(this.baseFileName(this.selectedFile?.name || "video"))}-outputs.zip`
+        `${this.safeFileName(this.baseFileName(this.selectedFile?.name || "video"))}-${this.exportFormat}-outputs.zip`
       );
 
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (error) {
       console.error(error);
-      this.showStatus("ZIP creation failed. Download files one by one.", "warn");
+      this.showStatus("ZIP creation failed. Please download files one by one.", "warn");
     }
   }
 
@@ -674,6 +602,7 @@ export class VideoTrimSplitPage implements OnDestroy {
   }
 
   resetAll(): void {
+    this.cancelRequested = false;
     this.resetOutputsOnly();
 
     if (this.inputObjectUrl) {
@@ -685,8 +614,12 @@ export class VideoTrimSplitPage implements OnDestroy {
     this.videoDuration = 0;
     this.videoWidth = 0;
     this.videoHeight = 0;
+    this.hasAudio = false;
     this.trimStart = 0;
     this.trimEnd = 0;
+    this.progress = 0;
+    this.currentFileSize = 0;
+    this.processingText = "";
 
     this.showStatus("Video reset.", "info");
   }
@@ -730,16 +663,12 @@ export class VideoTrimSplitPage implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.inputObjectUrl) URL.revokeObjectURL(this.inputObjectUrl);
-    this.resetOutputsOnly();
-
-    try {
-      (this.ffmpeg as any)?.terminate?.();
-    } catch {
-      // ignore
+    if (this.inputObjectUrl) {
+      URL.revokeObjectURL(this.inputObjectUrl);
     }
 
-    this.ffmpeg = null;
-    this.ffmpegLoaded = false;
+    this.resetOutputsOnly();
+    void this.cancelProcessing();
+    this.activeConversion = null;
   }
 }

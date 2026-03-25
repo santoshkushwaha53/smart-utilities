@@ -27,10 +27,10 @@ export type DbQueryOptions = {
   sqlDialect: SqlDialect;
 
   // JSON->SQL conversion
-  tableName?: string; // used when language=json and mode=convert
-  schemaName?: string; // optional
+  tableName?: string;
+  schemaName?: string;
 
-  // ===== Advanced SQL formatting options (UI)
+  // SQL formatting options
   keywordCase?: CaseOpt;
   tableNameCase?: CaseOpt;
   columnNameCase?: CaseOpt;
@@ -43,8 +43,7 @@ export type DbQueryOptions = {
 
   linebreakWithComma?: CommaBreak;
   listAndParamsStyle?: ListStyle;
-  stackedAlign?: AlignOpt;
-
+  stackedAlign?: AlignOpt; // retained for backwards compatibility, hidden in UI
   andOrUnderWhere?: boolean;
   removeLinebreakBeforeBeautify?: boolean;
 };

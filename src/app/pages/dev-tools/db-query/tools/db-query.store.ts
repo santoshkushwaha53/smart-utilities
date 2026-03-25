@@ -3,6 +3,8 @@ import { BehaviorSubject } from "rxjs";
 import { DB_QUERY_TOOLS } from "../tools/tool-registry";
 import type { DbQueryOptions, DbTool, SqlDialect } from "../types";
 
+type RunState = "idle" | "busy" | "success" | "error";
+
 type State = {
   tools: DbTool[];
   activeTool: DbTool;
@@ -10,8 +12,43 @@ type State = {
   output: string;
   busy: boolean;
   error?: string;
+  runState: RunState;
+  statusText: string;
   options: DbQueryOptions;
 };
+
+function buildDefaultOptions(tool: DbTool): DbQueryOptions {
+  let sqlDialect: SqlDialect = "postgresql";
+
+  if (tool.id === "sqlserver-formatter") sqlDialect = "sqlserver";
+  else if (tool.id === "postgresql-formatter" || tool.id === "sql-explain-helper") sqlDialect = "postgresql";
+  else if (tool.id === "json-to-sql") sqlDialect = "postgresql";
+
+  return {
+    mode: tool.mode,
+    language: tool.language,
+    sqlDialect,
+    tableName: "my_table",
+    schemaName: tool.id === "json-to-sql" ? "public" : "",
+
+    keywordCase: "uppercase",
+    tableNameCase: "unchanged",
+    columnNameCase: "unchanged",
+    functionCase: "uppercase",
+    datatypeCase: "uppercase",
+    variableCase: "unchanged",
+    aliasCase: "unchanged",
+    quotedIdentifierCase: "unchanged",
+    otherIdentifierCase: "unchanged",
+
+    linebreakWithComma: "after",
+    listAndParamsStyle: "stacked",
+    stackedAlign: "left",
+
+    andOrUnderWhere: false,
+    removeLinebreakBeforeBeautify: false,
+  };
+}
 
 function initialState(): State {
   const activeTool = DB_QUERY_TOOLS[0];
@@ -23,31 +60,9 @@ function initialState(): State {
     output: "",
     busy: false,
     error: undefined,
-    options: {
-      mode: activeTool.mode,
-      language: activeTool.language,
-      sqlDialect: "postgresql",
-      tableName: "my_table",
-      schemaName: "public",
-
-      // defaults for advanced formatting UI
-      keywordCase: "uppercase",
-      tableNameCase: "unchanged",
-      columnNameCase: "unchanged",
-      functionCase: "unchanged",
-      datatypeCase: "uppercase",
-      variableCase: "unchanged",
-      aliasCase: "unchanged",
-      quotedIdentifierCase: "unchanged",
-      otherIdentifierCase: "unchanged",
-
-      linebreakWithComma: "after",
-      listAndParamsStyle: "stacked",
-      stackedAlign: "left",
-
-      andOrUnderWhere: false,
-      removeLinebreakBeforeBeautify: false,
-    },
+    runState: "idle",
+    statusText: "Ready. All processing runs locally in your browser.",
+    options: buildDefaultOptions(activeTool),
   };
 }
 
@@ -65,47 +80,71 @@ export class DbQueryStore {
     const tool = st.tools.find((t) => t.id === toolId);
     if (!tool) return;
 
-    // set dialect defaults by tool id
-    let sqlDialect: SqlDialect = st.options.sqlDialect ?? "postgresql";
-    if (tool.id === "postgresql-formatter") sqlDialect = "postgresql";
-    if (tool.id === "sqlserver-formatter") sqlDialect = "sqlserver";
-
     this._state.next({
       ...st,
       activeTool: tool,
       input: tool.defaultInput,
       output: "",
       error: undefined,
-      options: {
-        ...st.options,
-        mode: tool.mode,
-        language: tool.language,
-        sqlDialect,
-      },
+      busy: false,
+      runState: "idle",
+      statusText: `${tool.title} ready.`,
+      options: buildDefaultOptions(tool),
+    });
+  }
+
+  resetOptionsForActiveTool(): void {
+    const st = this.snapshot;
+    this._state.next({
+      ...st,
+      options: buildDefaultOptions(st.activeTool),
+      runState: "idle",
+      error: undefined,
+      statusText: "Formatting options reset to smart defaults.",
+    });
+  }
+
+  restoreSampleForActiveTool(): void {
+    const st = this.snapshot;
+    this._state.next({
+      ...st,
+      input: st.activeTool.defaultInput,
+      output: "",
+      error: undefined,
+      runState: "idle",
+      statusText: "Sample loaded.",
     });
   }
 
   setInput(input: string): void {
     const st = this.snapshot;
-    this._state.next({ ...st, input });
+    this._state.next({
+      ...st,
+      input,
+      error: undefined,
+      runState: st.runState === "error" ? "idle" : st.runState,
+    });
+  }
+
+  setInputAndKeepStatus(input: string, statusText: string): void {
+    const st = this.snapshot;
+    this._state.next({
+      ...st,
+      input,
+      statusText,
+      error: undefined,
+      runState: "idle",
+    });
   }
 
   setSqlDialect(d: SqlDialect): void {
     const st = this.snapshot;
-    this._state.next({ ...st, options: { ...st.options, sqlDialect: d } });
+    this._state.next({
+      ...st,
+      options: { ...st.options, sqlDialect: d },
+    });
   }
 
-  setTableName(v: string): void {
-    const st = this.snapshot;
-    this._state.next({ ...st, options: { ...st.options, tableName: v } });
-  }
-
-  setSchemaName(v: string): void {
-    const st = this.snapshot;
-    this._state.next({ ...st, options: { ...st.options, schemaName: v } });
-  }
-
-  /** ✅ generic setter used by setOpt() from component + template */
   setOption<K extends keyof DbQueryOptions>(key: K, value: DbQueryOptions[K]): void {
     const st = this.snapshot;
     this._state.next({
@@ -117,13 +156,30 @@ export class DbQueryStore {
     });
   }
 
-  setBusy(busy: boolean): void {
+  setBusy(statusText = "Formatting in worker…"): void {
     const st = this.snapshot;
-    this._state.next({ ...st, busy, error: undefined });
+    this._state.next({
+      ...st,
+      busy: true,
+      error: undefined,
+      runState: "busy",
+      statusText,
+    });
   }
 
-  setResult(out: { output: string; error?: string }): void {
+  setResult(out: { output: string; error?: string; statusText?: string }): void {
     const st = this.snapshot;
-    this._state.next({ ...st, output: out.output, error: out.error, busy: false });
+    const hasError = !!out.error;
+
+    this._state.next({
+      ...st,
+      output: out.output,
+      error: out.error,
+      busy: false,
+      runState: hasError ? "error" : "success",
+      statusText:
+        out.statusText ??
+        (hasError ? "Something needs attention." : "Done. Output generated locally."),
+    });
   }
 }

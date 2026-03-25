@@ -1,7 +1,6 @@
 <div class="theme avTheme videoEditorTheme">
   <div class="pageWrap">
     <section class="pageShell">
-      <!-- TOP MINI -->
       <div class="topMini">
         <div class="miniLeft">
           <span class="miniDot" aria-hidden="true"></span>
@@ -13,7 +12,6 @@
         </div>
       </div>
 
-      <!-- TOOL MENU -->
       <nav class="toolMenu" aria-label="More audio and video tools">
         <a class="menuBack" routerLink="/tools/audio-video-studio">← Studio</a>
         <a class="menuChip active" routerLink="/tools/audio-video-studio/video-editor">🎬 Video Editor</a>
@@ -25,7 +23,6 @@
         <a class="menuChip" routerLink="/tools/audio-video-studio/media-download-studio">⬇️ Download Studio</a>
       </nav>
 
-      <!-- COMPACT HERO -->
       <header class="heroBar">
         <div class="heroLeft">
           <div class="heroEyebrow">Pro editor</div>
@@ -40,12 +37,11 @@
             (click)="loadEngine()"
             [disabled]="ffmpegLoading() || ffmpegLoaded()"
           >
-            {{ ffmpegLoading() ? 'Loading Engine...' : (ffmpegLoaded() ? 'Engine Ready' : 'Load Engine') }}
+            {{ engineButtonLabel() }}
           </button>
         </div>
       </header>
 
-      <!-- STEPS -->
       <div class="stepsBar">
         <div class="stepItem done">
           <span class="stepNo">1</span>
@@ -57,7 +53,7 @@
           <span class="stepLabel">Edit</span>
         </div>
         <div class="stepLine"></div>
-        <div class="stepItem" [class.active]="lastExportUrl()">
+        <div class="stepItem" [class.active]="lastExportUrl() || exportBusy()">
           <span class="stepNo">3</span>
           <span class="stepLabel">Export</span>
         </div>
@@ -67,7 +63,6 @@
       <input #audioInput type="file" accept="audio/*" hidden (change)="onAudioPicked($event)" />
       <audio #musicEl *ngIf="musicUrl()" [src]="musicUrl()!" preload="auto"></audio>
 
-      <!-- TOP UPLOAD / SOURCE AREA -->
       <section
         class="sourceCard"
         [class.dragging]="dragging()"
@@ -110,7 +105,6 @@
         </ng-template>
       </section>
 
-      <!-- STATUS -->
       <div class="statusBar">
         <div class="statusItem">
           <span class="statusLabel">Engine</span>
@@ -123,9 +117,7 @@
         </div>
       </div>
 
-      <!-- EDITOR -->
       <section class="editorGrid" *ngIf="hasVideo()">
-        <!-- PREVIEW -->
         <article class="panel panelPreview">
           <div class="panelHead">
             <div>
@@ -174,7 +166,6 @@
           </div>
         </article>
 
-        <!-- CONTROLS -->
         <article class="panel panelControls">
           <div class="panelHead">
             <div>
@@ -217,13 +208,12 @@
             <div class="actionRow">
               <button class="chip" type="button" (click)="rotateLeft()">↩ Rotate Left</button>
               <button class="chip" type="button" (click)="rotateRight()">↪ Rotate Right</button>
-              <button class="chip" type="button" (click)="flipH.set(!flipH())">{{ flipH() ? "↔ Undo Flip H" : "↔ Flip H" }}</button>
-              <button class="chip" type="button" (click)="flipV.set(!flipV())">{{ flipV() ? "↕ Undo Flip V" : "↕ Flip V" }}</button>
+              <button class="chip" type="button" (click)="flipH.set(!flipH())">{{ flipHButtonLabel() }}</button>
+              <button class="chip" type="button" (click)="flipV.set(!flipV())">{{ flipVButtonLabel() }}</button>
             </div>
           </div>
         </article>
 
-        <!-- AUDIO -->
         <article class="panel panelAudio">
           <div class="panelHead">
             <div>
@@ -234,9 +224,9 @@
           </div>
 
           <div class="audioModeTabs">
-            <button class="tab" [class.active]="audioMode() === 'mix'" (click)="setAudioMode('mix')">Mix</button>
-            <button class="tab" [class.active]="audioMode() === 'replace'" (click)="setAudioMode('replace')">Replace</button>
-            <button class="tab" [class.active]="audioMode() === 'video-only'" (click)="setAudioMode('video-only')">Mute Output</button>
+            <button class="tab" type="button" [class.active]="audioMode() === 'mix'" (click)="setAudioMode('mix')">Mix</button>
+            <button class="tab" type="button" [class.active]="audioMode() === 'replace'" (click)="setAudioMode('replace')">Replace</button>
+            <button class="tab" type="button" [class.active]="audioMode() === 'video-only'" (click)="setAudioMode('video-only')">Mute Output</button>
           </div>
 
           <div class="musicCard" [class.empty]="!hasMusic()">
@@ -265,7 +255,7 @@
             <input class="range" type="range" min="0" max="100" [value]="videoVolume()" (input)="updateVideoVolume(+$any($event.target).value)" />
             <div class="actionRow">
               <button class="chip" type="button" (click)="toggleVideoMute()">
-                {{ videoMuted() ? "🔈 Unmute Original" : "🔇 Mute Original" }}
+                {{ videoMuteButtonLabel() }}
               </button>
             </div>
           </div>
@@ -276,6 +266,11 @@
               <strong>{{ musicVolume() }}%</strong>
             </div>
             <input class="range" type="range" min="0" max="100" [value]="musicVolume()" (input)="updateMusicVolume(+$any($event.target).value)" />
+            <div class="actionRow">
+              <button class="chip" type="button" (click)="toggleMusicMute()">
+                {{ musicMuteButtonLabel() }}
+              </button>
+            </div>
           </div>
 
           <div class="controlGroup" *ngIf="hasMusic()">
@@ -305,7 +300,6 @@
           </div>
         </article>
 
-        <!-- EXPORT -->
         <article class="panel panelExport">
           <div class="panelHead">
             <div>
@@ -315,10 +309,10 @@
           </div>
 
           <div class="formatTabs">
-            <button class="tab" [class.active]="exportFormat() === 'mp4'" (click)="setFormat('mp4')">MP4</button>
-            <button class="tab" [class.active]="exportFormat() === 'webm'" (click)="setFormat('webm')">WEBM</button>
-            <button class="tab" [class.active]="exportFormat() === 'gif'" (click)="setFormat('gif')">GIF</button>
-            <button class="tab" [class.active]="exportFormat() === 'audio'" (click)="setFormat('audio')">Audio</button>
+            <button class="tab" type="button" [class.active]="exportFormat() === 'mp4'" (click)="setFormat('mp4')">MP4</button>
+            <button class="tab" type="button" [class.active]="exportFormat() === 'webm'" (click)="setFormat('webm')">WEBM</button>
+            <button class="tab" type="button" [class.active]="exportFormat() === 'gif'" (click)="setFormat('gif')">GIF</button>
+            <button class="tab" type="button" [class.active]="exportFormat() === 'audio'" (click)="setFormat('audio')">Audio</button>
           </div>
 
           <div class="selectGrid">
@@ -352,11 +346,16 @@
             <div class="sumRow"><span>Trim</span><strong>{{ exportSummary().trim }}</strong></div>
           </div>
 
-          <button class="btn primary big" type="button" [disabled]="exportBusy()" (click)="exportWithFFmpeg()">
-            {{ exportBusy() ? "Rendering..." : "Export Final Video" }}
+          <button class="btn primary big" type="button" [disabled]="exportBusy()" (click)="startExportFlow()">
+            {{ exportButtonLabel() }}
           </button>
 
-          <button class="btn ghost big" type="button" *ngIf="lastExportUrl()" (click)="openDownloadModal()">
+          <button
+            class="btn ghost big"
+            type="button"
+            *ngIf="lastExportUrl() && downloadReady()"
+            (click)="openDownloadModal()"
+          >
             Download {{ lastExportName() }}
           </button>
 
@@ -366,87 +365,101 @@
           </div>
         </article>
       </section>
-<section class="infoSection">
-  <div class="infoHero">
-    <div class="infoEyebrow">Why use this editor</div>
-    <h2>Fast video editing for real everyday work</h2>
-    <p>
-      This page helps users edit videos quickly without heavy software or confusing tools.
-      You can trim clips, preview changes, adjust speed, rotate video, flip orientation,
-      mix music, replace sound, mute audio, and export the final result — all directly in your browser.
-    </p>
-  </div>
 
-  <div class="infoGrid">
-    <article class="infoCard">
-      <div class="infoIconTile">🎬</div>
-      <h3>What this page can do</h3>
-      <p>
-        Use this editor to clean up raw videos, cut unwanted parts, change playback speed,
-        fix video direction, add music, replace the original sound, or prepare a final export
-        for sharing on social media, work, study, or personal use.
-      </p>
-    </article>
+      <section class="infoSection">
+        <div class="infoHero">
+          <div class="infoEyebrow">Why use this editor</div>
+          <h2>Fast video editing for real everyday work</h2>
+          <p>
+            This page helps users edit videos quickly without heavy software or confusing tools.
+            You can trim clips, preview changes, adjust speed, rotate video, flip orientation,
+            mix music, replace sound, mute audio, and export the final result — all directly in your browser.
+          </p>
+        </div>
 
-    <article class="infoCard">
-      <div class="infoIconTile">🛠️</div>
-      <h3>How to use it</h3>
-      <p>
-        Start by browsing or dragging in your video. Then preview it, adjust trim points,
-        set speed, rotate or flip it if needed, manage audio, choose export settings,
-        and generate the final file. Once ready, download it directly to your device.
-      </p>
-    </article>
+        <div class="infoGrid">
+          <article class="infoCard">
+            <div class="infoIconTile">🎬</div>
+            <h3>What this page can do</h3>
+            <p>
+              Use this editor to clean up raw videos, cut unwanted parts, change playback speed,
+              fix video direction, add music, replace the original sound, or prepare a final export
+              for sharing on social media, work, study, or personal use.
+            </p>
+          </article>
 
-    <article class="infoCard">
-      <div class="infoIconTile">✨</div>
-      <h3>How it helps users</h3>
-      <p>
-        This tool is useful for creators, students, professionals, and normal users who want
-        quick results without opening advanced editing software. It is great for reels, shorts,
-        demos, tutorials, product clips, personal videos, and simple client edits.
-      </p>
-    </article>
-  </div>
+          <article class="infoCard">
+            <div class="infoIconTile">🛠️</div>
+            <h3>How to use it</h3>
+            <p>
+              Start by browsing or dragging in your video. Then preview it, adjust trim points,
+              set speed, rotate or flip it if needed, manage audio, choose export settings,
+              and generate the final file. Once ready, download it directly to your device.
+            </p>
+          </article>
 
-  <div class="infoBenefitStrip">
-    <div class="benefitItem">
-      <span class="benefitEmoji">🔒</span>
-      <div>
-        <strong>Private workflow</strong>
-        <p>Your files stay on your device during editing.</p>
-      </div>
-    </div>
+          <article class="infoCard">
+            <div class="infoIconTile">✨</div>
+            <h3>How it helps users</h3>
+            <p>
+              This tool is useful for creators, students, professionals, and normal users who want
+              quick results without opening advanced editing software. It is great for reels, shorts,
+              demos, tutorials, product clips, personal videos, and simple client edits.
+            </p>
+          </article>
+        </div>
 
-    <div class="benefitItem">
-      <span class="benefitEmoji">⚡</span>
-      <div>
-        <strong>Quick and simple</strong>
-        <p>Upload, edit, export, and download in a clean flow.</p>
-      </div>
-    </div>
+        <div class="infoBenefitStrip">
+          <div class="benefitItem">
+            <span class="benefitEmoji">🔒</span>
+            <div>
+              <strong>Private workflow</strong>
+              <p>Your files stay on your device during editing.</p>
+            </div>
+          </div>
 
-    <div class="benefitItem">
-      <span class="benefitEmoji">🎯</span>
-      <div>
-        <strong>Made for real use</strong>
-        <p>Perfect for short-form content, tutorials, and everyday edits.</p>
-      </div>
-    </div>
-  </div>
-</section>
-      <!-- DOWNLOAD MODAL -->
+          <div class="benefitItem">
+            <span class="benefitEmoji">⚡</span>
+            <div>
+              <strong>Quick and simple</strong>
+              <p>Upload, edit, export, and download in a clean flow.</p>
+            </div>
+          </div>
+
+          <div class="benefitItem">
+            <span class="benefitEmoji">🎯</span>
+            <div>
+              <strong>Made for real use</strong>
+              <p>Perfect for short-form content, tutorials, and everyday edits.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div class="downloadModal" *ngIf="downloadModalOpen()">
-        <div class="downloadModal__backdrop" (click)="closeDownloadModal()"></div>
+        <div
+          class="downloadModal__backdrop"
+          (click)="!exportBusy() && closeDownloadModal()"
+        ></div>
 
         <div class="downloadModal__card">
           <div class="downloadModal__top">
             <div>
-              <div class="downloadEyebrow">Step 3 • Export Ready</div>
-              <h3>Preparing your download</h3>
-              <p>{{ lastExportName() || "Edited video" }}</p>
+              <div class="downloadEyebrow">
+                {{ downloadReady() ? "Step 3 • Export Ready" : "Step 3 • Rendering Export" }}
+              </div>
+              <h3>{{ downloadReady() ? "Your file is ready" : "Rendering your video" }}</h3>
+              <p>{{ modalStatusText() }}</p>
             </div>
-            <button class="modalClose" type="button" (click)="closeDownloadModal()">✕</button>
+
+            <button
+              class="modalClose"
+              type="button"
+              [disabled]="exportBusy()"
+              (click)="closeDownloadModal()"
+            >
+              ✕
+            </button>
           </div>
 
           <div class="modalSteps">
@@ -454,19 +467,25 @@
               <span>1</span>
               <strong>Video uploaded</strong>
             </div>
+
             <div class="modalStep done">
               <span>2</span>
               <strong>Edit completed</strong>
             </div>
-            <div class="modalStep" [class.active]="downloadProgress() < 100" [class.done]="downloadProgress() >= 100">
+
+            <div
+              class="modalStep"
+              [class.active]="!downloadReady()"
+              [class.done]="downloadReady()"
+            >
               <span>3</span>
-              <strong>Download ready</strong>
+              <strong>{{ downloadReady() ? "Download ready" : "Rendering export" }}</strong>
             </div>
           </div>
 
           <div class="downloadProgressCard">
             <div class="downloadProgressHead">
-              <span>Preparing file</span>
+              <span>{{ downloadReady() ? "File ready" : "Preparing file" }}</span>
               <strong>{{ downloadProgress() }}%</strong>
             </div>
 
@@ -475,14 +494,22 @@
             </div>
 
             <p class="downloadProgressText">
-              {{ downloadProgress() < 100 ? "Please wait while we prepare your export..." : "Your file is ready to download." }}
+              {{ downloadReady() ? "Your export is ready. You can download it now." : modalStatusText() }}
             </p>
           </div>
 
           <div class="downloadModal__actions">
-            <button class="btn ghost" type="button" (click)="closeDownloadModal()">Close</button>
-            <button class="btn primary" type="button" [disabled]="downloadProgress() < 100" (click)="downloadLastExport()">
-              Download Now
+            <button class="btn ghost" type="button" [disabled]="exportBusy()" (click)="closeDownloadModal()">
+              Close
+            </button>
+
+            <button
+              class="btn primary"
+              type="button"
+              [disabled]="!downloadReady()"
+              (click)="downloadLastExport()"
+            >
+              {{ downloadReady() ? "Download Now" : "Rendering..." }}
             </button>
           </div>
         </div>

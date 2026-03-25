@@ -1,24 +1,17 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
 import {
   Component,
-  HostListener,
+  ElementRef,
   Inject,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DataFormattersStore } from '../data-formatters.store';
 
-type ActionType =
-  | 'beautify'
-  | 'minify'
-  | 'validate'
-  | 'copy'
-  | 'clear'
-  | 'sample'
-  | '';
-
+type ProcessMode = 'beautify' | 'minify' | 'validate';
 type OutputMode = 'formatted' | 'minified' | 'tree';
 
 @Component({
@@ -27,838 +20,757 @@ type OutputMode = 'formatted' | 'minified' | 'tree';
   imports: [CommonModule, FormsModule],
   encapsulation: ViewEncapsulation.None,
   template: `
-    <div class="toolCard jsonFormatterTool">
-      <div class="toolHead">
-        <div class="headCopy">
-          <div class="toolTitle">JSON Formatter / Beautifier</div>
-          <div class="toolDesc">
-            Beautify, minify, validate, inspect structure, and copy clean JSON instantly.
+    <div class="jsonProcessTool">
+      <section class="statsGrid" aria-label="JSON formatter summary">
+        <article class="statCard statCard--status" [class.bad]="!!error">
+          <div class="statLabel">Status</div>
+          <div class="statValue">
+            {{ error ? 'Invalid JSON' : (statusText || 'Ready') }}
           </div>
+          <div class="statMeta" *ngIf="error && errorLine">
+            line {{ errorLine }}, col {{ errorColumn }}
+          </div>
+          <div class="statMeta" *ngIf="!error && hasProcessed">
+            {{ processMode === 'validate' ? 'Validation complete' : 'Output ready' }}
+          </div>
+        </article>
+
+        <article class="statCard">
+          <div class="statLabel">Input lines</div>
+          <div class="statValue">{{ inputLineCount }}</div>
+          <div class="statMeta">Readable line count</div>
+        </article>
+
+        <article class="statCard">
+          <div class="statLabel">Input chars</div>
+          <div class="statValue">{{ input.length }}</div>
+          <div class="statMeta">Raw input size</div>
+        </article>
+
+        <article class="statCard">
+          <div class="statLabel">Output chars</div>
+          <div class="statValue">{{ outputCharCount }}</div>
+          <div class="statMeta">{{ outputModeLabel }}</div>
+        </article>
+      </section>
+
+      <section class="panel inputPanel" #inputBlock>
+        <div class="panelTop">
+          <div class="panelCopy">
+            <div class="panelTitle">Input JSON</div>
+            <div class="panelHint">Paste raw JSON or load a file from the parent page.</div>
+          </div>
+
+          <label class="toggle">
+            <input type="checkbox" [(ngModel)]="showLineNumbers" />
+            <span>Line numbers</span>
+          </label>
         </div>
 
-        <div class="actions">
-          <button
-            class="btn primary"
-            type="button"
-            [class.isActive]="activeAction === 'beautify'"
-            (click)="format()"
-          >
-            <span>{{ activeAction === 'beautify' ? '✅' : '✨' }}</span>
-            <span>{{ activeAction === 'beautify' ? 'Beautified' : 'Beautify' }}</span>
-          </button>
+        <div class="editorShell">
+          <pre
+            class="lineNums"
+            *ngIf="showLineNumbers"
+            [style.transform]="'translateY(-' + inputScrollTop + 'px)'"
+            aria-hidden="true"
+          >{{ inputLineNumbers }}</pre>
 
-          <button
-            class="btn primary"
-            type="button"
-            [class.isActive]="activeAction === 'minify'"
-            (click)="minify()"
-          >
-            <span>{{ activeAction === 'minify' ? '✅' : '🗜️' }}</span>
-            <span>{{ activeAction === 'minify' ? 'Minified' : 'Minify' }}</span>
-          </button>
-
-          <button
-            class="btn ghost"
-            type="button"
-            [class.isActive]="activeAction === 'validate'"
-            (click)="validateOnly()"
-          >
-            <span>{{ activeAction === 'validate' ? '✅' : '✔️' }}</span>
-            <span>{{ activeAction === 'validate' ? 'Validated' : 'Validate' }}</span>
-          </button>
-
-          <button
-            class="btn ghost"
-            type="button"
-            [class.isActive]="activeAction === 'sample'"
-            (click)="loadSample()"
-          >
-            <span>{{ activeAction === 'sample' ? '✅' : '🧪' }}</span>
-            <span>{{ activeAction === 'sample' ? 'Loaded' : 'Sample' }}</span>
-          </button>
-
-          <button
-            class="btn ghost"
-            type="button"
-            [disabled]="!hasAnyOutput"
-            [class.isActive]="activeAction === 'copy'"
-            (click)="copy()"
-          >
-            <span>{{ activeAction === 'copy' ? '✅' : '📋' }}</span>
-            <span>{{ activeAction === 'copy' ? 'Copied' : 'Copy' }}</span>
-          </button>
-
-          <button
-            class="btn danger"
-            type="button"
-            [disabled]="!input && !hasAnyOutput"
-            [class.isActive]="activeAction === 'clear'"
-            (click)="clear()"
-          >
-            <span>{{ activeAction === 'clear' ? '✅' : '🧹' }}</span>
-            <span>{{ activeAction === 'clear' ? 'Cleared' : 'Clear' }}</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="helperStrip">
-        <span class="helperPill good">Private</span>
-        <span class="helperPill">No upload</span>
-        <span class="helperPill">2-space indent</span>
-        <span class="helperPill">Exact error location</span>
-        <span class="helperPill">Tree view</span>
-      </div>
-
-      <div class="statusBar" *ngIf="statusText || error || isDirty || input">
-        <div class="statusMsg" [class.errorMsg]="!!error" [class.warnMsg]="isDirty && !error">
-          <span *ngIf="error">⚠️ {{ error }}</span>
-          <span *ngIf="!error && isDirty">✍️ Input changed. Run Beautify, Minify, or Validate to refresh the result.</span>
-          <span *ngIf="!error && !isDirty && statusText">{{ statusText }}</span>
-        </div>
-
-        <div class="metaPills">
-          <span class="pill" [class.ok]="isValid" [class.bad]="!!error">
-            {{ error ? 'Invalid JSON' : (isValid ? 'Valid JSON' : 'Ready') }}
-          </span>
-          <span class="pill" *ngIf="input">Input: {{ input.length | number }} chars</span>
-          <span class="pill" *ngIf="input">Lines: {{ inputLineCount | number }}</span>
-          <span class="pill" *ngIf="hasAnyOutput">Output: {{ renderedOutput.length | number }} chars</span>
-          <span class="pill" *ngIf="hasAnyOutput">Mode: {{ outputModeLabel }}</span>
-          <span class="pill" *ngIf="errorLine">Line {{ errorLine }}, Col {{ errorColumn }}</span>
-          <span class="pill">Panel: {{ panelHeightPx }}px</span>
-        </div>
-      </div>
-
-      <div class="errorCard" *ngIf="error && errorExcerpt">
-        <div class="errorTitle">Validation details</div>
-        <pre class="errorPreview">{{ errorExcerpt }}</pre>
-      </div>
-
-      <div class="editorWrap" [style.height.px]="panelHeightPx" [class.resizing]="isResizing">
-        <div class="grid">
-          <div class="pane">
-            <div class="paneTop">
-              <div>
-                <div class="paneTitle">Input</div>
-                <div class="paneHint">Paste raw or messy JSON here</div>
-              </div>
-
-              <button class="miniAction" type="button" (click)="loadSample()">Use sample</button>
-            </div>
-
-            <div class="editorWithLines">
-              <pre
-                class="lineNums"
-                *ngIf="showLineNumbers"
-                [style.transform]="'translateY(-' + inputScrollTop + 'px)'"
-              >{{ inputLineNumbers }}</pre>
-
-              <textarea
-                [(ngModel)]="input"
-                (ngModelChange)="onInputChange()"
-                (scroll)="onInputScroll($event)"
-                spellcheck="false"
-                class="ta"
-                placeholder='{
+          <textarea
+            class="editor"
+            [(ngModel)]="input"
+            (ngModelChange)="onInputChange()"
+            (scroll)="onInputScroll($event)"
+            spellcheck="false"
+            placeholder='{
   "site": "SmartUtilitiesAI",
   "features": ["beautify", "minify", "validate"],
   "private": true
 }'
-              ></textarea>
-            </div>
+          ></textarea>
+        </div>
+      </section>
 
-            <div class="opts">
-              <label class="chk">
-                <input type="checkbox" [(ngModel)]="sortKeys" />
-                <span>Sort keys</span>
-              </label>
+      <section class="processPanel" aria-label="Process controls">
+        <div class="toolbarRow toolbarRowMain">
+          <div class="modeGroup">
+            <button
+              type="button"
+              class="modeBtn"
+              [class.active]="processMode === 'beautify'"
+              (click)="setProcessMode('beautify')"
+            >
+              Beautify
+            </button>
 
-              <label class="chk">
-                <input type="checkbox" [(ngModel)]="allowTrailingCommas" />
-                <span>Fix trailing commas</span>
-              </label>
+            <button
+              type="button"
+              class="modeBtn"
+              [class.active]="processMode === 'minify'"
+              (click)="setProcessMode('minify')"
+            >
+              Minify
+            </button>
 
-              <label class="chk">
-                <input type="checkbox" [(ngModel)]="allowSingleQuotes" />
-                <span>Fix single quotes</span>
-              </label>
-
-              <label class="chk">
-                <input type="checkbox" [(ngModel)]="showLineNumbers" />
-                <span>Show line numbers</span>
-              </label>
-            </div>
+            <button
+              type="button"
+              class="modeBtn"
+              [class.active]="processMode === 'validate'"
+              (click)="setProcessMode('validate')"
+            >
+              Validate
+            </button>
           </div>
 
-          <div class="pane" [class.flashPane]="flashOutput">
-            <div class="paneTop">
-              <div>
-                <div class="paneTitle">Output</div>
-                <div class="paneHint">
-                  {{ hasAnyOutput ? 'Formatted result ready' : 'Validated JSON output will appear here' }}
-                </div>
-              </div>
+          <button class="processBtn" type="button" (click)="process()">
+            Process JSON
+          </button>
 
-              <div class="modeTabs" *ngIf="hasAnyOutput">
-                <button
-                  type="button"
-                  class="modeTab"
-                  [class.active]="outputMode === 'formatted'"
-                  (click)="setOutputMode('formatted')"
-                >
-                  Formatted
-                </button>
-                <button
-                  type="button"
-                  class="modeTab"
-                  [class.active]="outputMode === 'minified'"
-                  (click)="setOutputMode('minified')"
-                >
-                  Minified
-                </button>
-                <button
-                  type="button"
-                  class="modeTab"
-                  [class.active]="outputMode === 'tree'"
-                  (click)="setOutputMode('tree')"
-                >
-                  Tree
-                </button>
-              </div>
-            </div>
+          <div class="viewGroup" *ngIf="hasProcessed && !error">
+            <button
+              type="button"
+              class="tabBtn"
+              [class.active]="outputMode === 'formatted'"
+              (click)="setOutputMode('formatted')"
+            >
+              Formatted
+            </button>
 
-            <ng-container *ngIf="outputMode !== 'tree'; else treeTpl">
-              <div class="editorWithLines">
-                <pre
-                  class="lineNums"
-                  *ngIf="showLineNumbers"
-                  [style.transform]="'translateY(-' + outputScrollTop + 'px)'"
-                >{{ outputLineNumbers }}</pre>
+            <button
+              type="button"
+              class="tabBtn"
+              [class.active]="outputMode === 'minified'"
+              (click)="setOutputMode('minified')"
+            >
+              Minified
+            </button>
 
-                <textarea
-                  spellcheck="false"
-                  class="ta out"
-                  [value]="renderedOutput"
-                  (scroll)="onOutputScroll($event)"
-                  placeholder="Output will appear here..."
-                  readonly
-                ></textarea>
-              </div>
-            </ng-container>
-
-            <ng-template #treeTpl>
-              <div class="editorWithLines">
-                <pre
-                  class="lineNums"
-                  *ngIf="showLineNumbers"
-                  [style.transform]="'translateY(-' + outputScrollTop + 'px)'"
-                >{{ outputLineNumbers }}</pre>
-
-                <pre class="treeView" (scroll)="onOutputScroll($event)">{{ treeOutput || 'Tree summary will appear here...' }}</pre>
-              </div>
-            </ng-template>
-
-            <div class="outputFooter" *ngIf="hasAnyOutput && autoFixedLastRun">
-              Auto-fixed common issues before parsing.
-            </div>
+            <button
+              type="button"
+              class="tabBtn"
+              [class.active]="outputMode === 'tree'"
+              (click)="setOutputMode('tree')"
+            >
+              Tree
+            </button>
           </div>
         </div>
 
-        <button
-          type="button"
-          class="resizeHandle"
-          (mousedown)="startResize($event)"
-          (touchstart)="startResizeTouch($event)"
-          aria-label="Resize editor panel"
-          title="Drag to resize"
+        <div class="toolbarRow toolbarRowSub">
+          <div class="optionsRow">
+            <label class="check">
+              <input type="checkbox" [(ngModel)]="sortKeys" />
+              <span>Sort keys</span>
+            </label>
+
+            <label class="check">
+              <input type="checkbox" [(ngModel)]="allowTrailingCommas" />
+              <span>Fix trailing commas</span>
+            </label>
+
+            <label class="check">
+              <input type="checkbox" [(ngModel)]="allowSingleQuotes" />
+              <span>Fix single quotes</span>
+            </label>
+          </div>
+
+          <div class="actionGroup">
+            <button class="ghostBtn" type="button" (click)="loadSample()">Sample</button>
+            <button
+              class="ghostBtn"
+              type="button"
+              [disabled]="!canCopyOutput"
+              (click)="copyOutput()"
+            >
+              Copy output
+            </button>
+            <button class="ghostBtn dangerBtn" type="button" (click)="clearAll()">Clear</button>
+          </div>
+        </div>
+
+        <div class="toolbarHint">
+          {{ statusText || 'Paste JSON, choose a mode, and process.' }}
+        </div>
+      </section>
+
+      <section class="panel resultPanel" #resultBlock>
+        <div class="panelTop">
+          <div class="panelCopy">
+            <div class="panelTitle">Result</div>
+            <div class="panelHint">{{ resultHint }}</div>
+          </div>
+
+          <button
+            class="ghostBtn smallBtn"
+            type="button"
+            *ngIf="hasProcessed"
+            (click)="scrollToInput()"
+          >
+            Back to input
+          </button>
+        </div>
+
+        <div
+          class="statusBanner"
+          *ngIf="hasProcessed"
+          [class.good]="isValid && !error"
+          [class.bad]="!!error"
         >
-          <span></span><span></span><span></span>
-        </button>
-      </div>
+          <span *ngIf="error">
+            Invalid JSON
+            <ng-container *ngIf="errorLine"> · line {{ errorLine }}, col {{ errorColumn }}</ng-container>
+          </span>
+
+          <span *ngIf="!error && isValid">
+            {{ processMode === 'validate' ? 'JSON is valid.' : 'Processed successfully.' }}
+          </span>
+        </div>
+
+        <div class="resultPlaceholder" *ngIf="!hasProcessed">
+          Processed output will appear here.
+        </div>
+
+        <ng-container *ngIf="hasProcessed && !error">
+          <div class="editorShell resultEditorShell">
+            <pre
+              class="lineNums"
+              *ngIf="showLineNumbers"
+              [style.transform]="'translateY(-' + outputScrollTop + 'px)'"
+              aria-hidden="true"
+            >{{ outputLineNumbers }}</pre>
+
+            <textarea
+              *ngIf="outputMode !== 'tree'"
+              #resultFocusTarget
+              class="editor resultEditor"
+              [value]="renderedOutput"
+              (scroll)="onOutputScroll($event)"
+              spellcheck="false"
+              readonly
+            ></textarea>
+
+            <pre
+              *ngIf="outputMode === 'tree'"
+              #resultFocusTarget
+              class="treeOutput resultFocusTarget"
+              tabindex="0"
+              (scroll)="onOutputScroll($event)"
+            >{{ treeOutput }}</pre>
+          </div>
+        </ng-container>
+
+        <div class="errorBox" *ngIf="hasProcessed && error">
+          <div class="errorTitle">Validation details</div>
+          <pre class="errorPreview">{{ errorExcerpt || error }}</pre>
+        </div>
+      </section>
     </div>
   `,
   styles: [`
-    .jsonFormatterTool{
-      display:block;
-      border:0;
-      background:transparent;
-      border-radius:20px;
-      padding:0;
-      min-height:0;
-      display:flex;
-      flex-direction:column;
-      gap:10px;
-
-      --df-editor-bg: var(--df-editor-bg, linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05)));
-      --df-editor-fg: var(--df-editor-fg, rgba(239,244,255,.96));
-      --df-editor-placeholder: var(--df-editor-placeholder, rgba(220,226,240,.58));
-      --df-editor-border: var(--df-editor-border, rgba(255,255,255,.12));
-      --df-pane-bg: var(--df-pane-bg, linear-gradient(180deg, rgba(10,20,48,.72), rgba(17,20,54,.62)));
-      --df-pane-border: var(--df-pane-border, rgba(255,255,255,.10));
-      --df-pane-title: var(--df-pane-title, rgba(245,248,255,.96));
-      --df-pane-hint: var(--df-pane-hint, rgba(204,213,232,.74));
-      --df-status-bg: var(--df-status-bg, linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.035)));
-      --df-status-border: var(--df-status-border, rgba(255,255,255,.10));
-      --df-pill-bg: var(--df-pill-bg, rgba(255,255,255,.06));
-      --df-pill-text: var(--df-pill-text, rgba(235,240,255,.88));
-    }
-
-    .jsonFormatterTool .toolHead{
-      display:flex;
-      gap:14px;
-      align-items:flex-start;
-      justify-content:space-between;
-      flex-wrap:wrap;
-    }
-
-    .jsonFormatterTool .headCopy{
-      min-width:260px;
-      flex:1 1 420px;
-    }
-
-    .jsonFormatterTool .toolTitle{
-      color: var(--df-pane-title);
-      font-weight:950;
-      font-size:18px;
-      letter-spacing:.2px;
-      line-height:1.2;
-    }
-
-    .jsonFormatterTool .toolDesc{
-      color: var(--df-pane-hint);
-      font-size:13px;
-      margin-top:6px;
-      line-height:1.6;
-    }
-
-    .jsonFormatterTool .actions{
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
-      align-items:center;
-      justify-content:flex-end;
-    }
-
-    .jsonFormatterTool .btn,
-    .jsonFormatterTool .modeTab,
-    .jsonFormatterTool .miniAction{
-      height:38px;
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      gap:8px;
-      border:1px solid rgba(255,255,255,.12);
-      background:rgba(255,255,255,.06);
-      color:rgba(239,244,255,.96);
-      padding:0 14px;
-      border-radius:999px;
-      font-size:12px;
-      font-weight:900;
-      cursor:pointer;
-      white-space:nowrap;
-      transition:transform .16s ease, border-color .16s ease, background .16s ease, opacity .16s ease;
-      backdrop-filter:blur(10px);
-    }
-
-    .jsonFormatterTool .btn:hover,
-    .jsonFormatterTool .modeTab:hover,
-    .jsonFormatterTool .miniAction:hover{
-      transform:translateY(-1px);
-      border-color:rgba(255,255,255,.20);
-      background:rgba(255,255,255,.09);
-    }
-
-    .jsonFormatterTool .btn:disabled{
-      opacity:.48;
-      cursor:not-allowed;
-      transform:none;
-    }
-
-    .jsonFormatterTool .btn.primary{
-      color:#073b2a;
-      border-color:rgba(158,243,200,.36);
-      background:linear-gradient(180deg, rgba(227,255,240,.98), rgba(201,248,220,.95));
-    }
-
-    .jsonFormatterTool .btn.danger{
-      color:#6f1024;
-      border-color:rgba(255,138,160,.32);
-      background:linear-gradient(180deg, rgba(255,227,233,.96), rgba(248,205,216,.92));
-    }
-
-    .jsonFormatterTool .btn.isActive{
-      box-shadow:0 0 0 3px rgba(158,243,200,.14), 0 10px 28px rgba(117,82,255,.22);
-      border-color:rgba(158,243,200,.45);
-    }
-
-    .jsonFormatterTool .helperStrip{
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
-    }
-
-    .jsonFormatterTool .helperPill{
-      padding:6px 10px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,.10);
-      background:rgba(255,255,255,.05);
-      color:var(--df-pill-text);
-      font-size:11px;
-      font-weight:800;
-    }
-
-    .jsonFormatterTool .helperPill.good{
-      color:#0f5132;
-      border-color:rgba(110,231,183,.34);
-      background:linear-gradient(180deg, rgba(230,255,243,.96), rgba(205,251,227,.94));
-    }
-
-    .jsonFormatterTool .statusBar{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:12px;
-      flex-wrap:wrap;
-      padding:12px;
-      border:1px solid var(--df-status-border);
-      border-radius:14px;
-      background:var(--df-status-bg);
-      backdrop-filter:blur(8px);
-    }
-
-    .jsonFormatterTool .statusMsg{
-      color:#15803d;
-      font-size:12px;
-      font-weight:800;
-      line-height:1.5;
-    }
-
-    .jsonFormatterTool .statusMsg.errorMsg{ color:#b45309; }
-    .jsonFormatterTool .statusMsg.warnMsg{ color:#92400e; }
-
-    .jsonFormatterTool .metaPills{
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
-    }
-
-    .jsonFormatterTool .pill{
-      padding:6px 10px;
-      border-radius:999px;
-      font-size:11px;
-      font-weight:800;
-      color:var(--df-pill-text);
-      background:var(--df-pill-bg);
-      border:1px solid rgba(255,255,255,.08);
-    }
-
-    .jsonFormatterTool .pill.ok{
-      color:#0f5132;
-      background:rgba(110,231,183,.16);
-      border-color:rgba(110,231,183,.28);
-    }
-
-    .jsonFormatterTool .pill.bad{
-      color:#92400e;
-      background:rgba(251,191,36,.14);
-      border-color:rgba(251,191,36,.24);
-    }
-
-    .jsonFormatterTool .errorCard{
-      border:1px solid rgba(245,158,11,.18);
-      background:linear-gradient(180deg, rgba(251,191,36,.08), rgba(251,191,36,.03));
-      border-radius:16px;
-      padding:12px;
-    }
-
-    .jsonFormatterTool .errorTitle{
-      font-size:12px;
-      font-weight:950;
-      color:#d97706;
-      margin-bottom:8px;
-      letter-spacing:.12em;
-      text-transform:uppercase;
-    }
-
-    .jsonFormatterTool .errorPreview{
-      margin:0;
-      white-space:pre-wrap;
-      word-break:break-word;
-      font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      font-size:12px;
-      line-height:1.6;
-      color:var(--df-editor-fg);
-      background:rgba(15,23,42,.24);
-      border:1px solid rgba(255,255,255,.08);
-      border-radius:14px;
-      padding:12px;
-      overflow:auto;
-    }
-
-    .jsonFormatterTool .editorWrap{
-      position:relative;
-      height:60vh;
-      min-height:400px;
-      max-height:90vh;
-      display:flex;
-      flex-direction:column;
-    }
-
-    .jsonFormatterTool .grid{
-      flex:1 1 auto;
-      min-height:0;
-      height:100%;
-      display:grid;
-      gap:14px;
-    }
-
-    @media (min-width:960px){
-      .jsonFormatterTool .grid{ grid-template-columns:1fr 1fr; }
-    }
-
-    .jsonFormatterTool .pane{
-      border:1px solid var(--df-pane-border);
-      background:var(--df-pane-bg);
-      border-radius:20px;
-      padding:12px;
-      display:flex;
-      flex-direction:column;
-      min-height:0;
-      backdrop-filter:blur(10px);
-      transition:border-color .22s ease;
-    }
-
-    .jsonFormatterTool .pane:hover{
-      border-color:rgba(255,255,255,.18);
-    }
-
-    .jsonFormatterTool .paneTop{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:10px;
-      flex-wrap:wrap;
-      margin-bottom:10px;
-    }
-
-    .jsonFormatterTool .paneTitle{
-      color:var(--df-pane-title);
-      font-size:12px;
-      font-weight:950;
-      letter-spacing:.18em;
-      text-transform:uppercase;
-    }
-
-    .jsonFormatterTool .paneHint{
-      color:var(--df-pane-hint);
-      font-size:11px;
-      font-weight:800;
-      margin-top:2px;
-    }
-
-    .jsonFormatterTool .modeTabs{
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
-    }
-
-    .jsonFormatterTool .modeTab{
-      height:32px;
-      padding:0 12px;
-      box-shadow:none;
-    }
-
-    .jsonFormatterTool .modeTab.active{
-      color:#073b2a;
-      border-color:rgba(158,243,200,.36);
-      background:linear-gradient(180deg, rgba(227,255,240,.98), rgba(201,248,220,.95));
-    }
-
-    .jsonFormatterTool .miniAction{
-      height:32px;
-      padding:0 12px;
-    }
-
-    .jsonFormatterTool .editorWithLines{
-      width:100%;
-      flex:1 1 auto;
-      min-height:0;
-      display:flex;
-      gap:8px;
-      align-items:stretch;
-    }
-
-    .jsonFormatterTool .lineNums{
-      width:46px;
-      min-width:46px;
-      margin:0;
-      padding:14px 10px 14px 0;
-      text-align:right;
-      white-space:pre;
-      overflow:hidden;
-      color:rgba(220,226,240,.56);
-      user-select:none;
-      font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      font-size:12px;
-      line-height:1.65;
-      font-weight:800;
-      border-right:1px solid rgba(255,255,255,.08);
-    }
-
-    .jsonFormatterTool .ta,
-    .jsonFormatterTool .treeView{
-      width:100%;
-      flex:1 1 auto;
-      min-height:0;
-      resize:none;
-      border-radius:16px;
-      border:1px solid var(--df-editor-border);
-      background:var(--df-editor-bg);
-      color:var(--df-editor-fg);
-      padding:14px;
-      outline:none;
-      font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      font-size:13px;
-      line-height:1.65;
-      font-weight:700;
-      caret-color:#2563eb;
-      overflow:auto;
-    }
-
-    .jsonFormatterTool .ta::placeholder{
-      color:var(--df-editor-placeholder);
-      opacity:1;
-    }
-
-    .jsonFormatterTool .treeView{
-      margin:0;
-      white-space:pre-wrap;
-      word-break:break-word;
-    }
-
-    .jsonFormatterTool .flashPane{
-      animation:jsonFormatterPaneFlash .55s ease;
-    }
-
-    @keyframes jsonFormatterPaneFlash{
-      0%{ box-shadow:0 0 0 0 rgba(158,243,200,0); }
-      45%{ box-shadow:0 0 0 4px rgba(158,243,200,.12), 0 16px 38px rgba(117,82,255,.18); }
-      100%{ box-shadow:none; }
-    }
-
-    .jsonFormatterTool .opts{
-      display:flex;
-      flex-wrap:wrap;
-      gap:12px;
-      margin-top:10px;
-      padding-top:12px;
-      border-top:1px solid rgba(255,255,255,.08);
-    }
-
-    .jsonFormatterTool .chk{
-      display:flex;
-      gap:8px;
-      align-items:center;
-      color:rgba(235,240,255,.92);
-      font-size:12px;
-      font-weight:800;
-      user-select:none;
-    }
-
-    .jsonFormatterTool .chk input{
-      accent-color:#7ef0be;
-    }
-
-    .jsonFormatterTool .outputFooter{
-      margin-top:10px;
-      font-size:11px;
-      font-weight:800;
-      color:var(--df-pane-hint);
-    }
-
-    .jsonFormatterTool .resizeHandle{
-      margin:10px auto 0;
-      width:78px;
-      height:18px;
-      border:1px solid rgba(255,255,255,.11);
-      border-radius:999px;
-      background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05));
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      gap:4px;
-      cursor:ns-resize;
-      touch-action:none;
-    }
-
-    .jsonFormatterTool .resizeHandle span{
-      width:6px;
-      height:6px;
-      border-radius:999px;
-      background:rgba(231,237,255,.72);
-      display:block;
-    }
-
-    .theme.theme-light .jsonFormatterTool .toolTitle,
-    .theme-light .jsonFormatterTool .toolTitle{
-      color:#24324d !important;
-    }
-
-    .theme.theme-light .jsonFormatterTool .toolDesc,
-    .theme.theme-light .jsonFormatterTool .toolDesc{
-      color:#62708d !important;
-    }
-
-    .theme.theme-light .jsonFormatterTool .paneTitle,
-    .theme-light .jsonFormatterTool .paneTitle{
-      color:#1f2a44 !important;
-    }
-
-    .theme.theme-light .jsonFormatterTool .paneHint,
-    .theme-light .jsonFormatterTool .paneHint{
-      color:#5b6786 !important;
-    }
-
-    .theme.theme-light .jsonFormatterTool .chk,
-    .theme-light .jsonFormatterTool .chk{
-      color:#334155 !important;
-    }
-
-    .theme.theme-light .jsonFormatterTool .btn.ghost,
-    .theme.theme-light .jsonFormatterTool .modeTab,
-    .theme.theme-light .jsonFormatterTool .miniAction,
-    .theme-light .jsonFormatterTool .btn.ghost,
-    .theme-light .jsonFormatterTool .modeTab,
-    .theme-light .jsonFormatterTool .miniAction{
-      color:#334155;
-      background:rgba(255,255,255,.9);
-      border-color:rgba(74,88,132,.18);
-    }
-
-    .theme.theme-light .jsonFormatterTool .helperPill,
-    .theme-light .jsonFormatterTool .helperPill{
-      color:#334155;
-      border-color:rgba(74,88,132,.14);
-      background:rgba(255,255,255,.88);
-    }
-
-    .theme.theme-light .jsonFormatterTool .errorPreview,
-    .theme-light .jsonFormatterTool .errorPreview{
-      color:#172033;
-      background:rgba(255,255,255,.86);
-      border-color:rgba(74,88,132,.12);
-    }
-
-    .theme.theme-light .jsonFormatterTool .lineNums,
-    .theme-light .jsonFormatterTool .lineNums{
-      color:rgba(76,87,125,.66);
-      border-right-color:rgba(74,88,132,.12);
-    }
-
-    @media (max-width:980px){
-      .jsonFormatterTool .statusBar{
-        align-items:flex-start;
-      }
-
-      .jsonFormatterTool .editorWrap{
-        min-height:420px;
-        height:60vh;
-      }
-    }
-
-    @media (max-width:640px){
-      .jsonFormatterTool .toolTitle{
-        font-size:16px;
-      }
-
-      .jsonFormatterTool .actions{
-        width:100%;
-        justify-content:flex-start;
-      }
-
-      .jsonFormatterTool .btn{
-        flex:1 1 calc(50% - 8px);
-      }
-
-      .jsonFormatterTool .modeTabs{
-        width:100%;
-      }
-
-      .jsonFormatterTool .modeTab{
-        flex:1 1 auto;
-      }
-
-      .jsonFormatterTool .editorWithLines{
-        gap:6px;
-      }
-
-      .jsonFormatterTool .lineNums{
-        width:38px;
-        min-width:38px;
-        padding-right:6px;
-      }
-    }
+    .jsonProcessTool{
+  display:grid;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  color:var(--text);
+}
+
+.jsonProcessTool *{
+  box-sizing:border-box;
+  min-width:0;
+}
+
+.statsGrid{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0, 1fr));
+  gap:10px;
+  width:100%;
+}
+
+.statCard{
+  border:1px solid color-mix(in oklab, var(--borderSoft) 75%, transparent);
+  background:color-mix(in oklab, var(--surface) 96%, transparent);
+  border-radius:16px;
+  padding:14px 16px;
+  box-shadow:none;
+}
+
+.statCard--status.bad{
+  border-color:rgba(245,158,11,.20);
+  background:linear-gradient(180deg, rgba(251,191,36,.10), rgba(251,191,36,.04));
+}
+
+.statLabel{
+  display:block;
+  font-size:11px;
+  font-weight:950;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--muted2);
+}
+
+.statValue{
+  display:block;
+  margin-top:8px;
+  font-size:18px;
+  line-height:1.15;
+  font-weight:980;
+  color:var(--text);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.statMeta{
+  margin-top:6px;
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted2);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.panel{
+  border:1px solid color-mix(in oklab, var(--borderSoft) 75%, transparent);
+  background:color-mix(in oklab, var(--surface) 96%, transparent);
+  border-radius:16px;
+  padding:12px;
+  display:grid;
+  gap:10px;
+  overflow:visible;
+  box-shadow:none;
+  backdrop-filter:blur(8px);
+}
+
+.processPanel{
+  display:grid;
+  gap:10px;
+  padding:12px;
+  border:1px solid color-mix(in oklab, var(--borderSoft) 75%, transparent);
+  background:color-mix(in oklab, var(--surface) 96%, transparent);
+  border-radius:16px;
+  box-shadow:none;
+}
+
+.panelTop{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.panelCopy{
+  min-width:0;
+}
+
+.panelTitle{
+  font-size:12px;
+  font-weight:950;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--text);
+}
+
+.panelHint{
+  margin-top:4px;
+  font-size:12px;
+  line-height:1.45;
+  color:var(--muted2);
+}
+
+.toggle,
+.check{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-size:12px;
+  font-weight:800;
+  color:var(--text);
+  user-select:none;
+  white-space:nowrap;
+}
+
+.toggle input,
+.check input{
+  accent-color:#7ef0be;
+}
+
+.editorShell{
+  display:flex;
+  align-items:stretch;
+  gap:10px;
+  min-width:0;
+  width:100%;
+  overflow:visible;
+}
+
+.lineNums{
+  flex:0 0 34px;
+  width:34px;
+  min-width:34px;
+  max-width:34px;
+  margin:0;
+  padding:12px 8px 12px 0;
+  text-align:right;
+  white-space:pre;
+  overflow:hidden;
+  color:var(--muted2);
+  border-right:1px solid color-mix(in oklab, var(--borderSoft) 72%, transparent);
+  font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size:12px;
+  line-height:1.65;
+  font-weight:800;
+  user-select:none;
+}
+
+.editor,
+.treeOutput{
+  flex:1 1 auto;
+  width:auto;
+  max-width:100%;
+  min-width:0;
+  height:260px;
+  min-height:260px;
+  max-height:260px;
+  border:1px solid color-mix(in oklab, var(--borderSoft) 72%, transparent);
+  background:color-mix(in oklab, var(--surface) 99%, transparent);
+  color:var(--text);
+  border-radius:14px;
+  padding:14px;
+  font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size:13px;
+  line-height:1.65;
+  font-weight:700;
+  outline:none;
+  overflow:auto;
+  box-shadow:none;
+}
+
+.editor{
+  resize:none;
+}
+
+.editor::placeholder{
+  color:var(--muted2);
+  opacity:1;
+}
+
+.treeOutput{
+  margin:0;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+
+.toolbarRow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+.modeGroup,
+.viewGroup,
+.actionGroup,
+.optionsRow{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.viewGroup{
+  justify-content:flex-end;
+  margin-left:auto;
+}
+
+.modeBtn,
+.tabBtn,
+.processBtn,
+.ghostBtn{
+  border:1px solid color-mix(in oklab, var(--borderSoft) 75%, transparent);
+  color:inherit;
+  cursor:pointer;
+  transition:transform .14s ease, border-color .14s ease, background .14s ease, opacity .14s ease;
+  font-weight:900;
+  white-space:nowrap;
+}
+
+.modeBtn:hover,
+.tabBtn:hover,
+.processBtn:hover,
+.ghostBtn:hover{
+  transform:translateY(-1px);
+  border-color:rgba(99,102,241,.26);
+}
+
+.ghostBtn:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+  transform:none;
+}
+
+.modeBtn,
+.tabBtn,
+.ghostBtn{
+  height:36px;
+  padding:0 12px;
+  border-radius:999px;
+  font-size:12px;
+  background:color-mix(in oklab, var(--surface) 98%, transparent);
+  color:var(--text);
+}
+
+.processBtn{
+  height:42px;
+  padding:0 18px;
+  border-radius:14px;
+  font-size:14px;
+  color:#073b2a;
+  border-color:rgba(158,243,200,.42);
+  background:linear-gradient(180deg, rgba(227,255,240,.98), rgba(201,248,220,.95));
+  box-shadow:0 10px 28px rgba(16,185,129,.10);
+}
+
+.modeBtn.active,
+.tabBtn.active{
+  color:#073b2a;
+  border-color:rgba(158,243,200,.36);
+  background:linear-gradient(180deg, rgba(227,255,240,.98), rgba(201,248,220,.95));
+}
+
+.dangerBtn{
+  border-color:rgba(255,128,128,.22);
+  background:rgba(255,128,128,.08);
+}
+
+.smallBtn{
+  height:34px;
+  padding:0 12px;
+}
+
+.toolbarHint{
+  font-size:12px;
+  font-weight:800;
+  color:var(--muted2);
+}
+
+.statusBanner{
+  border:1px solid color-mix(in oklab, var(--borderSoft) 72%, transparent);
+  border-radius:12px;
+  padding:10px 12px;
+  font-size:12px;
+  font-weight:900;
+  line-height:1.5;
+  margin-bottom:10px;
+}
+
+.statusBanner.good{
+  color:#14532d;
+  background:rgba(110,231,183,.14);
+  border-color:rgba(110,231,183,.24);
+}
+
+.statusBanner.bad{
+  color:#92400e;
+  background:rgba(251,191,36,.12);
+  border-color:rgba(251,191,36,.20);
+}
+
+.resultPlaceholder{
+  min-height:120px;
+  display:grid;
+  place-items:center;
+  text-align:center;
+  border:1px dashed color-mix(in oklab, var(--borderSoft) 72%, transparent);
+  border-radius:12px;
+  color:var(--muted2);
+  font-size:13px;
+  font-weight:800;
+  padding:18px;
+  background:color-mix(in oklab, var(--surface) 98%, transparent);
+}
+
+.resultEditorShell{
+  min-height:280px;
+}
+
+.resultEditor{
+  min-height:280px;
+  max-height:420px;
+}
+
+.errorBox{
+  border:1px solid rgba(245,158,11,.18);
+  background:linear-gradient(180deg, rgba(251,191,36,.08), rgba(251,191,36,.03));
+  border-radius:14px;
+  padding:12px;
+}
+
+.errorTitle{
+  font-size:12px;
+  font-weight:950;
+  color:#d97706;
+  margin-bottom:8px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+
+.errorPreview{
+  margin:0;
+  white-space:pre-wrap;
+  word-break:break-word;
+  font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size:12px;
+  line-height:1.6;
+  color:var(--text);
+  background:color-mix(in oklab, var(--surface) 98%, transparent);
+  border:1px solid color-mix(in oklab, var(--borderSoft) 72%, transparent);
+  border-radius:12px;
+  padding:12px;
+  overflow:auto;
+}
+
+@media (max-width: 1080px){
+  .statsGrid{
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+  }
+
+  .toolbarRowMain{
+    align-items:flex-start;
+  }
+
+  .viewGroup{
+    margin-left:0;
+    width:100%;
+    justify-content:flex-start;
+  }
+}
+
+@media (max-width: 720px){
+  .lineNums{
+    flex:0 0 28px;
+    width:28px;
+    min-width:28px;
+    max-width:28px;
+    padding-right:6px;
+  }
+
+  .editor,
+  .treeOutput{
+    height:220px;
+    min-height:220px;
+    max-height:220px;
+    padding:12px;
+  }
+
+  .resultEditor{
+    min-height:220px;
+    max-height:340px;
+    padding:12px;
+  }
+
+  .resultEditorShell{
+    min-height:220px;
+  }
+
+  .modeGroup,
+  .viewGroup,
+  .actionGroup,
+  .optionsRow{
+    width:100%;
+  }
+
+  .modeBtn{
+    flex:1 1 calc(33.33% - 8px);
+  }
+
+  .tabBtn{
+    flex:1 1 calc(33.33% - 8px);
+  }
+
+  .processBtn{
+    width:100%;
+  }
+}
+
+@media (max-width: 560px){
+  .statsGrid{
+    grid-template-columns:1fr;
+  }
+
+  .modeBtn,
+  .tabBtn,
+  .ghostBtn{
+    flex:1 1 100%;
+  }
+
+  .panel,
+  .processPanel{
+    padding:10px;
+    border-radius:14px;
+  }
+
+  .editor,
+  .treeOutput{
+    height:200px;
+    min-height:200px;
+    max-height:200px;
+  }
+
+  .resultEditor{
+    min-height:200px;
+    max-height:300px;
+  }
+}
   `],
 })
 export class JsonFormatterToolComponent implements OnInit, OnDestroy {
+  @ViewChild('inputBlock') inputBlock?: ElementRef<HTMLElement>;
+  @ViewChild('resultBlock') resultBlock?: ElementRef<HTMLElement>;
+  @ViewChild('resultFocusTarget') resultFocusTarget?: ElementRef<HTMLElement>;
+
   constructor(
-    @Inject(DOCUMENT) private doc: any,
+    @Inject(DOCUMENT) private doc: Document,
     private store: DataFormattersStore
   ) {}
 
   input = '';
+  processMode: ProcessMode = 'beautify';
+  outputMode: OutputMode = 'formatted';
+
   formattedOutput = '';
   minifiedOutput = '';
   treeOutput = '';
+
+  hasProcessed = false;
+  isValid = false;
+  isDirty = false;
 
   error = '';
   errorLine: number | null = null;
   errorColumn: number | null = null;
   errorExcerpt = '';
 
-  statusText = '';
-  isValid = false;
-  isDirty = false;
-  autoFixedLastRun = false;
-
+  statusText = 'Paste or load JSON, then click Process.';
   sortKeys = false;
   allowTrailingCommas = true;
   allowSingleQuotes = true;
   showLineNumbers = true;
 
-  outputMode: OutputMode = 'formatted';
-  activeAction: ActionType = '';
-  flashOutput = false;
-
-  panelHeightPx = Math.round((typeof window !== 'undefined' ? window.innerHeight : 900) * 0.6);
-  isResizing = false;
-
   inputScrollTop = 0;
   outputScrollTop = 0;
 
-  private off: any = null;
-  private actionTimer: any = null;
-  private flashTimer: any = null;
-  private statusTimer: any = null;
-
-  get hasAnyOutput(): boolean {
-    return !!(this.formattedOutput || this.minifiedOutput || this.treeOutput);
-  }
-
-  get renderedOutput(): string {
-    if (this.outputMode === 'minified') return this.minifiedOutput || '';
-    if (this.outputMode === 'tree') return this.treeOutput || '';
-    return this.formattedOutput || '';
-  }
-
-  get outputModeLabel(): string {
-    if (this.outputMode === 'formatted') return 'Formatted';
-    if (this.outputMode === 'minified') return 'Minified';
-    return 'Tree';
-  }
+  private off: (() => void) | null = null;
+  private statusTimer: ReturnType<typeof setTimeout> | null = null;
 
   get inputLineCount(): number {
     return this.countLines(this.input);
+  }
+
+  get outputCharCount(): number {
+    return this.renderedOutput.length;
   }
 
   get inputLineNumbers(): string {
@@ -869,22 +781,41 @@ export class JsonFormatterToolComponent implements OnInit, OnDestroy {
     return this.buildLineNumbers(this.renderedOutput);
   }
 
+  get renderedOutput(): string {
+    if (this.outputMode === 'minified') return this.minifiedOutput || '';
+    if (this.outputMode === 'tree') return this.treeOutput || '';
+    return this.formattedOutput || '';
+  }
+
+  get outputModeLabel(): string {
+    if (this.outputMode === 'minified') return 'Minified';
+    if (this.outputMode === 'tree') return 'Tree';
+    return 'Formatted';
+  }
+
+  get resultHint(): string {
+    if (!this.hasProcessed) return 'Result appears here after processing.';
+    if (this.error) return 'Validation or parsing result';
+    return 'Processed JSON output';
+  }
+
+  get canCopyOutput(): boolean {
+    return !this.error && !!this.renderedOutput.trim();
+  }
+
   ngOnInit(): void {
     const win: any = this.doc?.defaultView || window;
-    this.panelHeightPx = this.getDefaultHeight();
 
     const handler = (ev: any) => {
       const d = ev?.detail;
       if (!d || d.id !== 'json') return;
 
       this.input = String(d.text ?? '');
-      this.resetOutputState();
-      this.error = '';
+      this.resetResultState();
       this.statusText = this.input
-        ? '📥 Input file loaded. Ready to beautify, minify, or validate.'
-        : '';
+        ? 'Input file loaded. Click Process JSON.'
+        : 'Paste or load JSON, then click Process.';
       this.isDirty = !!this.input;
-      this.publish();
     };
 
     try {
@@ -896,52 +827,33 @@ export class JsonFormatterToolComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    try { this.off?.(); } catch {}
+    try {
+      this.off?.();
+    } catch {}
     this.off = null;
 
-    clearTimeout(this.actionTimer);
-    clearTimeout(this.flashTimer);
-    clearTimeout(this.statusTimer);
-  }
-
-  @HostListener('window:mouseup')
-  stopResizeMouse(): void {
-    this.isResizing = false;
-  }
-
-  @HostListener('window:touchend')
-  stopResizeTouch(): void {
-    this.isResizing = false;
-  }
-
-  @HostListener('window:mousemove', ['$event'])
-  onMouseMove(event: MouseEvent): void {
-    if (!this.isResizing) return;
-    this.applyResize(event.clientY);
-  }
-
-  @HostListener('window:touchmove', ['$event'])
-  onTouchMove(event: TouchEvent): void {
-    if (!this.isResizing || !event.touches?.length) return;
-    this.applyResize(event.touches[0].clientY);
-  }
-
-  @HostListener('window:resize')
-  onWindowResize(): void {
-    const max = this.getMaxHeight();
-    if (this.panelHeightPx > max) {
-      this.panelHeightPx = max;
+    if (this.statusTimer) {
+      clearTimeout(this.statusTimer);
+      this.statusTimer = null;
     }
   }
 
-  startResize(event: MouseEvent): void {
-    event.preventDefault();
-    this.isResizing = true;
+  setProcessMode(mode: ProcessMode): void {
+    this.processMode = mode;
   }
 
-  startResizeTouch(event: TouchEvent): void {
-    event.preventDefault();
-    this.isResizing = true;
+  setOutputMode(mode: OutputMode): void {
+    this.outputMode = mode;
+    this.scrollToResult(false);
+  }
+
+  onInputChange(): void {
+    this.resetResultState();
+    this.isDirty = !!this.input;
+    this.statusText = this.input
+      ? 'Input changed. Click Process JSON again.'
+      : 'Paste or load JSON, then click Process.';
+    this.publish('');
   }
 
   onInputScroll(event: Event): void {
@@ -952,208 +864,198 @@ export class JsonFormatterToolComponent implements OnInit, OnDestroy {
     this.outputScrollTop = (event.target as HTMLElement)?.scrollTop || 0;
   }
 
-  onInputChange(): void {
-    this.error = '';
-    this.errorLine = null;
-    this.errorColumn = null;
-    this.errorExcerpt = '';
-    this.isValid = false;
-    this.statusText = '';
-    this.activeAction = '';
-    this.isDirty = !!this.input;
+  loadSample(): void {
+    this.input = `{
+  "appName": "SmartUtilitiesAI",
+  "version": "1.0.0",
+  "isActive": true,
+  "users": [
+    {
+      "id": 1,
+      "name": "Santosh",
+      "role": "Admin"
+    }
+  ]
+}`;
+    this.onInputChange();
+  }
 
-    if (!this.input) {
-      this.resetOutputState();
-      this.publish();
+  process(): void {
+    const raw = String(this.input || '');
+
+    if (!raw.trim()) {
+      this.hasProcessed = true;
+      this.isValid = false;
+      this.error = 'Please paste JSON first.';
+      this.errorExcerpt = '';
+      this.statusText = 'Please paste JSON first.';
+      this.publish('');
+      this.scrollToResult(true);
+      return;
+    }
+
+    try {
+      const parsed = this.parseInput();
+      const value = this.sortKeys ? this.deepSortKeys(parsed.value) : parsed.value;
+
+      this.formattedOutput = JSON.stringify(value, null, 2);
+      this.minifiedOutput = JSON.stringify(value);
+      this.treeOutput = this.buildTreeView(value);
+
+      this.error = '';
+      this.errorLine = null;
+      this.errorColumn = null;
+      this.errorExcerpt = '';
+      this.hasProcessed = true;
+      this.isValid = true;
+      this.isDirty = false;
+
+      if (this.processMode === 'minify') {
+        this.outputMode = 'minified';
+        this.statusText = parsed.autoFixed
+          ? 'Minified successfully after auto-fixing common issues.'
+          : 'Minified successfully.';
+      } else if (this.processMode === 'validate') {
+        this.outputMode = 'formatted';
+        this.statusText = parsed.autoFixed
+          ? 'JSON is valid after auto-fixing common issues.'
+          : 'JSON is valid.';
+      } else {
+        this.outputMode = 'formatted';
+        this.statusText = parsed.autoFixed
+          ? 'Beautified successfully after auto-fixing common issues.'
+          : 'Beautified successfully.';
+      }
+
+      this.publish(this.renderedOutput || this.formattedOutput);
+      this.scrollToResult(true);
+    } catch (e) {
+      this.hasProcessed = true;
+      this.isValid = false;
+      this.handleParseError(e);
+      this.publish('');
+      this.scrollToResult(true);
     }
   }
 
-  setOutputMode(mode: OutputMode): void {
-    this.outputMode = mode;
-    this.publish();
-  }
-
-  loadSample(): void {
-    this.input = `{
-  "site": "SmartUtilitiesAI",
-  "module": "JSON Formatter",
-  "features": [
-    "beautify",
-    "minify",
-    "validate",
-    "tree view"
-  ],
-  "privacy": {
-    "uploads": false,
-    "browserOnly": true
-  },
-  "stats": {
-    "users": 1240,
-    "rating": 4.9
-  }
-}`;
-    this.onInputChange();
-    this.setAction('sample', '🧪 Sample JSON loaded.');
-    this.setTempStatus('🧪 Sample JSON loaded. Try Beautify, Minify, or Validate.');
-  }
-
-  format(): void {
-    this.runTransform('beautify');
-  }
-
-  minify(): void {
-    this.runTransform('minify');
-  }
-
-  validateOnly(): void {
-    this.runTransform('validate');
-  }
-
-  clear(): void {
+  clearAll(): void {
     this.input = '';
-    this.resetOutputState();
-    this.error = '';
-    this.errorLine = null;
-    this.errorColumn = null;
-    this.errorExcerpt = '';
-    this.statusText = '🧹 Input and output cleared.';
+    this.resetResultState();
+    this.statusText = 'Paste or load JSON, then click Process.';
     this.isDirty = false;
-    this.isValid = false;
-    this.inputScrollTop = 0;
-    this.outputScrollTop = 0;
-    this.setAction('clear', this.statusText);
-    this.publish();
+    this.publish('');
   }
 
-  async copy(): Promise<void> {
-    const text =
-      this.outputMode === 'tree'
-        ? this.treeOutput || ''
-        : this.outputMode === 'minified'
-        ? this.minifiedOutput || ''
-        : this.formattedOutput || '';
+  async copyOutput(): Promise<void> {
+    const text = this.renderedOutput;
+    if (!text.trim()) return;
 
-    if (!text) return;
+    const ok = await this.copyText(text);
+    this.setStatus(ok ? 'Output copied to clipboard.' : 'Copy failed. Please copy manually from the result area.');
+  }
+
+  scrollToInput(): void {
+    this.inputBlock?.nativeElement?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  }
+
+  scrollToResult(shouldFocus: boolean = true): void {
+    setTimeout(() => {
+      this.resultBlock?.nativeElement?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+
+      if (!shouldFocus) return;
+
+      setTimeout(() => {
+        try {
+          this.resultFocusTarget?.nativeElement?.focus?.();
+        } catch {}
+      }, 180);
+    }, 40);
+  }
+
+  private async copyText(text: string): Promise<boolean> {
+    const value = (text ?? '').toString();
+    if (!value.trim()) return false;
 
     try {
-      if (typeof navigator !== 'undefined' && (navigator as any)?.clipboard?.writeText) {
-        await (navigator as any).clipboard.writeText(text);
-        this.setAction('copy', '📋 Output copied to clipboard.');
-        this.setTempStatus('📋 Output copied to clipboard.');
-        return;
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+        return true;
       }
     } catch {}
 
     try {
       const ta = this.doc.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
+      ta.value = value;
       ta.style.position = 'fixed';
       ta.style.left = '-9999px';
-      ta.style.top = '0';
+      ta.style.top = '-9999px';
+      ta.setAttribute('readonly', 'true');
+
       this.doc.body.appendChild(ta);
       ta.select();
-      this.doc.execCommand('copy');
+      ta.setSelectionRange(0, ta.value.length);
+
+      const ok = this.doc.execCommand('copy');
       this.doc.body.removeChild(ta);
-
-      this.setAction('copy', '📋 Output copied to clipboard.');
-      this.setTempStatus('📋 Output copied to clipboard.');
+      return ok;
     } catch {
-      this.error = 'Copy failed. Please copy manually from the output box.';
-    }
-  }
-
-  private runTransform(mode: 'beautify' | 'minify' | 'validate'): void {
-    this.error = '';
-    this.errorLine = null;
-    this.errorColumn = null;
-    this.errorExcerpt = '';
-    this.isValid = false;
-    this.autoFixedLastRun = false;
-
-    try {
-      const parsed = this.parseInput();
-      const finalObj = this.sortKeys ? this.deepSortKeys(parsed.value) : parsed.value;
-
-      this.formattedOutput = JSON.stringify(finalObj, null, 2);
-      this.minifiedOutput = JSON.stringify(finalObj);
-      this.treeOutput = this.buildTreeView(finalObj);
-
-      this.isDirty = false;
-      this.isValid = true;
-      this.autoFixedLastRun = parsed.autoFixed;
-
-      if (mode === 'beautify') {
-        this.outputMode = 'formatted';
-        this.setAction(
-          'beautify',
-          parsed.autoFixed
-            ? '✨ JSON beautified. Common issues were auto-fixed first.'
-            : '✨ JSON beautified successfully.'
-        );
-      } else if (mode === 'minify') {
-        this.outputMode = 'minified';
-        this.setAction(
-          'minify',
-          parsed.autoFixed
-            ? '🗜️ JSON minified. Common issues were auto-fixed first.'
-            : '🗜️ JSON minified successfully.'
-        );
-      } else {
-        this.outputMode = 'formatted';
-        this.setAction(
-          'validate',
-          parsed.autoFixed
-            ? '✔️ JSON is valid after auto-fixing common issues.'
-            : '✔️ JSON is valid.'
-        );
-      }
-
-      this.flashOutputPane();
-      this.publish();
-    } catch (e: any) {
-      this.handleParseError(e);
-      this.publish();
+      return false;
     }
   }
 
   private parseInput(): { value: any; autoFixed: boolean } {
-    const raw = String(this.input || '');
-
-    if (!raw.trim()) {
-      throw new Error('Please paste JSON first.');
-    }
-
-    try {
-      return { value: JSON.parse(raw), autoFixed: false };
-    } catch (rawErr: any) {
-      const normalized = this.normalizeJsonText(raw);
-
-      if (normalized !== raw) {
-        try {
-          return { value: JSON.parse(normalized), autoFixed: true };
-        } catch {}
-      }
-
-      throw rawErr;
-    }
-  }
-
-  private normalizeJsonText(source: string): string {
-    let text = source;
+    let prepared = String(this.input || '').replace(/^\uFEFF/, '');
+    let autoFixed = false;
 
     if (this.allowSingleQuotes) {
-      text = text.replace(
-        /'([^'\\\\]*(?:\\\\.[^'\\\\]*)*)'/g,
-        (_m, g1) => '"' + String(g1).replace(/"/g, '\\"') + '"'
-      );
+      const next = this.fixSingleQuotedJson(prepared);
+      autoFixed = autoFixed || next !== prepared;
+      prepared = next;
     }
 
     if (this.allowTrailingCommas) {
-      text = text.replace(/,\s*([}\]])/g, '$1');
+      const next = prepared.replace(/,\s*([}\]])/g, '$1');
+      autoFixed = autoFixed || next !== prepared;
+      prepared = next;
     }
 
-    return text;
+    return {
+      value: JSON.parse(prepared),
+      autoFixed,
+    };
+  }
+
+  private fixSingleQuotedJson(value: string): string {
+    let next = value;
+
+    next = next.replace(
+      /([{,]\s*)'([^'\\]*(?:\\.[^'\\]*)*)'\s*:/g,
+      (_m, prefix, key) => `${prefix}"${this.escapeJsonString(key)}":`
+    );
+
+    next = next.replace(
+      /:\s*'([^'\\]*(?:\\.[^'\\]*)*)'(\s*[,}\]])/g,
+      (_m, str, tail) => `: "${this.escapeJsonString(str)}"${tail}`
+    );
+
+    next = next.replace(
+      /([\[,]\s*)'([^'\\]*(?:\\.[^'\\]*)*)'(?=\s*[,}\]])/g,
+      (_m, prefix, str) => `${prefix}"${this.escapeJsonString(str)}"`
+    );
+
+    return next;
+  }
+
+  private escapeJsonString(value: string): string {
+    return value
+      .replace(/\\/g, '\\\\')
+      .replace(/"/g, '\\"');
   }
 
   private deepSortKeys(value: any): any {
@@ -1162,13 +1064,12 @@ export class JsonFormatterToolComponent implements OnInit, OnDestroy {
     }
 
     if (value && typeof value === 'object') {
-      const out: Record<string, any> = {};
-      Object.keys(value)
+      return Object.keys(value)
         .sort((a, b) => a.localeCompare(b))
-        .forEach((key) => {
-          out[key] = this.deepSortKeys(value[key]);
-        });
-      return out;
+        .reduce((acc: any, key) => {
+          acc[key] = this.deepSortKeys(value[key]);
+          return acc;
+        }, {});
     }
 
     return value;
@@ -1232,18 +1133,14 @@ export class JsonFormatterToolComponent implements OnInit, OnDestroy {
     this.errorLine = line;
     this.errorColumn = column;
     this.errorExcerpt = this.buildErrorExcerpt(text, line, column);
-    this.isValid = false;
-    this.isDirty = true;
+    this.error = line && column
+      ? `Invalid JSON at line ${line}, column ${column}. ${this.simplifyError(message)}`
+      : `Invalid JSON. ${this.simplifyError(message)}`;
+
     this.formattedOutput = '';
     this.minifiedOutput = '';
     this.treeOutput = '';
-    this.activeAction = '';
-
-    if (line && column) {
-      this.error = `Invalid JSON at line ${line}, column ${column}. ${this.simplifyError(message)}`;
-    } else {
-      this.error = `Invalid JSON. ${this.simplifyError(message)}`;
-    }
+    this.statusText = 'Please fix the JSON and process again.';
   }
 
   private simplifyError(message: string): string {
@@ -1267,8 +1164,7 @@ export class JsonFormatterToolComponent implements OnInit, OnDestroy {
       out.push(prefix + rows[i]);
 
       if (n === line) {
-        const pointer = ' '.repeat(prefix.length + Math.max(0, column - 1)) + '^';
-        out.push(pointer);
+        out.push(' '.repeat(prefix.length + Math.max(0, column - 1)) + '^');
       }
     }
 
@@ -1279,6 +1175,7 @@ export class JsonFormatterToolComponent implements OnInit, OnDestroy {
     const safe = Math.max(0, Math.min(index, text.length));
     const chunk = text.slice(0, safe);
     const rows = chunk.split('\n');
+
     return {
       line: rows.length,
       column: rows[rows.length - 1].length + 1,
@@ -1288,7 +1185,11 @@ export class JsonFormatterToolComponent implements OnInit, OnDestroy {
   private buildLineNumbers(text: string): string {
     const total = Math.max(1, this.countLines(text));
     const out: string[] = [];
-    for (let i = 1; i <= total; i++) out.push(String(i));
+
+    for (let i = 1; i <= total; i++) {
+      out.push(String(i));
+    }
+
     return out.join('\n');
   }
 
@@ -1297,53 +1198,36 @@ export class JsonFormatterToolComponent implements OnInit, OnDestroy {
     return text.split('\n').length;
   }
 
-  private resetOutputState(): void {
+  private resetResultState(): void {
     this.formattedOutput = '';
     this.minifiedOutput = '';
     this.treeOutput = '';
+    this.hasProcessed = false;
+    this.isValid = false;
+    this.error = '';
+    this.errorLine = null;
+    this.errorColumn = null;
+    this.errorExcerpt = '';
     this.outputMode = 'formatted';
-    this.autoFixedLastRun = false;
+    this.inputScrollTop = 0;
     this.outputScrollTop = 0;
   }
 
-  private setAction(action: ActionType, message = ''): void {
-    this.activeAction = action;
+  private setStatus(message: string): void {
     this.statusText = message;
 
-    clearTimeout(this.actionTimer);
-    this.actionTimer = setTimeout(() => {
-      this.activeAction = '';
-    }, 1400);
-  }
+    if (this.statusTimer) {
+      clearTimeout(this.statusTimer);
+    }
 
-  private setTempStatus(message: string, ms = 2400): void {
-    this.statusText = message;
-    clearTimeout(this.statusTimer);
     this.statusTimer = setTimeout(() => {
       if (!this.error && !this.isDirty) {
-        this.statusText = '';
+        this.statusText = 'Ready';
       }
-    }, ms);
+    }, 2200);
   }
 
-  private flashOutputPane(): void {
-    this.flashOutput = false;
-    clearTimeout(this.flashTimer);
-
-    setTimeout(() => {
-      this.flashOutput = true;
-      this.flashTimer = setTimeout(() => {
-        this.flashOutput = false;
-      }, 520);
-    }, 20);
-  }
-
-  private publish(): void {
-    const content =
-      this.outputMode === 'minified'
-        ? this.minifiedOutput || this.formattedOutput || ''
-        : this.formattedOutput || this.minifiedOutput || '';
-
+  private publish(content: string): void {
     this.store.set({
       id: 'json',
       title: 'JSON Formatter / Beautifier',
@@ -1351,31 +1235,5 @@ export class JsonFormatterToolComponent implements OnInit, OnDestroy {
       mime: 'application/json',
       content,
     });
-  }
-
-  private applyResize(pointerY: number): void {
-    const topOffset = this.getEditorTopOffset();
-    const nextHeight = pointerY - topOffset;
-    const min = 360;
-    const max = this.getMaxHeight();
-    this.panelHeightPx = Math.max(min, Math.min(nextHeight, max));
-  }
-
-  private getEditorTopOffset(): number {
-    const el = this.doc?.querySelector?.('app-json-formatter-tool .editorWrap');
-    if (el?.getBoundingClientRect) {
-      return el.getBoundingClientRect().top;
-    }
-    return 0;
-  }
-
-  private getDefaultHeight(): number {
-    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
-    return Math.max(400, Math.round(h * 0.62));
-  }
-
-  private getMaxHeight(): number {
-    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
-    return Math.round(h * 0.9);
   }
 }

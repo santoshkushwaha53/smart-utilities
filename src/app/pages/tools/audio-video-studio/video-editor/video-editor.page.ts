@@ -8,11 +8,17 @@ import {
   OnDestroy,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { fetchFile } from "@ffmpeg/util";
 
 type ExportFormat = "mp4" | "webm" | "gif" | "audio";
 type AudioMode = "mix" | "replace" | "video-only";
+
+type MediaBunnyModule = typeof import("mediabunny");
+
+type RenderedWebM = {
+  blob: Blob;
+  mimeType: string;
+  extension: "webm";
+};
 
 @Component({
   standalone: true,
@@ -27,16 +33,16 @@ export class VideoEditorPage implements OnDestroy {
   @ViewChild("audioInput") audioInput?: ElementRef<HTMLInputElement>;
   @ViewChild("musicEl") musicEl?: ElementRef<HTMLAudioElement>;
 
-  private ffmpeg = new FFmpeg();
-  private ffmpegReadyBound = false;
+  private mediaBunnyModule: MediaBunnyModule | null = null;
   private downloadTimer: ReturnType<typeof setInterval> | null = null;
 
   dragging = signal(false);
   exportBusy = signal(false);
 
+  // kept same names so existing UI can stay unchanged
   ffmpegLoaded = signal(false);
   ffmpegLoading = signal(false);
-  ffmpegStatus = signal("FFmpeg engine not loaded");
+  ffmpegStatus = signal("Media engine not loaded");
   ffmpegError = signal("");
 
   fallbackMode = signal(false);
@@ -79,6 +85,8 @@ export class VideoEditorPage implements OnDestroy {
 
   downloadModalOpen = signal(false);
   downloadProgress = signal(0);
+  downloadReady = signal(false);
+  downloadMessage = signal("Preparing export...");
 
   quickTools = [
     { icon: "✂️", title: "Trim", desc: "Cut unwanted sections with timeline controls." },
@@ -112,6 +120,18 @@ export class VideoEditorPage implements OnDestroy {
     return (this.currentTime() / d) * 100;
   });
 
+  modalStatusText = computed(() => {
+    if (this.downloadReady()) {
+      return this.lastExportName() || "Edited video is ready to download.";
+    }
+
+    if (this.fallbackMode()) {
+      return this.fallbackStatus() || this.downloadMessage();
+    }
+
+    return this.downloadMessage() || this.ffmpegStatus() || "Rendering export...";
+  });
+
   transformStyle = computed(() => {
     const rotate = `rotate(${this.rotation()}deg)`;
     const scaleX = this.flipH() ? -1 : 1;
@@ -133,14 +153,14 @@ export class VideoEditorPage implements OnDestroy {
   });
 
   engineButtonLabel = computed(() => {
-    if (this.ffmpegLoading()) return "Loading Engine...";
-    if (this.ffmpegLoaded()) return "Engine Ready";
-    return "Load FFmpeg Engine";
+    if (this.ffmpegLoading()) return "Loading MediaBunny...";
+    if (this.ffmpegLoaded()) return "MediaBunny Ready";
+    return "Load MediaBunny";
   });
 
   exportButtonLabel = computed(() => {
     if (this.exportBusy()) return "Rendering...";
-    return this.fallbackMode() ? "Export Final Video (Fallback WEBM)" : "Export Final Video";
+    return this.exportFormat() === "audio" ? "Export Audio" : "Export Final Video";
   });
 
   videoMuteButtonLabel = computed(() =>
@@ -160,7 +180,7 @@ export class VideoEditorPage implements OnDestroy {
   );
 
   exportSummary = computed(() => ({
-    format: this.fallbackMode() ? "WEBM" : this.exportFormat().toUpperCase(),
+    format: this.exportFormat() === "audio" ? "WAV" : this.exportFormat().toUpperCase(),
     resolution: this.exportResolution(),
     quality: this.exportQuality(),
     audioMode: this.audioModeLabel(),
@@ -169,9 +189,21 @@ export class VideoEditorPage implements OnDestroy {
   }));
 
   ngOnDestroy(): void {
-    this.closeDownloadModal();
+    this.forceCloseModal();
     this.revokeLastExport();
     this.releaseUrls();
+  }
+
+  private async ensureMediaBunny(): Promise<MediaBunnyModule> {
+    if (!this.mediaBunnyModule) {
+      this.mediaBunnyModule = await import("mediabunny");
+    }
+    return this.mediaBunnyModule;
+  }
+
+  private async ensureGifLib(): Promise<any> {
+    const mod: any = await import("gif.js.optimized");
+    return mod.default ?? mod;
   }
 
   private releaseUrls(): void {
@@ -182,51 +214,107 @@ export class VideoEditorPage implements OnDestroy {
     if (m) URL.revokeObjectURL(m);
   }
 
-  private async verifyAsset(url: string): Promise<void> {
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) {
-      throw new Error(`Asset not found: ${url} (${res.status})`);
-    }
-  }
-
   async loadEngine(): Promise<void> {
     if (this.ffmpegLoaded() || this.ffmpegLoading()) return;
 
     this.ffmpegLoading.set(true);
     this.ffmpegError.set("");
-    this.ffmpegStatus.set("Loading FFmpeg engine...");
-    this.fallbackMode.set(false);
+    this.ffmpegStatus.set("Loading MediaBunny...");
+    this.downloadMessage.set("Loading MediaBunny...");
 
     try {
-      if (!this.ffmpegReadyBound) {
-        this.ffmpeg.on("log", ({ message }) => {
-          this.ffmpegStatus.set(message || "Working...");
-        });
-        this.ffmpegReadyBound = true;
-      }
-
-      const coreURL = "/assets/ffmpeg/ffmpeg-core.js";
-      const wasmURL = "/assets/ffmpeg/ffmpeg-core.wasm";
-
-      await this.verifyAsset(coreURL);
-      await this.verifyAsset(wasmURL);
-
-      await this.ffmpeg.load({
-        coreURL,
-        wasmURL,
-      });
-
+      await this.ensureMediaBunny();
       this.ffmpegLoaded.set(true);
-      this.ffmpegStatus.set("FFmpeg engine loaded");
+      this.ffmpegStatus.set("MediaBunny engine loaded");
+      this.downloadMessage.set("Media engine ready");
       this.fallbackMode.set(false);
     } catch (err: any) {
-      console.error("FFmpeg load error:", err);
-      this.ffmpegError.set(err?.message || String(err) || "Failed to load FFmpeg engine.");
+      console.error("MediaBunny load error:", err);
+      this.ffmpegError.set(err?.message || "Failed to load MediaBunny.");
       this.ffmpegStatus.set("Engine load failed");
-      this.fallbackMode.set(true);
-      this.fallbackStatus.set("FFmpeg unavailable, fallback export will be used");
+      this.downloadMessage.set(err?.message || "Failed to load MediaBunny.");
     } finally {
       this.ffmpegLoading.set(false);
+    }
+  }
+
+  private startExportProgress(): void {
+    if (this.downloadTimer) {
+      clearInterval(this.downloadTimer);
+      this.downloadTimer = null;
+    }
+
+    this.downloadTimer = setInterval(() => {
+      if (this.downloadReady()) {
+        if (this.downloadTimer) {
+          clearInterval(this.downloadTimer);
+          this.downloadTimer = null;
+        }
+        return;
+      }
+
+      const current = this.downloadProgress();
+      const next =
+        current < 20 ? current + 6 :
+        current < 45 ? current + 4 :
+        current < 70 ? current + 3 :
+        current < 90 ? current + 1 :
+        current;
+
+      this.downloadProgress.set(Math.min(92, next));
+    }, 220);
+  }
+
+  private finishExportProgress(): void {
+    if (this.downloadTimer) {
+      clearInterval(this.downloadTimer);
+      this.downloadTimer = null;
+    }
+
+    this.downloadProgress.set(100);
+    this.downloadReady.set(true);
+    this.downloadMessage.set("Your export is ready.");
+  }
+
+  async startExportFlow(): Promise<void> {
+    if (!this.file()) {
+      alert("Please upload a video first.");
+      return;
+    }
+
+    if (this.exportBusy()) return;
+
+    this.revokeLastExport();
+    this.downloadModalOpen.set(true);
+    this.downloadReady.set(false);
+    this.downloadProgress.set(6);
+    this.downloadMessage.set("Preparing export...");
+    this.startExportProgress();
+
+    try {
+      await this.exportWithMediaBunny();
+
+      if (!this.lastExportUrl()) {
+        throw new Error("Export finished, but no output file was created.");
+      }
+
+      this.finishExportProgress();
+
+      setTimeout(() => {
+        if (this.lastExportUrl()) {
+          this.downloadLastExport(false);
+        }
+      }, 500);
+    } catch (err: any) {
+      if (this.downloadTimer) {
+        clearInterval(this.downloadTimer);
+        this.downloadTimer = null;
+      }
+
+      this.downloadReady.set(false);
+      this.downloadProgress.set(0);
+      this.downloadMessage.set(err?.message || this.ffmpegError() || "Export failed.");
+      alert(err?.message || this.ffmpegError() || "Export failed.");
     }
   }
 
@@ -293,6 +381,10 @@ export class VideoEditorPage implements OnDestroy {
     this.flipV.set(false);
     this.videoVolume.set(100);
     this.videoMuted.set(false);
+
+    this.revokeLastExport();
+    this.downloadReady.set(false);
+    this.downloadMessage.set("Video selected");
   }
 
   loadMusic(file: File): void {
@@ -352,7 +444,7 @@ export class VideoEditorPage implements OnDestroy {
     if (!el) return;
 
     if (el.paused) {
-      el.play();
+      void el.play();
       this.playMusicWithVideo();
     } else {
       el.pause();
@@ -487,7 +579,7 @@ export class VideoEditorPage implements OnDestroy {
       try {
         music.currentTime = effectiveTime;
       } catch {}
-      music.play().catch(() => {});
+      void music.play().catch(() => {});
     } else {
       music.pause();
       music.currentTime = 0;
@@ -528,7 +620,7 @@ export class VideoEditorPage implements OnDestroy {
     }
 
     if (!video.paused && music.paused) {
-      music.play().catch(() => {});
+      void music.play().catch(() => {});
     }
   }
 
@@ -552,43 +644,82 @@ export class VideoEditorPage implements OnDestroy {
     }
   }
 
-  private buildVideoFilter(): string | null {
-    const filters: string[] = [];
-
-    const normalizedRotation = ((this.rotation() % 360) + 360) % 360;
-    if (normalizedRotation === 90) filters.push("transpose=1");
-    if (normalizedRotation === 180) filters.push("transpose=1,transpose=1");
-    if (normalizedRotation === 270) filters.push("transpose=2");
-
-    if (this.flipH()) filters.push("hflip");
-    if (this.flipV()) filters.push("vflip");
-
-    const speed = this.speed();
-    if (speed !== 1) {
-      filters.push(`setpts=${(1 / speed).toFixed(5)}*PTS`);
+  private getTargetHeight(): number {
+    switch (this.exportResolution()) {
+      case "4k":
+        return 2160;
+      case "1080p":
+        return 1080;
+      case "720p":
+        return 720;
+      default:
+        return 480;
     }
-
-    return filters.length ? filters.join(",") : null;
   }
 
-  private buildATempoChain(speed: number): string {
-    if (speed === 1) return "atempo=1";
+  private getRenderSize(videoWidth: number, videoHeight: number): { width: number; height: number } {
+    const targetHeight = this.getTargetHeight();
+    const safeW = Math.max(1, videoWidth || 1280);
+    const safeH = Math.max(1, videoHeight || 720);
+    const aspect = safeW / safeH;
+    const width = Math.max(2, Math.round(targetHeight * aspect));
+    const evenWidth = width % 2 === 0 ? width : width + 1;
+    const evenHeight = targetHeight % 2 === 0 ? targetHeight : targetHeight + 1;
 
-    const parts: string[] = [];
-    let remaining = speed;
+    return { width: evenWidth, height: evenHeight };
+  }
 
-    while (remaining > 2) {
-      parts.push("atempo=2");
-      remaining /= 2;
-    }
+  private getVideoBitrate(): number {
+    const byQuality: Record<string, number> = {
+      ultra: 16_000_000,
+      high: 10_000_000,
+      balanced: 6_000_000,
+      small: 3_000_000,
+    };
 
-    while (remaining < 0.5) {
-      parts.push("atempo=0.5");
-      remaining /= 0.5;
-    }
+    const resolutionFactor =
+      this.exportResolution() === "4k"
+        ? 2.2
+        : this.exportResolution() === "1080p"
+          ? 1
+          : this.exportResolution() === "720p"
+            ? 0.7
+            : 0.45;
 
-    parts.push(`atempo=${remaining.toFixed(5)}`);
-    return parts.join(",");
+    return Math.round((byQuality[this.exportQuality()] ?? 10_000_000) * resolutionFactor);
+  }
+
+  private getAudioBitrate(): number {
+    const byQuality: Record<string, number> = {
+      ultra: 320_000,
+      high: 192_000,
+      balanced: 128_000,
+      small: 96_000,
+    };
+
+    return byQuality[this.exportQuality()] ?? 192_000;
+  }
+
+  private getGifWidth(videoWidth: number, videoHeight: number): { width: number; height: number } {
+    const base = this.getRenderSize(videoWidth, videoHeight);
+    const maxWidth = 960;
+
+    if (base.width <= maxWidth) return base;
+
+    const ratio = maxWidth / base.width;
+    const height = Math.max(2, Math.round(base.height * ratio));
+    return {
+      width: maxWidth,
+      height: height % 2 === 0 ? height : height + 1,
+    };
+  }
+
+  private getRotationClockwise(): 0 | 90 | 180 | 270 {
+    const normalized = ((this.rotation() % 360) + 360) % 360;
+    if (normalized === 90) return 90;
+    if (normalized === 180) return 180;
+    if (normalized === 270) return 270;
+    return 0;
   }
 
   private buildOutputName(ext: string): string {
@@ -607,417 +738,587 @@ export class VideoEditorPage implements OnDestroy {
     this.lastExportName.set("");
   }
 
-  private getVideoExtension(name: string): string {
-    return name.split(".").pop()?.toLowerCase() || "mp4";
+  private async waitForLoadedMetadata(el: HTMLMediaElement): Promise<void> {
+    if (el.readyState >= 1) return;
+
+    await new Promise<void>((resolve, reject) => {
+      const onLoaded = () => {
+        cleanup();
+        resolve();
+      };
+      const onError = () => {
+        cleanup();
+        reject(new Error("Unable to load media metadata."));
+      };
+      const cleanup = () => {
+        el.removeEventListener("loadedmetadata", onLoaded);
+        el.removeEventListener("error", onError);
+      };
+
+      el.addEventListener("loadedmetadata", onLoaded, { once: true });
+      el.addEventListener("error", onError, { once: true });
+    });
   }
 
-  private getAudioExtension(name: string): string {
-    return name.split(".").pop()?.toLowerCase() || "mp3";
+  private async waitForSeeked(el: HTMLMediaElement): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      const onSeeked = () => {
+        cleanup();
+        resolve();
+      };
+      const onError = () => {
+        cleanup();
+        reject(new Error("Failed while seeking video frame."));
+      };
+      const cleanup = () => {
+        el.removeEventListener("seeked", onSeeked);
+        el.removeEventListener("error", onError);
+      };
+
+      el.addEventListener("seeked", onSeeked, { once: true });
+      el.addEventListener("error", onError, { once: true });
+    });
   }
 
-  async exportWithFFmpeg(): Promise<void> {
+  private drawVideoFrame(
+    ctx: CanvasRenderingContext2D,
+    canvasWidth: number,
+    canvasHeight: number,
+    sourceVideo: HTMLVideoElement
+  ): void {
+    const srcW = Math.max(1, sourceVideo.videoWidth || canvasWidth);
+    const srcH = Math.max(1, sourceVideo.videoHeight || canvasHeight);
+    const rotation = this.getRotationClockwise();
+
+    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+    ctx.save();
+    ctx.translate(canvasWidth / 2, canvasHeight / 2);
+
+    if (rotation !== 0) {
+      ctx.rotate((rotation * Math.PI) / 180);
+    }
+
+    ctx.scale(this.flipH() ? -1 : 1, this.flipV() ? -1 : 1);
+
+    const rotatedW = rotation === 90 || rotation === 270 ? srcH : srcW;
+    const rotatedH = rotation === 90 || rotation === 270 ? srcW : srcH;
+    const scale = Math.min(canvasWidth / rotatedW, canvasHeight / rotatedH);
+
+    const drawW = srcW * scale;
+    const drawH = srcH * scale;
+
+    ctx.drawImage(sourceVideo, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
+  }
+
+  private async renderEditedWebM(): Promise<RenderedWebM> {
+    if (!this.file() || !this.previewUrl()) {
+      throw new Error("Please upload a video first.");
+    }
+
+    if (this.audioMode() === "replace" && !this.hasMusic()) {
+      throw new Error("Replace mode needs an added audio track.");
+    }
+
+    if (this.exportFormat() === "audio" && this.audioMode() === "video-only" && !this.hasMusic()) {
+      throw new Error("There is no audio to export.");
+    }
+
+    const sourceVideo = document.createElement("video");
+    sourceVideo.src = this.previewUrl()!;
+    sourceVideo.preload = "auto";
+    sourceVideo.muted = true;
+    sourceVideo.playsInline = true;
+    sourceVideo.crossOrigin = "anonymous";
+
+    await this.waitForLoadedMetadata(sourceVideo);
+
+    const startSec = Math.max(0, (sourceVideo.duration * this.trimStart()) / 100);
+    const endSec = Math.max(startSec + 0.1, (sourceVideo.duration * this.trimEnd()) / 100);
+    const speed = Math.max(0.25, this.speed());
+    const clipInputDuration = Math.max(0.1, endSec - startSec);
+    const outputDuration = clipInputDuration / speed;
+
+    const { width, height } = this.getRenderSize(sourceVideo.videoWidth, sourceVideo.videoHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("Canvas context not available.");
+    }
+
+    if (typeof canvas.captureStream !== "function") {
+      throw new Error("This browser does not support canvas capture.");
+    }
+
+    const stream = canvas.captureStream(30);
+
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) {
+      throw new Error("This browser does not support Web Audio.");
+    }
+
+    const audioContext = new AudioCtx();
+    const destination = audioContext.createMediaStreamDestination();
+
+    const mixedStream = new MediaStream();
+    stream.getVideoTracks().forEach((track) => mixedStream.addTrack(track));
+
+    const videoAudioEl = document.createElement("video");
+    videoAudioEl.src = this.previewUrl()!;
+    videoAudioEl.preload = "auto";
+    videoAudioEl.muted = true;
+    videoAudioEl.playsInline = true;
+    videoAudioEl.crossOrigin = "anonymous";
+
+    await this.waitForLoadedMetadata(videoAudioEl);
+
+    let videoSourceNode: MediaElementAudioSourceNode | null = null;
+    let videoGainNode: GainNode | null = null;
+
+    let addedMusicEl: HTMLAudioElement | null = null;
+    let musicSourceNode: MediaElementAudioSourceNode | null = null;
+    let musicGainNode: GainNode | null = null;
+
+    if (this.audioMode() === "mix") {
+      videoSourceNode = audioContext.createMediaElementSource(videoAudioEl);
+      videoGainNode = audioContext.createGain();
+      videoGainNode.gain.value = this.videoMuted() ? 0 : this.videoVolume() / 100;
+      videoSourceNode.connect(videoGainNode).connect(destination);
+    }
+
+    if (this.hasMusic() && this.musicUrl()) {
+      addedMusicEl = document.createElement("audio");
+      addedMusicEl.src = this.musicUrl()!;
+      addedMusicEl.preload = "auto";
+      addedMusicEl.crossOrigin = "anonymous";
+
+      await this.waitForLoadedMetadata(addedMusicEl);
+
+      musicSourceNode = audioContext.createMediaElementSource(addedMusicEl);
+      musicGainNode = audioContext.createGain();
+      musicGainNode.gain.value = 0;
+      musicSourceNode.connect(musicGainNode).connect(destination);
+    }
+
+    destination.stream.getAudioTracks().forEach((track) => mixedStream.addTrack(track));
+
+    const preferredMimeType =
+      MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+        ? "video/webm;codecs=vp9,opus"
+        : MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+          ? "video/webm;codecs=vp8,opus"
+          : "video/webm";
+
+    const recorder = new MediaRecorder(mixedStream, {
+      mimeType: preferredMimeType,
+      videoBitsPerSecond: this.getVideoBitrate(),
+      audioBitsPerSecond: this.getAudioBitrate(),
+    });
+
+    const chunks: BlobPart[] = [];
+
+    const renderDone = new Promise<Blob>((resolve, reject) => {
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size) {
+          chunks.push(event.data);
+        }
+      };
+
+      recorder.onerror = () => reject(new Error("Media recording failed."));
+      recorder.onstop = () => resolve(new Blob(chunks, { type: preferredMimeType }));
+    });
+
+    await audioContext.resume();
+
+    sourceVideo.playbackRate = speed;
+    sourceVideo.currentTime = startSec;
+
+    videoAudioEl.playbackRate = speed;
+    videoAudioEl.currentTime = startSec;
+
+    if (addedMusicEl) {
+      addedMusicEl.playbackRate = speed;
+      addedMusicEl.currentTime = 0;
+    }
+
+    const exportStartedAt = performance.now();
+    let stopped = false;
+    let musicStarted = false;
+
+    const scheduleMusicEnvelope = () => {
+      if (!musicGainNode) return;
+
+      const now = audioContext.currentTime;
+      const targetVolume = this.musicMuted() ? 0 : this.musicVolume() / 100;
+      const offset = Math.max(0, this.musicStartOffset());
+      const fadeIn = Math.max(0, this.fadeInSec());
+      const fadeOut = Math.max(0, this.fadeOutSec());
+      const playableWindow = Math.max(0, outputDuration - offset);
+
+      musicGainNode.gain.cancelScheduledValues(now);
+      musicGainNode.gain.setValueAtTime(0, now);
+      musicGainNode.gain.setValueAtTime(0, now + offset);
+
+      if (fadeIn > 0) {
+        musicGainNode.gain.linearRampToValueAtTime(targetVolume, now + offset + fadeIn);
+      } else {
+        musicGainNode.gain.setValueAtTime(targetVolume, now + offset);
+      }
+
+      if (fadeOut > 0 && playableWindow > 0) {
+        const fadeOutStart = Math.max(offset, outputDuration - fadeOut);
+        musicGainNode.gain.setValueAtTime(targetVolume, now + fadeOutStart);
+        musicGainNode.gain.linearRampToValueAtTime(0, now + outputDuration);
+      }
+    };
+
+    scheduleMusicEnvelope();
+
+    recorder.start(250);
+    await sourceVideo.play();
+
+    if (this.audioMode() === "mix") {
+      await videoAudioEl.play().catch(() => {});
+    }
+
+    const loop = async () => {
+      if (stopped) return;
+
+      this.drawVideoFrame(ctx, width, height, sourceVideo);
+
+      const outputElapsed = Math.max(0, (performance.now() - exportStartedAt) / 1000);
+      const progress = Math.min(0.99, outputElapsed / Math.max(0.1, outputDuration));
+      const percent = Math.round(progress * 100);
+
+      this.ffmpegStatus.set(`Rendering ${percent}%`);
+      this.downloadMessage.set(`Rendering ${percent}%`);
+
+      if (this.audioMode() === "mix") {
+        const drift = Math.abs(videoAudioEl.currentTime - sourceVideo.currentTime);
+        if (drift > 0.2) {
+          try {
+            videoAudioEl.currentTime = sourceVideo.currentTime;
+          } catch {}
+        }
+        if (videoAudioEl.paused) {
+          await videoAudioEl.play().catch(() => {});
+        }
+      }
+
+      if (addedMusicEl && musicGainNode) {
+        const shouldPlayMusic = outputElapsed >= this.musicStartOffset();
+
+        if (shouldPlayMusic) {
+          const targetMusicTime = Math.max(0, (outputElapsed - this.musicStartOffset()) * speed);
+          const drift = Math.abs((addedMusicEl.currentTime || 0) - targetMusicTime);
+
+          if (!musicStarted || drift > 0.35) {
+            try {
+              addedMusicEl.currentTime = targetMusicTime;
+            } catch {}
+          }
+
+          if (addedMusicEl.paused) {
+            await addedMusicEl.play().catch(() => {});
+          }
+
+          musicStarted = true;
+        } else {
+          if (!addedMusicEl.paused) {
+            addedMusicEl.pause();
+          }
+          try {
+            addedMusicEl.currentTime = 0;
+          } catch {}
+        }
+      }
+
+      if (sourceVideo.currentTime >= endSec || sourceVideo.ended) {
+        stopped = true;
+        recorder.stop();
+
+        sourceVideo.pause();
+        videoAudioEl.pause();
+        if (addedMusicEl) addedMusicEl.pause();
+
+        return;
+      }
+
+      requestAnimationFrame(() => {
+        void loop();
+      });
+    };
+
+    requestAnimationFrame(() => {
+      void loop();
+    });
+
+    try {
+      const blob = await renderDone;
+      return {
+        blob,
+        mimeType: preferredMimeType,
+        extension: "webm",
+      };
+    } finally {
+      try {
+        sourceVideo.pause();
+        videoAudioEl.pause();
+        if (addedMusicEl) addedMusicEl.pause();
+      } catch {}
+
+      mixedStream.getTracks().forEach((track) => track.stop());
+      destination.stream.getTracks().forEach((track) => track.stop());
+
+      if (videoSourceNode) videoSourceNode.disconnect();
+      if (videoGainNode) videoGainNode.disconnect();
+      if (musicSourceNode) musicSourceNode.disconnect();
+      if (musicGainNode) musicGainNode.disconnect();
+
+      try {
+        await audioContext.close();
+      } catch {}
+    }
+  }
+
+  private async convertWithMediaBunny(inputBlob: Blob): Promise<{ blob: Blob; extension: string }> {
+    const mb = await this.ensureMediaBunny();
+
+    const {
+      Input,
+      Output,
+      BufferTarget,
+      BlobSource,
+      ALL_FORMATS,
+      Conversion,
+      Mp4OutputFormat,
+      WavOutputFormat,
+    } = mb as any;
+
+    const input = new Input({
+      source: new BlobSource(inputBlob),
+      formats: ALL_FORMATS,
+    });
+
+    const format =
+      this.exportFormat() === "audio"
+        ? new WavOutputFormat()
+        : new Mp4OutputFormat();
+
+    const output = new Output({
+      format,
+      target: new BufferTarget(),
+    });
+
+    const conversionOptions: any = {
+      input,
+      output,
+    };
+
+    if (this.exportFormat() === "audio") {
+      conversionOptions.video = { discard: true };
+    }
+
+    const conversion = await Conversion.init(conversionOptions);
+
+    if (!conversion.isValid) {
+      const reasons = Array.isArray(conversion.discardedTracks)
+        ? conversion.discardedTracks.map((x: any) => x.reason).join(", ")
+        : "unsupported conversion";
+
+      throw new Error(`This browser cannot create the requested output: ${reasons}`);
+    }
+
+    conversion.onProgress = (progress: number) => {
+      const percent = Math.round(progress * 100);
+      this.ffmpegStatus.set(`Converting ${percent}%`);
+      this.downloadMessage.set(`Converting ${percent}%`);
+    };
+
+    await conversion.execute();
+
+    const outBlob = new Blob([output.target.buffer], {
+      type: await output.getMimeType().catch(() => format.mimeType),
+    });
+
+    return {
+      blob: outBlob,
+      extension: format.fileExtension.replace(/^\./, ""),
+    };
+  }
+
+  private async exportGif(): Promise<void> {
+    if (!this.previewUrl() || !this.file()) {
+      throw new Error("Please upload a video first.");
+    }
+
+    const GIF = await this.ensureGifLib();
+
+    const sourceVideo = document.createElement("video");
+    sourceVideo.src = this.previewUrl()!;
+    sourceVideo.preload = "auto";
+    sourceVideo.muted = true;
+    sourceVideo.playsInline = true;
+    sourceVideo.crossOrigin = "anonymous";
+
+    await this.waitForLoadedMetadata(sourceVideo);
+
+    const startSec = Math.max(0, (sourceVideo.duration * this.trimStart()) / 100);
+    const endSec = Math.max(startSec + 0.1, (sourceVideo.duration * this.trimEnd()) / 100);
+    const speed = Math.max(0.25, this.speed());
+
+    const { width, height } = this.getGifWidth(sourceVideo.videoWidth, sourceVideo.videoHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("Canvas context not available.");
+    }
+
+    const fps =
+      this.exportQuality() === "ultra"
+        ? 15
+        : this.exportQuality() === "high"
+          ? 12
+          : this.exportQuality() === "balanced"
+            ? 10
+            : 8;
+
+    const frameDelay = Math.round(1000 / fps);
+    const sourceStep = speed / fps;
+
+    const gif = new GIF({
+      workers: 2,
+      quality:
+        this.exportQuality() === "ultra"
+          ? 6
+          : this.exportQuality() === "high"
+            ? 8
+            : this.exportQuality() === "balanced"
+              ? 10
+              : 14,
+      width,
+      height,
+      workerScript: new URL("gif.js.optimized/dist/gif.worker.js", import.meta.url).toString(),
+    });
+
+    let frameCount = 0;
+    const estimatedFrames = Math.max(1, Math.ceil((endSec - startSec) / sourceStep));
+
+    for (let t = startSec; t < endSec; t += sourceStep) {
+      sourceVideo.currentTime = Math.min(endSec, t);
+      await this.waitForSeeked(sourceVideo);
+      this.drawVideoFrame(ctx, width, height, sourceVideo);
+
+      gif.addFrame(canvas, {
+        copy: true,
+        delay: frameDelay,
+      });
+
+      frameCount += 1;
+      const percent = Math.min(99, Math.round((frameCount / estimatedFrames) * 100));
+      this.ffmpegStatus.set(`Preparing GIF ${percent}%`);
+      this.downloadMessage.set(`Preparing GIF ${percent}%`);
+    }
+
+    const gifBlob = await new Promise<Blob>((resolve, reject) => {
+      gif.on("progress", (p: number) => {
+        const percent = Math.round(p * 100);
+        this.ffmpegStatus.set(`Encoding GIF ${percent}%`);
+        this.downloadMessage.set(`Encoding GIF ${percent}%`);
+      });
+
+      gif.on("finished", (blob: Blob) => resolve(blob));
+      gif.on("abort", () => reject(new Error("GIF export aborted.")));
+
+      try {
+        gif.render();
+      } catch (err) {
+        reject(err);
+      }
+    });
+
+    const url = URL.createObjectURL(gifBlob);
+    this.lastExportUrl.set(url);
+    this.lastExportName.set(this.buildOutputName("gif"));
+    this.ffmpegStatus.set("GIF export completed");
+    this.downloadMessage.set("GIF export completed");
+  }
+
+  async exportWithMediaBunny(): Promise<void> {
     if (!this.file()) {
       alert("Please upload a video first.");
       return;
     }
 
-    await this.loadEngine();
-
-    if (!this.ffmpegLoaded()) {
-      await this.exportWithFallback();
-      return;
-    }
+    if (this.exportBusy()) return;
 
     this.exportBusy.set(true);
     this.ffmpegError.set("");
+    this.ffmpegStatus.set("Preparing export...");
+    this.downloadMessage.set("Preparing export...");
     this.revokeLastExport();
 
     try {
-      const inputVideoName = "input-video";
-      const inputAudioName = "input-audio";
-      const outputExt =
-        this.exportFormat() === "mp4"
-          ? "mp4"
-          : this.exportFormat() === "webm"
-            ? "webm"
-            : this.exportFormat() === "gif"
-              ? "gif"
-              : "wav";
-      const outputName = `output.${outputExt}`;
+      await this.loadEngine();
 
-      const startSec = Math.max(0, (this.duration() * this.trimStart()) / 100);
-      const endSec = Math.max(startSec + 0.1, (this.duration() * this.trimEnd()) / 100);
-      const clipDuration = Math.max(0.1, endSec - startSec);
-
-      this.ffmpegStatus.set("Writing input files...");
-      await this.ffmpeg.writeFile(
-        `${inputVideoName}.${this.getVideoExtension(this.fileName())}`,
-        await fetchFile(this.file()!)
-      );
-
-      if (this.hasMusic() && this.musicFile()) {
-        await this.ffmpeg.writeFile(
-          `${inputAudioName}.${this.getAudioExtension(this.musicName())}`,
-          await fetchFile(this.musicFile()!)
-        );
+      if (!this.ffmpegLoaded()) {
+        throw new Error("Media engine is not ready.");
       }
-
-      const inputVideoFs = `${inputVideoName}.${this.getVideoExtension(this.fileName())}`;
-      const inputAudioFs = `${inputAudioName}.${this.getAudioExtension(this.musicName())}`;
-
-      const args: string[] = [];
-      args.push("-ss", `${startSec}`, "-t", `${clipDuration}`, "-i", inputVideoFs);
-
-      if (this.hasMusic()) {
-        args.push("-i", inputAudioFs);
-      }
-
-      const vFilter = this.buildVideoFilter();
-      const aTempo = this.buildATempoChain(this.speed());
 
       if (this.exportFormat() === "gif") {
-        if (vFilter) args.push("-vf", `${vFilter},fps=12,scale=960:-1:flags=lanczos`);
-        else args.push("-vf", "fps=12,scale=960:-1:flags=lanczos");
-        args.push("-an", outputName);
-      } else if (this.exportFormat() === "audio") {
-        if (this.hasMusic() && this.audioMode() !== "video-only") {
-          const ms = Math.max(0, Math.round(this.musicStartOffset() * 1000));
-          const fadeIn = this.fadeInSec() > 0 ? `,afade=t=in:st=0:d=${this.fadeInSec()}` : "";
-          const fadeOut =
-            this.fadeOutSec() > 0
-              ? `,afade=t=out:st=${Math.max(0, clipDuration - this.fadeOutSec())}:d=${this.fadeOutSec()}`
-              : "";
-
-          if (this.audioMode() === "replace") {
-            args.push(
-              "-filter_complex",
-              `[1:a]adelay=${ms}|${ms},volume=${(this.musicVolume() / 100).toFixed(3)}${fadeIn}${fadeOut},${aTempo}[aout]`,
-              "-map", "[aout]", "-c:a", "pcm_s16le", outputName
-            );
-          } else {
-            args.push(
-              "-filter_complex",
-              `[0:a]volume=${(this.videoMuted() ? 0 : this.videoVolume() / 100).toFixed(3)},${aTempo}[a0];` +
-              `[1:a]adelay=${ms}|${ms},volume=${(this.musicMuted() ? 0 : this.musicVolume() / 100).toFixed(3)}${fadeIn}${fadeOut},${aTempo}[a1];` +
-              `[a0][a1]amix=inputs=2:duration=first:dropout_transition=0[aout]`,
-              "-map", "[aout]", "-c:a", "pcm_s16le", outputName
-            );
-          }
-        } else {
-          args.push("-map", "0:a?", "-filter:a", aTempo, "-c:a", "pcm_s16le", outputName);
-        }
-      } else {
-        if (this.hasMusic() && this.audioMode() !== "video-only") {
-          const ms = Math.max(0, Math.round(this.musicStartOffset() * 1000));
-          const fadeIn = this.fadeInSec() > 0 ? `,afade=t=in:st=0:d=${this.fadeInSec()}` : "";
-          const fadeOut =
-            this.fadeOutSec() > 0
-              ? `,afade=t=out:st=${Math.max(0, clipDuration - this.fadeOutSec())}:d=${this.fadeOutSec()}`
-              : "";
-
-          if (this.audioMode() === "replace") {
-            const filterComplex =
-              `${vFilter ? `[0:v]${vFilter}[vout];` : ""}` +
-              `[1:a]adelay=${ms}|${ms},volume=${(this.musicMuted() ? 0 : this.musicVolume() / 100).toFixed(3)}${fadeIn}${fadeOut},${aTempo}[aout]`;
-
-            args.push("-filter_complex", filterComplex);
-            args.push("-map", vFilter ? "[vout]" : "0:v");
-            args.push("-map", "[aout]");
-          } else {
-            const filterComplex =
-              `${vFilter ? `[0:v]${vFilter}[vout];` : ""}` +
-              `[0:a]volume=${(this.videoMuted() ? 0 : this.videoVolume() / 100).toFixed(3)},${aTempo}[a0];` +
-              `[1:a]adelay=${ms}|${ms},volume=${(this.musicMuted() ? 0 : this.musicVolume() / 100).toFixed(3)}${fadeIn}${fadeOut},${aTempo}[a1];` +
-              `[a0][a1]amix=inputs=2:duration=first:dropout_transition=0[aout]`;
-
-            args.push("-filter_complex", filterComplex);
-            args.push("-map", vFilter ? "[vout]" : "0:v");
-            args.push("-map", "[aout]");
-          }
-        } else {
-          if (vFilter) args.push("-vf", vFilter);
-          args.push("-map", "0:v");
-
-          if (this.audioMode() === "video-only") {
-            args.push("-an");
-          } else {
-            args.push(
-              "-map", "0:a?",
-              "-filter:a", `${aTempo},volume=${(this.videoMuted() ? 0 : this.videoVolume() / 100).toFixed(3)}`
-            );
-          }
-        }
-
-        if (this.exportFormat() === "mp4") {
-          args.push("-c:v", "libx264", "-pix_fmt", "yuv420p");
-          if (this.audioMode() !== "video-only") args.push("-c:a", "aac");
-        } else {
-          args.push("-c:v", "libvpx-vp9");
-          if (this.audioMode() !== "video-only") args.push("-c:a", "libopus");
-        }
-
-        args.push(outputName);
+        await this.exportGif();
+        return;
       }
 
-      this.ffmpegStatus.set("Rendering export...");
-      await this.ffmpeg.exec(args);
+      const rendered = await this.renderEditedWebM();
 
-      this.ffmpegStatus.set("Reading output...");
-      const data = await this.ffmpeg.readFile(outputName);
+      if (this.exportFormat() === "webm") {
+        const url = URL.createObjectURL(rendered.blob);
+        this.lastExportUrl.set(url);
+        this.lastExportName.set(this.buildOutputName("webm"));
+        this.ffmpegStatus.set("WEBM export completed");
+        this.downloadMessage.set("WEBM export completed");
+        return;
+      }
 
-      const mime =
-        this.exportFormat() === "mp4"
-          ? "video/mp4"
-          : this.exportFormat() === "webm"
-            ? "video/webm"
-            : this.exportFormat() === "gif"
-              ? "image/gif"
-              : "audio/wav";
-
-      const blob = new Blob([(data as Uint8Array).buffer], { type: mime });
-      const url = URL.createObjectURL(blob);
+      const converted = await this.convertWithMediaBunny(rendered.blob);
+      const url = URL.createObjectURL(converted.blob);
 
       this.lastExportUrl.set(url);
-      this.lastExportName.set(this.buildOutputName(outputExt));
+      this.lastExportName.set(this.buildOutputName(converted.extension));
       this.ffmpegStatus.set("Export completed");
+      this.downloadMessage.set("Export completed");
     } catch (err: any) {
-      console.error("FFmpeg export error:", err);
+      console.error("MediaBunny export error:", err);
       this.ffmpegError.set(err?.message || "Export failed.");
-      this.ffmpegStatus.set("FFmpeg export failed, using fallback...");
-      await this.exportWithFallback();
-    } finally {
-      this.exportBusy.set(false);
-    }
-  }
-
-  async exportWithFallback(): Promise<void> {
-    if (!this.file()) {
-      alert("Please upload a video first.");
-      return;
-    }
-
-    if (this.exportFormat() === "gif" || this.exportFormat() === "audio") {
-      alert("Fallback export currently supports WEBM video only. Please choose WEBM.");
-      this.exportFormat.set("webm");
-    }
-
-    this.exportBusy.set(true);
-    this.fallbackMode.set(true);
-    this.fallbackStatus.set("Starting fallback export...");
-    this.revokeLastExport();
-
-    try {
-      const sourceVideo = document.createElement("video");
-      sourceVideo.src = this.previewUrl()!;
-      sourceVideo.crossOrigin = "anonymous";
-      sourceVideo.muted = true;
-      sourceVideo.playsInline = true;
-
-      await new Promise<void>((resolve, reject) => {
-        sourceVideo.onloadedmetadata = () => resolve();
-        sourceVideo.onerror = () => reject(new Error("Unable to load source video for fallback export."));
-      });
-
-      const startSec = Math.max(0, (sourceVideo.duration * this.trimStart()) / 100);
-      const endSec = Math.max(startSec + 0.1, (sourceVideo.duration * this.trimEnd()) / 100);
-      const clipDuration = Math.max(0.1, endSec - startSec);
-
-      const targetHeight = this.exportResolution() === "4k" ? 2160
-        : this.exportResolution() === "1080p" ? 1080
-        : this.exportResolution() === "720p" ? 720
-        : 480;
-
-      const aspect = (sourceVideo.videoWidth || 1280) / (sourceVideo.videoHeight || 720);
-      const canvasWidth = Math.round(targetHeight * aspect);
-      const canvasHeight = targetHeight;
-
-      const canvas = document.createElement("canvas");
-      canvas.width = canvasWidth;
-      canvas.height = canvasHeight;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas context not available.");
-
-      const canvasStream = canvas.captureStream(30);
-
-      const audioContext = new AudioContext();
-      const destination = audioContext.createMediaStreamDestination();
-
-      const videoAudioEl = document.createElement("video");
-      videoAudioEl.src = this.previewUrl()!;
-      videoAudioEl.crossOrigin = "anonymous";
-      videoAudioEl.playsInline = true;
-      videoAudioEl.muted = true;
-
-      await new Promise<void>((resolve, reject) => {
-        videoAudioEl.onloadedmetadata = () => resolve();
-        videoAudioEl.onerror = () => reject(new Error("Unable to load video audio source."));
-      });
-
-      let videoSource: MediaElementAudioSourceNode | null = null;
-      let musicSource: MediaElementAudioSourceNode | null = null;
-      let musicEl: HTMLAudioElement | null = null;
-      let videoGain: GainNode | null = null;
-      let musicGain: GainNode | null = null;
-
-      if (this.audioMode() !== "video-only") {
-        if (this.audioMode() === "mix") {
-          videoGain = audioContext.createGain();
-          videoGain.gain.value = this.videoMuted() ? 0 : this.videoVolume() / 100;
-          videoSource = audioContext.createMediaElementSource(videoAudioEl);
-          videoSource.connect(videoGain).connect(destination);
-        }
-
-        if (this.hasMusic()) {
-          musicEl = document.createElement("audio");
-          musicEl.src = this.musicUrl()!;
-          musicEl.crossOrigin = "anonymous";
-          musicEl.preload = "auto";
-
-          await new Promise<void>((resolve, reject) => {
-            musicEl!.onloadedmetadata = () => resolve();
-            musicEl!.onerror = () => reject(new Error("Unable to load added audio source."));
-          });
-
-          musicGain = audioContext.createGain();
-          musicGain.gain.value = this.musicMuted() ? 0 : this.musicVolume() / 100;
-          musicSource = audioContext.createMediaElementSource(musicEl);
-          musicSource.connect(musicGain).connect(destination);
-        }
-      }
-
-      const mixedStream = new MediaStream();
-      canvasStream.getVideoTracks().forEach((t) => mixedStream.addTrack(t));
-      destination.stream.getAudioTracks().forEach((t) => mixedStream.addTrack(t));
-
-      const mimeType =
-        MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
-          ? "video/webm;codecs=vp9,opus"
-          : "video/webm";
-
-      const recorder = new MediaRecorder(mixedStream, {
-        mimeType,
-        videoBitsPerSecond:
-          this.exportQuality() === "ultra" ? 10_000_000 :
-          this.exportQuality() === "high" ? 7_000_000 :
-          this.exportQuality() === "balanced" ? 4_500_000 :
-          2_000_000,
-      });
-
-      const chunks: BlobPart[] = [];
-      recorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) chunks.push(e.data);
-      };
-
-      const exportDone = new Promise<Blob>((resolve) => {
-        recorder.onstop = () => {
-          resolve(new Blob(chunks, { type: mimeType }));
-        };
-      });
-
-      await audioContext.resume();
-
-      sourceVideo.currentTime = startSec;
-      videoAudioEl.currentTime = startSec;
-      sourceVideo.playbackRate = this.speed();
-      videoAudioEl.playbackRate = this.speed();
-
-      let musicStarted = false;
-      const offset = this.musicStartOffset();
-
-      const drawFrame = () => {
-        ctx.save();
-        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-
-        ctx.translate(canvasWidth / 2, canvasHeight / 2);
-        ctx.rotate((this.rotation() * Math.PI) / 180);
-        ctx.scale(this.flipH() ? -1 : 1, this.flipV() ? -1 : 1);
-
-        const drawW = canvasWidth;
-        const drawH = canvasHeight;
-        ctx.drawImage(sourceVideo, -drawW / 2, -drawH / 2, drawW, drawH);
-        ctx.restore();
-      };
-
-      const step = async () => {
-        drawFrame();
-
-        const elapsed = sourceVideo.currentTime - startSec;
-        this.fallbackStatus.set(`Fallback rendering ${Math.min(100, Math.round((elapsed / clipDuration) * 100))}%`);
-
-        if (this.hasMusic() && musicEl && this.audioMode() !== "video-only") {
-          const effective = elapsed - offset;
-          if (effective >= 0 && !musicStarted) {
-            musicStarted = true;
-            try {
-              musicEl.currentTime = 0;
-            } catch {}
-            await musicEl.play().catch(() => {});
-          }
-        }
-
-        if (sourceVideo.currentTime >= endSec || sourceVideo.ended) {
-          recorder.stop();
-          sourceVideo.pause();
-          videoAudioEl.pause();
-          if (musicEl) musicEl.pause();
-          return;
-        }
-
-        requestAnimationFrame(() => {
-          void step();
-        });
-      };
-
-      recorder.start(250);
-
-      await sourceVideo.play();
-      if (this.audioMode() === "mix") {
-        await videoAudioEl.play().catch(() => {});
-      }
-
-      await step();
-
-      const blob = await exportDone;
-      const url = URL.createObjectURL(blob);
-      this.lastExportUrl.set(url);
-      this.lastExportName.set(this.buildOutputName("webm"));
-      this.fallbackStatus.set("Fallback export completed");
-    } catch (err: any) {
-      console.error("Fallback export error:", err);
-      alert(err?.message || "Fallback export failed.");
+      this.ffmpegStatus.set("Export failed");
+      this.downloadMessage.set(err?.message || "Export failed.");
+      throw err;
     } finally {
       this.exportBusy.set(false);
     }
   }
 
   openDownloadModal(): void {
+    if (!this.lastExportUrl()) return;
     this.downloadModalOpen.set(true);
-    this.downloadProgress.set(0);
-
-    if (this.downloadTimer) {
-      clearInterval(this.downloadTimer);
-      this.downloadTimer = null;
-    }
-
-    this.downloadTimer = setInterval(() => {
-      const current = this.downloadProgress();
-
-      if (current >= 100) {
-        if (this.downloadTimer) {
-          clearInterval(this.downloadTimer);
-          this.downloadTimer = null;
-        }
-        return;
-      }
-
-      const next = Math.min(100, current + (current < 70 ? 8 : current < 90 ? 4 : 2));
-      this.downloadProgress.set(next);
-    }, 180);
   }
 
   closeDownloadModal(): void {
+    if (this.exportBusy()) return;
+    this.forceCloseModal();
+  }
+
+  private forceCloseModal(): void {
     this.downloadModalOpen.set(false);
 
     if (this.downloadTimer) {
@@ -1026,7 +1327,7 @@ export class VideoEditorPage implements OnDestroy {
     }
   }
 
-  downloadLastExport(): void {
+  downloadLastExport(closeAfterDownload = true): void {
     const url = this.lastExportUrl();
     const name = this.lastExportName();
     if (!url || !name) return;
@@ -1038,7 +1339,9 @@ export class VideoEditorPage implements OnDestroy {
     a.click();
     a.remove();
 
-    this.closeDownloadModal();
+    if (closeAfterDownload) {
+      this.forceCloseModal();
+    }
   }
 
   removeVideo(): void {
@@ -1073,6 +1376,8 @@ export class VideoEditorPage implements OnDestroy {
     this.videoMuted.set(false);
 
     this.revokeLastExport();
-    this.closeDownloadModal();
+    this.downloadReady.set(false);
+    this.downloadMessage.set("Ready");
+    this.forceCloseModal();
   }
 }

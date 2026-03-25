@@ -1,7 +1,6 @@
 <div class="theme avTheme videoTrimSplitTheme">
   <div class="pageWrap">
     <section class="pageShell">
-      <!-- TOP MINI -->
       <div class="topMini">
         <div class="miniLeft">
           <span class="miniDot" aria-hidden="true"></span>
@@ -10,11 +9,10 @@
 
         <div class="miniRight">
           <span class="miniPill">100% Local</span>
-          <span class="miniPill">FFmpeg.wasm</span>
+          <span class="miniPill">MediaBunny</span>
         </div>
       </div>
 
-      <!-- TOOL MENU -->
       <nav class="toolMenu" aria-label="More audio and video tools">
         <a class="menuBack" routerLink="/tools/audio-video-studio">← Studio</a>
         <a class="menuChip" routerLink="/tools/audio-video-studio/video-editor">🎬 Video Editor</a>
@@ -26,22 +24,23 @@
         <a class="menuChip" routerLink="/tools/audio-video-studio/media-download-studio">⬇️ Download Studio</a>
       </nav>
 
-      <!-- HERO -->
       <header class="heroBar">
         <div class="heroLeft">
-          <div class="heroEyebrow">Pro video tool</div>
+          <div class="heroEyebrow">Pro local trim and split</div>
           <h1>Video Trim & Split</h1>
-          <p>Trim exact scenes, split long videos into equal parts or time-based chunks, and export locally.</p>
+          <p>
+            Cut exact scenes, split into equal parts or timed chunks, and export locally with MediaBunny.
+            Choose MP4 or WebM for download.
+          </p>
         </div>
 
         <div class="heroRight">
-          <button class="heroBtn primary" type="button" [disabled]="(!hasFile || (mode === 'trim' && !canTrim) || processing)" (click)="process()">
+          <button class="heroBtn primary" type="button" [disabled]="!canProcess" (click)="process()">
             {{ processing ? "Processing..." : (mode === "trim" ? "Trim Video" : "Split Video") }}
           </button>
         </div>
       </header>
 
-      <!-- STEPS -->
       <div class="stepsBar">
         <div class="stepItem done">
           <span class="stepNo">1</span>
@@ -59,7 +58,7 @@
 
         <div class="stepItem" [class.active]="outputs.length > 0">
           <span class="stepNo">3</span>
-          <span class="stepLabel">Export</span>
+          <span class="stepLabel">Download</span>
         </div>
       </div>
 
@@ -71,7 +70,6 @@
         (change)="onFileSelected($event)"
       />
 
-      <!-- SOURCE -->
       <section
         class="sourceCard"
         [class.dragging]="isDragOver"
@@ -84,7 +82,7 @@
 
           <div class="sourceText">
             <h2>Choose or drop your video</h2>
-            <p>MP4 works best. Trim clips, split into equal parts, or cut by time intervals.</p>
+            <p>Best for MP4, MOV and WebM. Trim a clip or split a long video into parts right in the browser.</p>
           </div>
 
           <div class="sourceActions">
@@ -101,7 +99,8 @@
               <div>
                 <div class="selectedName">{{ selectedFile?.name }}</div>
                 <div class="selectedSub">
-                  {{ formatBytes(selectedFile?.size || 0) }} • {{ formatTime(videoDuration) }} • {{ videoWidth }} × {{ videoHeight }}
+                  {{ formatBytes(selectedFile?.size || 0) }} • {{ formatTime(videoDuration) }} •
+                  {{ videoWidth }} × {{ videoHeight }}
                 </div>
               </div>
             </div>
@@ -114,7 +113,6 @@
         </ng-template>
       </section>
 
-      <!-- STATUS -->
       <div class="statusBar" *ngIf="hasFile || statusMessage">
         <div class="statusItem" *ngIf="hasFile">
           <span class="statusLabel">Source</span>
@@ -133,20 +131,22 @@
 
         <div class="statusItem" *ngIf="statusMessage">
           <span class="statusLabel">Status</span>
-          <strong [class.goodText]="statusType === 'ok'" [class.warnText]="statusType === 'warn'" [class.dangerText]="statusType === 'bad'">
+          <strong
+            [class.goodText]="statusType === 'ok'"
+            [class.warnText]="statusType === 'warn'"
+            [class.dangerText]="statusType === 'bad'"
+          >
             {{ statusMessage }}
           </strong>
         </div>
       </div>
 
-      <!-- EDITOR -->
       <section class="editorGrid" *ngIf="hasFile">
-        <!-- PREVIEW -->
         <article class="panel panelPreview">
           <div class="panelHead">
             <div>
               <h3>Preview</h3>
-              <p>Preview your source video before trimming or splitting.</p>
+              <p>Check your video before exporting the final clip or segments.</p>
             </div>
 
             <div class="headActions">
@@ -182,12 +182,12 @@
                 <strong>{{ videoWidth }} × {{ videoHeight }}</strong>
               </div>
               <div class="metaTile">
-                <span>Size</span>
-                <strong>{{ formatBytes(selectedFile?.size || 0) }}</strong>
+                <span>Audio</span>
+                <strong>{{ hasAudio ? "Yes" : "No" }}</strong>
               </div>
               <div class="metaTile">
-                <span>Recommended</span>
-                <strong>MP4</strong>
+                <span>Export</span>
+                <strong>{{ outputFormatLabel }}</strong>
               </div>
             </div>
           </div>
@@ -198,11 +198,12 @@
               <strong>{{ formatTime(trimEnd - trimStart) }}</strong>
             </div>
 
-            <div class="controlGroup">
+            <div class="controlGroup compactGroup">
               <div class="labelRow">
                 <label>Start time</label>
                 <strong>{{ formatTime(trimStart) }}</strong>
               </div>
+
               <input
                 class="range wide"
                 type="range"
@@ -219,11 +220,12 @@
               </div>
             </div>
 
-            <div class="controlGroup">
+            <div class="controlGroup compactGroup">
               <div class="labelRow">
                 <label>End time</label>
                 <strong>{{ formatTime(trimEnd) }}</strong>
               </div>
+
               <input
                 class="range wide"
                 type="range"
@@ -242,12 +244,11 @@
           </div>
         </article>
 
-        <!-- CONTROLS -->
         <article class="panel panelControls">
           <div class="panelHead">
             <div>
               <h3>Split Settings</h3>
-              <p>Choose trim or split workflow for faster export.</p>
+              <p>Choose the trim or split workflow, then pick the final output format.</p>
             </div>
           </div>
 
@@ -257,20 +258,32 @@
             <button class="tab" [class.active]="mode === 'splitEvery'" type="button" (click)="setMode('splitEvery')">⏱ Split by Time</button>
           </div>
 
+          <div class="selectGrid">
+            <button class="formatCard" [class.active]="exportFormat === 'mp4'" type="button" (click)="setExportFormat('mp4')">
+              <span class="formatCard__title">MP4</span>
+              <span class="formatCard__sub">Best for YouTube, mobile and sharing</span>
+            </button>
+
+            <button class="formatCard" [class.active]="exportFormat === 'webm'" type="button" (click)="setExportFormat('webm')">
+              <span class="formatCard__title">WebM</span>
+              <span class="formatCard__sub">Useful fallback when MP4 is blocked</span>
+            </button>
+          </div>
+
+          <div class="controlGroup compactGroup">
+            <div class="labelRow">
+              <label>Export format</label>
+              <strong>{{ outputFormatLabel }}</strong>
+            </div>
+            <p class="controlHint">{{ outputFormatDescription }}</p>
+          </div>
+
           <div class="controlGroup" *ngIf="mode === 'trim'">
             <div class="labelRow">
               <label>Trim Start</label>
               <strong>{{ trimStart.toFixed(1) }}s</strong>
             </div>
-            <input
-              class="range"
-              type="range"
-              min="0"
-              [max]="videoDuration || 0"
-              step="0.1"
-              [(ngModel)]="trimStart"
-              (input)="clampTrim()"
-            />
+            <input class="range" type="range" min="0" [max]="videoDuration || 0" step="0.1" [(ngModel)]="trimStart" (input)="clampTrim()" />
           </div>
 
           <div class="controlGroup" *ngIf="mode === 'trim'">
@@ -278,15 +291,7 @@
               <label>Trim End</label>
               <strong>{{ trimEnd.toFixed(1) }}s</strong>
             </div>
-            <input
-              class="range"
-              type="range"
-              min="0"
-              [max]="videoDuration || 0"
-              step="0.1"
-              [(ngModel)]="trimEnd"
-              (input)="clampTrim()"
-            />
+            <input class="range" type="range" min="0" [max]="videoDuration || 0" step="0.1" [(ngModel)]="trimEnd" (input)="clampTrim()" />
           </div>
 
           <div class="controlGroup" *ngIf="mode === 'splitParts'">
@@ -294,14 +299,7 @@
               <label>Number of equal parts</label>
               <strong>{{ splitParts }}</strong>
             </div>
-            <input
-              class="range"
-              type="range"
-              min="2"
-              max="12"
-              step="1"
-              [(ngModel)]="splitParts"
-            />
+            <input class="range" type="range" min="2" max="12" step="1" [(ngModel)]="splitParts" />
           </div>
 
           <div class="controlGroup" *ngIf="mode === 'splitEvery'">
@@ -309,40 +307,27 @@
               <label>Split every</label>
               <strong>{{ splitEverySeconds }} sec</strong>
             </div>
-            <input
-              class="range"
-              type="range"
-              min="5"
-              max="600"
-              step="1"
-              [(ngModel)]="splitEverySeconds"
-            />
+            <input class="range" type="range" min="5" max="600" step="1" [(ngModel)]="splitEverySeconds" />
           </div>
 
           <div class="exportSummary">
             <div class="sumRow"><span>Mode</span><strong>{{ mode === 'trim' ? 'Trim' : mode === 'splitParts' ? 'Equal Parts' : 'Split by Time' }}</strong></div>
+            <div class="sumRow"><span>Format</span><strong>{{ outputFormatLabel }}</strong></div>
             <div class="sumRow" *ngIf="mode === 'trim'"><span>Output Length</span><strong>{{ formatTime(trimEnd - trimStart) }}</strong></div>
-            <div class="sumRow" *ngIf="mode === 'splitParts'"><span>Total Files</span><strong>{{ expectedSegments }}</strong></div>
-            <div class="sumRow" *ngIf="mode === 'splitEvery'"><span>Expected Files</span><strong>{{ expectedSegments }}</strong></div>
+            <div class="sumRow" *ngIf="mode !== 'trim'"><span>Expected Files</span><strong>{{ expectedSegments }}</strong></div>
             <div class="sumRow"><span>Status</span><strong>{{ processing ? 'Processing' : 'Ready' }}</strong></div>
           </div>
 
-          <button
-            class="btn primary big"
-            type="button"
-            [disabled]="(!hasFile || (mode === 'trim' && !canTrim) || processing)"
-            (click)="process()"
-          >
+          <button class="btn primary big" type="button" [disabled]="!canProcess" (click)="process()">
             {{ processing ? "Processing..." : (mode === "trim" ? "Trim Final Video" : "Split Final Video") }}
           </button>
         </article>
 
-        <!-- OUTPUT / EXPORT -->
         <article class="panel panelExport">
           <div class="panelHead">
             <div>
               <h3>Export</h3>
-              <p>Download trimmed video or all generated split files.</p>
+              <p>Download your trimmed video or all generated split files.</p>
             </div>
           </div>
 
@@ -378,7 +363,7 @@
                 </div>
 
                 <div class="outputRight">
-                  <small>{{ formatTime(item.duration) }} • {{ formatBytes(item.size) }}</small>
+                  <small>{{ item.format.toUpperCase() }} • {{ formatTime(item.duration) }} • {{ formatBytes(item.size) }}</small>
                   <button class="chip primary" type="button" (click)="downloadOutput(item)">Download</button>
                 </div>
               </div>
@@ -387,12 +372,12 @@
 
           <div class="exportSummary" *ngIf="outputs.length > 0">
             <div class="sumRow"><span>Output count</span><strong>{{ outputs.length }}</strong></div>
-            <div class="sumRow"><span>Format</span><strong>MP4</strong></div>
+            <div class="sumRow"><span>Format</span><strong>{{ outputFormatLabel }}</strong></div>
             <div class="sumRow"><span>Status</span><strong>Ready to download</strong></div>
           </div>
 
           <button class="btn primary big" type="button" [disabled]="outputs.length === 0 || processing" (click)="downloadAll()">
-            ⬇ {{ outputs.length > 1 ? 'Download All Outputs' : 'Download Output' }}
+            ⬇ {{ outputs.length > 1 ? 'Download All Outputs' : ('Download ' + outputFormatLabel) }}
           </button>
 
           <button class="btn ghost big" type="button" [disabled]="processing" (click)="resetAll()">
@@ -401,46 +386,38 @@
 
           <div class="trustMini">
             <div class="trustMiniItem">🔒 Video stays on your device</div>
-            <div class="trustMiniItem">⚡ Local FFmpeg processing</div>
+            <div class="trustMiniItem">⚡ Local MediaBunny processing</div>
           </div>
         </article>
       </section>
 
-      <!-- INFO -->
       <section class="infoSection">
         <div class="infoHero">
           <div class="infoEyebrow">Why use this video trim & split tool</div>
-          <h2>Quickly cut long videos into useful clips without complex editing software</h2>
+          <h2>Quickly cut long videos into useful clips without heavy desktop software</h2>
           <p>
-            This page helps users upload one video, preview it, set a trim range, split into equal parts,
-            or split by time intervals. It is useful for reels, shorts, tutorials, lectures, demos, and everyday video editing.
+            Upload one video, preview it, set a trim range, split into equal parts, or split by time intervals.
+            Then export the result locally in MP4 or WebM.
           </p>
         </div>
 
         <div class="infoGrid">
           <article class="infoCard">
             <div class="infoIconTile">✂️</div>
-            <h3>What this page can do</h3>
-            <p>
-              Trim exact scenes, break long videos into smaller pieces, and download ready-to-use clips directly in the browser.
-            </p>
+            <h3>Trim with precision</h3>
+            <p>Choose exact start and end points, then export a clean single clip.</p>
           </article>
 
           <article class="infoCard">
-            <div class="infoIconTile">🛠️</div>
-            <h3>How to use it</h3>
-            <p>
-              Start by browsing or dropping your video. Then choose trim or split mode, adjust the controls,
-              process the file, preview the results, and download the output.
-            </p>
+            <div class="infoIconTile">🧩</div>
+            <h3>Split the easy way</h3>
+            <p>Break long videos into equal parts or timed chunks for simpler sharing and reuse.</p>
           </article>
 
           <article class="infoCard">
-            <div class="infoIconTile">🚀</div>
-            <h3>How it helps users</h3>
-            <p>
-              Great for creators, students, office users, marketers, and anyone who wants faster clip-making without opening heavy video software.
-            </p>
+            <div class="infoIconTile">⬇️</div>
+            <h3>Export locally</h3>
+            <p>Your clips are processed in the browser, then downloaded directly from your device.</p>
           </article>
         </div>
 
@@ -456,22 +433,21 @@
           <div class="benefitItem">
             <span class="benefitEmoji">⚡</span>
             <div>
-              <strong>Fast local flow</strong>
-              <p>Upload, trim or split, and export in a clean premium UI.</p>
+              <strong>Modern engine</strong>
+              <p>MediaBunny handles metadata, trimming, conversion and progress cleanly in-browser.</p>
             </div>
           </div>
 
           <div class="benefitItem">
             <span class="benefitEmoji">🎯</span>
             <div>
-              <strong>Made for real use</strong>
-              <p>Useful for reels, shorts, classes, demos, product clips, and daily content work.</p>
+              <strong>Real creator flow</strong>
+              <p>Useful for reels, shorts, classes, demos, product clips, podcasts and daily content work.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- PROCESSING MODAL -->
       <div class="downloadModal" *ngIf="processing">
         <div class="downloadModal__backdrop"></div>
 
@@ -487,11 +463,11 @@
           <div class="modalSteps">
             <div class="modalStep done">
               <span>1</span>
-              <strong>Video uploaded</strong>
+              <strong>Video loaded</strong>
             </div>
             <div class="modalStep active">
               <span>2</span>
-              <strong>{{ mode === "trim" ? "Trimming video" : "Splitting video" }}</strong>
+              <strong>{{ mode === "trim" ? "Trimming" : "Splitting" }}</strong>
             </div>
             <div class="modalStep" [class.done]="progress >= 100">
               <span>3</span>
@@ -510,9 +486,22 @@
             </div>
 
             <p class="downloadProgressText">
-              {{ progress < 100 ? "Please wait while we process your video..." : "Your file is ready." }}
+              {{ progress < 100 ? "Please keep this tab open while your video is being prepared." : "Your output is ready." }}
             </p>
           </div>
+
+          <div class="modalMetaGrid">
+            <div class="metaTile">
+              <span>Format</span>
+              <strong>{{ outputFormatLabel }}</strong>
+            </div>
+            <div class="metaTile">
+              <span>Current size</span>
+              <strong>{{ formatBytes(currentFileSize) }}</strong>
+            </div>
+          </div>
+
+          <button class="btn ghost big" type="button" (click)="cancelProcessing()">Cancel</button>
         </div>
       </div>
     </section>
