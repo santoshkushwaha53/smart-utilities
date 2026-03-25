@@ -40,6 +40,32 @@
       </div>
     </header>
 
+    <section class="studioTrustStrip" aria-label="Creative studio highlights">
+      <article class="studioTrustItem">
+        <span class="studioTrustEmoji">🔒</span>
+        <div>
+          <strong>Private local studio</strong>
+          <p>Photos, soundtrack analysis, canvas preview, and export stay in the browser.</p>
+        </div>
+      </article>
+
+      <article class="studioTrustItem">
+        <span class="studioTrustEmoji">🎵</span>
+        <div>
+          <strong>Seamless soundtrack looping</strong>
+          <p>Decoded audio is scheduled with a trimmed loop region and overlap blend so repeat points feel continuous.</p>
+        </div>
+      </article>
+
+      <article class="studioTrustItem">
+        <span class="studioTrustEmoji">📱</span>
+        <div>
+          <strong>Responsive creator workflow</strong>
+          <p>Preview, settings, branding, export, and scene editing stay practical on desktop and mobile.</p>
+        </div>
+      </article>
+    </section>
+
     <section class="glassCard templateCard compactTemplates">
       <div class="cardHead compact templateHead">
         <div class="templateHeadLeft">
@@ -292,6 +318,14 @@
                 </label>
               </div>
 
+              <div class="audioLoopStatusCard">
+                <div class="audioLoopStatusTop">
+                  <span class="audioLoopBadge">{{ audioLoopStatusLabel }}</span>
+                  <strong *ngIf="audioDuration">{{ formatSeconds(audioDuration) }}</strong>
+                </div>
+                <p>{{ audioLoopDiagnosticText }}</p>
+              </div>
+
               <button class="btn subtle" type="button" (click)="removeAudio()">
                 Remove soundtrack
               </button>
@@ -472,6 +506,21 @@
             </div>
 
             <div class="settingsSummaryChip">
+              <span>Format</span>
+              <strong>{{ exportFormatRuntimeBadge }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Scene speed</span>
+              <strong>{{ sceneSpeedStatusLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Alive overlay</span>
+              <strong>{{ atmosphereEffectsStatusLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
               <span>Device check</span>
               <strong>{{ deviceCheckSummary }}</strong>
             </div>
@@ -492,8 +541,18 @@
             </div>
 
             <div class="settingsSummaryChip">
+              <span>Video effect</span>
+              <strong>{{ videoEffectStatusLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
               <span>Branding</span>
               <strong>{{ brandingStatusLabel }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
+              <span>Soundtrack loop</span>
+              <strong>{{ audioLoopStatusLabel }}</strong>
             </div>
 
             <div class="settingsSummaryChip">
@@ -510,6 +569,7 @@
           <div class="settingsSummaryFoot">
             <div class="settingsSummaryNotes">
               <div class="statusMiniText">{{ smartTimingSummary }}</div>
+              <div class="statusMiniText">{{ exportFormatHelper }}</div>
               <div class="browserModeNote" [class.warn]="isOverBrowserVideoLimit">{{ browserLimitStatusMessage }}</div>
             </div>
             <button class="btn ghost" type="button" (click)="openSettingsModal()">Edit video setup</button>
@@ -526,7 +586,7 @@
           <h2>Scene editor</h2>
           <p>Fine-tune each image with duration, motion, overlay, and optional captions. By default the video stays clean with no captions until you switch them on in settings.</p>
         </div>
-        <span class="headBadge">{{ formatSeconds(totalDuration) }}</span>
+        <span class="headBadge">{{ formatSeconds(totalDuration) }} • {{ exportFormatLabel }}</span>
       </div>
 
       <div class="presetSamples">
@@ -720,6 +780,32 @@
                 <small class="fieldNote">{{ deviceCheckSummary }}</small>
               </div>
 
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Download format</span>
+                <select [(ngModel)]="exportFileFormat" (ngModelChange)="onPreviewSettingsChange()">
+                  <option *ngFor="let option of exportFormatOptions" [ngValue]="option.value">
+                    {{ option.label }}
+                  </option>
+                </select>
+                <small class="fieldHint">{{ exportFormatHelper }}</small>
+                <small class="fieldNote">GIF is intentionally not enabled here because this browser-safe build does not include a stable native GIF encoder for full video timelines.</small>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Image change speed</span>
+                <input
+                  type="range"
+                  min="0.55"
+                  max="1.85"
+                  step="0.05"
+                  [(ngModel)]="sceneChangeSpeed"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                />
+                <small class="fieldHint">{{ sceneSpeedStatusLabel }}</small>
+                <small class="fieldNote">{{ sceneSpeedHelper }}</small>
+              </label>
+
               <div class="fieldCard fieldCardWide timingCard">
                 <span class="fieldLabel">Smart video length</span>
                 <small class="fieldHint">Choose Best auto if you are not sure. It uses balanced default timings for better-looking videos.</small>
@@ -784,6 +870,15 @@
                   </button>
                 </div>
 
+                <label class="inlineToggleField">
+                  <span>Loop uploaded images until the video target is full</span>
+                  <select [(ngModel)]="loopImagesToFillDuration" (ngModelChange)="onPreviewSettingsChange()">
+                    <option [ngValue]="true">On</option>
+                    <option [ngValue]="false">Off</option>
+                  </select>
+                </label>
+
+                <small class="fieldNote">{{ imageLoopStatusLabel }}</small>
                 <small class="fieldNote">{{ smartTimingSummary }}</small>
                 <small class="fieldNote browserModeInline" [class.warn]="isOverBrowserVideoLimit">{{ browserLimitStatusMessage }}</small>
               </div>
@@ -821,7 +916,7 @@
                 <span class="fieldLabel">Brand watermark</span>
                 <select [(ngModel)]="brandingEnabled" (ngModelChange)="onPreviewSettingsChange()">
                   <option [ngValue]="false">Off by default</option>
-                  <option [ngValue]="true">Show custom brand</option>
+                  <option [ngValue]="true">Show custom text brand</option>
                 </select>
               </label>
 
@@ -830,11 +925,82 @@
                 <input
                   type="text"
                   [(ngModel)]="watermarkText"
-                  [disabled]="!brandingEnabled"
+                  [disabled]="!brandingEnabled && !hasLogo"
                   (ngModelChange)="onPreviewSettingsChange()"
                   placeholder="Enter your site or brand"
                 />
-                <small class="fieldHint">Only shown when Brand watermark is enabled.</small>
+                <small class="fieldHint">Used only when logo is not added.</small>
+              </label>
+
+              <div class="fieldCard fieldCardWide">
+                <span class="fieldLabel">Optional logo</span>
+
+                <div class="brandLogoBlock">
+                  <label class="btn ghost fileBtn">
+                    <input type="file" accept="image/*" hidden (change)="onLogoPicked($event)" />
+                    🖼️ Choose logo
+                  </label>
+
+                  <button
+                    class="btn subtle"
+                    type="button"
+                    (click)="removeLogo()"
+                    [disabled]="!hasLogo"
+                  >
+                    Remove logo
+                  </button>
+                </div>
+
+                <div class="brandLogoMeta" *ngIf="hasLogo">
+                  <div class="logoPreviewThumbWrap">
+                    <img class="logoPreviewThumb" [src]="logoObjectUrl" alt="Selected logo preview" />
+                  </div>
+                  <div class="brandLogoCopy">
+                    <strong>{{ logoFileName }}</strong>
+                    <small>Logo is drawn on the canvas, live preview, and final export with the same placement rules.</small>
+                  </div>
+                </div>
+              </div>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Logo placement</span>
+                <select
+                  [(ngModel)]="logoPosition"
+                  [disabled]="!hasLogo"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                >
+                  <option *ngFor="let pos of logoPositionOptions" [ngValue]="pos.value">
+                    {{ pos.label }}
+                  </option>
+                </select>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Logo size</span>
+                <input
+                  type="range"
+                  min="0.06"
+                  max="0.28"
+                  step="0.01"
+                  [(ngModel)]="logoScale"
+                  [disabled]="!hasLogo"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                />
+                <small class="fieldHint">{{ (logoScale * 100) | number:'1.0-0' }}% of canvas width</small>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Logo opacity</span>
+                <input
+                  type="range"
+                  min="0.15"
+                  max="1"
+                  step="0.05"
+                  [(ngModel)]="logoOpacity"
+                  [disabled]="!hasLogo"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                />
+                <small class="fieldHint">{{ (logoOpacity * 100) | number:'1.0-0' }}% opacity</small>
               </label>
 
               <label class="fieldCard">
@@ -847,8 +1013,14 @@
 
               <label class="fieldCard">
                 <span class="fieldLabel">Live effect style</span>
-                <select [(ngModel)]="liveEffectStyle" [disabled]="!livePhotoEffectsEnabled" (ngModelChange)="onPreviewSettingsChange()">
-                  <option *ngFor="let option of liveEffectOptions" [ngValue]="option.value">{{ option.label }}</option>
+                <select
+                  [(ngModel)]="liveEffectStyle"
+                  [disabled]="!livePhotoEffectsEnabled"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                >
+                  <option *ngFor="let option of liveEffectOptions" [ngValue]="option.value">
+                    {{ option.label }}
+                  </option>
                 </select>
                 <small class="fieldHint">{{ liveEffectHelper }}</small>
               </label>
@@ -864,30 +1036,91 @@
                   [disabled]="!livePhotoEffectsEnabled"
                   (ngModelChange)="onPreviewSettingsChange()"
                 />
-                <small class="fieldHint">Current strength: {{ (liveEffectStrength * 100) | number:'1.0-0' }}%</small>
+                <small class="fieldHint">
+                  Current strength: {{ (liveEffectStrength * 100) | number:'1.0-0' }}%
+                </small>
               </label>
-            </div>
 
-            <div class="presetSamples modalPublishTargets">
-              <span class="fieldLabel">Publish target</span>
+              <label class="fieldCard">
+                <span class="fieldLabel">Alive overlay effects</span>
+                <select [(ngModel)]="atmosphereEffectStyle" [disabled]="!atmosphereEffectsEnabled" (ngModelChange)="onPreviewSettingsChange()">
+                  <option *ngFor="let option of atmosphereEffectOptions" [ngValue]="option.value">
+                    {{ option.label }}
+                  </option>
+                </select>
+                <small class="fieldHint">{{ atmosphereEffectHelper }}</small>
+              </label>
 
-              <div class="presetChoiceGrid">
-                <button
-                  type="button"
-                  class="presetChoiceCard"
-                  *ngFor="let target of publishTargets"
-                  [class.active]="isPublishTargetActive(target.id)"
-                  (click)="applyPublishTarget(target.id)"
-                >
-                  <span class="presetEmoji">{{ target.emoji }}</span>
-                  <div class="presetCopy">
-                    <strong>{{ target.label }}</strong>
-                    <small>{{ target.description }}</small>
-                  </div>
-                </button>
-              </div>
-            </div>
-          </article>
+              <label class="fieldCard">
+                <span class="fieldLabel">Alive overlays</span>
+                <select [(ngModel)]="atmosphereEffectsEnabled" (ngModelChange)="onPreviewSettingsChange()">
+                  <option [ngValue]="true">On</option>
+                  <option [ngValue]="false">Off</option>
+                </select>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Overlay strength</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  [(ngModel)]="atmosphereEffectStrength"
+                  [disabled]="!atmosphereEffectsEnabled || atmosphereEffectStyle === 'none'"
+                  (ngModelChange)="onPreviewSettingsChange()"
+                />
+                <small class="fieldHint">Current strength: {{ (atmosphereEffectStrength * 100) | number:'1.0-0' }}%</small>
+              </label>
+
+              <label class="fieldCard">
+                <span class="fieldLabel">Video color effect</span>
+                <select [(ngModel)]="videoEffectStyle" (ngModelChange)="onPreviewSettingsChange()">
+                  <option *ngFor="let option of videoEffectOptions" [ngValue]="option.value">
+                    {{ option.label }}
+                  </option>
+                </select>
+                <small class="fieldHint">{{ videoEffectHelper }}</small>
+              </label>
+
+              <label class="fieldCard">
+  <span class="fieldLabel">Video effect strength</span>
+  <input
+    type="range"
+    min="0"
+    max="1"
+    step="0.05"
+    [(ngModel)]="videoEffectStrength"
+    [disabled]="videoEffectStyle === 'none'"
+    (ngModelChange)="onPreviewSettingsChange()"
+  />
+  <small class="fieldHint">
+    Current strength: {{ (videoEffectStrength * 100) | number:'1.0-0' }}%
+  </small>
+</label>
+
+</div>
+
+<div class="presetSamples modalPublishTargets">
+  <span class="fieldLabel">Publish target</span>
+
+  <div class="presetChoiceGrid">
+    <button
+      type="button"
+      class="presetChoiceCard"
+      *ngFor="let target of publishTargets"
+      [class.active]="isPublishTargetActive(target.id)"
+      (click)="applyPublishTarget(target.id)"
+    >
+      <span class="presetEmoji">{{ target.emoji }}</span>
+      <div class="presetCopy">
+        <strong>{{ target.label }}</strong>
+        <small>{{ target.description }}</small>
+      </div>
+    </button>
+  </div>
+</div>
+</article>
 
           <article class="settingsPanelCard">
             <div class="cardHead compact">
@@ -1103,11 +1336,15 @@
           <span class="exportStat">{{ exportSpeedLabel }}</span>
           <span class="exportStat">{{ exportResolutionLabel }}</span>
           <span class="exportStat">{{ exportFpsLabel }}</span>
+          <span class="exportStat">{{ exportFormatRuntimeBadge }}</span>
           <span class="exportStat">ETA {{ exportEtaLabel }}</span>
         </div>
 
         <div class="exportHelper" *ngIf="exportModalState === 'rendering'">
           {{ exportSpeedHelper }}
+        </div>
+        <div class="exportHelper" *ngIf="exportModalState === 'rendering' || exportModalState === 'ready'">
+          {{ exportFormatHelper }}
         </div>
         <div class="exportHelper" *ngIf="exportModalState === 'warning'">
           Browser-only export cannot guarantee a {{ browserVideoLimitLabel }} video will finish in 3 to 5 minutes. These checks help keep it more reliable.

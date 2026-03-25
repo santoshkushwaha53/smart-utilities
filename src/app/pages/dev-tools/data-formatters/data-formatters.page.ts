@@ -644,4 +644,41 @@ private syncFromUrl(): void {
     }
     return null;
   }
+ focusMode = false;
+headerCollapsed = false;
+
+showOptions = false;
+
+toggleFocusMode(): void {
+  this.focusMode = !this.focusMode;
+
+  if (this.focusMode) {
+    this.showOptions = false;
+  }
+
+  this.scheduleStackFix();
+
+  this.zone.runOutsideAngular(() => {
+    setTimeout(() => {
+      try {
+        window.dispatchEvent(new Event("resize"));
+      } catch {}
+    }, 60);
+  });
+}
+
+toggleHeaderCollapsed(): void {
+  this.headerCollapsed = !this.headerCollapsed;
+
+  this.scheduleStackFix();
+
+  this.zone.runOutsideAngular(() => {
+    setTimeout(() => {
+      try {
+        window.dispatchEvent(new Event('resize'));
+      } catch {}
+    }, 60);
+  });
+}
+
 }

@@ -155,6 +155,66 @@ interface ShareIconOption {
   color: string;
 }
 
+interface AudioLoopProfile {
+  regionStartSeconds: number;
+  regionEndSeconds: number;
+  playableDurationSeconds: number;
+  leadingTrimSeconds: number;
+  trailingTrimSeconds: number;
+  suggestedCrossfadeSeconds: number;
+}
+
+type VideoEffectStyle =
+  | "none"
+  | "vivid"
+  | "cinematic-grade"
+  | "warm"
+  | "cool"
+  | "mono"
+  | "vintage";
+
+type LogoPosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
+
+interface VideoEffectOption {
+  value: VideoEffectStyle;
+  label: string;
+  helper: string;
+}
+
+interface LogoPositionOption {
+  value: LogoPosition;
+  label: string;
+}
+
+type ExportFileFormat = "mp4" | "webm";
+type AtmosphereEffectStyle =
+  | "none"
+  | "divine-glow"
+  | "glowing-dust"
+  | "light-particles"
+  | "gold-rain"
+  | "cinematic-sparkles"
+  | "soft-embers"
+  | "light-streaks";
+
+interface ExportFormatOption {
+  value: ExportFileFormat;
+  label: string;
+  helper: string;
+}
+
+interface AtmosphereEffectOption {
+  value: AtmosphereEffectStyle;
+  label: string;
+  helper: string;
+}
+
 @Component({
   standalone: true,
   selector: "app-creative-video-maker-page",
@@ -182,8 +242,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected canvasHeight = 1920;
   protected fps = 30;
 
-  protected defaultSlideDuration = 3;
-  protected transitionDuration = 0.55;
+  protected defaultSlideDuration = 2.8;
+  protected transitionDuration = 0.42;
 
   protected watermarkText = "";
 
@@ -195,10 +255,10 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected audioVolume = 0.95;
   protected audioLoopEnabled = true;
   protected seamlessAudioBlendEnabled = true;
-  protected audioLoopCrossfade = 0.18;
+  protected audioLoopCrossfade = 0.24;
   protected selectedAudioPresetId = "";
-  protected selectedPublishTargetId: PublishTargetId = "custom";
-  protected selectedMotionPackId: MotionPackId = "template";
+  protected selectedPublishTargetId: PublishTargetId = "instagram-reel";
+  protected selectedMotionPackId: MotionPackId = "smooth";
   protected timingMode: TimingMode = "best-auto";
   protected targetVideoMinutes = 1;
   protected targetVideoSeconds = 0;
@@ -220,6 +280,9 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected exportProgress = 0;
   protected exportStatusText = "";
   protected exportSpeedPreset: ExportSpeedPreset = "balanced";
+  protected exportFileFormat: ExportFileFormat = "mp4";
+  protected lastResolvedExportFormat: ExportFileFormat = "webm";
+  protected lastExportFallbackNote = "";
   protected exportPreflight: ExportPreflightAssessment | null = null;
   protected exportPreflightAccepted = false;
   protected pendingExportBlob: Blob | null = null;
@@ -231,7 +294,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected brandingEnabled = false;
   protected livePhotoEffectsEnabled = true;
   protected liveEffectStyle: LiveEffectStyle = "natural";
-  protected liveEffectStrength = 0.72;
+  protected liveEffectStrength = 0.64;
   protected outroShareIconsEnabled = true;
   protected outroShareIconIds: ShareIconId[] = ["whatsapp", "instagram", "youtube"];
 
@@ -250,6 +313,23 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected templatesCollapsed = true;
   protected audioPresetsCollapsed = true;
 
+  protected videoEffectStyle: VideoEffectStyle = "cinematic-grade";
+  protected videoEffectStrength = 0.18;
+
+  protected logoObjectUrl = "";
+  protected logoImage: HTMLImageElement | null = null;
+  protected logoFileName = "";
+  protected logoEnabled = false;
+  protected logoPosition: LogoPosition = "bottom-right";
+  protected logoScale = 0.12;
+  protected logoOpacity = 0.92;
+
+  protected sceneChangeSpeed = 1;
+  protected loopImagesToFillDuration = true;
+  protected atmosphereEffectsEnabled = true;
+  protected atmosphereEffectStyle: AtmosphereEffectStyle = "divine-glow";
+  protected atmosphereEffectStrength = 0.52;
+
   protected readonly liveEffectOptions: Array<{ value: LiveEffectStyle; label: string; helper: string }> = [
     {
       value: "natural",
@@ -265,6 +345,111 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       value: "dreamy",
       label: "Dreamy glow",
       helper: "Soft bloom, gentle glow, and romantic floating light.",
+    },
+  ];
+
+  protected readonly videoEffectOptions: VideoEffectOption[] = [
+    {
+      value: "none",
+      label: "Clean",
+      helper: "No extra color filter. Keeps the export natural and clean.",
+    },
+    {
+      value: "vivid",
+      label: "Vivid",
+      helper: "Brighter color, slightly richer contrast, more punch for reels.",
+    },
+    {
+      value: "cinematic-grade",
+      label: "Cinematic grade",
+      helper: "Deeper contrast with a premium film-like mood.",
+    },
+    {
+      value: "warm",
+      label: "Warm glow",
+      helper: "Adds a warm golden feel that suits family and festive videos.",
+    },
+    {
+      value: "cool",
+      label: "Cool tone",
+      helper: "Adds a cooler modern color mood.",
+    },
+    {
+      value: "mono",
+      label: "Black & white",
+      helper: "Stylized monochrome look for dramatic storytelling.",
+    },
+    {
+      value: "vintage",
+      label: "Vintage",
+      helper: "Soft retro tone with gentle faded warmth.",
+    },
+  ];
+
+
+  protected readonly exportFormatOptions: ExportFormatOption[] = [
+    {
+      value: "mp4",
+      label: "MP4 preferred",
+      helper: "Best default for sharing. This browser-safe build falls back to WebM when a true MP4 encoder is not available.",
+    },
+    {
+      value: "webm",
+      label: "WebM",
+      helper: "Fastest and most reliable browser-only download format for the current export engine.",
+    },
+  ];
+
+  protected readonly logoPositionOptions: LogoPositionOption[] = [
+    { value: "top-left", label: "Top left" },
+    { value: "top-center", label: "Top center" },
+    { value: "top-right", label: "Top right" },
+    { value: "bottom-left", label: "Bottom left" },
+    { value: "bottom-center", label: "Bottom center" },
+    { value: "bottom-right", label: "Bottom right" },
+  ];
+
+
+  protected readonly atmosphereEffectOptions: AtmosphereEffectOption[] = [
+    {
+      value: "divine-glow",
+      label: "Divine glow",
+      helper: "Soft sacred glow with elegant floating light for premium spiritual and emotional videos.",
+    },
+    {
+      value: "glowing-dust",
+      label: "Glowing dust",
+      helper: "Tiny drifting dust particles that make still photos feel more alive without looking noisy.",
+    },
+    {
+      value: "light-particles",
+      label: "Floating lights",
+      helper: "Balanced cinematic bokeh particles that stay subtle in both preview and export.",
+    },
+    {
+      value: "gold-rain",
+      label: "Gold rain",
+      helper: "Elegant falling golden particles for devotional, festive, and celebratory scenes.",
+    },
+    {
+      value: "cinematic-sparkles",
+      label: "Cinematic sparkles",
+      helper: "Premium sparkle accents that lift dramatic storytelling without stealing attention.",
+    },
+    {
+      value: "soft-embers",
+      label: "Soft embers",
+      helper: "Warm ember particles with gentle lift for epic, emotional, and memory-style videos.",
+    },
+    {
+      value: "light-streaks",
+      label: "Light streaks",
+      helper: "Slow elegant streaks that add motion energy to creative reels and promos.",
+    },
+    {
+      value: "none",
+      label: "Clean frame",
+      helper: "No overlay particles. Keeps the frame fully clean.",
     },
   ];
 
@@ -813,13 +998,14 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   private previewAudioContext: AudioContext | null = null;
   private previewScheduledAudio: ScheduledAudioNode[] = [];
   private decodedAudioBuffer: AudioBuffer | null = null;
+  private decodedAudioLoopProfile: AudioLoopProfile | null = null;
 
   private liveStream: MediaStream | null = null;
   private cameraRecorder: MediaRecorder | null = null;
   private cameraChunks: Blob[] = [];
 
   ngAfterViewInit(): void {
-    this.applyTemplate(this.selectedTemplateId, false);
+    this.applyBestDefaults();
     this.repaintPreview();
     void this.refreshExportPreflight();
   }
@@ -836,6 +1022,10 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       URL.revokeObjectURL(clip.url);
     }
 
+    if (this.logoObjectUrl) {
+      URL.revokeObjectURL(this.logoObjectUrl);
+    }
+
     this.releaseAudioUrlIfNeeded();
   }
 
@@ -843,11 +1033,31 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     return this.slides.length;
   }
 
-  private get slidesDuration(): number {
+  private get baseSlidesDuration(): number {
     return this.slides.reduce(
-      (sum, slide) => sum + this.safeDuration(slide.duration),
+      (sum, slide) => sum + this.getEffectiveSlideDuration(slide.duration),
       0
     );
+  }
+
+  private get desiredSceneTrackDuration(): number {
+    const outro = this.outroEnabled ? this.safeDuration(this.outroDuration) : 0;
+    const manualTarget =
+      this.timingMode === "target-total"
+        ? Math.max(0, this.manualTargetDurationSeconds - outro)
+        : 0;
+    const audioDriven = this.audioUrl && !this.audioLoopEnabled ? this.audioDuration : 0;
+
+    return Math.max(manualTarget, audioDriven, 0);
+  }
+
+  private get slidesDuration(): number {
+    const base = this.baseSlidesDuration;
+    if (!this.loopImagesToFillDuration || base <= 0.001) {
+      return base;
+    }
+
+    return Math.max(base, this.desiredSceneTrackDuration);
   }
 
   protected get totalDuration(): number {
@@ -959,8 +1169,111 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     return this.captionsEnabled ? "On when text is added" : "Off by default";
   }
 
+  protected get hasLogo(): boolean {
+    return !!this.logoImage && !!this.logoObjectUrl;
+  }
+
   protected get brandingStatusLabel(): string {
+    if (this.hasLogo && this.logoEnabled) {
+      return `Logo • ${this.logoPositionOptions.find((item) => item.value === this.logoPosition)?.label ?? "Bottom right"}`;
+    }
+
     return this.brandingEnabled && this.watermarkText.trim() ? this.watermarkText.trim() : "Off by default";
+  }
+
+  protected get videoEffectStatusLabel(): string {
+    return this.videoEffectOptions.find((item) => item.value === this.videoEffectStyle)?.label ?? "Clean";
+  }
+
+  protected get videoEffectHelper(): string {
+    return this.videoEffectOptions.find((item) => item.value === this.videoEffectStyle)?.helper
+      ?? "No extra color filter. Keeps the export natural and clean.";
+  }
+
+
+  protected get exportFormatLabel(): string {
+    return this.exportFileFormat === "mp4" ? "MP4 preferred" : "WebM";
+  }
+
+  protected get exportFormatHelper(): string {
+    if (this.exportFileFormat === "mp4") {
+      return "MP4 stays selected by default. This browser-safe export pipeline automatically falls back to WebM when a true MP4 encoder is not available.";
+    }
+
+    return "WebM uses the native browser-safe encoder path and is the most reliable direct browser output format here.";
+  }
+
+  protected get exportFormatRuntimeBadge(): string {
+    if (this.exportFileFormat === "mp4") {
+      return this.lastExportFallbackNote ? "MP4 preferred • WebM fallback" : "MP4 preferred";
+    }
+
+    return "WebM browser export";
+  }
+
+  protected get sceneSpeedStatusLabel(): string {
+    const speed = this.sceneChangeSpeed;
+    if (speed > 1.02) {
+      return `${speed.toFixed(2)}× faster scene flow`;
+    }
+    if (speed < 0.98) {
+      return `${(1 / speed).toFixed(2)}× longer scene hold`;
+    }
+    return "Balanced scene pacing";
+  }
+
+  protected get sceneSpeedHelper(): string {
+    return `Scene speed changes both preview and export. Current effective transition is ${this.getEffectiveTransitionDuration().toFixed(2)}s.`;
+  }
+
+  protected get imageLoopStatusLabel(): string {
+    if (!this.loopImagesToFillDuration) {
+      return "Scene track ends when the last uploaded image finishes.";
+    }
+
+    const desired = this.desiredSceneTrackDuration;
+    if (desired > this.baseSlidesDuration + 0.05) {
+      return `Images will repeat smoothly until the video fills about ${this.formatSeconds(Math.ceil(desired))} before the ending scene.`;
+    }
+
+    return "Images can repeat automatically if the video target becomes longer than the uploaded scene track.";
+  }
+
+  protected get atmosphereEffectsStatusLabel(): string {
+    if (!this.atmosphereEffectsEnabled || this.atmosphereEffectStyle === "none") {
+      return "Clean frame";
+    }
+
+    return this.atmosphereEffectOptions.find((item) => item.value === this.atmosphereEffectStyle)?.label ?? "Divine glow";
+  }
+
+  protected get atmosphereEffectHelper(): string {
+    return this.atmosphereEffectOptions.find((item) => item.value === this.atmosphereEffectStyle)?.helper
+      ?? "Soft premium overlay motion that stays visible in preview and export.";
+  }
+
+  protected get audioLoopStatusLabel(): string {
+    if (!this.audioUrl) return "No soundtrack";
+    if (!this.audioLoopEnabled) return "Play once";
+    return this.seamlessAudioBlendEnabled ? "Seamless loop" : "Standard repeat";
+  }
+
+  protected get audioLoopDiagnosticText(): string {
+    if (!this.audioUrl) {
+      return "Upload or apply a soundtrack to enable browser-scheduled looping.";
+    }
+
+    const profile = this.decodedAudioLoopProfile;
+    if (!profile) {
+      return "The soundtrack is preloaded and decoded so preview and export can use timing-safe audio scheduling.";
+    }
+
+    const trimMs = Math.round((profile.leadingTrimSeconds + profile.trailingTrimSeconds) * 1000);
+    if (trimMs > 16) {
+      return `Loop analysis trimmed about ${trimMs} ms of silent padding around the repeat point for smoother joins.`;
+    }
+
+    return "Loop analysis found a clean repeat region. Seamless mode uses overlap scheduling so the join is not felt.";
   }
 
   protected get liveEffectsStatusLabel(): string {
@@ -1081,7 +1394,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   protected get estimatedPerSlideDuration(): string {
     if (!this.slides.length) {
-      return `${this.safeDuration(this.defaultSlideDuration).toFixed(1)}s / frame`;
+      return `${this.getEffectiveSlideDuration(this.defaultSlideDuration).toFixed(1)}s / frame`;
     }
 
     const target = this.timingMode === "best-auto"
@@ -1090,7 +1403,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     const outro = this.outroEnabled ? this.safeDuration(this.outroDuration) : 0;
     const perSlide = Math.max(1.1, (target - outro) / this.slides.length);
 
-    return `${perSlide.toFixed(1)}s / frame`;
+    return `${perSlide.toFixed(1)}s visible / frame`;
   }
 
   protected trackSlide(_: number, slide: SlideAsset): string {
@@ -1194,10 +1507,11 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     }
 
     const safePerSlide = Number(computedPerSlide.toFixed(2));
+    const rawPerSlide = Number(this.getRawDurationForVisualDuration(safePerSlide).toFixed(2));
 
     this.slides = this.slides.map((slide) => ({
       ...slide,
-      duration: safePerSlide,
+      duration: rawPerSlide,
     }));
 
     const actualTotal = this.slides.length * safePerSlide + outro;
@@ -1208,8 +1522,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     } else {
       this.statusText =
         this.timingMode === "best-auto"
-          ? `Best timing applied. Each image now uses about ${safePerSlide.toFixed(1)}s for a ${this.formatSeconds(actualTotal)} video.`
-          : `Custom target timing applied. Each image now uses about ${safePerSlide.toFixed(1)}s so your video reaches about ${this.formatSeconds(actualTotal)} total.`;
+          ? `Best timing applied. Each image now shows about ${safePerSlide.toFixed(1)}s on screen for a ${this.formatSeconds(actualTotal)} video.`
+          : `Custom target timing applied. Each image now shows about ${safePerSlide.toFixed(1)}s on screen so your video reaches about ${this.formatSeconds(actualTotal)} total.`;
     }
 
     this.onPreviewSettingsChange();
@@ -1398,9 +1712,18 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.defaultSlideDuration = this.safeDuration(this.defaultSlideDuration);
     this.outroDuration = this.safeDuration(this.outroDuration);
     this.liveEffectStrength = this.clamp(this.liveEffectStrength, 0, 1);
+    this.videoEffectStrength = this.clamp(this.videoEffectStrength, 0, 1);
+    this.atmosphereEffectStrength = this.clamp(this.atmosphereEffectStrength, 0, 1);
+    this.sceneChangeSpeed = this.clamp(this.sceneChangeSpeed, 0.55, 1.85);
+    this.logoScale = this.clamp(this.logoScale, 0.06, 0.28);
+    this.logoOpacity = this.clamp(this.logoOpacity, 0.15, 1);
 
-    if (!this.brandingEnabled) {
+    if (!this.brandingEnabled && !this.hasLogo) {
       this.watermarkText = "";
+    }
+
+    if (!this.hasLogo) {
+      this.logoEnabled = false;
     }
 
     if (!this.captionsEnabled) {
@@ -1439,17 +1762,30 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   protected applyBestDefaults(): void {
     this.selectedPublishTargetId = "custom";
-    this.selectedMotionPackId = "template";
+    this.selectedMotionPackId = "smooth";
     this.timingMode = "best-auto";
     this.exportSpeedPreset = "balanced";
     this.audioLoopEnabled = true;
     this.seamlessAudioBlendEnabled = true;
-    this.audioLoopCrossfade = 0.18;
+    this.audioLoopCrossfade = 0.24;
+    this.audioVolume = 0.95;
     this.captionsEnabled = false;
     this.brandingEnabled = false;
     this.livePhotoEffectsEnabled = true;
     this.liveEffectStyle = "natural";
-    this.liveEffectStrength = 0.72;
+    this.liveEffectStrength = 0.64;
+    this.videoEffectStyle = "cinematic-grade";
+    this.videoEffectStrength = 0.18;
+    this.sceneChangeSpeed = 1;
+    this.loopImagesToFillDuration = true;
+    this.exportFileFormat = "mp4";
+    this.atmosphereEffectsEnabled = true;
+    this.atmosphereEffectStyle = "divine-glow";
+    this.atmosphereEffectStrength = 0.52;
+    this.logoEnabled = !!this.logoImage;
+    this.logoPosition = "bottom-right";
+    this.logoScale = 0.11;
+    this.logoOpacity = 0.94;
     this.showMusicTitle = false;
     this.outroEnabled = true;
     this.outroShareIconsEnabled = true;
@@ -1461,13 +1797,23 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.outroSecondaryActions = "";
 
     this.applyTemplate(this.selectedTemplateId, false);
+    this.applyPublishTarget("instagram-reel");
+    this.applyMotionPack("smooth", false);
 
     if (this.slides.length) {
-      this.applyMotionPack("template");
+      const motions = this.getMotionSequenceForPack(this.selectedMotionPackId, this.activeTemplate);
+      this.slides = this.slides.map((slide, index) => ({
+        ...slide,
+        duration: this.defaultSlideDuration,
+        overlay: this.clamp(slide.overlay || this.activeTemplate.overlay, 0, 0.85),
+        motion: motions[index % motions.length],
+      }));
       this.applySmartTiming();
+      this.repaintPreview();
+      this.statusText = "Best creative defaults applied with polished motion, transitions, and export pacing.";
     } else {
       this.onPreviewSettingsChange();
-      this.statusText = "Best default video settings are ready. Add photos and start preview.";
+      this.statusText = "Best creative defaults are ready. Add photos and start preview.";
     }
   }
 
@@ -1536,6 +1882,45 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.repaintPreview();
   }
 
+  protected async onLogoPicked(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    if (!file) return;
+
+    try {
+      if (this.logoObjectUrl) {
+        URL.revokeObjectURL(this.logoObjectUrl);
+        this.logoObjectUrl = "";
+      }
+
+      const url = URL.createObjectURL(file);
+      const image = await this.loadImage(url);
+
+      this.logoObjectUrl = url;
+      this.logoImage = image;
+      this.logoFileName = file.name;
+      this.logoEnabled = true;
+
+      this.onPreviewSettingsChange();
+    } catch {
+      this.statusText = "Could not load the selected logo image.";
+    } finally {
+      input.value = "";
+    }
+  }
+
+  protected removeLogo(): void {
+    if (this.logoObjectUrl) {
+      URL.revokeObjectURL(this.logoObjectUrl);
+    }
+
+    this.logoObjectUrl = "";
+    this.logoImage = null;
+    this.logoFileName = "";
+    this.logoEnabled = false;
+    this.onPreviewSettingsChange();
+  }
+
   protected async onPhotosPicked(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
@@ -1587,6 +1972,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.audioFileName = "";
     this.audioDuration = 0;
     this.decodedAudioBuffer = null;
+    this.decodedAudioLoopProfile = null;
     this.selectedAudioPresetId = "";
     this.statusText = "Background music removed.";
   }
@@ -1824,6 +2210,25 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.pendingExportFileName = "";
   }
 
+  private resolveExportFormat(): { actual: ExportFileFormat; fallbackNote: string } {
+    if (this.exportFileFormat === "webm") {
+      return {
+        actual: "webm",
+        fallbackNote: "",
+      };
+    }
+
+    return {
+      actual: "webm",
+      fallbackNote:
+        "MP4 stays selected as the preferred format, but this browser-safe build exports WebM for stable local rendering on more devices.",
+    };
+  }
+
+  private getDownloadExtension(format: ExportFileFormat): string {
+    return format === "webm" ? ".webm" : ".mp4";
+  }
+
   protected downloadExport(): void {
     if (!this.pendingExportBlob || !this.pendingExportFileName) return;
 
@@ -1925,7 +2330,12 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     this.exportModalState = "rendering";
     this.exportProgress = 0;
-    this.exportStatusText = `Preparing ${exportPlan.modeLabel.toLowerCase()}…`;
+    const resolvedFormat = this.resolveExportFormat();
+    this.lastResolvedExportFormat = resolvedFormat.actual;
+    this.lastExportFallbackNote = resolvedFormat.fallbackNote;
+    this.exportStatusText = resolvedFormat.fallbackNote
+      ? `Preparing ${exportPlan.modeLabel.toLowerCase()}… ${resolvedFormat.fallbackNote}`
+      : `Preparing ${exportPlan.modeLabel.toLowerCase()}…`;
     this.pendingExportBlob = null;
     this.pendingExportFileName = "";
 
@@ -1940,28 +2350,27 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       return;
     }
 
- const format = new WebMOutputFormat();
-const target = new BufferTarget();
-let output: Output<WebMOutputFormat, BufferTarget> | undefined;
+    const format = new WebMOutputFormat();
+    const target = new BufferTarget();
+    let output: Output<WebMOutputFormat, BufferTarget> | undefined;
 
-try {
-  output = new Output({
-    format,
-    target,
-  });
+    try {
+      output = new Output({
+        format,
+        target,
+      });
 
-  const videoCodec =
-    (await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), {
-      width: exportPlan.width,
-      height: exportPlan.height,
-    })) ?? "vp8";
+      const videoCodec =
+        (await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), {
+          width: exportPlan.width,
+          height: exportPlan.height,
+        })) ?? "vp8";
 
-  const videoSource = new CanvasSource(exportCanvas, {
-    codec: videoCodec,
-    bitrate: exportPlan.bitrate,
-  });
-
-  output.addVideoTrack(videoSource);
+      const videoSource = new CanvasSource(exportCanvas, {
+        codec: videoCodec,
+        bitrate: exportPlan.bitrate,
+      });
+      output.addVideoTrack(videoSource);
 
       const mixedAudio = await this.buildExportAudioBuffer();
       if (mixedAudio) {
@@ -2055,28 +2464,30 @@ try {
         }
       }
 
-     await output.finalize();
+      await output.finalize();
 
-const mimeType = await output.getMimeType().catch(() => "video/webm");
-const buffer = target.buffer;
-if (!buffer) {
-  throw new Error("Export buffer is empty.");
-}
+      const mimeType = await output.getMimeType().catch(() => "video/webm");
+      const buffer = target.buffer;
+      if (!buffer) {
+        throw new Error("Export buffer is empty.");
+      }
 
       const blob = new Blob([buffer], {
         type: mimeType || "video/webm",
       });
 
       this.pendingExportBlob = blob;
-      this.pendingExportFileName = `smartutilitiesai-creative-video-${Date.now()}.webm`;
+      this.pendingExportFileName = `smartutilitiesai-creative-video-${Date.now()}${this.getDownloadExtension(resolvedFormat.actual)}`;
       this.exportModalState = "ready";
       this.exportProgress = 100;
-      this.exportStatusText = `Your video is ready. ${exportPlan.width} × ${exportPlan.height} • ${exportPlan.fps} FPS • ${exportPlan.modeLabel}.`;
+      this.exportStatusText = resolvedFormat.fallbackNote
+        ? `Your video is ready. ${exportPlan.width} × ${exportPlan.height} • ${exportPlan.fps} FPS • ${exportPlan.modeLabel}. ${resolvedFormat.fallbackNote}`
+        : `Your video is ready. ${exportPlan.width} × ${exportPlan.height} • ${exportPlan.fps} FPS • ${exportPlan.modeLabel}.`;
       this.statusText = "Export completed successfully.";
     } catch (error) {
       console.error(error);
       this.exportModalState = "error";
-      this.exportStatusText = `Export failed in this browser. Switch to Fast export, keep the video within ${this.browserVideoLimitLabel}, and try again.`;
+      this.exportStatusText = `Export failed in this browser. Switch to Fast export, keep the video within ${this.browserVideoLimitLabel}, and try again. ${this.exportFormatHelper}`;
       this.statusText = "Export failed.";
 
       if (output) {
@@ -2094,6 +2505,7 @@ if (!buffer) {
     }
 
     this.decodedAudioBuffer = decoded;
+    this.decodedAudioLoopProfile = this.createAudioLoopProfile(decoded);
 
     const totalPlayForSeconds = Math.max(
       0.05,
@@ -2121,6 +2533,7 @@ if (!buffer) {
       loopEnabled: this.audioLoopEnabled,
       crossfadeSeconds: this.seamlessAudioBlendEnabled ? this.audioLoopCrossfade : 0,
       volume: this.audioVolume,
+      loopProfile: this.decodedAudioLoopProfile,
     });
 
     return await offlineContext.startRendering();
@@ -2310,11 +2723,21 @@ if (!buffer) {
       );
 
       this.drawOutroScene(ctx, cw, ch, outroProgress, includeHud ? timeSeconds : null);
+      this.drawAtmosphereEffectOverlay(ctx, cw, ch, timeSeconds, outroProgress);
+      this.drawBrandOverlay(ctx, cw, ch);
+      if (includeHud) {
+        this.drawHud(ctx, cw, ch, timeSeconds);
+      }
       return;
     }
 
     if (!this.slides.length) {
       this.drawOutroScene(ctx, cw, ch, 0, includeHud ? timeSeconds : null);
+      this.drawAtmosphereEffectOverlay(ctx, cw, ch, timeSeconds, 0);
+      this.drawBrandOverlay(ctx, cw, ch);
+      if (includeHud) {
+        this.drawHud(ctx, cw, ch, timeSeconds);
+      }
       return;
     }
 
@@ -2324,23 +2747,29 @@ if (!buffer) {
       return;
     }
 
-    const { index, start, end, slide } = located;
+    const { start, end, slide } = located;
+    const effectiveDuration = Math.max(this.getEffectiveSlideDuration(slide.duration), 0.001);
     const localProgress = this.clamp(
-      (timeSeconds - start) / Math.max(this.safeDuration(slide.duration), 0.001),
+      (timeSeconds - start) / effectiveDuration,
       0,
       1
     );
 
-    const hasNext = index < this.slides.length - 1;
+    const transitionDuration = this.getEffectiveTransitionDuration();
+    const hasNext = end < slidesDuration - 0.0005;
     const timeLeft = end - timeSeconds;
     const blend =
-      hasNext && timeLeft < this.transitionDuration
-        ? this.clamp(1 - timeLeft / this.transitionDuration, 0, 1)
+      hasNext && timeLeft < transitionDuration
+        ? this.clamp(1 - timeLeft / transitionDuration, 0, 1)
         : 0;
 
     if (blend > 0 && hasNext) {
-      const nextSlide = this.slides[index + 1];
-      const nextProgress = blend;
+      const nextLocated = this.locateSlide(Math.min(end + 0.001, Math.max(slidesDuration - 0.0005, 0)));
+      const nextSlide = nextLocated?.slide ?? slide;
+      const nextDuration = Math.max(this.getEffectiveSlideDuration(nextSlide.duration), 0.001);
+      const nextProgress = nextLocated
+        ? this.clamp((timeSeconds + (transitionDuration - timeLeft) - nextLocated.start) / nextDuration, 0, 1)
+        : blend;
 
       if (this.transition === "cross-zoom") {
         this.drawSlide(ctx, cw, ch, slide, localProgress, 1, 0);
@@ -2352,6 +2781,9 @@ if (!buffer) {
     } else {
       this.drawSlide(ctx, cw, ch, slide, localProgress, 1, 0);
     }
+
+    this.drawAtmosphereEffectOverlay(ctx, cw, ch, timeSeconds, localProgress);
+    this.drawBrandOverlay(ctx, cw, ch);
 
     if (includeHud) {
       this.drawHud(ctx, cw, ch, timeSeconds);
@@ -2531,10 +2963,6 @@ if (!buffer) {
       ctx.fillText(bottomText, cw / 2, panelTop + panelH + 46);
     }
 
-    if (hudTimeSeconds !== null) {
-      this.drawHud(ctx, cw, ch, hudTimeSeconds);
-    }
-
     if (this.showMusicTitle && this.musicTitleText.trim()) {
       this.drawMusicTitle(ctx, cw, ch);
     }
@@ -2638,6 +3066,8 @@ if (!buffer) {
     ctx.drawImage(image, x, y, drawWidth, drawHeight);
     ctx.filter = "none";
 
+    this.drawVideoEffectOverlay(ctx, cw, ch, progress);
+
     if (this.livePhotoEffectsEnabled) {
       this.drawLivePhotoAtmosphere(ctx, cw, ch, progress);
     }
@@ -2656,6 +3086,207 @@ if (!buffer) {
 
     this.drawMusicTitle(ctx, cw, ch);
     ctx.restore();
+  }
+
+  private drawVideoEffectOverlay(
+    ctx: CanvasRenderingContext2D,
+    cw: number,
+    ch: number,
+    progress: number
+  ): void {
+    if (this.videoEffectStyle === "none") return;
+
+    const strength = this.clamp(this.videoEffectStrength, 0, 1);
+    const pulse = 0.92 + Math.sin(progress * Math.PI * 2) * 0.08;
+
+    ctx.save();
+
+    switch (this.videoEffectStyle) {
+      case "vivid": {
+        const alpha = 0.10 + strength * 0.16;
+        const grad = ctx.createLinearGradient(0, 0, cw, ch);
+        grad.addColorStop(0, `rgba(255,120,70,${alpha * 0.55})`);
+        grad.addColorStop(0.5, `rgba(255,255,255,${alpha * 0.12})`);
+        grad.addColorStop(1, `rgba(80,140,255,${alpha * 0.5})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, cw, ch);
+        break;
+      }
+
+      case "cinematic-grade": {
+        const top = ctx.createLinearGradient(0, 0, 0, ch);
+        top.addColorStop(0, `rgba(12,20,40,${0.12 + strength * 0.18})`);
+        top.addColorStop(0.5, `rgba(0,0,0,0)`);
+        top.addColorStop(1, `rgba(18,10,6,${0.08 + strength * 0.14})`);
+        ctx.fillStyle = top;
+        ctx.fillRect(0, 0, cw, ch);
+
+        ctx.fillStyle = `rgba(0,0,0,${0.04 + strength * 0.08})`;
+        ctx.fillRect(0, 0, cw, ch);
+        break;
+      }
+
+      case "warm": {
+        ctx.fillStyle = `rgba(255,170,80,${0.08 + strength * 0.18})`;
+        ctx.fillRect(0, 0, cw, ch);
+        break;
+      }
+
+      case "cool": {
+        ctx.fillStyle = `rgba(70,140,255,${0.08 + strength * 0.18})`;
+        ctx.fillRect(0, 0, cw, ch);
+        break;
+      }
+
+      case "mono": {
+        ctx.fillStyle = `rgba(18,18,18,${0.10 + strength * 0.22})`;
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.globalCompositeOperation = "saturation";
+        ctx.fillStyle = `rgba(128,128,128,0.88)`;
+        ctx.fillRect(0, 0, cw, ch);
+        break;
+      }
+
+      case "vintage": {
+        ctx.fillStyle = `rgba(166,120,70,${0.08 + strength * 0.16})`;
+        ctx.fillRect(0, 0, cw, ch);
+
+        const vignette = ctx.createRadialGradient(
+          cw / 2,
+          ch / 2,
+          Math.min(cw, ch) * 0.18,
+          cw / 2,
+          ch / 2,
+          Math.max(cw, ch) * 0.78
+        );
+        vignette.addColorStop(0, "rgba(0,0,0,0)");
+        vignette.addColorStop(1, `rgba(50,20,0,${0.14 + strength * 0.18})`);
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, cw, ch);
+        break;
+      }
+    }
+
+    if (this.videoEffectStyle !== "mono") {
+      const softGlow = ctx.createRadialGradient(
+        cw * 0.5,
+        ch * 0.35,
+        20,
+        cw * 0.5,
+        ch * 0.35,
+        Math.max(cw, ch) * 0.8
+      );
+      softGlow.addColorStop(0, `rgba(255,255,255,${(0.02 + strength * 0.04) * pulse})`);
+      softGlow.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = softGlow;
+      ctx.fillRect(0, 0, cw, ch);
+    }
+
+    ctx.restore();
+  }
+
+  private drawBrandOverlay(
+    ctx: CanvasRenderingContext2D,
+    cw: number,
+    ch: number
+  ): void {
+    const margin = Math.max(24, Math.floor(Math.min(cw, ch) * 0.024));
+    const topHudReserved = 84;
+    const bottomHudReserved = 86;
+
+    if (this.logoEnabled && this.logoImage) {
+      const img = this.logoImage;
+      const widthRatio = this.clamp(this.logoScale, 0.06, 0.28);
+      const maxBoxW = Math.max(92, Math.floor(cw * widthRatio));
+      const maxBoxH = Math.max(34, Math.floor(ch * 0.11));
+      const imageRatio = Math.max(0.01, img.width / Math.max(1, img.height));
+
+      let drawW = maxBoxW;
+      let drawH = drawW / imageRatio;
+
+      if (drawH > maxBoxH) {
+        drawH = maxBoxH;
+        drawW = drawH * imageRatio;
+      }
+
+      drawW = Math.max(42, Math.floor(drawW));
+      drawH = Math.max(20, Math.floor(drawH));
+
+      let x = margin;
+      let y = margin;
+
+      switch (this.logoPosition) {
+        case "top-left":
+          x = margin;
+          y = topHudReserved;
+          break;
+        case "top-center":
+          x = (cw - drawW) / 2;
+          y = topHudReserved;
+          break;
+        case "top-right":
+          x = cw - drawW - margin;
+          y = topHudReserved;
+          break;
+        case "bottom-left":
+          x = margin;
+          y = ch - drawH - bottomHudReserved;
+          break;
+        case "bottom-center":
+          x = (cw - drawW) / 2;
+          y = ch - drawH - bottomHudReserved;
+          break;
+        case "bottom-right":
+        default:
+          x = cw - drawW - margin;
+          y = ch - drawH - bottomHudReserved;
+          break;
+      }
+
+      const framePadX = Math.max(8, Math.floor(drawW * 0.08));
+      const framePadY = Math.max(8, Math.floor(drawH * 0.16));
+
+      ctx.save();
+      ctx.globalAlpha *= this.clamp(this.logoOpacity, 0.15, 1);
+      ctx.shadowColor = "rgba(2, 8, 23, 0.34)";
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
+
+      this.fillRoundRect(
+        ctx,
+        x - framePadX,
+        y - framePadY,
+        drawW + framePadX * 2,
+        drawH + framePadY * 2,
+        18,
+        "rgba(7,12,28,0.20)"
+      );
+      this.strokeRoundRect(
+        ctx,
+        x - framePadX,
+        y - framePadY,
+        drawW + framePadX * 2,
+        drawH + framePadY * 2,
+        18,
+        "rgba(255,255,255,0.16)",
+        1.2
+      );
+
+      ctx.shadowColor = "transparent";
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(img, x, y, drawW, drawH);
+      ctx.restore();
+      return;
+    }
+
+    if (this.brandingEnabled && this.watermarkText.trim()) {
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,0.90)";
+      ctx.textAlign = "right";
+      ctx.font = `700 ${Math.max(16, Math.floor(cw * 0.014))}px Inter, Arial, sans-serif`;
+      ctx.fillText(this.watermarkText.trim(), cw - 32, ch - 66);
+      ctx.restore();
+    }
   }
 
   private getPhotoFilter(progress: number): string {
@@ -2817,12 +3448,6 @@ if (!buffer) {
       "rgba(255,255,255,0.96)"
     );
 
-    if (this.brandingEnabled && this.watermarkText.trim()) {
-      ctx.fillStyle = "rgba(255,255,255,0.86)";
-      ctx.textAlign = "right";
-      ctx.font = `700 ${Math.max(16, Math.floor(cw * 0.014))}px Inter, Arial, sans-serif`;
-      ctx.fillText(this.watermarkText.trim(), cw - 32, ch - 66);
-    }
   }
 
   private drawEmptyState(
@@ -2900,21 +3525,24 @@ if (!buffer) {
   } | null {
     if (!this.slides.length) return null;
 
-    const clampedTime = this.clamp(
-      timeSeconds,
-      0,
-      Math.max(this.slidesDuration - 0.001, 0)
-    );
+    const baseDuration = Math.max(this.baseSlidesDuration, 0.001);
+    const totalVisualDuration = Math.max(this.slidesDuration, 0.001);
+    const clampedTime = this.clamp(timeSeconds, 0, Math.max(totalVisualDuration - 0.001, 0));
+    const cycleIndex = this.loopImagesToFillDuration ? Math.floor(clampedTime / baseDuration) : 0;
+    const cycleOffset = cycleIndex * baseDuration;
+    const localTime = this.loopImagesToFillDuration
+      ? this.mod(clampedTime, baseDuration)
+      : this.clamp(clampedTime, 0, Math.max(baseDuration - 0.001, 0));
 
     let cursor = 0;
 
     for (let index = 0; index < this.slides.length; index++) {
       const slide = this.slides[index];
-      const duration = this.safeDuration(slide.duration);
+      const duration = this.getEffectiveSlideDuration(slide.duration);
       const end = cursor + duration;
 
-      if (clampedTime < end || index === this.slides.length - 1) {
-        return { index, start: cursor, end, slide };
+      if (localTime < end || index === this.slides.length - 1) {
+        return { index, start: cycleOffset + cursor, end: cycleOffset + end, slide };
       }
 
       cursor = end;
@@ -2977,6 +3605,7 @@ if (!buffer) {
           loopEnabled: this.audioLoopEnabled,
           crossfadeSeconds: this.seamlessAudioBlendEnabled ? this.audioLoopCrossfade : 0,
           volume: this.audioVolume,
+          loopProfile: this.decodedAudioLoopProfile ?? this.createAudioLoopProfile(this.decodedAudioBuffer),
         });
         return;
       }
@@ -3061,6 +3690,7 @@ if (!buffer) {
     loopEnabled: boolean;
     crossfadeSeconds: number;
     volume: number;
+    loopProfile?: AudioLoopProfile | null;
   }): ScheduledAudioNode[] {
     const {
       ctx,
@@ -3072,25 +3702,35 @@ if (!buffer) {
     } = options;
 
     const nodes: ScheduledAudioNode[] = [];
-    const duration = buffer.duration;
+    const fullDuration = buffer.duration;
 
-    if (!Number.isFinite(duration) || duration <= 0.02 || totalPlayForSeconds <= 0.02) {
+    if (!Number.isFinite(fullDuration) || fullDuration <= 0.02 || totalPlayForSeconds <= 0.02) {
       return nodes;
     }
 
-    let chunkOffset = loopEnabled
-      ? this.mod(options.offsetSeconds, duration)
-      : this.clamp(options.offsetSeconds, 0, duration);
+    const profile = options.loopProfile ?? this.createAudioLoopProfile(buffer);
+    const loopStart = loopEnabled ? profile.regionStartSeconds : 0;
+    const loopEnd = loopEnabled ? profile.regionEndSeconds : fullDuration;
+    const loopDuration = loopEnabled
+      ? Math.max(0.02, profile.playableDurationSeconds)
+      : fullDuration;
 
-    if (!loopEnabled && chunkOffset >= duration - 0.02) {
+    let chunkOffset = loopEnabled
+      ? loopStart + this.mod(options.offsetSeconds, loopDuration)
+      : this.clamp(options.offsetSeconds, 0, fullDuration);
+
+    if (!loopEnabled && chunkOffset >= fullDuration - 0.02) {
       return nodes;
     }
 
     let cursor = 0;
-    const requestedFade = loopEnabled ? options.crossfadeSeconds : 0;
+    const requestedFade = loopEnabled && options.crossfadeSeconds > 0
+      ? Math.max(options.crossfadeSeconds, profile.suggestedCrossfadeSeconds)
+      : 0;
 
     while (cursor < totalPlayForSeconds - 0.01) {
-      const remainingFromOffset = Math.max(0.02, duration - chunkOffset);
+      const activeEnd = loopEnabled ? loopEnd : fullDuration;
+      const remainingFromOffset = Math.max(0.02, activeEnd - chunkOffset);
       const remainingTimeline = totalPlayForSeconds - cursor;
       const chunkDuration = Math.min(remainingFromOffset, remainingTimeline);
 
@@ -3098,11 +3738,13 @@ if (!buffer) {
         break;
       }
 
-      const fade = this.clamp(
-        requestedFade,
-        0,
-        Math.min(0.45, duration * 0.32, chunkDuration * 0.45)
-      );
+      const fade = requestedFade > 0
+        ? this.clamp(
+            requestedFade,
+            0,
+            Math.min(0.42, loopDuration * 0.22, chunkDuration * 0.46)
+          )
+        : 0;
 
       const startAt = ctx.currentTime + cursor;
       const source = ctx.createBufferSource();
@@ -3117,23 +3759,22 @@ if (!buffer) {
       const shouldFadeOut =
         fade > 0 &&
         loopEnabled &&
-        cursor + chunkDuration < totalPlayForSeconds + 0.001;
-
-      gain.gain.setValueAtTime(shouldFadeIn ? 0 : targetVolume, startAt);
+        cursor + chunkDuration < totalPlayForSeconds - 0.001;
 
       if (shouldFadeIn) {
-        gain.gain.linearRampToValueAtTime(targetVolume, startAt + fade);
+        this.applyEqualPowerFade(gain.gain, startAt, fade, 0, targetVolume);
+      } else {
+        gain.gain.setValueAtTime(targetVolume, startAt);
       }
 
       if (shouldFadeOut) {
         const fadeOutStart = Math.max(startAt, startAt + chunkDuration - fade);
         gain.gain.setValueAtTime(targetVolume, fadeOutStart);
-        gain.gain.linearRampToValueAtTime(0, startAt + chunkDuration);
+        this.applyEqualPowerFade(gain.gain, fadeOutStart, fade, targetVolume, 0);
       }
 
       source.start(startAt, chunkOffset, chunkDuration);
       source.stop(startAt + chunkDuration + 0.02);
-
       nodes.push({ source, gain });
 
       if (!loopEnabled) {
@@ -3141,10 +3782,97 @@ if (!buffer) {
       }
 
       cursor += Math.max(0.02, chunkDuration - fade);
-      chunkOffset = 0;
+      chunkOffset = loopStart;
     }
 
     return nodes;
+  }
+
+  private applyEqualPowerFade(
+    param: AudioParam,
+    startTime: number,
+    duration: number,
+    from: number,
+    to: number
+  ): void {
+    const safeDuration = Math.max(0.001, duration);
+    const steps = 64;
+    const curve = new Float32Array(steps);
+
+    for (let index = 0; index < steps; index += 1) {
+      const t = index / (steps - 1);
+      const eased = Math.sin((t * Math.PI) / 2);
+      curve[index] = from + (to - from) * eased;
+    }
+
+    param.cancelScheduledValues(startTime);
+    param.setValueAtTime(from, startTime);
+    param.setValueCurveAtTime(curve, startTime, safeDuration);
+  }
+
+  private createAudioLoopProfile(buffer: AudioBuffer): AudioLoopProfile {
+    const sampleRate = Math.max(1, buffer.sampleRate || 44100);
+    const channelCount = Math.max(1, buffer.numberOfChannels || 1);
+    const length = Math.max(1, buffer.length || 0);
+    const fullDuration = Math.max(0.02, buffer.duration || length / sampleRate);
+    const windowSize = Math.max(128, Math.floor(sampleRate * 0.008));
+    const threshold = 0.0035;
+
+    const readRms = (startIndex: number): number => {
+      const endIndex = Math.min(length, startIndex + windowSize);
+      let total = 0;
+      let count = 0;
+
+      for (let channelIndex = 0; channelIndex < channelCount; channelIndex += 1) {
+        const channel = buffer.getChannelData(channelIndex);
+        for (let sampleIndex = startIndex; sampleIndex < endIndex; sampleIndex += 1) {
+          const sample = channel[sampleIndex] ?? 0;
+          total += sample * sample;
+          count += 1;
+        }
+      }
+
+      return count > 0 ? Math.sqrt(total / count) : 0;
+    };
+
+    let firstActive = 0;
+    while (firstActive < length - windowSize && readRms(firstActive) < threshold) {
+      firstActive += windowSize;
+    }
+
+    let lastActive = Math.max(0, length - windowSize);
+    while (lastActive > windowSize && readRms(lastActive) < threshold) {
+      lastActive -= windowSize;
+    }
+
+    const pad = Math.floor(sampleRate * 0.012);
+    let startSample = Math.max(0, firstActive - pad);
+    let endSample = Math.min(length, lastActive + windowSize + pad);
+
+    if (endSample - startSample < Math.floor(sampleRate * 0.4)) {
+      startSample = 0;
+      endSample = length;
+    }
+
+    const regionStartSeconds = startSample / sampleRate;
+    const regionEndSeconds = endSample / sampleRate;
+    const playableDurationSeconds = Math.max(0.02, regionEndSeconds - regionStartSeconds);
+    const leadingTrimSeconds = regionStartSeconds;
+    const trailingTrimSeconds = Math.max(0, fullDuration - regionEndSeconds);
+    const suggestedCrossfadeSeconds = this.clamp(
+      Math.min(0.18, playableDurationSeconds * 0.12),
+      0.04,
+      Math.min(0.18, playableDurationSeconds * 0.2)
+    );
+
+    return {
+      regionStartSeconds,
+      regionEndSeconds,
+      playableDurationSeconds,
+      leadingTrimSeconds,
+      trailingTrimSeconds,
+      suggestedCrossfadeSeconds,
+    };
   }
 
   private async prepareExportAudio(
@@ -3193,6 +3921,7 @@ if (!buffer) {
               loopEnabled: this.audioLoopEnabled,
               crossfadeSeconds: this.seamlessAudioBlendEnabled ? this.audioLoopCrossfade : 0,
               volume: this.audioVolume,
+              loopProfile: this.decodedAudioLoopProfile,
             });
           },
           cleanup: async () => {
@@ -3353,6 +4082,153 @@ if (!buffer) {
     ctx.restore();
   }
 
+  private getEffectiveSlideDuration(value: number): number {
+    const base = this.safeDuration(value);
+    return Math.max(0.8, base / this.clamp(this.sceneChangeSpeed, 0.55, 1.85));
+  }
+
+  private getRawDurationForVisualDuration(value: number): number {
+    return Math.max(0.8, this.safeDuration(value) * this.clamp(this.sceneChangeSpeed, 0.55, 1.85));
+  }
+
+  private getEffectiveTransitionDuration(): number {
+    const base = this.safeDuration(this.transitionDuration);
+    const speed = this.clamp(this.sceneChangeSpeed, 0.55, 1.85);
+    return this.clamp(base / Math.max(0.72, Math.sqrt(speed)), 0.18, 1.4);
+  }
+
+  private drawAtmosphereEffectOverlay(
+    ctx: CanvasRenderingContext2D,
+    cw: number,
+    ch: number,
+    timeSeconds: number,
+    progress: number
+  ): void {
+    if (!this.atmosphereEffectsEnabled || this.atmosphereEffectStyle === "none") return;
+
+    const strength = this.clamp(this.atmosphereEffectStrength, 0, 1);
+    const t = Math.max(0, timeSeconds);
+
+    ctx.save();
+    ctx.globalAlpha *= 0.34 + strength * 0.46;
+
+    const drawGlowParticle = (x: number, y: number, radius: number, color: string, alpha: number): void => {
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      glow.addColorStop(0, this.withAlpha(color, alpha));
+      glow.addColorStop(0.5, this.withAlpha(color, alpha * 0.4));
+      glow.addColorStop(1, this.withAlpha(color, 0));
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    switch (this.atmosphereEffectStyle) {
+      case "divine-glow": {
+        const sweep = ctx.createRadialGradient(cw * 0.5, ch * 0.26, 18, cw * 0.5, ch * 0.26, Math.max(cw, ch) * 0.58);
+        sweep.addColorStop(0, `rgba(255,228,188,${0.16 + strength * 0.14})`);
+        sweep.addColorStop(0.45, `rgba(255,236,200,${0.06 + strength * 0.08})`);
+        sweep.addColorStop(1, "rgba(255,236,200,0)");
+        ctx.fillStyle = sweep;
+        ctx.fillRect(0, 0, cw, ch);
+        for (let i = 0; i < 11; i += 1) {
+          const x = ((cw * 0.14) + i * (cw * 0.08) + t * 9 * (i % 2 === 0 ? 1 : -1)) % (cw + 120) - 60;
+          const y = ch * (0.16 + ((i * 0.09) % 0.58)) + Math.sin(t * 0.8 + i) * 18;
+          drawGlowParticle(x, y, 10 + (i % 3) * 5, "#ffe6b8", 0.20 + strength * 0.16);
+        }
+        break;
+      }
+      case "glowing-dust": {
+        for (let i = 0; i < 18; i += 1) {
+          const x = ((cw * 0.05) + i * (cw * 0.06) + t * 4 * (i % 2 === 0 ? 1 : -1)) % (cw + 80) - 40;
+          const y = ch * (0.12 + ((i * 0.07) % 0.72)) + Math.cos(t * 0.7 + i * 1.3) * 14;
+          drawGlowParticle(x, y, 4 + (i % 4), "#ffffff", 0.12 + strength * 0.14);
+        }
+        break;
+      }
+      case "light-particles": {
+        for (let i = 0; i < 12; i += 1) {
+          const x = ((cw * 0.12) + i * (cw * 0.09) + t * 12) % (cw + 90) - 45;
+          const y = ch * (0.18 + ((i * 0.11) % 0.58)) + Math.sin(t * 1.2 + i) * 22;
+          drawGlowParticle(x, y, 8 + (i % 3) * 6, i % 2 === 0 ? "#fff5d6" : "#dbeafe", 0.14 + strength * 0.16);
+        }
+        break;
+      }
+      case "gold-rain": {
+        ctx.strokeStyle = `rgba(255,214,102,${0.18 + strength * 0.18})`;
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = "round";
+        for (let i = 0; i < 16; i += 1) {
+          const x = ((cw * 0.08) + i * (cw * 0.065) + Math.sin(i * 2.1) * 18) % (cw + 60);
+          const y = ((t * 140) + i * (ch * 0.08)) % (ch + 90) - 45;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 8, y + 28 + (i % 3) * 8);
+          ctx.stroke();
+          drawGlowParticle(x - 4, y + 24, 5 + (i % 2) * 2, "#ffd666", 0.14 + strength * 0.12);
+        }
+        break;
+      }
+      case "cinematic-sparkles": {
+        for (let i = 0; i < 10; i += 1) {
+          const x = ((cw * 0.1) + i * (cw * 0.095) + t * 10) % (cw + 60);
+          const y = ch * (0.18 + ((i * 0.12) % 0.56)) + Math.cos(t * 1.1 + i) * 16;
+          const size = 5 + (i % 3) * 2;
+          ctx.strokeStyle = `rgba(255,248,220,${0.24 + strength * 0.18})`;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(x - size, y);
+          ctx.lineTo(x + size, y);
+          ctx.moveTo(x, y - size);
+          ctx.lineTo(x, y + size);
+          ctx.stroke();
+          drawGlowParticle(x, y, size * 2.4, "#fff6d8", 0.12 + strength * 0.12);
+        }
+        break;
+      }
+      case "soft-embers": {
+        for (let i = 0; i < 14; i += 1) {
+          const x = ((cw * 0.16) + i * (cw * 0.06) + Math.sin(i) * 24) % (cw + 100) - 50;
+          const y = ch - (((t * 34) + i * 48) % (ch * 0.9));
+          drawGlowParticle(x, y, 6 + (i % 3) * 4, i % 2 === 0 ? "#fb923c" : "#f59e0b", 0.14 + strength * 0.16);
+        }
+        break;
+      }
+      case "light-streaks": {
+        ctx.lineCap = "round";
+        for (let i = 0; i < 6; i += 1) {
+          const y = ch * (0.18 + i * 0.11) + Math.sin(t * 0.7 + i) * 12;
+          const startX = ((t * 110) + i * 120) % (cw + 240) - 120;
+          const grad = ctx.createLinearGradient(startX, y, startX + 180, y);
+          grad.addColorStop(0, "rgba(255,255,255,0)");
+          grad.addColorStop(0.5, `rgba(255,255,255,${0.10 + strength * 0.12})`);
+          grad.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2 + (i % 2);
+          ctx.beginPath();
+          ctx.moveTo(startX, y);
+          ctx.lineTo(startX + 180, y + Math.sin(t + i) * 8);
+          ctx.stroke();
+        }
+        break;
+      }
+    }
+
+    const softLens = ctx.createRadialGradient(
+      cw * (0.3 + Math.sin(progress * Math.PI) * 0.1),
+      ch * 0.24,
+      12,
+      cw * 0.5,
+      ch * 0.4,
+      Math.max(cw, ch) * 0.62
+    );
+    softLens.addColorStop(0, `rgba(255,255,255,${0.03 + strength * 0.04})`);
+    softLens.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = softLens;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.restore();
+  }
+
   private roundRectPath(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -3409,6 +4285,7 @@ if (!buffer) {
     this.audioUrl = url;
     this.audioFileName = displayName;
     this.decodedAudioBuffer = await this.decodeAudioTrack(url);
+    this.decodedAudioLoopProfile = this.decodedAudioBuffer ? this.createAudioLoopProfile(this.decodedAudioBuffer) : null;
     this.audioDuration =
       this.decodedAudioBuffer?.duration ?? (await this.getAudioDuration(url));
 
@@ -3426,21 +4303,19 @@ if (!buffer) {
   }
 
   private async decodeAudioTrack(url: string): Promise<AudioBuffer | null> {
-    try {
-      const ctx = this.createAudioContext();
-      if (!ctx) return null;
+    const ctx = this.createAudioContext();
+    if (!ctx) return null;
 
+    try {
       const response = await fetch(url);
       const buffer = await response.arrayBuffer();
-      const decoded = await ctx.decodeAudioData(buffer.slice(0));
-
+      return await ctx.decodeAudioData(buffer.slice(0));
+    } catch {
+      return null;
+    } finally {
       if (ctx.state !== "closed") {
         await ctx.close().catch(() => undefined);
       }
-
-      return decoded;
-    } catch {
-      return null;
     }
   }
 

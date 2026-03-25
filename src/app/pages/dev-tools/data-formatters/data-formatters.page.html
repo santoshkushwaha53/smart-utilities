@@ -6,69 +6,142 @@
     <span class="gridGlow"></span>
   </div>
 
-  <div class="pageWrap">
-    <header class="hubHero">
-      <div class="heroControls">
-        <div class="search">
-          <span class="sicon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
-                stroke="currentColor"
-                stroke-width="2"
-              />
-              <path
-                d="M21 21l-4.35-4.35"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
-            </svg>
-          </span>
-          <input
-            [(ngModel)]="q"
-            placeholder="Search tools… (json, xml, yaml, csv, markdown)"
-            aria-label="Search tools"
-          />
+  <div class="pageWrap" [class.focusMode]="focusMode" [class.headerCollapsed]="headerCollapsed">
+    <header class="hubHero" [class.compact]="focusMode || headerCollapsed">
+      <ng-container *ngIf="!headerCollapsed; else compactHeader">
+        <div class="heroTop">
+          <div class="heroIntro">
+            <div class="heroEyebrow">Developer tool workspace</div>
+            <h1 class="heroTitle">Format, validate, and inspect JSON instantly</h1>
+            <p class="heroSub">
+              Local-first JSON tooling built for real developer workflows — clean formatting,
+              validation feedback, and fast output actions.
+            </p>
+
+            <div class="trustRow" aria-label="Trust highlights">
+              <span class="trustPill ok">Local processing</span>
+              <span class="trustPill">No upload required</span>
+              <span class="trustPill">Fast formatting</span>
+              <span class="trustPill">Dev-friendly</span>
+            </div>
+          </div>
+
+          <div class="heroQuickActions">
+            <button class="btn ghost" type="button" (click)="toggleHeaderCollapsed()">
+              {{ headerCollapsed ? 'Expand header' : 'Collapse header' }}
+            </button>
+            <button class="btn focusBtn" type="button" (click)="toggleFocusMode()">
+              {{ focusMode ? 'Exit focus' : 'Focus mode' }}
+            </button>
+          </div>
         </div>
 
-        <input
-          #filePick
-          type="file"
-          accept=".json,application/json,.xml,text/xml,.yml,.yaml,.csv,.ini,.properties,.md,text/markdown,.txt,text/plain"
-          hidden
-          (change)="onFilePicked($event)"
-        />
-
-        <div class="actionsRow" aria-label="Global actions">
-          <button class="btn ghost" type="button" (click)="openFilePicker(filePick)">
-            {{ fileLabel }}
-          </button>
-
-          <button class="btn" type="button" (click)="copyCurrentOutput()">
-            {{ copyLabel }}
-          </button>
-
-          <button
-            class="btn ghost"
-            type="button"
-            (click)="downloadCurrent()"
-            [disabled]="!canDownloadCurrent"
-          >
-            Download current
-          </button>
-
-          <label class="optToggle" title="Options">
-            <input type="checkbox" />
-            <span class="optBtn">
-              <span class="dots" aria-hidden="true">
-                <span></span><span></span><span></span>
-              </span>
-              <span class="optText">Options</span>
+        <div class="heroControls">
+          <div class="search">
+            <span class="sicon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <path
+                  d="M21 21l-4.35-4.35"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
             </span>
-          </label>
+            <input
+              [(ngModel)]="q"
+              placeholder="Search tools… (json, xml, yaml, csv, markdown)"
+              aria-label="Search tools"
+            />
+          </div>
+
+          <input
+            #filePick
+            type="file"
+            accept=".json,application/json,.xml,text/xml,.yml,.yaml,.csv,.ini,.properties,.md,text/markdown,.txt,text/plain"
+            hidden
+            (change)="onFilePicked($event)"
+          />
+
+          <div class="actionsRow" aria-label="Global actions">
+            <button class="btn ghost" type="button" (click)="openFilePicker(filePick)">
+              {{ fileLabel }}
+            </button>
+
+            <button class="btn" type="button" (click)="copyCurrentOutput()">
+              {{ copyLabel }}
+            </button>
+
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="downloadCurrent()"
+              [disabled]="!canDownloadCurrent"
+            >
+              Download current
+            </button>
+
+            <button class="btn ghost" type="button" (click)="toggleHeaderCollapsed()">
+              {{ headerCollapsed ? 'Expand header' : 'Minimize header' }}
+            </button>
+
+            <button class="btn focusBtn" type="button" (click)="toggleFocusMode()">
+              {{ focusMode ? 'Exit focus' : 'Focus mode' }}
+            </button>
+
+            <label class="optToggle" title="Options">
+              <input type="checkbox" />
+              <span class="optBtn">
+                <span class="dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span class="optText">Options</span>
+              </span>
+            </label>
+          </div>
         </div>
-      </div>
+      </ng-container>
+
+      <ng-template #compactHeader>
+        <div class="heroCompactBar">
+          <div class="heroCompactLeft">
+            <div class="compactTitle">
+              @for (t of nav; track t.id) {
+                @if (t.id === activeId) { {{ t.title }} }
+              }
+            </div>
+            <div class="compactSub">
+              Local-first formatter workspace • larger editor area
+            </div>
+          </div>
+
+          <div class="heroCompactRight">
+            <button class="btn ghost" type="button" (click)="copyCurrentOutput()">
+              {{ copyLabel }}
+            </button>
+
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="downloadCurrent()"
+              [disabled]="!canDownloadCurrent"
+            >
+              Download
+            </button>
+
+            <button class="btn ghost" type="button" (click)="toggleHeaderCollapsed()">
+              {{ headerCollapsed ? 'Expand header' : 'Collapse header' }}
+            </button>
+
+            <button class="btn focusBtn" type="button" (click)="toggleFocusMode()">
+              {{ focusMode ? 'Exit focus' : 'Focus mode' }}
+            </button>
+          </div>
+        </div>
+      </ng-template>
     </header>
 
     <section class="workspaceTop" id="tool-host" aria-label="Formatter workspace">
@@ -126,7 +199,7 @@
       </nav>
 
       <main class="centerFull">
-        <header class="centerHead">
+        <header class="centerHead" [class.compact]="focusMode || headerCollapsed">
           <div class="centerHead__left">
             <div class="ctitle">
               @for (t of nav; track t.id) {
@@ -134,7 +207,7 @@
               }
             </div>
 
-            <div class="csub">
+            <div class="csub" *ngIf="!focusMode">
               @for (t of nav; track t.id) {
                 @if (t.id === activeId) { {{ t.desc }} }
               }
@@ -143,7 +216,9 @@
             <div class="statusRow" aria-label="Tool status">
               <span class="statusPill ok">Client-side</span>
               <span class="statusSep">•</span>
-              <span class="statusTxt">Paste input → run tool → copy/download output</span>
+              <span class="statusTxt">
+                Paste input → run tool → copy/download output
+              </span>
             </div>
           </div>
 
@@ -160,10 +235,29 @@
             >
               Download current
             </button>
+
+            <button class="btn focusBtn" type="button" (click)="toggleFocusMode()">
+              {{ focusMode ? 'Exit focus' : 'Focus mode' }}
+            </button>
           </div>
         </header>
 
-        <section class="centerBody" id="tool-body">
+        <section class="quickMetaStrip" *ngIf="!focusMode">
+          <div class="metaCard">
+            <div class="metaLabel">Workflow</div>
+            <div class="metaValue">Editor → Validate → Output</div>
+          </div>
+          <div class="metaCard">
+            <div class="metaLabel">Best for</div>
+            <div class="metaValue">APIs, configs, logs, payloads</div>
+          </div>
+          <div class="metaCard">
+            <div class="metaLabel">Processing</div>
+            <div class="metaValue">Runs in browser</div>
+          </div>
+        </section>
+
+        <section class="centerBody" id="tool-body" [class.expanded]="focusMode">
           <div class="mount toolMount" [attr.data-key]="toolKey">
             @if (activeId === 'json')  { <app-json-formatter-tool /> }
             @if (activeId === 'xml')   { <app-xml-formatter-tool /> }
@@ -175,14 +269,23 @@
           </div>
         </section>
 
-        <section class="infoCard">
-          <div class="infoTitle">Privacy-first</div>
-          <div class="infoText">
-            Formatting runs locally in your browser. Your text/files are not uploaded.
-          </div>
+        <section class="infoGrid" *ngIf="!focusMode">
+          <section class="infoCard">
+            <div class="infoTitle">Why developers use this</div>
+            <div class="infoText">
+              Fast local formatting, clear output actions, and a compact workspace that keeps the tool first.
+            </div>
+          </section>
+
+          <section class="infoCard">
+            <div class="infoTitle">Tree view vs formatted view</div>
+            <div class="infoText">
+              Use formatted view for copy/paste and tree view for quickly understanding deeply nested data.
+            </div>
+          </section>
         </section>
 
-        <section class="optsInline" aria-label="Options">
+        <section class="optsInline" aria-label="Options" *ngIf="!focusMode">
           <div class="optsCard">
             <div class="optsHead">
               <div class="optsTitle">Options</div>
@@ -210,7 +313,23 @@
                 <span class="optText2">Show line numbers</span>
               </label>
 
-              <div class="optHint">UI placeholders — wire later if you want.</div>
+              <div class="optHint">Ready for future wiring without changing layout.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lowerInfo" *ngIf="!focusMode">
+          <div class="lowerBlock">
+            <div class="lowerTitle">Common JSON errors</div>
+            <div class="lowerText">
+              Trailing commas, mismatched braces, and quote issues are the most common problems when payloads fail.
+            </div>
+          </div>
+
+          <div class="lowerBlock">
+            <div class="lowerTitle">Built for daily use</div>
+            <div class="lowerText">
+              Clean enough for quick checks, structured enough for longer debugging sessions.
             </div>
           </div>
         </section>
