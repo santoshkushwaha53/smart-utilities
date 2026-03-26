@@ -47,7 +47,11 @@ export class LocalSharePage implements OnInit, OnDestroy {
   ]);
     qrError = "";
   roomId = this.createRoomId();
-  signalingUrl = "ws://localhost:8787";
+ private readonly localSignalUrl = "ws://localhost:8787";
+private readonly prodSignalUrl = "wss://smartutilitiesai-signal-server.onrender.com"; 
+// or use: "wss://smartutilitiesai-signal-server.onrender.com"
+
+signalingUrl = this.getDefaultSignalingUrl();
   pairLink = "";
   pairQrDataUrl = "";
 
@@ -104,7 +108,19 @@ export class LocalSharePage implements OnInit, OnDestroy {
       URL.revokeObjectURL(this.remoteDownloadUrl);
     }
   }
+private getDefaultSignalingUrl(): string {
+  const host = window.location.hostname;
 
+  if (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "0.0.0.0"
+  ) {
+    return this.localSignalUrl;
+  }
+
+  return this.prodSignalUrl;
+}
 protected async refreshPairLink(): Promise<void> {
   const room = (this.roomId || "").trim() || this.createRoomId();
   this.roomId = room;
@@ -176,79 +192,85 @@ protected async refreshPairLink(): Promise<void> {
   }
 
   protected async connectSignaling(role: ShareRole): Promise<void> {
-    this.role.set(role);
-    this.flowMode.set("signaling");
+  this.role.set(role);
+  this.flowMode.set("signaling");
 
-    if (!this.signalingUrl.trim()) {
-      this.pushLog("Enter a signaling server URL first.");
-      return;
-    }
-
-    this.closeSocket();
-
-    try {
-      this.ws = new WebSocket(this.signalingUrl.trim());
-
-      this.ws.onopen = () => {
-        this.signalState = "connected";
-        this.pushLog(`Connected to signaling server as ${role}.`);
-        this.sendSignal({
-          type: "join",
-          roomId: this.roomId.trim(),
-          role,
-        });
-      };
-
-      this.ws.onmessage = async (event) => {
-        const text = typeof event.data === "string" ? event.data : "";
-        if (!text) return;
-
-        let payload: SignalEnvelope | null = null;
-        try {
-          payload = JSON.parse(text) as SignalEnvelope;
-        } catch {
-          return;
-        }
-
-        if (!payload) return;
-
-        if (payload.type === "status") {
-          this.pushLog(payload.message);
-          return;
-        }
-
-        if (payload.type === "offer") {
-          this.receiverOfferText = payload.payload;
-          this.pushLog("Offer received through signaling server.");
-          if (this.role() === "receiver") {
-            await this.createAnswerFromOffer(true);
-          }
-        }
-
-        if (payload.type === "answer") {
-          this.senderAnswerText = payload.payload;
-          this.pushLog("Answer received through signaling server.");
-          if (this.role() === "sender") {
-            await this.applyAnswer(true);
-          }
-        }
-      };
-
-      this.ws.onerror = () => {
-        this.signalState = "error";
-        this.pushLog("Signaling socket error.");
-      };
-
-      this.ws.onclose = () => {
-        this.signalState = "disconnected";
-        this.pushLog("Signaling socket closed.");
-      };
-    } catch {
-      this.signalState = "error";
-      this.pushLog("Failed to connect to signaling server.");
-    }
+  const url = this.signalingUrl.trim();
+  if (!url) {
+    this.signalState = "error";
+    this.pushLog("Enter a signaling server URL first.");
+    return;
   }
 
+  this.closeSocket();
+  this.signalState = "connecting";
+
+  try {
+    this.ws = new WebSocket(url);
+
+    this.ws.onopen = () => {
+      this.signalState = "connected";
+      this.pushLog(`Connected to signaling server as ${role}.`);
+      this.sendSignal({
+        type: "join",
+        roomId: this.roomId.trim(),
+        role,
+      });
+    };
+
+    this.ws.onmessage = async (event) => {
+      const text = typeof event.data === "string" ? event.data : "";
+      if (!text) return;
+
+      let payload: SignalEnvelope | null = null;
+      try {
+        payload = JSON.parse(text) as SignalEnvelope;
+      } catch {
+        this.pushLog("Invalid signaling message received.");
+        return;
+      }
+
+      if (!payload) return;
+
+      if (payload.type === "status") {
+        this.pushLog(payload.message);
+        return;
+      }
+
+      if (payload.type === "offer") {
+        this.receiverOfferText = payload.payload;
+        this.pushLog("Offer received through signaling server.");
+        if (this.role() === "receiver") {
+          await this.createAnswerFromOffer(true);
+        }
+        return;
+      }
+
+      if (payload.type === "answer") {
+        this.senderAnswerText = payload.payload;
+        this.pushLog("Answer received through signaling server.");
+        if (this.role() === "sender") {
+          await this.applyAnswer(true);
+        }
+      }
+    };
+
+    this.ws.onerror = () => {
+      this.signalState = "error";
+      this.pushLog(`Could not connect to signaling server: ${url}`);
+    };
+
+    this.ws.onclose = () => {
+      if (this.signalState !== "error") {
+        this.signalState = "disconnected";
+      }
+      this.pushLog("Signaling socket closed.");
+    };
+  } catch (error) {
+    this.signalState = "error";
+    this.pushLog(`Failed to connect: ${this.errorMessage(error)}`);
+  }
+}
   protected async createOffer(): Promise<void> {
     this.role.set("sender");
 
