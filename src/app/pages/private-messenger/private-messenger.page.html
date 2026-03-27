@@ -113,10 +113,8 @@
                 (click)="selectAvatar(avatar.emoji)"
                 [attr.aria-label]="avatar.label"
                 [title]="avatar.label"
-
               >
-                <span class="avatarEmoji">{{ avatar.emoji }}</span>
-                <span class="avatarLabel">{{ avatar.label }}</span>
+                <span>{{ avatar.emoji }}</span>
               </button>
             </div>
           </div>
@@ -358,6 +356,12 @@
             <div class="chatHeadBadges">
               <span class="headBadge">{{ connectionBadge() }}</span>
               <span class="headBadge">Room {{ roomId }}</span>
+              <button type="button" class="callChip audio" (click)="startAudioCall()" [disabled]="!channelReady() || callState !== 'idle'" title="Start audio call">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79a15.54 15.54 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.58.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.58 1 1 0 0 1-.24 1Z" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="callChip video" (click)="startVideoCall()" [disabled]="!channelReady() || callState !== 'idle'" title="Start video call">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8a2 2 0 0 1 2 2v.5l3.15-1.97A1 1 0 0 1 22 9.38v5.24a1 1 0 0 1-1.85.85L17 13.5V14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2Z" fill="currentColor"/></svg>
+              </button>
             </div>
           </div>
 
@@ -381,6 +385,62 @@
           <div class="securityStrip">
             Live session only. No chat history is saved on your server.
           </div>
+
+          <section class="callPanel" *ngIf="showCallPanel()">
+            <div class="callPanelHead">
+              <div>
+                <strong>Audio & video lane</strong>
+                <small>{{ callStatusText() }}</small>
+              </div>
+
+              <div class="callControlRow" *ngIf="callState === 'active' || callState === 'connecting' || hasLocalVideo() || hasRemoteVideo()">
+                <button type="button" class="callControl mic" (click)="toggleMic()" [class.off]="!localMicEnabled" title="Toggle microphone">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a1 1 0 1 1 2 0 7 7 0 0 1-6 6.92V21h2a1 1 0 1 1 0 2H9a1 1 0 1 1 0-2h2v-2.08A7 7 0 0 1 5 12a1 1 0 1 1 2 0 5 5 0 1 0 10 0Z" fill="currentColor"/></svg>
+                </button>
+                <button type="button" class="callControl cam" (click)="toggleCamera()" [class.off]="!localCamEnabled" [disabled]="!hasLocalVideo()" title="Toggle camera">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8a2 2 0 0 1 2 2v.5l3.15-1.97A1 1 0 0 1 22 9.38v5.24a1 1 0 0 1-1.85.85L17 13.5V14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2Z" fill="currentColor"/></svg>
+                </button>
+                <button type="button" class="callControl end" (click)="endCurrentCall()" title="End call">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15.46a1 1 0 0 1-.31.72l-2.57 2.38a1 1 0 0 1-1.05.2l-3.35-1.37a1 1 0 0 1-.61-.93v-1.9a12.56 12.56 0 0 0-2.11-.18c-.7 0-1.41.06-2.11.18v1.9a1 1 0 0 1-.61.93l-3.35 1.37a1 1 0 0 1-1.05-.2L.31 16.18A1 1 0 0 1 0 15.46c0-2.29 4.92-4.15 12-4.15s12 1.86 12 4.15Z" fill="currentColor"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="incomingCallBanner" *ngIf="callState === 'incoming' && incomingCallMode">
+              <div class="incomingCallCopy">
+                <strong>{{ peerDeviceLabel }} wants to start a {{ incomingCallMode }} call</strong>
+                <small>Approve it to open mic{{ incomingCallMode === 'video' ? ' + camera' : '' }} inside this secure chat.</small>
+              </div>
+              <div class="incomingCallActions">
+                <button type="button" class="btn btnPrimary" (click)="acceptIncomingCall()">Accept</button>
+                <button type="button" class="btn btnGhost" (click)="declineIncomingCall()">Decline</button>
+              </div>
+            </div>
+
+            <div class="mediaGrid">
+              <div class="mediaCard local">
+                <div class="mediaCardHead"><strong>You</strong><small>{{ hasLocalVideo() ? 'Camera preview' : 'Audio only / standby' }}</small></div>
+                <div class="mediaViewport" [class.audioOnly]="!hasLocalVideo()">
+                  <video #localMediaRef autoplay playsinline muted></video>
+                  <div class="mediaFallback" *ngIf="!hasLocalVideo()">
+                    <span class="fallbackAvatar">{{ localAvatar }}</span>
+                    <strong>{{ localDeviceLabel }}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mediaCard remote">
+                <div class="mediaCardHead"><strong>{{ peerDeviceLabel }}</strong><small>{{ hasRemoteVideo() ? 'Live video' : 'Waiting for remote media' }}</small></div>
+                <div class="mediaViewport" [class.audioOnly]="!hasRemoteVideo()">
+                  <video #remoteMediaRef autoplay playsinline></video>
+                  <div class="mediaFallback" *ngIf="!hasRemoteVideo()">
+                    <span class="fallbackAvatar">{{ peerAvatar }}</span>
+                    <strong>{{ peerDeviceLabel }}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
 
           <div class="messageList" #chatScroller>
             <ng-container *ngIf="chatMessages.length; else emptyChatState">
@@ -445,28 +505,37 @@
               <button type="button" class="pillClose" (click)="clearSelectedFile()">×</button>
             </div>
 
-            <div class="composerGrid">
-              <textarea
-                rows="1"
-                [(ngModel)]="messageDraft"
-                [disabled]="!channelReady()"
-                placeholder="{{ channelReady() ? 'Type something cool…' : 'Open the secure chat to start talking…' }}"
-                (input)="onComposerInput()"
-                (keydown)="handleComposerKeydown($event)"
-              ></textarea>
+            <div class="emojiRail" *ngIf="showEmojiPicker && channelReady()">
+              <button type="button" class="emojiChip" *ngFor="let emoji of emojiOptions" (click)="appendEmoji(emoji)">{{ emoji }}</button>
+            </div>
 
-              <div class="composerActions">
-                <button type="button" class="composerBtn" (click)="triggerFilePicker()" [disabled]="!channelReady()" title="Attach file">
-                  📎
+            <div class="composerGrid">
+              <div class="composerFieldWrap">
+                <textarea
+                  rows="1"
+                  [(ngModel)]="messageDraft"
+                  [disabled]="!channelReady()"
+                  placeholder="{{ channelReady() ? 'Type something cool…' : 'Open the secure chat to start talking…' }}"
+                  (input)="onComposerInput()"
+                  (keydown)="handleComposerKeydown($event)"
+                ></textarea>
+              </div>
+
+              <div class="composerActions colorful">
+                <button type="button" class="composerBtn emoji" (click)="toggleEmojiPicker()" [disabled]="!channelReady()" title="Emoji picker">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.2 6.9a1.3 1.3 0 1 1-1.3 1.3 1.3 1.3 0 0 1 1.3-1.3Zm-8.4 0a1.3 1.3 0 1 1-1.3 1.3 1.3 1.3 0 0 1 1.3-1.3Zm8.13 5.47a4.73 4.73 0 0 1-7.86 0 .75.75 0 0 1 1.24-.84 3.23 3.23 0 0 0 5.38 0 .75.75 0 0 1 1.24.84Z" fill="currentColor"/></svg>
+                </button>
+                <button type="button" class="composerBtn attach" (click)="triggerFilePicker()" [disabled]="!channelReady()" title="Attach file">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5 9 14a3 3 0 1 0 4.24 4.24l7.07-7.07a5 5 0 1 0-7.07-7.07L5.4 11.94a7 7 0 1 0 9.9 9.9l6.72-6.72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <button
                   type="button"
-                  class="composerBtn primary"
+                  class="composerBtn fileSend"
                   (click)="sendFile()"
                   [disabled]="!selectedFile || !channelReady() || pendingOutgoingMeta !== null || sending"
                   title="Send file"
                 >
-                  ⇪
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 21 11 13 19M21 11H8a5 5 0 0 0 0 10H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <button
                   type="button"
@@ -475,7 +544,7 @@
                   [disabled]="!messageDraft.trim() || !channelReady()"
                   title="Send message"
                 >
-                  ➤
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 20 18-8L3 4v6l13 2-13 2v6Z" fill="currentColor"/></svg>
                 </button>
               </div>
             </div>
@@ -483,7 +552,7 @@
             <div class="composerHint">
               <span>Enter to send</span>
               <span>Shift + Enter for new line</span>
-              <span *ngIf="selectedFile">Middle button sends the queued file</span>
+              <span *ngIf="selectedFile">Use the gold button to send the queued file</span>
             </div>
           </div>
         </article>
