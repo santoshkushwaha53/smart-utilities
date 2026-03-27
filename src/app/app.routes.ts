@@ -1568,6 +1568,27 @@ export const routes: Routes = [
     ),
 },
 {
+  path: 'tools/audio-video-studio/screen-recorder',
+  title: 'Screen Recorder | SmartUtilitiesAI',
+  loadComponent: () =>
+    import('./pages/tools/audio-video-studio/screen-recorder/screen-recorder.page').then(
+      (m) => m.ScreenRecorderPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: 'Screen Recorder',
+      subtitle: 'Record screen, microphone, and webcam locally with a premium browser-based workflow.',
+      showFeatures: false,
+      features: [
+        { icon: 'shield', text: 'Privacy-first', accent: 'blue' },
+        { icon: 'sparkles', text: 'Live preview', accent: 'violet' },
+        { icon: 'check', text: 'Local download', accent: 'green' },
+      ]
+    }
+  }
+},
+{
   path: "tools/audio-video-studio/:slug",
   pathMatch: "full",
   redirectTo: "tools/audio-video-studio",

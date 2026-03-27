@@ -1,0 +1,408 @@
+<section class="srPage">
+  <div class="bgOrb orb1"></div>
+  <div class="bgOrb orb2"></div>
+  <div class="gridGlow"></div>
+  <div class="meshGlow"></div>
+
+  <div class="pageWrap">
+    <header class="topBar">
+      <a class="backBtn" routerLink="/tools/audio-video-studio">← Back</a>
+
+      <div class="topPills">
+        <span class="pill warm">🖥️ Screen Recorder</span>
+        <span class="pill">Browser-only</span>
+        <span class="pill">Screen / Mic / Webcam</span>
+      </div>
+    </header>
+
+    <div class="recordingRail cardGlass" *ngIf="recordingBannerVisible">
+      <div class="recordingRailMain">
+        <span class="railDot"></span>
+        <strong>{{ recordingBannerText }}</strong>
+      </div>
+
+      <div class="recordingRailMeta">
+        <span class="railChip">⏱️ Length: {{ recordingLengthText }}</span>
+        <span class="railChip">💾 {{ recordedSizeText }}</span>
+        <span class="railChip">🎞️ {{ qualityBadgeText }}</span>
+        <span class="railChip">{{ pageVisibilityText }}</span>
+      </div>
+    </div>
+
+    <section class="heroCardRecorder cardGlass">
+      <div class="heroMain">
+        <div class="eyebrow">Premium local screen capture</div>
+        <h1>Screen Recorder</h1>
+        <p class="heroDesc">
+          Record your screen, microphone, webcam, and supported system audio with
+          live preview, social-ready templates, optional background audio, and local download.
+        </p>
+
+        <div class="heroActions">
+          <button class="primaryBtn" type="button" [disabled]="!canStart" (click)="startRecording()">
+            🚀 Start Recording
+          </button>
+
+          <button class="ghostBtn" type="button" (click)="resetSession()">
+            ↺ Reset
+          </button>
+        </div>
+
+        <div class="statusPanel">
+          <div class="statusTopRow">
+            <span class="statusChip" [attr.data-state]="recordingStateLabel.toLowerCase()">
+              {{ recordingStateLabel }}
+            </span>
+            <span class="statusMeta">⏱️ Length: {{ recordingLengthText }}</span>
+            <span class="statusMeta">💾 Size: {{ recordedSizeText }}</span>
+            <span class="statusMeta">🎞️ {{ qualityBadgeText }}</span>
+          </div>
+
+          <p class="statusText">{{ statusText }}</p>
+          <p class="warnText" *ngIf="warningText">{{ warningText }}</p>
+          <p class="errorText" *ngIf="errorText">{{ errorText }}</p>
+          <p class="hintText" *ngIf="browserHint">{{ browserHint }}</p>
+        </div>
+      </div>
+
+      <div class="heroMeta">
+        <div class="metaBox">
+          <strong>1</strong>
+          <span>Choose setup</span>
+        </div>
+
+        <div class="metaBox">
+          <strong>2</strong>
+          <span>Record & preview</span>
+        </div>
+
+        <div class="metaBox">
+          <strong>3</strong>
+          <span>Download / share</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="recorderShell">
+      <div class="setupPanel cardGlass">
+        <div class="sectionHead compactHead">
+          <div>
+            <h2>🎛️ Recording Setup</h2>
+            <p>Choose the capture settings for this session.</p>
+          </div>
+        </div>
+
+        <input
+          #musicInput
+          type="file"
+          accept="audio/*"
+          hidden
+          (change)="onMusicFileChange($event)"
+        />
+
+        <div class="controlsGrid">
+          <label class="toggleCard">
+            <div>
+              <span class="labelTitle">🎤 Microphone</span>
+              <span class="labelSub">Noise suppression enabled where supported</span>
+            </div>
+            <input type="checkbox" [(ngModel)]="includeMic" [disabled]="isPreparing || isRecording || isStopping" />
+          </label>
+
+          <label class="toggleCard">
+            <div>
+              <span class="labelTitle">📷 Webcam Bubble</span>
+              <span class="labelSub">Included in live preview and final video</span>
+            </div>
+            <input type="checkbox" [(ngModel)]="includeCamera" [disabled]="isPreparing || isRecording || isStopping" />
+          </label>
+
+          <label class="toggleCard">
+            <div>
+              <span class="labelTitle">🔊 System Audio</span>
+              <span class="labelSub">{{ systemAudioHelpText }}</span>
+            </div>
+            <input type="checkbox" [(ngModel)]="includeSystemAudio" [disabled]="isPreparing || isRecording || isStopping" />
+          </label>
+
+          <div class="fieldCard">
+            <label for="countdown">⏳ Countdown</label>
+            <select id="countdown" [(ngModel)]="countdownSeconds" [disabled]="isPreparing || isRecording || isStopping">
+              <option [ngValue]="0">None</option>
+              <option [ngValue]="3">3 sec</option>
+              <option [ngValue]="5">5 sec</option>
+            </select>
+          </div>
+
+          <div class="fieldCard">
+            <label for="quality">🎞️ Quality</label>
+            <select id="quality" [(ngModel)]="qualityPreset" [disabled]="isPreparing || isRecording || isStopping">
+              <option value="auto">🧠 Auto smart</option>
+              <option value="1080p">✨ High quality (larger file)</option>
+              <option value="720p">⚖️ Balanced</option>
+              <option value="540p">💾 Small file</option>
+            </select>
+            <small class="fieldHint">{{ qualityHelpText }}</small>
+          </div>
+
+          <div class="fieldCard">
+            <label for="fps">⚡ Frame Rate</label>
+            <select id="fps" [(ngModel)]="targetFrameRate" [disabled]="isPreparing || isRecording || isStopping">
+              <option [ngValue]="30">30 FPS</option>
+              <option [ngValue]="60">60 FPS</option>
+            </select>
+          </div>
+
+          <div class="fieldCard" [class.isDisabled]="!includeCamera">
+            <label for="cameraPosition">📍 Camera Position</label>
+            <select
+              id="cameraPosition"
+              [(ngModel)]="cameraPosition"
+              [disabled]="!includeCamera || isPreparing || isRecording || isStopping"
+            >
+              <option value="top-left">Top Left</option>
+              <option value="top-right">Top Right</option>
+              <option value="bottom-left">Bottom Left</option>
+              <option value="bottom-right">Bottom Right</option>
+            </select>
+          </div>
+
+          <div class="fieldCard fullSpan">
+            <label for="shareTemplate">📱 Share Template</label>
+            <select
+              id="shareTemplate"
+              [(ngModel)]="shareTemplate"
+              (ngModelChange)="onShareTemplateChange()"
+              [disabled]="isPreparing || isRecording || isStopping"
+            >
+              <option value="default">None (keep current default layout)</option>
+              <option value="youtube">YouTube Video</option>
+              <option value="instagram-reel">Instagram Reel</option>
+              <option value="facebook-story">Facebook Story</option>
+            </select>
+          </div>
+
+          <div class="fieldCard fullSpan">
+            <label>🎵 Background Audio</label>
+
+            <div class="segmentedRow">
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="backgroundAudioMode === 'none'"
+                [disabled]="isPreparing || isRecording || isStopping"
+                (click)="backgroundAudioMode = 'none'"
+              >
+                None
+              </button>
+
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="backgroundAudioMode === 'template'"
+                [disabled]="isPreparing || isRecording || isStopping"
+                (click)="backgroundAudioMode = 'template'"
+              >
+                Audio Template
+              </button>
+
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="backgroundAudioMode === 'upload'"
+                [disabled]="isPreparing || isRecording || isStopping"
+                (click)="backgroundAudioMode = 'upload'"
+              >
+                Upload Audio
+              </button>
+            </div>
+          </div>
+
+          <div class="fieldCard fullSpan" *ngIf="backgroundAudioMode === 'template'">
+            <label for="selectedAudioTemplate">🎼 Audio Template</label>
+            <select
+              id="selectedAudioTemplate"
+              [(ngModel)]="selectedAudioTemplate"
+              [disabled]="isPreparing || isRecording || isStopping"
+            >
+              <option *ngFor="let item of bgAudioTemplates" [value]="item.id">
+                {{ item.label }}
+              </option>
+            </select>
+          </div>
+
+          <div class="fieldCard fullSpan" *ngIf="backgroundAudioMode === 'upload'">
+            <label>🎧 Uploaded Background Audio</label>
+
+            <div class="inlinePicker">
+              <button
+                type="button"
+                class="ghostBtn"
+                [disabled]="isPreparing || isRecording || isStopping"
+                (click)="openMusicPicker()"
+              >
+                Choose audio
+              </button>
+
+              <span class="pickerValue">
+                {{ uploadedMusicFileName || 'No audio selected' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="controlRow">
+          <button class="primaryBtn" type="button" [disabled]="!canStart" (click)="startRecording()">
+            ▶️ Start
+          </button>
+          <button class="ghostBtn" type="button" [disabled]="!isRecording || isPaused" (click)="pauseRecording()">
+            ⏸️ Pause
+          </button>
+          <button class="ghostBtn" type="button" [disabled]="!isPaused" (click)="resumeRecording()">
+            🔄 Resume
+          </button>
+          <button class="dangerBtn" type="button" [disabled]="(!isRecording && !isPaused) || isStopping" (click)="stopRecording()">
+            ⏹️ Stop
+          </button>
+        </div>
+      </div>
+
+      <div class="previewPanel cardGlass">
+        <div class="panelHead">
+          <div>
+            <h2>🖥️ Live Preview</h2>
+            <p>Preview the current recording session before export.</p>
+          </div>
+
+          <div class="panelMeta liveStats">
+            <span>⏱️ {{ recordingLengthText }}</span>
+            <span>💾 {{ recordedSizeText }}</span>
+            <span>🎞️ {{ qualityBadgeText }}</span>
+          </div>
+        </div>
+
+        <div
+          class="previewStage"
+          [class.is-vertical]="shareTemplate === 'instagram-reel' || shareTemplate === 'facebook-story'"
+        >
+          <video #screenVideo class="screenVideo" autoplay muted playsinline></video>
+
+          <video
+            #cameraVideo
+            class="cameraVideo"
+            autoplay
+            muted
+            playsinline
+            [class.show]="includeCamera && (isPreparing || isRecording)"
+            [class.top-left]="cameraPosition === 'top-left'"
+            [class.top-right]="cameraPosition === 'top-right'"
+            [class.bottom-left]="cameraPosition === 'bottom-left'"
+            [class.bottom-right]="cameraPosition === 'bottom-right'"
+          ></video>
+
+          <div class="emptyPreview" *ngIf="!isPreparing && !isRecording && !hasRecording">
+            <div class="emptyIcon">🖥️</div>
+            <h3>Ready to record</h3>
+            <p>Choose a screen, window, or tab and start your capture when ready.</p>
+          </div>
+
+          <div class="previewHud" *ngIf="isRecording || isPreparing || isPaused">
+            <div class="hudPill recordPill">🔴 {{ isPaused ? 'Paused' : (isPreparing ? 'Preparing' : 'Recording') }} • {{ recordingLengthText }}</div>
+            <div class="hudPill">💾 {{ recordedSizeText }}</div>
+            <div class="hudPill">🎞️ {{ qualityBadgeText }}</div>
+            <div class="hudPill">{{ includeMic ? '🎤 Mic on' : '🔇 Mic off' }}</div>
+            <div class="hudPill">{{ includeCamera ? '📷 Camera on' : '🚫 Camera off' }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="playbackSection cardGlass" *ngIf="hasRecording">
+      <div class="panelHead">
+        <div>
+          <h2>✅ Recording Ready</h2>
+          <p>Preview your final file and download it locally.</p>
+        </div>
+
+        <div class="panelMeta">
+          <span>{{ currentMimeType || 'Browser default format' }}</span>
+          <span>⏱️ {{ recordingLengthText }}</span>
+          <span>💾 {{ recordedSizeText }}</span>
+        </div>
+      </div>
+
+      <div
+        class="playbackStage"
+        [class.is-vertical]="shareTemplate === 'instagram-reel' || shareTemplate === 'facebook-story'"
+      >
+        <video #playbackVideo controls playsinline class="playbackVideo"></video>
+      </div>
+
+      <div class="downloadRow">
+        <button class="primaryBtn" type="button" (click)="downloadRecording()">
+          ⬇️ Download Recording
+        </button>
+        <button class="ghostBtn" type="button" (click)="resetSession()">
+          ✨ Start New Recording
+        </button>
+      </div>
+    </section>
+
+    <section class="featuresSection">
+      <div class="sectionHead">
+        <h2>✨ Included in this version</h2>
+        <p>Browser-first recorder with social presets and background audio support.</p>
+      </div>
+
+      <div class="featureGrid">
+        <article class="featureCard cardGlass" *ngFor="let item of proFeatures">
+          <div class="featureBullet">✓</div>
+          <p>{{ item }}</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="notesSection cardGlass">
+      <div class="sectionHead">
+        <h2>📌 Platform Notes</h2>
+        <p>Realistic expectations for browser-based screen recording.</p>
+      </div>
+
+      <div class="noteGrid">
+        <article class="noteCard" *ngFor="let note of browserNotes">
+          <h3>{{ note.title }}</h3>
+          <p>{{ note.desc }}</p>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <div class="modalBackdrop" *ngIf="countdownVisible || isProcessing || isReadyModalOpen">
+    <div class="modalCard cardGlass" *ngIf="countdownVisible">
+      <div class="modalIcon pulse">⏺️</div>
+      <h2>Starting Soon</h2>
+      <p>Your recording will begin after the countdown.</p>
+      <div class="countdownCircle">{{ countdownValue }}</div>
+    </div>
+
+    <div class="modalCard cardGlass" *ngIf="isProcessing && !isReadyModalOpen">
+      <div class="modalIcon">🎬</div>
+      <h2>Finalizing Recording</h2>
+      <p>Please keep this tab open while the browser finishes the file.</p>
+      <div class="progressTrack">
+        <div class="progressFill" [style.width.%]="processingProgress"></div>
+      </div>
+      <div class="progressLabel">{{ processingProgress }}%</div>
+    </div>
+
+    <div class="modalCard cardGlass" *ngIf="isReadyModalOpen">
+      <div class="modalIcon">✅</div>
+      <h2>Your Recording is Ready</h2>
+      <p>{{ downloadFileName }}</p>
+      <div class="modalActions">
+        <button class="primaryBtn" type="button" (click)="downloadRecording()">Download</button>
+        <button class="ghostBtn" type="button" (click)="closeReadyModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</section>

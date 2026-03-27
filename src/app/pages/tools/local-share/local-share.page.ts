@@ -11,6 +11,7 @@ import { FormsModule } from "@angular/forms";
 
 type ShareRole = "sender" | "receiver";
 type FlowMode = "signaling" | "manual";
+type WizardStep = 1 | 2 | 3;
 
 type TransferMeta = {
   type: "meta";
@@ -41,17 +42,34 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
   protected readonly role = signal<ShareRole>("sender");
   protected readonly flowMode = signal<FlowMode>("signaling");
+  protected readonly wizardStep = signal<WizardStep>(1);
 
+sendElapsedSec = 0;
+receiveElapsedSec = 0;
+
+sendEtaSec = 0;
+receiveEtaSec = 0;
+
+sendSpeedBps = 0;
+receiveSpeedBps = 0;
+
+private sendStartedAt = 0;
+private receiveStartedAt = 0;
+private sendTimer: number | null = null;
+private receiveTimer: number | null = null;
   protected readonly logs = signal<string[]>([
     "Ready. No file bytes are uploaded to your server.",
   ]);
-    qrError = "";
-  roomId = this.createRoomId();
- private readonly localSignalUrl = "ws://localhost:8787";
-private readonly prodSignalUrl = "wss://smartutilitiesai-signal-server.onrender.com"; 
-// or use: "wss://smartutilitiesai-signal-server.onrender.com"
 
-signalingUrl = this.getDefaultSignalingUrl();
+  qrError = "";
+  roomId = this.createRoomId();
+
+  private readonly localSignalUrl = "ws://localhost:8787";
+  private readonly prodSignalUrl = "wss://smartutilitiesai-signal-server.onrender.com";
+  // switch to your custom domain later if needed:
+  // private readonly prodSignalUrl = "wss://signal.smartutilitiesai.com";
+
+  signalingUrl = this.getDefaultSignalingUrl();
   pairLink = "";
   pairQrDataUrl = "";
 
@@ -74,11 +92,14 @@ signalingUrl = this.getDefaultSignalingUrl();
   bytesSent = 0;
   bytesReceived = 0;
 
+ 
   remoteFileName = "";
   remoteFileSize = 0;
   remoteFileMime = "application/octet-stream";
   remoteDownloadUrl = "";
   remoteReady = false;
+
+
 
   private pc: RTCPeerConnection | null = null;
   private dataChannel: RTCDataChannel | null = null;
@@ -96,93 +117,147 @@ signalingUrl = this.getDefaultSignalingUrl();
     ],
   };
 
- async ngOnInit(): Promise<void> {
-  this.restoreFromQuery();
-  await this.refreshPairLink();
+  async ngOnInit(): Promise<void> {
+    this.restoreFromQuery();
+    await this.refreshPairLink();
+  }
+
+ngOnDestroy(): void {
+  this.destroyed = true;
+  this.stopSendMetrics();
+  this.stopReceiveMetrics();
+  this.cleanupRealtime();
+
+  if (this.remoteDownloadUrl) {
+    URL.revokeObjectURL(this.remoteDownloadUrl);
+  }
 }
 
-  ngOnDestroy(): void {
-    this.destroyed = true;
-    this.cleanupRealtime();
-    if (this.remoteDownloadUrl) {
-      URL.revokeObjectURL(this.remoteDownloadUrl);
+  protected goToStep(step: WizardStep): void {
+    this.wizardStep.set(step);
+  }
+
+  protected continueToSetup(): void {
+    this.wizardStep.set(2);
+    this.pushLog("Pairing confirmed. Continue to setup.");
+  }
+
+  protected backToPair(): void {
+    this.wizardStep.set(1);
+  }
+
+  protected openTransferStep(): void {
+    this.wizardStep.set(3);
+  }
+
+  protected channelReady(): boolean {
+    return this.dataChannelState === "open";
+  }
+
+  protected setupChecklist(): { label: string; done: boolean }[] {
+    return [
+      { label: "Signaling connected", done: this.signalState === "connected" },
+      { label: "File selected", done: !!this.selectedFile },
+      { label: "Offer created", done: !!this.senderOfferText || this.dataChannelState === "open" },
+      { label: "Secure channel ready", done: this.dataChannelState === "open" },
+    ];
+  }
+
+  protected sendEtaLabel(): string {
+    if (this.transferPercent >= 100) return "Done";
+    if (!this.sendSpeedBps || !isFinite(this.sendEtaSec)) return "Calculating…";
+    return this.formatDuration(this.sendEtaSec);
+  }
+
+  protected receiveEtaLabel(): string {
+    if (this.receivingPercent >= 100) return "Done";
+    if (!this.receiveSpeedBps || !isFinite(this.receiveEtaSec)) return "Calculating…";
+    return this.formatDuration(this.receiveEtaSec);
+  }
+
+  protected sendSpeedLabel(): string {
+    return this.sendSpeedBps > 0 ? `${this.formatBytes(this.sendSpeedBps)}/s` : "—";
+  }
+
+  protected receiveSpeedLabel(): string {
+    return this.receiveSpeedBps > 0 ? `${this.formatBytes(this.receiveSpeedBps)}/s` : "—";
+  }
+
+  protected sendElapsedLabel(): string {
+    return this.sendElapsedSec > 0 ? this.formatDuration(this.sendElapsedSec) : "0 sec";
+  }
+
+  protected receiveElapsedLabel(): string {
+    return this.receiveElapsedSec > 0 ? this.formatDuration(this.receiveElapsedSec) : "0 sec";
+  }
+
+  protected async refreshPairLink(): Promise<void> {
+    const room = (this.roomId || "").trim() || this.createRoomId();
+    this.roomId = room;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("room", room);
+    url.searchParams.set("role", "receiver");
+    url.searchParams.set("mode", "signaling");
+
+    const signal = (this.signalingUrl || "").trim();
+    if (signal) {
+      url.searchParams.set("signal", signal);
+    } else {
+      url.searchParams.delete("signal");
     }
-  }
-private getDefaultSignalingUrl(): string {
-  const host = window.location.hostname;
 
-  if (
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host === "0.0.0.0"
-  ) {
-    return this.localSignalUrl;
-  }
-
-  return this.prodSignalUrl;
-}
-protected async refreshPairLink(): Promise<void> {
-  const room = (this.roomId || "").trim() || this.createRoomId();
-  this.roomId = room;
-
-  const url = new URL(window.location.href);
-  url.searchParams.set("room", room);
-  url.searchParams.set("role", "receiver");
-  url.searchParams.set("mode", "signaling");
-
-  const signal = (this.signalingUrl || "").trim();
-  if (signal) {
-    url.searchParams.set("signal", signal);
-  } else {
-    url.searchParams.delete("signal");
-  }
-
-  this.pairLink = url.toString();
-  this.pairQrDataUrl = "";
-  this.qrError = "";
-
-  try {
-    const qrModule: any = await import("qrcode");
-    const qrApi = qrModule?.toDataURL
-      ? qrModule
-      : qrModule?.default?.toDataURL
-      ? qrModule.default
-      : null;
-
-    if (!qrApi?.toDataURL) {
-      throw new Error("qrcode module did not expose toDataURL");
-    }
-
-    this.pairQrDataUrl = await qrApi.toDataURL(this.pairLink, {
-      errorCorrectionLevel: "M",
-      margin: 1,
-      width: 320,
-      color: {
-        dark: "#0f172a",
-        light: "#ffffff",
-      },
-    });
-
-    this.pushLog("QR pair code generated.");
-  } catch (error) {
-    console.error("QR generation failed:", error);
+    this.pairLink = url.toString();
     this.pairQrDataUrl = "";
-    this.qrError =
-      error instanceof Error ? error.message : "Unknown QR generation error";
-    this.pushLog(`QR generation failed: ${this.qrError}`);
+    this.qrError = "";
+
+    try {
+      const qrModule: any = await import("qrcode");
+      const qrApi = qrModule?.toDataURL
+        ? qrModule
+        : qrModule?.default?.toDataURL
+        ? qrModule.default
+        : null;
+
+      if (!qrApi?.toDataURL) {
+        throw new Error("qrcode module did not expose toDataURL");
+      }
+
+      this.pairQrDataUrl = await qrApi.toDataURL(this.pairLink, {
+        errorCorrectionLevel: "M",
+        margin: 1,
+        width: 320,
+        color: {
+          dark: "#0f172a",
+          light: "#ffffff",
+        },
+      });
+
+      this.pushLog("QR pair code generated.");
+    } catch (error) {
+      console.error("QR generation failed:", error);
+      this.pairQrDataUrl = "";
+      this.qrError =
+        error instanceof Error ? error.message : "Unknown QR generation error";
+      this.pushLog(`QR generation failed: ${this.qrError}`);
+    }
   }
-}
 
   protected onFilePicked(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     const file = input?.files?.[0] ?? null;
+
     this.selectedFile = file;
     this.fileName = file?.name ?? "";
     this.fileSizeLabel = file ? this.formatBytes(file.size) : "";
     this.transferPercent = 0;
     this.bytesSent = 0;
+    this.sendElapsedSec = 0;
+    this.sendEtaSec = 0;
+    this.sendSpeedBps = 0;
 
     if (file) {
+      this.wizardStep.set(2);
       this.pushLog(`Selected file: ${file.name} (${this.formatBytes(file.size)})`);
     }
   }
@@ -192,85 +267,86 @@ protected async refreshPairLink(): Promise<void> {
   }
 
   protected async connectSignaling(role: ShareRole): Promise<void> {
-  this.role.set(role);
-  this.flowMode.set("signaling");
+    this.role.set(role);
+    this.flowMode.set("signaling");
 
-  const url = this.signalingUrl.trim();
-  if (!url) {
-    this.signalState = "error";
-    this.pushLog("Enter a signaling server URL first.");
-    return;
-  }
-
-  this.closeSocket();
-  this.signalState = "connecting";
-
-  try {
-    this.ws = new WebSocket(url);
-
-    this.ws.onopen = () => {
-      this.signalState = "connected";
-      this.pushLog(`Connected to signaling server as ${role}.`);
-      this.sendSignal({
-        type: "join",
-        roomId: this.roomId.trim(),
-        role,
-      });
-    };
-
-    this.ws.onmessage = async (event) => {
-      const text = typeof event.data === "string" ? event.data : "";
-      if (!text) return;
-
-      let payload: SignalEnvelope | null = null;
-      try {
-        payload = JSON.parse(text) as SignalEnvelope;
-      } catch {
-        this.pushLog("Invalid signaling message received.");
-        return;
-      }
-
-      if (!payload) return;
-
-      if (payload.type === "status") {
-        this.pushLog(payload.message);
-        return;
-      }
-
-      if (payload.type === "offer") {
-        this.receiverOfferText = payload.payload;
-        this.pushLog("Offer received through signaling server.");
-        if (this.role() === "receiver") {
-          await this.createAnswerFromOffer(true);
-        }
-        return;
-      }
-
-      if (payload.type === "answer") {
-        this.senderAnswerText = payload.payload;
-        this.pushLog("Answer received through signaling server.");
-        if (this.role() === "sender") {
-          await this.applyAnswer(true);
-        }
-      }
-    };
-
-    this.ws.onerror = () => {
+    const url = this.signalingUrl.trim();
+    if (!url) {
       this.signalState = "error";
-      this.pushLog(`Could not connect to signaling server: ${url}`);
-    };
+      this.pushLog("Enter a signaling server URL first.");
+      return;
+    }
 
-    this.ws.onclose = () => {
-      if (this.signalState !== "error") {
-        this.signalState = "disconnected";
-      }
-      this.pushLog("Signaling socket closed.");
-    };
-  } catch (error) {
-    this.signalState = "error";
-    this.pushLog(`Failed to connect: ${this.errorMessage(error)}`);
+    this.closeSocket();
+    this.signalState = "connecting";
+
+    try {
+      this.ws = new WebSocket(url);
+
+      this.ws.onopen = () => {
+        this.signalState = "connected";
+        this.pushLog(`Connected to signaling server as ${role}.`);
+        this.sendSignal({
+          type: "join",
+          roomId: this.roomId.trim(),
+          role,
+        });
+      };
+
+      this.ws.onmessage = async (event) => {
+        const text = typeof event.data === "string" ? event.data : "";
+        if (!text) return;
+
+        let payload: SignalEnvelope | null = null;
+        try {
+          payload = JSON.parse(text) as SignalEnvelope;
+        } catch {
+          this.pushLog("Invalid signaling message received.");
+          return;
+        }
+
+        if (!payload) return;
+
+        if (payload.type === "status") {
+          this.pushLog(payload.message);
+          return;
+        }
+
+        if (payload.type === "offer") {
+          this.receiverOfferText = payload.payload;
+          this.pushLog("Offer received through signaling server.");
+          if (this.role() === "receiver") {
+            await this.createAnswerFromOffer(true);
+          }
+          return;
+        }
+
+        if (payload.type === "answer") {
+          this.senderAnswerText = payload.payload;
+          this.pushLog("Answer received through signaling server.");
+          if (this.role() === "sender") {
+            await this.applyAnswer(true);
+          }
+        }
+      };
+
+      this.ws.onerror = () => {
+        this.signalState = "error";
+        this.pushLog(`Could not connect to signaling server: ${url}`);
+      };
+
+      this.ws.onclose = () => {
+        if (this.signalState !== "error") {
+          this.signalState = "disconnected";
+        }
+        this.pushLog("Signaling socket closed.");
+      };
+    } catch (error) {
+      this.signalState = "error";
+      this.pushLog(`Failed to connect: ${this.errorMessage(error)}`);
+    }
   }
-}
+
   protected async createOffer(): Promise<void> {
     this.role.set("sender");
 
@@ -280,7 +356,6 @@ protected async refreshPairLink(): Promise<void> {
     }
 
     await this.ensurePeer("sender");
-
     if (!this.pc) return;
 
     try {
@@ -314,8 +389,7 @@ protected async refreshPairLink(): Promise<void> {
   protected async createAnswerFromOffer(auto = false): Promise<void> {
     this.role.set("receiver");
 
-    const offerText =
-      this.flowMode() === "signaling" ? this.receiverOfferText : this.receiverOfferText;
+    const offerText = this.receiverOfferText;
 
     if (!offerText.trim()) {
       this.pushLog("Paste or receive an offer first.");
@@ -327,6 +401,7 @@ protected async refreshPairLink(): Promise<void> {
 
     try {
       const remote = JSON.parse(offerText);
+
       if (!this.pc.currentRemoteDescription) {
         await this.pc.setRemoteDescription(new RTCSessionDescription(remote));
       }
@@ -364,9 +439,11 @@ protected async refreshPairLink(): Promise<void> {
 
     try {
       const answer = JSON.parse(this.senderAnswerText);
+
       if (!this.pc.currentRemoteDescription) {
         await this.pc.setRemoteDescription(new RTCSessionDescription(answer));
       }
+
       this.pushLog(auto ? "Answer applied automatically." : "Answer applied.");
     } catch (error) {
       this.pushLog(`Failed to apply answer: ${this.errorMessage(error)}`);
@@ -390,8 +467,10 @@ protected async refreshPairLink(): Promise<void> {
     }
 
     this.sending = true;
+    this.wizardStep.set(3);
     this.transferPercent = 0;
     this.bytesSent = 0;
+    this.startSendMetrics(this.selectedFile.size);
 
     try {
       const meta: TransferMeta = {
@@ -421,13 +500,22 @@ protected async refreshPairLink(): Promise<void> {
           100,
           Math.round((offset / this.selectedFile.size) * 100)
         );
+
+        if (this.sendElapsedSec > 0) {
+          this.sendSpeedBps = this.bytesSent / Math.max(this.sendElapsedSec, 1);
+          const remaining = Math.max(this.selectedFile.size - this.bytesSent, 0);
+          this.sendEtaSec = this.sendSpeedBps > 0 ? remaining / this.sendSpeedBps : 0;
+        }
       }
 
       const done: TransferDone = { type: "done" };
       this.dataChannel.send(JSON.stringify(done));
       this.transferPercent = 100;
+      this.sendEtaSec = 0;
+      this.stopSendMetrics();
       this.pushLog("Transfer completed.");
     } catch (error) {
+      this.stopSendMetrics();
       this.pushLog(`Transfer failed: ${this.errorMessage(error)}`);
     } finally {
       this.sending = false;
@@ -436,6 +524,9 @@ protected async refreshPairLink(): Promise<void> {
 
   protected resetAll(): void {
     this.cleanupRealtime();
+    this.stopSendMetrics();
+    this.stopReceiveMetrics();
+
     this.senderOfferText = "";
     this.senderAnswerText = "";
     this.receiverOfferText = "";
@@ -448,10 +539,32 @@ protected async refreshPairLink(): Promise<void> {
     this.receivingPercent = 0;
     this.bytesSent = 0;
     this.bytesReceived = 0;
+
+    this.sendElapsedSec = 0;
+    this.receiveElapsedSec = 0;
+    this.sendEtaSec = 0;
+    this.receiveEtaSec = 0;
+    this.sendSpeedBps = 0;
+    this.receiveSpeedBps = 0;
+
     this.remoteFileName = "";
     this.remoteFileSize = 0;
     this.remoteFileMime = "application/octet-stream";
     this.remoteReady = false;
+    this.expectedIncomingBytes = 0;
+    this.incomingChunks = [];
+    this.wizardStep.set(1);
+    this.wizardStep.set(1);
+
+this.sendElapsedSec = 0;
+this.receiveElapsedSec = 0;
+this.sendEtaSec = 0;
+this.receiveEtaSec = 0;
+this.sendSpeedBps = 0;
+this.receiveSpeedBps = 0;
+
+this.stopSendMetrics();
+this.stopReceiveMetrics();
 
     if (this.remoteDownloadUrl) {
       URL.revokeObjectURL(this.remoteDownloadUrl);
@@ -485,11 +598,6 @@ protected async refreshPairLink(): Promise<void> {
     return !!this.selectedFile && this.dataChannel?.readyState === "open" && !this.sending;
   }
 
-  protected downloadLabel(): string {
-    if (!this.remoteReady) return "Waiting for file";
-    return `Download ${this.remoteFileName}`;
-  }
-
   private async ensurePeer(role: ShareRole): Promise<void> {
     if (this.pc) return;
 
@@ -514,16 +622,18 @@ protected async refreshPairLink(): Promise<void> {
 
   private bindDataChannel(channel: RTCDataChannel): void {
     this.dataChannel = channel;
-
     channel.binaryType = "arraybuffer";
 
     channel.onopen = () => {
       this.dataChannelState = "open";
+      this.wizardStep.set(3);
       this.pushLog("Secure direct channel is ready.");
     };
 
     channel.onclose = () => {
       this.dataChannelState = "closed";
+      this.stopSendMetrics();
+      this.stopReceiveMetrics();
       this.pushLog("Data channel closed.");
     };
 
@@ -548,6 +658,8 @@ protected async refreshPairLink(): Promise<void> {
             this.bytesReceived = 0;
             this.receivingPercent = 0;
             this.remoteReady = false;
+            this.wizardStep.set(3);
+            this.startReceiveMetrics(msg.size);
             this.pushLog(`Receiving ${msg.name}...`);
             return;
           }
@@ -564,6 +676,8 @@ protected async refreshPairLink(): Promise<void> {
             this.remoteDownloadUrl = URL.createObjectURL(blob);
             this.remoteReady = true;
             this.receivingPercent = 100;
+            this.receiveEtaSec = 0;
+            this.stopReceiveMetrics();
             this.pushLog(`Received ${this.remoteFileName}.`);
             return;
           }
@@ -591,45 +705,100 @@ protected async refreshPairLink(): Promise<void> {
           100,
           Math.round((this.bytesReceived / this.expectedIncomingBytes) * 100)
         );
+
+        if (this.receiveElapsedSec > 0) {
+          this.receiveSpeedBps = this.bytesReceived / Math.max(this.receiveElapsedSec, 1);
+          const remaining = Math.max(this.expectedIncomingBytes - this.bytesReceived, 0);
+          this.receiveEtaSec =
+            this.receiveSpeedBps > 0 ? remaining / this.receiveSpeedBps : 0;
+        }
       }
     };
   }
 
   private async waitForIceGathering(): Promise<void> {
-  const pc = this.pc;
-  if (!pc) return;
-  if (pc.iceGatheringState === "complete") return;
-
-  await new Promise<void>((resolve) => {
-    const checkState = () => {
-      if (pc.iceGatheringState === "complete") {
-        pc.removeEventListener("icegatheringstatechange", checkState);
-        resolve();
-      }
-    };
-
-    pc.addEventListener("icegatheringstatechange", checkState);
-
-    setTimeout(() => {
-      pc.removeEventListener("icegatheringstatechange", checkState);
-      resolve();
-    }, 8000);
-  });
-}
-
-  private async waitForChannelDrain(): Promise<void> {
-    if (!this.dataChannel) return;
-
-    if (this.dataChannel.bufferedAmount < 4 * 1024 * 1024) return;
+    const pc = this.pc;
+    if (!pc) return;
+    if (pc.iceGatheringState === "complete") return;
 
     await new Promise<void>((resolve) => {
-      const channel = this.dataChannel!;
+      const checkState = () => {
+        if (pc.iceGatheringState === "complete") {
+          pc.removeEventListener("icegatheringstatechange", checkState);
+          resolve();
+        }
+      };
+
+      pc.addEventListener("icegatheringstatechange", checkState);
+
+      setTimeout(() => {
+        pc.removeEventListener("icegatheringstatechange", checkState);
+        resolve();
+      }, 8000);
+    });
+  }
+
+  private async waitForChannelDrain(): Promise<void> {
+    const channel = this.dataChannel;
+    if (!channel) return;
+
+    if (channel.bufferedAmount < 4 * 1024 * 1024) return;
+
+    await new Promise<void>((resolve) => {
       const done = () => {
         channel.removeEventListener("bufferedamountlow", done);
         resolve();
       };
       channel.addEventListener("bufferedamountlow", done);
     });
+  }
+private startSendMetrics(totalBytes: number): void {
+  this.stopSendMetrics();
+  this.sendElapsedSec = 0;
+  this.sendEtaSec = 0;
+  this.sendSpeedBps = 0;
+  this.sendStartedAt = Date.now();
+
+  this.sendTimer = window.setInterval(() => {
+    this.sendElapsedSec = Math.max(1, Math.round((Date.now() - this.sendStartedAt) / 1000));
+
+    if (this.bytesSent > 0) {
+      this.sendSpeedBps = this.bytesSent / Math.max(this.sendElapsedSec, 1);
+      const remaining = Math.max(totalBytes - this.bytesSent, 0);
+      this.sendEtaSec = this.sendSpeedBps > 0 ? remaining / this.sendSpeedBps : 0;
+    }
+  }, 1000);
+}
+
+  private stopSendMetrics(): void {
+    if (this.sendTimer !== null) {
+      window.clearInterval(this.sendTimer);
+      this.sendTimer = null;
+    }
+  }
+
+  private startReceiveMetrics(totalBytes: number): void {
+    this.stopReceiveMetrics();
+    this.receiveElapsedSec = 0;
+    this.receiveEtaSec = 0;
+    this.receiveSpeedBps = 0;
+    this.receiveStartedAt = Date.now();
+
+    this.receiveTimer = window.setInterval(() => {
+      this.receiveElapsedSec = Math.max(1, Math.round((Date.now() - this.receiveStartedAt) / 1000));
+      if (this.bytesReceived > 0) {
+        this.receiveSpeedBps = this.bytesReceived / Math.max(this.receiveElapsedSec, 1);
+        const remaining = Math.max(totalBytes - this.bytesReceived, 0);
+        this.receiveEtaSec = this.receiveSpeedBps > 0 ? remaining / this.receiveSpeedBps : 0;
+      }
+    }, 1000);
+  }
+
+  private stopReceiveMetrics(): void {
+    if (this.receiveTimer !== null) {
+      window.clearInterval(this.receiveTimer);
+      this.receiveTimer = null;
+    }
   }
 
   private sendSignal(msg: SignalEnvelope): void {
@@ -670,6 +839,10 @@ protected async refreshPairLink(): Promise<void> {
     if (signal) this.signalingUrl = signal;
     if (role === "sender" || role === "receiver") this.role.set(role);
     if (mode === "manual" || mode === "signaling") this.flowMode.set(mode);
+
+    if (role === "receiver" && room) {
+      this.wizardStep.set(2);
+    }
   }
 
   private pushLog(message: string): void {
@@ -679,6 +852,16 @@ protected async refreshPairLink(): Promise<void> {
       second: "2-digit",
     });
     this.logs.update((items) => [`${now} — ${message}`, ...items].slice(0, 24));
+  }
+
+  private getDefaultSignalingUrl(): string {
+    const host = window.location.hostname;
+
+    if (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0") {
+      return this.localSignalUrl;
+    }
+
+    return this.prodSignalUrl;
   }
 
   private createRoomId(): string {
@@ -699,7 +882,19 @@ protected async refreshPairLink(): Promise<void> {
     return `${size.toFixed(size >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
   }
 
+  private formatDuration(totalSeconds: number): string {
+    if (!isFinite(totalSeconds) || totalSeconds <= 0) return "0 sec";
+
+    const seconds = Math.ceil(totalSeconds);
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+
+    if (mins <= 0) return `${secs} sec`;
+    return `${mins}m ${secs}s`;
+  }
+
   private errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : "Unknown error";
   }
+  
 }

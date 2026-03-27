@@ -23,7 +23,7 @@
         <div class="heroStats">
           <div class="statCard">
             <span>Flow</span>
-            <strong>QR → Connect → Send</strong>
+            <strong>Pair → Setup → Transfer</strong>
           </div>
           <div class="statCard">
             <span>Transport</span>
@@ -35,66 +35,117 @@
           </div>
         </div>
       </div>
-
-      <div class="stepsRow">
-        <div class="stepItem active">
-          <span>1</span>
-          <div>
-            <strong>Pair</strong>
-            <small>Scan QR or join room</small>
-          </div>
-        </div>
-        <div class="stepItem">
-          <span>2</span>
-          <div>
-            <strong>Connect</strong>
-            <small>Encrypted peer-to-peer session</small>
-          </div>
-        </div>
-        <div class="stepItem">
-          <span>3</span>
-          <div>
-            <strong>Transfer</strong>
-            <small>Direct file sharing in browser</small>
-          </div>
-        </div>
-      </div>
     </section>
 
-    <section class="topGrid">
-      <article class="cardGlass configCard">
+    <section class="wizardNav cardGlass">
+      <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 1" (click)="goToStep(1)">
+        <span>1</span>
+        <div>
+          <strong>Pair</strong>
+          <small>Scan QR on the other device</small>
+        </div>
+      </button>
+
+      <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 2" (click)="goToStep(2)">
+        <span>2</span>
+        <div>
+          <strong>Setup</strong>
+          <small>Connect and prepare the secure channel</small>
+        </div>
+      </button>
+
+      <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 3" (click)="goToStep(3)">
+        <span>3</span>
+        <div>
+          <strong>Transfer</strong>
+          <small>Send, receive, and download</small>
+        </div>
+      </button>
+    </section>
+
+    <section class="wizardScreen" *ngIf="wizardStep() === 1">
+      <article class="cardGlass pairOnlyCard">
         <div class="sectionHead">
-          <h2>Session setup</h2>
-          <p>Choose the transfer flow that fits your environment.</p>
+          <h2>Step 1 — Pair the receiver device</h2>
+          <p>
+            Open this page on the other device and scan the QR code, or copy the room link.
+            Once the receiver device is ready, continue to setup.
+          </p>
         </div>
 
-       <div class="modeTabs">
-  <button
-    type="button"
-    class="modeChip"
-    [class.active]="flowMode() === 'signaling'"
-    (click)="useSignalingMode()"
-  >
-    <span class="modeChipIcon">⚡</span>
-    <span class="modeChipText">
-      <strong>QR + Signaling</strong>
-      <small>Fast pairing with tiny relay server</small>
-    </span>
-  </button>
+        <div class="pairWrap">
+          <div class="qrBox" [class.hasQr]="!!pairQrDataUrl">
+            <ng-container *ngIf="pairQrDataUrl; else qrFallbackTpl">
+              <img [src]="pairQrDataUrl" alt="Pair QR code" />
+              <div class="qrHint">Scan this on the receiver device.</div>
+            </ng-container>
 
-  <button
-    type="button"
-    class="modeChip"
-    [class.active]="flowMode() === 'manual'"
-    (click)="useManualMode()"
-  >
-    <span class="modeChipIcon">⇄</span>
-    <span class="modeChipText">
-      <strong>Manual SDP</strong>
-      <small>Paste offer and answer by hand</small>
-    </span>
-  </button>
-</div>
+            <ng-template #qrFallbackTpl>
+              <div class="qrFallback">
+                <div class="qrFallbackIcon">⌁</div>
+                <strong>QR unavailable</strong>
+                <small>{{ qrError || "Could not generate the QR code." }}</small>
+              </div>
+            </ng-template>
+          </div>
+
+          <div class="pairMeta">
+            <div class="pairMetaRow">
+              <span>Room</span>
+              <strong>{{ roomId }}</strong>
+            </div>
+
+            <div class="pairMetaRow">
+              <span>Link</span>
+              <small class="pairLinkText">{{ pairLink }}</small>
+            </div>
+
+            <div class="inlineActions">
+              <button type="button" class="btn btnGhost" (click)="copy(pairLink)">Copy link</button>
+              <button type="button" class="btn btnSubtle" (click)="refreshPairLink()">Refresh QR</button>
+              <button type="button" class="btn btnPrimary" (click)="continueToSetup()">
+                Receiver paired, continue
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="wizardScreen setupScreen" *ngIf="wizardStep() === 2">
+      <article class="cardGlass configCard">
+        <div class="sectionHead">
+          <h2>Step 2 — Setup the connection</h2>
+          <p>Choose the mode, connect devices, pick the file, then create the secure channel.</p>
+        </div>
+
+        <div class="modeTabs">
+          <button
+            type="button"
+            class="modeChip"
+            [class.active]="flowMode() === 'signaling'"
+            (click)="useSignalingMode()"
+          >
+            <span class="modeChipIcon">⚡</span>
+            <span class="modeChipText">
+              <strong>QR + Signaling</strong>
+              <small>Recommended</small>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="modeChip"
+            [class.active]="flowMode() === 'manual'"
+            (click)="useManualMode()"
+          >
+            <span class="modeChipIcon">⇄</span>
+            <span class="modeChipText">
+              <strong>Manual SDP</strong>
+              <small>Advanced fallback</small>
+            </span>
+          </button>
+        </div>
 
         <div class="formGrid">
           <label class="field">
@@ -113,11 +164,12 @@
         </div>
 
         <div class="inlineActions">
+          <button type="button" class="btn btnGhost" (click)="backToPair()">Back</button>
           <button type="button" class="btn btnPrimary" (click)="connectSignaling('sender')">
-            Connect as sender
+            Connect this device as sender
           </button>
           <button type="button" class="btn btnGhost" (click)="connectSignaling('receiver')">
-            Connect as receiver
+            Connect other device as receiver
           </button>
           <button type="button" class="btn btnSubtle" (click)="resetAll()">
             Reset
@@ -144,173 +196,157 @@
         </div>
       </article>
 
-      <article class="cardGlass pairCard">
+      <article class="cardGlass prepCard">
         <div class="sectionHead">
-          <h2>QR pair code</h2>
-          <p>
-            Best for the signaling flow. The QR opens the receiver device into the
-            same room. Files still go device-to-device.
-          </p>
-        </div>
-
-        <div class="pairWrap">
-  <div class="qrBox" [class.hasQr]="!!pairQrDataUrl">
-    <ng-container *ngIf="pairQrDataUrl; else qrFallbackTpl">
-      <img [src]="pairQrDataUrl" alt="Pair QR code" />
-      <div class="qrHint">
-        Scan this QR on the receiver device to join the same room.
-      </div>
-    </ng-container>
-
-    <ng-template #qrFallbackTpl>
-      <div class="qrFallback">
-        <div class="qrFallbackIcon">⌁</div>
-        <strong>QR unavailable</strong>
-        <small>
-          {{ qrError || "Could not generate the QR code." }}
-        </small>
-      </div>
-    </ng-template>
-  </div>
-
-  <div class="pairMeta">
-    <div class="pairMetaRow">
-      <span>Room</span>
-      <strong>{{ roomId }}</strong>
-    </div>
-
-    <div class="pairMetaRow">
-      <span>Link</span>
-      <small class="pairLinkText">{{ pairLink }}</small>
-    </div>
-
-    <div class="inlineActions">
-      <button type="button" class="btn btnGhost" (click)="copy(pairLink)">
-        Copy link
-      </button>
-      <button type="button" class="btn btnPrimary" (click)="refreshPairLink()">
-        Refresh QR
-      </button>
-    </div>
-  </div>
-</div>
-      </article>
-    </section>
-
-    <section class="workGrid">
-      <article class="cardGlass senderCard">
-        <div class="sectionHead">
-          <h2>Sender device</h2>
-          <p>Select a file, create an offer, connect, then send directly.</p>
+          <h2>Prepare the sender file</h2>
+          <p>Select the file and create the secure offer.</p>
         </div>
 
         <div class="uploadBox" (click)="triggerFilePicker()">
-          <input
-            #filePicker
-            type="file"
-            hidden
-            (change)="onFilePicked($event)"
-          />
+          <input #filePicker type="file" hidden (change)="onFilePicked($event)" />
           <div class="uploadIcon">⇪</div>
           <div class="uploadText">
             <strong>{{ fileName || "Choose file, photo, or video" }}</strong>
-            <small>{{ fileSizeLabel || "Your file never uploads to your server" }}</small>
+            <small>{{ fileSizeLabel || "This file will go direct device-to-device" }}</small>
           </div>
         </div>
 
         <div class="inlineActions">
           <button type="button" class="btn btnPrimary" (click)="createOffer()">
-            Create offer
+            Create secure channel
           </button>
-          <button type="button" class="btn btnGhost" (click)="sendFile()" [disabled]="!canSendNow()">
-            Send file
+          <button type="button" class="btn btnGhost" (click)="openTransferStep()" [disabled]="!channelReady()">
+            Go to transfer
           </button>
         </div>
 
-        <div class="panel" *ngIf="flowMode() === 'manual' || senderOfferText">
-          <div class="panelHead">
-            <strong>Offer</strong>
-            <button type="button" class="textBtn" (click)="copy(senderOfferText)">Copy</button>
-          </div>
-          <textarea [(ngModel)]="senderOfferText" rows="7"></textarea>
-        </div>
-
-        <div class="panel" *ngIf="flowMode() === 'manual' || senderAnswerText">
-          <div class="panelHead">
-            <strong>Answer</strong>
-            <button type="button" class="textBtn" (click)="copy(senderAnswerText)">Copy</button>
-          </div>
-          <textarea [(ngModel)]="senderAnswerText" rows="7"></textarea>
-          <div class="inlineActions">
-            <button type="button" class="btn btnGhost" (click)="applyAnswer()">
-              Apply answer
-            </button>
+        <div class="checkList">
+          <div class="checkItem" *ngFor="let item of setupChecklist()" [class.done]="item.done">
+            <span>{{ item.done ? "✓" : "•" }}</span>
+            <strong>{{ item.label }}</strong>
           </div>
         </div>
 
-        <div class="progressCard">
-          <div class="progressHead">
-            <strong>Send progress</strong>
-            <span>{{ transferPercent }}%</span>
+        <div class="manualShell" *ngIf="flowMode() === 'manual'">
+          <div class="panel">
+            <div class="panelHead">
+              <strong>Offer</strong>
+              <button type="button" class="textBtn" (click)="copy(senderOfferText)">Copy</button>
+            </div>
+            <textarea [(ngModel)]="senderOfferText" rows="6"></textarea>
           </div>
-          <div class="progressBar">
-            <div class="progressFill" [style.width.%]="transferPercent"></div>
+
+          <div class="panel">
+            <div class="panelHead">
+              <strong>Answer</strong>
+              <button type="button" class="textBtn" (click)="copy(senderAnswerText)">Copy</button>
+            </div>
+            <textarea [(ngModel)]="senderAnswerText" rows="6"></textarea>
+            <div class="inlineActions">
+              <button type="button" class="btn btnGhost" (click)="applyAnswer()">Apply answer</button>
+            </div>
           </div>
-          <small>{{ bytesSent | number }} bytes sent</small>
+
+          <div class="panel">
+            <div class="panelHead">
+              <strong>Incoming offer</strong>
+              <button type="button" class="textBtn" (click)="copy(receiverOfferText)">Copy</button>
+            </div>
+            <textarea [(ngModel)]="receiverOfferText" rows="6"></textarea>
+          </div>
+
+          <div class="panel">
+            <div class="panelHead">
+              <strong>Generated answer</strong>
+              <button type="button" class="textBtn" (click)="copy(receiverAnswerText)">Copy</button>
+            </div>
+            <textarea [(ngModel)]="receiverAnswerText" rows="6"></textarea>
+          </div>
         </div>
       </article>
+    </section>
 
-      <article class="cardGlass receiverCard">
+    <section class="wizardScreen transferScreen" *ngIf="wizardStep() === 3">
+      <article class="cardGlass transferHero">
         <div class="sectionHead">
-          <h2>Receiver device</h2>
-          <p>Join the room by QR/signaling, or paste the manual offer and create an answer.</p>
+          <h2>Step 3 — Transfer file</h2>
+          <p>Send the file directly once the secure channel is ready.</p>
+        </div>
+
+        <div class="transferSummary">
+          <div class="statusPill">
+            <span>Selected file</span>
+            <strong>{{ fileName || "No file selected" }}</strong>
+          </div>
+          <div class="statusPill">
+            <span>Size</span>
+            <strong>{{ fileSizeLabel || "—" }}</strong>
+          </div>
+          <div class="statusPill">
+            <span>Channel</span>
+            <strong>{{ dataChannelState }}</strong>
+          </div>
+          <div class="statusPill">
+            <span>Receiver download</span>
+            <strong>{{ remoteReady ? "Ready" : "Waiting" }}</strong>
+          </div>
         </div>
 
         <div class="inlineActions">
-          <button type="button" class="btn btnPrimary" (click)="connectSignaling('receiver')">
-            Join room
+          <button type="button" class="btn btnGhost" (click)="goToStep(2)">Back to setup</button>
+          <button type="button" class="btn btnPrimary" (click)="sendFile()" [disabled]="!canSendNow()">
+            Send file now
           </button>
-          <button type="button" class="btn btnGhost" (click)="createAnswerFromOffer()">
-            Create answer
-          </button>
+          <button type="button" class="btn btnSubtle" (click)="triggerFilePicker()">Change file</button>
         </div>
+      </article>
 
-        <div class="panel">
-          <div class="panelHead">
-            <strong>Incoming offer</strong>
-            <button type="button" class="textBtn" (click)="copy(receiverOfferText)">Copy</button>
-          </div>
-          <textarea [(ngModel)]="receiverOfferText" rows="7"></textarea>
-        </div>
-
-        <div class="panel">
-          <div class="panelHead">
-            <strong>Generated answer</strong>
-            <button type="button" class="textBtn" (click)="copy(receiverAnswerText)">Copy</button>
-          </div>
-          <textarea [(ngModel)]="receiverAnswerText" rows="7"></textarea>
-        </div>
-
-        <div class="progressCard">
+      <div class="transferGrid">
+        <article class="cardGlass metricCard">
           <div class="progressHead">
-            <strong>Receive progress</strong>
+            <strong>Sending progress</strong>
+            <span>{{ transferPercent }}%</span>
+          </div>
+
+          <div class="progressBar">
+            <div class="progressFill" [style.width.%]="transferPercent"></div>
+          </div>
+
+          <div class="metricRows">
+            <div class="metricRow"><span>Sent</span><strong>{{ bytesSent | number }} bytes</strong></div>
+            <div class="metricRow"><span>Speed</span><strong>{{ sendSpeedLabel() }}</strong></div>
+            <div class="metricRow"><span>Elapsed</span><strong>{{ sendElapsedLabel() }}</strong></div>
+            <div class="metricRow"><span>ETA</span><strong>{{ sendEtaLabel() }}</strong></div>
+          </div>
+        </article>
+
+        <article class="cardGlass metricCard">
+          <div class="progressHead">
+            <strong>Receiving progress</strong>
             <span>{{ receivingPercent }}%</span>
           </div>
+
           <div class="progressBar">
             <div class="progressFill" [style.width.%]="receivingPercent"></div>
           </div>
-          <small>{{ bytesReceived | number }} bytes received</small>
-        </div>
 
-        <a
-          *ngIf="remoteReady && remoteDownloadUrl"
-          class="btn btnPrimary downloadBtn"
-          [href]="remoteDownloadUrl"
-          [download]="remoteFileName"
-        >
-          {{ downloadLabel() }}
-        </a>
-      </article>
+          <div class="metricRows">
+            <div class="metricRow"><span>Received</span><strong>{{ bytesReceived | number }} bytes</strong></div>
+            <div class="metricRow"><span>Speed</span><strong>{{ receiveSpeedLabel() }}</strong></div>
+            <div class="metricRow"><span>Elapsed</span><strong>{{ receiveElapsedLabel() }}</strong></div>
+            <div class="metricRow"><span>ETA</span><strong>{{ receiveEtaLabel() }}</strong></div>
+          </div>
+
+          <a
+            *ngIf="remoteReady && remoteDownloadUrl"
+            class="btn btnPrimary downloadBtn"
+            [href]="remoteDownloadUrl"
+            [download]="remoteFileName"
+          >
+            Download {{ remoteFileName }}
+          </a>
+        </article>
+      </div>
     </section>
 
     <section class="bottomGrid">
@@ -322,9 +358,9 @@
 
         <ul class="featureList">
           <li>Files move over WebRTC, not through your backend.</li>
-          <li>QR pairing makes same Wi-Fi and hotspot sharing feel premium.</li>
-          <li>Manual SDP fallback still works when no signaling service is available.</li>
-          <li>The optional server only relays small offer/answer messages.</li>
+          <li>QR pairing makes same Wi-Fi and hotspot sharing feel simple.</li>
+          <li>Users see one clear step at a time instead of everything together.</li>
+          <li>Transfer speed, elapsed time, ETA, and progress are visible during send and receive.</li>
         </ul>
       </article>
 

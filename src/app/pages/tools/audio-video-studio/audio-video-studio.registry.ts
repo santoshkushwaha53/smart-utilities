@@ -207,4 +207,14 @@ export const AUDIO_VIDEO_TOOLS: AvTool[] = [
   route: "/tools/audio-video-studio/creative-video-maker",
   badges: ["Pro", "Photos", "Music", "Record"],
 },
+{
+  slug: "screen-recorder",
+  title: "Screen Recorder",
+  desc: "Record your screen, microphone, webcam, and supported system audio with live preview, local processing, and instant download.",
+  icon: "🖥️",
+  iconBg: "linear-gradient(135deg, #2563eb, #7c3aed)",
+  category: "creator",
+  route: "/tools/audio-video-studio/screen-recorder",
+  badges: ["Pro", "Screen", "Mic", "Webcam"],
+},
 ];
