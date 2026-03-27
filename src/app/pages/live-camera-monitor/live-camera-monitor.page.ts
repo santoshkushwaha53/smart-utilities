@@ -8,24 +8,39 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { io, Socket } from 'socket.io-client';
 
 type LiveCameraMode = 'camera' | 'viewer';
 type PeerRole = 'camera' | 'viewer';
-type SignalType = 'offer' | 'answer' | 'ice';
 
-interface PeerPayload {
-  sessionId: string;
-  role: PeerRole;
-}
-
-interface SignalPayload {
-  sessionId: string;
-  from: PeerRole;
-  type: SignalType;
-  description?: RTCSessionDescriptionInit;
-  candidate?: RTCIceCandidateInit;
-}
+type IncomingMessage =
+  | {
+      type: 'status' | 'error';
+      message?: string;
+    }
+  | {
+      type: 'joined';
+      roomId: string;
+      role: PeerRole;
+      participants?: number;
+      message?: string;
+    }
+  | {
+      type: 'peer-joined' | 'peer-left' | 'session-ended';
+      roomId: string;
+      role?: PeerRole;
+    }
+  | {
+      type: 'offer' | 'answer';
+      roomId: string;
+      from?: PeerRole;
+      description: RTCSessionDescriptionInit;
+    }
+  | {
+      type: 'ice-candidate';
+      roomId: string;
+      from?: PeerRole;
+      candidate: RTCIceCandidateInit;
+    };
 
 @Component({
   selector: 'app-live-camera-monitor',
@@ -40,7 +55,7 @@ export class LiveCameraMonitorPage
   @ViewChild('localVideo') localVideoRef?: ElementRef<HTMLVideoElement>;
   @ViewChild('remoteVideo') remoteVideoRef?: ElementRef<HTMLVideoElement>;
 
-  readonly signalServerUrl = 'https://smartutilitiesai-signal-server.onrender.com/';
+  readonly signalServerUrl = 'wss://smartutilitiesai-signal-server.onrender.com';
 
   mode: LiveCameraMode = 'camera';
 
@@ -67,7 +82,7 @@ export class LiveCameraMonitorPage
   readonly supportsWakeLock =
     typeof navigator !== 'undefined' && 'wakeLock' in navigator;
 
-  private socket?: Socket;
+  private socket?: WebSocket;
   private pc?: RTCPeerConnection;
   private localStream?: MediaStream;
   private remoteStream?: MediaStream;
@@ -77,6 +92,9 @@ export class LiveCameraMonitorPage
   private shouldAutoJoinFromQuery = false;
   private makingOffer = false;
 
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private shouldReconnect = true;
+
   private readonly onVisibilityChange = async () => {
     if (typeof document === 'undefined') return;
     if (document.visibilityState === 'visible' && this.wakeLockWanted) {
@@ -85,10 +103,12 @@ export class LiveCameraMonitorPage
   };
 
   private readonly onBeforeUnload = () => {
+    this.shouldReconnect = false;
     this.leaveRoom(false);
     this.closePeerConnection();
     this.stopLocalMedia();
     this.clearRemoteStream();
+    this.closeSocket();
   };
 
   ngOnInit(): void {
@@ -128,16 +148,18 @@ export class LiveCameraMonitorPage
       window.removeEventListener('beforeunload', this.onBeforeUnload);
     }
 
+    this.shouldReconnect = false;
+
     this.leaveRoom(false);
     this.releaseWakeLock();
     this.closePeerConnection();
     this.stopLocalMedia();
     this.clearRemoteStream();
+    this.closeSocket();
 
-    if (this.socket) {
-      this.socket.removeAllListeners();
-      this.socket.disconnect();
-      this.socket = undefined;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
     }
   }
 
@@ -198,10 +220,11 @@ export class LiveCameraMonitorPage
       await this.startOrReplaceLocalCamera(false);
       await this.preparePeerConnection();
 
-      this.socket?.emit('join-room', {
-        sessionId: this.sessionId,
+      this.sendMessage({
+        type: 'join',
+        roomId: this.sessionId,
         role: 'camera',
-      } satisfies PeerPayload);
+      });
 
       this.cameraStarted = true;
       this.connectionText =
@@ -246,10 +269,11 @@ export class LiveCameraMonitorPage
 
       await this.preparePeerConnection();
 
-      this.socket?.emit('join-room', {
-        sessionId: this.sessionId,
+      this.sendMessage({
+        type: 'join',
+        roomId: this.sessionId,
         role: 'viewer',
-      } satisfies PeerPayload);
+      });
 
       this.connectionText = 'Waiting for the camera to send video...';
       this.infoText = 'Stay on this page while the stream is live.';
@@ -268,7 +292,8 @@ export class LiveCameraMonitorPage
     this.infoText = '';
 
     try {
-      this.facingMode = this.facingMode === 'environment' ? 'user' : 'environment';
+      this.facingMode =
+        this.facingMode === 'environment' ? 'user' : 'environment';
       this.mirrorPreview = this.facingMode === 'user';
       await this.startOrReplaceLocalCamera(true);
       this.infoText =
@@ -319,7 +344,11 @@ export class LiveCameraMonitorPage
     if (!this.watchUrl) return;
 
     const nav = navigator as Navigator & {
-      share?: (data: { title?: string; text?: string; url?: string }) => Promise<void>;
+      share?: (data: {
+        title?: string;
+        text?: string;
+        url?: string;
+      }) => Promise<void>;
     };
 
     if (nav.share) {
@@ -331,7 +360,7 @@ export class LiveCameraMonitorPage
         });
         return;
       } catch {
-        // ignore and fall back
+        // ignore
       }
     }
 
@@ -392,24 +421,35 @@ export class LiveCameraMonitorPage
   }
 
   private connectSocket(): void {
-    if (this.socket) return;
+    if (
+      this.socket &&
+      (this.socket.readyState === WebSocket.OPEN ||
+        this.socket.readyState === WebSocket.CONNECTING)
+    ) {
+      return;
+    }
 
-    this.socket = io(this.signalServerUrl, {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-      timeout: 15000,
-    });
+    this.closeSocket();
 
-    this.socket.on('connect', () => {
+    try {
+      this.socket = new WebSocket(this.signalServerUrl);
+    } catch {
+      this.signalConnected = false;
+      this.signalText = 'Signal error: could not open WebSocket';
+      return;
+    }
+
+    this.socket.onopen = () => {
       this.signalConnected = true;
       this.signalText = 'Signaling connected';
+      this.errorText = '';
 
       if (this.sessionId && this.joinedRole) {
-        this.socket?.emit('join-room', {
-          sessionId: this.sessionId,
+        this.sendMessage({
+          type: 'join',
+          roomId: this.sessionId,
           role: this.joinedRole,
-        } satisfies PeerPayload);
+        });
       } else if (
         this.shouldAutoJoinFromQuery &&
         this.mode === 'viewer' &&
@@ -418,68 +458,115 @@ export class LiveCameraMonitorPage
       ) {
         void this.joinAsViewer();
       }
-    });
+    };
 
-    this.socket.on('disconnect', () => {
+    this.socket.onclose = () => {
       this.signalConnected = false;
       this.signalText = 'Signaling disconnected. Reconnecting...';
       this.live = false;
+
       if (!this.errorText) {
         this.connectionText = 'Signaling disconnected. Trying to reconnect...';
       }
-    });
 
-    this.socket.on('connect_error', (error: Error) => {
+      if (this.shouldReconnect) {
+        this.reconnectTimer = setTimeout(() => {
+          this.connectSocket();
+        }, 2000);
+      }
+    };
+
+    this.socket.onerror = () => {
       this.signalConnected = false;
-      this.signalText = `Signal error: ${error.message || 'Unknown error'}`;
-    });
+      this.signalText = 'Signal error: server error';
+    };
 
-    this.socket.on('peer-joined', (payload: PeerPayload) => {
-      if (payload.sessionId !== this.sessionId) return;
+    this.socket.onmessage = (event: MessageEvent<string>) => {
+      let payload: IncomingMessage | null = null;
 
-      if (this.mode === 'camera' && payload.role === 'viewer' && this.cameraStarted) {
-        this.connectionText = 'Viewer connected. Starting secure stream...';
-        void this.makeOffer();
+      try {
+        payload = JSON.parse(event.data) as IncomingMessage;
+      } catch {
+        return;
       }
 
-      if (this.mode === 'viewer' && payload.role === 'camera') {
-        this.connectionText = 'Camera is online. Waiting for video...';
-      }
-    });
+      if (!payload) return;
 
-    this.socket.on('peer-left', (payload: PeerPayload) => {
-      if (payload.sessionId !== this.sessionId) return;
-
-      if (payload.role === 'viewer' && this.mode === 'camera') {
-        this.live = false;
-        this.connectionText = 'Viewer disconnected. Waiting for the next viewer...';
-        this.closePeerConnection();
-        void this.preparePeerConnection();
+      if (payload.type === 'status') {
+        if (payload.message) {
+          this.infoText = payload.message;
+        }
+        return;
       }
 
-      if (payload.role === 'camera' && this.mode === 'viewer') {
+      if (payload.type === 'error') {
+        this.errorText = payload.message || 'Server error';
+        return;
+      }
+
+      if ('roomId' in payload && payload.roomId !== this.sessionId) {
+        return;
+      }
+
+      if (payload.type === 'joined') {
+        if (payload.message) {
+          this.infoText = payload.message;
+        }
+        return;
+      }
+
+      if (payload.type === 'peer-joined') {
+        if (
+          this.mode === 'camera' &&
+          payload.role === 'viewer' &&
+          this.cameraStarted
+        ) {
+          this.connectionText = 'Viewer connected. Starting secure stream...';
+          void this.makeOffer();
+        }
+
+        if (this.mode === 'viewer' && payload.role === 'camera') {
+          this.connectionText = 'Camera is online. Waiting for video...';
+        }
+        return;
+      }
+
+      if (payload.type === 'peer-left') {
+        if (payload.role === 'viewer' && this.mode === 'camera') {
+          this.live = false;
+          this.connectionText =
+            'Viewer disconnected. Waiting for the next viewer...';
+          this.closePeerConnection();
+          void this.preparePeerConnection();
+        }
+
+        if (payload.role === 'camera' && this.mode === 'viewer') {
+          this.live = false;
+          this.viewerJoined = false;
+          this.connectionText = 'Camera disconnected.';
+          this.closePeerConnection();
+          this.clearRemoteStream();
+        }
+        return;
+      }
+
+      if (payload.type === 'session-ended') {
         this.live = false;
         this.viewerJoined = false;
-        this.connectionText = 'Camera disconnected.';
+        this.connectionText = 'Camera session ended.';
         this.closePeerConnection();
         this.clearRemoteStream();
+        return;
       }
-    });
 
-    this.socket.on('session-ended', (payload: { sessionId: string }) => {
-      if (payload.sessionId !== this.sessionId) return;
-
-      this.live = false;
-      this.viewerJoined = false;
-      this.connectionText = 'Camera session ended.';
-      this.closePeerConnection();
-      this.clearRemoteStream();
-    });
-
-    this.socket.on('signal', (payload: SignalPayload) => {
-      if (payload.sessionId !== this.sessionId) return;
-      void this.handleSignal(payload);
-    });
+      if (
+        payload.type === 'offer' ||
+        payload.type === 'answer' ||
+        payload.type === 'ice-candidate'
+      ) {
+        void this.handleSignal(payload);
+      }
+    };
   }
 
   private async preparePeerConnection(): Promise<void> {
@@ -497,12 +584,11 @@ export class LiveCameraMonitorPage
     this.pc.onicecandidate = (event: RTCPeerConnectionIceEvent) => {
       if (!event.candidate || !this.sessionId || !this.joinedRole) return;
 
-      this.socket?.emit('signal', {
-        sessionId: this.sessionId,
-        from: this.joinedRole,
-        type: 'ice',
+      this.sendMessage({
+        type: 'ice-candidate',
+        roomId: this.sessionId,
         candidate: event.candidate.toJSON(),
-      } satisfies SignalPayload);
+      });
     };
 
     this.pc.onconnectionstatechange = () => {
@@ -560,6 +646,7 @@ export class LiveCameraMonitorPage
 
   private async makeOffer(): Promise<void> {
     if (this.makingOffer) return;
+
     if (!this.pc) {
       await this.preparePeerConnection();
     }
@@ -575,12 +662,11 @@ export class LiveCameraMonitorPage
 
       await this.pc.setLocalDescription(offer);
 
-      this.socket?.emit('signal', {
-        sessionId: this.sessionId,
-        from: 'camera',
+      this.sendMessage({
         type: 'offer',
+        roomId: this.sessionId,
         description: offer,
-      } satisfies SignalPayload);
+      });
     } catch (error) {
       this.errorText = this.toErrorMessage(error);
     } finally {
@@ -588,7 +674,11 @@ export class LiveCameraMonitorPage
     }
   }
 
-  private async handleSignal(payload: SignalPayload): Promise<void> {
+  private async handleSignal(
+    payload:
+      | Extract<IncomingMessage, { type: 'offer' | 'answer' }>
+      | Extract<IncomingMessage, { type: 'ice-candidate' }>
+  ): Promise<void> {
     try {
       if (!this.pc) {
         await this.preparePeerConnection();
@@ -607,12 +697,11 @@ export class LiveCameraMonitorPage
         const answer = await this.pc.createAnswer();
         await this.pc.setLocalDescription(answer);
 
-        this.socket?.emit('signal', {
-          sessionId: this.sessionId,
-          from: 'viewer',
+        this.sendMessage({
           type: 'answer',
+          roomId: this.sessionId,
           description: answer,
-        } satisfies SignalPayload);
+        });
 
         return;
       }
@@ -628,7 +717,7 @@ export class LiveCameraMonitorPage
         return;
       }
 
-      if (payload.type === 'ice' && payload.candidate) {
+      if (payload.type === 'ice-candidate' && payload.candidate) {
         if (this.pc.remoteDescription) {
           await this.pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
         } else {
@@ -641,7 +730,11 @@ export class LiveCameraMonitorPage
   }
 
   private async flushPendingIceCandidates(): Promise<void> {
-    if (!this.pc || !this.pc.remoteDescription || !this.pendingRemoteCandidates.length) {
+    if (
+      !this.pc ||
+      !this.pc.remoteDescription ||
+      !this.pendingRemoteCandidates.length
+    ) {
       return;
     }
 
@@ -653,7 +746,9 @@ export class LiveCameraMonitorPage
     }
   }
 
-  private async startOrReplaceLocalCamera(replaceOnly: boolean): Promise<void> {
+  private async startOrReplaceLocalCamera(
+    replaceOnly: boolean
+  ): Promise<void> {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error('This browser does not support camera access.');
     }
@@ -678,7 +773,9 @@ export class LiveCameraMonitorPage
     this.attachLocalStream();
 
     if (replaceOnly && this.pc) {
-      const sender = this.pc.getSenders().find((item) => item.track?.kind === 'video');
+      const sender = this.pc
+        .getSenders()
+        .find((item) => item.track?.kind === 'video');
 
       if (sender) {
         await sender.replaceTrack(newTrack);
@@ -754,11 +851,11 @@ export class LiveCameraMonitorPage
   }
 
   private leaveRoom(clearSession: boolean): void {
-    if (this.socket && this.sessionId && this.joinedRole) {
-      this.socket.emit('leave-room', {
-        sessionId: this.sessionId,
-        role: this.joinedRole,
-      } satisfies PeerPayload);
+    if (this.sessionId && this.joinedRole) {
+      this.sendMessage({
+        type: 'leave',
+        roomId: this.sessionId,
+      });
     }
 
     this.joinedRole = null;
@@ -810,7 +907,9 @@ export class LiveCameraMonitorPage
     if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
       const bytes = new Uint8Array(6);
       crypto.getRandomValues(bytes);
-      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      return Array.from(bytes, (b) =>
+        b.toString(16).padStart(2, '0')
+      ).join('');
     }
 
     return Math.random().toString(36).slice(2, 14);
@@ -840,6 +939,32 @@ export class LiveCameraMonitorPage
     }
     this.wakeLockSentinel = null;
     this.wakeLockWanted = false;
+  }
+
+  private sendMessage(payload: Record<string, unknown>): void {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    this.socket.send(JSON.stringify(payload));
+  }
+
+  private closeSocket(): void {
+    if (!this.socket) return;
+
+    this.socket.onopen = null;
+    this.socket.onclose = null;
+    this.socket.onerror = null;
+    this.socket.onmessage = null;
+
+    if (
+      this.socket.readyState === WebSocket.OPEN ||
+      this.socket.readyState === WebSocket.CONNECTING
+    ) {
+      this.socket.close();
+    }
+
+    this.socket = undefined;
   }
 
   private toErrorMessage(error: unknown): string {
