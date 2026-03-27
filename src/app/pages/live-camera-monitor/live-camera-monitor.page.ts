@@ -8,10 +8,12 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import QRCode from 'qrcode';
+import * as QRCode from 'qrcode';
 
 type LiveCameraMode = 'camera' | 'viewer';
 type PeerRole = 'camera' | 'viewer';
+type CameraStep = 'idle' | 'room-ready' | 'streaming';
+type RecordingTarget = 'local' | 'remote' | null;
 
 type IncomingMessage =
   | {
@@ -48,7 +50,7 @@ type IncomingMessage =
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './live-camera-monitor.page.html',
-  styleUrl: './live-camera-monitor.page.scss',
+  styleUrls: ['./live-camera-monitor.page.scss'],
 })
 export class LiveCameraMonitorPage
   implements OnInit, AfterViewInit, OnDestroy
@@ -60,11 +62,12 @@ export class LiveCameraMonitorPage
   readonly signalServerUrl = 'wss://smartutilitiesai-signal-server.onrender.com';
 
   mode: LiveCameraMode = 'camera';
+  cameraStep: CameraStep = 'idle';
 
   signalConnected = false;
   signalText = 'Connecting to signaling server...';
 
-  connectionText = 'Start your camera to create a live session.';
+  connectionText = 'Create a room first to generate the QR code.';
   errorText = '';
   infoText = '';
 
@@ -88,9 +91,16 @@ export class LiveCameraMonitorPage
   scannerError = '';
   scannerActive = false;
 
+  recordingState: 'idle' | 'recording' | 'ready' = 'idle';
+  recordingTarget: RecordingTarget = null;
+  recordingLabel = '';
+  recordedBlobUrl = '';
+  recordedFileName = '';
+
   readonly supportsWakeLock =
     typeof navigator !== 'undefined' && 'wakeLock' in navigator;
-
+  readonly supportsRecording =
+    typeof window !== 'undefined' && 'MediaRecorder' in window;
   readonly supportsQrScanner =
     typeof window !== 'undefined' && 'BarcodeDetector' in window;
 
@@ -110,6 +120,9 @@ export class LiveCameraMonitorPage
   private shouldReconnect = true;
   private barcodeDetector: any = null;
 
+  private mediaRecorder?: MediaRecorder;
+  private recordedChunks: BlobPart[] = [];
+
   private readonly onVisibilityChange = async () => {
     if (typeof document === 'undefined') return;
     if (document.visibilityState === 'visible' && this.wakeLockWanted) {
@@ -124,6 +137,7 @@ export class LiveCameraMonitorPage
     this.stopLocalMedia();
     this.clearRemoteStream();
     this.closeScanner();
+    this.stopRecording(false);
     this.closeSocket();
   };
 
@@ -172,6 +186,7 @@ export class LiveCameraMonitorPage
     this.stopLocalMedia();
     this.clearRemoteStream();
     this.closeScanner();
+    this.stopRecording(false);
     this.closeSocket();
 
     if (this.reconnectTimer) {
@@ -195,30 +210,80 @@ export class LiveCameraMonitorPage
   }
 
   get pageTitle(): string {
-    return this.mode === 'camera'
-      ? 'Use this device as camera'
-      : 'Watch a live camera';
+    if (this.mode === 'camera') {
+      if (this.cameraStep === 'idle') return 'Create your room';
+      if (this.cameraStep === 'room-ready') return 'Room ready';
+      return 'Camera live';
+    }
+    return 'Watch a live camera';
   }
 
   get isViewerFocusMode(): boolean {
     return this.mode === 'viewer' && this.viewerLockedByLink;
   }
 
+  get roomCreated(): boolean {
+    return !!this.sessionId && this.cameraStep !== 'idle';
+  }
+
+  get canStartCamera(): boolean {
+    return this.mode === 'camera' && this.roomCreated && !this.cameraStarted;
+  }
+
+  get canRecordLocal(): boolean {
+    return !!this.localStream && this.cameraStarted && this.supportsRecording;
+  }
+
+  get canRecordRemote(): boolean {
+    return !!this.remoteStream && this.hasRemoteStream && this.supportsRecording;
+  }
+
   switchMode(mode: LiveCameraMode): void {
     if (this.mode === mode) return;
 
-    this.resetPageState();
+    this.resetPageState(false);
     this.mode = mode;
     this.errorText = '';
     this.infoText = '';
     this.viewerLockedByLink = false;
-    this.clearViewerQueryParams();
 
     if (mode === 'camera') {
-      this.connectionText = 'Start your camera to create a live session.';
+      this.cameraStep = 'idle';
+      this.connectionText = 'Create a room first to generate the QR code.';
+      this.clearViewerQueryParams();
     } else {
-      this.connectionText = 'Enter a session code, open a watch link, or scan a QR code.';
+      this.connectionText =
+        'Enter a session code, scan a QR code, or open a shared link.';
     }
+  }
+
+  async createRoom(): Promise<void> {
+    this.mode = 'camera';
+    this.errorText = '';
+    this.infoText = '';
+    this.closeScanner();
+
+    this.leaveRoom(true);
+    this.closePeerConnection();
+    this.stopLocalMedia();
+    this.clearRemoteStream();
+    this.releaseWakeLock();
+
+    this.cameraStarted = false;
+    this.viewerJoined = false;
+    this.live = false;
+    this.hasRemoteStream = false;
+    this.joinedRole = null;
+
+    this.sessionId = this.generateSessionId();
+    this.sessionInput = this.sessionId;
+    this.watchUrl = this.createWatchUrl(this.sessionId);
+    await this.buildQrCode();
+
+    this.cameraStep = 'room-ready';
+    this.connectionText =
+      'Room created. Scan the QR code first, then click Start camera.';
+    this.infoText = 'The viewer can scan the QR code now.';
   }
 
   async startCamera(): Promise<void> {
@@ -233,15 +298,18 @@ export class LiveCameraMonitorPage
       return;
     }
 
-    try {
-      this.resetPageState(false);
-      this.mode = 'camera';
+    if (!this.roomCreated) {
+      this.errorText = 'Create a room first.';
+      return;
+    }
 
-      this.sessionId = this.generateSessionId();
-      this.sessionInput = this.sessionId;
-      this.watchUrl = this.createWatchUrl(this.sessionId);
+    try {
+      this.leaveRoom(false);
+      this.closePeerConnection();
+      this.stopLocalMedia();
+      this.clearRemoteStream();
+
       this.joinedRole = 'camera';
-      await this.buildQrCode();
 
       await this.startOrReplaceLocalCamera(false);
       await this.preparePeerConnection();
@@ -253,17 +321,16 @@ export class LiveCameraMonitorPage
       });
 
       this.cameraStarted = true;
+      this.cameraStep = 'streaming';
       this.connectionText =
-        'Camera is ready. Scan the QR code or open the watch link on another device.';
+        'Camera started. Waiting for viewer or starting live stream...';
       this.infoText =
         'Keep this page open on the camera device for a stable stream.';
     } catch (error) {
       this.errorText = this.toErrorMessage(error);
       this.joinedRole = null;
       this.cameraStarted = false;
-      this.sessionId = '';
-      this.watchUrl = '';
-      this.qrCodeDataUrl = '';
+      this.cameraStep = this.roomCreated ? 'room-ready' : 'idle';
       this.stopLocalMedia();
       this.closePeerConnection();
     }
@@ -286,7 +353,10 @@ export class LiveCameraMonitorPage
     }
 
     try {
-      this.resetPageState(false);
+      this.leaveRoom(false);
+      this.closePeerConnection();
+      this.clearRemoteStream();
+
       this.mode = 'viewer';
       this.sessionId = nextSession;
       this.sessionInput = nextSession;
@@ -407,7 +477,7 @@ export class LiveCameraMonitorPage
 
     if (!this.supportsQrScanner) {
       this.scannerError =
-        'Live QR scan is not supported in this browser. You can still paste the session code manually.';
+        'Live QR scanning is not supported in this browser. Use Scan from image or paste the session code.';
       return;
     }
 
@@ -488,6 +558,44 @@ export class LiveCameraMonitorPage
     }
   }
 
+  async startLocalRecording(): Promise<void> {
+    if (!this.localStream) return;
+    this.startRecording(this.localStream, 'local', 'camera-recording');
+  }
+
+  async startRemoteRecording(): Promise<void> {
+    if (!this.remoteStream) return;
+    this.startRecording(this.remoteStream, 'remote', 'viewer-recording');
+  }
+
+  stopCurrentRecording(): void {
+    this.stopRecording(true);
+  }
+
+  downloadRecording(): void {
+    if (!this.recordedBlobUrl) return;
+
+    const a = document.createElement('a');
+    a.href = this.recordedBlobUrl;
+    a.download = this.recordedFileName || 'live-camera-recording.webm';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  clearRecordedVideo(): void {
+    if (this.recordedBlobUrl) {
+      URL.revokeObjectURL(this.recordedBlobUrl);
+    }
+    this.recordedBlobUrl = '';
+    this.recordedFileName = '';
+    if (this.recordingState !== 'recording') {
+      this.recordingState = 'idle';
+      this.recordingTarget = null;
+      this.recordingLabel = '';
+    }
+  }
+
   disconnectViewer(): void {
     this.leaveRoom(true);
     this.closePeerConnection();
@@ -519,7 +627,8 @@ export class LiveCameraMonitorPage
     this.sessionInput = '';
     this.watchUrl = '';
     this.qrCodeDataUrl = '';
-    this.connectionText = 'Camera session ended.';
+    this.cameraStep = 'idle';
+    this.connectionText = 'Create a room first to generate the QR code.';
     this.infoText = '';
   }
 
@@ -527,10 +636,11 @@ export class LiveCameraMonitorPage
     this.disconnectViewer();
   }
 
-  resetEverything(): void {
-    this.resetPageState();
+  resetEverything(clearRecording = false): void {
+    this.resetPageState(clearRecording);
     this.mode = 'camera';
-    this.connectionText = 'Start your camera to create a live session.';
+    this.cameraStep = 'idle';
+    this.connectionText = 'Create a room first to generate the QR code.';
     this.infoText = '';
     this.errorText = '';
     this.viewerLockedByLink = false;
@@ -550,7 +660,7 @@ export class LiveCameraMonitorPage
       this.sessionInput = sessionFromUrl;
       this.connectionText = sessionFromUrl
         ? 'Session detected from QR link. Connecting as viewer...'
-        : 'Enter a session code, open a watch link, or scan a QR code.';
+        : 'Enter a session code, scan a QR code, or open a shared link.';
       this.shouldAutoJoinFromQuery = !!sessionFromUrl;
     }
   }
@@ -647,6 +757,20 @@ export class LiveCameraMonitorPage
         if (payload.message) {
           this.infoText = payload.message;
         }
+
+        if (
+          payload.role === 'camera' &&
+          this.cameraStarted &&
+          (payload.participants || 0) >= 2
+        ) {
+          this.connectionText = 'Viewer already waiting. Starting secure stream...';
+          void this.makeOffer();
+        }
+
+        if (payload.role === 'viewer' && (payload.participants || 0) === 1) {
+          this.connectionText = 'Joined. Waiting for camera to start...';
+        }
+
         return;
       }
 
@@ -1011,8 +1135,8 @@ export class LiveCameraMonitorPage
     }
   }
 
-  private resetPageState(clearSession = true): void {
-    this.leaveRoom(clearSession);
+  private resetPageState(clearRecording = false): void {
+    this.leaveRoom(true);
     this.closePeerConnection();
     this.stopLocalMedia();
     this.clearRemoteStream();
@@ -1023,12 +1147,13 @@ export class LiveCameraMonitorPage
     this.viewerJoined = false;
     this.live = false;
     this.hasRemoteStream = false;
+    this.sessionId = '';
+    this.watchUrl = '';
+    this.sessionInput = '';
+    this.qrCodeDataUrl = '';
 
-    if (clearSession) {
-      this.sessionId = '';
-      this.watchUrl = '';
-      this.sessionInput = '';
-      this.qrCodeDataUrl = '';
+    if (clearRecording) {
+      this.clearRecordedVideo();
     }
   }
 
@@ -1121,7 +1246,7 @@ export class LiveCameraMonitorPage
         return;
       }
     } catch {
-      // ignore and continue
+      // ignore
     }
 
     this.scheduleScanLoop();
@@ -1139,8 +1264,7 @@ export class LiveCameraMonitorPage
     const session = this.extractSessionFromScannedValue(rawValue);
 
     if (!session) {
-      this.scannerError =
-        'QR code does not contain a valid camera session.';
+      this.scannerError = 'QR code does not contain a valid camera session.';
       return;
     }
 
@@ -1158,7 +1282,9 @@ export class LiveCameraMonitorPage
 
     try {
       const url = new URL(text);
-      const session = this.sanitizeSessionId(url.searchParams.get('session') || '');
+      const session = this.sanitizeSessionId(
+        url.searchParams.get('session') || ''
+      );
       if (session) return session;
     } catch {
       // scanned text may be only the session code
@@ -1200,7 +1326,7 @@ export class LiveCameraMonitorPage
   private returnToDefaultPage(message = ''): void {
     this.viewerLockedByLink = false;
     this.clearViewerQueryParams();
-    this.resetEverything();
+    this.resetEverything(false);
     this.infoText = message;
   }
 
@@ -1228,6 +1354,96 @@ export class LiveCameraMonitorPage
     }
     this.wakeLockSentinel = null;
     this.wakeLockWanted = false;
+  }
+
+  private startRecording(
+    stream: MediaStream,
+    target: Exclude<RecordingTarget, null>,
+    fileBase: string
+  ): void {
+    if (!this.supportsRecording) return;
+
+    if (this.mediaRecorder && this.recordingState === 'recording') {
+      this.stopRecording(false);
+    }
+
+    this.clearRecordedVideo();
+    this.recordedChunks = [];
+
+    const mimeType = this.pickRecordingMimeType();
+    const options = mimeType ? { mimeType } : undefined;
+
+    try {
+      this.mediaRecorder = new MediaRecorder(stream, options as MediaRecorderOptions);
+    } catch {
+      this.errorText = 'This browser could not start video recording.';
+      return;
+    }
+
+    this.recordingTarget = target;
+    this.recordingLabel =
+      target === 'local' ? 'Saving local camera video...' : 'Saving viewed video...';
+    this.recordingState = 'recording';
+    this.recordedFileName = `${fileBase}-${Date.now()}.webm`;
+
+    this.mediaRecorder.ondataavailable = (event: BlobEvent) => {
+      if (event.data && event.data.size > 0) {
+        this.recordedChunks.push(event.data);
+      }
+    };
+
+    this.mediaRecorder.onstop = () => {
+      const blob = new Blob(this.recordedChunks, {
+        type: this.mediaRecorder?.mimeType || 'video/webm',
+      });
+
+      if (blob.size > 0) {
+        this.recordedBlobUrl = URL.createObjectURL(blob);
+        this.recordingState = 'ready';
+        this.infoText = 'Recording is ready to download.';
+      } else {
+        this.recordingState = 'idle';
+        this.recordingTarget = null;
+        this.recordingLabel = '';
+      }
+    };
+
+    this.mediaRecorder.start(1000);
+    this.infoText =
+      target === 'local'
+        ? 'Local camera recording started.'
+        : 'Viewer recording started.';
+  }
+
+  private stopRecording(showMessage: boolean): void {
+    if (!this.mediaRecorder || this.recordingState !== 'recording') return;
+
+    try {
+      this.mediaRecorder.stop();
+    } catch {
+      // ignore
+    }
+
+    if (showMessage) {
+      this.infoText = 'Stopping recording...';
+    }
+  }
+
+  private pickRecordingMimeType(): string {
+    const candidates = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm',
+      'video/mp4',
+    ];
+
+    for (const candidate of candidates) {
+      if ((window as any).MediaRecorder?.isTypeSupported?.(candidate)) {
+        return candidate;
+      }
+    }
+
+    return '';
   }
 
   private sendMessage(payload: Record<string, unknown>): void {

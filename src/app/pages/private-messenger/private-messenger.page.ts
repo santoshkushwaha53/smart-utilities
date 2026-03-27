@@ -60,6 +60,8 @@ type SignalEnvelope =
   | { type: "join"; roomId: string; role: ShareRole }
   | { type: "offer"; roomId: string; payload: string }
   | { type: "answer"; roomId: string; payload: string }
+  | { type: "connect-accepted"; roomId: string; label?: string; avatar?: string; meta?: string }
+  | { type: "connect-rejected"; roomId: string; label?: string }
   | { type: "status"; message: string };
 
 type TransferHistoryItem = {
@@ -173,6 +175,12 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   peerAvatar = "🫥";
   peerDeviceMeta = "Waiting for another browser";
   peerDeviceIp = "Not connected yet";
+  inviteHostLabel = "";
+  inviteHostAvatar = "🫥";
+  inviteHostMeta = "Room host";
+  pendingJoinApproval = false;
+  profileEditorOpen = false;
+  peerLastSeenAt = 0;
 
   transferHistory: TransferHistoryItem[] = [];
   chatMessages: ChatBubble[] = [];
@@ -201,14 +209,19 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     ],
   };
 
+  private readonly beforeUnloadHandler = () => {
+    this.notifyPeerLeaving();
+  };
+
   async ngOnInit(): Promise<void> {
     this.restoreFromQuery();
     await this.initializeLocalProfile();
     await this.refreshPairLink();
+    window.addEventListener("beforeunload", this.beforeUnloadHandler);
 
     this.addSystemMessage(
       this.role() === "receiver"
-        ? "Invite opened. Set your vibe, then join the room when you're ready."
+        ? "Invite opened. Pick your vibe, then wait for the host to request a secure chat."
         : "Pick your vibe and create a private room to start chatting."
     );
 
@@ -216,12 +229,14 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.pairStarted = false;
       this.wizardStep.set(1);
       this.transferStatus =
-        "You opened an invite. Choose your name and avatar, then join the room.";
+        "Invite opened. Set your name and avatar, then join when you are ready.";
     }
   }
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    window.removeEventListener("beforeunload", this.beforeUnloadHandler);
+    this.notifyPeerLeaving();
     this.stopSendMetrics();
     this.stopReceiveMetrics();
     this.stopValidityTicker();
@@ -263,12 +278,13 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.role.set("receiver");
     this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
     this.pairStarted = true;
+    this.pendingJoinApproval = false;
     this.wizardStep.set(2);
     this.transferStatus =
-      "You joined the room. Waiting for the host to open the secure chat.";
+      "You are in the room. Waiting for the host to send a secure chat request.";
     await this.connectSignaling("receiver");
     this.addSystemMessage(
-      `${this.localDeviceLabel} joined from the invite and is waiting for the secure chat.`
+      `${this.localDeviceLabel} entered the room and is waiting for the host request.`
     );
   }
 
@@ -283,6 +299,107 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   protected channelReady(): boolean {
     return this.dataChannelState === "open";
   }
+  protected activeStepTitle(): string {
+    if (this.channelReady()) return "Go live";
+    if (this.pairStarted) return "Link up";
+    return "Set your vibe";
+  }
+
+  protected activeStepCopy(): string {
+    if (this.channelReady()) {
+      return "Live private chat, emoji, files, and browser-to-browser messaging.";
+    }
+    if (this.receiverView() && this.pendingJoinApproval) {
+      return "Review the host details, accept or reject, then start the secure chat.";
+    }
+    if (this.pairStarted) {
+      return "Share the invite, scan the QR, and approve the connection request.";
+    }
+    return "Choose your display name and avatar before you create or join the room.";
+  }
+
+  protected hasPendingJoinRequest(): boolean {
+    return this.receiverView() && this.pendingJoinApproval && !this.channelReady();
+  }
+
+  protected senderPendingRequest(): boolean {
+    return this.senderView() && !!this.senderOfferText && !this.channelReady();
+  }
+
+  protected peerPresenceText(): string {
+    if (this.channelReady()) {
+      if (this.peerTyping) return "typing…";
+      return "online now";
+    }
+
+    if (this.hasPendingJoinRequest()) return "wants to connect";
+    if (this.peerLastSeenAt) {
+      return `last active ${this.messageClock(this.peerLastSeenAt)}`;
+    }
+    return "offline";
+  }
+
+  protected inviteHostName(): string {
+    return this.inviteHostLabel || this.peerDeviceLabel || "Room host";
+  }
+
+  protected inviteHostFace(): string {
+    return this.inviteHostAvatar || this.peerAvatar || "🫥";
+  }
+
+  protected inviteHostAbout(): string {
+    return this.inviteHostMeta || this.peerDeviceMeta || "Room host";
+  }
+
+  protected toggleProfileEditor(): void {
+    this.profileEditorOpen = !this.profileEditorOpen;
+  }
+
+  protected async applyProfileChanges(): Promise<void> {
+    this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
+    this.localAvatar = this.localAvatar || this.pickRandomAvatar();
+    this.profileEditorOpen = false;
+
+    if (this.senderView() && this.pairStarted && !this.channelReady()) {
+      await this.refreshPairLink();
+    }
+
+    if (this.channelReady()) {
+      this.sendProfile();
+      this.addSystemMessage(`You updated your vibe to ${this.localDeviceLabel}.`);
+    }
+  }
+
+  protected async acceptJoinRequest(): Promise<void> {
+    if (!this.hasPendingJoinRequest()) return;
+    this.pendingJoinApproval = false;
+    this.transferStatus = `Accepted ${this.inviteHostName()}. Opening the secure chat…`;
+
+    this.sendSignal({
+      type: "connect-accepted",
+      roomId: this.roomId.trim(),
+      label: this.localDeviceLabel,
+      avatar: this.localAvatar,
+      meta: this.localDeviceMeta,
+    });
+
+    await this.createAnswerFromOffer(true);
+  }
+
+  protected rejectJoinRequest(): void {
+    if (!this.receiverOfferText.trim()) return;
+
+    this.sendSignal({
+      type: "connect-rejected",
+      roomId: this.roomId.trim(),
+      label: this.localDeviceLabel,
+    });
+
+    this.addSystemMessage(`You rejected the connection request from ${this.inviteHostName()}.`);
+    this.transferStatus = "Connection request rejected.";
+    this.resetReceiverInviteState();
+  }
+
 
   protected sessionPrimaryText(): string {
     if (this.channelReady()) {
@@ -316,30 +433,6 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     const base = (this.peerDeviceLabel || "P").trim();
     return base.charAt(0).toUpperCase() || "P";
   }
-protected get emojiPickerOpen(): boolean {
-  return this.showEmojiPicker;
-}
-
-protected set emojiPickerOpen(value: boolean) {
-  this.showEmojiPicker = !!value;
-}
-
-protected get quickEmojis(): string[] {
-  return this.emojiOptions;
-}
-
-protected pickEmoji(emoji: string): void {
-  this.appendEmoji(emoji);
-}
-
-protected resizeComposer(event: Event): void {
-  const textarea = event.target as HTMLTextAreaElement | null;
-  if (!textarea) return;
-
-  textarea.style.height = 'auto';
-  const nextHeight = Math.min(Math.max(textarea.scrollHeight, 52), 160);
-  textarea.style.height = `${nextHeight}px`;
-}
   protected async refreshPairLink(): Promise<void> {
     const room = (this.roomId || "").trim() || this.createRoomId();
     this.roomId = room;
@@ -348,6 +441,9 @@ protected resizeComposer(event: Event): void {
     url.searchParams.set("room", room);
     url.searchParams.set("role", "receiver");
     url.searchParams.set("signal", this.signalingUrl.trim());
+    url.searchParams.set("host", this.normalizeDisplayName(this.localDeviceLabel));
+    url.searchParams.set("avatar", this.localAvatar || "✨");
+    url.searchParams.set("meta", this.localDeviceMeta || "Private room host");
 
     this.pairLink = url.toString();
     this.pairQrDataUrl = "";
@@ -467,6 +563,7 @@ protected resizeComposer(event: Event): void {
     ];
 
     this.messageDraft = "";
+    this.showEmojiPicker = false;
     this.stopTypingNow();
     this.sendDataMessage(message);
     this.scheduleScrollToBottom();
@@ -567,9 +664,29 @@ protected resizeComposer(event: Event): void {
         if (payload.type === "offer") {
           this.receiverOfferText = payload.payload;
           this.pushLog("Offer received through signaling server.");
+
           if (this.receiverView()) {
-            await this.createAnswerFromOffer(true);
+            this.pendingJoinApproval = true;
+            this.transferStatus =
+              `${this.inviteHostName()} wants to start a secure chat. Review the request and choose Join or Reject.`;
+            this.addSystemMessage(`Connection request received from ${this.inviteHostName()}.`);
           }
+          return;
+        }
+
+        if (payload.type === "connect-accepted") {
+          this.transferStatus =
+            `${payload.label || "Guest"} accepted your request. Finalizing secure chat…`;
+          this.pushLog("Receiver accepted the secure chat request.");
+          return;
+        }
+
+        if (payload.type === "connect-rejected") {
+          this.transferStatus =
+            `${payload.label || "The other person"} rejected the secure chat request.`;
+          this.addSystemMessage(`${payload.label || "The other person"} rejected the secure chat request.`);
+          this.pushLog("Receiver rejected the secure chat request.");
+          this.resetPendingRtcKeepRoom();
           return;
         }
 
@@ -618,7 +735,7 @@ protected resizeComposer(event: Event): void {
       await this.waitForIceGathering();
 
       this.senderOfferText = JSON.stringify(this.pc.localDescription);
-      this.transferStatus = `Secure chat request created for ${this.peerDeviceLabel}.`;
+      this.transferStatus = "Secure chat request sent. Waiting for the other person to accept or reject.";
       this.pushLog("Offer created.");
 
       if (this.ws?.readyState === WebSocket.OPEN) {
@@ -656,7 +773,7 @@ protected resizeComposer(event: Event): void {
       await this.waitForIceGathering();
 
       this.receiverAnswerText = JSON.stringify(this.pc.localDescription);
-      this.transferStatus = "Receiver is ready. Waiting for direct secure chat…";
+      this.transferStatus = "Secure chat approved. Opening the direct connection…";
       this.pushLog(auto ? "Answer created automatically." : "Answer created.");
 
       if (this.ws?.readyState === WebSocket.OPEN) {
@@ -932,68 +1049,12 @@ protected resizeComposer(event: Event): void {
   }
 
   protected resetAll(): void {
-    this.cleanupRealtime();
-    this.stopSendMetrics();
-    this.stopReceiveMetrics();
-    this.stopValidityTicker();
-    this.stopTypingNow();
-
-    this.senderOfferText = "";
-    this.receiverOfferText = "";
-    this.senderAnswerText = "";
-    this.receiverAnswerText = "";
-    this.connectionState = "idle";
-    this.iceState = "new";
-    this.signalState = "disconnected";
-    this.dataChannelState = "closed";
-    this.transferStatus = "Start sender mode to generate a QR for the receiver.";
-    this.peerSaveStatus = "Waiting for receiver action.";
-
-    this.clearSelectedFile();
-    this.transferPercent = 0;
-    this.bytesSent = 0;
-    this.sendElapsedSec = 0;
-    this.sendEtaSec = 0;
-    this.sendSpeedBps = 0;
-    this.receivingPercent = 0;
-    this.bytesReceived = 0;
-    this.receiveElapsedSec = 0;
-    this.receiveEtaSec = 0;
-    this.receiveSpeedBps = 0;
-    this.receiverDownloadStatus = "Waiting for incoming file.";
-
-    this.pendingOutgoingMeta = null;
-    this.pendingIncomingMeta = null;
-    this.requestExpiresAt = 0;
-    this.modalOpen = false;
-    this.modalMode = null;
-    this.pairStarted = false;
-    this.role.set("sender");
-    this.wizardStep.set(1);
-
-    this.remoteFileName = "";
-    this.remoteFileSize = 0;
-    this.remoteFileMime = "application/octet-stream";
-    this.remoteReady = false;
-    this.expectedIncomingBytes = 0;
-    this.incomingChunks = [];
-    this.peerTyping = false;
-    this.messageDraft = "";
-
-    if (this.remoteDownloadUrl) {
-      URL.revokeObjectURL(this.remoteDownloadUrl);
-      this.remoteDownloadUrl = "";
+    if (this.receiverView()) {
+      void this.resetReceiverInviteState("Room reset.");
+      return;
     }
 
-    this.peerDeviceLabel = "No one joined yet";
-    this.peerAvatar = "🫥";
-    this.peerDeviceMeta = "Waiting for another browser";
-    this.peerDeviceIp = "Not connected yet";
-    this.chatMessages = [];
-    this.addSystemMessage(
-      "Private session reset. Start a new room to chat again."
-    );
-    this.pushLog("Session reset.");
+    void this.resetSenderRoomState("Room reset.");
   }
 
   private async initializeLocalProfile(): Promise<void> {
@@ -1034,6 +1095,9 @@ protected resizeComposer(event: Event): void {
     channel.onopen = () => {
       this.dataChannelState = "open";
       this.wizardStep.set(3);
+      this.pendingJoinApproval = false;
+      this.profileEditorOpen = false;
+      this.peerLastSeenAt = Date.now();
       this.transferStatus = `Connected to ${this.peerDeviceLabel}. You can chat for real now.`;
       this.sendProfile();
       this.addSystemMessage(`Secure direct chat is now connected with ${this.peerDeviceLabel}.`);
@@ -1048,9 +1112,18 @@ protected resizeComposer(event: Event): void {
       this.stopValidityTicker();
       this.stopTypingNow();
       this.peerTyping = false;
+      this.peerLastSeenAt = Date.now();
       this.transferStatus = "Direct connection closed.";
       this.addSystemMessage("Secure direct chat was closed.");
       this.pushLog("Data channel closed.");
+
+      if (!this.destroyed) {
+        if (this.receiverView()) {
+          void this.resetReceiverInviteState("The other side left the room.");
+        } else {
+          void this.resetSenderRoomState("The guest left the room.");
+        }
+      }
     };
 
     channel.onerror = () => {
@@ -1078,16 +1151,19 @@ protected resizeComposer(event: Event): void {
             this.peerDeviceIp = parsed.ip || "Hidden by browser";
             this.peerAvatar = parsed.avatar || "🫥";
             this.peerDeviceMeta = parsed.meta || "Connected browser";
+            this.peerLastSeenAt = Date.now();
             this.pushLog(`Peer profile received: ${this.peerDeviceLabel}.`);
             this.addSystemMessage(`Connected with ${this.peerDeviceLabel}.`);
             return;
 
           case "typing":
             this.peerTyping = parsed.active;
+            this.peerLastSeenAt = Date.now();
             return;
 
           case "chat":
             this.peerTyping = false;
+            this.peerLastSeenAt = Date.now();
             this.chatMessages = [
               ...this.chatMessages,
               {
@@ -1163,8 +1239,9 @@ protected resizeComposer(event: Event): void {
             this.remoteReady = false;
             this.requestExpiresAt = 0;
             this.stopValidityTicker();
-            this.transferStatus = "Sender ended the session. Waiting for a new connection.";
-            this.addSystemMessage("The sender ended the private session.");
+            this.transferStatus = "The other side ended the session.";
+            this.addSystemMessage("The other side ended the private session.");
+            void this.resetReceiverInviteState("The other side ended the session.");
             return;
 
           case "meta":
@@ -1332,9 +1409,11 @@ protected resizeComposer(event: Event): void {
   }
 
   private sendProfile(): void {
+    this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
+
     this.sendDataMessage({
       type: "profile",
-      label: this.normalizeDisplayName(this.localDeviceLabel),
+      label: this.localDeviceLabel,
       ip: this.localDeviceIp,
       avatar: this.localAvatar || "✨",
       meta: this.localDeviceMeta,
@@ -1556,17 +1635,151 @@ protected resizeComposer(event: Event): void {
     }
   }
 
+  private resetPendingRtcKeepRoom(): void {
+    if (this.dataChannel) {
+      try {
+        this.dataChannel.close();
+      } catch {}
+      this.dataChannel = null;
+    }
+
+    if (this.pc) {
+      try {
+        this.pc.close();
+      } catch {}
+      this.pc = null;
+    }
+
+    this.senderOfferText = "";
+    this.receiverOfferText = "";
+    this.senderAnswerText = "";
+    this.receiverAnswerText = "";
+    this.dataChannelState = "closed";
+    this.connectionState = "idle";
+    this.iceState = "new";
+    this.pendingJoinApproval = false;
+    this.peerTyping = false;
+  }
+
+  private async resetSenderRoomState(reason = "Room reset."): Promise<void> {
+    this.cleanupRealtime();
+    this.stopSendMetrics();
+    this.stopReceiveMetrics();
+    this.stopValidityTicker();
+    this.stopTypingNow();
+    this.senderOfferText = "";
+    this.receiverOfferText = "";
+    this.senderAnswerText = "";
+    this.receiverAnswerText = "";
+    this.messageDraft = "";
+    this.chatMessages = [];
+    this.selectedFile = null;
+    this.fileName = "";
+    this.fileSizeLabel = "";
+    this.pendingOutgoingMeta = null;
+    this.pendingIncomingMeta = null;
+    this.transferPercent = 0;
+    this.receivingPercent = 0;
+    this.bytesSent = 0;
+    this.bytesReceived = 0;
+    this.remoteReady = false;
+    this.modalOpen = false;
+    this.modalMode = null;
+    this.requestExpiresAt = 0;
+    this.pairStarted = false;
+    this.pendingJoinApproval = false;
+    this.showEmojiPicker = false;
+    this.profileEditorOpen = false;
+    this.role.set("sender");
+    this.wizardStep.set(1);
+    this.signalState = "disconnected";
+    this.dataChannelState = "closed";
+    this.connectionState = "idle";
+    this.iceState = "new";
+    this.transferStatus = reason;
+    this.peerDeviceLabel = "No one joined yet";
+    this.peerAvatar = "🫥";
+    this.peerDeviceMeta = "Waiting for another browser";
+    this.peerDeviceIp = "Not connected yet";
+    this.roomId = this.createRoomId();
+    await this.refreshPairLink();
+    this.addSystemMessage(reason);
+  }
+
+  private async resetReceiverInviteState(reason = "Waiting for a new secure chat request."): Promise<void> {
+    this.cleanupRealtime();
+    this.stopSendMetrics();
+    this.stopReceiveMetrics();
+    this.stopValidityTicker();
+    this.stopTypingNow();
+    this.senderOfferText = "";
+    this.receiverOfferText = "";
+    this.senderAnswerText = "";
+    this.receiverAnswerText = "";
+    this.messageDraft = "";
+    this.chatMessages = [];
+    this.selectedFile = null;
+    this.fileName = "";
+    this.fileSizeLabel = "";
+    this.pendingOutgoingMeta = null;
+    this.pendingIncomingMeta = null;
+    this.transferPercent = 0;
+    this.receivingPercent = 0;
+    this.bytesSent = 0;
+    this.bytesReceived = 0;
+    this.remoteReady = false;
+    this.modalOpen = false;
+    this.modalMode = null;
+    this.requestExpiresAt = 0;
+    this.pairStarted = false;
+    this.pendingJoinApproval = false;
+    this.showEmojiPicker = false;
+    this.profileEditorOpen = false;
+    this.role.set("receiver");
+    this.wizardStep.set(1);
+    this.signalState = "disconnected";
+    this.dataChannelState = "closed";
+    this.connectionState = "idle";
+    this.iceState = "new";
+    this.transferStatus = reason;
+    this.peerDeviceLabel = this.inviteHostName();
+    this.peerAvatar = this.inviteHostFace();
+    this.peerDeviceMeta = this.inviteHostAbout();
+    this.peerDeviceIp = "Not connected yet";
+    await this.refreshPairLink();
+    this.addSystemMessage(reason);
+  }
+
+  private notifyPeerLeaving(): void {
+    try {
+      if (this.dataChannel?.readyState === "open") {
+        this.sendDataMessage({ type: "sender-reset" });
+      }
+    } catch {}
+  }
+
   private restoreFromQuery(): void {
     const url = new URL(window.location.href);
     const room = url.searchParams.get("room");
     const signal = url.searchParams.get("signal");
     const role = url.searchParams.get("role");
+    const host = url.searchParams.get("host");
+    const avatar = url.searchParams.get("avatar");
+    const meta = url.searchParams.get("meta");
 
     if (room) this.roomId = room;
     if (signal) this.signalingUrl = signal;
+
+    if (host) this.inviteHostLabel = host;
+    if (avatar) this.inviteHostAvatar = avatar;
+    if (meta) this.inviteHostMeta = meta;
+
     if (role === "receiver") {
       this.role.set("receiver");
       this.wizardStep.set(1);
+      this.peerDeviceLabel = this.inviteHostLabel || "Room host";
+      this.peerAvatar = this.inviteHostAvatar || "🫥";
+      this.peerDeviceMeta = this.inviteHostMeta || "Private room host";
     }
   }
 
@@ -1766,5 +1979,12 @@ protected appendEmoji(emoji: string): void {
   this.messageDraft = `${this.messageDraft || ""}${emoji}`;
   this.showEmojiPicker = false;
   this.emitTyping(true);
+}
+
+protected resizeComposer(event: Event): void {
+  const textarea = event.target as HTMLTextAreaElement | null;
+  if (!textarea) return;
+  textarea.style.height = "auto";
+  textarea.style.height = `${Math.min(Math.max(textarea.scrollHeight, 52), 160)}px`;
 }
 }

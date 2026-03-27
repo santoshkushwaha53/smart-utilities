@@ -73,15 +73,21 @@
   border-radius: 28px;
 }
 
-.hero {
+.hero,
+.focusHead {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 0.75fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
   gap: 18px;
   padding: 24px;
   margin-bottom: 18px;
 }
 
-.hero h1 {
+.focusHead {
+  align-items: center;
+}
+
+.hero h1,
+.focusHead h1 {
   margin: 0;
   font-size: clamp(2rem, 3vw, 3rem);
   line-height: 1.05;
@@ -160,6 +166,13 @@
   gap: 14px;
   align-items: flex-start;
   padding: 18px;
+}
+
+.stepCard.active {
+  border-color: rgba(96, 165, 250, 0.46);
+  box-shadow:
+    0 18px 50px rgba(2, 6, 23, 0.18),
+    inset 0 0 0 1px rgba(96, 165, 250, 0.18);
 }
 
 .stepCard h3 {
@@ -262,6 +275,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(360px, 0.85fr);
   gap: 18px;
+}
+
+.mainGrid.focusGrid {
+  grid-template-columns: 1fr;
 }
 
 .videoCard {
@@ -378,6 +395,11 @@
   margin-top: 16px;
 }
 
+.actionBar.compact {
+  margin-top: 0;
+  justify-content: flex-end;
+}
+
 button {
   font: inherit;
 }
@@ -434,7 +456,9 @@ button {
   min-height: 42px;
 }
 
-.primaryBtn.full {
+.primaryBtn.full,
+.secondaryBtn.full,
+.dangerBtn.full {
   width: 100%;
 }
 
@@ -495,6 +519,12 @@ button {
   gap: 10px;
 }
 
+.inlineGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
 .noteList {
   margin: 8px 0 0;
   padding-left: 18px;
@@ -504,139 +534,6 @@ button {
 
 .noteList li + li {
   margin-top: 8px;
-}
-
-:host-context(.theme-light) .liveCamPage {
-  background:
-    radial-gradient(circle at top left, rgba(59, 130, 246, 0.12), transparent 28%),
-    radial-gradient(circle at 85% 10%, rgba(168, 85, 247, 0.12), transparent 24%),
-    linear-gradient(180deg, rgba(248, 250, 252, 0.9), rgba(241, 245, 249, 0.96));
-}
-
-:host-context(.theme-light) .cardGlass {
-  border-color: rgba(148, 163, 184, 0.24);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(248, 250, 252, 0.86));
-  box-shadow:
-    0 18px 50px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72);
-}
-
-:host-context(.theme-light) .heroText,
-:host-context(.theme-light) .stepCard p,
-:host-context(.theme-light) .subText,
-:host-context(.theme-light) .noteList,
-:host-context(.theme-light) .videoEmpty p,
-:host-context(.theme-light) .detailBlock label {
-  color: rgba(51, 65, 85, 0.88);
-}
-
-:host-context(.theme-light) .miniPill,
-:host-context(.theme-light) .modeBtn,
-:host-context(.theme-light) .secondaryBtn,
-:host-context(.theme-light) .smallBtn,
-:host-context(.theme-light) .liveDot,
-:host-context(.theme-light) .valueRow.bigValue,
-:host-context(.theme-light) .linkBox,
-:host-context(.theme-light) .textInput {
-  color: #0f172a;
-}
-
-:host-context(.theme-light) .modeBtn {
-  background: rgba(255, 255, 255, 0.9);
-}
-
-:host-context(.theme-light) .videoShell {
-  background:
-    radial-gradient(circle at top left, rgba(59, 130, 246, 0.08), transparent 30%),
-    linear-gradient(180deg, rgba(241, 245, 249, 0.96), rgba(226, 232, 240, 0.88));
-}
-
-:host-context(.theme-light) .videoShell video {
-  background: #e2e8f0;
-}
-
-:host-context(.theme-light) .statusPill.is-good {
-  color: #166534;
-}
-
-:host-context(.theme-light) .statusPill.is-warn {
-  color: #854d0e;
-}
-
-:host-context(.theme-light) .statusPill.is-bad {
-  color: #991b1b;
-}
-
-@media (max-width: 1180px) {
-  .hero,
-  .mainGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .videoShell,
-  .videoShell video {
-    min-height: 420px;
-  }
-}
-
-@media (max-width: 900px) {
-  .stepsRow,
-  .statusRow {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 720px) {
-  .liveCamShell {
-    padding: 16px 12px 30px;
-  }
-
-  .hero,
-  .videoCard,
-  .sideCard {
-    padding: 16px;
-    border-radius: 22px;
-  }
-
-  .videoShell,
-  .videoShell video {
-    min-height: 300px;
-    border-radius: 18px;
-  }
-
-  .sectionHead {
-    flex-direction: column;
-  }
-
-  .actionBar,
-  .inlineActions {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-
-  .primaryBtn,
-  .secondaryBtn,
-  .dangerBtn,
-  .smallBtn {
-    width: 100%;
-  }
-}
-.viewerFocus .liveCamShell {
-  width: min(100%, 1280px);
-}
-
-.focusHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 18px 20px;
-  margin-bottom: 18px;
-}
-
-.mainGrid.focusGrid {
-  grid-template-columns: 1fr;
 }
 
 .qrPanel {
@@ -709,17 +606,178 @@ button {
   text-align: center;
 }
 
-.actionBar.compact {
-  margin-top: 0;
+.recordCard {
+  margin-top: 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 16px;
+}
+
+.recordHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.recordPill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.recordPill.isLive {
+  border-color: rgba(239, 68, 68, 0.28);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fecaca;
+}
+
+.recordText {
+  margin: 10px 0 0;
+  color: var(--mutedX, rgba(226, 232, 240, 0.82));
+}
+
+.viewerFocus .liveCamShell {
+  width: min(100%, 1280px);
+}
+
+:host-context(.theme-light) .liveCamPage {
+  background:
+    radial-gradient(circle at top left, rgba(59, 130, 246, 0.12), transparent 28%),
+    radial-gradient(circle at 85% 10%, rgba(168, 85, 247, 0.12), transparent 24%),
+    linear-gradient(180deg, rgba(248, 250, 252, 0.9), rgba(241, 245, 249, 0.96));
+}
+
+:host-context(.theme-light) .cardGlass {
+  border-color: rgba(148, 163, 184, 0.24);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(248, 250, 252, 0.86));
+  box-shadow:
+    0 18px 50px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+:host-context(.theme-light) .heroText,
+:host-context(.theme-light) .stepCard p,
+:host-context(.theme-light) .subText,
+:host-context(.theme-light) .noteList,
+:host-context(.theme-light) .videoEmpty p,
+:host-context(.theme-light) .detailBlock label,
+:host-context(.theme-light) .recordText,
+:host-context(.theme-light) .qrPanel p,
+:host-context(.theme-light) .qrPlaceholder {
+  color: rgba(51, 65, 85, 0.88);
+}
+
+:host-context(.theme-light) .miniPill,
+:host-context(.theme-light) .modeBtn,
+:host-context(.theme-light) .secondaryBtn,
+:host-context(.theme-light) .smallBtn,
+:host-context(.theme-light) .liveDot,
+:host-context(.theme-light) .valueRow.bigValue,
+:host-context(.theme-light) .linkBox,
+:host-context(.theme-light) .textInput,
+:host-context(.theme-light) .recordPill {
+  color: #0f172a;
+}
+
+:host-context(.theme-light) .modeBtn {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+:host-context(.theme-light) .videoShell {
+  background:
+    radial-gradient(circle at top left, rgba(59, 130, 246, 0.08), transparent 30%),
+    linear-gradient(180deg, rgba(241, 245, 249, 0.96), rgba(226, 232, 240, 0.88));
+}
+
+:host-context(.theme-light) .videoShell video,
+:host-context(.theme-light) .scannerShell {
+  background: #e2e8f0;
+}
+
+:host-context(.theme-light) .recordCard,
+:host-context(.theme-light) .qrPanel {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+:host-context(.theme-light) .statusPill.is-good {
+  color: #166534;
+}
+
+:host-context(.theme-light) .statusPill.is-warn {
+  color: #854d0e;
+}
+
+:host-context(.theme-light) .statusPill.is-bad {
+  color: #991b1b;
+}
+
+@media (max-width: 1180px) {
+  .hero,
+  .focusHead,
+  .mainGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .videoShell,
+  .videoShell video {
+    min-height: 420px;
+  }
+}
+
+@media (max-width: 900px) {
+  .stepsRow,
+  .statusRow {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 720px) {
-  .focusHead {
-    flex-direction: column;
-    align-items: stretch;
+  .liveCamShell {
+    padding: 16px 12px 30px;
+  }
+
+  .hero,
+  .focusHead,
+  .videoCard,
+  .sideCard {
+    padding: 16px;
+    border-radius: 22px;
+  }
+
+  .videoShell,
+  .videoShell video {
+    min-height: 300px;
+    border-radius: 18px;
   }
 
   .scannerShell video {
     height: 220px;
+  }
+
+  .sectionHead,
+  .focusHead {
+    flex-direction: column;
+  }
+
+  .actionBar,
+  .inlineActions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .primaryBtn,
+  .secondaryBtn,
+  .dangerBtn,
+  .smallBtn {
+    width: 100%;
   }
 }
