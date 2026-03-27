@@ -108,6 +108,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     { id: "ninja", emoji: "🥷", label: "Ninja" },
     { id: "fox", emoji: "🦊", label: "Fox" },
   ];
+  protected readonly quickEmojis = ["😀", "😂", "😍", "🔥", "👍", "🎉", "🤝", "💯", "🚀", "✨", "😎", "🙏"];
 
   private readonly localSignalUrl = "ws://localhost:8787";
   private readonly prodSignalUrl =
@@ -126,6 +127,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   receiverAnswerText = "";
 
   messageDraft = "";
+  emojiPickerOpen = false;
   peerTyping = false;
   private typingSent = false;
   private typingTimer: number | null = null;
@@ -412,6 +414,26 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.emitTyping(true);
   }
 
+  protected resizeComposer(event: Event): void {
+    const target = event.target as HTMLTextAreaElement | null;
+    if (!target) return;
+    target.style.height = "auto";
+    target.style.height = `${Math.min(target.scrollHeight, 148)}px`;
+  }
+
+  protected toggleEmojiPicker(): void {
+    if (!this.channelReady()) return;
+    this.emojiPickerOpen = !this.emojiPickerOpen;
+  }
+
+  protected pickEmoji(emoji: string): void {
+    if (!this.channelReady()) return;
+    this.messageDraft = `${this.messageDraft || ""}${emoji}`;
+    this.emojiPickerOpen = false;
+    this.emitTyping(true);
+    this.scheduleScrollToBottom();
+  }
+
   protected handleComposerKeydown(event: KeyboardEvent): void {
     if (event.key !== "Enter") return;
     if (event.shiftKey) return;
@@ -444,6 +466,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     ];
 
     this.messageDraft = "";
+    this.emojiPickerOpen = false;
     this.stopTypingNow();
     this.sendDataMessage(message);
     this.scheduleScrollToBottom();
@@ -956,6 +979,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.incomingChunks = [];
     this.peerTyping = false;
     this.messageDraft = "";
+    this.emojiPickerOpen = false;
 
     if (this.remoteDownloadUrl) {
       URL.revokeObjectURL(this.remoteDownloadUrl);
@@ -1026,6 +1050,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.stopTypingNow();
       this.peerTyping = false;
       this.transferStatus = "Direct connection closed.";
+      this.peerTyping = false;
+      this.emojiPickerOpen = false;
       this.addSystemMessage("Secure direct chat was closed.");
       this.pushLog("Data channel closed.");
     };
@@ -1033,6 +1059,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     channel.onerror = () => {
       this.dataChannelState = "error";
       this.transferStatus = "Data channel error.";
+      this.peerTyping = false;
+      this.emojiPickerOpen = false;
       this.pushLog("Data channel error.");
     };
 

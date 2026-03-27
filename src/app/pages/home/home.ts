@@ -314,6 +314,17 @@ export class HomeComponent {
  keywords:
     "private messenger secure chat qr chat browser chat webrtc p2p realtime chat avatar username file share no server storage privacy",
 },
+{
+  title: "Live Camera Monitor",
+  desc: "Use your phone, laptop, or webcam as a live private camera, pair with QR or session code, and watch the stream in real time from another browser.",
+  cta: "Open Live Camera Monitor",
+  path: "/live-camera-monitor",
+  accent: "cyan",
+  icon: "camera",
+  badge: "New",
+  keywords:
+    "live camera monitor phone as cctv webcam monitor browser camera webrtc private live stream qr connect remote viewer secure camera smartutilitiesai",
+},
   // {
   //   title: "Student Exam Helper",
   //   desc: "Prepare photos, signatures, PDFs, and documents for form uploads.",

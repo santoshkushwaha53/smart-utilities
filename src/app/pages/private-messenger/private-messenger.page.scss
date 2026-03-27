@@ -1391,3 +1391,504 @@ textarea:focus {
     width: 100%;
   }
 }
+
+/* ===== Messenger UI upgrade ===== */
+.messengerLayout.chatLive {
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+.messengerLayout.chatLive .chatShell {
+  min-height: 78vh;
+}
+
+.messengerLayout.chatLive .messageList {
+  min-height: 48vh;
+  max-height: 58vh;
+}
+
+.inviteActionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.actionTile {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(circle at top left, rgba(125, 108, 255, 0.18), transparent 46%),
+    rgba(255, 255, 255, 0.04);
+  color: inherit;
+  border-radius: 18px;
+  padding: 14px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  text-align: left;
+}
+
+.actionTile:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.12);
+  border-color: rgba(110, 164, 255, 0.22);
+}
+
+.actionTile.whatsapp {
+  background:
+    radial-gradient(circle at top left, rgba(69, 211, 149, 0.22), transparent 46%),
+    rgba(255, 255, 255, 0.05);
+}
+
+:host-context(.theme-light) .actionTile {
+  border-color: rgba(22, 42, 78, 0.08);
+  background:
+    radial-gradient(circle at top left, rgba(125, 108, 255, 0.09), transparent 46%),
+    rgba(16, 34, 68, 0.035);
+}
+
+.actionIcon {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+:host-context(.theme-light) .actionIcon {
+  background: rgba(87, 124, 214, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(87, 124, 214, 0.12);
+}
+
+.actionText {
+  display: grid;
+  gap: 2px;
+}
+
+.actionText strong,
+.actionText small {
+  display: block;
+}
+
+.actionText small {
+  color: var(--muted, #9eb0cf);
+}
+
+.chatHead {
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+:host-context(.theme-light) .chatHead {
+  border-bottom-color: rgba(22, 42, 78, 0.08);
+}
+
+.chatPresence {
+  gap: 10px;
+}
+
+.presenceCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.presenceCard strong,
+.presenceCard small {
+  display: block;
+}
+
+.messageList {
+  padding-right: 6px;
+  background:
+    radial-gradient(circle at top, rgba(125, 108, 255, 0.06), transparent 42%),
+    rgba(255, 255, 255, 0.02);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 16px 12px;
+}
+
+:host-context(.theme-light) .messageList {
+  border-color: rgba(22, 42, 78, 0.07);
+  background:
+    radial-gradient(circle at top, rgba(125, 108, 255, 0.04), transparent 42%),
+    rgba(16, 34, 68, 0.02);
+}
+
+.messageList.preConnect {
+  min-height: 180px;
+  max-height: none;
+}
+
+.messageBubble {
+  position: relative;
+}
+
+.messageRow.me .messageBubble {
+  border-bottom-right-radius: 8px;
+}
+
+.messageRow.peer .messageBubble {
+  border-bottom-left-radius: 8px;
+}
+
+.messageRow.system .messageBubble {
+  margin-inline: auto;
+  padding: 10px 14px;
+  border-radius: 999px;
+}
+
+.statusTick {
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  color: #5cc8a9;
+}
+
+.typingRow {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.typingBubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 18px 18px 18px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+:host-context(.theme-light) .typingBubble {
+  border-color: rgba(22, 42, 78, 0.08);
+  background: rgba(16, 34, 68, 0.035);
+}
+
+.typingPencil {
+  font-size: 16px;
+  opacity: 0.85;
+}
+
+.typingWave {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.typingWave span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.4;
+  animation: typingWave 1s infinite ease-in-out;
+}
+
+.typingWave span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typingWave span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes typingWave {
+  0%, 80%, 100% {
+    transform: translateY(0);
+    opacity: 0.28;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 0.72;
+  }
+}
+
+.emptyChatState {
+  padding: 20px 18px;
+}
+
+.emptyChatState.compact {
+  min-height: 150px;
+  padding: 14px 18px;
+}
+
+.emptyChatState.compact .emptyChatIcon {
+  font-size: 30px;
+}
+
+.composerShell {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-top: 2px;
+}
+
+.composerShell.disabled {
+  opacity: 0.92;
+}
+
+.fileQueueBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.queueCopy {
+  min-width: 0;
+}
+
+.queueCopy strong,
+.queueCopy small {
+  display: block;
+}
+
+.queueActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.queueAction {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #5d82ff, #36cfa8);
+  box-shadow: 0 10px 24px rgba(66, 119, 255, 0.22);
+}
+
+.queueAction:disabled {
+  opacity: 0.45;
+}
+
+.emojiPanel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+:host-context(.theme-light) .emojiPanel {
+  border-color: rgba(22, 42, 78, 0.08);
+  background: rgba(16, 34, 68, 0.035);
+}
+
+.emojiChip {
+  appearance: none;
+  border: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  font-size: 22px;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+:host-context(.theme-light) .emojiChip {
+  background: rgba(87, 124, 214, 0.08);
+}
+
+.composerBar {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: end;
+  padding: 10px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.03));
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.14);
+}
+
+:host-context(.theme-light) .composerBar {
+  border-color: rgba(22, 42, 78, 0.08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(247, 250, 255, 0.96));
+  box-shadow: 0 16px 30px rgba(22, 42, 78, 0.08);
+}
+
+.composerField {
+  min-width: 0;
+}
+
+.composerField textarea {
+  min-height: 50px;
+  max-height: 148px;
+  resize: none;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 13px 12px;
+}
+
+.composerField textarea:focus {
+  box-shadow: none;
+}
+
+.composerIconBtn,
+.composerSendBtn {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  font-size: 20px;
+  transition: transform 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+}
+
+.composerIconBtn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: inherit;
+}
+
+:host-context(.theme-light) .composerIconBtn {
+  background: rgba(20, 40, 72, 0.05);
+  border-color: rgba(20, 40, 72, 0.08);
+}
+
+.composerSendBtn {
+  color: #fff;
+  background: linear-gradient(135deg, #5d82ff, #36cfa8);
+  box-shadow: 0 10px 24px rgba(66, 119, 255, 0.24);
+}
+
+.fileReadyBtn {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(93, 130, 255, 0.92), rgba(79, 117, 235, 0.92));
+}
+
+.composerIconBtn:hover,
+.composerSendBtn:hover,
+.queueAction:hover,
+.emojiChip:hover {
+  transform: translateY(-1px);
+}
+
+.composerIconBtn:disabled,
+.composerSendBtn:disabled {
+  opacity: 0.4;
+  transform: none;
+}
+
+.whatsappHint {
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding-inline: 6px;
+}
+
+@media (max-width: 1180px) {
+  .messengerLayout.chatLive {
+    grid-template-columns: 1fr;
+  }
+
+  .messengerLayout.chatLive .chatShell {
+    min-height: 72vh;
+  }
+}
+
+@media (max-width: 720px) {
+  .inviteActionGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .actionTile {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .actionIcon {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 12px;
+    font-size: 18px;
+  }
+
+  .messageList {
+    padding: 14px 10px;
+    min-height: 260px;
+  }
+
+  .messageList.preConnect {
+    min-height: 132px;
+  }
+
+  .chatPresence {
+    grid-template-columns: 1fr;
+  }
+
+  .composerShell {
+    position: static;
+  }
+
+  .composerBar {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    border-radius: 22px;
+    padding: 8px;
+  }
+
+  .composerSendBtn,
+  .composerIconBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    border-radius: 16px;
+  }
+
+  .fileReadyBtn {
+    order: 4;
+  }
+
+  .composerField {
+    grid-column: 1 / -1;
+    order: 5;
+  }
+
+  .composerField textarea {
+    min-height: 46px;
+    padding: 10px 12px 8px;
+  }
+
+  .queueActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .fileQueueBar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .emojiPanel {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .emojiChip {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .whatsappHint {
+    justify-content: flex-start;
+  }
+}

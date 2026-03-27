@@ -1765,6 +1765,28 @@ export const routes: Routes = [
     }
   }
 },
+{
+  path: 'live-camera-monitor',
+  title: 'Live Camera Monitor | SmartUtilitiesAI',
+  loadComponent: () =>
+    import('./pages/live-camera-monitor/live-camera-monitor.page').then(
+      (m) => m.LiveCameraMonitorPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: 'Live Camera Monitor',
+      subtitle:
+        'Turn your phone, laptop, or webcam into a private live camera, share the session with QR or code, and watch securely in real time from another browser.',
+      showFeatures: false,
+      features: [
+        { icon: 'shield', text: 'Private by default', accent: 'blue' },
+        { icon: 'check', text: 'Real-time live view', accent: 'green' },
+        { icon: 'sparkles', text: 'QR quick connect', accent: 'violet' },
+      ]
+    }
+  }
+},
       { path: "**", redirectTo: "" },
     ],
   },
