@@ -16,7 +16,8 @@
 }
 
 .pageWrap {
-  width: min(100%, 1480px);
+  width: 100%;
+  max-width: 1480px;
   margin: 0 auto;
   padding: clamp(18px, 2vw, 28px);
   position: relative;
@@ -181,6 +182,18 @@ h3 {
   margin-top: 20px;
 }
 
+
+@media (max-width: 860px) {
+  .messengerLayout {
+    margin-top: 16px;
+  }
+
+  .sideColumn,
+  .mainColumn {
+    gap: 16px;
+  }
+}
+
 .sideColumn,
 .mainColumn {
   display: grid;
@@ -295,33 +308,130 @@ h3 {
 .stepRail {
   margin-top: 20px;
   padding: 14px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow: hidden;
+}
+
+.stepFlow {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.stepFlow.last {
+  flex: 0.95 1 0;
 }
 
 .stepChip {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 14px;
+  padding: 16px 18px;
+  position: relative;
+  overflow: hidden;
 }
 
-.stepChip span {
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
+.stepChip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at left top, rgba(125, 108, 255, 0.18), transparent 46%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.stepChip.active::before {
+  opacity: 1;
+}
+
+.stepNo {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
   border-radius: 999px;
   display: grid;
   place-items: center;
-  font-weight: 800;
-  background: rgba(93, 130, 255, 0.18);
-  border: 1px solid rgba(93, 130, 255, 0.3);
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 1;
+  color: #ffffff;
+  background: linear-gradient(135deg, #8b6fff, #79a9ff);
+  box-shadow: 0 12px 26px rgba(93, 130, 255, 0.24);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  position: relative;
+  z-index: 1;
+}
+
+.stepCopy {
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.stepCopy strong,
+.stepCopy small {
+  display: block;
+}
+
+.stepCopy strong {
+  font-size: clamp(18px, 2vw, 22px);
+}
+
+.stepCopy small {
+  margin-top: 2px;
+  color: var(--muted, #a8b6d6);
+}
+
+:host-context(.theme-light) .stepCopy small {
+  color: var(--muted, #5a6880);
 }
 
 .stepChip.active {
-  box-shadow: inset 0 0 0 1px rgba(110, 164, 255, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(110, 164, 255, 0.28), 0 14px 30px rgba(56, 96, 180, 0.08);
   background: linear-gradient(180deg, rgba(93, 130, 255, 0.14), rgba(56, 208, 171, 0.08));
+}
+
+.stepArrow {
+  position: relative;
+  width: clamp(54px, 6vw, 92px);
+  min-width: clamp(54px, 6vw, 92px);
+  height: 24px;
+  flex: 0 0 auto;
+}
+
+.stepArrow::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 18px;
+  height: 2px;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, rgba(135, 160, 255, 0.2), rgba(135, 160, 255, 0.62));
+}
+
+.stepArrow::after {
+  content: "→";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-55%);
+  font-size: clamp(24px, 2.5vw, 34px);
+  font-weight: 800;
+  color: rgba(135, 160, 255, 0.9);
+}
+
+:host-context(.theme-light) .stepArrow::before {
+  background: linear-gradient(90deg, rgba(87, 124, 214, 0.18), rgba(87, 124, 214, 0.52));
+}
+
+:host-context(.theme-light) .stepArrow::after {
+  color: rgba(87, 124, 214, 0.8);
 }
 
 .qrBox {
@@ -877,7 +987,7 @@ textarea:focus {
 
 @media (max-width: 720px) {
   .pageWrap {
-    padding: 14px;
+    padding: 12px;
   }
 
   .heroCard,
@@ -889,19 +999,56 @@ textarea:focus {
     border-radius: 22px;
   }
 
+  .heroTop {
+    gap: 14px;
+  }
+
+  .heroStats {
+    gap: 10px;
+  }
+
   .stepRail {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(170px, 1fr);
-    grid-template-columns: none;
+    padding: 12px;
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
     scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .stepRail::-webkit-scrollbar,
+  .avatarPickerGrid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stepFlow {
+    flex: 0 0 232px;
+    scroll-snap-align: start;
+  }
+
+  .stepFlow.last {
+    flex-basis: 214px;
   }
 
   .stepChip {
-    min-height: 72px;
-    scroll-snap-align: start;
+    min-height: 84px;
+    padding: 14px 16px;
+  }
+
+  .stepNo {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    font-size: 20px;
+  }
+
+  .stepArrow {
+    width: 54px;
+    min-width: 54px;
+  }
+
+  .stepCopy strong {
+    font-size: 18px;
   }
 
   .chatHead,
@@ -918,7 +1065,7 @@ textarea:focus {
   }
 
   .messageBubble {
-    max-width: 92%;
+    max-width: 100%;
   }
 
   .composerGrid {
@@ -948,7 +1095,7 @@ textarea:focus {
 
   .messageList {
     max-height: none;
-    min-height: 360px;
+    min-height: 320px;
   }
 
   .logList {
@@ -962,5 +1109,285 @@ textarea:focus {
   .modalClose {
     top: 12px;
     right: 12px;
+  }
+}
+
+
+.sectionEyebrow {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #dfe9ff;
+  background: rgba(122, 153, 255, 0.14);
+  border: 1px solid rgba(122, 153, 255, 0.24);
+}
+
+:host-context(.theme-light) .sectionEyebrow {
+  color: #22426e;
+  background: rgba(87, 124, 214, 0.1);
+  border-color: rgba(87, 124, 214, 0.16);
+}
+
+.identityCard {
+  display: grid;
+  gap: 18px;
+}
+
+.identityPreview,
+.identityMini,
+.deviceIdentity,
+.presenceCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.identityPreview {
+  padding: 14px 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+:host-context(.theme-light) .identityPreview {
+  border-color: rgba(22, 42, 78, 0.08);
+  background: rgba(16, 34, 68, 0.035);
+}
+
+.identityPreviewCopy strong,
+.identityPreviewCopy small,
+.identityMini strong,
+.identityMini small,
+.presenceCard strong,
+.presenceCard small {
+  display: block;
+}
+
+.identityAvatar {
+  width: 58px;
+  height: 58px;
+  min-width: 58px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  box-shadow:
+    0 12px 24px rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  background: linear-gradient(135deg, rgba(93, 130, 255, 0.24), rgba(56, 208, 171, 0.2));
+  border: 1px solid rgba(93, 130, 255, 0.28);
+}
+
+.identityAvatar.small {
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  font-size: 22px;
+}
+
+.identityAvatar.tiny {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 14px;
+  font-size: 18px;
+}
+
+.identityAvatar.head {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  border-radius: 16px;
+  font-size: 22px;
+}
+
+.profileField {
+  display: grid;
+  gap: 10px;
+}
+
+.profileLabel {
+  font-size: 13px;
+  font-weight: 800;
+  color: inherit;
+}
+
+.nameRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+
+.profileInput {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  outline: none;
+  font: inherit;
+}
+
+.profileInput::placeholder {
+  color: var(--muted, #90a2c2);
+}
+
+.profileInput:focus {
+  border-color: rgba(110, 164, 255, 0.4);
+  box-shadow: 0 0 0 3px rgba(93, 130, 255, 0.12);
+}
+
+:host-context(.theme-light) .profileInput {
+  border-color: rgba(22, 42, 78, 0.1);
+  background: rgba(16, 34, 68, 0.035);
+}
+
+.randomBtn {
+  min-width: 110px;
+}
+
+.avatarPickerGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.avatarOption {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(circle at top, rgba(125, 108, 255, 0.16), transparent 48%),
+    rgba(255, 255, 255, 0.04);
+  color: inherit;
+  border-radius: 20px;
+  min-height: 86px;
+  padding: 12px 10px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  text-align: center;
+}
+
+.avatarEmoji {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.avatarLabel {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.avatarOption:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+}
+
+.avatarOption.active {
+  border-color: rgba(93, 130, 255, 0.4);
+  background: linear-gradient(180deg, rgba(93, 130, 255, 0.18), rgba(56, 208, 171, 0.11));
+  box-shadow: inset 0 0 0 1px rgba(110, 164, 255, 0.18), 0 12px 26px rgba(93, 130, 255, 0.14);
+}
+
+:host-context(.theme-light) .avatarOption {
+  border-color: rgba(22, 42, 78, 0.08);
+  background:
+    radial-gradient(circle at top, rgba(125, 108, 255, 0.08), transparent 46%),
+    rgba(16, 34, 68, 0.035);
+}
+
+.identityHint {
+  padding: 12px 14px;
+  border-radius: 18px;
+  font-size: 12px;
+  color: var(--muted, #a8b6d6);
+  border: 1px dashed rgba(120, 161, 255, 0.24);
+  background: rgba(120, 161, 255, 0.06);
+}
+
+:host-context(.theme-light) .identityHint {
+  color: var(--muted, #5a6880);
+}
+
+.identityActions {
+  margin-top: 0;
+}
+
+.chatPresence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.presenceCard {
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+:host-context(.theme-light) .presenceCard {
+  border-color: rgba(22, 42, 78, 0.08);
+  background: rgba(16, 34, 68, 0.035);
+}
+
+.deviceIdentity {
+  margin-top: 6px;
+}
+
+.deviceIdentity strong,
+.deviceIdentity small {
+  display: block;
+}
+
+@media (max-width: 1180px) {
+  .chatPresence {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .nameRow {
+    grid-template-columns: 1fr;
+  }
+
+  .avatarPickerGrid {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(94px, 108px);
+    grid-template-columns: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+
+  .avatarOption {
+    min-height: 92px;
+    scroll-snap-align: start;
+  }
+
+  .identityPreview,
+  .identityMini,
+  .presenceCard,
+  .deviceIdentity {
+    align-items: flex-start;
+  }
+
+  .randomBtn {
+    width: 100%;
   }
 }

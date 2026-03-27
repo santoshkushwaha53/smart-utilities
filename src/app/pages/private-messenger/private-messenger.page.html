@@ -10,87 +10,165 @@
       <div class="heroTop">
         <div>
           <div class="miniPills">
-            <span class="miniPill">Browser-only</span>
-            <span class="miniPill">QR pairing</span>
-            <span class="miniPill">No chat storage on server</span>
+            <span class="miniPill">Private by default</span>
+            <span class="miniPill">QR link-up</span>
+            <span class="miniPill">Realtime vibes</span>
           </div>
 
-          <h1>Private QR Messenger</h1>
+          <h1>Private Messenger</h1>
           <p class="heroSub">
-            Start on one device, show the QR code, let the second device scan,
-            and open a private real-time chat over a secure WebRTC channel.
-            Text messages stay in the session only, and files go directly device-to-device.
+            Pick your name, choose your avatar, share the QR, and jump into a live browser-to-browser chat.
+            No chat content is stored on your server, and files move straight between the two connected browsers.
           </p>
         </div>
 
         <div class="heroStats">
           <div class="statCard">
             <span>Flow</span>
-            <strong>Start → Scan → Chat</strong>
+            <strong>Vibe → Link → Chat</strong>
           </div>
           <div class="statCard">
             <span>Transport</span>
             <strong>WebRTC DataChannel</strong>
           </div>
           <div class="statCard">
-            <span>Session</span>
+            <span>Status</span>
             <strong>{{ connectionBadge() }}</strong>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="stepRail cardGlass">
-      <div class="stepChip" [class.active]="wizardStep() >= 1">
-        <span>1</span>
-        <div>
-          <strong>Pair</strong>
-          <small>Create a private room</small>
+    <section class="stepRail cardGlass" aria-label="Messenger steps">
+      <div class="stepFlow">
+        <div class="stepChip" [class.active]="wizardStep() >= 1">
+          <span class="stepNo">1</span>
+          <div class="stepCopy">
+            <strong>Set your vibe</strong>
+            <small>Name + avatar</small>
+          </div>
         </div>
+        <div class="stepArrow" aria-hidden="true"></div>
       </div>
 
-      <div class="stepChip" [class.active]="wizardStep() >= 2">
-        <span>2</span>
-        <div>
-          <strong>Connect</strong>
-          <small>Open the secure channel</small>
+      <div class="stepFlow">
+        <div class="stepChip" [class.active]="wizardStep() >= 2">
+          <span class="stepNo">2</span>
+          <div class="stepCopy">
+            <strong>Link up</strong>
+            <small>QR or invite</small>
+          </div>
         </div>
+        <div class="stepArrow" aria-hidden="true"></div>
       </div>
 
-      <div class="stepChip" [class.active]="wizardStep() >= 3">
-        <span>3</span>
-        <div>
-          <strong>Chat</strong>
-          <small>Message and send files</small>
+      <div class="stepFlow last">
+        <div class="stepChip" [class.active]="wizardStep() >= 3">
+          <span class="stepNo">3</span>
+          <div class="stepCopy">
+            <strong>Go live</strong>
+            <small>Chat + files</small>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="messengerLayout">
       <aside class="sideColumn">
-        <article class="cardGlass panelCard" *ngIf="senderView() && !pairStarted">
+        <article class="cardGlass panelCard identityCard" *ngIf="!pairStarted">
           <div class="sectionHead">
-            <h2>Start on this device</h2>
+            <span class="sectionEyebrow">Set your vibe</span>
+            <h2>{{ senderView() ? 'Create your private room' : 'Join with your vibe' }}</h2>
             <p>
-              Create the private room first. Then the receiver can scan the QR code
-              or open the invite link.
+              {{ senderView()
+                ? 'Choose the name and avatar people will see before you create the room.'
+                : 'This invite is ready. Choose how you want to appear, then join the room.' }}
             </p>
           </div>
 
-          <div class="heroActionWrap">
-            <button type="button" class="btn btnPrimary heroActionBtn" (click)="startSenderFlow()">
-              Start private session
+          <div class="identityPreview">
+            <div class="identityAvatar">{{ localAvatar }}</div>
+            <div class="identityPreviewCopy">
+              <strong>{{ localDeviceLabel || 'Your display name' }}</strong>
+              <small>{{ localDeviceMeta }}</small>
+            </div>
+          </div>
+
+          <label class="profileField">
+            <span class="profileLabel">Display name</span>
+            <div class="nameRow">
+              <input
+                type="text"
+                class="profileInput"
+                maxlength="28"
+                [(ngModel)]="localDeviceLabel"
+                placeholder="Type the name people will see"
+              />
+              <button type="button" class="btn btnGhost randomBtn" (click)="randomizeProfile()">
+                Random
+              </button>
+            </div>
+          </label>
+
+          <div class="profileField">
+            <span class="profileLabel">Choose avatar</span>
+            <div class="avatarPickerGrid" role="listbox" aria-label="Avatar choices">
+              <button
+                type="button"
+                class="avatarOption"
+                *ngFor="let avatar of avatarOptions"
+                [class.active]="localAvatar === avatar.emoji"
+                (click)="selectAvatar(avatar.emoji)"
+                [attr.aria-label]="avatar.label"
+                [title]="avatar.label"
+              >
+                <span class="avatarEmoji">{{ avatar.emoji }}</span>
+                <small class="avatarLabel">{{ avatar.label }}</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="identityHint">
+            <span>Tip: both sides can pick their own name and avatar before chatting.</span>
+          </div>
+
+          <div class="inlineActions identityActions">
+            <button
+              type="button"
+              class="btn btnPrimary heroActionBtn"
+              *ngIf="senderView()"
+              (click)="startSenderFlow()"
+            >
+              Create my vibe room
+            </button>
+
+            <button
+              type="button"
+              class="btn btnPrimary heroActionBtn"
+              *ngIf="receiverView()"
+              (click)="startReceiverFlow()"
+            >
+              Join this room
             </button>
           </div>
         </article>
 
         <article class="cardGlass panelCard" *ngIf="senderView() && pairStarted && !channelReady()">
           <div class="sectionHead">
-            <h2>Show this QR to the other device</h2>
+            <span class="sectionEyebrow">Link up</span>
+            <h2>Scan to link up</h2>
             <p>
-              After the receiver joins, tap <strong>Open secure chat</strong> to create the
-              direct WebRTC channel.
+              Show this QR to the other browser. Once they join, tap <strong>Open secure chat</strong>
+              to lock in the live connection.
             </p>
+          </div>
+
+          <div class="identityMini">
+            <div class="identityAvatar small">{{ localAvatar }}</div>
+            <div>
+              <strong>{{ localDeviceLabel }}</strong>
+              <small>{{ localDeviceMeta }}</small>
+            </div>
           </div>
 
           <div class="qrBox" [class.hasQr]="!!pairQrDataUrl">
@@ -99,19 +177,19 @@
             <div class="qrFallback" *ngIf="!pairQrDataUrl">
               <div class="qrFallbackIcon">QR</div>
               <strong>{{ qrError ? 'QR unavailable' : 'Generating QR…' }}</strong>
-              <small>{{ qrError || 'Preparing the invite for the receiver device.' }}</small>
+              <small>{{ qrError || 'Preparing the invite for the other browser.' }}</small>
             </div>
           </div>
 
           <div class="pairMetaStack">
             <div class="pairMetaRow">
-              <span>Invite room</span>
+              <span>Room code</span>
               <strong>{{ roomId }}</strong>
               <small>{{ requestPairLabel() }}</small>
             </div>
 
             <div class="inlineActions compactActions">
-              <button type="button" class="btn btnGhost" (click)="copyPairLink()">Copy link</button>
+              <button type="button" class="btn btnGhost" (click)="copyPairLink()">Copy invite</button>
               <button type="button" class="btn btnGhost" (click)="sharePairLink()">Share</button>
               <button type="button" class="btn btnGhost" (click)="sharePairLinkOnWhatsApp()">WhatsApp</button>
               <button type="button" class="btn btnSubtle" (click)="refreshPairLink()">Refresh QR</button>
@@ -128,19 +206,19 @@
           </div>
         </article>
 
-        <article class="cardGlass panelCard" *ngIf="receiverView() && !channelReady()">
+        <article class="cardGlass panelCard" *ngIf="receiverView() && pairStarted && !channelReady()">
           <div class="sectionHead">
-            <h2>Receiver joined</h2>
+            <span class="sectionEyebrow">Almost there</span>
+            <h2>You're in the room</h2>
             <p>
-              Stay on this screen. The sender will create the secure chat channel,
-              and this page will switch to the conversation automatically.
+              Sit tight on this screen. The host will open the secure chat and this page will flip into the live conversation automatically.
             </p>
           </div>
 
           <div class="waitingCard">
-            <div class="waitingIcon">🔒</div>
+            <div class="identityAvatar small">{{ localAvatar }}</div>
             <div>
-              <strong>Waiting for sender</strong>
+              <strong>{{ localDeviceLabel }}</strong>
               <small>{{ transferStatus }}</small>
             </div>
           </div>
@@ -148,21 +226,32 @@
 
         <article class="cardGlass panelCard statusPanel">
           <div class="sectionHead">
-            <h2>Session details</h2>
-            <p>Live room information for the current private connection.</p>
+            <span class="sectionEyebrow">Session pulse</span>
+            <h2>Room details</h2>
+            <p>Live info for this private browser session.</p>
           </div>
 
           <div class="deviceStack">
             <div class="deviceCard">
-              <span>This device</span>
-              <strong>{{ localDeviceLabel }}</strong>
-              <small>{{ localDeviceIp }}</small>
+              <span>You</span>
+              <div class="deviceIdentity">
+                <div class="identityAvatar tiny">{{ localAvatar }}</div>
+                <div>
+                  <strong>{{ localDeviceLabel }}</strong>
+                  <small>{{ localDeviceMeta }}</small>
+                </div>
+              </div>
             </div>
 
             <div class="deviceCard peerCard">
-              <span>Other device</span>
-              <strong>{{ peerDeviceLabel }}</strong>
-              <small>{{ peerDeviceIp }}</small>
+              <span>Other side</span>
+              <div class="deviceIdentity">
+                <div class="identityAvatar tiny">{{ peerAvatar }}</div>
+                <div>
+                  <strong>{{ peerDeviceLabel }}</strong>
+                  <small>{{ peerDeviceMeta }}</small>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -193,14 +282,15 @@
           <div class="inlineActions compactActions">
             <button type="button" class="btn btnGhost" (click)="copyRoomCode()">Copy room ID</button>
             <button type="button" class="btn btnGhost" (click)="copyPairLink()" [disabled]="!pairLink">Copy invite</button>
-            <button type="button" class="btn btnSubtle" (click)="resetAll()">Reset</button>
+            <button type="button" class="btn btnSubtle" (click)="resetAll()">Reset room</button>
           </div>
         </article>
 
         <article class="cardGlass panelCard" *ngIf="selectedFile || pendingIncomingMeta || transferPercent > 0 || receivingPercent > 0">
           <div class="sectionHead">
-            <h2>File transfer</h2>
-            <p>Optional direct file sharing inside the same private chat.</p>
+            <span class="sectionEyebrow">Direct file share</span>
+            <h2>File lane</h2>
+            <p>Optional file sharing inside the same live chat.</p>
           </div>
 
           <div class="fileState" *ngIf="selectedFile">
@@ -240,8 +330,9 @@
 
         <article class="cardGlass panelCard" *ngIf="transferHistory.length">
           <div class="sectionHead">
-            <h2>Recent files</h2>
-            <p>Short session history for files sent or received in this browser.</p>
+            <span class="sectionEyebrow">This session only</span>
+            <h2>Recent drops</h2>
+            <p>Short in-browser history for files exchanged in this session.</p>
           </div>
 
           <div class="recentList">
@@ -260,7 +351,7 @@
         <article class="cardGlass chatShell">
           <div class="chatHead">
             <div class="chatHeadIdentity">
-              <div class="avatarBubble">{{ peerInitial() }}</div>
+              <div class="identityAvatar head">{{ peerAvatar }}</div>
               <div>
                 <strong>{{ peerDeviceLabel }}</strong>
                 <small>
@@ -277,8 +368,25 @@
             </div>
           </div>
 
+          <div class="chatPresence">
+            <div class="presenceCard">
+              <div class="identityAvatar tiny">{{ localAvatar }}</div>
+              <div>
+                <strong>You</strong>
+                <small>{{ localDeviceLabel }}</small>
+              </div>
+            </div>
+            <div class="presenceCard">
+              <div class="identityAvatar tiny">{{ peerAvatar }}</div>
+              <div>
+                <strong>Other side</strong>
+                <small>{{ peerDeviceLabel }}</small>
+              </div>
+            </div>
+          </div>
+
           <div class="securityStrip">
-            Messages stay in this live browser session only. No chat history is saved on your server.
+            Live session only. No chat history is saved on your server.
           </div>
 
           <div class="messageList" #chatScroller>
@@ -325,11 +433,11 @@
             <ng-template #emptyChatState>
               <div class="emptyChatState">
                 <div class="emptyChatIcon">💬</div>
-                <strong>{{ channelReady() ? 'Say hello privately' : 'Waiting for the secure chat channel' }}</strong>
+                <strong>{{ channelReady() ? 'Drop the first line' : 'Set your vibe and link the room' }}</strong>
                 <small>
                   {{ channelReady()
-                    ? 'Your messages will move directly between the two connected browsers.'
-                    : 'Use the left panel to pair and open the private chat.' }}
+                    ? 'Your messages move directly between the two connected browsers.'
+                    : 'Create or join the room from the left, then open the secure chat.' }}
                 </small>
               </div>
             </ng-template>
@@ -349,7 +457,7 @@
                 rows="1"
                 [(ngModel)]="messageDraft"
                 [disabled]="!channelReady()"
-                placeholder="{{ channelReady() ? 'Type a private message…' : 'Open the secure channel to start chatting…' }}"
+                placeholder="{{ channelReady() ? 'Type something cool…' : 'Open the secure chat to start talking…' }}"
                 (input)="onComposerInput()"
                 (keydown)="handleComposerKeydown($event)"
               ></textarea>
@@ -382,15 +490,16 @@
             <div class="composerHint">
               <span>Enter to send</span>
               <span>Shift + Enter for new line</span>
-              <span *ngIf="selectedFile">Send button in the middle sends the selected file</span>
+              <span *ngIf="selectedFile">Middle button sends the queued file</span>
             </div>
           </div>
         </article>
 
         <article class="cardGlass logCard">
           <div class="sectionHead">
+            <span class="sectionEyebrow">Debug lane</span>
             <h2>Session activity</h2>
-            <p>Useful while testing pairing, connection, and direct file transfer.</p>
+            <p>Useful while testing pairing, connection, and file delivery.</p>
           </div>
 
           <div class="logList">

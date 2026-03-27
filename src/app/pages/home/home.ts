@@ -305,14 +305,14 @@ export class HomeComponent {
 },
 {
   title: "Private Messenger",
-  desc: "Chat and share files securely between browsers using QR pairing and realtime peer-to-peer connection.",
+  desc: "Set your name, choose an avatar, pair with QR, and start a live private chat and file exchange directly between browsers.",
   cta: "Open Private Messenger",
   path: "/private-messenger",
   accent: "cyan",
   icon: "social",
   badge: "New",
-  keywords:
-    "private messenger secure chat webrtc qr pairing browser to browser realtime message file share no upload privacy p2p",
+ keywords:
+    "private messenger secure chat qr chat browser chat webrtc p2p realtime chat avatar username file share no server storage privacy",
 },
   // {
   //   title: "Student Exam Helper",

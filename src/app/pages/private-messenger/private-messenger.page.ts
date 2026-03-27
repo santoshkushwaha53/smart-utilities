@@ -35,7 +35,7 @@ type TransferDone = {
 };
 
 type ChannelControlMessage =
-  | { type: "profile"; label: string; ip: string }
+  | { type: "profile"; label: string; ip: string; avatar: string; meta: string }
   | { type: "typing"; active: boolean }
   | { type: "receiver-accepted"; fileName?: string }
   | { type: "receiver-declined"; fileName?: string }
@@ -83,7 +83,7 @@ type ChatBubble = {
 };
 
 @Component({
-  selector: "app-private-messenger.page",
+  selector: "app-private-messenger",
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: "./private-messenger.page.html",
@@ -96,8 +96,18 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   protected readonly role = signal<ShareRole>("sender");
   protected readonly wizardStep = signal<WizardStep>(1);
   protected readonly logs = signal<string[]>([
-    "Ready. Messages stay in the live browser session and files move device-to-device.",
+    "Ready. Pick a name, choose an avatar, and link up for a live private browser chat.",
   ]);
+  protected readonly avatarOptions = [
+    { id: "spark", emoji: "✨", label: "Spark" },
+    { id: "rocket", emoji: "🚀", label: "Rocket" },
+    { id: "wave", emoji: "🌊", label: "Wave" },
+    { id: "ghost", emoji: "👻", label: "Ghost" },
+    { id: "flame", emoji: "🔥", label: "Flame" },
+    { id: "planet", emoji: "🪐", label: "Planet" },
+    { id: "ninja", emoji: "🥷", label: "Ninja" },
+    { id: "fox", emoji: "🦊", label: "Fox" },
+  ];
 
   private readonly localSignalUrl = "ws://localhost:8787";
   private readonly prodSignalUrl =
@@ -155,9 +165,13 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   validityNow = Date.now();
   requestExpiresAt = 0;
 
-  localDeviceLabel = "This device";
+  localDeviceLabel = "";
+  localAvatar = "✨";
+  localDeviceMeta = "Getting your setup ready…";
   localDeviceIp = "Detecting…";
-  peerDeviceLabel = "Waiting for other device";
+  peerDeviceLabel = "No one joined yet";
+  peerAvatar = "🫥";
+  peerDeviceMeta = "Waiting for another browser";
   peerDeviceIp = "Not connected yet";
 
   transferHistory: TransferHistoryItem[] = [];
@@ -193,15 +207,16 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     await this.refreshPairLink();
 
     this.addSystemMessage(
-      "Private session ready. Pair another device to begin the live chat."
+      this.role() === "receiver"
+        ? "Invite opened. Set your vibe, then join the room when you're ready."
+        : "Pick your vibe and create a private room to start chatting."
     );
 
     if (this.role() === "receiver") {
-      this.pairStarted = true;
-      this.wizardStep.set(2);
+      this.pairStarted = false;
+      this.wizardStep.set(1);
       this.transferStatus =
-        "Receiver opened from QR. Waiting for sender to open the secure chat.";
-      await this.connectSignaling("receiver");
+        "You opened an invite. Choose your name and avatar, then join the room.";
     }
   }
 
@@ -232,14 +247,28 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   protected async startSenderFlow(): Promise<void> {
     this.role.set("sender");
+    this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
     this.pairStarted = true;
     this.wizardStep.set(1);
     this.transferStatus =
-      "QR ready. Ask the receiver to scan it or open the invite link.";
+      "Room is live. Share the QR so the other person can link up.";
     await this.refreshPairLink();
     await this.connectSignaling("sender");
     this.addSystemMessage(
-      "Sender mode started. Share the QR or invite link with the receiver."
+      `${this.localDeviceLabel} created the room. Share the QR or invite link to link up.`
+    );
+  }
+
+  protected async startReceiverFlow(): Promise<void> {
+    this.role.set("receiver");
+    this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
+    this.pairStarted = true;
+    this.wizardStep.set(2);
+    this.transferStatus =
+      "You joined the room. Waiting for the host to open the secure chat.";
+    await this.connectSignaling("receiver");
+    this.addSystemMessage(
+      `${this.localDeviceLabel} joined from the invite and is waiting for the secure chat.`
     );
   }
 
@@ -257,30 +286,30 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   protected sessionPrimaryText(): string {
     if (this.channelReady()) {
-      return `Secure direct chat is active with ${this.peerDeviceLabel}.`;
+      return `Locked in with ${this.peerDeviceLabel}. You’re live now.`;
     }
 
     if (this.signalState === "connected" && this.senderView() && this.pairStarted) {
-      return "Room is connected. Open the secure chat when the receiver is ready.";
+      return "Your room is linked. Tap open secure chat when the other side is ready.";
     }
 
     if (this.signalState === "connected" && this.receiverView()) {
-      return "Receiver is waiting. The sender can now open the secure channel.";
+      return "You’re in. Waiting for the host to open the secure chat.";
     }
 
-    return "Start a room and pair the second device to begin.";
+    return "Set your vibe and create or join a room to get started.";
   }
 
   protected connectionBadge(): string {
-    if (this.dataChannelState === "open") return "Secure chat ready";
-    if (this.signalState === "connected") return "Room connected";
-    if (this.signalState === "connecting") return "Connecting";
+    if (this.dataChannelState === "open") return "Locked in";
+    if (this.signalState === "connected") return "Linked";
+    if (this.signalState === "connecting") return "Linking…";
     return "Waiting";
   }
 
   protected requestPairLabel(): string {
-    if (!this.pairLink) return "Invite not ready";
-    return "Scan the QR or open the invite link on the second device.";
+    if (!this.pairLink) return "Invite is still cooking";
+    return "Scan the QR or open the invite link on the other browser.";
   }
 
   protected peerInitial(): string {
@@ -345,8 +374,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: "Private QR Messenger",
-          text: "Open this link on the second device to join my private chat.",
+          title: "Private Messenger",
+          text: "Open this link on the other browser to join my private room.",
           url: this.pairLink,
         });
         this.pushLog("Shared pair link.");
@@ -362,7 +391,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   protected sharePairLinkOnWhatsApp(): void {
     if (!this.pairLink) return;
     const text = encodeURIComponent(
-      `Open this link on the receiving device to join my private chat: ${this.pairLink}`
+      `Open this link on the other browser to join my private room: ${this.pairLink}`
     );
     window.open(`https://wa.me/?text=${text}`, "_blank", "noopener,noreferrer");
   }
@@ -485,11 +514,11 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
         if (role === "receiver") {
           this.transferStatus =
-            "Receiver is connected. Waiting for sender to open the secure chat.";
+            "Guest linked up. Waiting for the host to open the secure chat.";
         } else {
           this.transferStatus = this.pairStarted
-            ? "Sender is connected. Share the QR, then open the secure chat."
-            : "Sender is connected.";
+            ? "Room linked. Share the QR, then open the secure chat."
+            : "Host connected.";
         }
       };
 
@@ -933,7 +962,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.remoteDownloadUrl = "";
     }
 
-    this.peerDeviceLabel = "Waiting for other device";
+    this.peerDeviceLabel = "No one joined yet";
+    this.peerAvatar = "🫥";
+    this.peerDeviceMeta = "Waiting for another browser";
     this.peerDeviceIp = "Not connected yet";
     this.chatMessages = [];
     this.addSystemMessage(
@@ -943,8 +974,12 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   }
 
   private async initializeLocalProfile(): Promise<void> {
-    this.localDeviceLabel = this.describeCurrentDevice();
+    this.localDeviceMeta = this.describeCurrentDevice();
     this.localDeviceIp = await this.detectLocalIp();
+    this.localDeviceLabel = this.normalizeDisplayName(
+      this.localDeviceLabel || this.createStarterName()
+    );
+    this.localAvatar = this.localAvatar || this.pickRandomAvatar();
   }
 
   private async ensurePeer(role: ShareRole): Promise<void> {
@@ -976,9 +1011,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     channel.onopen = () => {
       this.dataChannelState = "open";
       this.wizardStep.set(3);
-      this.transferStatus = `Connected to ${this.peerDeviceLabel}. You can now chat privately.`;
+      this.transferStatus = `Connected to ${this.peerDeviceLabel}. You can chat for real now.`;
       this.sendProfile();
-      this.addSystemMessage("Secure direct chat is now connected.");
+      this.addSystemMessage(`Secure direct chat is now connected with ${this.peerDeviceLabel}.`);
       this.pushLog("Secure direct channel is ready.");
       this.scheduleScrollToBottom();
     };
@@ -1016,8 +1051,10 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
         switch (parsed.type) {
           case "profile":
-            this.peerDeviceLabel = parsed.label || "Connected device";
+            this.peerDeviceLabel = parsed.label || "Connected vibe";
             this.peerDeviceIp = parsed.ip || "Hidden by browser";
+            this.peerAvatar = parsed.avatar || "🫥";
+            this.peerDeviceMeta = parsed.meta || "Connected browser";
             this.pushLog(`Peer profile received: ${this.peerDeviceLabel}.`);
             this.addSystemMessage(`Connected with ${this.peerDeviceLabel}.`);
             return;
@@ -1274,8 +1311,10 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   private sendProfile(): void {
     this.sendDataMessage({
       type: "profile",
-      label: this.localDeviceLabel,
+      label: this.normalizeDisplayName(this.localDeviceLabel),
       ip: this.localDeviceIp,
+      avatar: this.localAvatar || "✨",
+      meta: this.localDeviceMeta,
     });
   }
 
@@ -1504,7 +1543,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     if (signal) this.signalingUrl = signal;
     if (role === "receiver") {
       this.role.set("receiver");
-      this.wizardStep.set(2);
+      this.wizardStep.set(1);
     }
   }
 
@@ -1534,6 +1573,34 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   private createMessageId(): string {
     return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  protected selectAvatar(emoji: string): void {
+    this.localAvatar = emoji;
+  }
+
+  protected randomizeProfile(): void {
+    this.localDeviceLabel = this.createStarterName();
+    this.localAvatar = this.pickRandomAvatar();
+  }
+
+  private normalizeDisplayName(name: string): string {
+    const clean = (name || "").replace(/\s+/g, " ").trim().slice(0, 28);
+    return clean || this.createStarterName();
+  }
+
+  private createStarterName(): string {
+    const starts = ["Nova", "Pixel", "Cosmic", "Neon", "Echo", "Luna", "Turbo", "Vibe"];
+    const ends = ["Fox", "Wave", "Star", "Drift", "Pulse", "Spark", "Cloud", "Link"];
+    const first = starts[Math.floor(Math.random() * starts.length)];
+    const second = ends[Math.floor(Math.random() * ends.length)];
+    return `${first} ${second}`;
+  }
+
+  private pickRandomAvatar(): string {
+    const choice =
+      this.avatarOptions[Math.floor(Math.random() * this.avatarOptions.length)];
+    return choice?.emoji || "✨";
   }
 
   private formatBytes(bytes: number): string {

@@ -157,6 +157,19 @@
   gap: 10px;
 }
 
+.chipsRowScroll {
+  min-width: 0;
+}
+
+.chipsRowScroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.chipsRowScroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
 .pill,
 .statusChip,
 .statusMeta,
@@ -1109,7 +1122,46 @@ input[type='checkbox'] {
   .pageWrap {
     width: 100%;
     max-width: 100%;
-    padding: 12px 10px 34px;
+    padding: 6px 8px 24px;
+  }
+
+  .topBar {
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .backBtn {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+
+  .topPills,
+  .statusTopRow,
+  .recordingRailMeta,
+  .panelMeta,
+  .segmentedRow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding-bottom: 2px;
+  }
+
+  .topPills {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .pill,
+  .statusChip,
+  .statusMeta,
+  .hudPill,
+  .panelMeta span,
+  .railChip,
+  .segBtn {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 
   .heroCardRecorder,
@@ -1128,58 +1180,137 @@ input[type='checkbox'] {
   .playbackSection,
   .notesSection,
   .modalCard {
-    padding: 18px;
-  }
-
-  .stepsStrip {
     padding: 14px;
     border-radius: 20px;
   }
 
+  .heroCardRecorder {
+    gap: 14px;
+  }
+
+  .eyebrow {
+    min-height: 28px;
+    padding: 0 10px;
+  }
+
+  .heroCardRecorder h1 {
+    margin: 10px 0 8px;
+    font-size: 1.95rem;
+  }
+
+  .heroDesc {
+    margin: 0 0 14px;
+    font-size: 0.98rem;
+    line-height: 1.5;
+  }
+
+  .heroActions,
+  .controlRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .heroActions .primaryBtn,
+  .heroActions .ghostBtn,
+  .controlRow .primaryBtn,
+  .controlRow .ghostBtn,
+  .controlRow .dangerBtn {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 12px;
+  }
+
+  .statusPanel {
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  .stepsStrip {
+    padding: 12px;
+    border-radius: 18px;
+  }
+
   .stepRow {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 10px;
   }
 
   .stepCard {
     width: 100%;
-    padding: 16px;
-    gap: 14px;
-    border-radius: 18px;
+    padding: 14px;
+    gap: 12px;
+    border-radius: 16px;
   }
 
   .stepCircle {
-    width: 46px;
-    height: 46px;
-    min-width: 46px;
-    font-size: 1.08rem;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    font-size: 1rem;
   }
 
   .stepCopy h3 {
-    font-size: 1.14rem;
+    font-size: 1.02rem;
+    margin-bottom: 2px;
   }
 
   .stepCopy p {
-    font-size: 0.92rem;
-  }
-
-  .heroCardRecorder h1 {
-    font-size: 2.2rem;
+    font-size: 0.86rem;
+    line-height: 1.25;
   }
 
   .previewStage {
-    min-height: 240px;
+    min-height: 220px;
+    border-radius: 20px;
   }
 
   .previewStage.is-vertical,
   .playbackStage.is-vertical {
     max-width: 100%;
-    min-height: 420px;
+    min-height: 360px;
   }
 
   .cameraVideo {
-    width: min(38%, 150px);
-    border-radius: 14px;
+    width: min(36%, 130px);
+    border-radius: 12px;
+  }
+
+  .controlsGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .toggleCard,
+  .fieldCard,
+  .noteCard,
+  .featureCard {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .recordingRail {
+    top: 6px;
+    padding: 12px;
+    margin-bottom: 12px;
+    border-radius: 18px;
+  }
+
+  .recordingRailMain {
+    width: 100%;
+  }
+
+  .recordingRailActions {
+    width: 100%;
+  }
+
+  .recordingRailActions .railAction {
+    width: 100%;
+  }
+
+  .featureGrid,
+  .noteGrid {
+    grid-template-columns: 1fr;
   }
 
   .panelMeta,
@@ -1188,5 +1319,288 @@ input[type='checkbox'] {
   .controlRow,
   .recordingRailMeta {
     gap: 8px;
+  }
+}
+
+
+/* ===== step flow refresh + stronger mobile protection ===== */
+.srPage,
+.pageWrap,
+.heroCardRecorder,
+.recorderShell,
+.setupPanel,
+.previewPanel,
+.playbackSection,
+.controlsGrid,
+.toggleCard,
+.fieldCard,
+.statusPanel {
+  min-width: 0;
+}
+
+.srPage,
+.pageWrap {
+  overflow-x: clip;
+}
+
+.heroFooterSteps {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  margin-top: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.38) transparent;
+}
+
+.heroFooterSteps::-webkit-scrollbar {
+  height: 6px;
+}
+
+.heroFooterSteps::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.38);
+  border-radius: 999px;
+}
+
+.stepsFlowLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr) 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  min-width: 860px;
+}
+
+.flowStep {
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03)),
+    rgba(255, 255, 255, 0.02);
+}
+
+.flowStep.active {
+  border-color: rgba(99, 102, 241, 0.28);
+  box-shadow: 0 12px 28px rgba(99, 102, 241, 0.12);
+  background:
+    linear-gradient(180deg, rgba(99, 102, 241, 0.08), rgba(124, 58, 237, 0.04)),
+    rgba(255, 255, 255, 0.04);
+}
+
+.flowHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.flowCircle {
+  width: 58px;
+  height: 58px;
+  min-width: 58px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: #ffffff;
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed 55%, #60a5fa);
+  box-shadow: 0 10px 24px rgba(99, 102, 241, 0.2);
+}
+
+.flowTitle {
+  min-width: 0;
+  font-size: 1.75rem;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 900;
+  color: inherit;
+}
+
+.flowStep p {
+  margin: 10px 0 0;
+  padding-left: 72px;
+  font-size: 1.02rem;
+  line-height: 1.35;
+  color: var(--muted, rgba(226, 232, 240, 0.82));
+  overflow-wrap: anywhere;
+}
+
+.flowConnector {
+  display: grid;
+  place-items: center;
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: rgba(100, 116, 139, 0.78);
+}
+
+:host-context(.theme-light) .flowStep {
+  border-color: rgba(15, 23, 42, 0.08);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 250, 255, 0.94)),
+    rgba(255, 255, 255, 0.9);
+}
+
+:host-context(.theme-light) .flowStep.active {
+  border-color: rgba(99, 102, 241, 0.18);
+  box-shadow: 0 12px 26px rgba(99, 102, 241, 0.08);
+  background:
+    linear-gradient(180deg, rgba(219, 234, 254, 0.92), rgba(245, 243, 255, 0.9)),
+    rgba(255, 255, 255, 0.96);
+}
+
+:host-context(.theme-light) .flowStep p {
+  color: rgba(15, 23, 42, 0.66);
+}
+
+:host-context(.theme-light) .flowConnector {
+  color: rgba(100, 116, 139, 0.72);
+}
+
+.toggleCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.toggleCard > div,
+.fieldCard > label,
+.labelTitle,
+.labelSub,
+.statusText,
+.warnText,
+.errorText,
+.hintText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toggleCard input[type='checkbox'] {
+  justify-self: end;
+  margin-top: 4px;
+}
+
+@media (max-width: 720px) {
+  .pageWrap {
+    padding-top: 8px;
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-bottom: 28px;
+  }
+
+  .topBar {
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .topPills.chipsRowScroll,
+  .recordingRailMeta.chipsRowScroll,
+  .statusTopRow.chipsRowScroll,
+  .segmentedRow.chipsRowScroll {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .topPills.chipsRowScroll > *,
+  .recordingRailMeta.chipsRowScroll > *,
+  .statusTopRow.chipsRowScroll > *,
+  .segmentedRow.chipsRowScroll > * {
+    flex: 0 0 auto;
+  }
+
+  .heroCardRecorder,
+  .setupPanel,
+  .previewPanel,
+  .playbackSection,
+  .notesSection,
+  .modalCard {
+    padding: 14px;
+  }
+
+  .heroFooterSteps {
+    margin-top: 0;
+    padding-bottom: 4px;
+  }
+
+  .stepsFlowLine {
+    min-width: 720px;
+    grid-template-columns: 220px 44px 220px 44px 220px;
+  }
+
+  .flowStep {
+    padding: 14px 14px 14px 12px;
+    border-radius: 18px;
+  }
+
+  .flowHead {
+    gap: 10px;
+  }
+
+  .flowCircle {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    font-size: 1.08rem;
+  }
+
+  .flowTitle {
+    font-size: 1.12rem;
+  }
+
+  .flowStep p {
+    margin-top: 6px;
+    padding-left: 54px;
+    font-size: 0.92rem;
+    line-height: 1.28;
+  }
+
+  .flowConnector {
+    font-size: 1.8rem;
+  }
+
+  .sectionHead h2,
+  .panelHead h2 {
+    font-size: 1.25rem;
+  }
+
+  .controlsGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .setupPanel,
+  .previewPanel,
+  .playbackSection {
+    overflow: hidden;
+  }
+
+  .toggleCard,
+  .fieldCard,
+  .noteCard,
+  .featureCard {
+    padding: 12px;
+  }
+
+  .toggleCard {
+    gap: 10px;
+  }
+
+  .labelTitle {
+    font-size: 0.96rem;
+    line-height: 1.2;
+  }
+
+  .labelSub {
+    font-size: 0.86rem;
+    line-height: 1.28;
   }
 }

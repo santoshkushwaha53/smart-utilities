@@ -1755,12 +1755,12 @@ export const routes: Routes = [
       enabled: true,
       title: 'Private Messenger',
       subtitle:
-        'Scan a QR code to start secure browser-to-browser chat and file sharing with no server-side message storage.',
+        'Pick your name, choose your vibe, scan the QR, and start a secure real-time browser chat with zero server-side message storage.',
       showFeatures: false,
       features: [
-        { icon: 'shield', text: 'Privacy-first', accent: 'blue' },
-        { icon: 'qr', text: 'QR pairing', accent: 'cyan' },
-        { icon: 'check', text: 'Realtime chat', accent: 'green' },
+        { icon: 'shield', text: 'Private by default', accent: 'blue' },
+        { icon: 'sparkles', text: 'Pick your vibe', accent: 'violet' },
+        { icon: 'check', text: 'Live browser chat', accent: 'green' },
       ]
     }
   }

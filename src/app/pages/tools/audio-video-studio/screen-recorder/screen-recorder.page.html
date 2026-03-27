@@ -8,7 +8,7 @@
     <header class="topBar">
       <a class="backBtn" routerLink="/tools/audio-video-studio">← Back</a>
 
-      <div class="topPills">
+      <div class="topPills chipsRowScroll">
         <span class="pill warm">🖥️ Screen Recorder</span>
         <span class="pill">Browser-only</span>
         <span class="pill">Screen / Mic / Webcam</span>
@@ -21,7 +21,7 @@
         <strong>{{ recordingBannerText }}</strong>
       </div>
 
-      <div class="recordingRailMeta">
+      <div class="recordingRailMeta chipsRowScroll">
         <span class="railChip">⏱️ Length: {{ recordingLengthText }}</span>
         <span class="railChip">💾 {{ recordedSizeText }}</span>
         <span class="railChip">🎞️ {{ qualityBadgeText }}</span>
@@ -61,7 +61,7 @@
         </div>
 
         <div class="statusPanel">
-          <div class="statusTopRow">
+          <div class="statusTopRow chipsRowScroll">
             <span class="statusChip" [attr.data-state]="recordingStateLabel.toLowerCase()">
               {{ recordingStateLabel }}
             </span>
@@ -77,40 +77,42 @@
         </div>
       </div>
 
-      <div class="heroMeta heroMetaFull">
-        <section class="stepsStrip cardGlass">
-          <div class="stepRow">
-            <article class="stepCard active">
-              <div class="stepCircle">1</div>
-              <div class="stepCopy">
-                <h3>Choose</h3>
-                <p>Pick setup, quality, and audio</p>
-              </div>
-            </article>
+      <div class="heroFooterSteps">
+        <div class="stepsFlowLine" aria-label="Recorder steps">
+          <article class="flowStep active">
+            <div class="flowHead">
+              <span class="flowCircle">1</span>
+              <span class="flowTitle">Choose</span>
+            </div>
+            <p>Pick setup, quality, and audio</p>
+          </article>
 
-            <article
-              class="stepCard"
-              [class.active]="isPreparing || isRecording || isPaused"
-            >
-              <div class="stepCircle">2</div>
-              <div class="stepCopy">
-                <h3>Record</h3>
-                <p>Capture the screen and preview live</p>
-              </div>
-            </article>
+          <div class="flowConnector" aria-hidden="true">→</div>
 
-            <article
-              class="stepCard"
-              [class.active]="hasRecording"
-            >
-              <div class="stepCircle">3</div>
-              <div class="stepCopy">
-                <h3>Download</h3>
-                <p>Preview, save, or share your file</p>
-              </div>
-            </article>
-          </div>
-        </section>
+          <article
+            class="flowStep"
+            [class.active]="isPreparing || isRecording || isPaused"
+          >
+            <div class="flowHead">
+              <span class="flowCircle">2</span>
+              <span class="flowTitle">Record</span>
+            </div>
+            <p>Capture the screen and preview live</p>
+          </article>
+
+          <div class="flowConnector" aria-hidden="true">→</div>
+
+          <article
+            class="flowStep"
+            [class.active]="hasRecording"
+          >
+            <div class="flowHead">
+              <span class="flowCircle">3</span>
+              <span class="flowTitle">Download</span>
+            </div>
+            <p>Preview, save, or share your file</p>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -240,7 +242,7 @@
           <div class="fieldCard fullSpan">
             <label>🎵 Background Audio</label>
 
-            <div class="segmentedRow">
+            <div class="segmentedRow chipsRowScroll">
               <button
                 type="button"
                 class="segBtn"
@@ -362,7 +364,7 @@
             <p>Preview the current recording session before export.</p>
           </div>
 
-          <div class="panelMeta liveStats">
+          <div class="panelMeta liveStats chipsRowScroll">
             <span>⏱️ {{ recordingLengthText }}</span>
             <span>💾 {{ recordedSizeText }}</span>
             <span>🎞️ {{ qualityBadgeText }}</span>
