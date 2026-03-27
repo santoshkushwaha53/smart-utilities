@@ -1,3 +1,4 @@
+
 :host {
   display: block;
   color: var(--text, #ecf2ff);
@@ -18,7 +19,7 @@
 .pageWrap {
   width: min(100%, 1480px);
   margin: 0 auto;
-  padding: clamp(18px, 2vw, 28px);
+  padding: clamp(16px, 2vw, 28px);
   position: relative;
   z-index: 2;
 }
@@ -72,7 +73,7 @@
 
 :host-context(.theme-light) .cardGlass {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(247, 250, 255, 0.9));
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(247, 250, 255, 0.92));
   border: 1px solid rgba(24, 42, 78, 0.1);
   box-shadow:
     0 20px 50px rgba(22, 42, 78, 0.08),
@@ -84,10 +85,9 @@
 .pairOnlyCard,
 .prepCard,
 .transferHero,
-.infoCard,
-.logCard,
 .metricCard,
 .recentCard,
+.logCard,
 .modalCard {
   padding: clamp(18px, 2.4vw, 28px);
 }
@@ -144,50 +144,43 @@ h3 {
 
 .heroSub,
 .sectionHead p,
-.featureList,
 .logItem,
-.pairMetaRow small,
-.statusPill span,
 .qrHint,
-.metricRow span,
-.wizardNavItem small,
-.pairCallout small,
-.transferBanner small,
+.recentMeta,
 .standbyText small,
+.transferBanner small,
+.statusBar small,
 .deviceCard span,
 .deviceCard small,
-.recentMeta,
 .modalHead p,
 .modalInfoItem span,
-.recentTop small {
+.wizardNavItem small,
+.emptyState {
   color: var(--muted, #a8b6d6);
 }
 
 :host-context(.theme-light) .heroSub,
 :host-context(.theme-light) .sectionHead p,
-:host-context(.theme-light) .featureList,
 :host-context(.theme-light) .logItem,
-:host-context(.theme-light) .pairMetaRow small,
-:host-context(.theme-light) .statusPill span,
 :host-context(.theme-light) .qrHint,
-:host-context(.theme-light) .metricRow span,
-:host-context(.theme-light) .wizardNavItem small,
-:host-context(.theme-light) .pairCallout small,
-:host-context(.theme-light) .transferBanner small,
+:host-context(.theme-light) .recentMeta,
 :host-context(.theme-light) .standbyText small,
+:host-context(.theme-light) .transferBanner small,
+:host-context(.theme-light) .statusBar small,
 :host-context(.theme-light) .deviceCard span,
 :host-context(.theme-light) .deviceCard small,
-:host-context(.theme-light) .recentMeta,
 :host-context(.theme-light) .modalHead p,
 :host-context(.theme-light) .modalInfoItem span,
-:host-context(.theme-light) .recentTop small {
+:host-context(.theme-light) .wizardNavItem small,
+:host-context(.theme-light) .emptyState {
   color: var(--muted, #5a6880);
 }
 
 .heroStats,
 .metricRows,
 .checkList,
-.recentGrid {
+.recentGrid,
+.modalInfoGrid {
   display: grid;
   gap: 12px;
 }
@@ -206,7 +199,9 @@ h3 {
 .standbyCard,
 .deviceCard,
 .modalInfoItem,
-.recentBadge {
+.recentBadge,
+.statusBar,
+.recentItem {
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.04);
@@ -226,7 +221,9 @@ h3 {
 :host-context(.theme-light) .standbyCard,
 :host-context(.theme-light) .deviceCard,
 :host-context(.theme-light) .modalInfoItem,
-:host-context(.theme-light) .recentBadge {
+:host-context(.theme-light) .recentBadge,
+:host-context(.theme-light) .statusBar,
+:host-context(.theme-light) .recentItem {
   border-color: rgba(22, 42, 78, 0.08);
   background: rgba(16, 34, 68, 0.035);
 }
@@ -235,7 +232,8 @@ h3 {
   padding: 14px 16px;
 }
 
-.statCard span {
+.statCard span,
+.statusPill span {
   display: block;
   font-size: 12px;
   margin-bottom: 6px;
@@ -270,27 +268,9 @@ h3 {
   min-width: 0;
 }
 
-.wizardNavItem > div {
-  min-width: 0;
-}
-
-.wizardNavItem strong,
-.wizardNavItem small {
-  display: block;
-}
-
-.wizardNavItem strong {
-  white-space: nowrap;
-}
-
-.wizardNavItem small {
-  line-height: 1.25;
-}
-
 .wizardNavItem span {
   width: 38px;
   height: 38px;
-  min-width: 38px;
   border-radius: 999px;
   display: grid;
   place-items: center;
@@ -304,59 +284,41 @@ h3 {
   background: linear-gradient(180deg, rgba(93, 130, 255, 0.14), rgba(56, 208, 171, 0.08));
 }
 
-.wizardScreen,
-.recentSection {
+.wizardScreen {
   margin-top: 20px;
-}
-
-.sectionHead {
-  display: grid;
-  gap: 8px;
 }
 
 .heroActionWrap {
   display: flex;
-  justify-content: flex-start;
-  margin-top: 24px;
+  justify-content: center;
+  margin-top: 12px;
 }
 
 .heroActionBtn {
-  min-width: 230px;
-  min-height: 56px;
-  font-size: 18px;
+  min-width: 240px;
 }
 
 .pairWrap,
-.setupScreen,
+.deviceGrid,
 .transferGrid,
 .bottomGrid,
-.deviceGrid,
-.transferSummary,
-.modalInfoGrid {
+.setupScreen {
   display: grid;
   gap: 20px;
 }
 
 .pairWrap {
   grid-template-columns: 320px 1fr;
-  align-items: stretch;
 }
 
-.setupScreen,
+.setupScreen {
+  grid-template-columns: 1.1fr 0.9fr;
+}
+
 .transferGrid,
-.bottomGrid {
-  grid-template-columns: 1fr 1fr;
-}
-
-.deviceGrid,
-.transferSummary,
-.modalInfoGrid {
+.bottomGrid,
+.deviceGrid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.compactDeviceGrid,
-.compactGrid {
-  margin-top: 18px;
 }
 
 .qrBox {
@@ -364,14 +326,6 @@ h3 {
   display: grid;
   place-items: center;
   padding: 16px;
-  border-radius: 24px;
-  background:
-    radial-gradient(circle at top, rgba(88, 126, 255, 0.08), transparent 55%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02));
-}
-
-.qrBox.hasQr {
-  align-content: center;
 }
 
 .qrBox img {
@@ -381,25 +335,26 @@ h3 {
   border-radius: 22px;
   background: #fff;
   padding: 12px;
-  box-shadow:
-    0 14px 28px rgba(0, 0, 0, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.qrFallback,
+.pairMeta,
+.standbyText {
+  display: grid;
+  gap: 8px;
 }
 
 .qrFallback {
-  display: grid;
-  gap: 8px;
   justify-items: center;
   text-align: center;
-  padding: 18px;
 }
 
 .qrFallbackIcon,
+.standbyIcon,
 .uploadIcon,
-.standbyIcon {
+.recentThumb.placeholder {
   width: 56px;
   height: 56px;
-  min-width: 56px;
   border-radius: 18px;
   display: grid;
   place-items: center;
@@ -409,110 +364,54 @@ h3 {
   border: 1px solid rgba(93, 130, 255, 0.3);
 }
 
-.qrHint {
-  display: block;
-  text-align: center;
-  margin-top: 10px;
-}
-
-.pairMeta,
-.pairCallout,
-.transferBanner,
-.standbyCard,
-.deviceCard,
-.modalInfoItem,
-.recentCard {
-  padding: 16px 18px;
-}
-
-.pairMeta {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-}
-
-.pairMetaRow {
-  display: grid;
-  gap: 6px;
-}
-
-.pairMetaRow span,
-.deviceCard span,
-.modalInfoItem span {
+.pairMetaRow span {
   font-size: 12px;
   font-weight: 700;
 }
 
 .pairMetaRow strong {
-  font-size: 20px;
+  font-size: 18px;
 }
 
-.transferBanner,
-.standbyCard {
-  margin-top: 18px;
-}
-
-.transferBanner strong,
-.pairCallout strong,
-.standbyText strong,
-.deviceCard strong,
-.modalInfoItem strong,
-.recentName {
-  display: block;
-}
-
-.uploadBox {
-  padding: 22px;
+.iconActions {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  cursor: pointer;
-  margin-top: 18px;
-}
-
-.uploadText strong,
-.progressHead strong {
-  display: block;
-}
-
-.checkItem,
-.standbyCard,
-.metricRow,
-.recentTop,
-.modalActions {
-  display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
-.checkItem {
-  padding: 12px 14px;
-  border-radius: 16px;
-}
-
-.checkItem.done {
-  box-shadow: inset 0 0 0 1px rgba(56, 208, 171, 0.24);
-}
-
-.checkItem span {
-  font-weight: 900;
-}
-
-.modeChip,
-.btn,
-.textBtn {
+.iconBtn,
+.btn {
   appearance: none;
   border: 0;
   font: inherit;
   cursor: pointer;
 }
 
-.inlineActions,
-.modalActions {
+.iconBtn {
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+:host-context(.theme-light) .iconBtn {
+  background: rgba(20, 40, 72, 0.06);
+  border-color: rgba(20, 40, 72, 0.08);
+}
+
+.closeBtn {
+  flex: 0 0 auto;
+}
+
+.inlineActions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 .btn {
@@ -522,7 +421,8 @@ h3 {
   transition: transform 0.18s ease, opacity 0.18s ease;
 }
 
-.btn:hover {
+.btn:hover,
+.iconBtn:hover {
   transform: translateY(-1px);
 }
 
@@ -538,15 +438,11 @@ h3 {
   box-shadow: 0 10px 24px rgba(66, 119, 255, 0.25);
 }
 
-.btnGhost {
+.btnGhost,
+.btnSubtle {
   color: inherit;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.btnSubtle {
-  color: inherit;
-  background: rgba(255, 255, 255, 0.04);
 }
 
 :host-context(.theme-light) .btnGhost,
@@ -555,27 +451,90 @@ h3 {
   border: 1px solid rgba(20, 40, 72, 0.08);
 }
 
-.statusGrid,
-.transferSummary {
+.settingGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.field span {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.field select {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 16px;
+  padding: 12px 14px;
+  color: inherit;
+  background: rgba(4, 8, 18, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+:host-context(.theme-light) .field select {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(24, 42, 78, 0.12);
+  color: #16243a;
+}
+
+.uploadBox {
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+}
+
+.uploadText strong {
+  display: block;
+}
+
+.statusBar,
+.transferBanner,
+.recentItem {
+  padding: 16px 18px;
+}
+
+.statusBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-top: 18px;
 }
 
-.statusPill {
-  padding: 14px;
+.statusDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #9aa7c2;
 }
 
-.statusPill span {
-  display: block;
-  font-size: 12px;
-  margin-bottom: 4px;
+.statusDot.connected {
+  background: #36cfa8;
 }
 
-.progressHead {
+.transferBanner {
+  display: grid;
+  gap: 4px;
+  margin-top: 18px;
+}
+
+.checkItem {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
   align-items: center;
-  margin-bottom: 10px;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.checkItem.done {
+  box-shadow: inset 0 0 0 1px rgba(56, 208, 171, 0.24);
 }
 
 .progressBar {
@@ -584,15 +543,11 @@ h3 {
   border-radius: 999px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.08);
-  margin: 10px 0 8px;
+  margin: 16px 0 10px;
 }
 
 :host-context(.theme-light) .progressBar {
   background: rgba(18, 32, 51, 0.08);
-}
-
-.largeBar {
-  height: 14px;
 }
 
 .progressFill {
@@ -604,15 +559,48 @@ h3 {
 }
 
 .metricRow {
+  display: flex;
   justify-content: space-between;
+  gap: 12px;
   padding: 10px 12px;
-  border-radius: 14px;
 }
 
-.featureList {
-  margin: 0;
-  padding-left: 18px;
-  line-height: 1.8;
+.summaryGrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 18px;
+}
+
+.statusPill {
+  padding: 14px;
+}
+
+.recentItem {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.recentThumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.recentThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.recentBadge {
+  padding: 8px 10px;
+  font-size: 12px;
+  text-transform: uppercase;
 }
 
 .logList {
@@ -632,144 +620,56 @@ h3 {
   margin-top: 8px;
 }
 
-.recentHead {
-  margin-bottom: 16px;
-}
-
-.recentGrid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.recentCard {
-  display: grid;
-  gap: 10px;
-}
-
-.recentTop {
-  justify-content: space-between;
-}
-
-.recentBadge {
-  padding: 6px 10px;
-  border-radius: 999px;
-  text-transform: capitalize;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.recentBadge[data-type="received"] {
-  border-color: rgba(56, 208, 171, 0.28);
-  background: rgba(56, 208, 171, 0.12);
-}
-
-.recentBadge[data-type="sent"] {
-  border-color: rgba(93, 130, 255, 0.28);
-  background: rgba(93, 130, 255, 0.12);
-}
-
-.recentBtn {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
+.emptyState {
+  padding: 20px;
+  text-align: center;
 }
 
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 50;
+  background: rgba(2, 8, 20, 0.62);
+  backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
   padding: 18px;
-  background: rgba(5, 10, 24, 0.62);
-  backdrop-filter: blur(10px);
 }
 
 .modalCard {
-  width: min(100%, 760px);
-  position: relative;
-}
-
-.modalClose {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: inherit;
-  font-size: 28px;
-  line-height: 1;
-  cursor: pointer;
+  width: min(100%, 720px);
 }
 
 .modalHead {
-  display: grid;
-  gap: 8px;
-  padding-right: 52px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
 }
 
-.modalInfoGrid {
-  margin-top: 18px;
+.modalMetrics {
+  margin-top: 12px;
 }
 
-.progressShell {
-  margin-top: 18px;
-}
-
-.compactMetrics {
-  margin-top: 14px;
-}
-
-.receiverJoinCard {
-  margin-top: 22px;
-}
-
-:host-context(.theme-light) .qrBox,
-:host-context(.theme-light) .pairMeta {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(247, 250, 255, 0.94));
-  border-color: rgba(23, 42, 78, 0.08);
+.modalProgress {
+  margin-top: 16px;
 }
 
 @media (max-width: 1180px) {
   .heroTop,
+  .pairWrap,
   .setupScreen,
   .transferGrid,
   .bottomGrid,
-  .pairWrap,
-  .transferSummary,
-  .deviceGrid,
-  .modalInfoGrid,
-  .recentGrid {
+  .summaryGrid,
+  .deviceGrid {
     grid-template-columns: 1fr;
-  }
-
-  .wizardNav {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 720px) {
   .pageWrap {
     padding: 14px;
-  }
-
-  .heroCard,
-  .configCard,
-  .pairOnlyCard,
-  .prepCard,
-  .transferHero,
-  .infoCard,
-  .logCard,
-  .metricCard,
-  .recentCard,
-  .modalCard {
-    padding: 16px;
-    border-radius: 22px;
   }
 
   .wizardNav {
@@ -791,7 +691,6 @@ h3 {
     gap: 10px;
     border-radius: 18px;
     scroll-snap-align: start;
-    align-items: flex-start;
   }
 
   .wizardNavItem span {
@@ -801,62 +700,38 @@ h3 {
     font-size: 13px;
   }
 
-  .wizardNavItem strong {
-    font-size: 14px;
-    line-height: 1.1;
-  }
-
-  .wizardNavItem small {
-    font-size: 11px;
-    line-height: 1.2;
-    margin-top: 2px;
-  }
-
-  .heroActionBtn,
-  .btn,
-  .modalActions .btn,
-  .inlineActions .btn {
-    width: 100%;
-    justify-content: center;
+  .settingGrid,
+  .summaryGrid,
+  .deviceGrid {
+    grid-template-columns: 1fr;
   }
 
   .inlineActions,
-  .modalActions {
-    flex-direction: column;
+  .iconActions {
+    flex-wrap: wrap;
   }
 
-  .uploadBox {
-    padding: 16px;
-    gap: 12px;
+  .inlineActions .btn {
+    flex: 1 1 100%;
+    justify-content: center;
   }
 
-  .uploadIcon,
-  .standbyIcon,
-  .qrFallbackIcon {
-    width: 48px;
-    height: 48px;
-    min-width: 48px;
-    font-size: 20px;
+  .recentItem {
+    grid-template-columns: 48px 1fr;
+  }
+
+  .recentBadge {
+    grid-column: span 2;
+    justify-self: start;
   }
 
   .metricRow,
-  .standbyCard,
-  .recentTop {
+  .statusBar {
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
   }
 
-  .logList {
-    max-height: 280px;
-  }
-
-  .modalBackdrop {
-    padding: 12px;
-  }
-
-  .modalClose {
-    top: 12px;
-    right: 12px;
+  .modalCard {
+    padding: 16px;
   }
 }

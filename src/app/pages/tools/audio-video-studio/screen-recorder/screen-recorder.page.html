@@ -33,8 +33,8 @@
         <button
           class="railAction dangerBtn"
           type="button"
-          [disabled]="(!isRecording && !isPaused) || isStopping"
-          (click)="stopRecording()"
+          [disabled]="(!isPreparing && !isRecording && !isPaused) || isStopping"
+          (click)="stopOrCancelRecording()"
         >
           ⏹️ Stop now
         </button>
@@ -277,7 +277,7 @@
           <button class="ghostBtn" type="button" [disabled]="!isPaused" (click)="resumeRecording()">
             🔄 Resume
           </button>
-          <button class="dangerBtn" type="button" [disabled]="(!isRecording && !isPaused) || isStopping" (click)="stopRecording()">
+          <button class="dangerBtn" type="button" [disabled]="(!isRecording && !isPaused && !isPreparing) || isStopping" (click)="stopOrCancelRecording()">
             ⏹️ Stop
           </button>
         </div>
@@ -324,7 +324,7 @@
 
           <div class="previewHud" *ngIf="isRecording || isPreparing || isPaused">
             <div class="hudPill recordPill">
-              {{ isPaused ? '⏸️ Paused' : (isPreparing ? '⏳ Preparing' : '🔴 Recording') }} • {{ recordingLengthText }}
+              {{ isPaused ? '⏸️ Paused' : (isPreparing ? '⏳ Preparing' : '🔴 Recording') }} • {{ elapsedText }}
             </div>
             <div class="hudPill">💾 {{ recordedSizeText }}</div>
             <div class="hudPill">🎞️ {{ qualityBadgeText }}</div>

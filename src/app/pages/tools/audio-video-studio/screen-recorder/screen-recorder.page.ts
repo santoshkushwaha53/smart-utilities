@@ -142,6 +142,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   private pausedAtEpoch = 0;
   private pausedAccumulatedMs = 0;
   private originalDocumentTitle = 'Screen Recorder | SmartUtilitiesAI';
+  private cancelRequested = false;
 
   private readonly handleVisibilityChange = () => {
     this.isPageHidden = document.hidden;
@@ -160,7 +161,6 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.originalDocumentTitle = document.title || this.originalDocumentTitle;
-
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
     window.addEventListener('beforeunload', this.handleBeforeUnload);
 
@@ -306,7 +306,6 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
           this.selectedAudioTemplate === 'none' ? 'calm-story' : this.selectedAudioTemplate;
         break;
 
-      case 'default':
       default:
         break;
     }
@@ -321,7 +320,6 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   onMusicFileChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-
     if (!file) return;
 
     if (this.uploadedAudioUrl) {
@@ -339,6 +337,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       return;
     }
 
+    this.cancelRequested = false;
     this.resetMessages();
     this.revokeRecordingUrl();
     this.hasRecording = false;
@@ -355,18 +354,30 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
 
     try {
       this.isPreparing = true;
+      this.isRecording = false;
+      this.isPaused = false;
+      this.isStopping = false;
+      this.isProcessing = false;
       this.statusText = 'Preparing your recording session…';
       this.syncDocumentTitle();
       this.cdr.markForCheck();
 
       await this.acquireMedia();
+      this.throwIfCanceled();
+
       await this.attachPreviewStreams();
+      this.throwIfCanceled();
 
       if (this.countdownSeconds > 0) {
-        await this.runCountdown(this.countdownSeconds);
+        const completed = await this.runCountdown(this.countdownSeconds);
+        if (!completed) {
+          throw new Error('Recording canceled.');
+        }
       }
 
+      this.throwIfCanceled();
       await this.startRecorderPipeline();
+      this.throwIfCanceled();
 
       this.isPreparing = false;
       this.isRecording = true;
@@ -385,8 +396,28 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       this.syncDocumentTitle();
       this.cdr.markForCheck();
     } catch (error: unknown) {
-      this.isPreparing = false;
       this.countdownVisible = false;
+
+      if (this.cancelRequested) {
+        this.isPreparing = false;
+        this.isRecording = false;
+        this.isPaused = false;
+        this.isStopping = false;
+        this.isProcessing = false;
+        this.cleanupRecorderOnly();
+        this.cleanupMediaStreams();
+        this.statusText = 'Recording start canceled.';
+        this.syncDocumentTitle();
+        this.cdr.markForCheck();
+        return;
+      }
+
+      this.isPreparing = false;
+      this.isRecording = false;
+      this.isPaused = false;
+      this.isStopping = false;
+      this.isProcessing = false;
+
       this.cleanupRecorderOnly();
       this.cleanupMediaStreams();
 
@@ -438,6 +469,18 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     }
   }
 
+  stopOrCancelRecording(): void {
+    if (this.isPreparing && !this.mediaRecorder) {
+      this.cancelRequested = true;
+      this.countdownVisible = false;
+      this.statusText = 'Stopping start sequence…';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.stopRecording();
+  }
+
   stopRecording(): void {
     if (!this.mediaRecorder || (!this.isRecording && !this.isPaused) || this.isStopping) {
       return;
@@ -453,7 +496,14 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     this.cdr.markForCheck();
 
     try {
-      this.mediaRecorder.stop();
+      if (this.mediaRecorder.state !== 'inactive') {
+        try {
+          this.mediaRecorder.requestData();
+        } catch {
+          // ignore
+        }
+        this.mediaRecorder.stop();
+      }
     } catch {
       this.finishStopWithFailure('The recorder could not stop cleanly in this browser.');
     }
@@ -493,9 +543,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   }
 
   private detectCapabilities(): void {
-    const nav = navigator as Navigator & {
-      mediaDevices?: MediaDevices;
-    };
+    const nav = navigator as Navigator & { mediaDevices?: MediaDevices };
 
     this.canCaptureScreen = !!nav.mediaDevices?.getDisplayMedia;
     this.supportsMediaRecorder = typeof MediaRecorder !== 'undefined';
@@ -571,9 +619,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
 
   private buildDisplayConstraints(): DisplayMediaStreamOptions {
     type DisplayCursor = 'always' | 'motion' | 'never';
-    type DisplayVideoConstraints = MediaTrackConstraints & {
-      cursor?: DisplayCursor;
-    };
+    type DisplayVideoConstraints = MediaTrackConstraints & { cursor?: DisplayCursor };
 
     const video: DisplayVideoConstraints = {
       frameRate: { ideal: this.targetFrameRate, max: this.targetFrameRate },
@@ -624,7 +670,6 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   private async startRecorderPipeline(): Promise<void> {
     this.currentMimeType = this.pickBestMimeType();
     this.downloadFileName = this.buildFileName(this.currentMimeType);
-
     this.mixedAudioStream = await this.createMixedAudioStream();
     this.recorderStream = new MediaStream();
 
@@ -637,7 +682,6 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       }
 
       this.recorderStream.addTrack(displayVideoTrack);
-
       for (const audioTrack of this.mixedAudioStream.getAudioTracks()) {
         this.recorderStream.addTrack(audioTrack);
       }
@@ -650,13 +694,11 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
 
       const canvasStream = this.compositionCanvas!.captureStream(this.targetFrameRate);
       const canvasVideoTrack = canvasStream.getVideoTracks()[0];
-
       if (!canvasVideoTrack) {
         throw new Error('The browser could not create a composited video stream.');
       }
 
       this.recorderStream.addTrack(canvasVideoTrack);
-
       for (const audioTrack of this.mixedAudioStream.getAudioTracks()) {
         this.recorderStream.addTrack(audioTrack);
       }
@@ -898,7 +940,6 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
         x = width - bubbleWidth - margin;
         y = height - bubbleHeight - margin;
         break;
-      case 'top-left':
       default:
         x = margin;
         y = margin;
@@ -1013,7 +1054,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     try {
       this.backgroundAudioSourceNode?.disconnect();
     } catch {
-      // no-op
+      // ignore disconnect errors
     }
 
     this.backgroundAudioSourceNode = undefined;
@@ -1060,8 +1101,9 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       this.recordedSizeText = this.formatBytes(blob.size);
       this.hasRecording = true;
 
+      this.cdr.detectChanges();
+      await this.delay(0);
       await this.attachPlaybackVideo();
-      await this.delay(450);
 
       this.statusText = '✅ Recording complete. Preview or download your file.';
       this.finishStopSuccess();
@@ -1091,6 +1133,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     this.isProcessing = false;
     this.isPaused = false;
     this.isRecording = false;
+    this.isPreparing = false;
 
     this.cleanupRecorderOnly();
     this.cleanupMediaStreams();
@@ -1107,6 +1150,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     this.isProcessing = false;
     this.isPaused = false;
     this.isRecording = false;
+    this.isPreparing = false;
 
     this.cleanupRecorderOnly();
     this.cleanupMediaStreams();
@@ -1169,10 +1213,16 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     }
   }
 
-  private async runCountdown(seconds: number): Promise<void> {
+  private async runCountdown(seconds: number): Promise<boolean> {
     this.countdownVisible = true;
 
     for (let value = seconds; value > 0; value -= 1) {
+      if (this.cancelRequested) {
+        this.countdownVisible = false;
+        this.cdr.markForCheck();
+        return false;
+      }
+
       this.countdownValue = value;
       this.cdr.markForCheck();
       await this.delay(1000);
@@ -1180,6 +1230,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
 
     this.countdownVisible = false;
     this.cdr.markForCheck();
+    return !this.cancelRequested;
   }
 
   private startElapsedTimer(): void {
@@ -1232,6 +1283,12 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     if (this.drawRafId) {
       cancelAnimationFrame(this.drawRafId);
       this.drawRafId = 0;
+    }
+  }
+
+  private throwIfCanceled(): void {
+    if (this.cancelRequested) {
+      throw new Error('Recording canceled.');
     }
   }
 
