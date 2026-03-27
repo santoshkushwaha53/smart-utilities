@@ -16,8 +16,9 @@
 }
 
 .pageWrap {
-  width: min(100%);
+  width: min(100%, 1480px);
   margin: 0 auto;
+  padding: clamp(18px, 2vw, 28px);
   position: relative;
   z-index: 2;
 }
@@ -143,7 +144,11 @@ h2 {
 .statusPill span,
 .qrHint,
 .metricRow span,
-.wizardNavItem small {
+.wizardNavItem small,
+.pairCallout small,
+.transferBanner small,
+.intentPromptHead small,
+.standbyText small {
   color: var(--muted, #a8b6d6);
 }
 
@@ -156,7 +161,11 @@ h2 {
 :host-context(.theme-light) .statusPill span,
 :host-context(.theme-light) .qrHint,
 :host-context(.theme-light) .metricRow span,
-:host-context(.theme-light) .wizardNavItem small {
+:host-context(.theme-light) .wizardNavItem small,
+:host-context(.theme-light) .pairCallout small,
+:host-context(.theme-light) .transferBanner small,
+:host-context(.theme-light) .intentPromptHead small,
+:host-context(.theme-light) .standbyText small {
   color: var(--muted, #5a6880);
 }
 
@@ -175,7 +184,11 @@ h2 {
 .logList,
 .metricRow,
 .checkItem,
-.wizardNavItem {
+.wizardNavItem,
+.pairCallout,
+.intentPrompt,
+.transferBanner,
+.standbyCard {
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.04);
@@ -191,7 +204,11 @@ h2 {
 :host-context(.theme-light) .logList,
 :host-context(.theme-light) .metricRow,
 :host-context(.theme-light) .checkItem,
-:host-context(.theme-light) .wizardNavItem {
+:host-context(.theme-light) .wizardNavItem,
+:host-context(.theme-light) .pairCallout,
+:host-context(.theme-light) .intentPrompt,
+:host-context(.theme-light) .transferBanner,
+:host-context(.theme-light) .standbyCard {
   border-color: rgba(22, 42, 78, 0.08);
   background: rgba(16, 34, 68, 0.035);
 }
@@ -250,6 +267,7 @@ h2 {
 .wizardNavItem span {
   width: 38px;
   height: 38px;
+  min-width: 38px;
   border-radius: 999px;
   display: grid;
   place-items: center;
@@ -393,7 +411,8 @@ h2 {
   color: #16243a;
 }
 
-.inlineActions {
+.inlineActions,
+.intentActions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -545,11 +564,63 @@ h2 {
   letter-spacing: 0.04em;
 }
 
-.pairLinkText {
+.pairCallout {
+  padding: 14px 16px;
+  display: grid;
+  gap: 4px;
+}
+
+.pairCallout strong,
+.transferBanner strong,
+.intentPromptHead strong,
+.standbyText strong,
+.uploadText strong,
+.panelHead strong,
+.progressHead strong {
   display: block;
-  line-height: 1.5;
-  word-break: break-word;
-  overflow-wrap: anywhere;
+}
+
+.intentPrompt {
+  margin-top: 18px;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.transferBanner {
+  margin-top: 18px;
+  padding: 16px 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.transferBanner.compact {
+  margin-top: 16px;
+}
+
+.standbyCard {
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.standbyIcon {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 800;
+  background: rgba(93, 130, 255, 0.18);
+  border: 1px solid rgba(93, 130, 255, 0.3);
+}
+
+.standbyText {
+  display: grid;
+  gap: 4px;
 }
 
 .uploadBox {
@@ -570,12 +641,6 @@ h2 {
   font-weight: 900;
   background: rgba(93, 130, 255, 0.18);
   border: 1px solid rgba(93, 130, 255, 0.3);
-}
-
-.uploadText strong,
-.panelHead strong,
-.progressHead strong {
-  display: block;
 }
 
 .panel {
@@ -790,11 +855,13 @@ h2 {
     min-height: 280px;
   }
 
-  .inlineActions {
+  .inlineActions,
+  .intentActions {
     flex-direction: column;
   }
 
-  .inlineActions .btn {
+  .inlineActions .btn,
+  .intentActions .btn {
     width: 100%;
     justify-content: center;
   }
@@ -807,6 +874,10 @@ h2 {
 
   .logList {
     max-height: 280px;
+  }
+
+  .standbyCard {
+    align-items: flex-start;
   }
 
   .wizardNav {

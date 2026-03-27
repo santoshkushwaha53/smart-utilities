@@ -76,6 +76,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   isReadyModalOpen = false;
   hasRecording = false;
   isPageHidden = false;
+isBackgroundSafeMode = false;
 
   statusText = 'Choose your recording options and start when ready.';
   warningText = '';
@@ -143,41 +144,48 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   private pausedAccumulatedMs = 0;
   private originalDocumentTitle = 'Screen Recorder | SmartUtilitiesAI';
 
-  private readonly handleVisibilityChange = () => {
-    this.isPageHidden = document.hidden;
-    this.syncDocumentTitle();
-    this.cdr.markForCheck();
-  };
+ private readonly handleVisibilityChange = () => {
+  this.isPageHidden = document.hidden;
+  this.syncDocumentTitle();
+  this.cdr.markForCheck();
+};
+private readonly handleBeforeUnload = (event: BeforeUnloadEvent) => {
+  if (this.isPreparing || this.isRecording || this.isPaused || this.isStopping || this.isProcessing) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+};
 
   constructor(private readonly cdr: ChangeDetectorRef) {}
+ngAfterViewInit(): void {
+  this.originalDocumentTitle = document.title || this.originalDocumentTitle;
 
-  ngAfterViewInit(): void {
-    this.originalDocumentTitle = document.title || this.originalDocumentTitle;
-    document.addEventListener('visibilitychange', this.handleVisibilityChange);
+  document.addEventListener('visibilitychange', this.handleVisibilityChange);
+  window.addEventListener('beforeunload', this.handleBeforeUnload);
 
-    this.detectCapabilities();
-    this.syncDocumentTitle();
-    this.cdr.markForCheck();
+  this.detectCapabilities();
+  this.syncDocumentTitle();
+  this.cdr.markForCheck();
+}
+
+ngOnDestroy(): void {
+  document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+  window.removeEventListener('beforeunload', this.handleBeforeUnload);
+
+  this.restoreDocumentTitle();
+  this.stopElapsedTimer();
+  this.stopProcessingAnimation();
+  this.stopCanvasLoop();
+  this.stopBackgroundAudio();
+  this.cleanupRecorderOnly();
+  this.cleanupMediaStreams();
+  this.revokeRecordingUrl();
+
+  if (this.uploadedAudioUrl) {
+    URL.revokeObjectURL(this.uploadedAudioUrl);
+    this.uploadedAudioUrl = undefined;
   }
-
-  ngOnDestroy(): void {
-    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
-    this.restoreDocumentTitle();
-
-    this.stopElapsedTimer();
-    this.stopProcessingAnimation();
-    this.stopCanvasLoop();
-    this.stopBackgroundAudio();
-    this.cleanupRecorderOnly();
-    this.cleanupMediaStreams();
-    this.revokeRecordingUrl();
-
-    if (this.uploadedAudioUrl) {
-      URL.revokeObjectURL(this.uploadedAudioUrl);
-      this.uploadedAudioUrl = undefined;
-    }
-  }
-
+}
   get recordingStateLabel(): string {
     if (this.isPreparing) return 'Preparing';
     if (this.isStopping || this.isProcessing) return 'Finalizing';
@@ -229,25 +237,33 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     }
   }
 
-  get recordingBannerVisible(): boolean {
-    return this.isPreparing || this.isRecording || this.isPaused || this.isStopping || this.isProcessing;
-  }
+get recordingBannerVisible(): boolean {
+  return this.isPreparing || this.isRecording || this.isPaused || this.isStopping || this.isProcessing;
+}
 
-  get recordingBannerText(): string {
-    if (this.isPreparing) return '⏳ Preparing capture...';
-    if (this.isPaused) return `⏸️ Paused • ${this.elapsedText}`;
-    if (this.isStopping || this.isProcessing) return '🎬 Finalizing recording...';
-    if (this.isRecording) return `🔴 Recording live • ${this.elapsedText}`;
-    return 'Ready';
-  }
+get recordingBannerText(): string {
+  if (this.isPreparing) return '⏳ Preparing capture...';
+  if (this.isPaused) return `⏸️ Paused • ${this.elapsedText}`;
+  if (this.isStopping || this.isProcessing) return '🎬 Finalizing recording...';
+  if (this.isRecording) return `🔴 Recording live • ${this.elapsedText}`;
+  return 'Ready';
+}
 
-  get recordingLengthText(): string {
-    return this.elapsedText;
-  }
+get recordingLengthText(): string {
+  return this.elapsedText;
+}
 
-  get pageVisibilityText(): string {
-    return this.isPageHidden ? '📌 Recording continues while this tab is in background' : '👀 You are viewing the live recorder';
-  }
+get pageVisibilityText(): string {
+  return this.isPageHidden
+    ? '📌 Recording continues while you use another tab/app'
+    : '👀 Recorder page is active';
+}
+
+get backgroundModeLabel(): string {
+  return this.isBackgroundSafeMode
+    ? '✅ Background-safe mode'
+    : '🎨 Composited mode';
+}
 
   onShareTemplateChange(): void {
     switch (this.shareTemplate) {
@@ -350,87 +366,90 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       this.isProcessing = false;
 
       this.startEpoch = Date.now();
-      this.pausedAccumulatedMs = 0;
-      this.pausedAtEpoch = 0;
+     this.pausedAccumulatedMs = 0;
+    this.pausedAtEpoch = 0;
 
-      this.startElapsedTimer();
-      this.statusText = '🔴 Recording in progress. Your screen capture is now active.';
-      this.syncDocumentTitle();
-      this.cdr.markForCheck();
+    this.startElapsedTimer();
+    this.statusText = this.isBackgroundSafeMode
+      ? '🔴 Recording is live. You can switch tabs or apps and capture will continue.'
+      : '🔴 Recording is live. Keep this tab active for webcam/social overlay composition.';
+    this.syncDocumentTitle();
+    this.cdr.markForCheck();
+ 
     } catch (error: unknown) {
       this.isPreparing = false;
-      this.countdownVisible = false;
-      this.cleanupRecorderOnly();
-      this.cleanupMediaStreams();
+    this.countdownVisible = false;
+    this.cleanupRecorderOnly();
+    this.cleanupMediaStreams();
 
-      this.errorText = this.getReadableError(error);
-      this.statusText = 'Recording could not start.';
-      this.syncDocumentTitle();
-      this.cdr.markForCheck();
+    this.errorText = this.getReadableError(error);
+    this.statusText = 'Recording could not start.';
+    this.syncDocumentTitle();
+    this.cdr.markForCheck();
+      
     }
   }
 
   pauseRecording(): void {
-    if (!this.mediaRecorder || !this.isRecording || this.isPaused) {
-      return;
-    }
-
-    try {
-      this.mediaRecorder.pause();
-      this.isPaused = true;
-      this.isRecording = false;
-      this.pausedAtEpoch = Date.now();
-      this.statusText = '⏸️ Recording paused.';
-      this.syncDocumentTitle();
-      this.cdr.markForCheck();
-    } catch {
-      this.warningText = 'Pause is not available in this browser for the current recording session.';
-      this.cdr.markForCheck();
-    }
+  if (!this.mediaRecorder || !this.isRecording || this.isPaused) {
+    return;
   }
 
-  resumeRecording(): void {
-    if (!this.mediaRecorder || (!this.isPaused && !this.isRecording)) {
-      return;
-    }
-
-    try {
-      this.mediaRecorder.resume();
-      if (this.pausedAtEpoch > 0) {
-        this.pausedAccumulatedMs += Date.now() - this.pausedAtEpoch;
-        this.pausedAtEpoch = 0;
-      }
-      this.isPaused = false;
-      this.isRecording = true;
-      this.statusText = '🔴 Recording resumed.';
-      this.syncDocumentTitle();
-      this.cdr.markForCheck();
-    } catch {
-      this.warningText = 'Resume is not available in this browser for the current recording session.';
-      this.cdr.markForCheck();
-    }
-  }
-
-  stopRecording(): void {
-    if (!this.mediaRecorder || (!this.isRecording && !this.isPaused) || this.isStopping) {
-      return;
-    }
-
-    this.isStopping = true;
+  try {
+    this.mediaRecorder.pause();
+    this.isPaused = true;
     this.isRecording = false;
-    this.isPaused = false;
-    this.isProcessing = true;
-    this.statusText = '🎬 Finalizing your recording…';
-    this.startProcessingAnimation();
+    this.pausedAtEpoch = Date.now();
+    this.statusText = '⏸️ Recording paused.';
     this.syncDocumentTitle();
     this.cdr.markForCheck();
-
-    try {
-      this.mediaRecorder.stop();
-    } catch {
-      this.finishStopWithFailure('The recorder could not stop cleanly in this browser.');
-    }
+  } catch {
+    this.warningText = 'Pause is not available in this browser for the current recording session.';
+    this.cdr.markForCheck();
   }
+}
+
+resumeRecording(): void {
+  if (!this.mediaRecorder || !this.isPaused) {
+    return;
+  }
+
+  try {
+    this.mediaRecorder.resume();
+    if (this.pausedAtEpoch > 0) {
+      this.pausedAccumulatedMs += Date.now() - this.pausedAtEpoch;
+      this.pausedAtEpoch = 0;
+    }
+    this.isPaused = false;
+    this.isRecording = true;
+    this.statusText = '🔴 Recording resumed.';
+    this.syncDocumentTitle();
+    this.cdr.markForCheck();
+  } catch {
+    this.warningText = 'Resume is not available in this browser for the current recording session.';
+    this.cdr.markForCheck();
+  }
+}
+stopRecording(): void {
+  if (!this.mediaRecorder || (!this.isRecording && !this.isPaused) || this.isStopping) {
+    return;
+  }
+
+  this.isStopping = true;
+  this.isRecording = false;
+  this.isPaused = false;
+  this.isProcessing = true;
+  this.statusText = '🎬 Finalizing your recording…';
+  this.startProcessingAnimation();
+  this.syncDocumentTitle();
+  this.cdr.markForCheck();
+
+  try {
+    this.mediaRecorder.stop();
+  } catch {
+    this.finishStopWithFailure('The recorder could not stop cleanly in this browser.');
+  }
+}
 
   async downloadRecording(): Promise<void> {
     if (!this.recordingUrl) return;
@@ -600,20 +619,37 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   }
 
   private async startRecorderPipeline(): Promise<void> {
-    const screenVideo = this.screenVideoRef?.nativeElement;
-    if (!this.displayStream || !screenVideo) {
-      throw new Error('Screen preview was not initialized.');
+  this.currentMimeType = this.pickBestMimeType();
+  this.downloadFileName = this.buildFileName(this.currentMimeType);
+
+  this.mixedAudioStream = await this.createMixedAudioStream();
+  this.recorderStream = new MediaStream();
+
+  // background-safe direct mode
+  if (!this.requiresCanvasComposition) {
+    this.isBackgroundSafeMode = true;
+
+    const displayVideoTrack = this.displayStream?.getVideoTracks()[0];
+    if (!displayVideoTrack) {
+      throw new Error('No display video track is available.');
     }
+
+    this.recorderStream.addTrack(displayVideoTrack);
+
+    for (const audioTrack of this.mixedAudioStream.getAudioTracks()) {
+      this.recorderStream.addTrack(audioTrack);
+    }
+  } else {
+    // composited mode for webcam bubble / social layouts
+    this.isBackgroundSafeMode = false;
 
     const { width, height } = await this.resolveCanvasSize();
     this.createCompositionCanvas(width, height);
     this.startCanvasLoop();
-    this.mixedAudioStream = await this.createMixedAudioStream();
 
     const canvasStream = this.compositionCanvas!.captureStream(this.targetFrameRate);
-    this.recorderStream = new MediaStream();
-
     const canvasVideoTrack = canvasStream.getVideoTracks()[0];
+
     if (!canvasVideoTrack) {
       throw new Error('The browser could not create a composited video stream.');
     }
@@ -623,60 +659,57 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     for (const audioTrack of this.mixedAudioStream.getAudioTracks()) {
       this.recorderStream.addTrack(audioTrack);
     }
-
-    this.currentMimeType = this.pickBestMimeType();
-    this.downloadFileName = this.buildFileName(this.currentMimeType);
-
-    const bitrateByQuality: Record<QualityPreset, number> = {
-      auto: this.targetFrameRate === 60 ? 8_500_000 : 5_000_000,
-      '1080p': this.targetFrameRate === 60 ? 10_000_000 : 7_000_000,
-      '720p': this.targetFrameRate === 60 ? 6_000_000 : 4_000_000,
-      '540p': this.targetFrameRate === 60 ? 3_500_000 : 2_200_000,
-    };
-
-    const recorderOptions: MediaRecorderOptions = this.currentMimeType
-      ? {
-          mimeType: this.currentMimeType,
-          videoBitsPerSecond: bitrateByQuality[this.qualityPreset],
-        }
-      : {
-          videoBitsPerSecond: bitrateByQuality[this.qualityPreset],
-        };
-
-    this.mediaRecorder = new MediaRecorder(this.recorderStream, recorderOptions);
-    this.recordedChunks = [];
-
-    this.mediaRecorder.ondataavailable = (event: BlobEvent) => {
-      if (event.data && event.data.size > 0) {
-        this.recordedChunks.push(event.data);
-        this.recordedSizeText = this.formatBytes(
-          this.recordedChunks.reduce((sum, item) => sum + item.size, 0)
-        );
-        this.syncDocumentTitle();
-        this.cdr.markForCheck();
-      }
-    };
-
-    this.mediaRecorder.onerror = () => {
-      this.finishStopWithFailure('The browser reported a recording error. Please try again.');
-    };
-
-    this.mediaRecorder.onstop = async () => {
-      await this.handleRecorderStop();
-    };
-
-    this.mediaRecorder.start(1000);
-
-    await this.audioContext?.resume().catch(() => undefined);
-
-    if (this.backgroundAudioEl) {
-      void this.backgroundAudioEl.play().catch(() => {
-        this.warningText =
-          'Background audio could not start automatically in this browser until another interaction.';
-        this.cdr.markForCheck();
-      });
-    }
   }
+
+  const bitrateByQuality: Record<QualityPreset, number> = {
+    auto: this.targetFrameRate === 60 ? 8_500_000 : 5_000_000,
+    '1080p': this.targetFrameRate === 60 ? 10_000_000 : 7_000_000,
+    '720p': this.targetFrameRate === 60 ? 6_000_000 : 4_000_000,
+    '540p': this.targetFrameRate === 60 ? 3_500_000 : 2_200_000,
+  };
+
+  const recorderOptions: MediaRecorderOptions = this.currentMimeType
+    ? {
+        mimeType: this.currentMimeType,
+        videoBitsPerSecond: bitrateByQuality[this.qualityPreset],
+      }
+    : {
+        videoBitsPerSecond: bitrateByQuality[this.qualityPreset],
+      };
+
+  this.mediaRecorder = new MediaRecorder(this.recorderStream, recorderOptions);
+  this.recordedChunks = [];
+
+  this.mediaRecorder.ondataavailable = (event: BlobEvent) => {
+    if (event.data && event.data.size > 0) {
+      this.recordedChunks.push(event.data);
+      this.recordedSizeText = this.formatBytes(
+        this.recordedChunks.reduce((sum, item) => sum + item.size, 0)
+      );
+      this.syncDocumentTitle();
+      this.cdr.markForCheck();
+    }
+  };
+
+  this.mediaRecorder.onerror = () => {
+    this.finishStopWithFailure('The browser reported a recording error. Please try again.');
+  };
+
+  this.mediaRecorder.onstop = async () => {
+    await this.handleRecorderStop();
+  };
+
+  this.mediaRecorder.start(1000);
+
+  await this.audioContext?.resume().catch(() => undefined);
+
+  if (this.backgroundAudioEl) {
+    void this.backgroundAudioEl.play().catch(() => {
+      this.warningText = 'Background audio could not start automatically in this browser until another interaction.';
+      this.cdr.markForCheck();
+    });
+  }
+}
 
   private async resolveCanvasSize(): Promise<{ width: number; height: number }> {
     const screenVideo = this.screenVideoRef?.nativeElement;
@@ -1023,29 +1056,38 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   }
 
   private async handleRecorderStop(): Promise<void> {
-    try {
-      const blob = new Blob(this.recordedChunks, {
-        type: this.currentMimeType || 'video/webm',
-      });
+  try {
+    const blob = new Blob(this.recordedChunks, {
+      type: this.currentMimeType || 'video/webm',
+    });
 
-      if (!blob.size) {
-        throw new Error('The recorded file is empty.');
-      }
-
-      const minimumProcessingDelay = this.delay(2000);
-      this.recordingUrl = URL.createObjectURL(blob);
-      this.recordedSizeText = this.formatBytes(blob.size);
-      this.hasRecording = true;
-
-      await minimumProcessingDelay;
-      await this.attachPlaybackVideo();
-
-      this.statusText = '✅ Recording complete. Preview or download your file.';
-      this.finishStopSuccess();
-    } catch (error: unknown) {
-      this.finishStopWithFailure(this.getReadableError(error));
+    if (!blob.size) {
+      throw new Error('The recorded file is empty.');
     }
+
+    const minimumProcessingDelay = this.delay(1600);
+    this.recordingUrl = URL.createObjectURL(blob);
+    this.recordedSizeText = this.formatBytes(blob.size);
+    this.hasRecording = true;
+
+    await minimumProcessingDelay;
+    await this.attachPlaybackVideo();
+
+    this.statusText = '✅ Recording complete. Preview or download your file.';
+    this.finishStopSuccess();
+
+    // best-effort only; browser may ignore
+    setTimeout(() => {
+      try {
+        window.focus();
+      } catch {
+        // no-op
+      }
+    }, 50);
+  } catch (error: unknown) {
+    this.finishStopWithFailure(this.getReadableError(error));
   }
+}
 
   private async attachPlaybackVideo(): Promise<void> {
     const playbackVideo = this.playbackVideoRef?.nativeElement;
@@ -1060,35 +1102,40 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   }
 
   private finishStopSuccess(): void {
-    this.stopElapsedTimer();
-    this.stopCanvasLoop();
-    this.stopProcessingAnimation();
-    this.isStopping = false;
-    this.isProcessing = false;
-    this.isPaused = false;
-    this.isRecording = false;
-    this.isReadyModalOpen = true;
-    this.cleanupRecorderOnly();
-    this.cleanupMediaStreams();
-    this.syncDocumentTitle();
-    this.cdr.markForCheck();
-  }
+  this.stopElapsedTimer();
+  this.stopCanvasLoop();
+  this.stopProcessingAnimation();
 
-  private finishStopWithFailure(message: string): void {
-    this.stopElapsedTimer();
-    this.stopCanvasLoop();
-    this.stopProcessingAnimation();
-    this.isStopping = false;
-    this.isProcessing = false;
-    this.isPaused = false;
-    this.isRecording = false;
-    this.cleanupRecorderOnly();
-    this.cleanupMediaStreams();
-    this.errorText = message;
-    this.statusText = 'Recording ended with an error.';
-    this.syncDocumentTitle();
-    this.cdr.markForCheck();
-  }
+  this.isStopping = false;
+  this.isProcessing = false;
+  this.isPaused = false;
+  this.isRecording = false;
+  this.isReadyModalOpen = true;
+
+  this.cleanupRecorderOnly();
+  this.cleanupMediaStreams();
+  this.syncDocumentTitle();
+  this.cdr.markForCheck();
+}
+
+private finishStopWithFailure(message: string): void {
+  this.stopElapsedTimer();
+  this.stopCanvasLoop();
+  this.stopProcessingAnimation();
+
+  this.isStopping = false;
+  this.isProcessing = false;
+  this.isPaused = false;
+  this.isRecording = false;
+
+  this.cleanupRecorderOnly();
+  this.cleanupMediaStreams();
+
+  this.errorText = message;
+  this.statusText = 'Recording ended with an error.';
+  this.syncDocumentTitle();
+  this.cdr.markForCheck();
+}
 
   private cleanupRecorderOnly(): void {
     this.stopBackgroundAudio();
@@ -1280,37 +1327,35 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   }
 
   private syncDocumentTitle(): void {
-    if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined') return;
 
-    if (this.isRecording) {
-      document.title = `🔴 REC ${this.elapsedText} • Screen Recorder`;
-      return;
-    }
+  if (this.isRecording) {
+    document.title = `🔴 REC ${this.elapsedText} • Screen Recorder`;
+    return;
+  }
 
-    if (this.isPaused) {
-      document.title = `⏸️ ${this.elapsedText} • Screen Recorder`;
-      return;
-    }
+  if (this.isPaused) {
+    document.title = `⏸️ ${this.elapsedText} • Screen Recorder`;
+    return;
+  }
 
-    if (this.isPreparing) {
-      document.title = '⏳ Preparing • Screen Recorder';
-      return;
-    }
+  if (this.isPreparing) {
+    document.title = '⏳ Preparing • Screen Recorder';
+    return;
+  }
 
-    if (this.isStopping || this.isProcessing) {
-      document.title = '🎬 Finalizing • Screen Recorder';
-      return;
-    }
+  if (this.isStopping || this.isProcessing) {
+    document.title = '🎬 Finalizing • Screen Recorder';
+    return;
+  }
 
+  document.title = this.originalDocumentTitle;
+}
+ private restoreDocumentTitle(): void {
+  if (typeof document !== 'undefined') {
     document.title = this.originalDocumentTitle;
   }
-
-  private restoreDocumentTitle(): void {
-    if (typeof document !== 'undefined') {
-      document.title = this.originalDocumentTitle;
-    }
-  }
-
+}
   private delay(ms: number): Promise<void> {
     return new Promise((resolve) => window.setTimeout(resolve, ms));
   }
@@ -1318,4 +1363,11 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   private pad(value: number): string {
     return String(value).padStart(2, '0');
   }
+  get requiresCanvasComposition(): boolean {
+  return (
+    this.includeCamera ||
+    this.shareTemplate === 'instagram-reel' ||
+    this.shareTemplate === 'facebook-story'
+  );
+}
 }

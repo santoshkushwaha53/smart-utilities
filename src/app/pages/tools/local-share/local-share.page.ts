@@ -43,31 +43,28 @@ export class LocalSharePage implements OnInit, OnDestroy {
   protected readonly role = signal<ShareRole>("sender");
   protected readonly flowMode = signal<FlowMode>("signaling");
   protected readonly wizardStep = signal<WizardStep>(1);
-
-sendElapsedSec = 0;
-receiveElapsedSec = 0;
-
-sendEtaSec = 0;
-receiveEtaSec = 0;
-
-sendSpeedBps = 0;
-receiveSpeedBps = 0;
-
-private sendStartedAt = 0;
-private receiveStartedAt = 0;
-private sendTimer: number | null = null;
-private receiveTimer: number | null = null;
   protected readonly logs = signal<string[]>([
     "Ready. No file bytes are uploaded to your server.",
   ]);
+
+  sendElapsedSec = 0;
+  receiveElapsedSec = 0;
+  sendEtaSec = 0;
+  receiveEtaSec = 0;
+  sendSpeedBps = 0;
+  receiveSpeedBps = 0;
+
+  private sendStartedAt = 0;
+  private receiveStartedAt = 0;
+  private sendTimer: number | null = null;
+  private receiveTimer: number | null = null;
 
   qrError = "";
   roomId = this.createRoomId();
 
   private readonly localSignalUrl = "ws://localhost:8787";
-  private readonly prodSignalUrl = "wss://smartutilitiesai-signal-server.onrender.com";
-  // switch to your custom domain later if needed:
-  // private readonly prodSignalUrl = "wss://signal.smartutilitiesai.com";
+  private readonly prodSignalUrl =
+    "wss://smartutilitiesai-signal-server.onrender.com";
 
   signalingUrl = this.getDefaultSignalingUrl();
   pairLink = "";
@@ -92,14 +89,16 @@ private receiveTimer: number | null = null;
   bytesSent = 0;
   bytesReceived = 0;
 
- 
   remoteFileName = "";
   remoteFileSize = 0;
   remoteFileMime = "application/octet-stream";
   remoteDownloadUrl = "";
   remoteReady = false;
 
-
+  deviceIntent: ShareRole | null = null;
+  showIntentPrompt = false;
+  transferStatus = "Waiting for connection…";
+  peerLabel = "other device";
 
   private pc: RTCPeerConnection | null = null;
   private dataChannel: RTCDataChannel | null = null;
@@ -120,18 +119,25 @@ private receiveTimer: number | null = null;
   async ngOnInit(): Promise<void> {
     this.restoreFromQuery();
     await this.refreshPairLink();
+
+    if (this.role() === "receiver" && this.flowMode() === "signaling") {
+      this.showIntentPrompt = true;
+      this.wizardStep.set(2);
+      await this.connectSignaling("receiver");
+      this.transferStatus = "This device is connected. Ready to receive?";
+    }
   }
 
-ngOnDestroy(): void {
-  this.destroyed = true;
-  this.stopSendMetrics();
-  this.stopReceiveMetrics();
-  this.cleanupRealtime();
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.stopSendMetrics();
+    this.stopReceiveMetrics();
+    this.cleanupRealtime();
 
-  if (this.remoteDownloadUrl) {
-    URL.revokeObjectURL(this.remoteDownloadUrl);
+    if (this.remoteDownloadUrl) {
+      URL.revokeObjectURL(this.remoteDownloadUrl);
+    }
   }
-}
 
   protected goToStep(step: WizardStep): void {
     this.wizardStep.set(step);
@@ -154,11 +160,43 @@ ngOnDestroy(): void {
     return this.dataChannelState === "open";
   }
 
+  protected senderView(): boolean {
+    return this.deviceIntent === "sender";
+  }
+
+  protected receiverView(): boolean {
+    return this.deviceIntent === "receiver" || this.role() === "receiver";
+  }
+
+  protected async chooseDeviceIntent(intent: ShareRole): Promise<void> {
+    this.deviceIntent = intent;
+    this.role.set(intent);
+    this.showIntentPrompt = false;
+    this.wizardStep.set(2);
+
+    if (this.flowMode() === "signaling") {
+      await this.connectSignaling(intent);
+    }
+
+    if (intent === "sender") {
+      this.transferStatus = this.selectedFile
+        ? this.dataChannelState === "open"
+          ? `${this.fileName} is ready to send.`
+          : `${this.fileName} is ready. Waiting for receiver connection…`
+        : "Choose a file to get ready for transfer.";
+    } else {
+      this.transferStatus =
+        this.dataChannelState === "open"
+          ? `Connected to ${this.peerLabel}. Waiting for file…`
+          : "This device is ready to receive. Waiting for sender…";
+    }
+  }
+
   protected setupChecklist(): { label: string; done: boolean }[] {
     return [
       { label: "Signaling connected", done: this.signalState === "connected" },
-      { label: "File selected", done: !!this.selectedFile },
-      { label: "Offer created", done: !!this.senderOfferText || this.dataChannelState === "open" },
+      { label: "Action selected", done: !!this.deviceIntent },
+      { label: "File selected", done: !!this.selectedFile || this.receiverView() },
       { label: "Secure channel ready", done: this.dataChannelState === "open" },
     ];
   }
@@ -189,6 +227,64 @@ ngOnDestroy(): void {
 
   protected receiveElapsedLabel(): string {
     return this.receiveElapsedSec > 0 ? this.formatDuration(this.receiveElapsedSec) : "0 sec";
+  }
+
+  protected connectionBadge(): string {
+    if (this.dataChannelState === "open") return "Connected";
+    if (this.signalState === "connected") return "Joined room";
+    if (this.signalState === "connecting") return "Connecting";
+    return "Waiting";
+  }
+
+  protected senderPrimaryText(): string {
+    if (this.sending) {
+      return this.fileName
+        ? `Sending ${this.fileName} to ${this.peerLabel}…`
+        : `Sending file to ${this.peerLabel}…`;
+    }
+
+    if (!this.selectedFile) {
+      return "Choose a file to get ready for transfer.";
+    }
+
+    if (this.dataChannelState !== "open") {
+      return `${this.fileName} is ready. Waiting for receiver connection…`;
+    }
+
+    if (this.transferPercent >= 100) {
+      return `${this.fileName} sent successfully.`;
+    }
+
+    return `${this.fileName} is ready to send.`;
+  }
+
+  protected receiverPrimaryText(): string {
+    if (this.remoteReady && this.remoteFileName) {
+      return `${this.remoteFileName} received. Ready to download.`;
+    }
+
+    if (this.receivingPercent > 0 && this.receivingPercent < 100) {
+      return this.remoteFileName
+        ? `Receiving ${this.remoteFileName} from ${this.peerLabel}…`
+        : `Receiving file from ${this.peerLabel}…`;
+    }
+
+    if (this.dataChannelState === "open") {
+      return `Connected to ${this.peerLabel}. Waiting for sender to start transfer…`;
+    }
+
+    return "Waiting for sender to connect…";
+  }
+
+  protected receiverStandbyText(): string {
+    if (this.dataChannelState === "open") {
+      return "Connected. Waiting for a file to arrive.";
+    }
+    return "Waiting for sender connection and file transfer.";
+  }
+
+  protected humanBytes(bytes: number): string {
+    return this.formatBytes(bytes);
   }
 
   protected async refreshPairLink(): Promise<void> {
@@ -257,7 +353,14 @@ ngOnDestroy(): void {
     this.sendSpeedBps = 0;
 
     if (file) {
+      this.deviceIntent = "sender";
+      this.role.set("sender");
       this.wizardStep.set(2);
+      this.transferStatus =
+        this.dataChannelState === "open"
+          ? `${file.name} is ready to send.`
+          : `${file.name} is ready. Waiting for receiver connection…`;
+
       this.pushLog(`Selected file: ${file.name} (${this.formatBytes(file.size)})`);
     }
   }
@@ -285,7 +388,18 @@ ngOnDestroy(): void {
 
       this.ws.onopen = () => {
         this.signalState = "connected";
+        this.peerLabel = role === "sender" ? "receiver device" : "sender device";
         this.pushLog(`Connected to signaling server as ${role}.`);
+
+        if (role === "receiver") {
+          this.transferStatus = "This device is connected. Ready to receive?";
+          this.showIntentPrompt = true;
+        } else {
+          this.transferStatus = this.selectedFile
+            ? `${this.fileName} is ready. Waiting for receiver connection…`
+            : "This device is connected. Choose a file to transfer.";
+        }
+
         this.sendSignal({
           type: "join",
           roomId: this.roomId.trim(),
@@ -332,6 +446,7 @@ ngOnDestroy(): void {
 
       this.ws.onerror = () => {
         this.signalState = "error";
+        this.transferStatus = "Could not connect to signaling server.";
         this.pushLog(`Could not connect to signaling server: ${url}`);
       };
 
@@ -343,14 +458,17 @@ ngOnDestroy(): void {
       };
     } catch (error) {
       this.signalState = "error";
+      this.transferStatus = "Failed to connect.";
       this.pushLog(`Failed to connect: ${this.errorMessage(error)}`);
     }
   }
 
   protected async createOffer(): Promise<void> {
     this.role.set("sender");
+    this.deviceIntent = "sender";
 
     if (!this.selectedFile) {
+      this.transferStatus = "Choose a file first.";
       this.pushLog("Choose a file first.");
       return;
     }
@@ -371,6 +489,7 @@ ngOnDestroy(): void {
       await this.waitForIceGathering();
 
       this.senderOfferText = JSON.stringify(this.pc.localDescription);
+      this.transferStatus = `Secure channel request created for ${this.peerLabel}.`;
       this.pushLog("Offer created.");
 
       if (this.flowMode() === "signaling" && this.ws?.readyState === WebSocket.OPEN) {
@@ -382,12 +501,14 @@ ngOnDestroy(): void {
         this.pushLog("Offer sent to signaling server.");
       }
     } catch (error) {
+      this.transferStatus = "Failed to create secure channel.";
       this.pushLog(`Failed to create offer: ${this.errorMessage(error)}`);
     }
   }
 
   protected async createAnswerFromOffer(auto = false): Promise<void> {
     this.role.set("receiver");
+    this.deviceIntent = "receiver";
 
     const offerText = this.receiverOfferText;
 
@@ -411,6 +532,7 @@ ngOnDestroy(): void {
       await this.waitForIceGathering();
 
       this.receiverAnswerText = JSON.stringify(this.pc.localDescription);
+      this.transferStatus = "Receiver is ready. Waiting for direct channel…";
       this.pushLog(auto ? "Answer created automatically." : "Answer created.");
 
       if (this.flowMode() === "signaling" && this.ws?.readyState === WebSocket.OPEN) {
@@ -422,6 +544,7 @@ ngOnDestroy(): void {
         this.pushLog("Answer sent to signaling server.");
       }
     } catch (error) {
+      this.transferStatus = "Failed to create answer.";
       this.pushLog(`Failed to create answer: ${this.errorMessage(error)}`);
     }
   }
@@ -444,19 +567,23 @@ ngOnDestroy(): void {
         await this.pc.setRemoteDescription(new RTCSessionDescription(answer));
       }
 
+      this.transferStatus = "Secure channel answer applied.";
       this.pushLog(auto ? "Answer applied automatically." : "Answer applied.");
     } catch (error) {
+      this.transferStatus = "Failed to apply answer.";
       this.pushLog(`Failed to apply answer: ${this.errorMessage(error)}`);
     }
   }
 
   protected async sendFile(): Promise<void> {
     if (!this.selectedFile) {
+      this.transferStatus = "Choose a file first.";
       this.pushLog("Choose a file first.");
       return;
     }
 
     if (!this.dataChannel || this.dataChannel.readyState !== "open") {
+      this.transferStatus = "Waiting for receiver connection…";
       this.pushLog("Data channel is not open yet.");
       return;
     }
@@ -471,6 +598,7 @@ ngOnDestroy(): void {
     this.transferPercent = 0;
     this.bytesSent = 0;
     this.startSendMetrics(this.selectedFile.size);
+    this.transferStatus = `Sending ${this.selectedFile.name} to ${this.peerLabel}…`;
 
     try {
       const meta: TransferMeta = {
@@ -513,9 +641,11 @@ ngOnDestroy(): void {
       this.transferPercent = 100;
       this.sendEtaSec = 0;
       this.stopSendMetrics();
+      this.transferStatus = `${this.selectedFile.name} sent successfully.`;
       this.pushLog("Transfer completed.");
     } catch (error) {
       this.stopSendMetrics();
+      this.transferStatus = "Transfer failed.";
       this.pushLog(`Transfer failed: ${this.errorMessage(error)}`);
     } finally {
       this.sending = false;
@@ -539,7 +669,6 @@ ngOnDestroy(): void {
     this.receivingPercent = 0;
     this.bytesSent = 0;
     this.bytesReceived = 0;
-
     this.sendElapsedSec = 0;
     this.receiveElapsedSec = 0;
     this.sendEtaSec = 0;
@@ -547,6 +676,14 @@ ngOnDestroy(): void {
     this.sendSpeedBps = 0;
     this.receiveSpeedBps = 0;
 
+    this.deviceIntent = null;
+    this.showIntentPrompt = false;
+    this.transferStatus = "Waiting for connection…";
+    this.peerLabel = "other device";
+
+    this.selectedFile = null;
+    this.fileName = "";
+    this.fileSizeLabel = "";
     this.remoteFileName = "";
     this.remoteFileSize = 0;
     this.remoteFileMime = "application/octet-stream";
@@ -554,17 +691,6 @@ ngOnDestroy(): void {
     this.expectedIncomingBytes = 0;
     this.incomingChunks = [];
     this.wizardStep.set(1);
-    this.wizardStep.set(1);
-
-this.sendElapsedSec = 0;
-this.receiveElapsedSec = 0;
-this.sendEtaSec = 0;
-this.receiveEtaSec = 0;
-this.sendSpeedBps = 0;
-this.receiveSpeedBps = 0;
-
-this.stopSendMetrics();
-this.stopReceiveMetrics();
 
     if (this.remoteDownloadUrl) {
       URL.revokeObjectURL(this.remoteDownloadUrl);
@@ -584,12 +710,14 @@ this.stopReceiveMetrics();
     this.flowMode.set("manual");
     this.closeSocket();
     this.signalState = "disconnected";
+    this.transferStatus = "Manual SDP mode enabled.";
     await this.refreshPairLink();
     this.pushLog("Switched to manual SDP exchange mode.");
   }
 
   protected async useSignalingMode(): Promise<void> {
     this.flowMode.set("signaling");
+    this.transferStatus = "QR + signaling mode enabled.";
     await this.refreshPairLink();
     this.pushLog("Switched to QR + signaling mode.");
   }
@@ -627,6 +755,15 @@ this.stopReceiveMetrics();
     channel.onopen = () => {
       this.dataChannelState = "open";
       this.wizardStep.set(3);
+
+      if (this.receiverView()) {
+        this.transferStatus = `Connected to ${this.peerLabel}. Waiting for file…`;
+      } else {
+        this.transferStatus = this.selectedFile
+          ? `${this.fileName} is ready to send.`
+          : `Connected to ${this.peerLabel}. Choose a file to send.`;
+      }
+
       this.pushLog("Secure direct channel is ready.");
     };
 
@@ -634,11 +771,13 @@ this.stopReceiveMetrics();
       this.dataChannelState = "closed";
       this.stopSendMetrics();
       this.stopReceiveMetrics();
+      this.transferStatus = "Connection closed.";
       this.pushLog("Data channel closed.");
     };
 
     channel.onerror = () => {
       this.dataChannelState = "error";
+      this.transferStatus = "Data channel error.";
       this.pushLog("Data channel error.");
     };
 
@@ -660,6 +799,7 @@ this.stopReceiveMetrics();
             this.remoteReady = false;
             this.wizardStep.set(3);
             this.startReceiveMetrics(msg.size);
+            this.transferStatus = `Receiving ${msg.name} from ${this.peerLabel}…`;
             this.pushLog(`Receiving ${msg.name}...`);
             return;
           }
@@ -678,6 +818,7 @@ this.stopReceiveMetrics();
             this.receivingPercent = 100;
             this.receiveEtaSec = 0;
             this.stopReceiveMetrics();
+            this.transferStatus = `${this.remoteFileName} received successfully.`;
             this.pushLog(`Received ${this.remoteFileName}.`);
             return;
           }
@@ -752,23 +893,27 @@ this.stopReceiveMetrics();
       channel.addEventListener("bufferedamountlow", done);
     });
   }
-private startSendMetrics(totalBytes: number): void {
-  this.stopSendMetrics();
-  this.sendElapsedSec = 0;
-  this.sendEtaSec = 0;
-  this.sendSpeedBps = 0;
-  this.sendStartedAt = Date.now();
 
-  this.sendTimer = window.setInterval(() => {
-    this.sendElapsedSec = Math.max(1, Math.round((Date.now() - this.sendStartedAt) / 1000));
+  private startSendMetrics(totalBytes: number): void {
+    this.stopSendMetrics();
+    this.sendElapsedSec = 0;
+    this.sendEtaSec = 0;
+    this.sendSpeedBps = 0;
+    this.sendStartedAt = Date.now();
 
-    if (this.bytesSent > 0) {
-      this.sendSpeedBps = this.bytesSent / Math.max(this.sendElapsedSec, 1);
-      const remaining = Math.max(totalBytes - this.bytesSent, 0);
-      this.sendEtaSec = this.sendSpeedBps > 0 ? remaining / this.sendSpeedBps : 0;
-    }
-  }, 1000);
-}
+    this.sendTimer = window.setInterval(() => {
+      this.sendElapsedSec = Math.max(
+        1,
+        Math.round((Date.now() - this.sendStartedAt) / 1000)
+      );
+
+      if (this.bytesSent > 0) {
+        this.sendSpeedBps = this.bytesSent / Math.max(this.sendElapsedSec, 1);
+        const remaining = Math.max(totalBytes - this.bytesSent, 0);
+        this.sendEtaSec = this.sendSpeedBps > 0 ? remaining / this.sendSpeedBps : 0;
+      }
+    }, 1000);
+  }
 
   private stopSendMetrics(): void {
     if (this.sendTimer !== null) {
@@ -785,7 +930,11 @@ private startSendMetrics(totalBytes: number): void {
     this.receiveStartedAt = Date.now();
 
     this.receiveTimer = window.setInterval(() => {
-      this.receiveElapsedSec = Math.max(1, Math.round((Date.now() - this.receiveStartedAt) / 1000));
+      this.receiveElapsedSec = Math.max(
+        1,
+        Math.round((Date.now() - this.receiveStartedAt) / 1000)
+      );
+
       if (this.bytesReceived > 0) {
         this.receiveSpeedBps = this.bytesReceived / Math.max(this.receiveElapsedSec, 1);
         const remaining = Math.max(totalBytes - this.bytesReceived, 0);
@@ -842,6 +991,7 @@ private startSendMetrics(totalBytes: number): void {
 
     if (role === "receiver" && room) {
       this.wizardStep.set(2);
+      this.showIntentPrompt = true;
     }
   }
 
@@ -851,6 +1001,7 @@ private startSendMetrics(totalBytes: number): void {
       minute: "2-digit",
       second: "2-digit",
     });
+
     this.logs.update((items) => [`${now} — ${message}`, ...items].slice(0, 24));
   }
 
@@ -870,6 +1021,7 @@ private startSendMetrics(totalBytes: number): void {
 
   private formatBytes(bytes: number): string {
     if (!bytes) return "0 B";
+
     const units = ["B", "KB", "MB", "GB", "TB"];
     let size = bytes;
     let unit = 0;
@@ -896,5 +1048,4 @@ private startSendMetrics(totalBytes: number): void {
   private errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : "Unknown error";
   }
-  
 }

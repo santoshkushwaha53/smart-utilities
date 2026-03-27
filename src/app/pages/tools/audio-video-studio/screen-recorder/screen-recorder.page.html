@@ -14,7 +14,20 @@
         <span class="pill">Screen / Mic / Webcam</span>
       </div>
     </header>
+<div class="recordingRail cardGlass" *ngIf="recordingBannerVisible">
+  <div class="recordingRailMain">
+    <span class="railDot"></span>
+    <strong>{{ recordingBannerText }}</strong>
+  </div>
 
+  <div class="recordingRailMeta">
+    <span class="railChip">⏱️ Length: {{ recordingLengthText }}</span>
+    <span class="railChip">💾 {{ recordedSizeText }}</span>
+    <span class="railChip">🎞️ {{ qualityBadgeText }}</span>
+    <span class="railChip">{{ backgroundModeLabel }}</span>
+    <span class="railChip">{{ pageVisibilityText }}</span>
+  </div>
+</div>
     <div class="recordingRail cardGlass" *ngIf="recordingBannerVisible">
       <div class="recordingRailMain">
         <span class="railDot"></span>
@@ -65,22 +78,26 @@
         </div>
       </div>
 
-      <div class="heroMeta">
-        <div class="metaBox">
-          <strong>1</strong>
-          <span>Choose setup</span>
-        </div>
+     <div class="heroMeta stepsFlow">
+  <div class="stepNode active">
+    <div class="stepCircle">1</div>
+    <div class="stepLabel">Choose setup</div>
+  </div>
 
-        <div class="metaBox">
-          <strong>2</strong>
-          <span>Record & preview</span>
-        </div>
+  <div class="stepArrow">➜</div>
 
-        <div class="metaBox">
-          <strong>3</strong>
-          <span>Download / share</span>
-        </div>
-      </div>
+  <div class="stepNode" [class.active]="isPreparing || isRecording || isPaused">
+    <div class="stepCircle">2</div>
+    <div class="stepLabel">Record & preview</div>
+  </div>
+
+  <div class="stepArrow">➜</div>
+
+  <div class="stepNode" [class.active]="hasRecording">
+    <div class="stepCircle">3</div>
+    <div class="stepLabel">Download / share</div>
+  </div>
+</div>
     </section>
 
     <section class="recorderShell">
@@ -306,9 +323,10 @@
             <p>Choose a screen, window, or tab and start your capture when ready.</p>
           </div>
 
-          <div class="previewHud" *ngIf="isRecording || isPreparing || isPaused">
-            <div class="hudPill recordPill">🔴 {{ isPaused ? 'Paused' : (isPreparing ? 'Preparing' : 'Recording') }} • {{ recordingLengthText }}</div>
-            <div class="hudPill">💾 {{ recordedSizeText }}</div>
+     <div class="previewHud" *ngIf="isRecording || isPreparing || isPaused">
+           <div class="hudPill recordPill">
+  {{ isPaused ? '⏸️ Paused' : (isPreparing ? '⏳ Preparing' : '🔴 Recording') }} • {{ recordingLengthText }}
+</div> <div class="hudPill">💾 {{ recordedSizeText }}</div>
             <div class="hudPill">🎞️ {{ qualityBadgeText }}</div>
             <div class="hudPill">{{ includeMic ? '🎤 Mic on' : '🔇 Mic off' }}</div>
             <div class="hudPill">{{ includeCamera ? '📷 Camera on' : '🚫 Camera off' }}</div>

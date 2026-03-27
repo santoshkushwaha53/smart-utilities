@@ -38,7 +38,12 @@
     </section>
 
     <section class="wizardNav cardGlass">
-      <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 1" (click)="goToStep(1)">
+      <button
+        type="button"
+        class="wizardNavItem"
+        [class.active]="wizardStep() === 1"
+        (click)="goToStep(1)"
+      >
         <span>1</span>
         <div>
           <strong>Pair</strong>
@@ -46,19 +51,29 @@
         </div>
       </button>
 
-      <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 2" (click)="goToStep(2)">
+      <button
+        type="button"
+        class="wizardNavItem"
+        [class.active]="wizardStep() === 2"
+        (click)="goToStep(2)"
+      >
         <span>2</span>
         <div>
           <strong>Setup</strong>
-          <small>Connect and prepare the secure channel</small>
+          <small>Choose transfer or receive</small>
         </div>
       </button>
 
-      <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 3" (click)="goToStep(3)">
+      <button
+        type="button"
+        class="wizardNavItem"
+        [class.active]="wizardStep() === 3"
+        (click)="goToStep(3)"
+      >
         <span>3</span>
         <div>
           <strong>Transfer</strong>
-          <small>Send, receive, and download</small>
+          <small>Track progress and download</small>
         </div>
       </button>
     </section>
@@ -66,10 +81,10 @@
     <section class="wizardScreen" *ngIf="wizardStep() === 1">
       <article class="cardGlass pairOnlyCard">
         <div class="sectionHead">
-          <h2>Step 1 — Pair the receiver device</h2>
+          <h2>Step 1 — Pair the other device</h2>
           <p>
-            Open this page on the other device and scan the QR code, or copy the room link.
-            Once the receiver device is ready, continue to setup.
+            Open this page on the other device and scan the QR code. The QR already includes the room
+            and receiver setup.
           </p>
         </div>
 
@@ -77,7 +92,7 @@
           <div class="qrBox" [class.hasQr]="!!pairQrDataUrl">
             <ng-container *ngIf="pairQrDataUrl; else qrFallbackTpl">
               <img [src]="pairQrDataUrl" alt="Pair QR code" />
-              <div class="qrHint">Scan this on the receiver device.</div>
+              <div class="qrHint">Scan this on the other device.</div>
             </ng-container>
 
             <ng-template #qrFallbackTpl>
@@ -91,20 +106,26 @@
 
           <div class="pairMeta">
             <div class="pairMetaRow">
-              <span>Room</span>
+              <span>Room code</span>
               <strong>{{ roomId }}</strong>
             </div>
 
             <div class="pairMetaRow">
-              <span>Link</span>
-              <small class="pairLinkText">{{ pairLink }}</small>
+              <span>Quick pairing</span>
+              <small>Scan the QR on the other device. No long URL is shown to the user.</small>
+            </div>
+
+            <div class="pairCallout">
+              <strong>Next step</strong>
+              <small>After the other device opens this page, continue to setup.</small>
             </div>
 
             <div class="inlineActions">
-              <button type="button" class="btn btnGhost" (click)="copy(pairLink)">Copy link</button>
-              <button type="button" class="btn btnSubtle" (click)="refreshPairLink()">Refresh QR</button>
+              <button type="button" class="btn btnSubtle" (click)="refreshPairLink()">
+                Refresh QR
+              </button>
               <button type="button" class="btn btnPrimary" (click)="continueToSetup()">
-                Receiver paired, continue
+                Continue
               </button>
             </div>
           </div>
@@ -115,8 +136,11 @@
     <section class="wizardScreen setupScreen" *ngIf="wizardStep() === 2">
       <article class="cardGlass configCard">
         <div class="sectionHead">
-          <h2>Step 2 — Setup the connection</h2>
-          <p>Choose the mode, connect devices, pick the file, then create the secure channel.</p>
+          <h2>Step 2 — Setup this device</h2>
+          <p>
+            Connect to the room, choose whether this device will transfer or receive,
+            and get ready for the secure channel.
+          </p>
         </div>
 
         <div class="modeTabs">
@@ -165,21 +189,33 @@
 
         <div class="inlineActions">
           <button type="button" class="btn btnGhost" (click)="backToPair()">Back</button>
-          <button type="button" class="btn btnPrimary" (click)="connectSignaling('sender')">
-            Connect this device as sender
+          <button type="button" class="btn btnPrimary" (click)="showIntentPrompt = true">
+            Choose this device action
           </button>
-          <button type="button" class="btn btnGhost" (click)="connectSignaling('receiver')">
-            Connect other device as receiver
-          </button>
-          <button type="button" class="btn btnSubtle" (click)="resetAll()">
-            Reset
-          </button>
+          <button type="button" class="btn btnSubtle" (click)="resetAll()">Reset</button>
+        </div>
+
+        <div class="intentPrompt" *ngIf="showIntentPrompt || !deviceIntent">
+          <div class="intentPromptHead">
+            <strong>This device is connected</strong>
+            <small>Are you ready to transfer or receive?</small>
+          </div>
+
+          <div class="intentActions">
+            <button type="button" class="btn btnPrimary" (click)="chooseDeviceIntent('sender')">
+              Transfer from this device
+            </button>
+
+            <button type="button" class="btn btnGhost" (click)="chooseDeviceIntent('receiver')">
+              Receive on this device
+            </button>
+          </div>
         </div>
 
         <div class="statusGrid">
           <div class="statusPill">
-            <span>Role</span>
-            <strong>{{ role() }}</strong>
+            <span>Action</span>
+            <strong>{{ deviceIntent || role() }}</strong>
           </div>
           <div class="statusPill">
             <span>Signal</span>
@@ -196,10 +232,10 @@
         </div>
       </article>
 
-      <article class="cardGlass prepCard">
+      <article class="cardGlass prepCard" *ngIf="senderView()">
         <div class="sectionHead">
           <h2>Prepare the sender file</h2>
-          <p>Select the file and create the secure offer.</p>
+          <p>Select a file. Once the receiver connects, you can send it directly.</p>
         </div>
 
         <div class="uploadBox" (click)="triggerFilePicker()">
@@ -211,11 +247,26 @@
           </div>
         </div>
 
+        <div class="transferBanner compact">
+          <strong>{{ senderPrimaryText() }}</strong>
+          <small>{{ transferStatus }}</small>
+        </div>
+
         <div class="inlineActions">
-          <button type="button" class="btn btnPrimary" (click)="createOffer()">
+          <button
+            type="button"
+            class="btn btnPrimary"
+            (click)="createOffer()"
+            [disabled]="!selectedFile"
+          >
             Create secure channel
           </button>
-          <button type="button" class="btn btnGhost" (click)="openTransferStep()" [disabled]="!channelReady()">
+          <button
+            type="button"
+            class="btn btnGhost"
+            (click)="openTransferStep()"
+            [disabled]="!channelReady()"
+          >
             Go to transfer
           </button>
         </div>
@@ -246,13 +297,40 @@
               <button type="button" class="btn btnGhost" (click)="applyAnswer()">Apply answer</button>
             </div>
           </div>
+        </div>
+      </article>
 
+      <article class="cardGlass prepCard" *ngIf="receiverView()">
+        <div class="sectionHead">
+          <h2>Receiver is ready</h2>
+          <p>This device is waiting for the sender to start transfer.</p>
+        </div>
+
+        <div class="standbyCard">
+          <div class="standbyIcon">⬇</div>
+          <div class="standbyText">
+            <strong>Waiting to receive</strong>
+            <small>{{ receiverStandbyText() }}</small>
+          </div>
+        </div>
+
+        <div class="transferBanner compact">
+          <strong>{{ receiverPrimaryText() }}</strong>
+          <small>{{ transferStatus }}</small>
+        </div>
+
+        <div class="manualShell" *ngIf="flowMode() === 'manual'">
           <div class="panel">
             <div class="panelHead">
               <strong>Incoming offer</strong>
               <button type="button" class="textBtn" (click)="copy(receiverOfferText)">Copy</button>
             </div>
             <textarea [(ngModel)]="receiverOfferText" rows="6"></textarea>
+            <div class="inlineActions">
+              <button type="button" class="btn btnGhost" (click)="createAnswerFromOffer()">
+                Create answer
+              </button>
+            </div>
           </div>
 
           <div class="panel">
@@ -270,29 +348,41 @@
       <article class="cardGlass transferHero">
         <div class="sectionHead">
           <h2>Step 3 — Transfer file</h2>
-          <p>Send the file directly once the secure channel is ready.</p>
+          <p>
+            Watch the transfer progress, speed, elapsed time, received amount,
+            and estimated time remaining.
+          </p>
+        </div>
+
+        <div class="transferBanner">
+          <strong>{{ senderView() ? senderPrimaryText() : receiverPrimaryText() }}</strong>
+          <small>{{ transferStatus }}</small>
         </div>
 
         <div class="transferSummary">
           <div class="statusPill">
-            <span>Selected file</span>
-            <strong>{{ fileName || "No file selected" }}</strong>
+            <span>Connection</span>
+            <strong>{{ connectionBadge() }}</strong>
           </div>
           <div class="statusPill">
-            <span>Size</span>
-            <strong>{{ fileSizeLabel || "—" }}</strong>
+            <span>{{ senderView() ? "Selected file" : "Incoming file" }}</span>
+            <strong>
+              {{ senderView() ? (fileName || "No file selected") : (remoteFileName || "Waiting") }}
+            </strong>
           </div>
           <div class="statusPill">
-            <span>Channel</span>
-            <strong>{{ dataChannelState }}</strong>
+            <span>{{ senderView() ? "Size" : "Incoming size" }}</span>
+            <strong>
+              {{ senderView() ? (fileSizeLabel || "—") : (remoteFileSize ? humanBytes(remoteFileSize) : "Waiting") }}
+            </strong>
           </div>
           <div class="statusPill">
-            <span>Receiver download</span>
-            <strong>{{ remoteReady ? "Ready" : "Waiting" }}</strong>
+            <span>Status</span>
+            <strong>{{ transferStatus }}</strong>
           </div>
         </div>
 
-        <div class="inlineActions">
+        <div class="inlineActions" *ngIf="senderView()">
           <button type="button" class="btn btnGhost" (click)="goToStep(2)">Back to setup</button>
           <button type="button" class="btn btnPrimary" (click)="sendFile()" [disabled]="!canSendNow()">
             Send file now
@@ -313,7 +403,7 @@
           </div>
 
           <div class="metricRows">
-            <div class="metricRow"><span>Sent</span><strong>{{ bytesSent | number }} bytes</strong></div>
+            <div class="metricRow"><span>Sent</span><strong>{{ humanBytes(bytesSent) }}</strong></div>
             <div class="metricRow"><span>Speed</span><strong>{{ sendSpeedLabel() }}</strong></div>
             <div class="metricRow"><span>Elapsed</span><strong>{{ sendElapsedLabel() }}</strong></div>
             <div class="metricRow"><span>ETA</span><strong>{{ sendEtaLabel() }}</strong></div>
@@ -331,7 +421,7 @@
           </div>
 
           <div class="metricRows">
-            <div class="metricRow"><span>Received</span><strong>{{ bytesReceived | number }} bytes</strong></div>
+            <div class="metricRow"><span>Received</span><strong>{{ humanBytes(bytesReceived) }}</strong></div>
             <div class="metricRow"><span>Speed</span><strong>{{ receiveSpeedLabel() }}</strong></div>
             <div class="metricRow"><span>Elapsed</span><strong>{{ receiveElapsedLabel() }}</strong></div>
             <div class="metricRow"><span>ETA</span><strong>{{ receiveEtaLabel() }}</strong></div>
