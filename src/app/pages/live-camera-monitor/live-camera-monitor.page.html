@@ -1,0 +1,381 @@
+<div class="liveCamPage" [class.viewerFocus]="isViewerFocusMode">
+  <div class="bgBlob blobOne"></div>
+  <div class="bgBlob blobTwo"></div>
+  <div class="gridGlow"></div>
+
+  <div class="liveCamShell">
+    <section class="hero cardGlass" *ngIf="!isViewerFocusMode; else viewerFocusHead">
+      <div class="heroCopy">
+        <div class="topMini">
+          <span class="miniPill">Browser-based</span>
+          <span class="miniPill">Private live session</span>
+          <span class="miniPill">QR quick connect</span>
+        </div>
+
+        <h1>Live Camera Monitor</h1>
+        <p class="heroText">
+          Turn your phone, laptop, or webcam into a live private camera and watch
+          it from another device in real time.
+        </p>
+      </div>
+
+      <div class="modeSwitch" role="tablist" aria-label="Choose mode">
+        <button
+          type="button"
+          class="modeBtn"
+          [class.active]="mode === 'camera'"
+          (click)="switchMode('camera')"
+        >
+          Use this device as camera
+        </button>
+
+        <button
+          type="button"
+          class="modeBtn"
+          [class.active]="mode === 'viewer'"
+          (click)="switchMode('viewer')"
+        >
+          Watch a camera
+        </button>
+      </div>
+    </section>
+
+    <ng-template #viewerFocusHead>
+      <section class="focusHead cardGlass">
+        <div>
+          <h1>Live Camera Viewer</h1>
+          <p class="heroText">
+            Session {{ sessionIdDisplay }} is opened in viewer-only mode.
+          </p>
+        </div>
+
+        <div class="actionBar compact">
+          <button type="button" class="dangerBtn" (click)="closeViewerAndGoHome()">
+            Close session
+          </button>
+        </div>
+      </section>
+    </ng-template>
+
+    <section class="stepsRow" *ngIf="!isViewerFocusMode">
+      <div class="stepCard cardGlass">
+        <div class="stepNo">1</div>
+        <div>
+          <h3>Choose</h3>
+          <p>Start camera mode on one device or open viewer mode on another.</p>
+        </div>
+      </div>
+
+      <div class="stepCard cardGlass">
+        <div class="stepNo">2</div>
+        <div>
+          <h3>Connect</h3>
+          <p>Scan the QR code, use the watch link, or enter the session code.</p>
+        </div>
+      </div>
+
+      <div class="stepCard cardGlass">
+        <div class="stepNo">3</div>
+        <div>
+          <h3>Monitor</h3>
+          <p>Keep the camera page open and watch the stream in real time.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="statusRow">
+      <div class="statusCard cardGlass">
+        <span class="statusLabel">Signal</span>
+        <span class="statusPill" [class]="signalBadgeClass">{{ signalText }}</span>
+      </div>
+
+      <div class="statusCard cardGlass">
+        <span class="statusLabel">Stream</span>
+        <span class="statusPill" [class]="streamBadgeClass">{{ connectionText }}</span>
+      </div>
+    </section>
+
+    <section class="alerts" *ngIf="errorText || infoText || scannerError">
+      <div class="alert error" *ngIf="errorText">{{ errorText }}</div>
+      <div class="alert info" *ngIf="infoText">{{ infoText }}</div>
+      <div class="alert error" *ngIf="scannerError">{{ scannerError }}</div>
+    </section>
+
+    <section class="mainGrid" [class.focusGrid]="isViewerFocusMode">
+      <div class="videoCard cardGlass">
+        <div class="sectionHead">
+          <div>
+            <h2>{{ pageTitle }}</h2>
+            <p class="subText">
+              {{
+                mode === 'camera'
+                  ? 'Keep this page open on the camera device.'
+                  : 'Join using session code, QR code, or watch link.'
+              }}
+            </p>
+          </div>
+
+          <span class="liveDot" [class.on]="live">
+            {{ live ? 'LIVE' : 'STANDBY' }}
+          </span>
+        </div>
+
+        <div class="videoShell" [attr.data-mode]="mode">
+          <video
+            #localVideo
+            *ngIf="mode === 'camera'"
+            autoplay
+            playsinline
+            muted
+            [class.mirror]="mirrorPreview"
+          ></video>
+
+          <video
+            #remoteVideo
+            *ngIf="mode === 'viewer'"
+            autoplay
+            playsinline
+          ></video>
+
+          <div class="videoEmpty" *ngIf="mode === 'camera' && !cameraStarted">
+            <div class="emptyIcon">📷</div>
+            <h3>Camera preview will appear here</h3>
+            <p>Tap <strong>Start camera</strong> and allow camera permission.</p>
+          </div>
+
+          <div class="videoEmpty" *ngIf="mode === 'viewer' && !hasRemoteStream">
+            <div class="emptyIcon">📺</div>
+            <h3>Live stream will appear here</h3>
+            <p>Connect to a session and wait for the camera device to start streaming.</p>
+          </div>
+        </div>
+
+        <div class="actionBar" *ngIf="mode === 'camera'">
+          <button type="button" class="primaryBtn" (click)="startCamera()">
+            {{ cameraStarted ? 'Restart camera session' : 'Start camera' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="flipCamera()"
+            [disabled]="!cameraStarted"
+          >
+            Flip camera
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="toggleWakeLock()"
+            [disabled]="!cameraStarted || !supportsWakeLock"
+          >
+            {{ wakeLockWanted ? 'Wake lock on' : 'Keep screen awake' }}
+          </button>
+
+          <button
+            type="button"
+            class="dangerBtn"
+            (click)="endCameraSession()"
+            [disabled]="!cameraStarted"
+          >
+            End session
+          </button>
+        </div>
+
+        <div class="actionBar" *ngIf="mode === 'viewer'">
+          <button
+            type="button"
+            class="primaryBtn"
+            (click)="joinAsViewer()"
+            *ngIf="!isViewerFocusMode"
+          >
+            {{ viewerJoined ? 'Reconnect to camera' : 'Connect to camera' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="openScanner()"
+            *ngIf="!isViewerFocusMode"
+          >
+            Scan QR code
+          </button>
+
+          <button
+            type="button"
+            class="dangerBtn"
+            (click)="closeViewerAndGoHome()"
+            *ngIf="isViewerFocusMode"
+          >
+            Close session
+          </button>
+
+          <button
+            type="button"
+            class="dangerBtn"
+            (click)="disconnectViewer()"
+            [disabled]="!viewerJoined && !hasRemoteStream"
+            *ngIf="!isViewerFocusMode"
+          >
+            Disconnect
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="resetEverything()"
+            *ngIf="!isViewerFocusMode"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <aside class="sideStack" *ngIf="!isViewerFocusMode">
+        <div class="cardGlass sideCard" *ngIf="mode === 'camera'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>Session details</h3>
+              <p class="subText">Scan the QR code or open the watch link on the other device.</p>
+            </div>
+          </div>
+
+          <div class="qrPanel" *ngIf="qrCodeDataUrl; else qrPlaceholder">
+            <img [src]="qrCodeDataUrl" alt="Watch session QR code" />
+            <p>Scan this QR code from the viewer device.</p>
+          </div>
+
+          <ng-template #qrPlaceholder>
+            <div class="qrPlaceholder">
+              Start camera to generate the session QR code.
+            </div>
+          </ng-template>
+
+          <div class="detailBlock">
+            <label>Session code</label>
+            <div class="valueRow bigValue">{{ sessionIdDisplay }}</div>
+            <button
+              type="button"
+              class="smallBtn"
+              (click)="copySessionCode()"
+              [disabled]="!sessionId"
+            >
+              Copy code
+            </button>
+          </div>
+
+          <div class="detailBlock">
+            <label>Watch link</label>
+            <textarea
+              class="linkBox"
+              readonly
+              [value]="watchUrl"
+              placeholder="Start camera to generate the watch link"
+            ></textarea>
+
+            <div class="inlineActions">
+              <button
+                type="button"
+                class="smallBtn"
+                (click)="copyWatchLink()"
+                [disabled]="!watchUrl"
+              >
+                Copy link
+              </button>
+
+              <button
+                type="button"
+                class="smallBtn"
+                (click)="shareWatchLink()"
+                [disabled]="!watchUrl"
+              >
+                Share
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cardGlass sideCard" *ngIf="mode === 'viewer'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>Join a live camera</h3>
+              <p class="subText">Paste the session code or scan the QR code.</p>
+            </div>
+          </div>
+
+          <div class="detailBlock">
+            <label for="sessionCodeInput">Session code</label>
+            <input
+              id="sessionCodeInput"
+              class="textInput"
+              type="text"
+              [(ngModel)]="sessionInput"
+              placeholder="Example: a1b2c3d4e5f6"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="inlineActions">
+            <button type="button" class="primaryBtn full" (click)="joinAsViewer()">
+              Connect now
+            </button>
+
+            <button type="button" class="secondaryBtn full" (click)="openScanner()">
+              Open QR scanner
+            </button>
+
+            <label class="secondaryBtn full uploadBtn">
+              Scan from image
+              <input type="file" accept="image/*" hidden (change)="scanQrFromImage($event)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="cardGlass sideCard" *ngIf="mode === 'viewer'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>QR scanner</h3>
+              <p class="subText">You can scan a session QR code any time.</p>
+            </div>
+          </div>
+
+          <div class="scannerShell" *ngIf="scannerOpen; else scannerHint">
+            <video #scannerVideo autoplay playsinline muted></video>
+            <div class="scannerFrame"></div>
+          </div>
+
+          <ng-template #scannerHint>
+            <div class="qrPlaceholder">
+              Open the scanner and point it at the QR code shown on the camera device.
+            </div>
+          </ng-template>
+
+          <div class="inlineActions" *ngIf="scannerOpen">
+            <button type="button" class="dangerBtn full" (click)="closeScanner()">
+              Stop scanner
+            </button>
+          </div>
+        </div>
+
+        <div class="cardGlass sideCard">
+          <div class="sectionHead slim">
+            <div>
+              <h3>Privacy and usage</h3>
+              <p class="subText">This tool is designed for live viewing.</p>
+            </div>
+          </div>
+
+          <ul class="noteList">
+            <li>Media flows through WebRTC between devices.</li>
+            <li>Keep the camera page open for stable mobile streaming.</li>
+            <li>QR scan opens the viewer directly into session mode.</li>
+            <li>When the session closes, the viewer returns to the default page.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+  </div>
+</div>

@@ -8,6 +8,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import QRCode from 'qrcode';
 
 type LiveCameraMode = 'camera' | 'viewer';
 type PeerRole = 'camera' | 'viewer';
@@ -54,6 +55,7 @@ export class LiveCameraMonitorPage
 {
   @ViewChild('localVideo') localVideoRef?: ElementRef<HTMLVideoElement>;
   @ViewChild('remoteVideo') remoteVideoRef?: ElementRef<HTMLVideoElement>;
+  @ViewChild('scannerVideo') scannerVideoRef?: ElementRef<HTMLVideoElement>;
 
   readonly signalServerUrl = 'wss://smartutilitiesai-signal-server.onrender.com';
 
@@ -69,6 +71,7 @@ export class LiveCameraMonitorPage
   sessionId = '';
   sessionInput = '';
   watchUrl = '';
+  qrCodeDataUrl = '';
 
   cameraStarted = false;
   viewerJoined = false;
@@ -79,13 +82,23 @@ export class LiveCameraMonitorPage
   mirrorPreview = false;
 
   wakeLockWanted = false;
+  viewerLockedByLink = false;
+
+  scannerOpen = false;
+  scannerError = '';
+  scannerActive = false;
+
   readonly supportsWakeLock =
     typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+
+  readonly supportsQrScanner =
+    typeof window !== 'undefined' && 'BarcodeDetector' in window;
 
   private socket?: WebSocket;
   private pc?: RTCPeerConnection;
   private localStream?: MediaStream;
   private remoteStream?: MediaStream;
+  private scannerStream?: MediaStream;
   private pendingRemoteCandidates: RTCIceCandidateInit[] = [];
   private wakeLockSentinel: any = null;
   private joinedRole: PeerRole | null = null;
@@ -93,7 +106,9 @@ export class LiveCameraMonitorPage
   private makingOffer = false;
 
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private scanLoopTimer: ReturnType<typeof setTimeout> | null = null;
   private shouldReconnect = true;
+  private barcodeDetector: any = null;
 
   private readonly onVisibilityChange = async () => {
     if (typeof document === 'undefined') return;
@@ -108,6 +123,7 @@ export class LiveCameraMonitorPage
     this.closePeerConnection();
     this.stopLocalMedia();
     this.clearRemoteStream();
+    this.closeScanner();
     this.closeSocket();
   };
 
@@ -155,6 +171,7 @@ export class LiveCameraMonitorPage
     this.closePeerConnection();
     this.stopLocalMedia();
     this.clearRemoteStream();
+    this.closeScanner();
     this.closeSocket();
 
     if (this.reconnectTimer) {
@@ -183,6 +200,10 @@ export class LiveCameraMonitorPage
       : 'Watch a live camera';
   }
 
+  get isViewerFocusMode(): boolean {
+    return this.mode === 'viewer' && this.viewerLockedByLink;
+  }
+
   switchMode(mode: LiveCameraMode): void {
     if (this.mode === mode) return;
 
@@ -190,17 +211,21 @@ export class LiveCameraMonitorPage
     this.mode = mode;
     this.errorText = '';
     this.infoText = '';
+    this.viewerLockedByLink = false;
+    this.clearViewerQueryParams();
 
     if (mode === 'camera') {
       this.connectionText = 'Start your camera to create a live session.';
     } else {
-      this.connectionText = 'Enter a session code or open a watch link.';
+      this.connectionText = 'Enter a session code, open a watch link, or scan a QR code.';
     }
   }
 
   async startCamera(): Promise<void> {
     this.errorText = '';
     this.infoText = '';
+    this.viewerLockedByLink = false;
+    this.closeScanner();
 
     if (!this.signalConnected) {
       this.errorText =
@@ -216,6 +241,7 @@ export class LiveCameraMonitorPage
       this.sessionInput = this.sessionId;
       this.watchUrl = this.createWatchUrl(this.sessionId);
       this.joinedRole = 'camera';
+      await this.buildQrCode();
 
       await this.startOrReplaceLocalCamera(false);
       await this.preparePeerConnection();
@@ -228,7 +254,7 @@ export class LiveCameraMonitorPage
 
       this.cameraStarted = true;
       this.connectionText =
-        'Camera is ready. Open the watch link on another device.';
+        'Camera is ready. Scan the QR code or open the watch link on another device.';
       this.infoText =
         'Keep this page open on the camera device for a stable stream.';
     } catch (error) {
@@ -237,6 +263,7 @@ export class LiveCameraMonitorPage
       this.cameraStarted = false;
       this.sessionId = '';
       this.watchUrl = '';
+      this.qrCodeDataUrl = '';
       this.stopLocalMedia();
       this.closePeerConnection();
     }
@@ -266,6 +293,10 @@ export class LiveCameraMonitorPage
       this.joinedRole = 'viewer';
       this.viewerJoined = true;
       this.shouldAutoJoinFromQuery = false;
+
+      if (this.viewerLockedByLink) {
+        this.syncViewerUrl(this.sessionId);
+      }
 
       await this.preparePeerConnection();
 
@@ -367,6 +398,96 @@ export class LiveCameraMonitorPage
     await this.copyWatchLink();
   }
 
+  async openScanner(): Promise<void> {
+    this.mode = 'viewer';
+    this.errorText = '';
+    this.infoText = '';
+    this.scannerError = '';
+    this.scannerOpen = true;
+
+    if (!this.supportsQrScanner) {
+      this.scannerError =
+        'Live QR scan is not supported in this browser. You can still paste the session code manually.';
+      return;
+    }
+
+    try {
+      this.stopScannerStream();
+
+      this.scannerStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+      });
+
+      const video = this.scannerVideoRef?.nativeElement;
+      if (video) {
+        video.srcObject = this.scannerStream;
+        video.muted = true;
+        await video.play().catch(() => {});
+      }
+
+      this.scannerActive = true;
+      this.scheduleScanLoop();
+      this.infoText = 'Point the scanner at the QR code.';
+    } catch (error) {
+      this.scannerError = this.toErrorMessage(error);
+      this.closeScanner();
+    }
+  }
+
+  closeScanner(): void {
+    this.scannerOpen = false;
+    this.scannerActive = false;
+    this.scannerError = '';
+
+    if (this.scanLoopTimer) {
+      clearTimeout(this.scanLoopTimer);
+      this.scanLoopTimer = null;
+    }
+
+    this.stopScannerStream();
+  }
+
+  async scanQrFromImage(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+
+    if (!file) return;
+
+    if (!this.supportsQrScanner) {
+      this.scannerError =
+        'QR image scanning is not supported in this browser. Paste the session code manually.';
+      return;
+    }
+
+    try {
+      const detector = this.getBarcodeDetector();
+      if (!detector) {
+        this.scannerError = 'QR scanner is not available.';
+        return;
+      }
+
+      const bitmap = await createImageBitmap(file);
+      const codes = await detector.detect(bitmap);
+      (bitmap as any).close?.();
+
+      const rawValue = this.pickRawQrValue(codes);
+      if (!rawValue) {
+        this.scannerError = 'No QR code was found in the selected image.';
+        return;
+      }
+
+      await this.consumeScannedValue(rawValue);
+    } catch (error) {
+      this.scannerError = this.toErrorMessage(error);
+    }
+  }
+
   disconnectViewer(): void {
     this.leaveRoom(true);
     this.closePeerConnection();
@@ -374,6 +495,12 @@ export class LiveCameraMonitorPage
     this.viewerJoined = false;
     this.live = false;
     this.hasRemoteStream = false;
+
+    if (this.isViewerFocusMode) {
+      this.returnToDefaultPage('Viewer session closed.');
+      return;
+    }
+
     this.connectionText = 'Viewer disconnected.';
     this.infoText = '';
   }
@@ -391,8 +518,13 @@ export class LiveCameraMonitorPage
     this.sessionId = '';
     this.sessionInput = '';
     this.watchUrl = '';
+    this.qrCodeDataUrl = '';
     this.connectionText = 'Camera session ended.';
     this.infoText = '';
+  }
+
+  closeViewerAndGoHome(): void {
+    this.disconnectViewer();
   }
 
   resetEverything(): void {
@@ -401,6 +533,8 @@ export class LiveCameraMonitorPage
     this.connectionText = 'Start your camera to create a live session.';
     this.infoText = '';
     this.errorText = '';
+    this.viewerLockedByLink = false;
+    this.clearViewerQueryParams();
   }
 
   private bootstrapFromUrl(): void {
@@ -412,10 +546,11 @@ export class LiveCameraMonitorPage
 
     if (modeFromUrl === 'viewer' || sessionFromUrl) {
       this.mode = 'viewer';
+      this.viewerLockedByLink = !!sessionFromUrl;
       this.sessionInput = sessionFromUrl;
       this.connectionText = sessionFromUrl
-        ? 'Session detected from link. Connecting as viewer...'
-        : 'Enter a session code or open a watch link.';
+        ? 'Session detected from QR link. Connecting as viewer...'
+        : 'Enter a session code, open a watch link, or scan a QR code.';
       this.shouldAutoJoinFromQuery = !!sessionFromUrl;
     }
   }
@@ -546,6 +681,10 @@ export class LiveCameraMonitorPage
           this.connectionText = 'Camera disconnected.';
           this.closePeerConnection();
           this.clearRemoteStream();
+
+          if (this.isViewerFocusMode) {
+            this.returnToDefaultPage('Camera disconnected.');
+          }
         }
         return;
       }
@@ -556,6 +695,10 @@ export class LiveCameraMonitorPage
         this.connectionText = 'Camera session ended.';
         this.closePeerConnection();
         this.clearRemoteStream();
+
+        if (this.isViewerFocusMode) {
+          this.returnToDefaultPage('Camera session ended.');
+        }
         return;
       }
 
@@ -864,6 +1007,7 @@ export class LiveCameraMonitorPage
       this.sessionId = '';
       this.watchUrl = '';
       this.sessionInput = '';
+      this.qrCodeDataUrl = '';
     }
   }
 
@@ -873,6 +1017,7 @@ export class LiveCameraMonitorPage
     this.stopLocalMedia();
     this.clearRemoteStream();
     this.releaseWakeLock();
+    this.closeScanner();
 
     this.cameraStarted = false;
     this.viewerJoined = false;
@@ -883,6 +1028,7 @@ export class LiveCameraMonitorPage
       this.sessionId = '';
       this.watchUrl = '';
       this.sessionInput = '';
+      this.qrCodeDataUrl = '';
     }
   }
 
@@ -913,6 +1059,149 @@ export class LiveCameraMonitorPage
     }
 
     return Math.random().toString(36).slice(2, 14);
+  }
+
+  private async buildQrCode(): Promise<void> {
+    if (!this.watchUrl) {
+      this.qrCodeDataUrl = '';
+      return;
+    }
+
+    this.qrCodeDataUrl = await QRCode.toDataURL(this.watchUrl, {
+      width: 280,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+    });
+  }
+
+  private getBarcodeDetector(): any | null {
+    if (typeof window === 'undefined') return null;
+
+    const BarcodeDetectorCtor = (window as any).BarcodeDetector;
+    if (!BarcodeDetectorCtor) return null;
+
+    if (!this.barcodeDetector) {
+      this.barcodeDetector = new BarcodeDetectorCtor({
+        formats: ['qr_code'],
+      });
+    }
+
+    return this.barcodeDetector;
+  }
+
+  private scheduleScanLoop(): void {
+    if (!this.scannerActive) return;
+
+    if (this.scanLoopTimer) {
+      clearTimeout(this.scanLoopTimer);
+    }
+
+    this.scanLoopTimer = setTimeout(() => {
+      void this.scanFrame();
+    }, 250);
+  }
+
+  private async scanFrame(): Promise<void> {
+    if (!this.scannerActive) return;
+
+    const detector = this.getBarcodeDetector();
+    const video = this.scannerVideoRef?.nativeElement;
+
+    if (!detector || !video || video.readyState < 2) {
+      this.scheduleScanLoop();
+      return;
+    }
+
+    try {
+      const codes = await detector.detect(video);
+      const rawValue = this.pickRawQrValue(codes);
+
+      if (rawValue) {
+        await this.consumeScannedValue(rawValue);
+        return;
+      }
+    } catch {
+      // ignore and continue
+    }
+
+    this.scheduleScanLoop();
+  }
+
+  private pickRawQrValue(codes: any[]): string {
+    const first = Array.isArray(codes)
+      ? codes.find((item) => typeof item?.rawValue === 'string')
+      : null;
+
+    return first?.rawValue?.trim?.() || '';
+  }
+
+  private async consumeScannedValue(rawValue: string): Promise<void> {
+    const session = this.extractSessionFromScannedValue(rawValue);
+
+    if (!session) {
+      this.scannerError =
+        'QR code does not contain a valid camera session.';
+      return;
+    }
+
+    this.viewerLockedByLink = true;
+    this.sessionInput = session;
+    this.sessionId = session;
+    this.syncViewerUrl(session);
+    this.closeScanner();
+    await this.joinAsViewer();
+  }
+
+  private extractSessionFromScannedValue(rawValue: string): string {
+    const text = (rawValue || '').trim();
+    if (!text) return '';
+
+    try {
+      const url = new URL(text);
+      const session = this.sanitizeSessionId(url.searchParams.get('session') || '');
+      if (session) return session;
+    } catch {
+      // scanned text may be only the session code
+    }
+
+    return this.sanitizeSessionId(text);
+  }
+
+  private stopScannerStream(): void {
+    if (!this.scannerStream) return;
+
+    this.scannerStream.getTracks().forEach((track) => track.stop());
+    this.scannerStream = undefined;
+
+    const video = this.scannerVideoRef?.nativeElement;
+    if (video) {
+      video.srcObject = null;
+    }
+  }
+
+  private syncViewerUrl(sessionId: string): void {
+    if (typeof window === 'undefined') return;
+
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.searchParams.set('mode', 'viewer');
+    url.searchParams.set('session', sessionId);
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  private clearViewerQueryParams(): void {
+    if (typeof window === 'undefined') return;
+
+    const url = new URL(window.location.href);
+    url.search = '';
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  private returnToDefaultPage(message = ''): void {
+    this.viewerLockedByLink = false;
+    this.clearViewerQueryParams();
+    this.resetEverything();
+    this.infoText = message;
   }
 
   private async requestWakeLock(): Promise<void> {
