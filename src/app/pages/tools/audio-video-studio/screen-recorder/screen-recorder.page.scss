@@ -210,13 +210,25 @@
 
 @keyframes railPulse {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.18); opacity: 0.8; }
+  50% { transform: scale(1.18); opacity: 0.82; }
 }
 
 .recordingRailMeta {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.recordingRailActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.railAction {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
 }
 
 .heroCardRecorder {
@@ -247,44 +259,51 @@
   min-width: 0;
 }
 
-.heroMeta {
+.stepsFlow {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  align-content: start;
+  grid-template-columns: auto auto auto auto auto;
+  align-items: center;
+  gap: 12px;
 }
 
-.metaBox {
-  padding: 18px 16px;
+.stepNode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
   border-radius: 22px;
   background: rgba(255,255,255,0.05);
   border: 1px solid rgba(255,255,255,0.08);
+  min-width: 0;
 }
 
-:host-context(.theme-light) .metaBox {
-  background: rgba(255,255,255,0.92);
-  border-color: rgba(15,23,42,0.08);
+.stepNode.active {
+  border-color: rgba(99,102,241,0.32);
+  box-shadow: 0 10px 24px rgba(99,102,241,0.14);
 }
 
-.metaBox strong {
-  display: inline-grid;
+.stepCircle {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  margin-bottom: 10px;
-  border-radius: 12px;
-  font-size: 1rem;
   font-weight: 900;
   color: #fff;
   background: linear-gradient(135deg, #2563eb, #7c3aed);
+  flex: 0 0 42px;
 }
 
-.metaBox span {
-  display: block;
-  font-size: 0.98rem;
-  font-weight: 700;
-  line-height: 1.35;
+.stepLabel {
+  font-weight: 800;
+  line-height: 1.25;
   color: inherit;
+}
+
+.stepArrow {
+  font-size: 1.25rem;
+  opacity: 0.75;
+  text-align: center;
 }
 
 .eyebrow {
@@ -924,8 +943,12 @@ input[type='checkbox'] {
     grid-template-columns: 1fr;
   }
 
-  .heroMeta {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .stepsFlow {
+    grid-template-columns: 1fr;
+  }
+
+  .stepArrow {
+    transform: rotate(90deg);
   }
 
   .featureGrid,
@@ -936,7 +959,6 @@ input[type='checkbox'] {
 
 @media (max-width: 900px) {
   .controlsGrid,
-  .heroMeta,
   .featureGrid,
   .noteGrid {
     grid-template-columns: 1fr;
@@ -990,126 +1012,5 @@ input[type='checkbox'] {
   .controlRow,
   .recordingRailMeta {
     gap: 8px;
-  }
-}
-.recordingRail {
-  position: sticky;
-  top: 10px;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 14px 16px;
-  margin-bottom: 18px;
-  border-radius: 22px;
-}
-
-.recordingRailMain {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 900;
-}
-
-.railDot {
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  background: #ef4444;
-  box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.14);
-  animation: railPulse 1.1s ease-in-out infinite;
-}
-
-@keyframes railPulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.18); opacity: 0.82; }
-}
-
-.recordingRailMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.railChip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 0.88rem;
-  font-weight: 800;
-  border: 1px solid rgba(255,255,255,0.10);
-  background: rgba(255,255,255,0.06);
-}
-
-:host-context(.theme-light) .railChip {
-  border-color: rgba(15,23,42,0.08);
-  background: rgba(255,255,255,0.92);
-  color: #0f172a;
-}
-
-.stepsFlow {
-  display: grid;
-  grid-template-columns: auto auto auto auto auto;
-  align-items: center;
-  gap: 12px;
-}
-
-.stepNode {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
-  border-radius: 22px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.08);
-  min-width: 0;
-}
-
-.stepNode.active {
-  border-color: rgba(99,102,241,0.32);
-  box-shadow: 0 10px 24px rgba(99,102,241,0.14);
-}
-
-.stepCircle {
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  font-weight: 900;
-  color: #fff;
-  background: linear-gradient(135deg, #2563eb, #7c3aed);
-  flex: 0 0 42px;
-}
-
-.stepLabel {
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.stepArrow {
-  font-size: 1.25rem;
-  opacity: 0.75;
-  text-align: center;
-}
-
-@media (max-width: 1180px) {
-  .stepsFlow {
-    grid-template-columns: 1fr;
-  }
-
-  .stepArrow {
-    transform: rotate(90deg);
-  }
-}
-
-@media (max-width: 720px) {
-  .recordingRail {
-    top: 6px;
-    padding: 12px;
   }
 }

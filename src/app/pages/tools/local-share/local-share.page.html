@@ -106,18 +106,24 @@
 
           <div class="pairMeta">
             <div class="pairMetaRow">
-              <span>Room code</span>
-              <strong>{{ roomId }}</strong>
+              <span>Pairing</span>
+              <strong>Scan or share</strong>
             </div>
 
             <div class="pairMetaRow">
               <span>Quick pairing</span>
-              <small>Scan the QR on the other device. No long URL is shown to the user.</small>
+              <small>Scan the QR on the other device, or share the pairing link through WhatsApp or your device share sheet.</small>
             </div>
 
             <div class="pairCallout">
-              <strong>Next step</strong>
-              <small>After the other device opens this page, continue to setup.</small>
+              <strong>Sharing options</strong>
+              <small>The long URL stays hidden from the page, but you can still share it directly.</small>
+            </div>
+
+            <div class="shareActions">
+              <button type="button" class="btn btnGhost" (click)="copyPairLink()">Copy link</button>
+              <button type="button" class="btn btnGhost" (click)="sharePairLink()">Share link</button>
+              <button type="button" class="btn btnGhost" (click)="openWhatsAppShare()">WhatsApp</button>
             </div>
 
             <div class="inlineActions">
@@ -171,22 +177,6 @@
           </button>
         </div>
 
-        <div class="formGrid">
-          <label class="field">
-            <span>Room code</span>
-            <input [(ngModel)]="roomId" (ngModelChange)="refreshPairLink()" />
-          </label>
-
-          <label class="field" *ngIf="flowMode() === 'signaling'">
-            <span>Signaling server</span>
-            <input
-              [(ngModel)]="signalingUrl"
-              (ngModelChange)="refreshPairLink()"
-              placeholder="ws://localhost:8787"
-            />
-          </label>
-        </div>
-
         <div class="inlineActions">
           <button type="button" class="btn btnGhost" (click)="backToPair()">Back</button>
           <button type="button" class="btn btnPrimary" (click)="showIntentPrompt = true">
@@ -212,23 +202,60 @@
           </div>
         </div>
 
-        <div class="statusGrid">
+        <div class="transferBanner compact">
+          <strong>{{ senderView() ? senderPrimaryText() : receiverPrimaryText() }}</strong>
+          <small>{{ transferStatus }}</small>
+        </div>
+
+        <div class="statusGrid statusGridTight">
           <div class="statusPill">
             <span>Action</span>
-            <strong>{{ deviceIntent || role() }}</strong>
+            <strong>{{ localRoleLabel() }}</strong>
           </div>
           <div class="statusPill">
-            <span>Signal</span>
-            <strong>{{ signalState }}</strong>
+            <span>Connection</span>
+            <strong>{{ connectionBadge() }}</strong>
           </div>
           <div class="statusPill">
-            <span>Peer</span>
-            <strong>{{ connectionState }}</strong>
+            <span>Peer status</span>
+            <strong>{{ peerTransferState }}</strong>
           </div>
-          <div class="statusPill">
-            <span>Channel</span>
-            <strong>{{ dataChannelState }}</strong>
-          </div>
+        </div>
+
+        <div class="deviceGrid">
+          <article class="deviceCard">
+            <div class="deviceHead">
+              <div class="deviceAvatar">🖥</div>
+              <div class="deviceMeta">
+                <strong>This device</strong>
+                <small>{{ localDeviceTitle() }}</small>
+              </div>
+            </div>
+
+            <div class="deviceFacts">
+              <div class="factRow"><span>Role</span><strong>{{ localRoleLabel() }}</strong></div>
+              <div class="factRow"><span>Browser</span><strong>{{ localDevice.browser }}</strong></div>
+              <div class="factRow"><span>Platform</span><strong>{{ localDevice.platform }}</strong></div>
+              <div class="factRow"><span>IP</span><strong>{{ localDeviceIp() }}</strong></div>
+            </div>
+          </article>
+
+          <article class="deviceCard">
+            <div class="deviceHead">
+              <div class="deviceAvatar">📡</div>
+              <div class="deviceMeta">
+                <strong>Other device</strong>
+                <small>{{ peerDeviceTitle() }}</small>
+              </div>
+            </div>
+
+            <div class="deviceFacts">
+              <div class="factRow"><span>Status</span><strong>{{ peerTransferState }}</strong></div>
+              <div class="factRow"><span>Browser</span><strong>{{ peerDeviceBrowser() }}</strong></div>
+              <div class="factRow"><span>Platform</span><strong>{{ peerDevicePlatform() }}</strong></div>
+              <div class="factRow"><span>IP</span><strong>{{ peerDeviceIp() }}</strong></div>
+            </div>
+          </article>
         </div>
       </article>
 
@@ -377,8 +404,8 @@
             </strong>
           </div>
           <div class="statusPill">
-            <span>Status</span>
-            <strong>{{ transferStatus }}</strong>
+            <span>Valid download window</span>
+            <strong>{{ validityLabel() }}</strong>
           </div>
         </div>
 
@@ -407,6 +434,7 @@
             <div class="metricRow"><span>Speed</span><strong>{{ sendSpeedLabel() }}</strong></div>
             <div class="metricRow"><span>Elapsed</span><strong>{{ sendElapsedLabel() }}</strong></div>
             <div class="metricRow"><span>ETA</span><strong>{{ sendEtaLabel() }}</strong></div>
+            <div class="metricRow"><span>Receiver save status</span><strong>{{ peerSaveStatus }}</strong></div>
           </div>
         </article>
 
@@ -425,16 +453,19 @@
             <div class="metricRow"><span>Speed</span><strong>{{ receiveSpeedLabel() }}</strong></div>
             <div class="metricRow"><span>Elapsed</span><strong>{{ receiveElapsedLabel() }}</strong></div>
             <div class="metricRow"><span>ETA</span><strong>{{ receiveEtaLabel() }}</strong></div>
+            <div class="metricRow"><span>Receiver status</span><strong>{{ receiverDownloadStatus }}</strong></div>
           </div>
 
-          <a
-            *ngIf="remoteReady && remoteDownloadUrl"
+          <button
+            *ngIf="remoteReady && remoteDownloadUrl && !isDownloadExpired()"
+            type="button"
             class="btn btnPrimary downloadBtn"
-            [href]="remoteDownloadUrl"
-            [download]="remoteFileName"
+            (click)="receiveNow()"
           >
-            Download {{ remoteFileName }}
-          </a>
+            Receive now
+          </button>
+
+          <div class="expiryNote" *ngIf="transferExpiresAt">{{ validityLabel() }}</div>
         </article>
       </div>
     </section>
@@ -467,5 +498,40 @@
         </div>
       </article>
     </section>
+
+    <div class="overlayModal" *ngIf="modalOpen">
+      <div class="overlayBackdrop" (click)="closeModal()"></div>
+      <div class="overlayCard cardGlass">
+        <div class="overlayHead">
+          <div>
+            <h3>{{ modalTitle() }}</h3>
+            <p>{{ modalMessage() }}</p>
+          </div>
+          <button type="button" class="overlayClose" (click)="closeModal()">✕</button>
+        </div>
+
+        <div class="overlayInfo">
+          <div class="metricRow"><span>File</span><strong>{{ remoteFileName || fileName || "Waiting" }}</strong></div>
+          <div class="metricRow"><span>Size</span><strong>{{ remoteFileSize ? humanBytes(remoteFileSize) : (fileSizeLabel || "—") }}</strong></div>
+          <div class="metricRow"><span>Validity</span><strong>{{ validityLabel() }}</strong></div>
+        </div>
+
+        <div class="overlayActions">
+          <button *ngIf="showReceiveNowButton()" type="button" class="btn btnPrimary" (click)="receiveNow()">
+            Receive now
+          </button>
+          <button *ngIf="modalMode === 'sender-waiting'" type="button" class="btn btnGhost" (click)="closeModal()">
+            Keep watching
+          </button>
+          <button *ngIf="modalMode === 'transfer-complete'" type="button" class="btn btnPrimary" (click)="finishTransfer()">
+            Finish
+          </button>
+          <button *ngIf="modalMode !== 'transfer-complete' && !showReceiveNowButton()" type="button" class="btn btnGhost" (click)="closeModal()">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
   </div>
 </section>

@@ -924,3 +924,210 @@ h2 {
     margin-top: 2px;
   }
 }
+
+
+.shareActions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.statusGridTight {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.deviceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.deviceCard {
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 16px;
+}
+
+:host-context(.theme-light) .deviceCard {
+  border-color: rgba(22, 42, 78, 0.08);
+  background: rgba(16, 34, 68, 0.035);
+}
+
+.deviceHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.deviceAvatar {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: rgba(93, 130, 255, 0.18);
+  border: 1px solid rgba(93, 130, 255, 0.3);
+  font-size: 22px;
+}
+
+.deviceMeta strong,
+.deviceMeta small {
+  display: block;
+}
+
+.deviceFacts {
+  display: grid;
+  gap: 10px;
+}
+
+.factRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+:host-context(.theme-light) .factRow {
+  background: rgba(16, 34, 68, 0.04);
+}
+
+.factRow span {
+  color: var(--muted, #a8b6d6);
+}
+
+:host-context(.theme-light) .factRow span {
+  color: var(--muted, #5a6880);
+}
+
+.expiryNote {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted, #a8b6d6);
+}
+
+:host-context(.theme-light) .expiryNote {
+  color: var(--muted, #5a6880);
+}
+
+.overlayModal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.overlayBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 8, 18, 0.58);
+  backdrop-filter: blur(8px);
+}
+
+.overlayCard {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 560px);
+  padding: 22px;
+}
+
+.overlayHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.overlayHead h3 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.overlayHead p {
+  margin: 8px 0 0;
+  color: var(--muted, #a8b6d6);
+}
+
+:host-context(.theme-light) .overlayHead p {
+  color: var(--muted, #5a6880);
+}
+
+.overlayClose {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  cursor: pointer;
+}
+
+.overlayInfo {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.overlayActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-width: 1180px) {
+  .deviceGrid,
+  .statusGridTight {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .shareActions,
+  .deviceGrid,
+  .statusGridTight,
+  .overlayActions {
+    grid-template-columns: 1fr;
+  }
+
+  .shareActions {
+    display: grid;
+  }
+
+  .overlayCard {
+    padding: 18px;
+    border-radius: 22px;
+  }
+
+  .overlayHead {
+    flex-direction: column;
+  }
+
+  .overlayClose {
+    align-self: flex-end;
+  }
+
+  .overlayActions {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .overlayActions .btn,
+  .shareActions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .factRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -14,20 +14,7 @@
         <span class="pill">Screen / Mic / Webcam</span>
       </div>
     </header>
-<div class="recordingRail cardGlass" *ngIf="recordingBannerVisible">
-  <div class="recordingRailMain">
-    <span class="railDot"></span>
-    <strong>{{ recordingBannerText }}</strong>
-  </div>
 
-  <div class="recordingRailMeta">
-    <span class="railChip">⏱️ Length: {{ recordingLengthText }}</span>
-    <span class="railChip">💾 {{ recordedSizeText }}</span>
-    <span class="railChip">🎞️ {{ qualityBadgeText }}</span>
-    <span class="railChip">{{ backgroundModeLabel }}</span>
-    <span class="railChip">{{ pageVisibilityText }}</span>
-  </div>
-</div>
     <div class="recordingRail cardGlass" *ngIf="recordingBannerVisible">
       <div class="recordingRailMain">
         <span class="railDot"></span>
@@ -38,7 +25,19 @@
         <span class="railChip">⏱️ Length: {{ recordingLengthText }}</span>
         <span class="railChip">💾 {{ recordedSizeText }}</span>
         <span class="railChip">🎞️ {{ qualityBadgeText }}</span>
+        <span class="railChip">{{ backgroundModeLabel }}</span>
         <span class="railChip">{{ pageVisibilityText }}</span>
+      </div>
+
+      <div class="recordingRailActions">
+        <button
+          class="railAction dangerBtn"
+          type="button"
+          [disabled]="(!isRecording && !isPaused) || isStopping"
+          (click)="stopRecording()"
+        >
+          ⏹️ Stop now
+        </button>
       </div>
     </div>
 
@@ -78,26 +77,26 @@
         </div>
       </div>
 
-     <div class="heroMeta stepsFlow">
-  <div class="stepNode active">
-    <div class="stepCircle">1</div>
-    <div class="stepLabel">Choose setup</div>
-  </div>
+      <div class="heroMeta stepsFlow">
+        <div class="stepNode active">
+          <div class="stepCircle">1</div>
+          <div class="stepLabel">Choose setup</div>
+        </div>
 
-  <div class="stepArrow">➜</div>
+        <div class="stepArrow">➜</div>
 
-  <div class="stepNode" [class.active]="isPreparing || isRecording || isPaused">
-    <div class="stepCircle">2</div>
-    <div class="stepLabel">Record & preview</div>
-  </div>
+        <div class="stepNode" [class.active]="isPreparing || isRecording || isPaused">
+          <div class="stepCircle">2</div>
+          <div class="stepLabel">Record & preview</div>
+        </div>
 
-  <div class="stepArrow">➜</div>
+        <div class="stepArrow">➜</div>
 
-  <div class="stepNode" [class.active]="hasRecording">
-    <div class="stepCircle">3</div>
-    <div class="stepLabel">Download / share</div>
-  </div>
-</div>
+        <div class="stepNode" [class.active]="hasRecording">
+          <div class="stepCircle">3</div>
+          <div class="stepLabel">Download / share</div>
+        </div>
+      </div>
     </section>
 
     <section class="recorderShell">
@@ -323,10 +322,11 @@
             <p>Choose a screen, window, or tab and start your capture when ready.</p>
           </div>
 
-     <div class="previewHud" *ngIf="isRecording || isPreparing || isPaused">
-           <div class="hudPill recordPill">
-  {{ isPaused ? '⏸️ Paused' : (isPreparing ? '⏳ Preparing' : '🔴 Recording') }} • {{ recordingLengthText }}
-</div> <div class="hudPill">💾 {{ recordedSizeText }}</div>
+          <div class="previewHud" *ngIf="isRecording || isPreparing || isPaused">
+            <div class="hudPill recordPill">
+              {{ isPaused ? '⏸️ Paused' : (isPreparing ? '⏳ Preparing' : '🔴 Recording') }} • {{ recordingLengthText }}
+            </div>
+            <div class="hudPill">💾 {{ recordedSizeText }}</div>
             <div class="hudPill">🎞️ {{ qualityBadgeText }}</div>
             <div class="hudPill">{{ includeMic ? '🎤 Mic on' : '🔇 Mic off' }}</div>
             <div class="hudPill">{{ includeCamera ? '📷 Camera on' : '🚫 Camera off' }}</div>
@@ -395,7 +395,7 @@
     </section>
   </div>
 
-  <div class="modalBackdrop" *ngIf="countdownVisible || isProcessing || isReadyModalOpen">
+  <div class="modalBackdrop" *ngIf="countdownVisible || isProcessing">
     <div class="modalCard cardGlass" *ngIf="countdownVisible">
       <div class="modalIcon pulse">⏺️</div>
       <h2>Starting Soon</h2>
@@ -403,7 +403,7 @@
       <div class="countdownCircle">{{ countdownValue }}</div>
     </div>
 
-    <div class="modalCard cardGlass" *ngIf="isProcessing && !isReadyModalOpen">
+    <div class="modalCard cardGlass" *ngIf="isProcessing">
       <div class="modalIcon">🎬</div>
       <h2>Finalizing Recording</h2>
       <p>Please keep this tab open while the browser finishes the file.</p>
@@ -411,16 +411,6 @@
         <div class="progressFill" [style.width.%]="processingProgress"></div>
       </div>
       <div class="progressLabel">{{ processingProgress }}%</div>
-    </div>
-
-    <div class="modalCard cardGlass" *ngIf="isReadyModalOpen">
-      <div class="modalIcon">✅</div>
-      <h2>Your Recording is Ready</h2>
-      <p>{{ downloadFileName }}</p>
-      <div class="modalActions">
-        <button class="primaryBtn" type="button" (click)="downloadRecording()">Download</button>
-        <button class="ghostBtn" type="button" (click)="closeReadyModal()">Close</button>
-      </div>
     </div>
   </div>
 </section>

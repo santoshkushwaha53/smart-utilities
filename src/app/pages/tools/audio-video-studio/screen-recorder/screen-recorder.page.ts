@@ -73,10 +73,9 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   isPaused = false;
   isStopping = false;
   isProcessing = false;
-  isReadyModalOpen = false;
   hasRecording = false;
   isPageHidden = false;
-isBackgroundSafeMode = false;
+  isBackgroundSafeMode = false;
 
   statusText = 'Choose your recording options and start when ready.';
   warningText = '';
@@ -97,7 +96,7 @@ isBackgroundSafeMode = false;
     'Background music options',
     'YouTube / Reel / Story template support',
     'Sticky recording banner and live HUD',
-    'Live preview and local download',
+    'Fast preview after stop',
   ];
 
   readonly browserNotes = [
@@ -144,48 +143,51 @@ isBackgroundSafeMode = false;
   private pausedAccumulatedMs = 0;
   private originalDocumentTitle = 'Screen Recorder | SmartUtilitiesAI';
 
- private readonly handleVisibilityChange = () => {
-  this.isPageHidden = document.hidden;
-  this.syncDocumentTitle();
-  this.cdr.markForCheck();
-};
-private readonly handleBeforeUnload = (event: BeforeUnloadEvent) => {
-  if (this.isPreparing || this.isRecording || this.isPaused || this.isStopping || this.isProcessing) {
-    event.preventDefault();
-    event.returnValue = true;
-  }
-};
+  private readonly handleVisibilityChange = () => {
+    this.isPageHidden = document.hidden;
+    this.syncDocumentTitle();
+    this.cdr.markForCheck();
+  };
+
+  private readonly handleBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (this.isPreparing || this.isRecording || this.isPaused || this.isStopping || this.isProcessing) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  };
 
   constructor(private readonly cdr: ChangeDetectorRef) {}
-ngAfterViewInit(): void {
-  this.originalDocumentTitle = document.title || this.originalDocumentTitle;
 
-  document.addEventListener('visibilitychange', this.handleVisibilityChange);
-  window.addEventListener('beforeunload', this.handleBeforeUnload);
+  ngAfterViewInit(): void {
+    this.originalDocumentTitle = document.title || this.originalDocumentTitle;
 
-  this.detectCapabilities();
-  this.syncDocumentTitle();
-  this.cdr.markForCheck();
-}
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    window.addEventListener('beforeunload', this.handleBeforeUnload);
 
-ngOnDestroy(): void {
-  document.removeEventListener('visibilitychange', this.handleVisibilityChange);
-  window.removeEventListener('beforeunload', this.handleBeforeUnload);
-
-  this.restoreDocumentTitle();
-  this.stopElapsedTimer();
-  this.stopProcessingAnimation();
-  this.stopCanvasLoop();
-  this.stopBackgroundAudio();
-  this.cleanupRecorderOnly();
-  this.cleanupMediaStreams();
-  this.revokeRecordingUrl();
-
-  if (this.uploadedAudioUrl) {
-    URL.revokeObjectURL(this.uploadedAudioUrl);
-    this.uploadedAudioUrl = undefined;
+    this.detectCapabilities();
+    this.syncDocumentTitle();
+    this.cdr.markForCheck();
   }
-}
+
+  ngOnDestroy(): void {
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    window.removeEventListener('beforeunload', this.handleBeforeUnload);
+
+    this.restoreDocumentTitle();
+    this.stopElapsedTimer();
+    this.stopProcessingAnimation();
+    this.stopCanvasLoop();
+    this.stopBackgroundAudio();
+    this.cleanupRecorderOnly();
+    this.cleanupMediaStreams();
+    this.revokeRecordingUrl();
+
+    if (this.uploadedAudioUrl) {
+      URL.revokeObjectURL(this.uploadedAudioUrl);
+      this.uploadedAudioUrl = undefined;
+    }
+  }
+
   get recordingStateLabel(): string {
     if (this.isPreparing) return 'Preparing';
     if (this.isStopping || this.isProcessing) return 'Finalizing';
@@ -237,33 +239,41 @@ ngOnDestroy(): void {
     }
   }
 
-get recordingBannerVisible(): boolean {
-  return this.isPreparing || this.isRecording || this.isPaused || this.isStopping || this.isProcessing;
-}
+  get requiresCanvasComposition(): boolean {
+    return (
+      this.includeCamera ||
+      this.shareTemplate === 'instagram-reel' ||
+      this.shareTemplate === 'facebook-story'
+    );
+  }
 
-get recordingBannerText(): string {
-  if (this.isPreparing) return '⏳ Preparing capture...';
-  if (this.isPaused) return `⏸️ Paused • ${this.elapsedText}`;
-  if (this.isStopping || this.isProcessing) return '🎬 Finalizing recording...';
-  if (this.isRecording) return `🔴 Recording live • ${this.elapsedText}`;
-  return 'Ready';
-}
+  get recordingBannerVisible(): boolean {
+    return this.isPreparing || this.isRecording || this.isPaused || this.isStopping || this.isProcessing;
+  }
 
-get recordingLengthText(): string {
-  return this.elapsedText;
-}
+  get recordingBannerText(): string {
+    if (this.isPreparing) return '⏳ Preparing capture...';
+    if (this.isPaused) return `⏸️ Paused • ${this.elapsedText}`;
+    if (this.isStopping || this.isProcessing) return '🎬 Finalizing recording...';
+    if (this.isRecording) return `🔴 Recording live • ${this.elapsedText}`;
+    return 'Ready';
+  }
 
-get pageVisibilityText(): string {
-  return this.isPageHidden
-    ? '📌 Recording continues while you use another tab/app'
-    : '👀 Recorder page is active';
-}
+  get recordingLengthText(): string {
+    return this.elapsedText;
+  }
 
-get backgroundModeLabel(): string {
-  return this.isBackgroundSafeMode
-    ? '✅ Background-safe mode'
-    : '🎨 Composited mode';
-}
+  get pageVisibilityText(): string {
+    return this.isPageHidden
+      ? '📌 Recording continues while you use another tab/app'
+      : '👀 Recorder page is active';
+  }
+
+  get backgroundModeLabel(): string {
+    return this.isBackgroundSafeMode
+      ? '✅ Background-safe mode'
+      : '🎨 Composited mode';
+  }
 
   onShareTemplateChange(): void {
     switch (this.shareTemplate) {
@@ -336,7 +346,6 @@ get backgroundModeLabel(): string {
     this.recordedSizeText = '0 MB';
     this.elapsedText = '00:00';
     this.processingProgress = 8;
-    this.isReadyModalOpen = false;
 
     if (!this.canCaptureScreen || !this.supportsMediaRecorder) {
       this.errorText = 'Recording is not supported in this browser.';
@@ -366,90 +375,89 @@ get backgroundModeLabel(): string {
       this.isProcessing = false;
 
       this.startEpoch = Date.now();
-     this.pausedAccumulatedMs = 0;
-    this.pausedAtEpoch = 0;
+      this.pausedAccumulatedMs = 0;
+      this.pausedAtEpoch = 0;
 
-    this.startElapsedTimer();
-    this.statusText = this.isBackgroundSafeMode
-      ? '🔴 Recording is live. You can switch tabs or apps and capture will continue.'
-      : '🔴 Recording is live. Keep this tab active for webcam/social overlay composition.';
-    this.syncDocumentTitle();
-    this.cdr.markForCheck();
- 
+      this.startElapsedTimer();
+      this.statusText = this.isBackgroundSafeMode
+        ? '🔴 Recording is live. You can switch tabs or apps and capture will continue.'
+        : '🔴 Recording is live. Keep this tab active for webcam/social overlay composition.';
+      this.syncDocumentTitle();
+      this.cdr.markForCheck();
     } catch (error: unknown) {
       this.isPreparing = false;
-    this.countdownVisible = false;
-    this.cleanupRecorderOnly();
-    this.cleanupMediaStreams();
+      this.countdownVisible = false;
+      this.cleanupRecorderOnly();
+      this.cleanupMediaStreams();
 
-    this.errorText = this.getReadableError(error);
-    this.statusText = 'Recording could not start.';
-    this.syncDocumentTitle();
-    this.cdr.markForCheck();
-      
+      this.errorText = this.getReadableError(error);
+      this.statusText = 'Recording could not start.';
+      this.syncDocumentTitle();
+      this.cdr.markForCheck();
     }
   }
 
   pauseRecording(): void {
-  if (!this.mediaRecorder || !this.isRecording || this.isPaused) {
-    return;
-  }
-
-  try {
-    this.mediaRecorder.pause();
-    this.isPaused = true;
-    this.isRecording = false;
-    this.pausedAtEpoch = Date.now();
-    this.statusText = '⏸️ Recording paused.';
-    this.syncDocumentTitle();
-    this.cdr.markForCheck();
-  } catch {
-    this.warningText = 'Pause is not available in this browser for the current recording session.';
-    this.cdr.markForCheck();
-  }
-}
-
-resumeRecording(): void {
-  if (!this.mediaRecorder || !this.isPaused) {
-    return;
-  }
-
-  try {
-    this.mediaRecorder.resume();
-    if (this.pausedAtEpoch > 0) {
-      this.pausedAccumulatedMs += Date.now() - this.pausedAtEpoch;
-      this.pausedAtEpoch = 0;
+    if (!this.mediaRecorder || !this.isRecording || this.isPaused) {
+      return;
     }
+
+    try {
+      this.mediaRecorder.pause();
+      this.isPaused = true;
+      this.isRecording = false;
+      this.pausedAtEpoch = Date.now();
+      this.statusText = '⏸️ Recording paused.';
+      this.syncDocumentTitle();
+      this.cdr.markForCheck();
+    } catch {
+      this.warningText = 'Pause is not available in this browser for the current recording session.';
+      this.cdr.markForCheck();
+    }
+  }
+
+  resumeRecording(): void {
+    if (!this.mediaRecorder || !this.isPaused) {
+      return;
+    }
+
+    try {
+      this.mediaRecorder.resume();
+      if (this.pausedAtEpoch > 0) {
+        this.pausedAccumulatedMs += Date.now() - this.pausedAtEpoch;
+        this.pausedAtEpoch = 0;
+      }
+      this.isPaused = false;
+      this.isRecording = true;
+      this.statusText = '🔴 Recording resumed.';
+      this.syncDocumentTitle();
+      this.cdr.markForCheck();
+    } catch {
+      this.warningText = 'Resume is not available in this browser for the current recording session.';
+      this.cdr.markForCheck();
+    }
+  }
+
+  stopRecording(): void {
+    if (!this.mediaRecorder || (!this.isRecording && !this.isPaused) || this.isStopping) {
+      return;
+    }
+
+    this.isStopping = true;
+    this.isRecording = false;
     this.isPaused = false;
-    this.isRecording = true;
-    this.statusText = '🔴 Recording resumed.';
+    this.isProcessing = true;
+    this.statusText = '🎬 Finalizing your recording…';
+    this.startProcessingAnimation();
     this.syncDocumentTitle();
     this.cdr.markForCheck();
-  } catch {
-    this.warningText = 'Resume is not available in this browser for the current recording session.';
-    this.cdr.markForCheck();
-  }
-}
-stopRecording(): void {
-  if (!this.mediaRecorder || (!this.isRecording && !this.isPaused) || this.isStopping) {
-    return;
-  }
 
-  this.isStopping = true;
-  this.isRecording = false;
-  this.isPaused = false;
-  this.isProcessing = true;
-  this.statusText = '🎬 Finalizing your recording…';
-  this.startProcessingAnimation();
-  this.syncDocumentTitle();
-  this.cdr.markForCheck();
-
-  try {
-    this.mediaRecorder.stop();
-  } catch {
-    this.finishStopWithFailure('The recorder could not stop cleanly in this browser.');
+    try {
+      this.mediaRecorder.stop();
+    } catch {
+      this.finishStopWithFailure('The recorder could not stop cleanly in this browser.');
+    }
   }
-}
 
   async downloadRecording(): Promise<void> {
     if (!this.recordingUrl) return;
@@ -459,11 +467,6 @@ stopRecording(): void {
     anchor.download = this.downloadFileName || this.buildFileName(this.currentMimeType);
     anchor.rel = 'noopener';
     anchor.click();
-  }
-
-  closeReadyModal(): void {
-    this.isReadyModalOpen = false;
-    this.cdr.markForCheck();
   }
 
   async resetSession(): Promise<void> {
@@ -619,99 +622,102 @@ stopRecording(): void {
   }
 
   private async startRecorderPipeline(): Promise<void> {
-  this.currentMimeType = this.pickBestMimeType();
-  this.downloadFileName = this.buildFileName(this.currentMimeType);
+    this.currentMimeType = this.pickBestMimeType();
+    this.downloadFileName = this.buildFileName(this.currentMimeType);
 
-  this.mixedAudioStream = await this.createMixedAudioStream();
-  this.recorderStream = new MediaStream();
+    this.mixedAudioStream = await this.createMixedAudioStream();
+    this.recorderStream = new MediaStream();
 
-  // background-safe direct mode
-  if (!this.requiresCanvasComposition) {
-    this.isBackgroundSafeMode = true;
+    if (!this.requiresCanvasComposition) {
+      this.isBackgroundSafeMode = true;
 
-    const displayVideoTrack = this.displayStream?.getVideoTracks()[0];
-    if (!displayVideoTrack) {
-      throw new Error('No display video track is available.');
-    }
-
-    this.recorderStream.addTrack(displayVideoTrack);
-
-    for (const audioTrack of this.mixedAudioStream.getAudioTracks()) {
-      this.recorderStream.addTrack(audioTrack);
-    }
-  } else {
-    // composited mode for webcam bubble / social layouts
-    this.isBackgroundSafeMode = false;
-
-    const { width, height } = await this.resolveCanvasSize();
-    this.createCompositionCanvas(width, height);
-    this.startCanvasLoop();
-
-    const canvasStream = this.compositionCanvas!.captureStream(this.targetFrameRate);
-    const canvasVideoTrack = canvasStream.getVideoTracks()[0];
-
-    if (!canvasVideoTrack) {
-      throw new Error('The browser could not create a composited video stream.');
-    }
-
-    this.recorderStream.addTrack(canvasVideoTrack);
-
-    for (const audioTrack of this.mixedAudioStream.getAudioTracks()) {
-      this.recorderStream.addTrack(audioTrack);
-    }
-  }
-
-  const bitrateByQuality: Record<QualityPreset, number> = {
-    auto: this.targetFrameRate === 60 ? 8_500_000 : 5_000_000,
-    '1080p': this.targetFrameRate === 60 ? 10_000_000 : 7_000_000,
-    '720p': this.targetFrameRate === 60 ? 6_000_000 : 4_000_000,
-    '540p': this.targetFrameRate === 60 ? 3_500_000 : 2_200_000,
-  };
-
-  const recorderOptions: MediaRecorderOptions = this.currentMimeType
-    ? {
-        mimeType: this.currentMimeType,
-        videoBitsPerSecond: bitrateByQuality[this.qualityPreset],
+      const displayVideoTrack = this.displayStream?.getVideoTracks()[0];
+      if (!displayVideoTrack) {
+        throw new Error('No display video track is available.');
       }
-    : {
-        videoBitsPerSecond: bitrateByQuality[this.qualityPreset],
-      };
 
-  this.mediaRecorder = new MediaRecorder(this.recorderStream, recorderOptions);
-  this.recordedChunks = [];
+      this.recorderStream.addTrack(displayVideoTrack);
 
-  this.mediaRecorder.ondataavailable = (event: BlobEvent) => {
-    if (event.data && event.data.size > 0) {
-      this.recordedChunks.push(event.data);
-      this.recordedSizeText = this.formatBytes(
-        this.recordedChunks.reduce((sum, item) => sum + item.size, 0)
-      );
-      this.syncDocumentTitle();
-      this.cdr.markForCheck();
+      for (const audioTrack of this.mixedAudioStream.getAudioTracks()) {
+        this.recorderStream.addTrack(audioTrack);
+      }
+    } else {
+      this.isBackgroundSafeMode = false;
+
+      const { width, height } = await this.resolveCanvasSize();
+      this.createCompositionCanvas(width, height);
+      this.startCanvasLoop();
+
+      const canvasStream = this.compositionCanvas!.captureStream(this.targetFrameRate);
+      const canvasVideoTrack = canvasStream.getVideoTracks()[0];
+
+      if (!canvasVideoTrack) {
+        throw new Error('The browser could not create a composited video stream.');
+      }
+
+      this.recorderStream.addTrack(canvasVideoTrack);
+
+      for (const audioTrack of this.mixedAudioStream.getAudioTracks()) {
+        this.recorderStream.addTrack(audioTrack);
+      }
     }
-  };
 
-  this.mediaRecorder.onerror = () => {
-    this.finishStopWithFailure('The browser reported a recording error. Please try again.');
-  };
+    const bitrateByQuality: Record<QualityPreset, number> = {
+      auto: this.targetFrameRate === 60 ? 8_500_000 : 5_000_000,
+      '1080p': this.targetFrameRate === 60 ? 10_000_000 : 7_000_000,
+      '720p': this.targetFrameRate === 60 ? 6_000_000 : 4_000_000,
+      '540p': this.targetFrameRate === 60 ? 3_500_000 : 2_200_000,
+    };
 
-  this.mediaRecorder.onstop = async () => {
-    await this.handleRecorderStop();
-  };
+    const recorderOptions: MediaRecorderOptions = this.currentMimeType
+      ? {
+          mimeType: this.currentMimeType,
+          videoBitsPerSecond: bitrateByQuality[this.qualityPreset],
+        }
+      : {
+          videoBitsPerSecond: bitrateByQuality[this.qualityPreset],
+        };
 
-  this.mediaRecorder.start(1000);
+    this.mediaRecorder = new MediaRecorder(this.recorderStream, recorderOptions);
+    this.recordedChunks = [];
 
-  await this.audioContext?.resume().catch(() => undefined);
+    this.mediaRecorder.ondataavailable = (event: BlobEvent) => {
+      if (event.data && event.data.size > 0) {
+        this.recordedChunks.push(event.data);
+        this.recordedSizeText = this.formatBytes(
+          this.recordedChunks.reduce((sum, item) => sum + item.size, 0)
+        );
+        this.syncDocumentTitle();
+        this.cdr.markForCheck();
+      }
+    };
 
-  if (this.backgroundAudioEl) {
-    void this.backgroundAudioEl.play().catch(() => {
-      this.warningText = 'Background audio could not start automatically in this browser until another interaction.';
-      this.cdr.markForCheck();
-    });
+    this.mediaRecorder.onerror = () => {
+      this.finishStopWithFailure('The browser reported a recording error. Please try again.');
+    };
+
+    this.mediaRecorder.onstop = async () => {
+      await this.handleRecorderStop();
+    };
+
+    this.mediaRecorder.start(250);
+
+    await this.audioContext?.resume().catch(() => undefined);
+
+    if (this.backgroundAudioEl) {
+      void this.backgroundAudioEl.play().catch(() => {
+        this.warningText =
+          'Background audio could not start automatically in this browser until another interaction.';
+        this.cdr.markForCheck();
+      });
+    }
   }
-}
 
   private async resolveCanvasSize(): Promise<{ width: number; height: number }> {
+    if (this.shareTemplate === 'instagram-reel' || this.shareTemplate === 'facebook-story') {
+      return { width: 1080, height: 1920 };
+    }
+
     const screenVideo = this.screenVideoRef?.nativeElement;
     const displayTrack = this.displayStream?.getVideoTracks()[0];
     const settings = displayTrack?.getSettings?.();
@@ -837,21 +843,6 @@ stopRecording(): void {
     this.roundRect(ctx, x, y, drawW, drawH, 20);
     ctx.clip();
     ctx.drawImage(screenVideo, x, y, drawW, drawH);
-    ctx.restore();
-
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255,255,255,0.96)';
-    ctx.font = `${Math.max(28, Math.round(height * 0.024))}px Inter, Arial, sans-serif`;
-    ctx.fillText(
-      this.shareTemplate === 'instagram-reel' ? 'Instagram Reel' : 'Facebook Story',
-      width / 2,
-      height - 124
-    );
-
-    ctx.fillStyle = 'rgba(226,232,240,0.86)';
-    ctx.font = `${Math.max(20, Math.round(height * 0.016))}px Inter, Arial, sans-serif`;
-    ctx.fillText('Vertical social-ready export', width / 2, height - 84);
     ctx.restore();
   }
 
@@ -1056,38 +1047,28 @@ stopRecording(): void {
   }
 
   private async handleRecorderStop(): Promise<void> {
-  try {
-    const blob = new Blob(this.recordedChunks, {
-      type: this.currentMimeType || 'video/webm',
-    });
+    try {
+      const blob = new Blob(this.recordedChunks, {
+        type: this.currentMimeType || 'video/webm',
+      });
 
-    if (!blob.size) {
-      throw new Error('The recorded file is empty.');
-    }
-
-    const minimumProcessingDelay = this.delay(1600);
-    this.recordingUrl = URL.createObjectURL(blob);
-    this.recordedSizeText = this.formatBytes(blob.size);
-    this.hasRecording = true;
-
-    await minimumProcessingDelay;
-    await this.attachPlaybackVideo();
-
-    this.statusText = '✅ Recording complete. Preview or download your file.';
-    this.finishStopSuccess();
-
-    // best-effort only; browser may ignore
-    setTimeout(() => {
-      try {
-        window.focus();
-      } catch {
-        // no-op
+      if (!blob.size) {
+        throw new Error('The recorded file is empty.');
       }
-    }, 50);
-  } catch (error: unknown) {
-    this.finishStopWithFailure(this.getReadableError(error));
+
+      this.recordingUrl = URL.createObjectURL(blob);
+      this.recordedSizeText = this.formatBytes(blob.size);
+      this.hasRecording = true;
+
+      await this.attachPlaybackVideo();
+      await this.delay(450);
+
+      this.statusText = '✅ Recording complete. Preview or download your file.';
+      this.finishStopSuccess();
+    } catch (error: unknown) {
+      this.finishStopWithFailure(this.getReadableError(error));
+    }
   }
-}
 
   private async attachPlaybackVideo(): Promise<void> {
     const playbackVideo = this.playbackVideoRef?.nativeElement;
@@ -1102,40 +1083,39 @@ stopRecording(): void {
   }
 
   private finishStopSuccess(): void {
-  this.stopElapsedTimer();
-  this.stopCanvasLoop();
-  this.stopProcessingAnimation();
+    this.stopElapsedTimer();
+    this.stopCanvasLoop();
+    this.stopProcessingAnimation();
 
-  this.isStopping = false;
-  this.isProcessing = false;
-  this.isPaused = false;
-  this.isRecording = false;
-  this.isReadyModalOpen = true;
+    this.isStopping = false;
+    this.isProcessing = false;
+    this.isPaused = false;
+    this.isRecording = false;
 
-  this.cleanupRecorderOnly();
-  this.cleanupMediaStreams();
-  this.syncDocumentTitle();
-  this.cdr.markForCheck();
-}
+    this.cleanupRecorderOnly();
+    this.cleanupMediaStreams();
+    this.syncDocumentTitle();
+    this.cdr.markForCheck();
+  }
 
-private finishStopWithFailure(message: string): void {
-  this.stopElapsedTimer();
-  this.stopCanvasLoop();
-  this.stopProcessingAnimation();
+  private finishStopWithFailure(message: string): void {
+    this.stopElapsedTimer();
+    this.stopCanvasLoop();
+    this.stopProcessingAnimation();
 
-  this.isStopping = false;
-  this.isProcessing = false;
-  this.isPaused = false;
-  this.isRecording = false;
+    this.isStopping = false;
+    this.isProcessing = false;
+    this.isPaused = false;
+    this.isRecording = false;
 
-  this.cleanupRecorderOnly();
-  this.cleanupMediaStreams();
+    this.cleanupRecorderOnly();
+    this.cleanupMediaStreams();
 
-  this.errorText = message;
-  this.statusText = 'Recording ended with an error.';
-  this.syncDocumentTitle();
-  this.cdr.markForCheck();
-}
+    this.errorText = message;
+    this.statusText = 'Recording ended with an error.';
+    this.syncDocumentTitle();
+    this.cdr.markForCheck();
+  }
 
   private cleanupRecorderOnly(): void {
     this.stopBackgroundAudio();
@@ -1191,13 +1171,11 @@ private finishStopWithFailure(message: string): void {
 
   private async runCountdown(seconds: number): Promise<void> {
     this.countdownVisible = true;
-    this.countdownValue = seconds;
-    this.cdr.markForCheck();
 
-    while (this.countdownValue > 0) {
-      await this.delay(1000);
-      this.countdownValue -= 1;
+    for (let value = seconds; value > 0; value -= 1) {
+      this.countdownValue = value;
       this.cdr.markForCheck();
+      await this.delay(1000);
     }
 
     this.countdownVisible = false;
@@ -1229,14 +1207,14 @@ private finishStopWithFailure(message: string): void {
 
   private startProcessingAnimation(): void {
     this.stopProcessingAnimation();
-    this.processingProgress = 12;
+    this.processingProgress = 18;
 
     this.processingTimerId = window.setInterval(() => {
-      if (this.processingProgress < 92) {
-        this.processingProgress += 4;
+      if (this.processingProgress < 88) {
+        this.processingProgress += 6;
         this.cdr.markForCheck();
       }
-    }, 120);
+    }, 90);
   }
 
   private stopProcessingAnimation(): void {
@@ -1327,35 +1305,37 @@ private finishStopWithFailure(message: string): void {
   }
 
   private syncDocumentTitle(): void {
-  if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined') return;
 
-  if (this.isRecording) {
-    document.title = `🔴 REC ${this.elapsedText} • Screen Recorder`;
-    return;
-  }
+    if (this.isRecording) {
+      document.title = `🔴 REC ${this.elapsedText} • Screen Recorder`;
+      return;
+    }
 
-  if (this.isPaused) {
-    document.title = `⏸️ ${this.elapsedText} • Screen Recorder`;
-    return;
-  }
+    if (this.isPaused) {
+      document.title = `⏸️ ${this.elapsedText} • Screen Recorder`;
+      return;
+    }
 
-  if (this.isPreparing) {
-    document.title = '⏳ Preparing • Screen Recorder';
-    return;
-  }
+    if (this.isPreparing) {
+      document.title = '⏳ Preparing • Screen Recorder';
+      return;
+    }
 
-  if (this.isStopping || this.isProcessing) {
-    document.title = '🎬 Finalizing • Screen Recorder';
-    return;
-  }
+    if (this.isStopping || this.isProcessing) {
+      document.title = '🎬 Finalizing • Screen Recorder';
+      return;
+    }
 
-  document.title = this.originalDocumentTitle;
-}
- private restoreDocumentTitle(): void {
-  if (typeof document !== 'undefined') {
     document.title = this.originalDocumentTitle;
   }
-}
+
+  private restoreDocumentTitle(): void {
+    if (typeof document !== 'undefined') {
+      document.title = this.originalDocumentTitle;
+    }
+  }
+
   private delay(ms: number): Promise<void> {
     return new Promise((resolve) => window.setTimeout(resolve, ms));
   }
@@ -1363,11 +1343,4 @@ private finishStopWithFailure(message: string): void {
   private pad(value: number): string {
     return String(value).padStart(2, '0');
   }
-  get requiresCanvasComposition(): boolean {
-  return (
-    this.includeCamera ||
-    this.shareTemplate === 'instagram-reel' ||
-    this.shareTemplate === 'facebook-story'
-  );
-}
 }

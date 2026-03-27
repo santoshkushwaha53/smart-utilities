@@ -18,11 +18,39 @@ type TransferMeta = {
   name: string;
   size: number;
   mime: string;
+  expiresAt: number;
+};
+
+type DownloadStatus = {
+  type: "download-status";
+  status: "started" | "completed" | "expired";
 };
 
 type TransferDone = {
   type: "done";
 };
+
+type DeviceInfo = {
+  label: string;
+  browser: string;
+  platform: string;
+  deviceType: string;
+  ip: string;
+  role?: ShareRole | null;
+};
+
+type DeviceHello = {
+  type: "device";
+  device: DeviceInfo;
+};
+
+type PeerState = {
+  type: "state";
+  action: ShareRole | "idle";
+  status: string;
+};
+
+type ChannelEnvelope = TransferMeta | TransferDone | DeviceHello | PeerState | DownloadStatus;
 
 type SignalEnvelope =
   | { type: "join"; roomId: string; role: ShareRole }
@@ -94,11 +122,21 @@ export class LocalSharePage implements OnInit, OnDestroy {
   remoteFileMime = "application/octet-stream";
   remoteDownloadUrl = "";
   remoteReady = false;
+  transferExpiresAt = 0;
+  private expiryTimer: number | null = null;
 
   deviceIntent: ShareRole | null = null;
   showIntentPrompt = false;
   transferStatus = "Waiting for connection…";
   peerLabel = "other device";
+  localDevice: DeviceInfo = this.buildLocalDevice();
+  peerDevice: DeviceInfo | null = null;
+  peerTransferState = "Waiting for the other device to connect…";
+  senderAwaitingReceiverSave = false;
+  receiverDownloadStatus = "No file received yet.";
+  peerSaveStatus = "Waiting for receiver to save the file.";
+  modalOpen = false;
+  modalMode: "receiver-ready" | "sender-waiting" | "transfer-complete" | null = null;
 
   private pc: RTCPeerConnection | null = null;
   private dataChannel: RTCDataChannel | null = null;
@@ -108,6 +146,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
   private expectedIncomingBytes = 0;
   private sending = false;
   private destroyed = false;
+  private readonly downloadWindowMs = 10 * 60 * 1000;
 
   private readonly rtcConfig: RTCConfiguration = {
     iceServers: [
@@ -119,12 +158,15 @@ export class LocalSharePage implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
     this.restoreFromQuery();
     await this.refreshPairLink();
+    void this.populateLocalIp();
 
     if (this.role() === "receiver" && this.flowMode() === "signaling") {
       this.showIntentPrompt = true;
       this.wizardStep.set(2);
+      this.deviceIntent = "receiver";
       await this.connectSignaling("receiver");
-      this.transferStatus = "This device is connected. Ready to receive?";
+      this.transferStatus = "Receiver mode opened from QR. Waiting for sender…";
+      this.peerTransferState = "Waiting for sender device to join…";
     }
   }
 
@@ -132,6 +174,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.destroyed = true;
     this.stopSendMetrics();
     this.stopReceiveMetrics();
+    this.clearExpiryTimer();
     this.cleanupRealtime();
 
     if (this.remoteDownloadUrl) {
@@ -287,6 +330,168 @@ export class LocalSharePage implements OnInit, OnDestroy {
     return this.formatBytes(bytes);
   }
 
+
+  protected localRoleLabel(): string {
+    if (this.deviceIntent === "sender") return "Transfer";
+    if (this.deviceIntent === "receiver") return "Receive";
+    return "Not selected";
+  }
+
+  protected localDeviceTitle(): string {
+    return this.localDevice.label;
+  }
+
+  protected localDeviceIp(): string {
+    return this.localDevice.ip || "Hidden by browser";
+  }
+
+  protected peerDeviceTitle(): string {
+    return this.peerDevice?.label || "Waiting for other device";
+  }
+
+  protected peerDeviceBrowser(): string {
+    return this.peerDevice?.browser || "Waiting";
+  }
+
+  protected peerDevicePlatform(): string {
+    return this.peerDevice?.platform || "Waiting";
+  }
+
+  protected peerDeviceIp(): string {
+    return this.peerDevice?.ip || "Hidden by browser";
+  }
+
+  protected validityLabel(): string {
+    if (!this.transferExpiresAt) return "Valid while this transfer is active.";
+    const now = Date.now();
+    if (this.transferExpiresAt <= now) return "Download expired.";
+    const until = new Date(this.transferExpiresAt).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    return `Valid until ${until} (${this.formatDuration((this.transferExpiresAt - now) / 1000)} left)`;
+  }
+
+  protected showReceiveNowButton(): boolean {
+    return this.modalOpen && this.modalMode === "receiver-ready" && !!this.remoteDownloadUrl && !this.isDownloadExpired();
+  }
+
+  protected modalTitle(): string {
+    if (this.modalMode === "receiver-ready") return "File received";
+    if (this.modalMode === "sender-waiting") return "Waiting for receiver";
+    if (this.modalMode === "transfer-complete") return "Transfer complete";
+    return "Transfer update";
+  }
+
+  protected modalMessage(): string {
+    if (this.modalMode === "receiver-ready") {
+      const name = this.remoteFileName || "your file";
+      return `${name} is ready on this device. Tap Receive now to save it before the download link expires.`;
+    }
+
+    if (this.modalMode === "sender-waiting") {
+      const name = this.fileName || "the file";
+      return `${name} has been delivered to the receiver browser. Waiting for the receiver to save it on their device.`;
+    }
+
+    if (this.modalMode === "transfer-complete") {
+      return "The transfer session finished. You can close this message and send another file.";
+    }
+
+    return "Status updated.";
+  }
+
+  protected closeModal(): void {
+    this.modalOpen = false;
+    if (this.modalMode === "transfer-complete") {
+      this.modalMode = null;
+    }
+  }
+
+  protected async receiveNow(): Promise<void> {
+    if (!this.remoteReady || !this.remoteDownloadUrl || this.isDownloadExpired()) {
+      this.transferStatus = this.isDownloadExpired()
+        ? "Download link expired. Ask sender to send the file again."
+        : "File is not ready yet.";
+      return;
+    }
+
+    this.receiverDownloadStatus = "Saving file on this device…";
+    this.transferStatus = `Saving ${this.remoteFileName} on this device…`;
+    this.sendChannelControl({ type: "download-status", status: "started" });
+
+    const link = document.createElement("a");
+    link.href = this.remoteDownloadUrl;
+    link.download = this.remoteFileName || "download";
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.setTimeout(() => {
+      this.receiverDownloadStatus = "File saved on this device.";
+      this.transferStatus = `${this.remoteFileName} saved successfully.`;
+      this.modalMode = "transfer-complete";
+      this.modalOpen = true;
+      this.sendChannelControl({ type: "download-status", status: "completed" });
+    }, 600);
+  }
+
+  protected finishTransfer(): void {
+    this.closeModal();
+    this.selectedFile = null;
+    this.fileName = "";
+    this.fileSizeLabel = "";
+    this.remoteFileName = "";
+    this.remoteFileSize = 0;
+    this.remoteFileMime = "application/octet-stream";
+    this.remoteReady = false;
+    this.transferPercent = 0;
+    this.receivingPercent = 0;
+    this.bytesSent = 0;
+    this.bytesReceived = 0;
+    this.senderAwaitingReceiverSave = false;
+    this.peerSaveStatus = "Waiting for receiver to save the file.";
+    this.receiverDownloadStatus = "No file received yet.";
+    this.transferStatus = this.receiverView()
+      ? "Ready to receive another file."
+      : "Ready to send another file.";
+
+    if (this.remoteDownloadUrl) {
+      URL.revokeObjectURL(this.remoteDownloadUrl);
+      this.remoteDownloadUrl = "";
+    }
+
+    this.clearExpiryTimer();
+    this.transferExpiresAt = 0;
+  }
+
+  protected async sharePairLink(): Promise<void> {
+    if (!this.pairLink) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "Direct Device Share",
+          text: "Open this secure local share link on the other device.",
+          url: this.pairLink,
+        });
+        return;
+      } catch {}
+    }
+
+    await this.copy(this.pairLink);
+  }
+
+  protected openWhatsAppShare(): void {
+    if (!this.pairLink) return;
+    const text = encodeURIComponent(`Open this Direct Device Share link on the other device: ${this.pairLink}`);
+    window.open(`https://wa.me/?text=${text}`, "_blank", "noopener,noreferrer");
+  }
+
+  protected copyPairLink(): Promise<void> {
+    return this.copy(this.pairLink);
+  }
+
   protected async refreshPairLink(): Promise<void> {
     const room = (this.roomId || "").trim() || this.createRoomId();
     this.roomId = room;
@@ -362,6 +567,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
           : `${file.name} is ready. Waiting for receiver connection…`;
 
       this.pushLog(`Selected file: ${file.name} (${this.formatBytes(file.size)})`);
+      this.syncPeerState();
     }
   }
 
@@ -388,6 +594,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
       this.ws.onopen = () => {
         this.signalState = "connected";
+        this.localDevice.role = role;
         this.peerLabel = role === "sender" ? "receiver device" : "sender device";
         this.pushLog(`Connected to signaling server as ${role}.`);
 
@@ -500,6 +707,8 @@ export class LocalSharePage implements OnInit, OnDestroy {
         });
         this.pushLog("Offer sent to signaling server.");
       }
+
+      this.syncPeerState();
     } catch (error) {
       this.transferStatus = "Failed to create secure channel.";
       this.pushLog(`Failed to create offer: ${this.errorMessage(error)}`);
@@ -543,6 +752,8 @@ export class LocalSharePage implements OnInit, OnDestroy {
         });
         this.pushLog("Answer sent to signaling server.");
       }
+
+      this.syncPeerState();
     } catch (error) {
       this.transferStatus = "Failed to create answer.";
       this.pushLog(`Failed to create answer: ${this.errorMessage(error)}`);
@@ -606,8 +817,10 @@ export class LocalSharePage implements OnInit, OnDestroy {
         name: this.selectedFile.name,
         size: this.selectedFile.size,
         mime: this.selectedFile.type || "application/octet-stream",
+        expiresAt: Date.now() + this.downloadWindowMs,
       };
 
+      this.transferExpiresAt = meta.expiresAt;
       this.dataChannel.send(JSON.stringify(meta));
       this.pushLog(`Sending ${meta.name}...`);
 
@@ -641,8 +854,12 @@ export class LocalSharePage implements OnInit, OnDestroy {
       this.transferPercent = 100;
       this.sendEtaSec = 0;
       this.stopSendMetrics();
-      this.transferStatus = `${this.selectedFile.name} sent successfully.`;
-      this.pushLog("Transfer completed.");
+      this.senderAwaitingReceiverSave = true;
+      this.peerSaveStatus = "File delivered to receiver browser. Waiting for receiver to save it.";
+      this.transferStatus = `${this.selectedFile.name} sent. Waiting for receiver to save the file…`;
+      this.modalMode = "sender-waiting";
+      this.modalOpen = true;
+      this.pushLog("Transfer completed. Waiting for receiver save confirmation.");
     } catch (error) {
       this.stopSendMetrics();
       this.transferStatus = "Transfer failed.";
@@ -680,6 +897,15 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.showIntentPrompt = false;
     this.transferStatus = "Waiting for connection…";
     this.peerLabel = "other device";
+    this.peerDevice = null;
+    this.peerTransferState = "Waiting for the other device to connect…";
+    this.senderAwaitingReceiverSave = false;
+    this.receiverDownloadStatus = "No file received yet.";
+    this.peerSaveStatus = "Waiting for receiver to save the file.";
+    this.modalOpen = false;
+    this.modalMode = null;
+    this.clearExpiryTimer();
+    this.transferExpiresAt = 0;
 
     this.selectedFile = null;
     this.fileName = "";
@@ -764,6 +990,8 @@ export class LocalSharePage implements OnInit, OnDestroy {
           : `Connected to ${this.peerLabel}. Choose a file to send.`;
       }
 
+      this.announceLocalDevice();
+      this.syncPeerState();
       this.pushLog("Secure direct channel is ready.");
     };
 
@@ -772,6 +1000,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
       this.stopSendMetrics();
       this.stopReceiveMetrics();
       this.transferStatus = "Connection closed.";
+      this.peerTransferState = "Other device disconnected.";
       this.pushLog("Data channel closed.");
     };
 
@@ -786,7 +1015,37 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
       if (typeof data === "string") {
         try {
-          const msg = JSON.parse(data) as TransferMeta | TransferDone;
+          const msg = JSON.parse(data) as ChannelEnvelope;
+
+          if (msg.type === "device") {
+            this.peerDevice = msg.device;
+            this.peerLabel = msg.device.label || "other device";
+            this.peerTransferState = `${this.peerLabel} connected.`;
+            return;
+          }
+
+          if (msg.type === "state") {
+            this.peerTransferState = msg.status;
+            return;
+          }
+
+          if (msg.type === "download-status") {
+            if (msg.status === "started") {
+              this.peerSaveStatus = "Receiver started saving the file.";
+              this.transferStatus = `${this.fileName} is being saved on the receiver device…`;
+            } else if (msg.status === "completed") {
+              this.peerSaveStatus = "Receiver saved the file successfully.";
+              this.transferStatus = `${this.fileName} transfer complete.`;
+              this.senderAwaitingReceiverSave = false;
+              this.modalMode = "transfer-complete";
+              this.modalOpen = true;
+            } else if (msg.status === "expired") {
+              this.peerSaveStatus = "Receiver link expired before save.";
+              this.transferStatus = "Receiver download link expired. Send the file again if needed.";
+              this.senderAwaitingReceiverSave = false;
+            }
+            return;
+          }
 
           if (msg.type === "meta") {
             this.remoteFileName = msg.name;
@@ -797,9 +1056,12 @@ export class LocalSharePage implements OnInit, OnDestroy {
             this.bytesReceived = 0;
             this.receivingPercent = 0;
             this.remoteReady = false;
+            this.transferExpiresAt = msg.expiresAt || 0;
+            this.clearExpiryTimer();
             this.wizardStep.set(3);
             this.startReceiveMetrics(msg.size);
             this.transferStatus = `Receiving ${msg.name} from ${this.peerLabel}…`;
+            this.receiverDownloadStatus = "Receiving file into browser…";
             this.pushLog(`Receiving ${msg.name}...`);
             return;
           }
@@ -818,7 +1080,11 @@ export class LocalSharePage implements OnInit, OnDestroy {
             this.receivingPercent = 100;
             this.receiveEtaSec = 0;
             this.stopReceiveMetrics();
+            this.receiverDownloadStatus = "File received. Tap Receive now to save it.";
             this.transferStatus = `${this.remoteFileName} received successfully.`;
+            this.startExpiryTimer(this.transferExpiresAt);
+            this.modalMode = "receiver-ready";
+            this.modalOpen = true;
             this.pushLog(`Received ${this.remoteFileName}.`);
             return;
           }
@@ -855,6 +1121,136 @@ export class LocalSharePage implements OnInit, OnDestroy {
         }
       }
     };
+  }
+
+  private announceLocalDevice(): void {
+    this.sendChannelControl({
+      type: "device",
+      device: this.localDevice,
+    });
+  }
+
+  private syncPeerState(): void {
+    const status = this.senderView()
+      ? this.selectedFile
+        ? this.dataChannelState === "open"
+          ? `Sender ready with ${this.fileName}.`
+          : `Sender selected ${this.fileName}. Waiting for receiver.`
+        : "Sender has not selected a file yet."
+      : this.receiverView()
+      ? this.remoteReady
+        ? `Receiver got ${this.remoteFileName}.`
+        : this.dataChannelState === "open"
+        ? "Receiver is ready for incoming file."
+        : "Receiver is waiting to connect."
+      : "Device action not selected.";
+
+    this.sendChannelControl({
+      type: "state",
+      action: this.deviceIntent || "idle",
+      status,
+    });
+  }
+
+  private sendChannelControl(msg: ChannelEnvelope): void {
+    if (this.dataChannel?.readyState === "open") {
+      this.dataChannel.send(JSON.stringify(msg));
+    }
+  }
+
+  private buildLocalDevice(): DeviceInfo {
+    const ua = navigator.userAgent;
+    const browser = /Edg\//.test(ua)
+      ? "Edge"
+      : /Chrome\//.test(ua)
+      ? "Chrome"
+      : /Safari\//.test(ua) && !/Chrome\//.test(ua)
+      ? "Safari"
+      : /Firefox\//.test(ua)
+      ? "Firefox"
+      : "Browser";
+
+    const platform = /Windows/.test(ua)
+      ? "Windows"
+      : /Mac OS X/.test(ua)
+      ? "macOS"
+      : /Android/.test(ua)
+      ? "Android"
+      : /iPhone|iPad|iPod/.test(ua)
+      ? "iOS"
+      : /Linux/.test(ua)
+      ? "Linux"
+      : "Device";
+
+    const deviceType = /Mobi|Android|iPhone|iPad|iPod/.test(ua) ? "Mobile" : "Desktop";
+
+    return {
+      label: `${deviceType} • ${browser} on ${platform}`,
+      browser,
+      platform,
+      deviceType,
+      ip: "Hidden by browser",
+      role: this.deviceIntent || this.role(),
+    };
+  }
+
+  private async populateLocalIp(): Promise<void> {
+    try {
+      const pc = new RTCPeerConnection({ iceServers: [] });
+      pc.createDataChannel("probe");
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+
+      await new Promise<void>((resolve) => {
+        const timeout = window.setTimeout(() => resolve(), 1500);
+        pc.onicecandidate = (event) => {
+          const candidate = event.candidate?.candidate || "";
+          const match = candidate.match(/(\d{1,3}(?:\.\d{1,3}){3})/);
+          if (match && !match[1].startsWith("0.")) {
+            this.localDevice.ip = match[1];
+            window.clearTimeout(timeout);
+            resolve();
+          }
+          if (!event.candidate) {
+            window.clearTimeout(timeout);
+            resolve();
+          }
+        };
+      });
+
+      pc.close();
+    } catch {}
+  }
+
+  private startExpiryTimer(expiresAt: number): void {
+    this.clearExpiryTimer();
+    if (!expiresAt) return;
+    this.transferExpiresAt = expiresAt;
+
+    this.expiryTimer = window.setInterval(() => {
+      if (Date.now() >= expiresAt) {
+        this.clearExpiryTimer();
+        if (this.remoteReady) {
+          this.remoteReady = false;
+          this.receiverDownloadStatus = "Download link expired.";
+          this.transferStatus = "Download expired. Ask sender to send the file again.";
+          this.modalMode = "receiver-ready";
+          this.modalOpen = true;
+          this.sendChannelControl({ type: "download-status", status: "expired" });
+        }
+      }
+    }, 1000);
+  }
+
+  private clearExpiryTimer(): void {
+    if (this.expiryTimer !== null) {
+      window.clearInterval(this.expiryTimer);
+      this.expiryTimer = null;
+    }
+  }
+
+  protected isDownloadExpired(): boolean {
+    return !!this.transferExpiresAt && Date.now() >= this.transferExpiresAt;
   }
 
   private async waitForIceGathering(): Promise<void> {
