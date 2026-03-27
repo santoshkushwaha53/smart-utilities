@@ -20,7 +20,8 @@ type Icon =
   |"ai"
   |"camera"
   | "shield"
-  |"graduation-cap";
+  |"graduation-cap"
+  |"secruity";
 
 type Card = {
   title: string;
@@ -166,6 +167,7 @@ export class HomeComponent {
     case "camera": return "🎬";
     case "shield": return "🛡️";
     case "graduation-cap": return "🎓";
+    case"secruity":return "🔐"
     default: return "✨";
   }
 }
@@ -324,6 +326,17 @@ export class HomeComponent {
   badge: "New",
   keywords:
     "live camera monitor phone as cctv webcam monitor browser camera webrtc private live stream qr connect remote viewer secure camera smartutilitiesai",
+},
+{
+  title: "Password Safety Lab",
+  desc: "Use a browser-only password safety tool to test password strength locally, understand weak password lookups, and learn why common passwords can be found without true decryption.",
+  cta: "Open Password Safety Lab",
+  path: "/tools/security/security-tools-home",
+  accent: "cyan",
+  icon: "shield",
+  badge: "New",
+  keywords:
+    "password safety lab password checker password strength weak password lookup hash demo browser only local secure privacy md5 sha256 password education smartutilitiesai",
 },
   // {
   //   title: "Student Exam Helper",

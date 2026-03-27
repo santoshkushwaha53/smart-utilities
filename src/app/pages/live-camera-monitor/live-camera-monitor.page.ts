@@ -96,7 +96,19 @@ export class LiveCameraMonitorPage
   recordingLabel = '';
   recordedBlobUrl = '';
   recordedFileName = '';
+shareMyLocation = false;
+allowRemoteCameraControl = false;
 
+myLocationText = 'Location hidden';
+peerLocationText = 'Location hidden';
+
+senderOverlayTime = '';
+viewerLocalTime = '';
+
+peerWantsFlip = false;
+pendingControlMessage = '';
+
+private clockTimer: ReturnType<typeof setInterval> | null = null;
   readonly supportsWakeLock =
     typeof navigator !== 'undefined' && 'wakeLock' in navigator;
   readonly supportsRecording =
@@ -144,6 +156,7 @@ export class LiveCameraMonitorPage
   ngOnInit(): void {
     this.bootstrapFromUrl();
     this.connectSocket();
+    this.startClock();
 
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.onVisibilityChange);
@@ -177,7 +190,7 @@ export class LiveCameraMonitorPage
     if (typeof window !== 'undefined') {
       window.removeEventListener('beforeunload', this.onBeforeUnload);
     }
-
+    this.stopClock();
     this.shouldReconnect = false;
 
     this.leaveRoom(false);
@@ -770,7 +783,31 @@ export class LiveCameraMonitorPage
         if (payload.role === 'viewer' && (payload.participants || 0) === 1) {
           this.connectionText = 'Joined. Waiting for camera to start...';
         }
+if ((payload as any).type === 'meta-update') {
+  const meta = (payload as any).meta || {};
 
+  if (meta.myLocationText) {
+    this.peerLocationText = meta.myLocationText;
+  } else {
+    this.peerLocationText = 'Location hidden';
+  }
+
+  if (this.mode === 'viewer' && meta.overlayTime) {
+    this.senderOverlayTime = meta.overlayTime;
+  }
+
+  return;
+}
+
+if ((payload as any).type === 'camera-control-request') {
+   this.handleCameraControlRequest(payload as any);
+  return;
+}
+
+if ((payload as any).type === 'camera-control-response') {
+  this.handleCameraControlResponse(payload as any);
+  return;
+}
         return;
       }
 
@@ -1524,4 +1561,164 @@ export class LiveCameraMonitorPage
     }
     return 'Something went wrong. Please try again.';
   }
+  private startClock(): void {
+  this.stopClock();
+
+  this.updateClockText();
+  this.clockTimer = setInterval(() => {
+    this.updateClockText();
+  }, 1000);
+  this.sendMetaUpdate();
+}
+
+private stopClock(): void {
+  if (this.clockTimer) {
+    clearInterval(this.clockTimer);
+    this.clockTimer = null;
+  }
+}
+
+private updateClockText(): void {
+  const now = new Date();
+  const formatted = now.toLocaleString([], {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+
+  if (this.mode === 'camera') {
+    this.senderOverlayTime = formatted;
+  } else {
+    this.viewerLocalTime = formatted;
+  }
+}
+
+async toggleLocationSharing(): Promise<void> {
+  this.shareMyLocation = !this.shareMyLocation;
+
+  if (!this.shareMyLocation) {
+    this.myLocationText = 'Location hidden';
+    this.sendMetaUpdate();
+    return;
+  }
+
+  if (!navigator.geolocation) {
+    this.errorText = 'Geolocation is not supported in this browser.';
+    this.shareMyLocation = false;
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const { latitude, longitude } = position.coords;
+      this.myLocationText = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+      this.sendMetaUpdate();
+    },
+    () => {
+      this.errorText = 'Location permission denied or unavailable.';
+      this.shareMyLocation = false;
+      this.myLocationText = 'Location hidden';
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 30000,
+    }
+  );
+}
+
+protected sendMetaUpdate(): void {
+  if (!this.sessionId || !this.joinedRole) return;
+
+  this.sendMessage({
+    type: 'meta-update',
+    roomId: this.sessionId,
+    meta: {
+      shareLocation: this.shareMyLocation,
+      myLocationText: this.shareMyLocation ? this.myLocationText : '',
+      allowRemoteCameraControl: this.allowRemoteCameraControl,
+      overlayTime: this.mode === 'camera' ? this.senderOverlayTime : this.viewerLocalTime,
+    },
+  });
+}
+
+requestRemoteFlip(): void {
+  if (!this.sessionId || this.mode !== 'viewer') return;
+
+  this.sendMessage({
+    type: 'camera-control-request',
+    roomId: this.sessionId,
+    action: 'flip-camera',
+  });
+
+  this.infoText = 'Flip request sent to camera device.';
+}
+
+private async handleCameraControlRequest(msg: any): Promise<void> {
+  if (this.mode !== 'camera') return;
+  if (msg.action !== 'flip-camera') return;
+
+  if (!this.allowRemoteCameraControl) {
+    this.sendMessage({
+      type: 'camera-control-response',
+      roomId: this.sessionId,
+      action: 'flip-camera',
+      allowed: false,
+    });
+    return;
+  }
+
+  await this.flipCamera();
+
+  this.sendMessage({
+    type: 'camera-control-response',
+    roomId: this.sessionId,
+    action: 'flip-camera',
+    allowed: true,
+  });
+}
+
+private handleCameraControlResponse(msg: any): void {
+  if (this.mode !== 'viewer') return;
+  if (msg.action !== 'flip-camera') return;
+
+  if (msg.allowed) {
+    this.infoText = 'Camera flipped by sender device.';
+  } else {
+    this.infoText = 'Sender did not allow camera flip.';
+  }
+}
+
+async toggleFullscreen(target: 'local' | 'remote'): Promise<void> {
+  const el =
+    target === 'local'
+      ? this.localVideoRef?.nativeElement
+      : this.remoteVideoRef?.nativeElement;
+
+  if (!el) return;
+
+  const anyEl = el as HTMLVideoElement & {
+    webkitRequestFullscreen?: () => Promise<void> | void;
+  };
+
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+
+    if (el.requestFullscreen) {
+      await el.requestFullscreen();
+      return;
+    }
+
+    anyEl.webkitRequestFullscreen?.();
+  } catch {
+    this.infoText = 'Could not open fullscreen mode.';
+  }
+}
 }

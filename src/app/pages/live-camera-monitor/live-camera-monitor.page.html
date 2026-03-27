@@ -193,6 +193,32 @@
             <h3>Live stream will appear here</h3>
             <p>Connect to a session and wait for the camera device to start streaming.</p>
           </div>
+
+          <div class="cctvOverlay" *ngIf="mode === 'camera' && cameraStarted">
+            <div class="overlayRow">
+              <span class="overlayBadge">LIVE CAM</span>
+              <span>{{ senderOverlayTime }}</span>
+            </div>
+            <div class="overlayRow">
+              <span>Broadcasting from:</span>
+              <span>{{ shareMyLocation ? myLocationText : 'Location hidden' }}</span>
+            </div>
+          </div>
+
+          <div class="cctvOverlay" *ngIf="mode === 'viewer'">
+            <div class="overlayRow">
+              <span class="overlayBadge">LIVE VIEW</span>
+              <span>{{ senderOverlayTime }}</span>
+            </div>
+            <div class="overlayRow">
+              <span>Broadcasting from:</span>
+              <span>{{ peerLocationText }}</span>
+            </div>
+            <div class="overlayRow">
+              <span>Viewing from:</span>
+              <span>{{ shareMyLocation ? myLocationText : 'Location hidden' }}</span>
+            </div>
+          </div>
         </div>
 
         <div class="actionBar" *ngIf="mode === 'camera'">
@@ -231,6 +257,31 @@
             [disabled]="!cameraStarted || !supportsWakeLock"
           >
             {{ wakeLockWanted ? 'Wake lock on' : 'Keep screen awake' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="toggleLocationSharing()"
+          >
+            {{ shareMyLocation ? 'Hide location' : 'Share location' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="allowRemoteCameraControl = !allowRemoteCameraControl; sendMetaUpdate()"
+          >
+            {{ allowRemoteCameraControl ? 'Remote flip allowed' : 'Allow remote flip' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="toggleFullscreen('local')"
+            [disabled]="!cameraStarted"
+          >
+            Maximize
           </button>
 
           <button
@@ -278,6 +329,33 @@
             *ngIf="!isViewerFocusMode"
           >
             Scan QR code
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="toggleLocationSharing()"
+            *ngIf="!isViewerFocusMode"
+          >
+            {{ shareMyLocation ? 'Hide location' : 'Share location' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="requestRemoteFlip()"
+            [disabled]="!live"
+          >
+            Flip sender camera
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="toggleFullscreen('remote')"
+            [disabled]="!hasRemoteStream"
+          >
+            Maximize
           </button>
 
           <button
@@ -436,6 +514,22 @@
           </div>
         </div>
 
+        <div class="cardGlass sideCard" *ngIf="mode === 'camera'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>Broadcast privacy</h3>
+              <p class="subText">Control what the viewer can see or request.</p>
+            </div>
+          </div>
+
+          <ul class="noteList">
+            <li><strong>My location:</strong> {{ shareMyLocation ? myLocationText : 'Location hidden' }}</li>
+            <li><strong>Viewer location:</strong> {{ peerLocationText || 'Location hidden' }}</li>
+            <li><strong>Remote flip:</strong> {{ allowRemoteCameraControl ? 'Allowed' : 'Blocked' }}</li>
+            <li><strong>Broadcast time:</strong> {{ senderOverlayTime }}</li>
+          </ul>
+        </div>
+
         <div class="cardGlass sideCard" *ngIf="mode === 'viewer'">
           <div class="sectionHead slim">
             <div>
@@ -472,6 +566,22 @@
               <input type="file" accept="image/*" hidden (change)="scanQrFromImage($event)" />
             </label>
           </div>
+        </div>
+
+        <div class="cardGlass sideCard" *ngIf="mode === 'viewer'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>Viewer details</h3>
+              <p class="subText">Live session location and time details.</p>
+            </div>
+          </div>
+
+          <ul class="noteList">
+            <li><strong>Broadcasting from:</strong> {{ peerLocationText }}</li>
+            <li><strong>Viewing from:</strong> {{ shareMyLocation ? myLocationText : 'Location hidden' }}</li>
+            <li><strong>Camera time:</strong> {{ senderOverlayTime }}</li>
+            <li><strong>Your local time:</strong> {{ viewerLocalTime }}</li>
+          </ul>
         </div>
 
         <div class="cardGlass sideCard" *ngIf="mode === 'viewer'">

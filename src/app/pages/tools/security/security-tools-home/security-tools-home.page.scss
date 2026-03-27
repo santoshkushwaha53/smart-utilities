@@ -1,0 +1,440 @@
+:host {
+  display: block;
+}
+
+.securityHomePage {
+  --page-max: min(100%, 1480px);
+  --text: var(--text, #ecf3ff);
+  --muted: var(--muted, #aab7d1);
+  --muted-2: var(--muted-2, #8f9ab2);
+  --line: var(--border, rgba(160, 190, 255, 0.16));
+  --primary: #86b7ff;
+  --primary-2: #9a8cff;
+  --green: #67e6ab;
+  --orange: #ffcf75;
+
+  position: relative;
+  min-height: 100%;
+  color: var(--text);
+  padding: 20px clamp(14px, 2vw, 28px) 42px;
+  overflow: hidden;
+}
+
+.securityHomePage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 10% 16%, rgba(98, 155, 255, 0.14), transparent 0 24%),
+    radial-gradient(circle at 88% 10%, rgba(155, 132, 255, 0.12), transparent 0 20%),
+    radial-gradient(circle at 82% 86%, rgba(67, 222, 194, 0.08), transparent 0 18%);
+  pointer-events: none;
+}
+
+.bgOrb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(60px);
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+.bgOrb--one {
+  width: 280px;
+  height: 280px;
+  top: -90px;
+  left: -80px;
+  background: rgba(66, 139, 255, 0.35);
+}
+
+.bgOrb--two {
+  width: 320px;
+  height: 320px;
+  bottom: -120px;
+  right: -90px;
+  background: rgba(133, 99, 255, 0.3);
+}
+
+.gridGlow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.2;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.95), transparent 82%);
+}
+
+.pageShell {
+  position: relative;
+  z-index: 1;
+  width: var(--page-max);
+  margin: 0 auto;
+}
+
+.cardGlass {
+  background:
+    linear-gradient(180deg, rgba(20, 30, 56, 0.78), rgba(10, 17, 32, 0.72));
+  border: 1px solid var(--line);
+  box-shadow:
+    0 22px 80px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.topMini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  color: var(--muted);
+}
+
+.miniDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  box-shadow: 0 0 18px rgba(133, 170, 255, 0.6);
+}
+
+.miniText {
+  font-size: 0.92rem;
+}
+
+.miniPill,
+.heroEyebrow,
+.toolBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(142, 183, 255, 0.22);
+  background: rgba(108, 153, 255, 0.12);
+  color: #d8e8ff;
+}
+
+.miniPill {
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.8fr);
+  gap: 22px;
+  padding: clamp(20px, 3vw, 30px);
+  border-radius: 30px;
+}
+
+.heroEyebrow {
+  width: fit-content;
+  padding: 9px 14px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.heroTitle {
+  margin: 16px 0 12px;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+
+.heroSub {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--muted);
+  line-height: 1.8;
+  font-size: 1rem;
+}
+
+.heroStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.heroStat,
+.infoCard,
+.toolCard,
+.sectionBar {
+  border: 1px solid var(--line);
+}
+
+.heroStat {
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.heroStat strong {
+  display: block;
+  color: var(--text);
+  font-size: 1rem;
+  margin-bottom: 6px;
+}
+
+.heroStat span {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.heroSide {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.infoCard {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.infoIcon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.infoCard strong {
+  color: var(--text);
+}
+
+.infoCard p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.sectionBar {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+}
+
+.sectionBar h2 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 1.35rem;
+}
+
+.sectionBar p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.backLink {
+  color: #dce9ff;
+  text-decoration: none;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.toolsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.toolCard {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 220px;
+  padding: 20px;
+  border-radius: 26px;
+  background:
+    linear-gradient(180deg, rgba(20, 30, 56, 0.78), rgba(10, 17, 32, 0.72));
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.toolCard:hover {
+  transform: translateY(-3px);
+  border-color: rgba(160, 200, 255, 0.3);
+  box-shadow:
+    0 26px 90px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.toolCard[data-accent='blue'] .toolIcon {
+  background: linear-gradient(135deg, rgba(91, 165, 255, 0.22), rgba(77, 123, 255, 0.18));
+}
+
+.toolCard[data-accent='purple'] .toolIcon {
+  background: linear-gradient(135deg, rgba(164, 115, 255, 0.22), rgba(116, 101, 255, 0.18));
+}
+
+.toolCard[data-accent='green'] .toolIcon {
+  background: linear-gradient(135deg, rgba(91, 224, 170, 0.22), rgba(64, 190, 150, 0.18));
+}
+
+.toolCard[data-accent='orange'] .toolIcon {
+  background: linear-gradient(135deg, rgba(255, 183, 92, 0.22), rgba(255, 137, 74, 0.18));
+}
+
+.toolTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.toolIcon {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 1.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.toolBadge {
+  padding: 7px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.toolBody {
+  flex: 1;
+}
+
+.toolBody h3 {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.toolBody p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.72;
+}
+
+.toolFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding-top: 4px;
+  color: #dce9ff;
+  font-weight: 700;
+}
+
+.arrow {
+  font-size: 1.15rem;
+}
+
+:host-context(.theme-light) .securityHomePage,
+.theme-light .securityHomePage {
+  --text: #132033;
+  --muted: #4d5f79;
+  --muted-2: #6f819d;
+  --line: rgba(84, 115, 172, 0.16);
+}
+
+:host-context(.theme-light) .cardGlass,
+:host-context(.theme-light) .toolCard,
+.theme-light .cardGlass,
+.theme-light .toolCard {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(245, 249, 255, 0.86));
+  box-shadow:
+    0 18px 60px rgba(42, 66, 120, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+:host-context(.theme-light) .heroStat,
+:host-context(.theme-light) .infoCard,
+.theme-light .heroStat,
+.theme-light .infoCard {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+:host-context(.theme-light) .backLink,
+:host-context(.theme-light) .toolFooter,
+.theme-light .backLink,
+.theme-light .toolFooter {
+  color: #1b2a40;
+}
+
+@media (max-width: 1180px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .heroStats {
+    grid-template-columns: 1fr;
+  }
+
+  .toolsGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 920px) {
+  .sectionBar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .toolsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .securityHomePage {
+    padding-inline: 12px;
+    padding-bottom: 28px;
+  }
+
+  .hero,
+  .sectionBar,
+  .toolCard {
+    border-radius: 22px;
+  }
+
+  .heroTitle {
+    font-size: 2rem;
+  }
+
+  .heroSide {
+    grid-template-columns: 1fr;
+  }
+}

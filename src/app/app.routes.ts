@@ -1787,6 +1787,20 @@ export const routes: Routes = [
     }
   }
 },
+{
+  path: 'tools/security',
+  loadComponent: () =>
+    import('./pages/tools/security/security-tools-home/security-tools-home').then(
+      (m) => m.SecurityToolsHomePage
+    )
+},
+{
+  path: 'tools/security/password-safety-lab',
+  loadComponent: () =>
+    import('./pages/tools/security/password-safety-lab/password-safety-lab.page').then(
+      (m) => m.PasswordSafetyLabPage
+    )
+},
       { path: "**", redirectTo: "" },
     ],
   },
