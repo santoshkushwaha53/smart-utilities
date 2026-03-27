@@ -848,6 +848,15 @@ export class LiveCameraMonitorPage
       ],
     });
 
+    // Viewer explicitly requests a video receiver
+    if (this.mode === 'viewer') {
+      try {
+        this.pc.addTransceiver('video', { direction: 'recvonly' });
+      } catch {
+        // ignore
+      }
+    }
+
     this.pc.onicecandidate = (event: RTCPeerConnectionIceEvent) => {
       if (!event.candidate || !this.sessionId || !this.joinedRole) return;
 
@@ -888,7 +897,7 @@ export class LiveCameraMonitorPage
       }
     };
 
-    this.pc.ontrack = (event: RTCTrackEvent) => {
+    this.pc.ontrack = async (event: RTCTrackEvent) => {
       const incoming = event.streams?.[0];
 
       if (incoming) {
@@ -902,11 +911,22 @@ export class LiveCameraMonitorPage
 
       this.hasRemoteStream = true;
       this.attachRemoteStream();
+
+      event.track.onunmute = () => {
+        this.hasRemoteStream = true;
+        this.attachRemoteStream();
+      };
     };
 
     if (this.mode === 'camera' && this.localStream) {
-      for (const track of this.localStream.getTracks()) {
-        this.pc.addTrack(track, this.localStream);
+      const alreadyHasVideoSender = this.pc
+        .getSenders()
+        .some((sender) => sender.track?.kind === 'video');
+
+      if (!alreadyHasVideoSender) {
+        for (const track of this.localStream.getTracks()) {
+          this.pc.addTrack(track, this.localStream);
+        }
       }
     }
   }
@@ -919,20 +939,28 @@ export class LiveCameraMonitorPage
     }
     if (!this.pc) return;
 
+    if (this.mode === 'camera' && this.localStream) {
+      const hasVideoSender = this.pc
+        .getSenders()
+        .some((sender) => sender.track?.kind === 'video');
+
+      if (!hasVideoSender) {
+        for (const track of this.localStream.getTracks()) {
+          this.pc.addTrack(track, this.localStream);
+        }
+      }
+    }
+
     try {
       this.makingOffer = true;
 
-      const offer = await this.pc.createOffer({
-        offerToReceiveAudio: false,
-        offerToReceiveVideo: false,
-      });
-
+      const offer = await this.pc.createOffer();
       await this.pc.setLocalDescription(offer);
 
       this.sendMessage({
         type: 'offer',
         roomId: this.sessionId,
-        description: offer,
+        description: this.pc.localDescription || offer,
       });
     } catch (error) {
       this.errorText = this.toErrorMessage(error);
@@ -1072,8 +1100,26 @@ export class LiveCameraMonitorPage
     if (!video) return;
 
     video.srcObject = this.remoteStream ?? null;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.muted = true;
+
     if (this.remoteStream) {
-      void video.play().catch(() => {});
+      const playNow = async () => {
+        try {
+          await video.play();
+        } catch {
+          // ignore autoplay issues
+        }
+      };
+
+      if (video.readyState >= 1) {
+        void playNow();
+      } else {
+        video.onloadedmetadata = () => {
+          void playNow();
+        };
+      }
     }
   }
 
