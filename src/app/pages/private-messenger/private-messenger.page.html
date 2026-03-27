@@ -1,0 +1,486 @@
+<section class="messengerPage">
+  <div class="bgBlob blobA"></div>
+  <div class="bgBlob blobB"></div>
+  <div class="gridGlow"></div>
+
+  <div class="pageWrap">
+    <input #filePicker type="file" hidden (change)="onFilePicked($event)" />
+
+    <section class="heroCard cardGlass">
+      <div class="heroTop">
+        <div>
+          <div class="miniPills">
+            <span class="miniPill">Browser-only</span>
+            <span class="miniPill">QR pairing</span>
+            <span class="miniPill">No chat storage on server</span>
+          </div>
+
+          <h1>Private QR Messenger</h1>
+          <p class="heroSub">
+            Start on one device, show the QR code, let the second device scan,
+            and open a private real-time chat over a secure WebRTC channel.
+            Text messages stay in the session only, and files go directly device-to-device.
+          </p>
+        </div>
+
+        <div class="heroStats">
+          <div class="statCard">
+            <span>Flow</span>
+            <strong>Start → Scan → Chat</strong>
+          </div>
+          <div class="statCard">
+            <span>Transport</span>
+            <strong>WebRTC DataChannel</strong>
+          </div>
+          <div class="statCard">
+            <span>Session</span>
+            <strong>{{ connectionBadge() }}</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stepRail cardGlass">
+      <div class="stepChip" [class.active]="wizardStep() >= 1">
+        <span>1</span>
+        <div>
+          <strong>Pair</strong>
+          <small>Create a private room</small>
+        </div>
+      </div>
+
+      <div class="stepChip" [class.active]="wizardStep() >= 2">
+        <span>2</span>
+        <div>
+          <strong>Connect</strong>
+          <small>Open the secure channel</small>
+        </div>
+      </div>
+
+      <div class="stepChip" [class.active]="wizardStep() >= 3">
+        <span>3</span>
+        <div>
+          <strong>Chat</strong>
+          <small>Message and send files</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="messengerLayout">
+      <aside class="sideColumn">
+        <article class="cardGlass panelCard" *ngIf="senderView() && !pairStarted">
+          <div class="sectionHead">
+            <h2>Start on this device</h2>
+            <p>
+              Create the private room first. Then the receiver can scan the QR code
+              or open the invite link.
+            </p>
+          </div>
+
+          <div class="heroActionWrap">
+            <button type="button" class="btn btnPrimary heroActionBtn" (click)="startSenderFlow()">
+              Start private session
+            </button>
+          </div>
+        </article>
+
+        <article class="cardGlass panelCard" *ngIf="senderView() && pairStarted && !channelReady()">
+          <div class="sectionHead">
+            <h2>Show this QR to the other device</h2>
+            <p>
+              After the receiver joins, tap <strong>Open secure chat</strong> to create the
+              direct WebRTC channel.
+            </p>
+          </div>
+
+          <div class="qrBox" [class.hasQr]="!!pairQrDataUrl">
+            <img *ngIf="pairQrDataUrl" [src]="pairQrDataUrl" alt="Pairing QR code" />
+
+            <div class="qrFallback" *ngIf="!pairQrDataUrl">
+              <div class="qrFallbackIcon">QR</div>
+              <strong>{{ qrError ? 'QR unavailable' : 'Generating QR…' }}</strong>
+              <small>{{ qrError || 'Preparing the invite for the receiver device.' }}</small>
+            </div>
+          </div>
+
+          <div class="pairMetaStack">
+            <div class="pairMetaRow">
+              <span>Invite room</span>
+              <strong>{{ roomId }}</strong>
+              <small>{{ requestPairLabel() }}</small>
+            </div>
+
+            <div class="inlineActions compactActions">
+              <button type="button" class="btn btnGhost" (click)="copyPairLink()">Copy link</button>
+              <button type="button" class="btn btnGhost" (click)="sharePairLink()">Share</button>
+              <button type="button" class="btn btnGhost" (click)="sharePairLinkOnWhatsApp()">WhatsApp</button>
+              <button type="button" class="btn btnSubtle" (click)="refreshPairLink()">Refresh QR</button>
+            </div>
+
+            <button
+              type="button"
+              class="btn btnPrimary fullBtn"
+              (click)="createOffer()"
+              [disabled]="signalState !== 'connected' || dataChannelState === 'open'"
+            >
+              {{ dataChannelState === 'open' ? 'Secure chat ready' : 'Open secure chat' }}
+            </button>
+          </div>
+        </article>
+
+        <article class="cardGlass panelCard" *ngIf="receiverView() && !channelReady()">
+          <div class="sectionHead">
+            <h2>Receiver joined</h2>
+            <p>
+              Stay on this screen. The sender will create the secure chat channel,
+              and this page will switch to the conversation automatically.
+            </p>
+          </div>
+
+          <div class="waitingCard">
+            <div class="waitingIcon">🔒</div>
+            <div>
+              <strong>Waiting for sender</strong>
+              <small>{{ transferStatus }}</small>
+            </div>
+          </div>
+        </article>
+
+        <article class="cardGlass panelCard statusPanel">
+          <div class="sectionHead">
+            <h2>Session details</h2>
+            <p>Live room information for the current private connection.</p>
+          </div>
+
+          <div class="deviceStack">
+            <div class="deviceCard">
+              <span>This device</span>
+              <strong>{{ localDeviceLabel }}</strong>
+              <small>{{ localDeviceIp }}</small>
+            </div>
+
+            <div class="deviceCard peerCard">
+              <span>Other device</span>
+              <strong>{{ peerDeviceLabel }}</strong>
+              <small>{{ peerDeviceIp }}</small>
+            </div>
+          </div>
+
+          <div class="statusGrid">
+            <div class="statusPill">
+              <span>Role</span>
+              <strong>{{ role() }}</strong>
+            </div>
+            <div class="statusPill">
+              <span>Signal</span>
+              <strong>{{ signalState }}</strong>
+            </div>
+            <div class="statusPill">
+              <span>Peer</span>
+              <strong>{{ connectionState }}</strong>
+            </div>
+            <div class="statusPill">
+              <span>Channel</span>
+              <strong>{{ dataChannelState }}</strong>
+            </div>
+          </div>
+
+          <div class="sessionBanner">
+            <strong>{{ sessionPrimaryText() }}</strong>
+            <small>{{ transferStatus }}</small>
+          </div>
+
+          <div class="inlineActions compactActions">
+            <button type="button" class="btn btnGhost" (click)="copyRoomCode()">Copy room ID</button>
+            <button type="button" class="btn btnGhost" (click)="copyPairLink()" [disabled]="!pairLink">Copy invite</button>
+            <button type="button" class="btn btnSubtle" (click)="resetAll()">Reset</button>
+          </div>
+        </article>
+
+        <article class="cardGlass panelCard" *ngIf="selectedFile || pendingIncomingMeta || transferPercent > 0 || receivingPercent > 0">
+          <div class="sectionHead">
+            <h2>File transfer</h2>
+            <p>Optional direct file sharing inside the same private chat.</p>
+          </div>
+
+          <div class="fileState" *ngIf="selectedFile">
+            <span>Queued file</span>
+            <strong>{{ fileName }}</strong>
+            <small>{{ fileSizeLabel }}</small>
+          </div>
+
+          <div class="fileState" *ngIf="pendingIncomingMeta && !selectedFile">
+            <span>Incoming request</span>
+            <strong>{{ pendingIncomingMeta.name }}</strong>
+            <small>{{ humanBytes(pendingIncomingMeta.size) }}</small>
+          </div>
+
+          <div class="transferMetric" *ngIf="transferPercent > 0">
+            <div class="progressHead">
+              <strong>Sending</strong>
+              <span>{{ transferPercent }}%</span>
+            </div>
+            <div class="progressBar">
+              <div class="progressFill" [style.width.%]="transferPercent"></div>
+            </div>
+            <small>{{ sendSpeedLabel() }} • {{ sendEtaLabel() }}</small>
+          </div>
+
+          <div class="transferMetric" *ngIf="receivingPercent > 0">
+            <div class="progressHead">
+              <strong>Receiving</strong>
+              <span>{{ receivingPercent }}%</span>
+            </div>
+            <div class="progressBar">
+              <div class="progressFill" [style.width.%]="receivingPercent"></div>
+            </div>
+            <small>{{ receiveSpeedLabel() }} • {{ receiveEtaLabel() }}</small>
+          </div>
+        </article>
+
+        <article class="cardGlass panelCard" *ngIf="transferHistory.length">
+          <div class="sectionHead">
+            <h2>Recent files</h2>
+            <p>Short session history for files sent or received in this browser.</p>
+          </div>
+
+          <div class="recentList">
+            <div class="recentItem" *ngFor="let item of transferHistory">
+              <div>
+                <strong>{{ item.name }}</strong>
+                <small>{{ humanBytes(item.size) }} • {{ item.when }}</small>
+              </div>
+              <a *ngIf="item.url" [href]="item.url" [download]="item.name">Download</a>
+            </div>
+          </div>
+        </article>
+      </aside>
+
+      <section class="mainColumn">
+        <article class="cardGlass chatShell">
+          <div class="chatHead">
+            <div class="chatHeadIdentity">
+              <div class="avatarBubble">{{ peerInitial() }}</div>
+              <div>
+                <strong>{{ peerDeviceLabel }}</strong>
+                <small>
+                  {{ channelReady()
+                    ? (peerTyping ? 'typing…' : 'Secure direct chat connected')
+                    : 'Waiting for secure connection' }}
+                </small>
+              </div>
+            </div>
+
+            <div class="chatHeadBadges">
+              <span class="headBadge">{{ connectionBadge() }}</span>
+              <span class="headBadge">Room {{ roomId }}</span>
+            </div>
+          </div>
+
+          <div class="securityStrip">
+            Messages stay in this live browser session only. No chat history is saved on your server.
+          </div>
+
+          <div class="messageList" #chatScroller>
+            <ng-container *ngIf="chatMessages.length; else emptyChatState">
+              <article
+                class="messageRow"
+                *ngFor="let message of chatMessages; trackBy: trackByMessage"
+                [class.me]="message.direction === 'me'"
+                [class.peer]="message.direction === 'peer'"
+                [class.system]="message.direction === 'system'"
+              >
+                <div class="messageBubble" [class.fileBubble]="message.kind === 'file'">
+                  <ng-container [ngSwitch]="message.kind">
+                    <div *ngSwitchCase="'text'" class="textBubbleBody">{{ message.text }}</div>
+
+                    <div *ngSwitchCase="'file'" class="fileBubbleBody">
+                      <div class="fileIcon">📎</div>
+                      <div class="fileContent">
+                        <strong>{{ message.fileName }}</strong>
+                        <small>{{ humanBytes(message.fileSize || 0) }}</small>
+                        <span *ngIf="message.text" class="fileStatusText">{{ message.text }}</span>
+                      </div>
+                      <a
+                        *ngIf="message.fileUrl"
+                        class="fileDownloadBtn"
+                        [href]="message.fileUrl"
+                        [download]="message.fileName || 'file'"
+                      >
+                        Download
+                      </a>
+                    </div>
+
+                    <div *ngSwitchDefault class="systemBubbleBody">{{ message.text }}</div>
+                  </ng-container>
+
+                  <div class="messageMeta" *ngIf="message.direction !== 'system'">
+                    <span>{{ messageClock(message.createdAt) }}</span>
+                    <span *ngIf="message.status">{{ message.status }}</span>
+                  </div>
+                </div>
+              </article>
+            </ng-container>
+
+            <ng-template #emptyChatState>
+              <div class="emptyChatState">
+                <div class="emptyChatIcon">💬</div>
+                <strong>{{ channelReady() ? 'Say hello privately' : 'Waiting for the secure chat channel' }}</strong>
+                <small>
+                  {{ channelReady()
+                    ? 'Your messages will move directly between the two connected browsers.'
+                    : 'Use the left panel to pair and open the private chat.' }}
+                </small>
+              </div>
+            </ng-template>
+          </div>
+
+          <div class="composerShell">
+            <div class="queuedFilePill" *ngIf="selectedFile">
+              <div>
+                <strong>{{ fileName }}</strong>
+                <small>{{ fileSizeLabel }}</small>
+              </div>
+              <button type="button" class="pillClose" (click)="clearSelectedFile()">×</button>
+            </div>
+
+            <div class="composerGrid">
+              <textarea
+                rows="1"
+                [(ngModel)]="messageDraft"
+                [disabled]="!channelReady()"
+                placeholder="{{ channelReady() ? 'Type a private message…' : 'Open the secure channel to start chatting…' }}"
+                (input)="onComposerInput()"
+                (keydown)="handleComposerKeydown($event)"
+              ></textarea>
+
+              <div class="composerActions">
+                <button type="button" class="composerBtn" (click)="triggerFilePicker()" [disabled]="!channelReady()" title="Attach file">
+                  📎
+                </button>
+                <button
+                  type="button"
+                  class="composerBtn primary"
+                  (click)="sendFile()"
+                  [disabled]="!selectedFile || !channelReady() || pendingOutgoingMeta !== null || sending"
+                  title="Send file"
+                >
+                  ⇪
+                </button>
+                <button
+                  type="button"
+                  class="composerBtn send"
+                  (click)="sendMessage()"
+                  [disabled]="!messageDraft.trim() || !channelReady()"
+                  title="Send message"
+                >
+                  ➤
+                </button>
+              </div>
+            </div>
+
+            <div class="composerHint">
+              <span>Enter to send</span>
+              <span>Shift + Enter for new line</span>
+              <span *ngIf="selectedFile">Send button in the middle sends the selected file</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="cardGlass logCard">
+          <div class="sectionHead">
+            <h2>Session activity</h2>
+            <p>Useful while testing pairing, connection, and direct file transfer.</p>
+          </div>
+
+          <div class="logList">
+            <div class="logItem" *ngFor="let item of logs()">
+              {{ item }}
+            </div>
+          </div>
+        </article>
+      </section>
+    </section>
+  </div>
+
+  <div class="modalBackdrop" *ngIf="modalOpen">
+    <div class="modalCard cardGlass">
+      <button type="button" class="modalClose" (click)="dismissModal()">×</button>
+
+      <div class="modalHead">
+        <h3>{{ modalTitle() }}</h3>
+        <p>{{ modalMessage() }}</p>
+      </div>
+
+      <div class="modalInfoGrid">
+        <div class="modalInfoItem">
+          <span>File</span>
+          <strong>{{ pendingIncomingMeta?.name || fileName || remoteFileName || 'Waiting' }}</strong>
+        </div>
+        <div class="modalInfoItem">
+          <span>Size</span>
+          <strong>
+            {{ pendingIncomingMeta ? humanBytes(pendingIncomingMeta.size)
+              : (remoteFileSize ? humanBytes(remoteFileSize) : (fileSizeLabel || '—')) }}
+          </strong>
+        </div>
+        <div class="modalInfoItem">
+          <span>Peer</span>
+          <strong>{{ peerDeviceLabel }}</strong>
+        </div>
+        <div class="modalInfoItem">
+          <span>Validity</span>
+          <strong>{{ requestValidityLabel() }}</strong>
+        </div>
+      </div>
+
+      <div class="progressShell" *ngIf="modalMode === 'receiving' || modalMode === 'sender-waiting'">
+        <div class="progressHead">
+          <strong>{{ modalMode === 'receiving' ? 'Receive progress' : 'Send progress' }}</strong>
+          <span>{{ modalMode === 'receiving' ? receivingPercent : transferPercent }}%</span>
+        </div>
+
+        <div class="progressBar largeBar">
+          <div class="progressFill" [style.width.%]="modalMode === 'receiving' ? receivingPercent : transferPercent"></div>
+        </div>
+
+        <div class="metricRows compactMetrics">
+          <div class="metricRow">
+            <span>{{ modalMode === 'receiving' ? 'Received' : 'Sent' }}</span>
+            <strong>{{ modalMode === 'receiving' ? humanBytes(bytesReceived) : humanBytes(bytesSent) }}</strong>
+          </div>
+          <div class="metricRow">
+            <span>Speed</span>
+            <strong>{{ modalMode === 'receiving' ? receiveSpeedLabel() : sendSpeedLabel() }}</strong>
+          </div>
+          <div class="metricRow">
+            <span>Elapsed</span>
+            <strong>{{ modalMode === 'receiving' ? receiveElapsedLabel() : sendElapsedLabel() }}</strong>
+          </div>
+          <div class="metricRow">
+            <span>ETA</span>
+            <strong>{{ modalMode === 'receiving' ? receiveEtaLabel() : sendEtaLabel() }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="inlineActions modalActions" *ngIf="modalMode === 'incoming-request'">
+        <button type="button" class="btn btnPrimary" (click)="acceptIncomingTransfer()">Receive file</button>
+        <button type="button" class="btn btnGhost" (click)="declineIncomingTransfer()">Decline</button>
+      </div>
+
+      <div class="inlineActions modalActions" *ngIf="modalMode === 'receiver-complete'">
+        <button type="button" class="btn btnPrimary" (click)="finishReceiverTransfer()">Back to chat</button>
+      </div>
+
+      <div class="inlineActions modalActions" *ngIf="modalMode === 'sender-complete'">
+        <button type="button" class="btn btnPrimary" (click)="chooseNextFile()">Choose next file</button>
+        <button type="button" class="btn btnGhost" (click)="completeSenderSession()">End session</button>
+      </div>
+
+      <div class="inlineActions modalActions" *ngIf="modalMode === 'sender-waiting' || modalMode === 'receiving'">
+        <button type="button" class="btn btnGhost" (click)="dismissModal()">Keep in background</button>
+      </div>
+    </div>
+  </div>
+</section>

@@ -77,25 +77,40 @@
         </div>
       </div>
 
-      <div class="heroMeta stepsFlow">
-        <div class="stepNode active">
-          <div class="stepCircle">1</div>
-          <div class="stepLabel">Choose setup</div>
-        </div>
+      <div class="heroMeta heroMetaFull">
+        <section class="stepsStrip cardGlass">
+          <div class="stepRow">
+            <article class="stepCard active">
+              <div class="stepCircle">1</div>
+              <div class="stepCopy">
+                <h3>Choose</h3>
+                <p>Pick setup, quality, and audio</p>
+              </div>
+            </article>
 
-        <div class="stepArrow">➜</div>
+            <article
+              class="stepCard"
+              [class.active]="isPreparing || isRecording || isPaused"
+            >
+              <div class="stepCircle">2</div>
+              <div class="stepCopy">
+                <h3>Record</h3>
+                <p>Capture the screen and preview live</p>
+              </div>
+            </article>
 
-        <div class="stepNode" [class.active]="isPreparing || isRecording || isPaused">
-          <div class="stepCircle">2</div>
-          <div class="stepLabel">Record & preview</div>
-        </div>
-
-        <div class="stepArrow">➜</div>
-
-        <div class="stepNode" [class.active]="hasRecording">
-          <div class="stepCircle">3</div>
-          <div class="stepLabel">Download / share</div>
-        </div>
+            <article
+              class="stepCard"
+              [class.active]="hasRecording"
+            >
+              <div class="stepCircle">3</div>
+              <div class="stepCopy">
+                <h3>Download</h3>
+                <p>Preview, save, or share your file</p>
+              </div>
+            </article>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -122,7 +137,11 @@
               <span class="labelTitle">🎤 Microphone</span>
               <span class="labelSub">Noise suppression enabled where supported</span>
             </div>
-            <input type="checkbox" [(ngModel)]="includeMic" [disabled]="isPreparing || isRecording || isStopping" />
+            <input
+              type="checkbox"
+              [(ngModel)]="includeMic"
+              [disabled]="isPreparing || isRecording || isStopping"
+            />
           </label>
 
           <label class="toggleCard">
@@ -130,7 +149,11 @@
               <span class="labelTitle">📷 Webcam Bubble</span>
               <span class="labelSub">Included in live preview and final video</span>
             </div>
-            <input type="checkbox" [(ngModel)]="includeCamera" [disabled]="isPreparing || isRecording || isStopping" />
+            <input
+              type="checkbox"
+              [(ngModel)]="includeCamera"
+              [disabled]="isPreparing || isRecording || isStopping"
+            />
           </label>
 
           <label class="toggleCard">
@@ -138,12 +161,20 @@
               <span class="labelTitle">🔊 System Audio</span>
               <span class="labelSub">{{ systemAudioHelpText }}</span>
             </div>
-            <input type="checkbox" [(ngModel)]="includeSystemAudio" [disabled]="isPreparing || isRecording || isStopping" />
+            <input
+              type="checkbox"
+              [(ngModel)]="includeSystemAudio"
+              [disabled]="isPreparing || isRecording || isStopping"
+            />
           </label>
 
           <div class="fieldCard">
             <label for="countdown">⏳ Countdown</label>
-            <select id="countdown" [(ngModel)]="countdownSeconds" [disabled]="isPreparing || isRecording || isStopping">
+            <select
+              id="countdown"
+              [(ngModel)]="countdownSeconds"
+              [disabled]="isPreparing || isRecording || isStopping"
+            >
               <option [ngValue]="0">None</option>
               <option [ngValue]="3">3 sec</option>
               <option [ngValue]="5">5 sec</option>
@@ -152,7 +183,11 @@
 
           <div class="fieldCard">
             <label for="quality">🎞️ Quality</label>
-            <select id="quality" [(ngModel)]="qualityPreset" [disabled]="isPreparing || isRecording || isStopping">
+            <select
+              id="quality"
+              [(ngModel)]="qualityPreset"
+              [disabled]="isPreparing || isRecording || isStopping"
+            >
               <option value="auto">🧠 Auto smart</option>
               <option value="1080p">✨ High quality (larger file)</option>
               <option value="720p">⚖️ Balanced</option>
@@ -163,7 +198,11 @@
 
           <div class="fieldCard">
             <label for="fps">⚡ Frame Rate</label>
-            <select id="fps" [(ngModel)]="targetFrameRate" [disabled]="isPreparing || isRecording || isStopping">
+            <select
+              id="fps"
+              [(ngModel)]="targetFrameRate"
+              [disabled]="isPreparing || isRecording || isStopping"
+            >
               <option [ngValue]="30">30 FPS</option>
               <option [ngValue]="60">60 FPS</option>
             </select>
@@ -245,6 +284,34 @@
                 {{ item.label }}
               </option>
             </select>
+
+            <div class="templateQuickGrid">
+              <button
+                type="button"
+                class="templateChip"
+                *ngFor="let item of bgAudioTemplates"
+                [class.active]="selectedAudioTemplate === item.id"
+                [disabled]="item.id === 'none' || isPreparing || isRecording || isStopping"
+                (click)="selectedAudioTemplate = item.id"
+              >
+                {{ item.label }}
+              </button>
+            </div>
+
+            <div class="templateDownloadRow">
+              <span class="pickerValue">
+                {{ selectedTemplateMeta?.label || 'Choose a template audio' }}
+              </span>
+
+              <button
+                type="button"
+                class="ghostBtn"
+                [disabled]="!canDownloadSelectedTemplate || isPreparing || isRecording || isStopping"
+                (click)="downloadSelectedTemplate()"
+              >
+                ⬇️ Download template audio
+              </button>
+            </div>
           </div>
 
           <div class="fieldCard fullSpan" *ngIf="backgroundAudioMode === 'upload'">
@@ -277,7 +344,12 @@
           <button class="ghostBtn" type="button" [disabled]="!isPaused" (click)="resumeRecording()">
             🔄 Resume
           </button>
-          <button class="dangerBtn" type="button" [disabled]="(!isRecording && !isPaused && !isPreparing) || isStopping" (click)="stopOrCancelRecording()">
+          <button
+            class="dangerBtn"
+            type="button"
+            [disabled]="(!isRecording && !isPaused && !isPreparing) || isStopping"
+            (click)="stopOrCancelRecording()"
+          >
             ⏹️ Stop
           </button>
         </div>

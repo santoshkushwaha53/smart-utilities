@@ -1743,6 +1743,28 @@ export const routes: Routes = [
     },
   },
 },
+{
+  path: 'private-messenger',
+  title: 'Private Messenger | SmartUtilitiesAI',
+  loadComponent: () =>
+    import('./pages/private-messenger/private-messenger.page').then(
+      (m) => m.PrivateMessengerPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: 'Private Messenger',
+      subtitle:
+        'Scan a QR code to start secure browser-to-browser chat and file sharing with no server-side message storage.',
+      showFeatures: false,
+      features: [
+        { icon: 'shield', text: 'Privacy-first', accent: 'blue' },
+        { icon: 'qr', text: 'QR pairing', accent: 'cyan' },
+        { icon: 'check', text: 'Realtime chat', accent: 'green' },
+      ]
+    }
+  }
+},
       { path: "**", redirectTo: "" },
     ],
   },

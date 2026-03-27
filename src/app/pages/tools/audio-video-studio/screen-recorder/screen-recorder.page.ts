@@ -62,6 +62,12 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     { id: 'soft-tech', label: 'Soft Tech Ambient', url: 'assets/audio-templates/knowledge/soft-tech-ambient.mp3' },
     { id: 'creator-pop', label: 'Creator Pop', url: 'assets/audio-templates/promo/creator-pop.mp3' },
     { id: 'calm-story', label: 'Calm Story', url: 'assets/audio-templates/story/calm-story.mp3' },
+    { id: 'focus-beats', label: 'Focus Beats', url: 'assets/audio-templates/knowledge/focus-beats.mp3' },
+    { id: 'bright-vlog', label: 'Bright Vlog', url: 'assets/audio-templates/promo/bright-vlog.mp3' },
+    { id: 'epic-reveal', label: 'Epic Reveal', url: 'assets/audio-templates/epic/epic-reveal.mp3' },
+    { id: 'meditation-flow', label: 'Meditation Flow', url: 'assets/audio-templates/meditation/meditation-flow.mp3' },
+    { id: 'history-drive', label: 'History Drive', url: 'assets/audio-templates/history/history-drive.mp3' },
+    { id: 'festival-energy', label: 'Festival Energy', url: 'assets/audio-templates/festival/festival-energy.mp3' },
   ];
 
   canCaptureScreen = false;
@@ -275,6 +281,19 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       : '🎨 Composited mode';
   }
 
+  get selectedTemplateMeta(): BgAudioTemplate | undefined {
+    return this.bgAudioTemplates.find((item) => item.id === this.selectedAudioTemplate);
+  }
+
+  get canDownloadSelectedTemplate(): boolean {
+    return (
+      this.backgroundAudioMode === 'template' &&
+      !!this.selectedTemplateMeta?.url &&
+      this.selectedAudioTemplate !== 'none'
+    );
+  }
+
+
   onShareTemplateChange(): void {
     switch (this.shareTemplate) {
       case 'youtube':
@@ -315,6 +334,19 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
 
   openMusicPicker(): void {
     this.musicInputRef?.nativeElement.click();
+  }
+
+  downloadSelectedTemplate(): void {
+    if (!this.canDownloadSelectedTemplate || !this.selectedTemplateMeta?.url) {
+      return;
+    }
+
+    const anchor = document.createElement('a');
+    anchor.href = this.selectedTemplateMeta.url;
+    anchor.download =
+      this.selectedTemplateMeta.url.split('/').pop() || `${this.selectedTemplateMeta.id}.mp3`;
+    anchor.rel = 'noopener';
+    anchor.click();
   }
 
   onMusicFileChange(event: Event): void {

@@ -303,6 +303,17 @@ export class HomeComponent {
   keywords:
     "direct share webrtc qr pair local transfer p2p nearby share hotspot wifi browser file photo video no upload privacy",
 },
+{
+  title: "Private Messenger",
+  desc: "Chat and share files securely between browsers using QR pairing and realtime peer-to-peer connection.",
+  cta: "Open Private Messenger",
+  path: "/private-messenger",
+  accent: "cyan",
+  icon: "social",
+  badge: "New",
+  keywords:
+    "private messenger secure chat webrtc qr pairing browser to browser realtime message file share no upload privacy p2p",
+},
   // {
   //   title: "Student Exam Helper",
   //   desc: "Prepare photos, signatures, PDFs, and documents for form uploads.",
