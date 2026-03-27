@@ -48,6 +48,7 @@ type ChatTextMessage = {
   text: string;
   sentAt: number;
   fromLabel: string;
+  expiresAt?: number;
 };
 
 type ChannelEnvelope =
@@ -60,7 +61,15 @@ type SignalEnvelope =
   | { type: "join"; roomId: string; role: ShareRole }
   | { type: "offer"; roomId: string; payload: string }
   | { type: "answer"; roomId: string; payload: string }
-  | { type: "status"; message: string };
+  | { type: "status"; message: string }
+  | {
+      type: "invite-decision";
+      roomId: string;
+      decision: "accepted" | "rejected";
+      guestName: string;
+      guestAvatar: string;
+      guestMeta: string;
+    };
 
 type TransferHistoryItem = {
   direction: "sent" | "received";
@@ -80,6 +89,7 @@ type ChatBubble = {
   fileName?: string;
   fileSize?: number;
   fileUrl?: string;
+  expiresAt?: number;
 };
 
 @Component({
@@ -108,7 +118,22 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     { id: "ninja", emoji: "🥷", label: "Ninja" },
     { id: "fox", emoji: "🦊", label: "Fox" },
   ];
-  protected readonly quickEmojis = ["😀", "😂", "😍", "🔥", "👍", "🎉", "🤝", "💯", "🚀", "✨", "😎", "🙏"];
+  protected readonly emojiOptions = ["😀", "😂", "😍", "🔥", "✨", "👍", "🙏", "🎉", "😎", "🤝", "💬", "❤️", "🚀", "🌙", "🥳", "👀"];
+  protected readonly ttlOptions = [
+    { value: 1, label: "1 min" },
+    { value: 5, label: "5 min" },
+    { value: 10, label: "10 min" },
+    { value: 30, label: "30 min" },
+    { value: 60, label: "1 hour" },
+    { value: 0, label: "Keep" },
+  ];
+  protected readonly languageOptions = [
+    { code: "en", label: "English" },
+    { code: "hi", label: "हिन्दी" },
+    { code: "ta", label: "தமிழ்" },
+    { code: "ms", label: "Bahasa" },
+    { code: "es", label: "Español" },
+  ];
 
   private readonly localSignalUrl = "ws://localhost:8787";
   private readonly prodSignalUrl =
@@ -127,8 +152,17 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   receiverAnswerText = "";
 
   messageDraft = "";
-  emojiPickerOpen = false;
   peerTyping = false;
+  peerOnline = false;
+  peerLastSeenAt = 0;
+  showEmojiPicker = false;
+  messageTtlMinutes = 10;
+  uiLanguage = "en";
+  hostDisplayName = "Room host";
+  hostAvatar = "✨";
+  hostMeta = "Shared this invite";
+  private pendingInviteDecision: "accepted" | "rejected" | null = null;
+  private messageExpiryTimer: number | null = null;
   private typingSent = false;
   private typingTimer: number | null = null;
 
@@ -228,6 +262,10 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.stopReceiveMetrics();
     this.stopValidityTicker();
     this.stopTypingNow();
+    this.stopMessageExpiryTicker();
+    if (this.channelReady()) {
+      this.sendDataMessage({ type: "sender-reset" });
+    }
     this.cleanupRealtime();
 
     if (this.remoteDownloadUrl) {
@@ -266,12 +304,21 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
     this.pairStarted = true;
     this.wizardStep.set(2);
+    this.pendingInviteDecision = "accepted";
     this.transferStatus =
       "You joined the room. Waiting for the host to open the secure chat.";
     await this.connectSignaling("receiver");
     this.addSystemMessage(
       `${this.localDeviceLabel} joined from the invite and is waiting for the secure chat.`
     );
+  }
+
+  protected async rejectInvite(): Promise<void> {
+    this.role.set("receiver");
+    this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
+    this.pendingInviteDecision = "rejected";
+    this.transferStatus = "Invite rejected. Notifying the host…";
+    await this.connectSignaling("receiver");
   }
 
   protected senderView(): boolean {
@@ -327,6 +374,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     url.searchParams.set("room", room);
     url.searchParams.set("role", "receiver");
     url.searchParams.set("signal", this.signalingUrl.trim());
+    url.searchParams.set("host", encodeURIComponent(this.normalizeDisplayName(this.localDeviceLabel)));
+    url.searchParams.set("avatar", encodeURIComponent(this.localAvatar || "✨"));
+    url.searchParams.set("meta", encodeURIComponent(this.localDeviceMeta));
 
     this.pairLink = url.toString();
     this.pairQrDataUrl = "";
@@ -409,29 +459,45 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     });
   }
 
-  protected onComposerInput(): void {
-    if (!this.channelReady()) return;
-    this.emitTyping(true);
-  }
-
-  protected resizeComposer(event: Event): void {
-    const target = event.target as HTMLTextAreaElement | null;
-    if (!target) return;
-    target.style.height = "auto";
-    target.style.height = `${Math.min(target.scrollHeight, 148)}px`;
+  protected composerPlaceholder(): string {
+    return this.channelReady()
+      ? "Message privately…"
+      : "Open the secure chat to start talking…";
   }
 
   protected toggleEmojiPicker(): void {
     if (!this.channelReady()) return;
-    this.emojiPickerOpen = !this.emojiPickerOpen;
+    this.showEmojiPicker = !this.showEmojiPicker;
   }
 
-  protected pickEmoji(emoji: string): void {
-    if (!this.channelReady()) return;
+  protected appendEmoji(emoji: string): void {
     this.messageDraft = `${this.messageDraft || ""}${emoji}`;
-    this.emojiPickerOpen = false;
+    this.showEmojiPicker = false;
     this.emitTyping(true);
-    this.scheduleScrollToBottom();
+  }
+
+  protected chatStatusText(): string {
+    if (!this.channelReady()) return "Waiting for secure connection";
+    if (this.peerTyping) return `${this.peerDeviceLabel} is typing…`;
+    return this.peerOnline ? "online" : this.peerLastSeenLabel();
+  }
+
+  protected peerLastSeenLabel(): string {
+    if (this.peerOnline) return "Online";
+    if (!this.peerLastSeenAt) return "Last active just now";
+    return `Last active ${this.relativeTime(this.peerLastSeenAt)}`;
+  }
+
+  protected expiryHint(message: ChatBubble): string {
+    if (!message.expiresAt) return "";
+    const left = message.expiresAt - Date.now();
+    if (left <= 0) return "expiring";
+    return `⏱ ${this.formatDuration(Math.ceil(left / 1000))}`;
+  }
+
+  protected onComposerInput(): void {
+    if (!this.channelReady()) return;
+    this.emitTyping(true);
   }
 
   protected handleComposerKeydown(event: KeyboardEvent): void {
@@ -445,12 +511,17 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     const text = this.messageDraft.trim();
     if (!text || !this.channelReady()) return;
 
+    const expiresAt = this.messageTtlMinutes > 0
+      ? Date.now() + this.messageTtlMinutes * 60 * 1000
+      : undefined;
+
     const message: ChatTextMessage = {
       type: "chat",
       id: this.createMessageId(),
       text,
       sentAt: Date.now(),
       fromLabel: this.localDeviceLabel,
+      expiresAt,
     };
 
     this.chatMessages = [
@@ -462,11 +533,11 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         text: message.text,
         createdAt: message.sentAt,
         status: "sent",
+        expiresAt,
       },
     ];
 
     this.messageDraft = "";
-    this.emojiPickerOpen = false;
     this.stopTypingNow();
     this.sendDataMessage(message);
     this.scheduleScrollToBottom();
@@ -535,9 +606,25 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
           role,
         });
 
+        if (role === "receiver" && this.pendingInviteDecision) {
+          this.sendSignal({
+            type: "invite-decision",
+            roomId: this.roomId.trim(),
+            decision: this.pendingInviteDecision,
+            guestName: this.localDeviceLabel,
+            guestAvatar: this.localAvatar || "✨",
+            guestMeta: this.localDeviceMeta,
+          });
+        }
+
         if (role === "receiver") {
           this.transferStatus =
-            "Guest linked up. Waiting for the host to open the secure chat.";
+            this.pendingInviteDecision === "rejected"
+              ? "Invite rejected. Closing this room…"
+              : "Guest linked up. Waiting for the host to open the secure chat.";
+          if (this.pendingInviteDecision === "rejected") {
+            window.setTimeout(() => this.resetAll(), 700);
+          }
         } else {
           this.transferStatus = this.pairStarted
             ? "Room linked. Share the QR, then open the secure chat."
@@ -579,6 +666,28 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
           if (this.senderView()) {
             await this.applyAnswer(true);
           }
+          return;
+        }
+
+        if (payload.type === "invite-decision") {
+          if (payload.decision === "rejected" && this.senderView()) {
+            this.transferStatus = `${payload.guestName} rejected the invite.`;
+            this.pushLog(`${payload.guestName} rejected the invite.`);
+            this.addSystemMessage(`${payload.guestName} rejected the room invite.`);
+          }
+
+          if (payload.decision === "accepted" && this.senderView()) {
+            this.peerDeviceLabel = payload.guestName || this.peerDeviceLabel;
+            this.peerAvatar = payload.guestAvatar || this.peerAvatar;
+            this.peerDeviceMeta = payload.guestMeta || this.peerDeviceMeta;
+            this.transferStatus = `${payload.guestName} joined the room. You can open secure chat now.`;
+            this.pushLog(`${payload.guestName} joined the room.`);
+          }
+
+          if (this.receiverView() && payload.decision === "rejected") {
+            window.setTimeout(() => this.resetAll(), 500);
+          }
+          return;
         }
       };
 
@@ -592,7 +701,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         if (this.signalState !== "error") {
           this.signalState = "disconnected";
         }
-        this.pushLog("Signaling socket closed.");
+        this.peerOnline = false;
+      this.pushLog("Signaling socket closed.");
       };
     } catch (error) {
       this.signalState = "error";
@@ -978,8 +1088,12 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.expectedIncomingBytes = 0;
     this.incomingChunks = [];
     this.peerTyping = false;
+    this.peerOnline = false;
+    this.peerLastSeenAt = 0;
+    this.showEmojiPicker = false;
     this.messageDraft = "";
-    this.emojiPickerOpen = false;
+    this.messageTtlMinutes = 10;
+    this.pendingInviteDecision = null;
 
     if (this.remoteDownloadUrl) {
       URL.revokeObjectURL(this.remoteDownloadUrl);
@@ -987,6 +1101,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
 
     this.peerDeviceLabel = "No one joined yet";
+    this.hostDisplayName = this.localDeviceLabel;
+    this.hostAvatar = this.localAvatar;
+    this.hostMeta = this.localDeviceMeta;
     this.peerAvatar = "🫥";
     this.peerDeviceMeta = "Waiting for another browser";
     this.peerDeviceIp = "Not connected yet";
@@ -1004,6 +1121,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.localDeviceLabel || this.createStarterName()
     );
     this.localAvatar = this.localAvatar || this.pickRandomAvatar();
+    this.hostDisplayName = this.localDeviceLabel;
+    this.hostAvatar = this.localAvatar;
+    this.hostMeta = this.localDeviceMeta;
   }
 
   private async ensurePeer(role: ShareRole): Promise<void> {
@@ -1036,6 +1156,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.dataChannelState = "open";
       this.wizardStep.set(3);
       this.transferStatus = `Connected to ${this.peerDeviceLabel}. You can chat for real now.`;
+      this.peerOnline = true;
+      this.peerLastSeenAt = Date.now();
       this.sendProfile();
       this.addSystemMessage(`Secure direct chat is now connected with ${this.peerDeviceLabel}.`);
       this.pushLog("Secure direct channel is ready.");
@@ -1049,9 +1171,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.stopValidityTicker();
       this.stopTypingNow();
       this.peerTyping = false;
+      this.peerOnline = false;
+      this.peerLastSeenAt = Date.now();
       this.transferStatus = "Direct connection closed.";
-      this.peerTyping = false;
-      this.emojiPickerOpen = false;
       this.addSystemMessage("Secure direct chat was closed.");
       this.pushLog("Data channel closed.");
     };
@@ -1059,13 +1181,13 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     channel.onerror = () => {
       this.dataChannelState = "error";
       this.transferStatus = "Data channel error.";
-      this.peerTyping = false;
-      this.emojiPickerOpen = false;
       this.pushLog("Data channel error.");
     };
 
     channel.onmessage = async (event) => {
       const data = event.data;
+      this.peerOnline = true;
+      this.peerLastSeenAt = Date.now();
 
       if (typeof data === "string") {
         let parsed: ChannelEnvelope | null = null;
@@ -1566,9 +1688,15 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     const room = url.searchParams.get("room");
     const signal = url.searchParams.get("signal");
     const role = url.searchParams.get("role");
+    const host = url.searchParams.get("host");
+    const avatar = url.searchParams.get("avatar");
+    const meta = url.searchParams.get("meta");
 
     if (room) this.roomId = room;
     if (signal) this.signalingUrl = signal;
+    if (host) this.hostDisplayName = decodeURIComponent(host);
+    if (avatar) this.hostAvatar = decodeURIComponent(avatar);
+    if (meta) this.hostMeta = decodeURIComponent(meta);
     if (role === "receiver") {
       this.role.set("receiver");
       this.wizardStep.set(1);
@@ -1662,6 +1790,32 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       hour: "2-digit",
       minute: "2-digit",
     });
+  }
+
+  private startMessageExpiryTicker(): void {
+    this.stopMessageExpiryTicker();
+    this.messageExpiryTimer = window.setInterval(() => {
+      const now = Date.now();
+      const before = this.chatMessages.length;
+      this.chatMessages = this.chatMessages.filter((message) => !message.expiresAt || message.expiresAt > now);
+      if (before !== this.chatMessages.length) {
+        this.scheduleScrollToBottom();
+      }
+    }, 15000);
+  }
+
+  private stopMessageExpiryTicker(): void {
+    if (this.messageExpiryTimer !== null) {
+      window.clearInterval(this.messageExpiryTimer);
+      this.messageExpiryTimer = null;
+    }
+  }
+
+  private relativeTime(timestamp: number): string {
+    const diffSec = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
+    if (diffSec < 60) return `${diffSec}s ago`;
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+    return `${Math.floor(diffSec / 3600)}h ago`;
   }
 
   private errorMessage(error: unknown): string {

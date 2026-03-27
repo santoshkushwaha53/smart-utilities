@@ -7,6 +7,14 @@
     <input #filePicker type="file" hidden (change)="onFilePicked($event)" />
 
     <section class="heroCard cardGlass">
+      <div class="heroUtilityBar">
+        <label class="langSelectWrap">
+          <span>UI</span>
+          <select [(ngModel)]="uiLanguage">
+            <option *ngFor="let lang of languageOptions" [value]="lang.code">{{ lang.label }}</option>
+          </select>
+        </label>
+      </div>
       <div class="heroTop">
         <div>
           <div class="miniPills">
@@ -39,41 +47,37 @@
       </div>
     </section>
 
-    <section class="stepRail cardGlass" aria-label="Messenger steps">
+    <section class="stepRail cardGlass">
       <div class="stepFlow">
-        <div class="stepChip" [class.active]="wizardStep() >= 1">
-          <span class="stepNo">1</span>
-          <div class="stepCopy">
-            <strong>Set your vibe</strong>
-            <small>Name + avatar</small>
-          </div>
+      <div class="stepChip" [class.active]="wizardStep() >= 1">
+        <span>1</span>
+        <div>
+          <strong>Set your vibe</strong>
+          <small>Name + avatar</small>
         </div>
-        <div class="stepArrow" aria-hidden="true"></div>
       </div>
+      <div class="stepArrow" aria-hidden="true">→</div>
 
-      <div class="stepFlow">
-        <div class="stepChip" [class.active]="wizardStep() >= 2">
-          <span class="stepNo">2</span>
-          <div class="stepCopy">
-            <strong>Link up</strong>
-            <small>QR or invite</small>
-          </div>
+      <div class="stepChip" [class.active]="wizardStep() >= 2">
+        <span>2</span>
+        <div>
+          <strong>Link up</strong>
+          <small>QR or invite</small>
         </div>
-        <div class="stepArrow" aria-hidden="true"></div>
       </div>
+      <div class="stepArrow" aria-hidden="true">→</div>
 
-      <div class="stepFlow last">
-        <div class="stepChip" [class.active]="wizardStep() >= 3">
-          <span class="stepNo">3</span>
-          <div class="stepCopy">
-            <strong>Go live</strong>
-            <small>Chat + files</small>
-          </div>
+      <div class="stepChip" [class.active]="wizardStep() >= 3">
+        <span>3</span>
+        <div>
+          <strong>Go live</strong>
+          <small>Chat + files</small>
         </div>
+      </div>
       </div>
     </section>
 
-    <section class="messengerLayout" [class.chatLive]="channelReady()">
+    <section class="messengerLayout">
       <aside class="sideColumn">
         <article class="cardGlass panelCard identityCard" *ngIf="!pairStarted">
           <div class="sectionHead">
@@ -91,6 +95,14 @@
             <div class="identityPreviewCopy">
               <strong>{{ localDeviceLabel || 'Your display name' }}</strong>
               <small>{{ localDeviceMeta }}</small>
+            </div>
+          </div>
+
+          <div class="inviteHostCard" *ngIf="receiverView()">
+            <div class="identityAvatar small hostChipAvatar">{{ hostAvatar }}</div>
+            <div class="identityPreviewCopy">
+              <strong>{{ hostDisplayName }}</strong>
+              <small>{{ hostMeta }}</small>
             </div>
           </div>
 
@@ -112,7 +124,7 @@
 
           <div class="profileField">
             <span class="profileLabel">Choose avatar</span>
-            <div class="avatarPickerGrid" role="listbox" aria-label="Avatar choices">
+            <div class="avatarPickerGrid">
               <button
                 type="button"
                 class="avatarOption"
@@ -122,8 +134,7 @@
                 [attr.aria-label]="avatar.label"
                 [title]="avatar.label"
               >
-                <span class="avatarEmoji">{{ avatar.emoji }}</span>
-                <small class="avatarLabel">{{ avatar.label }}</small>
+                <span>{{ avatar.emoji }}</span>
               </button>
             </div>
           </div>
@@ -142,14 +153,22 @@
               Create my vibe room
             </button>
 
-            <button
-              type="button"
-              class="btn btnPrimary heroActionBtn"
-              *ngIf="receiverView()"
-              (click)="startReceiverFlow()"
-            >
-              Join this room
-            </button>
+            <ng-container *ngIf="receiverView()">
+              <button
+                type="button"
+                class="btn btnPrimary heroActionBtn"
+                (click)="startReceiverFlow()"
+              >
+                Join room
+              </button>
+              <button
+                type="button"
+                class="btn btnGhost heroActionBtn secondaryGhost"
+                (click)="rejectInvite()"
+              >
+                Reject
+              </button>
+            </ng-container>
           </div>
         </article>
 
@@ -188,37 +207,18 @@
               <small>{{ requestPairLabel() }}</small>
             </div>
 
-            <div class="actionGrid compactActions inviteActionGrid">
-              <button type="button" class="actionTile" (click)="copyPairLink()">
-                <span class="actionIcon">⧉</span>
-                <span class="actionText">
-                  <strong>Copy</strong>
-                  <small>Invite link</small>
-                </span>
+            <div class="inviteIconRow">
+              <button type="button" class="iconActionBtn" (click)="copyPairLink()" title="Copy invite">
+                <span class="iconAction">📋</span><span>Copy</span>
               </button>
-
-              <button type="button" class="actionTile" (click)="sharePairLink()">
-                <span class="actionIcon">↗</span>
-                <span class="actionText">
-                  <strong>Share</strong>
-                  <small>Send invite</small>
-                </span>
+              <button type="button" class="iconActionBtn" (click)="sharePairLink()" title="Share invite">
+                <span class="iconAction">🔗</span><span>Share</span>
               </button>
-
-              <button type="button" class="actionTile whatsapp" (click)="sharePairLinkOnWhatsApp()">
-                <span class="actionIcon">💬</span>
-                <span class="actionText">
-                  <strong>WhatsApp</strong>
-                  <small>Open share</small>
-                </span>
+              <button type="button" class="iconActionBtn" (click)="sharePairLinkOnWhatsApp()" title="Share on WhatsApp">
+                <span class="iconAction">💚</span><span>WhatsApp</span>
               </button>
-
-              <button type="button" class="actionTile" (click)="refreshPairLink()">
-                <span class="actionIcon">↻</span>
-                <span class="actionText">
-                  <strong>Refresh</strong>
-                  <small>New QR</small>
-                </span>
+              <button type="button" class="iconActionBtn subtle" (click)="refreshPairLink()" title="Refresh QR">
+                <span class="iconAction">↻</span><span>Refresh</span>
               </button>
             </div>
 
@@ -242,7 +242,7 @@
             </p>
           </div>
 
-          <div class="waitingCard">
+          <div class="waitingCard pendingJoinCard">
             <div class="identityAvatar small">{{ localAvatar }}</div>
             <div>
               <strong>{{ localDeviceLabel }}</strong>
@@ -382,14 +382,13 @@
               <div>
                 <strong>{{ peerDeviceLabel }}</strong>
                 <small>
-                  {{ channelReady()
-                    ? (peerTyping ? 'typing…' : 'Secure direct chat connected')
-                    : 'Waiting for secure connection' }}
+                  {{ chatStatusText() }}
                 </small>
               </div>
             </div>
 
             <div class="chatHeadBadges">
+              <span class="headBadge live" [class.online]="peerOnline">{{ peerOnline ? "Online" : peerLastSeenLabel() }}</span>
               <span class="headBadge">{{ connectionBadge() }}</span>
               <span class="headBadge">Room {{ roomId }}</span>
             </div>
@@ -413,10 +412,10 @@
           </div>
 
           <div class="securityStrip">
-            Live session only. No chat history is saved on your server.
+            Live session only. Refresh clears this chat. Messages auto-fade after their timer ends.
           </div>
 
-          <div class="messageList" #chatScroller [class.preConnect]="!channelReady() && !chatMessages.length">
+          <div class="messageList" #chatScroller>
             <ng-container *ngIf="chatMessages.length; else emptyChatState">
               <article
                 class="messageRow"
@@ -451,125 +450,96 @@
 
                   <div class="messageMeta" *ngIf="message.direction !== 'system'">
                     <span>{{ messageClock(message.createdAt) }}</span>
-                    <span class="statusTick" *ngIf="message.status">{{ message.status === 'sent' ? '✓✓' : message.status }}</span>
+                    <span *ngIf="message.expiresAt">{{ expiryHint(message) }}</span>
+                    <span *ngIf="message.status">{{ message.status }}</span>
                   </div>
                 </div>
               </article>
-
-              <div class="typingRow" *ngIf="peerTyping && channelReady()">
-                <div class="typingBubble">
-                  <span class="typingPencil">✎</span>
-                  <div class="typingWave" aria-hidden="true">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-                  <small>{{ peerDeviceLabel }} is typing…</small>
-                </div>
-              </div>
             </ng-container>
 
             <ng-template #emptyChatState>
-              <div class="emptyChatState" [class.compact]="!channelReady()">
+              <div class="emptyChatState">
                 <div class="emptyChatIcon">💬</div>
-                <strong>{{ channelReady() ? 'Say hey and start the vibe' : 'Waiting for the room to go live' }}</strong>
+                <strong>{{ channelReady() ? 'Drop the first line' : 'Set your vibe and link the room' }}</strong>
                 <small>
                   {{ channelReady()
-                    ? 'Messages and files move directly between the two connected browsers.'
-                    : 'Create or join the room, then open the secure chat to unlock the live conversation.' }}
+                    ? 'Your messages move directly between the two connected browsers.'
+                    : 'Create or join the room from the left, then open the secure chat.' }}
                 </small>
               </div>
             </ng-template>
+
+            <div class="typingGhost" *ngIf="peerTyping && channelReady()">
+              <span class="typingPen">✎</span>
+              <span class="typingDots"><i></i><i></i><i></i></span>
+              <small>{{ peerDeviceLabel }} is typing…</small>
+            </div>
           </div>
 
-          <div class="composerShell" [class.disabled]="!channelReady()">
-            <div class="queuedFilePill fileQueueBar" *ngIf="selectedFile">
-              <div class="queueCopy">
+          <div class="composerShell whatsappComposer">
+            <div class="queuedFilePill" *ngIf="selectedFile">
+              <div>
                 <strong>{{ fileName }}</strong>
                 <small>{{ fileSizeLabel }}</small>
               </div>
-              <div class="queueActions">
-                <button
-                  type="button"
-                  class="queueAction sendNow"
-                  (click)="sendFile()"
-                  [disabled]="!selectedFile || !channelReady() || pendingOutgoingMeta !== null || sending"
-                >
-                  Send file
-                </button>
-                <button type="button" class="pillClose" (click)="clearSelectedFile()">×</button>
+              <button type="button" class="pillClose" (click)="clearSelectedFile()">×</button>
+            </div>
+
+            <div class="composerToolbar">
+              <div class="composerMetaLeft">
+                <button type="button" class="composerBtn ghostRound" (click)="toggleEmojiPicker()" [disabled]="!channelReady()" title="Emoji">😊</button>
+                <button type="button" class="composerBtn ghostRound" (click)="triggerFilePicker()" [disabled]="!channelReady()" title="Attach file">📎</button>
+              </div>
+              <div class="ttlSelectWrap">
+                <span>Auto-clear</span>
+                <select [(ngModel)]="messageTtlMinutes">
+                  <option *ngFor="let ttl of ttlOptions" [ngValue]="ttl.value">{{ ttl.label }}</option>
+                </select>
               </div>
             </div>
 
-            <div class="emojiPanel" *ngIf="emojiPickerOpen">
-              <button
-                type="button"
-                class="emojiChip"
-                *ngFor="let emoji of quickEmojis"
-                (click)="pickEmoji(emoji)"
-              >
-                {{ emoji }}
-              </button>
+            <div class="emojiPicker" *ngIf="showEmojiPicker && channelReady()">
+              <button type="button" *ngFor="let emoji of emojiOptions" (click)="appendEmoji(emoji)">{{ emoji }}</button>
             </div>
 
-            <div class="composerBar">
-              <button
-                type="button"
-                class="composerIconBtn"
-                (click)="toggleEmojiPicker()"
-                [disabled]="!channelReady()"
-                title="Emoji"
-              >
-                😊
-              </button>
-
-              <button
-                type="button"
-                class="composerIconBtn"
-                (click)="triggerFilePicker()"
-                [disabled]="!channelReady()"
-                title="Attach file"
-              >
-                📎
-              </button>
-
-              <div class="composerField">
+            <div class="composerGrid whatsappGrid">
+              <div class="chatInputWrap">
                 <textarea
                   rows="1"
                   [(ngModel)]="messageDraft"
                   [disabled]="!channelReady()"
-                  placeholder="{{ channelReady() ? 'Message…' : 'Open the secure chat to start talking…' }}"
-                  (input)="onComposerInput(); resizeComposer($event)"
+                  placeholder="{{ composerPlaceholder() }}"
+                  (input)="onComposerInput()"
                   (keydown)="handleComposerKeydown($event)"
                 ></textarea>
               </div>
 
-              <button
-                type="button"
-                class="composerIconBtn fileReadyBtn"
-                *ngIf="selectedFile"
-                (click)="sendFile()"
-                [disabled]="!selectedFile || !channelReady() || pendingOutgoingMeta !== null || sending"
-                title="Send queued file"
-              >
-                ⇪
-              </button>
-
-              <button
-                type="button"
-                class="composerSendBtn"
-                (click)="sendMessage()"
-                [disabled]="!messageDraft.trim() || !channelReady()"
-                title="Send message"
-              >
-                ➤
-              </button>
+              <div class="composerActions whatsappActions">
+                <button
+                  type="button"
+                  class="composerBtn primary"
+                  (click)="sendFile()"
+                  [disabled]="!selectedFile || !channelReady() || pendingOutgoingMeta !== null || sending"
+                  title="Send file"
+                >
+                  <span>⇪</span>
+                </button>
+                <button
+                  type="button"
+                  class="composerBtn send"
+                  (click)="sendMessage()"
+                  [disabled]="!messageDraft.trim() || !channelReady()"
+                  title="Send message"
+                >
+                  <span>➤</span>
+                </button>
+              </div>
             </div>
 
-            <div class="composerHint whatsappHint">
-              <span>Enter sends</span>
-              <span>Shift + Enter = new line</span>
-              <span *ngIf="selectedFile">File ready to send</span>
+            <div class="composerHint">
+              <span>Enter to send</span>
+              <span>Shift + Enter for new line</span>
+              <span *ngIf="selectedFile">Queued file is ready to send</span>
             </div>
           </div>
         </article>
