@@ -1894,7 +1894,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       setTimeout(() => {
         pc.removeEventListener("icegatheringstatechange", checkState);
         resolve();
-      }, 3000);
+      }, 8000);
     });
   }
 
