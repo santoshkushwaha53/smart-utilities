@@ -306,6 +306,69 @@
   margin-bottom: 12px;
 }
 
+
+.sectionHeadMeta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.sessionMiniChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text, #edf2ff);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.viewerJoinBar {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 14px;
+  padding: 14px;
+  border-radius: 20px;
+  margin-bottom: 14px;
+}
+
+.viewerJoinCopy {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+}
+
+.viewerJoinHint {
+  color: var(--mutedX, rgba(226, 232, 240, 0.8));
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.viewerJoinForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 48px);
+  gap: 10px;
+  align-items: end;
+}
+
+.compactInput {
+  min-height: 48px;
+}
+
+.compactBtn {
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+.compactActionBtn {
+  align-self: end;
+}
+
 .sectionHead h2,
 .sectionHead h3 {
   margin: 0;
@@ -621,6 +684,23 @@ button {
   text-align: center;
 }
 
+.sideQuickActions {
+  gap: 10px;
+}
+
+.sideActionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.sideActionIcon {
+  font-size: 1rem;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
 .recordCard {
   margin-top: 16px;
   border-radius: 20px;
@@ -725,7 +805,8 @@ button {
 :host-context(.theme-light) .detailBlock label,
 :host-context(.theme-light) .recordText,
 :host-context(.theme-light) .qrPanel p,
-:host-context(.theme-light) .qrPlaceholder {
+:host-context(.theme-light) .qrPlaceholder,
+:host-context(.theme-light) .viewerJoinHint {
   color: rgba(51, 65, 85, 0.88);
 }
 
@@ -735,6 +816,7 @@ button {
 :host-context(.theme-light) .smallBtn,
 :host-context(.theme-light) .settingPill,
 :host-context(.theme-light) .liveDot,
+:host-context(.theme-light) .sessionMiniChip,
 :host-context(.theme-light) .valueRow.bigValue,
 :host-context(.theme-light) .linkBox,
 :host-context(.theme-light) .textInput,
@@ -778,8 +860,13 @@ button {
 @media (max-width: 1180px) {
   .hero,
   .focusHead,
-  .mainGrid {
+  .mainGrid,
+  .viewerJoinBar {
     grid-template-columns: 1fr;
+  }
+
+  .viewerJoinForm {
+    grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 160px));
   }
 
   .videoShell,
@@ -823,18 +910,43 @@ button {
     flex-direction: column;
   }
 
-  .actionBar,
+  .sectionHeadMeta {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .viewerJoinBar {
+    padding: 14px;
+  }
+
+  .viewerJoinForm,
   .inlineActions {
     display: grid;
     grid-template-columns: 1fr;
   }
 
-  .primaryBtn,
-  .secondaryBtn,
-  .dangerBtn,
-  .smallBtn,
-  .settingPill {
+  .actionBar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .primaryBtn:not(.iconBtn),
+  .dangerBtn:not(.iconBtn),
+  .settingPill,
+  .compactBtn:not(.iconBtn) {
     width: 100%;
+  }
+
+  .secondaryBtn:not(.iconBtn),
+  .smallBtn:not(.iconBtn) {
+    width: 100%;
+  }
+
+  .iconBtn {
+    width: 46px;
+    min-width: 46px;
+    flex: 0 0 46px;
   }
 
   .overlayPanel {
@@ -843,4 +955,54 @@ button {
     min-width: unset;
     width: calc(100% - 20px);
   }
+}
+
+
+.compactField {
+  display: grid;
+  gap: 6px;
+}
+
+.compactLabel {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--mutedX, rgba(226, 232, 240, 0.78));
+}
+
+.iconBtn {
+  min-width: 48px;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 48px;
+}
+
+.iconGlyph {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.videoShell:fullscreen,
+.videoShell:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-width: 100vw;
+  max-height: 100vh;
+  border-radius: 0;
+  margin: 0;
+}
+
+.videoShell:fullscreen video,
+.videoShell:-webkit-full-screen video {
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+}
+
+.videoShell:fullscreen .overlayPanel,
+.videoShell:-webkit-full-screen .overlayPanel {
+  z-index: 10;
 }

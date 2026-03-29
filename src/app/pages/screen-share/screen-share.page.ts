@@ -11,7 +11,7 @@ import { FormsModule } from '@angular/forms';
 import * as QRCode from 'qrcode';
 
 type ScreenShareMode = 'share' | 'viewer';
-type PeerRole = 'presenter' | 'viewer';
+type PeerRole = 'camera' | 'viewer';
 type ShareStep = 'idle' | 'room-ready' | 'sharing';
 type RecordingTarget = 'local' | 'remote' | null;
 
@@ -53,6 +53,7 @@ type IncomingMessage =
   styleUrls: ['./screen-share.page.scss'],
 })
 export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChild('mediaStage') mediaStageRef?: ElementRef<HTMLElement>;
   @ViewChild('localVideo') localVideoRef?: ElementRef<HTMLVideoElement>;
   @ViewChild('remoteVideo') remoteVideoRef?: ElementRef<HTMLVideoElement>;
   @ViewChild('scannerVideo') scannerVideoRef?: ElementRef<HTMLVideoElement>;
@@ -102,6 +103,9 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
 
   remoteAudioMuted = true;
   remoteAudioAvailable = false;
+  fullscreenActive = false;
+  private fullscreenBusy = false;
+  private fullscreenTarget: 'local' | 'remote' | null = null;
 
   recordingState: 'idle' | 'recording' | 'ready' = 'idle';
   recordingTarget: RecordingTarget = null;
@@ -144,6 +148,23 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
     }
   };
 
+  private readonly onFullscreenChange = () => {
+    const current = this.getFullscreenElement();
+    this.fullscreenActive = !!current;
+
+    if (!current) {
+      this.fullscreenTarget = null;
+    }
+
+    this.fullscreenBusy = false;
+  };
+
+  private readonly onFullscreenError = () => {
+    this.fullscreenBusy = false;
+    this.fullscreenActive = !!this.getFullscreenElement();
+    this.infoText = 'Could not open fullscreen mode.';
+  };
+
   private readonly onBeforeUnload = () => {
     this.shouldReconnect = false;
     this.leaveRoom(false);
@@ -162,6 +183,10 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
 
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.onVisibilityChange);
+      document.addEventListener('fullscreenchange', this.onFullscreenChange);
+      document.addEventListener('webkitfullscreenchange' as any, this.onFullscreenChange as EventListener);
+      document.addEventListener('fullscreenerror', this.onFullscreenError);
+      document.addEventListener('webkitfullscreenerror' as any, this.onFullscreenError as EventListener);
     }
 
     if (typeof window !== 'undefined') {
@@ -187,6 +212,10 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
+      document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange' as any, this.onFullscreenChange as EventListener);
+      document.removeEventListener('fullscreenerror', this.onFullscreenError);
+      document.removeEventListener('webkitfullscreenerror' as any, this.onFullscreenError as EventListener);
     }
 
     if (typeof window !== 'undefined') {
@@ -252,6 +281,34 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
 
   get canRecordRemote(): boolean {
     return !!this.remoteStream && this.hasRemoteStream && this.supportsRecording;
+  }
+
+  get fullscreenButtonLabel(): string {
+    return this.fullscreenActive ? 'Minimize' : 'Maximize';
+  }
+
+  get fullscreenButtonIcon(): string {
+    return this.fullscreenActive ? '🗗' : '⛶';
+  }
+
+  get recordingActionIcon(): string {
+    return this.recordingState === 'recording' ? '⏹' : '⏺';
+  }
+
+  get recordingActionLabel(): string {
+    return this.recordingState === 'recording' ? 'Stop saving' : 'Save stream';
+  }
+
+  get senderCodeDisplay(): string {
+    return this.sessionId ? this.sessionId.toUpperCase() : 'Enter sender code';
+  }
+
+  private isSenderRole(role?: PeerRole): boolean {
+    return role === this.senderJoinRole;
+  }
+
+  private get senderJoinRole(): PeerRole {
+    return 'camera';
   }
 
   switchMode(mode: ScreenShareMode): void {
@@ -328,7 +385,7 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
       this.stopLocalMedia();
       this.clearRemoteStream();
 
-      this.joinedRole = 'presenter';
+      this.joinedRole = this.senderJoinRole;
 
       await this.startOrReplaceLocalShare(false);
       await this.preparePeerConnection();
@@ -336,7 +393,7 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
       this.sendMessage({
         type: 'join',
         roomId: this.sessionId,
-        role: 'presenter',
+        role: this.senderJoinRole,
       });
 
       this.shareStarted = true;
@@ -411,7 +468,7 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
         role: 'viewer',
       });
 
-      this.connectionText = 'Waiting for the presenter to send the screen...';
+      this.connectionText = 'Waiting for the sender to send the screen...';
       this.infoText = 'Stay on this page while the screen is live.';
     } catch (error) {
       this.errorText = this.toErrorMessage(error);
@@ -640,7 +697,6 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async endShareSession(): Promise<void> {
-    this.sendSessionEndedNotice();
     this.leaveRoom(true);
     this.closePeerConnection();
     this.stopLocalMedia();
@@ -809,7 +865,7 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
         }
 
         if (
-          payload.role === 'presenter' &&
+          payload.role === this.senderJoinRole &&
           this.shareStarted &&
           (payload.participants || 0) >= 2
         ) {
@@ -818,7 +874,7 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
         }
 
         if (payload.role === 'viewer' && (payload.participants || 0) === 1) {
-          this.connectionText = 'Joined. Waiting for presenter to start...';
+          this.connectionText = 'Joined. Waiting for sender to start...';
         }
 
         return;
@@ -834,8 +890,8 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
           void this.makeOffer();
         }
 
-        if (this.mode === 'viewer' && payload.role === 'presenter') {
-          this.connectionText = 'Presenter is online. Waiting for screen...';
+        if (this.mode === 'viewer' && payload.role === this.senderJoinRole) {
+          this.connectionText = 'Sender is online. Waiting for screen...';
         }
         return;
       }
@@ -849,15 +905,15 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
           void this.preparePeerConnection();
         }
 
-        if (payload.role === 'presenter' && this.mode === 'viewer') {
+        if (payload.role === this.senderJoinRole && this.mode === 'viewer') {
           this.live = false;
           this.viewerJoined = false;
-          this.connectionText = 'Presenter disconnected.';
+          this.connectionText = 'Sender disconnected.';
           this.closePeerConnection();
           this.clearRemoteStream();
 
           if (this.isViewerFocusMode) {
-            this.returnToDefaultPage('Presenter disconnected.');
+            this.returnToDefaultPage('Sender disconnected.');
           }
         }
         return;
@@ -871,7 +927,7 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
         this.clearRemoteStream();
 
         if (this.isViewerFocusMode) {
-          this.returnToDefaultPage('Presenter ended the session.');
+          this.returnToDefaultPage('Sender ended the session.');
         }
         return;
       }
@@ -1174,7 +1230,6 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
   private handleBrowserShareEnded(): void {
     if (!this.shareStarted) return;
 
-    this.sendSessionEndedNotice();
     this.leaveRoom(false);
     this.closePeerConnection();
     this.stopLocalMedia();
@@ -1648,7 +1703,7 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
     this.updateClockText();
     this.clockTimer = setInterval(() => {
       this.updateClockText();
-      if (this.sessionId && this.joinedRole === 'presenter') {
+      if (this.sessionId && this.joinedRole === this.senderJoinRole) {
         this.sendMetaUpdate();
       }
     }, 1000);
@@ -1681,7 +1736,7 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected sendMetaUpdate(): void {
-    if (!this.sessionId || this.joinedRole !== 'presenter') return;
+    if (!this.sessionId || this.joinedRole !== this.senderJoinRole) return;
 
     this.sendMessage({
       type: 'meta-update',
@@ -1696,40 +1751,85 @@ export class ScreenSharePage implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private sendSessionEndedNotice(): void {
-    if (!this.sessionId) return;
-    this.sendMessage({
-      type: 'session-ended',
-      roomId: this.sessionId,
-    });
-  }
 
   async toggleFullscreen(target: 'local' | 'remote'): Promise<void> {
-    const el =
+    if (typeof document === 'undefined' || this.fullscreenBusy) return;
+
+    const stage = this.mediaStageRef?.nativeElement;
+
+    const video =
       target === 'local'
         ? this.localVideoRef?.nativeElement
         : this.remoteVideoRef?.nativeElement;
 
-    if (!el) return;
+    if (!stage && !video) return;
 
-    const anyEl = el as HTMLVideoElement & {
-      webkitRequestFullscreen?: () => Promise<void> | void;
+    const fullscreenStage = stage as
+      | (HTMLElement & {
+          webkitRequestFullscreen?: () => Promise<void> | void;
+        })
+      | undefined;
+
+    const fullscreenVideo = video as
+      | (HTMLVideoElement & {
+          webkitEnterFullscreen?: () => void;
+          webkitRequestFullscreen?: () => Promise<void> | void;
+        })
+      | undefined;
+
+    const fullscreenDoc = document as Document & {
+      webkitExitFullscreen?: () => Promise<void> | void;
+      webkitFullscreenElement?: Element | null;
     };
 
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
+      this.fullscreenBusy = true;
+
+      const current = this.getFullscreenElement();
+      if (current) {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else {
+          await Promise.resolve(fullscreenDoc.webkitExitFullscreen?.());
+        }
+
+        this.fullscreenActive = false;
+        this.fullscreenTarget = null;
+        this.fullscreenBusy = false;
         return;
       }
 
-      if (el.requestFullscreen) {
-        await el.requestFullscreen();
-        return;
+      if (fullscreenStage?.requestFullscreen) {
+        await fullscreenStage.requestFullscreen();
+      } else if (fullscreenStage?.webkitRequestFullscreen) {
+        await Promise.resolve(fullscreenStage.webkitRequestFullscreen());
+      } else if (fullscreenVideo?.requestFullscreen) {
+        await fullscreenVideo.requestFullscreen();
+      } else if (fullscreenVideo?.webkitRequestFullscreen) {
+        await Promise.resolve(fullscreenVideo.webkitRequestFullscreen());
+      } else if (fullscreenVideo?.webkitEnterFullscreen) {
+        fullscreenVideo.webkitEnterFullscreen();
+      } else {
+        throw new Error('Fullscreen is not supported on this device.');
       }
 
-      anyEl.webkitRequestFullscreen?.();
+      this.fullscreenActive = true;
+      this.fullscreenTarget = target;
+      this.fullscreenBusy = false;
     } catch {
+      this.fullscreenBusy = false;
+      this.fullscreenActive = !!this.getFullscreenElement();
       this.infoText = 'Could not open fullscreen mode.';
     }
+  }
+
+  private getFullscreenElement(): Element | null {
+    if (typeof document === 'undefined') return null;
+
+    const fullscreenDoc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+    };
+
+    return document.fullscreenElement || fullscreenDoc.webkitFullscreenElement || null;
   }
 }

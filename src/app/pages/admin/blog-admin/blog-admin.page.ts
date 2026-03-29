@@ -276,6 +276,44 @@ export class BlogAdminPage implements OnInit {
 
   // ─── TOPICS ───────────────────────────────────────────────────────────────
 
+  // Default topics from the home page tool categories
+  private readonly DEFAULT_TOPICS: Omit<BlogTopic, 'siteId'>[] = [
+    { id: 'pdf',            title: 'PDF Tools',               icon: '📄', accent: 'orange', order: 0  },
+    { id: 'image-tools',    title: 'Image Tools',             icon: '🖼️', accent: 'pink',   order: 1  },
+    { id: 'qr-code',        title: 'QR Code Studio',          icon: '🔳', accent: 'cyan',   order: 2  },
+    { id: 'security',       title: 'Security & Hash Tools',   icon: '🔐', accent: 'blue',   order: 3  },
+    { id: 'calculators',    title: 'Smart Calculators',       icon: '🧮', accent: 'orange', order: 4  },
+    { id: 'file-tools',     title: 'File Tools',              icon: '🔁', accent: 'purple', order: 5  },
+    { id: 'dev-tools',      title: 'Developer Tools',         icon: '🧩', accent: 'green',  order: 6  },
+    { id: 'social',         title: 'Social Media Studio',     icon: '💬', accent: 'pink',   order: 7  },
+    { id: 'office-tools',   title: 'Office Productivity',     icon: '📊', accent: 'cyan',   order: 8  },
+    { id: 'audio-video',    title: 'Audio + Video Studio',    icon: '🎬', accent: 'purple', order: 9  },
+    { id: 'web-trust',      title: 'Web Trust & Network',     icon: '🛡️', accent: 'blue',   order: 10 },
+    { id: 'private-messenger', title: 'Private Messenger',    icon: '💬', accent: 'cyan',   order: 11 },
+    { id: 'local-share',    title: 'Direct Device Share',     icon: '📲', accent: 'cyan',   order: 12 },
+    { id: 'live-camera',    title: 'Live Camera Monitor',     icon: '📷', accent: 'cyan',   order: 13 },
+    { id: 'screen-share',   title: 'Screen Share',            icon: '🖥️', accent: 'cyan',   order: 14 },
+    { id: 'guides',         title: 'Guides & Tips',           icon: '📖', accent: 'green',  order: 15 },
+  ];
+
+  seedingTopics = signal(false);
+
+  async seedDefaultTopics() {
+    if (!confirm('This will add all default tool topics. Existing topics with the same ID will be updated.')) return;
+    this.seedingTopics.set(true);
+    try {
+      const result = await firstValueFrom(
+        this.http.post<any>(`${API}/import?siteId=${SITE}`, { topics: this.DEFAULT_TOPICS, posts: [] })
+      );
+      this.showToast(`Seeded ${result.topicsUpserted} topics ✓`);
+      await this.loadAll();
+    } catch {
+      this.showToast('Seed failed');
+    } finally {
+      this.seedingTopics.set(false);
+    }
+  }
+
   openNewTopic() {
     this.editTopic.set({ id: '', title: '', icon: '📝', accent: 'blue', order: this.topics().length });
     this.isNewTopic.set(true);

@@ -142,12 +142,72 @@
             </p>
           </div>
 
-          <span class="liveDot" [class.on]="live">
-            {{ live ? 'LIVE' : 'STANDBY' }}
-          </span>
+          <div class="sectionHeadMeta">
+            <span class="liveDot" [class.on]="live">
+              {{ live ? 'LIVE' : 'STANDBY' }}
+            </span>
+
+            <span class="sessionMiniChip" *ngIf="mode === 'viewer' && sessionId">
+              Code: {{ senderCodeDisplay }}
+            </span>
+          </div>
         </div>
 
-        <div class="videoShell" [attr.data-mode]="mode">
+        <div class="viewerJoinBar cardGlass" *ngIf="mode === 'viewer' && !isViewerFocusMode">
+          <div class="viewerJoinCopy">
+            <strong>Connect by sender code</strong>
+            <span class="viewerJoinHint">
+              Scan the QR code or enter the sender code below to join instantly.
+            </span>
+          </div>
+
+          <div class="viewerJoinForm">
+            <div class="compactField">
+              <label class="compactLabel" for="viewerJoinCodeTop">Sender code</label>
+              <input
+                id="viewerJoinCodeTop"
+                class="textInput compactInput"
+              type="text"
+              [(ngModel)]="sessionInput"
+              placeholder="Enter sender code"
+              autocomplete="off"
+              autocapitalize="off"
+                spellcheck="false"
+              />
+            </div>
+
+            <button
+              type="button"
+              class="primaryBtn iconBtn compactActionBtn"
+              aria-label="Connect with sender code"
+              title="Connect with sender code"
+              (click)="joinAsViewer()"
+            >
+              <span class="iconGlyph">🔗</span>
+            </button>
+
+            <button
+              type="button"
+              class="secondaryBtn iconBtn compactActionBtn"
+              aria-label="Scan QR code"
+              title="Scan QR code"
+              (click)="openScanner()"
+            >
+              <span class="iconGlyph">📷</span>
+            </button>
+
+            <label
+              class="secondaryBtn iconBtn compactActionBtn uploadBtn"
+              aria-label="Scan QR from image"
+              title="Scan QR from image"
+            >
+              <span class="iconGlyph">🖼</span>
+              <input type="file" accept="image/*" hidden (change)="scanQrFromImage($event)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="videoShell" [attr.data-mode]="mode" #mediaStage>
           <video
             #localVideo
             *ngIf="mode === 'share'"
@@ -190,7 +250,7 @@
           <div class="videoEmpty" *ngIf="mode === 'viewer' && !hasRemoteStream">
             <div class="emptyIcon">🖥️</div>
             <h3>Shared screen will appear here</h3>
-            <p>Connect to a session and wait for the presenter to start sharing.</p>
+            <p>Connect to a session and wait for the sender to start sharing.</p>
           </div>
 
           <div class="overlayPanel" *ngIf="mode === 'share' && shareStarted">
@@ -272,29 +332,35 @@
 
           <button
             type="button"
-            class="secondaryBtn"
+            class="secondaryBtn iconBtn"
+            [attr.aria-label]="fullscreenButtonLabel"
+            [attr.title]="fullscreenButtonLabel"
             (click)="toggleFullscreen('local')"
             [disabled]="!shareStarted"
           >
-            Maximize
+            <span class="iconGlyph">{{ fullscreenButtonIcon }}</span>
           </button>
 
           <button
             type="button"
-            class="secondaryBtn"
+            class="secondaryBtn iconBtn"
+            aria-label="Save stream"
+            title="Save stream"
             (click)="startLocalRecording()"
             [disabled]="!canRecordLocal || recordingState === 'recording'"
           >
-            Save stream
+            <span class="iconGlyph">⏺</span>
           </button>
 
           <button
             type="button"
-            class="secondaryBtn"
+            class="secondaryBtn iconBtn"
+            aria-label="Stop saving"
+            title="Stop saving"
             (click)="stopCurrentRecording()"
             [disabled]="recordingState !== 'recording'"
           >
-            Stop saving
+            <span class="iconGlyph">⏹</span>
           </button>
 
           <button
@@ -310,56 +376,68 @@
         <div class="actionBar" *ngIf="mode === 'viewer'">
           <button
             type="button"
-            class="primaryBtn"
+            class="primaryBtn iconBtn"
+            aria-label="Connect now"
+            title="Connect now"
             (click)="joinAsViewer()"
             *ngIf="!isViewerFocusMode"
           >
-            {{ viewerJoined ? 'Reconnect' : 'Connect now' }}
+            <span class="iconGlyph">🔗</span>
           </button>
 
           <button
             type="button"
-            class="secondaryBtn"
+            class="secondaryBtn iconBtn"
+            aria-label="Scan QR code"
+            title="Scan QR code"
             (click)="openScanner()"
             *ngIf="!isViewerFocusMode"
           >
-            Scan QR code
+            <span class="iconGlyph">📷</span>
           </button>
 
           <button
             type="button"
-            class="secondaryBtn"
+            class="secondaryBtn iconBtn"
+            [attr.aria-label]="remoteAudioMuted ? 'Unmute audio' : 'Mute audio'"
+            [attr.title]="remoteAudioMuted ? 'Unmute audio' : 'Mute audio'"
             (click)="toggleRemoteAudio()"
             [disabled]="!remoteAudioAvailable"
           >
-            {{ remoteAudioMuted ? 'Unmute audio' : 'Mute audio' }}
+            <span class="iconGlyph">{{ remoteAudioMuted ? '🔇' : '🔊' }}</span>
           </button>
 
           <button
             type="button"
-            class="secondaryBtn"
+            class="secondaryBtn iconBtn"
+            [attr.aria-label]="fullscreenButtonLabel"
+            [attr.title]="fullscreenButtonLabel"
             (click)="toggleFullscreen('remote')"
             [disabled]="!hasRemoteStream"
           >
-            Maximize
+            <span class="iconGlyph">{{ fullscreenButtonIcon }}</span>
           </button>
 
           <button
             type="button"
-            class="secondaryBtn"
+            class="secondaryBtn iconBtn"
+            aria-label="Save stream"
+            title="Save stream"
             (click)="startRemoteRecording()"
             [disabled]="!canRecordRemote || recordingState === 'recording'"
           >
-            Save stream
+            <span class="iconGlyph">⏺</span>
           </button>
 
           <button
             type="button"
-            class="secondaryBtn"
+            class="secondaryBtn iconBtn"
+            aria-label="Stop saving"
+            title="Stop saving"
             (click)="stopCurrentRecording()"
             [disabled]="recordingState !== 'recording'"
           >
-            Stop saving
+            <span class="iconGlyph">⏹</span>
           </button>
 
           <button
@@ -373,21 +451,25 @@
 
           <button
             type="button"
-            class="dangerBtn"
+            class="dangerBtn iconBtn"
+            aria-label="Disconnect"
+            title="Disconnect"
             (click)="disconnectViewer()"
             [disabled]="!viewerJoined && !hasRemoteStream"
             *ngIf="!isViewerFocusMode"
           >
-            Disconnect
+            <span class="iconGlyph">⏻</span>
           </button>
 
           <button
             type="button"
-            class="secondaryBtn"
+            class="secondaryBtn iconBtn"
+            aria-label="Reset"
+            title="Reset"
             (click)="resetEverything()"
             *ngIf="!isViewerFocusMode"
           >
-            Reset
+            <span class="iconGlyph">↻</span>
           </button>
         </div>
 
@@ -414,12 +496,24 @@
           </p>
 
           <div class="inlineActions" *ngIf="recordedBlobUrl">
-            <button type="button" class="smallBtn" (click)="downloadRecording()">
-              Download video
+            <button
+              type="button"
+              class="smallBtn iconBtn"
+              aria-label="Download stream"
+              title="Download stream"
+              (click)="downloadRecording()"
+            >
+              <span class="iconGlyph">⬇</span>
             </button>
 
-            <button type="button" class="smallBtn" (click)="clearRecordedVideo()">
-              Clear
+            <button
+              type="button"
+              class="smallBtn iconBtn"
+              aria-label="Clear saved stream"
+              title="Clear saved stream"
+              (click)="clearRecordedVideo()"
+            >
+              <span class="iconGlyph">✕</span>
             </button>
           </div>
         </div>
@@ -570,30 +664,41 @@
           </div>
 
           <div class="detailBlock">
-            <label for="sessionCodeInput">Session code</label>
+            <label for="sessionCodeInput">Sender code</label>
             <input
               id="sessionCodeInput"
               class="textInput"
               type="text"
               [(ngModel)]="sessionInput"
-              placeholder="Example: a1b2c3d4e5f6"
+              placeholder="Enter sender code or room code"
               autocomplete="off"
               autocapitalize="off"
               spellcheck="false"
             />
           </div>
 
-          <div class="inlineActions inlineGrid">
-            <button type="button" class="primaryBtn full" (click)="joinAsViewer()">
-              Connect now
+          <div class="inlineActions inlineGrid sideQuickActions">
+            <button
+              type="button"
+              class="primaryBtn full sideActionBtn"
+              (click)="joinAsViewer()"
+            >
+              <span class="sideActionIcon">🔗</span>
+              <span>Connect now</span>
             </button>
 
-            <button type="button" class="secondaryBtn full" (click)="openScanner()">
-              Open QR scanner
+            <button
+              type="button"
+              class="secondaryBtn full sideActionBtn"
+              (click)="openScanner()"
+            >
+              <span class="sideActionIcon">📷</span>
+              <span>Scan QR</span>
             </button>
 
-            <label class="secondaryBtn full uploadBtn">
-              Scan from image
+            <label class="secondaryBtn full uploadBtn sideActionBtn">
+              <span class="sideActionIcon">🖼</span>
+              <span>Scan from image</span>
               <input type="file" accept="image/*" hidden (change)="scanQrFromImage($event)" />
             </label>
           </div>

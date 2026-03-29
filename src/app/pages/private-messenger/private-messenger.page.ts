@@ -1,6 +1,7 @@
 import {
   Component,
   ElementRef,
+  NgZone,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -119,9 +120,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   ];
   protected readonly emojiOptions = ["😀", "😂", "😍", "🔥", "✨", "👍", "🙏", "🎉", "😎", "🤝", "💬", "❤️"];
 
-  private readonly localSignalUrl = "ws://localhost:8787";
-  private readonly prodSignalUrl =
-    "wss://smartutilitiesai-signal-server.onrender.com";
+  private readonly prodSignalUrl = "wss://smartutilitiesai-signal-server.onrender.com";
 
   roomId = this.createRoomId();
   signalingUrl = this.getDefaultSignalingUrl();
@@ -194,6 +193,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   transferHistory: TransferHistoryItem[] = [];
   chatMessages: ChatBubble[] = [];
 
+  callDurationSec = 0;
+  private callTimer: number | null = null;
+
   private sendStartedAt = 0;
   private receiveStartedAt = 0;
   private sendTimer: number | null = null;
@@ -212,13 +214,26 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   private destroyed = false;
   protected pendingOutgoingMeta: TransferMeta | null = null;
   protected pendingIncomingMeta: TransferMeta | null = null;
+  private makingOffer = false;
 
   private readonly rtcConfig: RTCConfiguration = {
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
       { urls: "stun:stun1.l.google.com:19302" },
+      { urls: "stun:stun2.l.google.com:19302" },
+      { urls: "stun:stun3.l.google.com:19302" },
+      { urls: "stun:stun4.l.google.com:19302" },
+      { urls: "stun:stun.cloudflare.com:3478" },
+      {
+        urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443"],
+        username: "openrelayproject",
+        credential: "openrelayproject",
+      },
     ],
+    iceCandidatePoolSize: 10,
   };
+
+  constructor(private readonly zone: NgZone) {}
 
   async ngOnInit(): Promise<void> {
     this.restoreFromQuery();
@@ -308,6 +323,10 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     return this.pairStarted && (this.signalState === "connected" || this.dataChannelState === "opening" || this.channelReady());
   }
 
+  protected canStartCall(): boolean {
+    return this.channelReady() && this.callState === "idle";
+  }
+
   protected showCallPanel(): boolean {
     return !!this.incomingCallMode || this.callState !== "idle" || this.hasLocalMedia() || this.hasRemoteMedia();
   }
@@ -336,9 +355,16 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     return "Start an audio or video call inside this secure chat.";
   }
 
+  protected callDurationLabel(): string {
+    const total = this.callDurationSec;
+    const mm = Math.floor(total / 60).toString().padStart(2, "0");
+    const ss = (total % 60).toString().padStart(2, "0");
+    return `${mm}:${ss}`;
+  }
+
   protected sessionPrimaryText(): string {
     if (this.channelReady()) {
-      return `Locked in with ${this.peerDeviceLabel}. You’re live now.`;
+      return `Locked in with ${this.peerDeviceLabel}. You're live now.`;
     }
 
     if (this.signalState === "connected" && this.senderView() && this.pairStarted) {
@@ -346,7 +372,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
 
     if (this.signalState === "connected" && this.receiverView()) {
-      return "You’re in. Waiting for the host to open the secure chat.";
+      return "You're in. Waiting for the host to open the secure chat.";
     }
 
     return "Set your vibe and create or join a room to get started.";
@@ -472,6 +498,14 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.sendMessage();
   }
 
+  protected canSendMessage(): boolean {
+    return this.channelReady() && !!this.messageDraft.trim();
+  }
+
+  protected canSendQueuedFile(): boolean {
+    return !!this.selectedFile && this.channelReady() && this.pendingOutgoingMeta === null && !this.sending;
+  }
+
   protected sendMessage(): void {
     const text = this.messageDraft.trim();
     if (!text || !this.channelReady()) return;
@@ -483,6 +517,12 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       sentAt: Date.now(),
       fromLabel: this.localDeviceLabel,
     };
+
+    const sent = this.sendDataMessage(message);
+    if (!sent) {
+      this.transferStatus = "Message could not be sent. Reconnect the secure chat and try again.";
+      return;
+    }
 
     this.chatMessages = [
       ...this.chatMessages,
@@ -498,8 +538,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
     this.messageDraft = "";
     this.showEmojiPicker = false;
+    this.transferStatus = `Message sent to ${this.peerDeviceLabel}.`;
+    this.pushLog(`Message sent to ${this.peerDeviceLabel}.`);
     this.stopTypingNow();
-    this.sendDataMessage(message);
     this.scheduleScrollToBottom();
   }
 
@@ -568,13 +609,16 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   protected endCurrentCall(): void {
     if (this.callState === "idle" && !this.hasLocalMedia() && !this.hasRemoteMedia()) return;
     this.sendDataMessage({ type: "call-ended" });
+    this.outgoingCallMode = null;
     this.stopActiveMedia(true);
+    this.stopCallTimer();
     this.addSystemMessage("Call ended.");
   }
 
   private async requestCall(mode: CallMode): Promise<void> {
     if (!this.channelReady()) return;
     if (this.callState !== "idle") return;
+    this.incomingCallMode = null;
     this.outgoingCallMode = mode;
     this.activeCallMode = mode;
     this.callState = "requesting";
@@ -636,23 +680,25 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.ws = new WebSocket(url);
 
       this.ws.onopen = () => {
-        this.signalState = "connected";
-        this.wizardStep.set(Math.max(this.wizardStep(), 2) as WizardStep);
-        this.pushLog(`Connected to signaling server as ${role}.`);
-        this.sendSignal({
-          type: "join",
-          roomId: this.roomId.trim(),
-          role,
-        });
+        this.zone.run(() => {
+          this.signalState = "connected";
+          this.wizardStep.set(Math.max(this.wizardStep(), 2) as WizardStep);
+          this.pushLog(`Connected to signaling server as ${role}.`);
+          this.sendSignal({
+            type: "join",
+            roomId: this.roomId.trim(),
+            role,
+          });
 
-        if (role === "receiver") {
-          this.transferStatus =
-            "Guest linked up. Waiting for the host to open the secure chat.";
-        } else {
-          this.transferStatus = this.pairStarted
-            ? "Room linked. Share the QR, then open the secure chat."
-            : "Host connected.";
-        }
+          if (role === "receiver") {
+            this.transferStatus =
+              "Guest linked up. Waiting for the host to open the secure chat.";
+          } else {
+            this.transferStatus = this.pairStarted
+              ? "Room linked. Share the QR, then open the secure chat."
+              : "Host connected.";
+          }
+        });
       };
 
       this.ws.onmessage = async (event) => {
@@ -663,50 +709,56 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         try {
           payload = JSON.parse(text) as SignalEnvelope;
         } catch {
-          this.pushLog("Invalid signaling message received.");
+          this.zone.run(() => this.pushLog("Invalid signaling message received."));
           return;
         }
 
         if (!payload) return;
 
-        if (payload.type === "status") {
-          this.pushLog(payload.message);
-          return;
-        }
+        await this.zone.run(async () => {
+          if (!payload) return;
 
-        if (payload.type === "offer") {
-          this.receiverOfferText = payload.payload;
-          this.pushLog("Offer received through signaling server.");
-          if (this.receiverView()) {
+          if (payload.type === "status") {
+            this.pushLog(payload.message);
+            return;
+          }
+
+          if (payload.type === "offer") {
+            this.receiverOfferText = payload.payload;
+            this.pushLog("Offer received through signaling server.");
+
             if (this.incomingCallMode && this.callState === "incoming") {
               this.pushLog("Call offer is waiting for your approval.");
               return;
             }
-            await this.createAnswerFromOffer(true);
-          }
-          return;
-        }
 
-        if (payload.type === "answer") {
-          this.senderAnswerText = payload.payload;
-          this.pushLog("Answer received through signaling server.");
-          if (this.senderView()) {
+            await this.createAnswerFromOffer(true);
+            return;
+          }
+
+          if (payload.type === "answer") {
+            this.senderAnswerText = payload.payload;
+            this.pushLog("Answer received through signaling server.");
             await this.applyAnswer(true);
           }
-        }
+        });
       };
 
       this.ws.onerror = () => {
-        this.signalState = "error";
-        this.transferStatus = "Could not connect to the signaling server.";
-        this.pushLog("Could not connect to signaling server.");
+        this.zone.run(() => {
+          this.signalState = "error";
+          this.transferStatus = "Could not connect to the signaling server.";
+          this.pushLog("Could not connect to signaling server.");
+        });
       };
 
       this.ws.onclose = () => {
-        if (this.signalState !== "error") {
-          this.signalState = "disconnected";
-        }
-        this.pushLog("Signaling socket closed.");
+        this.zone.run(() => {
+          if (this.signalState !== "error") {
+            this.signalState = "disconnected";
+          }
+          this.pushLog("Signaling socket closed.");
+        });
       };
     } catch (error) {
       this.signalState = "error";
@@ -715,7 +767,29 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
   }
 
-  protected async createOffer(): Promise<void> {
+  private async reconnectSignalingIfNeeded(): Promise<void> {
+    if (this.ws?.readyState === WebSocket.OPEN) return;
+
+    const currentRole = this.role();
+    this.pushLog("Signaling socket not open — reconnecting…");
+    await this.connectSignaling(currentRole);
+
+    // Wait briefly for the socket to open
+    await new Promise<void>((resolve) => {
+      const check = () => {
+        if (this.ws?.readyState === WebSocket.OPEN) {
+          resolve();
+          return;
+        }
+        window.setTimeout(check, 100);
+      };
+      window.setTimeout(check, 100);
+      window.setTimeout(resolve, 3000); // max 3s wait
+    });
+  }
+
+  protected async createOffer(reason: "chat" | "call" = "chat"): Promise<void> {
+    await this.reconnectSignalingIfNeeded();
     await this.ensurePeer("sender");
     if (!this.pc) return;
 
@@ -727,14 +801,18 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         this.bindDataChannel(this.dataChannel);
       }
 
+      this.makingOffer = true;
       const offer = await this.pc.createOffer();
-      this.dataChannelState = "opening";
+      this.dataChannelState = this.dataChannel?.readyState === "open" ? "open" : "opening";
       await this.pc.setLocalDescription(offer);
       await this.waitForIceGathering();
 
       this.senderOfferText = JSON.stringify(this.pc.localDescription);
-      this.transferStatus = `Opening secure chat with ${this.peerDeviceLabel}.`;
-      this.pushLog("Offer created.");
+      this.transferStatus =
+        reason === "call"
+          ? `Calling ${this.peerDeviceLabel}…`
+          : `Opening secure chat with ${this.peerDeviceLabel}.`;
+      this.pushLog(reason === "call" ? "Call offer created." : "Offer created.");
 
       if (this.ws?.readyState === WebSocket.OPEN) {
         this.sendSignal({
@@ -745,8 +823,11 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         this.pushLog("Offer sent to signaling server.");
       }
     } catch (error) {
-      this.transferStatus = "Failed to create secure channel.";
+      this.transferStatus =
+        reason === "call" ? "Failed to start the call." : "Failed to create secure channel.";
       this.pushLog(`Failed to create offer: ${this.errorMessage(error)}`);
+    } finally {
+      this.makingOffer = false;
     }
   }
 
@@ -760,23 +841,30 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     if (!this.pc) return;
 
     try {
-      const remote = JSON.parse(this.receiverOfferText);
+      const remote = JSON.parse(this.receiverOfferText) as RTCSessionDescriptionInit;
 
-      if (!this.pc.currentRemoteDescription) {
+      if (remote.type !== "offer") {
+        throw new Error("Remote payload is not an offer.");
+      }
+
+      if (this.pc.signalingState === "have-local-offer") {
+        await this.pc.setLocalDescription({ type: "rollback" } as RTCSessionDescriptionInit);
+      }
+
+      if (!this.sameDescription(this.pc.currentRemoteDescription, remote)) {
         await this.pc.setRemoteDescription(new RTCSessionDescription(remote));
       }
 
       const answer = await this.pc.createAnswer();
-      this.dataChannelState = "opening";
+      this.dataChannelState = this.dataChannel?.readyState === "open" ? "open" : "opening";
       await this.pc.setLocalDescription(answer);
       await this.waitForIceGathering();
 
       this.receiverAnswerText = JSON.stringify(this.pc.localDescription);
-      this.transferStatus = "Receiver is ready. Opening the secure chat…";
-      if (this.callState === "connecting" && this.activeCallMode) {
-        this.callState = "active";
-        this.addSystemMessage(`${this.activeCallMode[0].toUpperCase() + this.activeCallMode.slice(1)} call connected.`);
-      }
+      this.transferStatus =
+        this.callState === "connecting" && this.activeCallMode
+          ? `${this.activeCallMode[0].toUpperCase() + this.activeCallMode.slice(1)} call is connecting…`
+          : "Receiver is ready. Opening the secure chat…";
       this.pushLog(auto ? "Answer created automatically." : "Answer created.");
 
       if (this.ws?.readyState === WebSocket.OPEN) {
@@ -805,17 +893,29 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
 
     try {
-      const answer = JSON.parse(this.senderAnswerText);
-      if (!this.pc.currentRemoteDescription) {
+      const answer = JSON.parse(this.senderAnswerText) as RTCSessionDescriptionInit;
+
+      if (answer.type !== "answer") {
+        throw new Error("Remote payload is not an answer.");
+      }
+
+      if (
+        this.pc.signalingState === "have-local-offer" ||
+        !this.sameDescription(this.pc.currentRemoteDescription, answer)
+      ) {
         await this.pc.setRemoteDescription(new RTCSessionDescription(answer));
       }
-      this.dataChannelState = this.dataChannelState === "open" ? "open" : "opening";
-      this.transferStatus = "Secure chat answer applied. Opening the direct channel…";
+
+      this.dataChannelState = this.dataChannel?.readyState === "open" ? "open" : "opening";
+      this.transferStatus =
+        this.callState === "connecting" && this.activeCallMode
+          ? `${this.activeCallMode[0].toUpperCase() + this.activeCallMode.slice(1)} call is connecting…`
+          : "Secure chat answer applied. Opening the direct channel…";
+
       if (this.callState === "connecting" && this.activeCallMode) {
-        this.callState = "active";
-        this.addSystemMessage(`${this.activeCallMode[0].toUpperCase() + this.activeCallMode.slice(1)} call connected.`);
         this.outgoingCallMode = null;
       }
+
       this.pushLog(auto ? "Answer applied automatically." : "Answer applied.");
     } catch (error) {
       this.transferStatus = "Failed to apply answer.";
@@ -872,7 +972,17 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     ];
     this.scheduleScrollToBottom();
 
-    this.sendDataMessage(meta);
+    const sent = this.sendDataMessage(meta);
+    if (!sent) {
+      this.pendingOutgoingMeta = null;
+      this.modalOpen = false;
+      this.modalMode = null;
+      this.requestExpiresAt = 0;
+      this.stopValidityTicker();
+      this.transferStatus = "Could not send the file request. Reconnect and try again.";
+      return;
+    }
+
     this.pushLog(`Transfer offer sent for ${meta.name}.`);
   }
 
@@ -1064,6 +1174,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.stopReceiveMetrics();
     this.stopValidityTicker();
     this.stopTypingNow();
+    this.stopCallTimer();
 
     this.senderOfferText = "";
     this.receiverOfferText = "";
@@ -1113,6 +1224,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.outgoingCallMode = null;
     this.localMicEnabled = true;
     this.localCamEnabled = true;
+    this.callDurationSec = 0;
 
     if (this.remoteDownloadUrl) {
       URL.revokeObjectURL(this.remoteDownloadUrl);
@@ -1145,36 +1257,47 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.pc = new RTCPeerConnection(this.rtcConfig);
 
     this.pc.onconnectionstatechange = () => {
-      this.connectionState = this.pc?.connectionState ?? "unknown";
-      this.pushLog(`Peer connection: ${this.connectionState}`);
+      this.zone.run(() => {
+        this.connectionState = this.pc?.connectionState ?? "unknown";
+        this.pushLog(`Peer connection: ${this.connectionState}`);
+      });
     };
 
     this.pc.oniceconnectionstatechange = () => {
-      this.iceState = this.pc?.iceConnectionState ?? "unknown";
+      this.zone.run(() => {
+        this.iceState = this.pc?.iceConnectionState ?? "unknown";
+      });
     };
 
     this.pc.ontrack = (event) => {
-      event.streams.forEach((stream) => {
-        stream.getTracks().forEach((track) => {
-          if (!this.remoteStream.getTracks().find((item) => item.id === track.id)) {
-            this.remoteStream.addTrack(track);
-          }
-          track.addEventListener("ended", () => {
-            try { this.remoteStream.removeTrack(track); } catch {}
-            this.syncMediaElements();
+      this.zone.run(() => {
+        event.streams.forEach((stream) => {
+          stream.getTracks().forEach((track) => {
+            if (!this.remoteStream.getTracks().find((item) => item.id === track.id)) {
+              this.remoteStream.addTrack(track);
+            }
+            track.addEventListener("ended", () => {
+              this.zone.run(() => {
+                try { this.remoteStream.removeTrack(track); } catch {}
+                this.syncMediaElements();
+              });
+            });
           });
         });
+        if (this.activeCallMode) {
+          this.callState = "active";
+          this.startCallTimer();
+        }
+        this.syncMediaElements();
       });
-      if (this.activeCallMode) {
-        this.callState = "active";
-      }
-      this.syncMediaElements();
     };
 
     if (role === "receiver") {
       this.pc.ondatachannel = (event) => {
-        this.dataChannel = event.channel;
-        this.bindDataChannel(event.channel);
+        this.zone.run(() => {
+          this.dataChannel = event.channel;
+          this.bindDataChannel(event.channel);
+        });
       };
     }
   }
@@ -1184,32 +1307,38 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     channel.binaryType = "arraybuffer";
 
     channel.onopen = () => {
-      this.dataChannelState = "open";
-      this.wizardStep.set(3);
-      this.transferStatus = `Connected to ${this.peerDeviceLabel}. You can chat for real now.`;
-      this.sendProfile();
-      this.addSystemMessage(`Secure direct chat is now connected with ${this.peerDeviceLabel}.`);
-      this.pushLog("Secure direct channel is ready.");
-      this.syncMediaElements();
-      this.scheduleScrollToBottom();
+      this.zone.run(() => {
+        this.dataChannelState = "open";
+        this.wizardStep.set(3);
+        this.transferStatus = `Connected to ${this.peerDeviceLabel}. Chat, audio, and video are ready.`;
+        this.sendProfile();
+        this.addSystemMessage(`Secure direct chat is now connected with ${this.peerDeviceLabel}.`);
+        this.pushLog("Secure direct channel is ready.");
+        this.syncMediaElements();
+        this.scheduleScrollToBottom();
+      });
     };
 
     channel.onclose = () => {
-      this.dataChannelState = "closed";
-      this.stopSendMetrics();
-      this.stopReceiveMetrics();
-      this.stopValidityTicker();
-      this.stopTypingNow();
-      this.peerTyping = false;
-      this.transferStatus = "Direct connection closed.";
-      this.addSystemMessage("Secure direct chat was closed.");
-      this.pushLog("Data channel closed.");
+      this.zone.run(() => {
+        this.dataChannelState = "closed";
+        this.stopSendMetrics();
+        this.stopReceiveMetrics();
+        this.stopValidityTicker();
+        this.stopTypingNow();
+        this.peerTyping = false;
+        this.transferStatus = "Direct connection closed.";
+        this.addSystemMessage("Secure direct chat was closed.");
+        this.pushLog("Data channel closed.");
+      });
     };
 
     channel.onerror = () => {
-      this.dataChannelState = "error";
-      this.transferStatus = "Data channel error.";
-      this.pushLog("Data channel error.");
+      this.zone.run(() => {
+        this.dataChannelState = "error";
+        this.transferStatus = "Data channel error.";
+        this.pushLog("Data channel error.");
+      });
     };
 
     channel.onmessage = async (event) => {
@@ -1225,99 +1354,183 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
         if (!parsed) return;
 
-        switch (parsed.type) {
-          case "profile":
-            this.peerDeviceLabel = parsed.label || "Connected vibe";
-            this.peerDeviceIp = parsed.ip || "Hidden by browser";
-            this.peerAvatar = parsed.avatar || "🫥";
-            this.peerDeviceMeta = parsed.meta || "Connected browser";
-            this.pushLog(`Peer profile received: ${this.peerDeviceLabel}.`);
-            this.addSystemMessage(`Connected with ${this.peerDeviceLabel}.`);
-            return;
+        await this.zone.run(async () => {
+          if (!parsed) return;
 
-          case "typing":
-            this.peerTyping = parsed.active;
-            return;
+          switch (parsed.type) {
+            case "profile":
+              this.peerDeviceLabel = parsed.label || "Connected vibe";
+              this.peerDeviceIp = parsed.ip || "Hidden by browser";
+              this.peerAvatar = parsed.avatar || "🫥";
+              this.peerDeviceMeta = parsed.meta || "Connected browser";
+              this.pushLog(`Peer profile received: ${this.peerDeviceLabel}.`);
+              this.addSystemMessage(`Connected with ${this.peerDeviceLabel}.`);
+              return;
 
-          case "chat":
-            this.peerTyping = false;
-            this.chatMessages = [
-              ...this.chatMessages,
-              {
-                id: parsed.id,
-                kind: "text",
-                direction: "peer",
-                text: parsed.text,
-                createdAt: parsed.sentAt,
-                status: "received",
-              },
-            ];
-            this.scheduleScrollToBottom();
-            return;
+            case "typing":
+              this.peerTyping = parsed.active;
+              return;
 
-          case "call-request":
-            this.incomingCallMode = parsed.mode;
-            this.callState = "incoming";
-            this.activeCallMode = parsed.mode;
-            this.addSystemMessage(`${this.peerDeviceLabel} is asking for a ${parsed.mode} call.`);
-            return;
+            case "chat":
+              this.peerTyping = false;
+              this.transferStatus = `${this.peerDeviceLabel} sent a message.`;
+              this.pushLog(`Message received from ${this.peerDeviceLabel}.`);
+              this.chatMessages = [
+                ...this.chatMessages,
+                {
+                  id: parsed.id,
+                  kind: "text",
+                  direction: "peer",
+                  text: parsed.text,
+                  createdAt: parsed.sentAt,
+                  status: "received",
+                },
+              ];
+              this.scheduleScrollToBottom();
+              return;
 
-          case "call-accepted":
-            this.callState = "connecting";
-            this.activeCallMode = parsed.mode;
-            await this.prepareLocalMedia(parsed.mode);
-            await this.createOffer();
-            return;
+            case "call-request":
+              if (this.callState !== "idle") {
+                this.sendDataMessage({ type: "call-declined", mode: parsed.mode });
+                this.addSystemMessage(`Missed ${parsed.mode} call from ${this.peerDeviceLabel}.`);
+                return;
+              }
+              this.incomingCallMode = parsed.mode;
+              this.callState = "incoming";
+              this.activeCallMode = parsed.mode;
+              this.addSystemMessage(`${this.peerDeviceLabel} is asking for a ${parsed.mode} call.`);
+              return;
 
-          case "call-declined":
-            this.callState = "idle";
-            this.activeCallMode = null;
-            this.outgoingCallMode = null;
-            this.addSystemMessage(`${this.peerDeviceLabel} declined the ${parsed.mode} call.`);
-            return;
+            case "call-accepted":
+              this.callState = "connecting";
+              this.activeCallMode = parsed.mode;
+              await this.prepareLocalMedia(parsed.mode);
+              await this.createOffer("call");
+              return;
 
-          case "call-ended":
-            this.stopActiveMedia(true);
-            this.addSystemMessage(`${this.peerDeviceLabel} ended the call.`);
-            return;
+            case "call-declined":
+              this.callState = "idle";
+              this.activeCallMode = null;
+              this.outgoingCallMode = null;
+              this.addSystemMessage(`${this.peerDeviceLabel} declined the ${parsed.mode} call.`);
+              return;
 
-          case "call-state":
-            this.pushLog(`Peer media state updated. Mic ${parsed.micEnabled ? "on" : "off"}, camera ${parsed.camEnabled ? "on" : "off"}.`);
-            return;
+            case "call-ended":
+              this.stopActiveMedia(true);
+              this.stopCallTimer();
+              this.addSystemMessage(`${this.peerDeviceLabel} ended the call.`);
+              return;
 
-          case "receiver-accepted":
-            this.peerSaveStatus = "Receiver accepted the file. Sending started.";
-            this.transferStatus = `Sending ${this.fileName} to ${this.peerDeviceLabel}…`;
-            void this.performFileTransfer();
-            return;
+            case "call-state":
+              this.pushLog(`Peer media state updated. Mic ${parsed.micEnabled ? "on" : "off"}, camera ${parsed.camEnabled ? "on" : "off"}.`);
+              return;
 
-          case "receiver-declined":
-            this.pendingOutgoingMeta = null;
-            this.modalOpen = false;
-            this.modalMode = null;
-            this.requestExpiresAt = 0;
-            this.stopValidityTicker();
-            this.peerSaveStatus = "Receiver declined the file.";
-            this.transferStatus =
-              "Receiver declined the transfer. Choose another file or send again.";
-            this.addSystemMessage("The receiver declined the file request.");
-            this.pushLog("Receiver declined the file.");
-            return;
+            case "receiver-accepted":
+              this.peerSaveStatus = "Receiver accepted the file. Sending started.";
+              this.transferStatus = `Sending ${this.fileName} to ${this.peerDeviceLabel}…`;
+              void this.performFileTransfer();
+              return;
 
-          case "receiver-finished":
-            this.modalOpen = true;
-            this.modalMode = "sender-complete";
-            this.pendingOutgoingMeta = null;
-            this.requestExpiresAt = 0;
-            this.stopValidityTicker();
-            this.peerSaveStatus = "Receiver finished receiving the file.";
-            this.transferStatus = `${this.fileName || parsed.fileName || "The file"} transfer complete.`;
+            case "receiver-declined":
+              this.pendingOutgoingMeta = null;
+              this.modalOpen = false;
+              this.modalMode = null;
+              this.requestExpiresAt = 0;
+              this.stopValidityTicker();
+              this.peerSaveStatus = "Receiver declined the file.";
+              this.transferStatus =
+                "Receiver declined the transfer. Choose another file or send again.";
+              this.addSystemMessage("The receiver declined the file request.");
+              this.pushLog("Receiver declined the file.");
+              return;
 
-            if (this.selectedFile) {
+            case "receiver-finished":
+              this.modalOpen = true;
+              this.modalMode = "sender-complete";
+              this.pendingOutgoingMeta = null;
+              this.requestExpiresAt = 0;
+              this.stopValidityTicker();
+              this.peerSaveStatus = "Receiver finished receiving the file.";
+              this.transferStatus = `${this.fileName || (parsed as any).fileName || "The file"} transfer complete.`;
+
+              if (this.selectedFile) {
+                this.pushHistory({
+                  direction: "sent",
+                  name: this.selectedFile.name,
+                  size: this.selectedFile.size,
+                });
+
+                this.chatMessages = [
+                  ...this.chatMessages,
+                  {
+                    id: this.createMessageId(),
+                    kind: "file",
+                    direction: "me",
+                    createdAt: Date.now(),
+                    fileName: this.selectedFile.name,
+                    fileSize: this.selectedFile.size,
+                    text: "File delivered to the receiver.",
+                    status: "complete",
+                  },
+                ];
+              }
+
+              this.scheduleScrollToBottom();
+              this.pushLog("Receiver confirmed the file receipt.");
+              return;
+
+            case "sender-reset":
+              this.modalOpen = false;
+              this.modalMode = null;
+              this.pendingIncomingMeta = null;
+              this.remoteReady = false;
+              this.requestExpiresAt = 0;
+              this.stopValidityTicker();
+              this.transferStatus = "Sender ended the session. Waiting for a new connection.";
+              this.addSystemMessage("The sender ended the private session.");
+              return;
+
+            case "meta":
+              this.pendingIncomingMeta = parsed as TransferMeta;
+              this.requestExpiresAt = (parsed as TransferMeta).expiresAt;
+              this.validityNow = Date.now();
+              this.startValidityTicker();
+              this.remoteFileName = (parsed as TransferMeta).name;
+              this.remoteFileSize = (parsed as TransferMeta).size;
+              this.remoteFileMime = (parsed as TransferMeta).mime;
+              this.modalMode = "incoming-request";
+              this.modalOpen = true;
+              this.transferStatus = `Incoming file request: ${(parsed as TransferMeta).name}.`;
+              this.addSystemMessage(`${this.peerDeviceLabel} wants to send ${(parsed as TransferMeta).name}.`);
+              this.pushLog(`Incoming file request received: ${(parsed as TransferMeta).name}.`);
+              this.scheduleScrollToBottom();
+              return;
+
+            case "done": {
+              const blob = new Blob(this.incomingChunks, {
+                type: this.remoteFileMime || "application/octet-stream",
+              });
+
+              this.stopReceiveMetrics();
+              this.receivingPercent = 100;
+              this.receiveEtaSec = 0;
+              this.remoteReady = true;
+
+              if (this.remoteDownloadUrl) {
+                URL.revokeObjectURL(this.remoteDownloadUrl);
+              }
+
+              this.remoteDownloadUrl = URL.createObjectURL(blob);
+              this.receiverDownloadStatus = "Ready to download.";
+              this.transferStatus = `${this.remoteFileName} received successfully.`;
+              this.modalMode = "receiver-complete";
+              this.modalOpen = true;
+
               this.pushHistory({
-                direction: "sent",
-                name: this.selectedFile.name,
-                size: this.selectedFile.size,
+                direction: "received",
+                name: this.remoteFileName,
+                size: this.remoteFileSize,
+                url: this.remoteDownloadUrl,
               });
 
               this.chatMessages = [
@@ -1325,98 +1538,28 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
                 {
                   id: this.createMessageId(),
                   kind: "file",
-                  direction: "me",
+                  direction: "peer",
                   createdAt: Date.now(),
-                  fileName: this.selectedFile.name,
-                  fileSize: this.selectedFile.size,
-                  text: "File delivered to the receiver.",
-                  status: "complete",
+                  fileName: this.remoteFileName,
+                  fileSize: this.remoteFileSize,
+                  fileUrl: this.remoteDownloadUrl,
+                  text: "File received. Tap download to save it.",
+                  status: "ready",
                 },
               ];
-            }
 
-            this.scheduleScrollToBottom();
-            this.pushLog("Receiver confirmed the file receipt.");
-            return;
-
-          case "sender-reset":
-            this.modalOpen = false;
-            this.modalMode = null;
-            this.pendingIncomingMeta = null;
-            this.remoteReady = false;
-            this.requestExpiresAt = 0;
-            this.stopValidityTicker();
-            this.transferStatus = "Sender ended the session. Waiting for a new connection.";
-            this.addSystemMessage("The sender ended the private session.");
-            return;
-
-          case "meta":
-            this.pendingIncomingMeta = parsed;
-            this.requestExpiresAt = parsed.expiresAt;
-            this.validityNow = Date.now();
-            this.startValidityTicker();
-            this.remoteFileName = parsed.name;
-            this.remoteFileSize = parsed.size;
-            this.remoteFileMime = parsed.mime;
-            this.modalMode = "incoming-request";
-            this.modalOpen = true;
-            this.transferStatus = `Incoming file request: ${parsed.name}.`;
-            this.addSystemMessage(`${this.peerDeviceLabel} wants to send ${parsed.name}.`);
-            this.pushLog(`Incoming file request received: ${parsed.name}.`);
-            this.scheduleScrollToBottom();
-            return;
-
-          case "done": {
-            const blob = new Blob(this.incomingChunks, {
-              type: this.remoteFileMime || "application/octet-stream",
-            });
-
-            this.stopReceiveMetrics();
-            this.receivingPercent = 100;
-            this.receiveEtaSec = 0;
-            this.remoteReady = true;
-
-            if (this.remoteDownloadUrl) {
-              URL.revokeObjectURL(this.remoteDownloadUrl);
-            }
-
-            this.remoteDownloadUrl = URL.createObjectURL(blob);
-            this.receiverDownloadStatus = "Ready to download.";
-            this.transferStatus = `${this.remoteFileName} received successfully.`;
-            this.modalMode = "receiver-complete";
-            this.modalOpen = true;
-
-            this.pushHistory({
-              direction: "received",
-              name: this.remoteFileName,
-              size: this.remoteFileSize,
-              url: this.remoteDownloadUrl,
-            });
-
-            this.chatMessages = [
-              ...this.chatMessages,
-              {
-                id: this.createMessageId(),
-                kind: "file",
-                direction: "peer",
-                createdAt: Date.now(),
+              this.scheduleScrollToBottom();
+              this.sendDataMessage({
+                type: "receiver-finished",
                 fileName: this.remoteFileName,
-                fileSize: this.remoteFileSize,
-                fileUrl: this.remoteDownloadUrl,
-                text: "File received. Tap download to save it.",
-                status: "ready",
-              },
-            ];
-
-            this.scheduleScrollToBottom();
-            this.sendDataMessage({
-              type: "receiver-finished",
-              fileName: this.remoteFileName,
-            });
-            this.pushLog(`Received ${this.remoteFileName}.`);
-            return;
+              });
+              this.pushLog(`Received ${this.remoteFileName}.`);
+              return;
+            }
           }
-        }
+        });
+
+        return;
       }
 
       let buffer: ArrayBuffer | null = null;
@@ -1429,28 +1572,30 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
       if (!buffer) return;
 
-      const chunk = new Uint8Array(buffer);
-      this.incomingChunks.push(chunk);
-      this.bytesReceived += chunk.byteLength;
+      this.zone.run(() => {
+        const chunk = new Uint8Array(buffer as ArrayBuffer);
+        this.incomingChunks.push(chunk);
+        this.bytesReceived += chunk.byteLength;
 
-      if (this.expectedIncomingBytes > 0) {
-        this.receivingPercent = Math.min(
-          100,
-          Math.round((this.bytesReceived / this.expectedIncomingBytes) * 100)
-        );
+        if (this.expectedIncomingBytes > 0) {
+          this.receivingPercent = Math.min(
+            100,
+            Math.round((this.bytesReceived / this.expectedIncomingBytes) * 100)
+          );
 
-        if (this.receiveElapsedSec > 0) {
-          this.receiveSpeedBps = this.bytesReceived / Math.max(this.receiveElapsedSec, 1);
-          const remaining = Math.max(this.expectedIncomingBytes - this.bytesReceived, 0);
-          this.receiveEtaSec =
-            this.receiveSpeedBps > 0 ? remaining / this.receiveSpeedBps : 0;
+          if (this.receiveElapsedSec > 0) {
+            this.receiveSpeedBps = this.bytesReceived / Math.max(this.receiveElapsedSec, 1);
+            const remaining = Math.max(this.expectedIncomingBytes - this.bytesReceived, 0);
+            this.receiveEtaSec =
+              this.receiveSpeedBps > 0 ? remaining / this.receiveSpeedBps : 0;
+          }
         }
-      }
 
-      if (this.modalMode !== "receiving") {
-        this.modalMode = "receiving";
-        this.modalOpen = true;
-      }
+        if (this.modalMode !== "receiving") {
+          this.modalMode = "receiving";
+          this.modalOpen = true;
+        }
+      });
     };
   }
 
@@ -1560,13 +1705,18 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.typingSent = false;
   }
 
-  private sendDataMessage(message: ChannelEnvelope): void {
-    if (!this.dataChannel || this.dataChannel.readyState !== "open") return;
+  private sendDataMessage(message: ChannelEnvelope): boolean {
+    if (!this.dataChannel || this.dataChannel.readyState !== "open") {
+      this.pushLog("Channel message skipped because the secure chat is not open.");
+      return false;
+    }
 
     try {
       this.dataChannel.send(JSON.stringify(message));
+      return true;
     } catch (error) {
       this.pushLog(`Channel message failed: ${this.errorMessage(error)}`);
+      return false;
     }
   }
 
@@ -1708,6 +1858,24 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
   }
 
+  private startCallTimer(): void {
+    this.stopCallTimer();
+    this.callDurationSec = 0;
+    this.callTimer = window.setInterval(() => {
+      this.zone.run(() => {
+        this.callDurationSec++;
+      });
+    }, 1000);
+  }
+
+  private stopCallTimer(): void {
+    if (this.callTimer !== null) {
+      window.clearInterval(this.callTimer);
+      this.callTimer = null;
+    }
+    this.callDurationSec = 0;
+  }
+
   private isRequestExpired(): boolean {
     return !!this.requestExpiresAt && Date.now() > this.requestExpiresAt;
   }
@@ -1741,6 +1909,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.localCamEnabled = mode === "video";
 
     if (this.pc) {
+      const incomingKinds = new Set(stream.getTracks().map((track) => track.kind));
+
       for (const track of stream.getTracks()) {
         const sender = this.pc.getSenders().find((item) => item.track?.kind === track.kind);
         if (sender) {
@@ -1749,25 +1919,40 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
           this.pc.addTrack(track, stream);
         }
       }
+
+      for (const sender of this.pc.getSenders()) {
+        const kind = sender.track?.kind;
+        if ((kind === "audio" || kind === "video") && !incomingKinds.has(kind)) {
+          try {
+            await sender.replaceTrack(null);
+          } catch {}
+        }
+      }
     }
 
     this.syncMediaElements();
   }
 
-  private syncMediaElements(): void {
+  private syncMediaElements(attempt = 0): void {
     window.setTimeout(() => {
       const localEl = this.localMediaRef?.nativeElement;
+      const remoteEl = this.remoteMediaRef?.nativeElement;
+
+      if ((!localEl || !remoteEl) && attempt < 5) {
+        this.syncMediaElements(attempt + 1);
+        return;
+      }
+
       if (localEl) {
         localEl.srcObject = this.localStream;
         localEl.muted = true;
         void localEl.play().catch(() => undefined);
       }
-      const remoteEl = this.remoteMediaRef?.nativeElement;
       if (remoteEl) {
         remoteEl.srcObject = this.remoteStream;
         void remoteEl.play().catch(() => undefined);
       }
-    }, 20);
+    }, attempt === 0 ? 20 : 100);
   }
 
   private hasLocalMedia(): boolean {
@@ -1804,6 +1989,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.outgoingCallMode = null;
     this.localMicEnabled = true;
     this.localCamEnabled = true;
+    this.stopCallTimer();
     this.syncMediaElements();
   }
 
@@ -1846,12 +2032,6 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   }
 
   private getDefaultSignalingUrl(): string {
-    const host = window.location.hostname;
-
-    if (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0") {
-      return this.localSignalUrl;
-    }
-
     return this.prodSignalUrl;
   }
 
@@ -1926,6 +2106,14 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   private errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : "Unknown error";
+  }
+
+  private sameDescription(
+    current: RTCSessionDescription | null,
+    next: RTCSessionDescriptionInit | null
+  ): boolean {
+    if (!current || !next) return false;
+    return current.type === next.type && current.sdp === (next.sdp ?? null);
   }
 
   private async waitForIceGathering(): Promise<void> {
