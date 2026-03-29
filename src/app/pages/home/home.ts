@@ -21,7 +21,8 @@ type Icon =
   |"camera"
   | "shield"
   |"graduation-cap"
-  |"secruity";
+  |"secruity"
+  |"monitor";
 
 type Card = {
   title: string;
@@ -337,6 +338,17 @@ export class HomeComponent {
   badge: "New",
   keywords:
     "password safety lab password checker password strength weak password lookup hash demo browser only local secure privacy md5 sha256 password education smartutilitiesai",
+},
+{
+  title: "Screen Share",
+  desc: "Share your full screen, browser tab, or app window directly from the browser, connect with QR or session code, and let another user watch securely in real time without uploads.",
+  cta: "Open Screen Share",
+  path: "/screen-share",
+  accent: "cyan",
+  icon: "monitor",
+  badge: "New",
+  keywords:
+    "screen share browser based qr connect live screen sharing private screen stream tab sharing window sharing full screen sharing webrtc secure smartutilitiesai",
 },
   // {
   //   title: "Student Exam Helper",

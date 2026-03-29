@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { firstValueFrom } from "rxjs";
+import { environment } from "../../../environments/environment";
 
 export type Accent = "blue" | "pink" | "orange" | "cyan" | "purple" | "green";
 
@@ -13,9 +14,11 @@ export type BlogTopic = {
 };
 
 export type BlogPost = {
+  id?: string;
   slug: string;
   topicId: string;
   featured?: boolean;
+  published?: boolean;
 
   title: string;
   subtitle: string;
@@ -43,19 +46,21 @@ export type BlogPost = {
   faq?: Array<{ q: string; a: string }>;
 };
 
+const CACHE_KEY = "su_blog_cache_v3";
+const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
+const API = `${environment.apiBase}/api/blog`;
+const SITE = "smartutilitiesai";
+
 @Injectable({ providedIn: "root" })
 export class BlogStore {
-  private topicsSig = signal<BlogTopic[]>([]);
-  private postsSig = signal<BlogPost[]>([]);
-  private loadedSig = signal(false);
-
-  // ✅ remembers what user clicked from blog home (no query param needed)
+  private topicsSig  = signal<BlogTopic[]>([]);
+  private postsSig   = signal<BlogPost[]>([]);
+  private loadedSig  = signal(false);
   private currentSlugSig = signal<string>("");
 
-  topics = computed(() => this.topicsSig());
-  posts = computed(() => this.postsSig());
-  loaded = computed(() => this.loadedSig());
-
+  topics      = computed(() => this.topicsSig());
+  posts       = computed(() => this.postsSig());
+  loaded      = computed(() => this.loadedSig());
   currentSlug = computed(() => this.currentSlugSig());
   currentPost = computed(() => this.getPostBySlug(this.currentSlugSig()));
 
@@ -64,85 +69,94 @@ export class BlogStore {
   async ensureLoaded() {
     if (this.loadedSig()) return;
 
-    // cache avoids reload duplicates
-    const cached = sessionStorage.getItem("su_blog_cache_v2");
-    if (cached) {
+    // Try sessionStorage cache first (30 min TTL)
+    try {
+      const raw = sessionStorage.getItem(CACHE_KEY);
+      if (raw) {
+        const { ts, topics, posts } = JSON.parse(raw);
+        if (Date.now() - ts < CACHE_TTL) {
+          this.topicsSig.set(this.dedupeTopics(topics || []));
+          this.postsSig.set(this.dedupePosts(posts || []));
+          this.loadedSig.set(true);
+          return;
+        }
+      }
+    } catch {}
+
+    await this._fetchFromApi();
+  }
+
+  private async _fetchFromApi() {
+    try {
+      const [topics, posts] = await Promise.all([
+        firstValueFrom(this.http.get<BlogTopic[]>(`${API}/topics?siteId=${SITE}`)),
+        firstValueFrom(this.http.get<BlogPost[]>(`${API}/posts/all?siteId=${SITE}`)),
+      ]);
+
+      const cleanTopics = this.dedupeTopics(topics || []).sort(
+        (a, b) => (a.order ?? 0) - (b.order ?? 0)
+      );
+      const cleanPosts = this.dedupePosts(posts || []).sort((a, b) =>
+        (b.publishedAt || "").localeCompare(a.publishedAt || "")
+      );
+
+      this.topicsSig.set(cleanTopics);
+      this.postsSig.set(cleanPosts);
+      this.loadedSig.set(true);
+
       try {
-        const data = JSON.parse(cached);
-        this.topicsSig.set(this.dedupeTopics(data.topics || []));
-        this.postsSig.set(this.dedupePosts(data.posts || []));
-        this.loadedSig.set(true);
-        return;
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+          ts: Date.now(), topics: cleanTopics, posts: cleanPosts,
+        }));
       } catch {}
+    } catch {
+      // API unavailable — fall back to static JSON files
+      await this._fetchFromStaticJson();
     }
-
-    const [topics, posts] = await Promise.all([
-      firstValueFrom(this.http.get<BlogTopic[]>("/assets/blog/blog-topics.json")),
-      firstValueFrom(this.http.get<BlogPost[]>("/assets/blog/blog-posts.json")),
-    ]);
-
-    const cleanTopics = this.dedupeTopics(topics || []).sort(
-      (a, b) => (a.order ?? 0) - (b.order ?? 0)
-    );
-    const cleanPosts = this.dedupePosts(posts || []).sort((a, b) =>
-      (b.publishedAt || "").localeCompare(a.publishedAt || "")
-    );
-
-    this.topicsSig.set(cleanTopics);
-    this.postsSig.set(cleanPosts);
-    this.loadedSig.set(true);
-
-    sessionStorage.setItem(
-      "su_blog_cache_v2",
-      JSON.stringify({ topics: cleanTopics, posts: cleanPosts })
-    );
   }
 
-  // ✅ THIS FIXES YOUR ERROR
-  setCurrent(slug: string) {
-    this.currentSlugSig.set(slug || "");
+  private async _fetchFromStaticJson() {
+    try {
+      const [topics, posts] = await Promise.all([
+        firstValueFrom(this.http.get<BlogTopic[]>("/assets/blog/blog-topics.json")),
+        firstValueFrom(this.http.get<BlogPost[]>("/assets/blog/blog-posts.json")),
+      ]);
+      const cleanTopics = this.dedupeTopics(topics || []).sort(
+        (a, b) => (a.order ?? 0) - (b.order ?? 0)
+      );
+      const cleanPosts = this.dedupePosts(posts || []).sort((a, b) =>
+        (b.publishedAt || "").localeCompare(a.publishedAt || "")
+      );
+      this.topicsSig.set(cleanTopics);
+      this.postsSig.set(cleanPosts);
+    } finally {
+      this.loadedSig.set(true);
+    }
   }
 
-  clearCurrent() {
-    this.currentSlugSig.set("");
+  async refresh() {
+    try { sessionStorage.removeItem(CACHE_KEY); } catch {}
+    this.loadedSig.set(false);
+    this.topicsSig.set([]);
+    this.postsSig.set([]);
+    await this._fetchFromApi();
   }
 
-  getTopicById(id: string) {
-    return this.topicsSig().find((t) => t.id === id) || null;
-  }
+  setCurrent(slug: string) { this.currentSlugSig.set(slug || ""); }
+  clearCurrent()           { this.currentSlugSig.set(""); }
 
-  getPostBySlug(slug: string) {
-    return this.postsSig().find((p) => p.slug === slug) || null;
-  }
+  getTopicById(id: string)   { return this.topicsSig().find(t => t.id === id)   || null; }
+  getPostBySlug(slug: string){ return this.postsSig().find(p => p.slug === slug) || null; }
 
   private dedupeTopics(list: BlogTopic[]) {
     const m = new Map<string, BlogTopic>();
-    for (const t of list || []) {
-      if (!t?.id) continue;
-      if (!m.has(t.id)) m.set(t.id, t);
-    }
+    for (const t of list || []) { if (t?.id && !m.has(t.id)) m.set(t.id, t); }
     return Array.from(m.values());
   }
 
   private dedupePosts(list: BlogPost[]) {
     const m = new Map<string, BlogPost>();
-    for (const p of list || []) {
-      if (!p?.slug) continue;
-      if (!m.has(p.slug)) m.set(p.slug, p);
-    }
+    for (const p of list || []) { if (p?.slug && !m.has(p.slug)) m.set(p.slug, p); }
     return Array.from(m.values());
   }
-  // ✅ add inside BlogStore class
-
-async refresh() {
-  // clear cache + reset signals
-  try { sessionStorage.removeItem("su_blog_cache_v2"); } catch {}
-
-  this.loadedSig.set(false);
-  this.topicsSig.set([]);
-  this.postsSig.set([]);
-
-  await this.ensureLoaded();
-}
-
 }

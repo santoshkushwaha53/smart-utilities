@@ -8,8 +8,9 @@ import {
   RouterLink,
   RouterLinkActive,
 } from "@angular/router";
-import { filter } from "rxjs/operators";
+import { filter, take } from "rxjs/operators";
 import { Subscription } from "rxjs";
+import { toObservable } from "@angular/core/rxjs-interop";
 import { ToolWidgetsComponent } from "../tool-widgets/tool-widgets.component";
 
 import { ScrollProgressComponent } from "../scroll-progress/scroll-progress.component";
@@ -20,6 +21,7 @@ import { AdsenseComponent } from "../../shared/adsense/adsense.component";
 
 import { SeoService } from "../../shared/seo/seo.service";
 import { SEO_REGISTRY } from "../../shared/seo/seo-registry";
+import { SeoApiService } from "../../core/services/seo-api.service";
 import { TrustHeroComponent } from "../trust-hero/trust-hero.component";
 import { SubhomeLinksComponent } from "../nav/subhome-links";
 
@@ -53,8 +55,10 @@ export class ShellComponent implements OnInit, OnDestroy {
   showSideAds = false;
   showBottomAd = true;
 
-  adClient = "ca-pub-XXXXXXXXXXXXXXX";
+  // TODO: replace with your real AdSense Publisher ID (must match index.html)
+  adClient = "ca-pub-XXXXXXXXXXXXXXXX";
 
+  // TODO: replace with your real ad slot IDs from AdSense dashboard
   bottomSlot = "1234567890";
   leftSlot = "1111111111";
   rightSlot = "2222222222";
@@ -62,14 +66,29 @@ export class ShellComponent implements OnInit, OnDestroy {
   bottomAdFilled = false;
   showSubhomeLinks = true;
 
+  private readonly seoApi = inject(SeoApiService);
+
   constructor(
     private router: Router,
     private seo: SeoService,
     private route: ActivatedRoute,
     @Inject(DOCUMENT) private doc: Document
-  ) {}
+  ) {
+    // Re-apply SEO once the API cache finishes loading.
+    // On first visit preload() makes an async API call — by the time it resolves
+    // the initial applySeoForCurrentUrl() has already run with an empty cache
+    // and shown the fallback. This subscription fires once when isLoaded → true
+    // and re-applies the correct page-specific SEO data.
+    toObservable(this.seoApi.isLoaded)
+      .pipe(filter(Boolean), take(1))
+      .subscribe(() => this.applySeoForCurrentUrl());
+  }
 
   ngOnInit(): void {
+    // Pre-load all SEO records from the API into the in-memory cache.
+    // Falls back silently to seo-registry.ts if the API is unreachable.
+    this.seoApi.preload();
+
     this.applySeoForCurrentUrl();
     this.applyShellFlagsFromRoute();
 
@@ -104,10 +123,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   private applySeoForCurrentUrl(): void {
     const path = (this.router.url || "/").split("?")[0].split("#")[0] || "/";
-
-    const exact = SEO_REGISTRY[path];
     const cleanPath = path.length > 1 ? path.replace(/\/$/, "") : path;
-    const cleaned = exact ?? SEO_REGISTRY[cleanPath];
 
     const fallback =
       SEO_REGISTRY["/"] ?? {
@@ -123,7 +139,20 @@ export class ShellComponent implements OnInit, OnDestroy {
         ogSiteName: "SmartUtilitiesAI",
       };
 
-    const configToApply = cleaned ? { ...fallback, ...cleaned } : fallback;
+    // 1. API override (highest priority — set from admin SEO manager)
+    const apiConfig = this.seoApi.getSeoForPath(cleanPath)
+                   ?? this.seoApi.getSeoForPath(path);
+
+    // 2. Registry default (seo-registry.ts)
+    const registryConfig = SEO_REGISTRY[path] ?? SEO_REGISTRY[cleanPath];
+
+    // Merge: fallback ← registry ← API (API wins over registry wins over fallback)
+    const configToApply = apiConfig
+      ? { ...fallback, ...registryConfig, ...apiConfig }
+      : registryConfig
+        ? { ...fallback, ...registryConfig }
+        : fallback;
+
     this.seo.apply(configToApply);
   }
 

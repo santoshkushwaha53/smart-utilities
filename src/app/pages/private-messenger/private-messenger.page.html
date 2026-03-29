@@ -113,8 +113,9 @@
                 (click)="selectAvatar(avatar.emoji)"
                 [attr.aria-label]="avatar.label"
                 [title]="avatar.label"
-              >
-                <span>{{ avatar.emoji }}</span>
+>
+                <span class="avatarEmoji">{{ avatar.emoji }}</span>
+                <small class="avatarLabel">{{ avatar.label }}</small>
               </button>
             </div>
           </div>
@@ -179,11 +180,59 @@
               <small>{{ requestPairLabel() }}</small>
             </div>
 
-            <div class="inlineActions compactActions">
-              <button type="button" class="btn btnGhost" (click)="copyPairLink()">Copy invite</button>
-              <button type="button" class="btn btnGhost" (click)="sharePairLink()">Share</button>
-              <button type="button" class="btn btnGhost" (click)="sharePairLinkOnWhatsApp()">WhatsApp</button>
-              <button type="button" class="btn btnSubtle" (click)="refreshPairLink()">Refresh QR</button>
+            <div class="inviteChipGrid compactActions">
+              <button type="button" class="actionChip copy" (click)="copyPairLink()" aria-label="Copy invite link">
+                <span class="chipIcon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <rect x="9" y="9" width="10" height="10" rx="2"></rect>
+                    <rect x="5" y="5" width="10" height="10" rx="2"></rect>
+                  </svg>
+                </span>
+                <span class="chipCopy">
+                  <strong>Copy invite</strong>
+                  <small>Invite link</small>
+                </span>
+              </button>
+
+              <button type="button" class="actionChip share" (click)="sharePairLink()" aria-label="Share invite">
+                <span class="chipIcon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M14 5h5v5"></path>
+                    <path d="M10 14 19 5"></path>
+                    <path d="M19 13v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"></path>
+                  </svg>
+                </span>
+                <span class="chipCopy">
+                  <strong>Share</strong>
+                  <small>Send invite</small>
+                </span>
+              </button>
+
+              <button type="button" class="actionChip whatsapp" (click)="sharePairLinkOnWhatsApp()" aria-label="Share on WhatsApp">
+                <span class="chipIcon waIcon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 4a8 8 0 0 0-6.86 12.12L4 20l4-.98A8 8 0 1 0 12 4Z"></path>
+                    <path d="M9.5 8.9c-.22-.5-.46-.51-.68-.52h-.58c-.2 0-.52.08-.79.38-.27.3-1.03 1.01-1.03 2.48s1.06 2.88 1.2 3.08c.15.2 2.09 3.34 5.16 4.55 2.54 1 3.06.8 3.61.76.56-.04 1.8-.73 2.06-1.45.25-.72.25-1.34.17-1.46-.07-.13-.28-.2-.58-.35-.3-.15-1.8-.92-2.08-1.03-.28-.1-.49-.15-.7.15-.2.3-.8 1.02-.98 1.23-.18.2-.36.23-.67.08-.3-.15-1.28-.48-2.43-1.54-.9-.83-1.51-1.87-1.68-2.18-.18-.3-.02-.47.13-.62.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.02-.53-.08-.15-.67-1.7-.93-2.26Z"></path>
+                  </svg>
+                </span>
+                <span class="chipCopy">
+                  <strong>WhatsApp</strong>
+                  <small>Quick share</small>
+                </span>
+              </button>
+
+              <button type="button" class="actionChip refresh" (click)="refreshPairLink()" aria-label="Refresh QR">
+                <span class="chipIcon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M20 6v5h-5"></path>
+                    <path d="M20 11a8 8 0 1 0 2.12 5.4"></path>
+                  </svg>
+                </span>
+                <span class="chipCopy">
+                  <strong>Refresh QR</strong>
+                  <small>New code</small>
+                </span>
+              </button>
             </div>
 
             <button
@@ -223,26 +272,28 @@
           </div>
 
           <div class="deviceStack">
-            <div class="deviceCard">
-              <span>You</span>
-              <div class="deviceIdentity">
-                <div class="identityAvatar tiny">{{ localAvatar }}</div>
-                <div>
+            <div class="deviceCard you-card">
+              <div class="cardBg"></div>
+              <div class="cardContent">
+                <div class="largeAvatar">{{ localAvatar }}</div>
+                <div class="cardInfo">
                   <strong>{{ localDeviceLabel }}</strong>
                   <small>{{ localDeviceMeta }}</small>
                 </div>
               </div>
+              <div class="statusBadge connected">You</div>
             </div>
 
-            <div class="deviceCard peerCard">
-              <span>Other side</span>
-              <div class="deviceIdentity">
-                <div class="identityAvatar tiny">{{ peerAvatar }}</div>
-                <div>
+            <div class="deviceCard peer-card">
+              <div class="cardBg"></div>
+              <div class="cardContent">
+                <div class="largeAvatar">{{ peerAvatar }}</div>
+                <div class="cardInfo">
                   <strong>{{ peerDeviceLabel }}</strong>
                   <small>{{ peerDeviceMeta }}</small>
                 </div>
               </div>
+              <div class="statusBadge" [class.connected]="dataChannelState === 'open'">{{ dataChannelState === 'open' ? 'Connected' : 'Waiting' }}</div>
             </div>
           </div>
 
@@ -270,10 +321,10 @@
             <small>{{ transferStatus }}</small>
           </div>
 
-          <div class="inlineActions compactActions">
-            <button type="button" class="btn btnGhost" (click)="copyRoomCode()">Copy room ID</button>
-            <button type="button" class="btn btnGhost" (click)="copyPairLink()" [disabled]="!pairLink">Copy invite</button>
-            <button type="button" class="btn btnSubtle" (click)="resetAll()">Reset room</button>
+          <div class="roomQuickGrid compactActions">
+            <button type="button" class="miniActionChip" (click)="copyRoomCode()">Copy room ID</button>
+            <button type="button" class="miniActionChip" (click)="copyPairLink()" [disabled]="!pairLink">Copy invite</button>
+            <button type="button" class="miniActionChip danger" (click)="resetAll()">Reset room</button>
           </div>
         </article>
 
@@ -505,47 +556,49 @@
               <button type="button" class="pillClose" (click)="clearSelectedFile()">×</button>
             </div>
 
-            <div class="emojiRail" *ngIf="showEmojiPicker && channelReady()">
-              <button type="button" class="emojiChip" *ngFor="let emoji of emojiOptions" (click)="appendEmoji(emoji)">{{ emoji }}</button>
-            </div>
+            <div class="composerInputWrapper" [class.emojiOpen]="showEmojiPicker && channelReady()">
+              <div class="composerGrid">
+                <div class="composerFieldWrap">
+                  <textarea
+                    rows="1"
+                    [(ngModel)]="messageDraft"
+                    [disabled]="!canDraft()"
+                    placeholder="{{ channelReady() ? 'Type something cool…' : (canDraft() ? 'You can start typing while the secure chat connects…' : 'Open the secure chat to start talking…') }}"
+                    (input)="onComposerInput()"
+                    (keydown)="handleComposerKeydown($event)"
+                  ></textarea>
+                  <button type="button" class="composerBtn emoji toggleEmoji" (click)="toggleEmojiPicker()" [disabled]="!canDraft()" title="Emoji picker">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.2 6.9a1.3 1.3 0 1 1-1.3 1.3 1.3 1.3 0 0 1 1.3-1.3Zm-8.4 0a1.3 1.3 0 1 1-1.3 1.3 1.3 1.3 0 0 1 1.3-1.3Zm8.13 5.47a4.73 4.73 0 0 1-7.86 0 .75.75 0 0 1 1.24-.84 3.23 3.23 0 0 0 5.38 0 .75.75 0 0 1 1.24.84Z" fill="currentColor"/></svg>
+                  </button>
+                </div>
 
-            <div class="composerGrid">
-              <div class="composerFieldWrap">
-                <textarea
-                  rows="1"
-                  [(ngModel)]="messageDraft"
-                  [disabled]="!channelReady()"
-                  placeholder="{{ channelReady() ? 'Type something cool…' : 'Open the secure chat to start talking…' }}"
-                  (input)="onComposerInput()"
-                  (keydown)="handleComposerKeydown($event)"
-                ></textarea>
+                <div class="composerActions colorful">
+                  <button type="button" class="composerBtn attach" (click)="triggerFilePicker()" [disabled]="!canDraft()" title="Attach file">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5 9 14a3 3 0 1 0 4.24 4.24l7.07-7.07a5 5 0 1 0-7.07-7.07L5.4 11.94a7 7 0 1 0 9.9 9.9l6.72-6.72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="composerBtn fileSend"
+                    (click)="sendFile()"
+                    [disabled]="!selectedFile || !channelReady() || pendingOutgoingMeta !== null || sending"
+                    title="Send file"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 21 11 13 19M21 11H8a5 5 0 0 0 0 10H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="composerBtn send"
+                    (click)="sendMessage()"
+                    [disabled]="!messageDraft.trim() || !channelReady()"
+                    title="Send message"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 20 18-8L3 4v6l13 2-13 2v6Z" fill="currentColor"/></svg>
+                  </button>
+                </div>
               </div>
 
-              <div class="composerActions colorful">
-                <button type="button" class="composerBtn emoji" (click)="toggleEmojiPicker()" [disabled]="!channelReady()" title="Emoji picker">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm4.2 6.9a1.3 1.3 0 1 1-1.3 1.3 1.3 1.3 0 0 1 1.3-1.3Zm-8.4 0a1.3 1.3 0 1 1-1.3 1.3 1.3 1.3 0 0 1 1.3-1.3Zm8.13 5.47a4.73 4.73 0 0 1-7.86 0 .75.75 0 0 1 1.24-.84 3.23 3.23 0 0 0 5.38 0 .75.75 0 0 1 1.24.84Z" fill="currentColor"/></svg>
-                </button>
-                <button type="button" class="composerBtn attach" (click)="triggerFilePicker()" [disabled]="!channelReady()" title="Attach file">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5 9 14a3 3 0 1 0 4.24 4.24l7.07-7.07a5 5 0 1 0-7.07-7.07L5.4 11.94a7 7 0 1 0 9.9 9.9l6.72-6.72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                <button
-                  type="button"
-                  class="composerBtn fileSend"
-                  (click)="sendFile()"
-                  [disabled]="!selectedFile || !channelReady() || pendingOutgoingMeta !== null || sending"
-                  title="Send file"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 21 11 13 19M21 11H8a5 5 0 0 0 0 10H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                <button
-                  type="button"
-                  class="composerBtn send"
-                  (click)="sendMessage()"
-                  [disabled]="!messageDraft.trim() || !channelReady()"
-                  title="Send message"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 20 18-8L3 4v6l13 2-13 2v6Z" fill="currentColor"/></svg>
-                </button>
+              <div class="emojiPickerPanel" *ngIf="showEmojiPicker && channelReady()">
+                <button type="button" class="emojiChip" *ngFor="let emoji of emojiOptions" (click)="appendEmoji(emoji)" [attr.aria-label]="'Add emoji ' + emoji">{{ emoji }}</button>
               </div>
             </div>
 
@@ -653,5 +706,161 @@
         <button type="button" class="btn btnGhost" (click)="dismissModal()">Keep in background</button>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     SEO CONTENT SECTION — indexed by Google
+     Invisible to app flow; provides rich text
+     content for crawlers and structured markup
+     ═══════════════════════════════════════════ -->
+<section class="seoContent" aria-label="About Private Messenger">
+  <div class="seoWrap">
+
+    <!-- Features grid -->
+    <article class="seoBlock">
+      <h2>What is Private Messenger?</h2>
+      <p>
+        Private Messenger is a free, browser-native secure chat tool that connects two browsers directly
+        using <strong>WebRTC peer-to-peer technology</strong>. No account, no signup, and no messages
+        stored on any server. Everything stays between the two connected browsers.
+      </p>
+      <p>
+        Create a private room in seconds, share the <strong>QR code</strong> or invite link with the
+        other person, and start chatting — text messages, files, voice calls, and video calls are all
+        supported inside the same encrypted session.
+      </p>
+
+      <ul class="seoFeatureList" role="list">
+        <li><strong>WebRTC peer-to-peer chat</strong> — messages travel directly between browsers, not through a server.</li>
+        <li><strong>QR code room invite</strong> — scan with your phone or share a link to open the room instantly.</li>
+        <li><strong>File transfer</strong> — send any file with live speed and progress tracking.</li>
+        <li><strong>Voice and video calls</strong> — start an audio or video call inside the secure chat session.</li>
+        <li><strong>Custom emoji avatars</strong> — choose your vibe with a name and avatar before joining.</li>
+        <li><strong>No server-side message storage</strong> — chat history is never saved anywhere on our end.</li>
+        <li><strong>Zero signup required</strong> — works instantly on any modern browser on desktop or mobile.</li>
+        <li><strong>WhatsApp quick share</strong> — share the invite link via WhatsApp in one tap.</li>
+      </ul>
+    </article>
+
+    <!-- How it works -->
+    <article class="seoBlock">
+      <h2>How does it work?</h2>
+      <ol class="seoStepList">
+        <li>
+          <strong>Set your vibe</strong> — Choose a display name and pick an emoji avatar. This is what
+          the other person will see when you connect.
+        </li>
+        <li>
+          <strong>Create or join a room</strong> — The sender creates a private room and gets a unique
+          QR code. The receiver scans the QR or opens the invite link in their browser.
+        </li>
+        <li>
+          <strong>Open the secure chat</strong> — Once both sides are in the room, the sender opens the
+          WebRTC data channel. The session is now peer-to-peer and live.
+        </li>
+        <li>
+          <strong>Chat, share files, and call</strong> — Send text messages, transfer files of any type,
+          or start an audio or video call without leaving the page.
+        </li>
+      </ol>
+    </article>
+
+    <!-- FAQ for Google rich results -->
+    <article class="seoBlock" itemscope itemtype="https://schema.org/FAQPage">
+
+      <h2>Frequently Asked Questions</h2>
+
+      <div class="seoFaqItem" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+        <h3 itemprop="name">Is Private Messenger completely free?</h3>
+        <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+          <p itemprop="text">
+            Yes. Private Messenger on SmartUtilitiesAI is 100% free with no subscription, no premium
+            tier, and no hidden fees. There is no account required.
+          </p>
+        </div>
+      </div>
+
+      <div class="seoFaqItem" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+        <h3 itemprop="name">Are my messages stored on the server?</h3>
+        <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+          <p itemprop="text">
+            No. Messages are exchanged directly between the two browsers via a WebRTC data channel.
+            The signaling server is only used to establish the connection — it never sees or stores
+            your actual chat content, files, or call media.
+          </p>
+        </div>
+      </div>
+
+      <div class="seoFaqItem" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+        <h3 itemprop="name">What file types can I transfer?</h3>
+        <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+          <p itemprop="text">
+            You can send any file type — images, documents, videos, PDFs, ZIP archives, and more.
+            Files are streamed as binary chunks directly over the WebRTC data channel between the
+            two browsers, with live speed and ETA metrics shown during transfer.
+          </p>
+        </div>
+      </div>
+
+      <div class="seoFaqItem" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+        <h3 itemprop="name">Does it work on mobile?</h3>
+        <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+          <p itemprop="text">
+            Yes. Private Messenger works on any modern browser on iOS, Android, Windows, macOS, and
+            Linux. No app install is needed — just open the link in your browser. The QR invite is
+            designed for quick mobile scanning.
+          </p>
+        </div>
+      </div>
+
+      <div class="seoFaqItem" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+        <h3 itemprop="name">Can I use it for private video calls?</h3>
+        <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+          <p itemprop="text">
+            Yes. Once both browsers are connected, you can start an audio-only call or a full video
+            call directly inside the chat session. The call uses WebRTC media streams and does not
+            pass through any recording infrastructure.
+          </p>
+        </div>
+      </div>
+
+      <div class="seoFaqItem" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+        <h3 itemprop="name">How do I share the invite with the other person?</h3>
+        <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+          <p itemprop="text">
+            After creating your room, you get a QR code they can scan, a copy-able invite link, a
+            native share dialog (on supported browsers), and a one-tap WhatsApp share button. Any of
+            these opens the same private room on their device.
+          </p>
+        </div>
+      </div>
+
+      <div class="seoFaqItem" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+        <h3 itemprop="name">What happens when I leave the page?</h3>
+        <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer">
+          <p itemprop="text">
+            Closing or refreshing the page ends the WebRTC session. All in-memory chat history,
+            transferred file URLs, and call state are cleaned up automatically. There is no
+            persistent chat log saved anywhere.
+          </p>
+        </div>
+      </div>
+
+    </article>
+
+    <!-- Use cases -->
+    <article class="seoBlock">
+      <h2>Use cases for Private Messenger</h2>
+      <ul class="seoFeatureList" role="list">
+        <li><strong>Quick private chat</strong> without creating accounts on messaging apps.</li>
+        <li><strong>Secure file sharing</strong> between two computers on different networks.</li>
+        <li><strong>One-time meeting</strong> for a remote interview, consultation, or demo.</li>
+        <li><strong>Private video call</strong> without a third-party app recording your session.</li>
+        <li><strong>Share sensitive documents</strong> peer-to-peer without cloud storage.</li>
+        <li><strong>Cross-device transfers</strong> — share files between your desktop and phone instantly.</li>
+      </ul>
+    </article>
+
   </div>
 </section>

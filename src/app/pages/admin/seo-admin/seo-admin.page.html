@@ -1,0 +1,510 @@
+<div class="adminPage">
+
+  <!-- ─── Toast ─────────────────────────────────────────────────────── -->
+  @if (toastMsg()) {
+    <div class="toast toastVisible">{{ toastMsg() }}</div>
+  }
+
+  <!-- ─── Sitemap preview modal ─────────────────────────────────────── -->
+  @if (sitemapOpen()) {
+    <div class="sitemapModal" (click)="closeSitemap()">
+      <div class="sitemapCard" (click)="$event.stopPropagation()">
+        <div class="sitemapCardHeader">
+          <h3>🗺️ Sitemap — {{ sitemapCount() }} URLs</h3>
+          <button class="closeBtn" (click)="closeSitemap()">✕</button>
+        </div>
+        <pre class="sitemapXmlPreview">{{ sitemapXml() }}</pre>
+        <div class="sitemapCardFooter">
+          <button class="btn btnGhost" (click)="closeSitemap()">Close</button>
+          <button class="btn btnPrimary" (click)="downloadSitemap()">⬇ Download sitemap.xml</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ─── Hidden import file input ─────────────────────────────────── -->
+  <input
+    id="seoImportInput"
+    type="file"
+    accept=".json,application/json"
+    class="fileInput"
+    (change)="importJson($event)"
+  />
+
+  <!-- ─── Header ────────────────────────────────────────────────────── -->
+  <header class="adminHeader">
+    <div class="headerBrand">
+      <span class="brandIcon">🔧</span>
+      <div>
+        <h1>SEO Manager</h1>
+        <span class="brandSub">SmartUtilitiesAI</span>
+      </div>
+    </div>
+
+    <div class="headerStatus">
+      <span class="apiPill" [class.connected]="apiConnected()" [class.disconnected]="!apiConnected()">
+        <span class="apiDot"></span>
+        {{ apiConnected() ? 'API Connected' : apiLoaded() ? 'API Offline' : 'Connecting…' }}
+      </span>
+      @if (cacheDate) {
+        <span class="cachePill" title="Data cached locally in browser — no API calls on page navigation">
+          💾 Cached {{ cacheDate }}
+        </span>
+      }
+    </div>
+
+    <div class="headerActions">
+      <button class="btn btnRefresh" (click)="refreshCache()" [disabled]="loading()" title="Force fresh download from API and update browser cache">↻ Refresh Cache</button>
+      <button class="btn btnClearCache" (click)="clearBrowserCache()" title="Remove localStorage snapshot — next user visit re-downloads">🗑 Clear Cache</button>
+      <button class="btn btnAdd" (click)="openNewEntry()">+ Add Page</button>
+      <button class="btn btnImport" (click)="triggerImport()" [disabled]="seeding()">⬆ Import JSON</button>
+      <button class="btn btnExport" (click)="exportToJson()">⬇ Export JSON</button>
+      <button class="btn btnOutline" (click)="loadAll()" [disabled]="loading()">↻ Refresh</button>
+      <button class="btn btnOutline" (click)="regenerateSitemap()">🗺️ Sitemap</button>
+      <button class="btn btnSeed" (click)="seedDatabase()" [disabled]="seeding()">
+        {{ seeding() ? 'Seeding…' : '⚡ Seed DB' }}
+      </button>
+      <button class="btn btnOutline" (click)="navToBlog()">✍️ Blog</button>
+      <button class="btn btnLogout" (click)="logout()">Sign out</button>
+    </div>
+  </header>
+
+  <!-- ─── Stats bar ─────────────────────────────────────────────────── -->
+  <section class="statsBar">
+    <div class="statChip total">
+      <strong>{{ stats().total }}</strong><span>Total pages</span>
+    </div>
+    <div class="statChip complete">
+      <strong>{{ stats().complete }}</strong><span>Complete</span>
+    </div>
+    <div class="statChip partial">
+      <strong>{{ stats().partial }}</strong><span>Partial</span>
+    </div>
+    <div class="statChip missing">
+      <strong>{{ stats().missing }}</strong><span>Needs attention</span>
+    </div>
+    <div class="statChip api">
+      <strong>{{ apiConnected() ? 'Live' : '—' }}</strong><span>API source</span>
+    </div>
+  </section>
+
+  <!-- ─── Filters ───────────────────────────────────────────────────── -->
+  <section class="filterBar">
+    <div class="searchBox">
+      <span class="searchIcon">🔍</span>
+      <input
+        type="text"
+        placeholder="Search route or title…"
+        class="searchInput"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+
+    <select class="filterSelect" [ngModel]="filterModule()" (ngModelChange)="filterModule.set($event)">
+      <option value="all">All modules</option>
+      @for (m of moduleOptions; track m.value) {
+        <option [value]="m.value">{{ m.label }}</option>
+      }
+    </select>
+
+    <select class="filterSelect" [ngModel]="filterStatus()" (ngModelChange)="filterStatus.set($event)">
+      <option value="all">All statuses</option>
+      <option value="complete">✅ Complete</option>
+      <option value="partial">🟡 Partial</option>
+      <option value="missing">🔴 Missing</option>
+    </select>
+  </section>
+
+  <!-- ─── Main layout ───────────────────────────────────────────────── -->
+  <div class="mainLayout" [class.panelActive]="panelOpen()">
+
+    <!-- TABLE -->
+    <div class="tableWrap">
+
+      @if (loading()) {
+        <div class="loadingOverlay">
+          <div class="spinner"></div>
+          <span>Loading SEO data…</span>
+        </div>
+      }
+
+      @if (!loading() && filteredGroups().length === 0) {
+        <div class="emptyState">
+          <span>🔍</span>
+          <p>No pages match your filter.</p>
+        </div>
+      }
+
+      @for (group of filteredGroups(); track group.module) {
+        <div class="moduleGroup">
+
+          <div class="groupHeader">
+            <span class="groupIcon">{{ group.icon }}</span>
+            <strong>{{ group.label }}</strong>
+            <span class="groupCount">{{ group.pages.length }}</span>
+          </div>
+
+          <table class="seoTable">
+            <thead>
+              <tr>
+                <th class="colRoute">Route</th>
+                <th class="colTitle">Title</th>
+                <th class="colDesc">Description</th>
+                <th class="colImg">OG</th>
+                <th class="colJld">LD</th>
+                <th class="colSrc">Source</th>
+                <th class="colStat">Status</th>
+                <th class="colAct"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (page of group.pages; track page.routePath) {
+                <tr
+                  class="seoRow"
+                  [class.activeRow]="editingEntry()?.routePath === page.routePath"
+                  (click)="openEdit(page)"
+                >
+                  <td class="colRoute">
+                    <code class="routeCode">{{ page.routePath }}</code>
+                  </td>
+
+                  <td class="colTitle">
+                    <span class="cellText">{{ truncate(page.record?.title || page.defaultTitle, 46) }}</span>
+                    @if (page.record?.title) {
+                      <span class="lenBadge"
+                        [class.lenOk]="page.record!.title.length >= 40 && page.record!.title.length <= 65"
+                        [class.lenWarn]="page.record!.title.length < 40 || page.record!.title.length > 65">
+                        {{ page.record!.title.length }}
+                      </span>
+                    }
+                  </td>
+
+                  <td class="colDesc">
+                    <span class="cellText dimText">{{ truncate(page.record?.description || '—', 55) }}</span>
+                    @if (page.record?.description) {
+                      <span class="lenBadge"
+                        [class.lenOk]="page.record!.description.length >= 120 && page.record!.description.length <= 160"
+                        [class.lenWarn]="page.record!.description.length < 120 || page.record!.description.length > 160">
+                        {{ page.record!.description.length }}
+                      </span>
+                    }
+                  </td>
+
+                  <td class="colImg">
+                    @if (page.record?.ogImage) {
+                      <span class="boolPill yes">✓</span>
+                    } @else {
+                      <span class="boolPill no">—</span>
+                    }
+                  </td>
+
+                  <td class="colJld">
+                    @if (page.record?.jsonLd) {
+                      <span class="boolPill yes">✓</span>
+                    } @else {
+                      <span class="boolPill no">—</span>
+                    }
+                  </td>
+
+                  <td class="colSrc">
+                    <span class="sourcePill" [class]="sourceClass(page.source)">
+                      {{ page.source | uppercase }}
+                    </span>
+                  </td>
+
+                  <td class="colStat">
+                    <span class="statusPill" [class]="statusClass(page.status)">
+                      {{ page.status }}
+                    </span>
+                  </td>
+
+                  <td class="colAct" (click)="$event.stopPropagation()">
+                    <button class="iconBtn" (click)="openEdit(page)" title="Edit">✏️</button>
+                    @if (page.record?.id) {
+                      <button class="iconBtn" (click)="deleteRecord(page)" title="Remove override">🗑️</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <!-- ─── EDIT PANEL ──────────────────────────────────────────────── -->
+    <aside class="editPanel" [class.open]="panelOpen()">
+
+      <div class="panelHeader">
+        <div>
+          <h2>{{ isNewEntry() ? 'New SEO Page' : 'Edit SEO' }}</h2>
+          @if (!isNewEntry()) {
+            <code class="panelRoute">{{ editingEntry()?.routePath }}</code>
+          } @else {
+            <span class="panelRoute">Fill in route path and metadata below</span>
+          }
+        </div>
+        <button class="closeBtn" (click)="closePanel()">✕</button>
+      </div>
+
+      <div class="tabBar">
+        <button class="tab" [class.activeTab]="activeTab()==='basic'"   (click)="setTab('basic')">Basic</button>
+        <button class="tab" [class.activeTab]="activeTab()==='social'"  (click)="setTab('social')">Social</button>
+        <button class="tab" [class.activeTab]="activeTab()==='jsonld'"  (click)="setTab('jsonld')">JSON-LD</button>
+        <button class="tab" [class.activeTab]="activeTab()==='preview'" (click)="setTab('preview')">Preview</button>
+      </div>
+
+      <div class="panelBody">
+
+        <!-- ── BASIC ────────────────────────────────────────────────── -->
+        @if (activeTab() === 'basic') {
+          <div class="tabContent">
+
+            <!-- Route path — only editable when adding a new entry -->
+            @if (isNewEntry()) {
+              <div class="newEntryBanner">✨ New custom SEO entry — not tied to a route in the catalog</div>
+              <div class="field">
+                <label class="label">Route Path <span style="color:#ef4444">*</span></label>
+                <input type="text" class="input" [(ngModel)]="form.routePath" placeholder="/my-custom-page" />
+                <small class="hintMuted">Must start with /  — e.g. /blog/my-post</small>
+              </div>
+            }
+
+            <div class="field">
+              <label class="label">
+                Title
+                <span class="charCount" [class.charOk]="titleOk" [class.charWarn]="!titleOk">
+                  {{ titleLen }}/65
+                </span>
+              </label>
+              <input type="text" class="input" [(ngModel)]="form.title" maxlength="200"
+                placeholder="50–65 chars for best CTR" />
+              @if (!titleOk && titleLen > 0) {
+                <small class="hint">
+                  {{ titleLen < 40 ? 'Too short — aim for 50–65 chars' : 'Too long — Google truncates at ~65 chars' }}
+                </small>
+              }
+            </div>
+
+            <div class="field">
+              <label class="label">
+                Description
+                <span class="charCount" [class.charOk]="descOk" [class.charWarn]="!descOk">
+                  {{ descLen }}/160
+                </span>
+              </label>
+              <textarea class="textarea" [(ngModel)]="form.description" rows="3" maxlength="500"
+                placeholder="120–160 chars — describe what the user gets"></textarea>
+              @if (!descOk && descLen > 0) {
+                <small class="hint">
+                  {{ descLen < 120 ? 'Too short — aim for 120–160 chars' : 'Too long — truncated in results' }}
+                </small>
+              }
+            </div>
+
+            <div class="field">
+              <label class="label">Canonical path</label>
+              <input type="text" class="input" [(ngModel)]="form.canonicalPath" placeholder="/page-path" />
+              <small class="hintMuted">Prevents duplicate content. Leave blank to auto-fill from route path.</small>
+            </div>
+
+            <div class="fieldRow">
+              <div class="field">
+                <label class="label">Robots</label>
+                <select class="input" [(ngModel)]="form.robots">
+                  <option value="index,follow">index, follow</option>
+                  <option value="noindex,nofollow">noindex, nofollow</option>
+                  <option value="index,nofollow">index, nofollow</option>
+                  <option value="noindex,follow">noindex, follow</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="label">Indexed</label>
+                <label class="toggleLabel">
+                  <input type="checkbox" class="toggle" [(ngModel)]="form.isActive" />
+                  <span>{{ form.isActive ? 'Active' : 'Hidden' }}</span>
+                </label>
+              </div>
+            </div>
+
+          </div>
+        }
+
+        <!-- ── SOCIAL ────────────────────────────────────────────────── -->
+        @if (activeTab() === 'social') {
+          <div class="tabContent">
+
+            <div class="sectionLabel">Open Graph</div>
+
+            <div class="field">
+              <label class="label">OG Type</label>
+              <select class="input" [(ngModel)]="form.ogType">
+                <option value="website">website</option>
+                <option value="article">article</option>
+                <option value="product">product</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="label">OG Image URL</label>
+              <input type="text" class="input" [(ngModel)]="form.ogImage"
+                placeholder="https://smartutilitiesai.com/assets/og/page.png" />
+              @if (form.ogImage) {
+                <div class="ogThumb">
+                  <img [src]="form.ogImage" alt="OG preview" (error)="form.ogImage = ''" />
+                </div>
+              }
+            </div>
+
+            <div class="fieldRow">
+              <div class="field">
+                <label class="label">Width px</label>
+                <input type="number" class="input" [(ngModel)]="form.ogImageWidth" placeholder="1200" />
+              </div>
+              <div class="field">
+                <label class="label">Height px</label>
+                <input type="number" class="input" [(ngModel)]="form.ogImageHeight" placeholder="630" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="label">OG Site Name</label>
+              <input type="text" class="input" [(ngModel)]="form.ogSiteName" placeholder="SmartUtilitiesAI" />
+            </div>
+
+            <div class="sectionLabel" style="margin-top:1.25rem">Twitter / X Card</div>
+
+            <div class="field">
+              <label class="label">Card type</label>
+              <select class="input" [(ngModel)]="form.twitterCard">
+                <option value="summary_large_image">summary_large_image</option>
+                <option value="summary">summary</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="label">Twitter handle</label>
+              <input type="text" class="input" [(ngModel)]="form.twitterSite" placeholder="@SmartUtilitiesAI" />
+            </div>
+
+          </div>
+        }
+
+        <!-- ── JSON-LD ────────────────────────────────────────────────── -->
+        @if (activeTab() === 'jsonld') {
+          <div class="tabContent">
+
+            <div class="jldHeader">
+              <span class="sectionLabel">Structured Data (JSON-LD)</span>
+              <div class="jldTemplates">
+                <span class="templatesLabel">Template:</span>
+                <button class="tplBtn" (click)="insertJsonLdTemplate('WebApplication')">WebApp</button>
+                <button class="tplBtn" (click)="insertJsonLdTemplate('FAQPage')">FAQ</button>
+                <button class="tplBtn" (click)="insertJsonLdTemplate('SoftwareApplication')">Software</button>
+                <button class="tplBtn" (click)="insertJsonLdTemplate('BreadcrumbList')">Breadcrumb</button>
+              </div>
+            </div>
+
+            <textarea
+              class="jsonEditor"
+              [(ngModel)]="jsonLdRaw"
+              (ngModelChange)="onJsonLdChange()"
+              rows="20"
+              spellcheck="false"
+              placeholder='{ "@context": "https://schema.org", "@type": "WebApplication", ... }'
+            ></textarea>
+
+            @if (jsonLdError()) {
+              <div class="jsonError">{{ jsonLdError() }}</div>
+            }
+            @if (!jsonLdError() && jsonLdRaw.trim()) {
+              <div class="jsonOk">✓ Valid JSON-LD</div>
+            }
+
+            <div class="jldHints">
+              <p>Tips:</p>
+              <ul>
+                <li>Use <strong>WebApplication</strong> for tool pages with free offers</li>
+                <li>Use <strong>FAQPage</strong> to get rich results in Google</li>
+                <li>Always include <code>isPartOf</code> linking back to the site</li>
+                <li>Test at <a href="https://search.google.com/test/rich-results" target="_blank" rel="noopener">Google Rich Results Test ↗</a></li>
+              </ul>
+            </div>
+
+          </div>
+        }
+
+        <!-- ── PREVIEW ───────────────────────────────────────────────── -->
+        @if (activeTab() === 'preview') {
+          <div class="tabContent">
+
+            <div class="previewSection">
+              <div class="previewLabel">Google Search Preview</div>
+              <div class="serpCard">
+                <div class="serpBreadcrumb">{{ previewBreadcrumb }}</div>
+                <div class="serpTitle">{{ previewTitle }}</div>
+                <div class="serpDesc">{{ previewDesc }}</div>
+              </div>
+            </div>
+
+            @if (form.ogImage) {
+              <div class="previewSection">
+                <div class="previewLabel">Open Graph / Twitter Card</div>
+                <div class="ogCard">
+                  <div class="ogCardImg"><img [src]="form.ogImage" alt="OG" /></div>
+                  <div class="ogCardBody">
+                    <div class="ogCardSite">{{ form.ogSiteName }}</div>
+                    <div class="ogCardTitle">{{ previewTitle }}</div>
+                    <div class="ogCardDesc">{{ previewDesc }}</div>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <div class="previewSection">
+              <div class="previewLabel">SEO Score</div>
+              <div class="scoreGrid">
+                <div class="scoreItem" [class.scorePass]="titleOk" [class.scoreFail]="!titleOk">
+                  <span>{{ titleOk ? '✓' : '✗' }}</span>
+                  <div><strong>Title length</strong><small>{{ titleLen }} chars (40–65)</small></div>
+                </div>
+                <div class="scoreItem" [class.scorePass]="descOk" [class.scoreFail]="!descOk">
+                  <span>{{ descOk ? '✓' : '✗' }}</span>
+                  <div><strong>Description length</strong><small>{{ descLen }} chars (120–160)</small></div>
+                </div>
+                <div class="scoreItem" [class.scorePass]="!!form.ogImage" [class.scoreFail]="!form.ogImage">
+                  <span>{{ form.ogImage ? '✓' : '✗' }}</span>
+                  <div><strong>OG Image</strong><small>Required for social sharing</small></div>
+                </div>
+                <div class="scoreItem" [class.scorePass]="!!form.canonicalPath" [class.scoreFail]="!form.canonicalPath">
+                  <span>{{ form.canonicalPath ? '✓' : '✗' }}</span>
+                  <div><strong>Canonical URL</strong><small>Prevents duplicate indexing</small></div>
+                </div>
+                <div class="scoreItem" [class.scorePass]="!!form.jsonLd" [class.scoreFail]="!form.jsonLd">
+                  <span>{{ form.jsonLd ? '✓' : '✗' }}</span>
+                  <div><strong>JSON-LD</strong><small>Enables rich results</small></div>
+                </div>
+                <div class="scoreItem" [class.scorePass]="form.robots==='index,follow'" [class.scoreFail]="form.robots!=='index,follow'">
+                  <span>{{ form.robots === 'index,follow' ? '✓' : '!' }}</span>
+                  <div><strong>Robots: {{ form.robots }}</strong><small>index,follow recommended</small></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        }
+
+      </div><!-- /panelBody -->
+
+      <div class="saveBar">
+        <button class="btn btnGhost" (click)="closePanel()">Cancel</button>
+        <button class="btn btnPrimary" (click)="saveRecord()" [disabled]="saving() || !!jsonLdError()">
+          {{ saving() ? 'Saving…' : 'Save to API' }}
+        </button>
+      </div>
+
+    </aside>
+  </div>
+
+</div>

@@ -1,7 +1,33 @@
 // FILE: src/app/app.routes.ts
 import { Routes } from "@angular/router";
+import { adminAuthGuard } from "./pages/admin/admin-auth.guard";
 
 export const routes: Routes = [
+  // ✅ ADMIN — outside shell (no header/footer/trust-hero)
+  {
+    path: "admin/login",
+    title: "Admin Login — SmartUtilitiesAI",
+    loadComponent: () =>
+      import("./pages/admin/admin-login/admin-login.page").then((m) => m.AdminLoginPage),
+    data: { trustHero: { enabled: false } },
+  },
+  {
+    path: "admin/seo",
+    title: "SEO Manager — SmartUtilitiesAI Admin",
+    canActivate: [adminAuthGuard],
+    loadComponent: () =>
+      import("./pages/admin/seo-admin/seo-admin.page").then((m) => m.SeoAdminPage),
+    data: { trustHero: { enabled: false } },
+  },
+  {
+    path: "admin/blog",
+    title: "Blog Admin — SmartUtilitiesAI Admin",
+    canActivate: [adminAuthGuard],
+    loadComponent: () =>
+      import("./pages/admin/blog-admin/blog-admin.page").then((m) => m.BlogAdminPage),
+    data: { trustHero: { enabled: false } },
+  },
+
   // ✅ PRINT OUTSIDE SHELL (standalone)
   {
     path: "tools/office-tools/invoice-generator/print",
@@ -1808,7 +1834,28 @@ export const routes: Routes = [
     }
   }
 },
-
+{
+  path: 'screen-share',
+  title: 'Screen Share | SmartUtilitiesAI',
+  loadComponent: () =>
+    import('./pages/screen-share/screen-share.page').then(
+      (m) => m.ScreenSharePage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: 'Screen Share',
+      subtitle:
+        'Share your full screen, browser tab, or app window securely in the browser, connect instantly with QR or code, and let another user watch in real time.',
+      showFeatures: false,
+      features: [
+        { icon: 'shield', text: 'Private by default', accent: 'blue' },
+        { icon: 'monitor', text: 'Live screen streaming', accent: 'green' },
+        { icon: 'sparkles', text: 'QR quick connect', accent: 'violet' },
+      ]
+    }
+  }
+},
       { path: "**", redirectTo: "" },
     ],
   },

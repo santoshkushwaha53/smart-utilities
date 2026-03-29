@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map, shareReplay } from 'rxjs';
+import { Observable, combineLatest, of, map, filter, take, catchError, shareReplay } from 'rxjs';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { SeoApiService } from '../services/seo-api.service';
 import { WIDGET_MODULE_MAP } from './widget-route-map';
 
 export type WidgetFaq = { q: string; a: string };
@@ -45,24 +47,34 @@ export type WidgetVM = {
 
 @Injectable({ providedIn: 'root' })
 export class WidgetService {
-  private cache = new Map<string, Observable<WidgetModuleJson>>();
+  private jsonCache = new Map<string, Observable<WidgetModuleJson>>();
 
-  constructor(private http: HttpClient) {}
+  /** Observable mirror of SeoApiService.isLoaded signal — created in
+   *  injection context so toObservable() works correctly. */
+  private readonly seoLoaded$: Observable<boolean>;
 
-  /** ✅ Explicit return type */
+  constructor(private http: HttpClient, private seoApi: SeoApiService) {
+    this.seoLoaded$ = toObservable(seoApi.isLoaded);
+  }
+
   getForUrl(url: string): Observable<WidgetVM> {
     const cleanUrl = this.clean(url);
     const jsonPath = this.pickJson(cleanUrl);
 
-    return this.loadJson(jsonPath).pipe(
-      map((mod) => {
-        // ✅ Normalize common alias routes BEFORE matching (qr-code -> qr)
-        const normalizedUrl = this.normalizeAliases(cleanUrl);
+    // Load local JSON and API record in parallel.
+    // API failure is caught and returns null so the widget always renders.
+    const localJson$ = this.loadJson(jsonPath);
+    const apiRecord$ = this.fetchApiRecord(cleanUrl);
 
-        const tool = this.pickTool(mod, normalizedUrl) ?? this.pickTool(mod, cleanUrl) ?? {
-          route: cleanUrl,
-          title: 'Tool',
-        };
+    return combineLatest([localJson$, apiRecord$]).pipe(
+      map(([mod, apiRecord]) => {
+        const normalizedUrl = this.normalizeAliases(cleanUrl);
+        const baseTool = this.pickTool(mod, normalizedUrl)
+          ?? this.pickTool(mod, cleanUrl)
+          ?? { route: cleanUrl, title: 'Tool' };
+
+        // Enrich the local-JSON tool with whatever the API provides
+        const tool = this.enrichWithApiData(baseTool, apiRecord);
 
         return {
           module: mod.module,
@@ -75,11 +87,67 @@ export class WidgetService {
     );
   }
 
+  /**
+   * Reads the SEO record for this route from the SeoApiService in-memory cache.
+   * No HTTP call is made — the cache was already populated by preload() in the shell.
+   *
+   * If preload() hasn't finished yet (very first visit, no localStorage snapshot),
+   * we wait up to 5 s for it to complete before giving up and returning null.
+   */
+  private fetchApiRecord(routePath: string): Observable<any | null> {
+    if (this.seoApi.isLoaded()) {
+      // Fast path (99 % of requests): synchronous in-memory lookup
+      return of(this.seoApi.getCachedRecord(routePath) ?? null);
+    }
+    // Slow path: preload() is still in flight — wait for it
+    return this.seoLoaded$.pipe(
+      filter(Boolean),
+      take(1),
+      map(() => this.seoApi.getCachedRecord(routePath) ?? null),
+    );
+  }
+
+  /** Merge API data on top of the local-JSON tool.
+   *  - FAQs from jsonLd.FAQPage override local FAQs when the API has them.
+   *  - title / description enrich the tool meta.
+   *  - Local JSON data (about, guides, adsenseReview) is always kept as base. */
+  private enrichWithApiData(baseTool: WidgetTool, apiRecord: any): WidgetTool {
+    if (!apiRecord) return baseTool;
+
+    const enriched: WidgetTool = { ...baseTool };
+
+    // Override meta (used by ShellComponent for <title>/<meta>)
+    if (apiRecord.title || apiRecord.description) {
+      enriched.meta = {
+        ...enriched.meta,
+        ...(apiRecord.title       ? { seoTitle:       apiRecord.title }       : {}),
+        ...(apiRecord.description ? { seoDescription: apiRecord.description } : {}),
+      };
+    }
+
+    // Use API description as about intro when local JSON has none
+    if (apiRecord.description && !enriched.about?.intro) {
+      enriched.about = { ...enriched.about, intro: apiRecord.description };
+    }
+
+    // Extract FAQs from FAQPage jsonLd — these take priority over local FAQs
+    const jld = apiRecord.jsonLd;
+    if (jld?.['@type'] === 'FAQPage' && Array.isArray(jld.mainEntity)) {
+      const apiFaqs: WidgetFaq[] = jld.mainEntity
+        .filter((e: any) => e['@type'] === 'Question' && e.name && e.acceptedAnswer?.text)
+        .map((e: any) => ({ q: e.name as string, a: e.acceptedAnswer.text as string }));
+
+      if (apiFaqs.length) enriched.faqs = apiFaqs;
+    }
+
+    return enriched;
+  }
+
   private loadJson(path: string): Observable<WidgetModuleJson> {
-    const cached = this.cache.get(path);
+    const cached = this.jsonCache.get(path);
     if (cached) return cached;
     const obs = this.http.get<WidgetModuleJson>(path).pipe(shareReplay(1));
-    this.cache.set(path, obs);
+    this.jsonCache.set(path, obs);
     return obs;
   }
 
@@ -221,15 +289,12 @@ private normalizeAliases(url: string): string {
   if (u.startsWith("/tools/image-tools/")) return "/tools/image-tools/:type";
 
   // ---------------------------
-  // ✅ File Conversion hub
+  // ✅ File Tools (conversion, comparator, local share)
   // ---------------------------
   if (u === "/tools/file-conversion") return "/tools/file-conversion";
-
-  // ---------------------------
-  // ✅ File Comparator (dynamic)
-  // ---------------------------
-  if (u === "/tools/file-comparator") return "/tools/file-comparator/:type"; // because you redirect to /text
-  if (u.startsWith("/tools/file-comparator/")) return "/tools/file-comparator/:type";
+  if (u === "/tools/local-share") return "/tools/local-share";
+  if (u === "/tools/file-comparator") return "/tools/file-comparator/text"; // redirects to /text
+  if (u.startsWith("/tools/file-comparator/")) return "/tools/file-comparator/text";
 
   // ---------------------------
   // ✅ Calculators (hub + dynamic groups)
@@ -277,6 +342,15 @@ private normalizeAliases(url: string): string {
   if (DEV_TOOLS_STATIC.has(u)) return u;
 
   // ---------------------------
+  // ✅ Security Tools (static)
+  // ---------------------------
+  const SECURITY_STATIC = new Set([
+    "/tools/security/security-tools-home",
+    "/tools/security/password-safety-lab",
+  ]);
+  if (SECURITY_STATIC.has(u)) return u;
+
+  // ---------------------------
   // ✅ Social (dynamic)
   // ---------------------------
   if (u === "/tools/social") return "/tools/social";
@@ -309,6 +383,61 @@ private normalizeAliases(url: string): string {
     "/tools/office-tools/excel-append",
   ]);
   if (OFFICE_STATIC.has(u)) return u;
+
+  // ---------------------------
+  // ✅ Audio & Video Studio (hub + static tools)
+  // ---------------------------
+  const AUDIO_VIDEO_STATIC = new Set([
+    "/tools/audio-video-studio",
+    "/tools/audio-video-studio/video-editor",
+    "/tools/audio-video-studio/video-trim-split",
+    "/tools/audio-video-studio/video-converter",
+    "/tools/audio-video-studio/audio-booster",
+    "/tools/audio-video-studio/extract-audio",
+    "/tools/audio-video-studio/merge-media",
+    "/tools/audio-video-studio/gif-maker",
+    "/tools/audio-video-studio/convert-audio",
+    "/tools/audio-video-studio/thumbnail",
+    "/tools/audio-video-studio/screen-recorder",
+    "/tools/audio-video-studio/media-download-studio",
+  ]);
+  if (AUDIO_VIDEO_STATIC.has(u)) return u;
+
+  // ---------------------------
+  // ✅ Web & Network Trust (hub + static tools)
+  // ---------------------------
+  const WEB_TRUST_STATIC = new Set([
+    "/tools/web-trust",
+    "/tools/web-trust/internet-speed-test",
+    "/tools/web-trust/website-safety-checker",
+    "/tools/web-trust/device-security-check",
+    "/tools/web-trust/device-system-assistant",
+    "/tools/web-trust/data-usage-calculator",
+  ]);
+  if (WEB_TRUST_STATIC.has(u)) return u;
+
+  // ---------------------------
+  // ✅ AI Tools (hub + static tools)
+  // ---------------------------
+  const AI_TOOLS_STATIC = new Set([
+    "/ai-tools",
+    "/ai-tools/video-prompt-generator",
+    "/ai-tools/image-prompt-generator",
+    "/ai-tools/ai-social-post-caption-generator",
+    "/ai-tools/ai-tool-finder",
+  ]);
+  if (AI_TOOLS_STATIC.has(u)) return u;
+
+  // ---------------------------
+  // ✅ Communication (Private Messenger + Camera Monitor)
+  // ---------------------------
+  if (u === "/private-messenger") return "/private-messenger";
+  if (u === "/live-camera-monitor") return "/live-camera-monitor";
+
+  // ---------------------------
+  // ✅ Student & Exam Helper
+  // ---------------------------
+  if (u === "/tools/student-exam-helper") return "/tools/student-exam-helper";
 
   // ---------------------------
   // ✅ Fallback: return cleaned URL

@@ -1,0 +1,357 @@
+<div class="adminWrap">
+
+  <!-- ── TOAST ─────────────────────────────────────────────────────────── -->
+  @if (toast()) {
+    <div class="toast">{{ toast() }}</div>
+  }
+
+  <!-- ── HEADER ────────────────────────────────────────────────────────── -->
+  <header class="adminHeader">
+    <div class="headerLeft">
+      <span class="logo">✍️ Blog Admin</span>
+      @if (view() !== 'list') {
+        <button class="btnBack" (click)="view() === 'edit' ? cancelEdit() : view.set('list')">
+          ← Back
+        </button>
+      }
+    </div>
+    <div class="headerActions">
+      @if (view() === 'list') {
+        <button class="btnSecondary" (click)="openTopics()">🏷 Topics</button>
+        <button class="btnSecondary" (click)="triggerImport()">⬆ Import</button>
+        <button class="btnSecondary" (click)="exportJson()">⬇ Export</button>
+        <button class="btnPrimary"   (click)="openNewPost()">+ New Post</button>
+      }
+      @if (view() === 'edit') {
+        <button class="btnPrimary" [disabled]="saving()" (click)="savePost()">
+          {{ saving() ? 'Saving…' : (isNewPost() ? '✓ Publish' : '✓ Save') }}
+        </button>
+      }
+      @if (view() === 'topics') {
+        <button class="btnPrimary" (click)="openNewTopic()">+ New Topic</button>
+      }
+      <button class="btnSecondary" (click)="navToSeo()">🔧 SEO</button>
+      <button class="btnSignOut" (click)="signOut()">Sign out</button>
+    </div>
+    <input id="blogImportInput" type="file" accept=".json" hidden (change)="importJson($event)" />
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       VIEW: LIST
+  ═══════════════════════════════════════════════════════════════════════ -->
+  @if (view() === 'list') {
+    <div class="listView">
+
+      <!-- filters -->
+      <div class="listFilters">
+        <input class="searchInput" type="search" placeholder="Search posts…"
+          [value]="searchQ()" (input)="searchQ.set($any($event.target).value)" />
+        <select class="topicFilter"
+          [value]="filterTopic()" (change)="filterTopic.set($any($event.target).value)">
+          <option value="all">All Topics</option>
+          @for (t of topics(); track t.id) {
+            <option [value]="t.id">{{ t.icon }} {{ t.title }}</option>
+          }
+        </select>
+        <span class="countBadge">{{ filtered().length }} posts</span>
+      </div>
+
+      @if (loading()) {
+        <div class="loadingMsg">Loading…</div>
+      } @else if (filtered().length === 0) {
+        <div class="emptyMsg">No posts found. <button class="btnLink" (click)="openNewPost()">Create the first one →</button></div>
+      } @else {
+        <div class="postGrid">
+          @for (post of filtered(); track post.id) {
+            <div class="postCard" [class.unpublished]="!post.published">
+              <div class="postCardTop">
+                <span class="postEmoji">{{ post.coverEmoji }}</span>
+                <div class="postMeta">
+                  <span class="postTopic">{{ topicIcon(post.topicId) }} {{ topicLabel(post.topicId) }}</span>
+                  <span class="postDate">{{ post.publishedAt }}</span>
+                </div>
+                @if (post.featured) { <span class="featuredBadge">⭐ Featured</span> }
+                <span class="publishedBadge" [class.pub]="post.published">
+                  {{ post.published ? 'Live' : 'Draft' }}
+                </span>
+              </div>
+              <div class="postCardTitle">{{ post.title }}</div>
+              <div class="postCardSubtitle">{{ post.subtitle }}</div>
+              <div class="postCardActions">
+                <button class="btnEdit"   (click)="openEditPost(post)">✏ Edit</button>
+                <button class="btnToggle" (click)="togglePublished(post)">
+                  {{ post.published ? 'Unpublish' : 'Publish' }}
+                </button>
+                <button class="btnDelete" (click)="deletePost(post)">🗑</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       VIEW: EDIT / NEW POST
+  ═══════════════════════════════════════════════════════════════════════ -->
+  @if (view() === 'edit' && editPost()) {
+    <div class="editView">
+
+      <!-- ── META ROW ────────────────────────────────────────────────── -->
+      <section class="editSection">
+        <h3 class="sectionTitle">Post Details</h3>
+        <div class="fieldRow">
+          <div class="field">
+            <label>Slug <span class="req">*</span></label>
+            <input type="text" placeholder="e.g. how-to-compress-pdf"
+              [value]="editPost()!.slug"
+              (input)="updateField('slug', $any($event.target).value)" />
+          </div>
+          <div class="field">
+            <label>Topic <span class="req">*</span></label>
+            <select [value]="editPost()!.topicId"
+              (change)="updateField('topicId', $any($event.target).value)">
+              <option value="">— select —</option>
+              @for (t of topics(); track t.id) {
+                <option [value]="t.id">{{ t.icon }} {{ t.title }}</option>
+              }
+            </select>
+          </div>
+          <div class="field fieldSmall">
+            <label>Emoji</label>
+            <input type="text" maxlength="4" placeholder="📝"
+              [value]="editPost()!.coverEmoji"
+              (input)="updateField('coverEmoji', $any($event.target).value)" />
+          </div>
+          <div class="field fieldSmall">
+            <label>Accent</label>
+            <select [value]="editPost()!.accent"
+              (change)="updateField('accent', $any($event.target).value)">
+              @for (a of accents; track a) {
+                <option [value]="a">{{ a }}</option>
+              }
+            </select>
+          </div>
+          <div class="field fieldSmall">
+            <label>Reading min</label>
+            <input type="number" min="1" max="60"
+              [value]="editPost()!.readingMinutes"
+              (input)="updateField('readingMinutes', +$any($event.target).value)" />
+          </div>
+          <div class="field fieldSmall">
+            <label>Published date</label>
+            <input type="date"
+              [value]="editPost()!.publishedAt"
+              (input)="updateField('publishedAt', $any($event.target).value)" />
+          </div>
+        </div>
+        <div class="fieldRow">
+          <div class="field">
+            <label>Author</label>
+            <input type="text" placeholder="SmartUtilitiesAI"
+              [value]="editPost()!.author || ''"
+              (input)="updateField('author', $any($event.target).value)" />
+          </div>
+          <div class="field fieldCheck">
+            <label><input type="checkbox"
+              [checked]="editPost()!.featured"
+              (change)="updateField('featured', $any($event.target).checked)" />
+              Featured post</label>
+          </div>
+          <div class="field fieldCheck">
+            <label><input type="checkbox"
+              [checked]="editPost()!.published"
+              (change)="updateField('published', $any($event.target).checked)" />
+              Published (live)</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── TITLE / SUBTITLE ────────────────────────────────────────── -->
+      <section class="editSection">
+        <h3 class="sectionTitle">Content</h3>
+        <div class="field">
+          <label>Title <span class="req">*</span></label>
+          <input type="text" placeholder="Post title"
+            [value]="editPost()!.title"
+            (input)="updateField('title', $any($event.target).value)" />
+        </div>
+        <div class="field">
+          <label>Subtitle / lead</label>
+          <input type="text" placeholder="One-line summary shown in cards"
+            [value]="editPost()!.subtitle"
+            (input)="updateField('subtitle', $any($event.target).value)" />
+        </div>
+        <div class="field">
+          <label>Quick summary (shown at top of post)</label>
+          <textarea rows="2" placeholder="Short paragraph shown before sections…"
+            [value]="editPost()!.quickSummary || ''"
+            (input)="updateField('quickSummary', $any($event.target).value)"></textarea>
+        </div>
+      </section>
+
+      <!-- ── SEO ────────────────────────────────────────────────────── -->
+      <section class="editSection">
+        <h3 class="sectionTitle">SEO</h3>
+        <div class="field">
+          <label>SEO Title <span class="charCount">{{ editPost()!.seoTitle?.length || 0 }}/65</span></label>
+          <input type="text" placeholder="50–65 chars"
+            [value]="editPost()!.seoTitle"
+            (input)="updateField('seoTitle', $any($event.target).value)" />
+        </div>
+        <div class="field">
+          <label>SEO Description <span class="charCount">{{ editPost()!.seoDescription?.length || 0 }}/160</span></label>
+          <textarea rows="2" placeholder="120–160 chars"
+            [value]="editPost()!.seoDescription"
+            (input)="updateField('seoDescription', $any($event.target).value)"></textarea>
+        </div>
+        <div class="field">
+          <label>Keywords (comma-separated)</label>
+          <input type="text" placeholder="pdf, compress, free tools"
+            [value]="keywordsStr"
+            (input)="keywordsStr = $any($event.target).value" />
+        </div>
+      </section>
+
+      <!-- ── SECTIONS ───────────────────────────────────────────────── -->
+      <section class="editSection">
+        <div class="sectionTitleRow">
+          <h3 class="sectionTitle">Sections</h3>
+          <button class="btnAdd" (click)="addSection()">+ Add Section</button>
+        </div>
+        @for (sec of getSections(); track $index) {
+          <div class="sectionBlock">
+            <div class="sectionBlockHeader">
+              <span class="sectionNum">Section {{ $index + 1 }}</span>
+              <button class="btnRemove" (click)="removeSection($index)">✕ Remove</button>
+            </div>
+            <div class="field">
+              <label>Heading (h2)</label>
+              <input type="text" placeholder="Section heading"
+                [value]="sec.h2"
+                (input)="updateSectionH2($index, $any($event.target).value)" />
+            </div>
+            <div class="field">
+              <label>Paragraphs (separate with blank line)</label>
+              <textarea rows="4" placeholder="First paragraph&#10;&#10;Second paragraph"
+                [value]="getSectionParas($index)"
+                (input)="updateSectionParas($index, $any($event.target).value)"></textarea>
+            </div>
+            <div class="field">
+              <label>Bullets (one per line, optional)</label>
+              <textarea rows="3" placeholder="Bullet point 1&#10;Bullet point 2"
+                [value]="getSectionBullets($index)"
+                (input)="updateSectionBullets($index, $any($event.target).value)"></textarea>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- ── FAQs ───────────────────────────────────────────────────── -->
+      <section class="editSection">
+        <div class="sectionTitleRow">
+          <h3 class="sectionTitle">FAQs</h3>
+          <button class="btnAdd" (click)="addFaq()">+ Add FAQ</button>
+        </div>
+        @for (faq of getFaqs(); track $index) {
+          <div class="faqBlock">
+            <div class="faqHeader">
+              <span class="faqNum">Q{{ $index + 1 }}</span>
+              <button class="btnRemove" (click)="removeFaq($index)">✕</button>
+            </div>
+            <div class="field">
+              <label>Question</label>
+              <input type="text" placeholder="Question"
+                [value]="faq.q"
+                (input)="updateFaqQ($index, $any($event.target).value)" />
+            </div>
+            <div class="field">
+              <label>Answer</label>
+              <textarea rows="2" placeholder="Answer"
+                [value]="faq.a"
+                (input)="updateFaqA($index, $any($event.target).value)"></textarea>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- ── SAVE BUTTON (bottom) ───────────────────────────────────── -->
+      <div class="editFooter">
+        <button class="btnCancel" (click)="cancelEdit()">Cancel</button>
+        <button class="btnPrimary large" [disabled]="saving()" (click)="savePost()">
+          {{ saving() ? 'Saving…' : (isNewPost() ? '✓ Publish Post' : '✓ Save Changes') }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       VIEW: TOPICS
+  ═══════════════════════════════════════════════════════════════════════ -->
+  @if (view() === 'topics') {
+    <div class="topicsView">
+      <h3 class="sectionTitle">Blog Topics</h3>
+
+      @if (editTopic()) {
+        <div class="topicForm">
+          <h4>{{ isNewTopic() ? 'New Topic' : 'Edit Topic' }}</h4>
+          <div class="fieldRow">
+            <div class="field">
+              <label>ID (slug) <span class="req">*</span></label>
+              <input type="text" placeholder="e.g. pdf"
+                [value]="editTopic()!.id"
+                [disabled]="!isNewTopic()"
+                (input)="updateTopicField('id', $any($event.target).value)" />
+            </div>
+            <div class="field">
+              <label>Title <span class="req">*</span></label>
+              <input type="text" placeholder="PDF Tools"
+                [value]="editTopic()!.title"
+                (input)="updateTopicField('title', $any($event.target).value)" />
+            </div>
+            <div class="field fieldSmall">
+              <label>Icon</label>
+              <input type="text" maxlength="4" placeholder="📄"
+                [value]="editTopic()!.icon"
+                (input)="updateTopicField('icon', $any($event.target).value)" />
+            </div>
+            <div class="field fieldSmall">
+              <label>Accent</label>
+              <select [value]="editTopic()!.accent"
+                (change)="updateTopicField('accent', $any($event.target).value)">
+                @for (a of accents; track a) {
+                  <option [value]="a">{{ a }}</option>
+                }
+              </select>
+            </div>
+            <div class="field fieldSmall">
+              <label>Order</label>
+              <input type="number" min="0"
+                [value]="editTopic()!.order"
+                (input)="updateTopicField('order', +$any($event.target).value)" />
+            </div>
+          </div>
+          <div class="topicFormActions">
+            <button class="btnCancel" (click)="cancelTopic()">Cancel</button>
+            <button class="btnPrimary" (click)="saveTopic()">✓ Save Topic</button>
+          </div>
+        </div>
+      }
+
+      <div class="topicList">
+        @for (t of topics(); track t.id) {
+          <div class="topicRow">
+            <span class="topicRowIcon">{{ t.icon }}</span>
+            <span class="topicRowId">{{ t.id }}</span>
+            <span class="topicRowTitle">{{ t.title }}</span>
+            <span class="topicRowAccent accent-{{ t.accent }}">{{ t.accent }}</span>
+            <span class="topicRowOrder">#{{ t.order }}</span>
+            <button class="btnEdit"   (click)="cloneAndEditTopic(t)">✏</button>
+            <button class="btnDelete" (click)="deleteTopic(t)">🗑</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+</div>

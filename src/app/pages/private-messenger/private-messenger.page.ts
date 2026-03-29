@@ -304,6 +304,10 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     return this.dataChannelState === "open";
   }
 
+  protected canDraft(): boolean {
+    return this.pairStarted && (this.signalState === "connected" || this.dataChannelState === "opening" || this.channelReady());
+  }
+
   protected showCallPanel(): boolean {
     return !!this.incomingCallMode || this.callState !== "idle" || this.hasLocalMedia() || this.hasRemoteMedia();
   }
@@ -350,6 +354,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   protected connectionBadge(): string {
     if (this.dataChannelState === "open") return "Locked in";
+    if (this.dataChannelState === "opening") return "Opening…";
     if (this.signalState === "connected") return "Linked";
     if (this.signalState === "connecting") return "Linking…";
     return "Waiting";
@@ -723,11 +728,12 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       }
 
       const offer = await this.pc.createOffer();
+      this.dataChannelState = "opening";
       await this.pc.setLocalDescription(offer);
       await this.waitForIceGathering();
 
       this.senderOfferText = JSON.stringify(this.pc.localDescription);
-      this.transferStatus = `Secure chat request created for ${this.peerDeviceLabel}.`;
+      this.transferStatus = `Opening secure chat with ${this.peerDeviceLabel}.`;
       this.pushLog("Offer created.");
 
       if (this.ws?.readyState === WebSocket.OPEN) {
@@ -761,11 +767,12 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       }
 
       const answer = await this.pc.createAnswer();
+      this.dataChannelState = "opening";
       await this.pc.setLocalDescription(answer);
       await this.waitForIceGathering();
 
       this.receiverAnswerText = JSON.stringify(this.pc.localDescription);
-      this.transferStatus = "Receiver is ready. Waiting for direct secure chat…";
+      this.transferStatus = "Receiver is ready. Opening the secure chat…";
       if (this.callState === "connecting" && this.activeCallMode) {
         this.callState = "active";
         this.addSystemMessage(`${this.activeCallMode[0].toUpperCase() + this.activeCallMode.slice(1)} call connected.`);
@@ -802,7 +809,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       if (!this.pc.currentRemoteDescription) {
         await this.pc.setRemoteDescription(new RTCSessionDescription(answer));
       }
-      this.transferStatus = "Secure chat answer applied.";
+      this.dataChannelState = this.dataChannelState === "open" ? "open" : "opening";
+      this.transferStatus = "Secure chat answer applied. Opening the direct channel…";
       if (this.callState === "connecting" && this.activeCallMode) {
         this.callState = "active";
         this.addSystemMessage(`${this.activeCallMode[0].toUpperCase() + this.activeCallMode.slice(1)} call connected.`);

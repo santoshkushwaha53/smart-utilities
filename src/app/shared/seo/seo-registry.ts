@@ -10,162 +10,2013 @@ import type { SeoConfig } from "./seo.service";
  * Example: "/tools/qr/upi"
  */
 export const SEO_REGISTRY: Record<string, SeoConfig> = {
+
+  // ─── Home & Core ──────────────────────────────────────────────────────────
+
   "/": {
-    title: "SmartUtilitiesAI — Privacy-first online tools",
+    title: "SmartUtilitiesAI — Privacy-First Online Tools",
     description:
-      "Compress, convert, QR tools, metadata helpers, and developer utilities — all running locally in your browser.",
+      "Compress, convert, QR tools, PDF utilities, AI tools and developer helpers — all running locally in your browser. No uploads. No data collection.",
     canonicalPath: "/",
+    robots: "index,follow",
     ogType: "website",
     ogImage: "https://smartutilitiesai.com/assets/og/default.png",
     ogImageWidth: 1200,
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
   },
 
-  "/tools": {
-    title: "All Tools — SmartUtilitiesAI",
-    description:
-      "Explore all SmartUtilitiesAI tools: image compression, converters, PDF tools, QR generators, and developer helpers — privacy-first and runs locally.",
-    canonicalPath: "/tools",
-    ogType: "website",
-    ogImage: "https://smartutilitiesai.com/assets/og/tools.png",
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    twitterCard: "summary_large_image",
-    ogSiteName: "SmartUtilitiesAI",
-  },
-
-  // ✅ QR hub
-  "/tools/qr": {
-    title: "QR Code Generator Hub — SmartUtilitiesAI",
-    description:
-      "Create QR codes for UPI, Wi-Fi, WhatsApp, contact, location, URL, text, email, phone, and events. Runs locally in your browser.",
-    canonicalPath: "/tools/qr",
-    ogType: "website",
-    ogImage: "https://smartutilitiesai.com/assets/og/qr.png",
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    twitterCard: "summary_large_image",
-    ogSiteName: "SmartUtilitiesAI",
-  },
-
-  // ✅ Popular QR pages
-  "/tools/qr/upi": {
-    title: "UPI QR Code Generator (India) — SmartUtilitiesAI",
-    description:
-      "Generate UPI payment QR codes locally. Supports popular UPI providers. Download PNG/SVG and share instantly.",
-    canonicalPath: "/tools/qr/upi",
-    ogType: "website",
-    ogImage: "https://smartutilitiesai.com/assets/og/qr-upi.png",
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    twitterCard: "summary_large_image",
-    ogSiteName: "SmartUtilitiesAI",
-  },
-
-  "/tools/qr/wifi": {
-    title: "Wi-Fi QR Code Generator — SmartUtilitiesAI",
-    description:
-      "Create Wi-Fi QR codes (SSID + password) locally and let people connect instantly. Download and share — no uploads.",
-    canonicalPath: "/tools/qr/wifi",
-    ogType: "website",
-    ogImage: "https://smartutilitiesai.com/assets/og/qr-wifi.png",
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    twitterCard: "summary_large_image",
-    ogSiteName: "SmartUtilitiesAI",
-  },
-
-  "/tools/qr/whatsapp": {
-    title: "WhatsApp QR Code Generator — SmartUtilitiesAI",
-    description:
-      "Create WhatsApp QR codes for chat links and messages. Runs locally with instant PNG/SVG downloads.",
-    canonicalPath: "/tools/qr/whatsapp",
-    ogType: "website",
-    ogImage: "https://smartutilitiesai.com/assets/og/qr-whatsapp.png",
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    twitterCard: "summary_large_image",
-    ogSiteName: "SmartUtilitiesAI",
-  },
-
-  "/tools/qr/contact": {
-    title: "Contact (vCard) QR Code Generator — SmartUtilitiesAI",
-    description:
-      "Create a vCard QR code (name, phone, email, address) locally. Easy sharing and instant save to contacts.",
-    canonicalPath: "/tools/qr/contact",
-    ogType: "website",
-    ogImage: "https://smartutilitiesai.com/assets/og/qr-contact.png",
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    twitterCard: "summary_large_image",
-    ogSiteName: "SmartUtilitiesAI",
-  },
-
-  "/tools/qr/location": {
-    title: "Location QR Code Generator — SmartUtilitiesAI",
-    description:
-      "Create a location QR code for Google Maps. Perfect for shops, events, deliveries — runs locally, no uploads.",
-    canonicalPath: "/tools/qr/location",
-    ogType: "website",
-    ogImage: "https://smartutilitiesai.com/assets/og/qr-location.png",
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    twitterCard: "summary_large_image",
-    ogSiteName: "SmartUtilitiesAI",
-  },
-
-  "/tools/qr/url": {
-    title: "URL QR Code Generator — SmartUtilitiesAI",
-    description:
-      "Create a QR code for any link. Customize styling and download PNG/SVG — 100% local processing.",
-    canonicalPath: "/tools/qr/url",
-    ogType: "website",
-    ogImage: "https://smartutilitiesai.com/assets/og/qr-url.png",
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    twitterCard: "summary_large_image",
-    ogSiteName: "SmartUtilitiesAI",
-  },
-
-  // ✅ Pages you mentioned
   "/about": {
-    title: "About — SmartUtilitiesAI",
+    title: "About SmartUtilitiesAI — Privacy-First Tools",
     description:
-      "SmartUtilitiesAI is a privacy-first online utility platform — image, PDF, QR and developer tools that run locally in your browser.",
+      "SmartUtilitiesAI is a privacy-first utility platform with image, PDF, QR, AI and developer tools that run entirely in your browser. No server uploads.",
     canonicalPath: "/about",
+    robots: "index,follow",
     ogType: "website",
     ogImage: "https://smartutilitiesai.com/assets/og/about.png",
     ogImageWidth: 1200,
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
   },
 
-  "/privacy-policy": {
-    title: "Privacy Policy — SmartUtilitiesAI",
+  "/contact": {
+    title: "Contact SmartUtilitiesAI — Get in Touch With Us",
     description:
-      "Privacy-first: files are processed locally in your browser. No uploads. No storage of your personal files.",
-    canonicalPath: "/privacy-policy",
+      "Have a question, feature request, or partnership inquiry? Reach out to the SmartUtilitiesAI team and we'll get back to you as soon as possible.",
+    canonicalPath: "/contact",
+    robots: "index,follow",
     ogType: "website",
-    ogImage: "https://smartutilitiesai.com/assets/og/privacy.png",
+    ogImage: "https://smartutilitiesai.com/assets/og/contact.png",
     ogImageWidth: 1200,
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/pricing": {
+    title: "Pricing — Free & Pro Plans | SmartUtilitiesAI",
+    description:
+      "All core tools on SmartUtilitiesAI are free forever. Explore our Pro plans for unlimited usage, priority support, and exclusive premium features.",
+    canonicalPath: "/pricing",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/pricing.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/privacy-policy": {
+    title: "Privacy Policy — SmartUtilitiesAI Free Tools",
+    description:
+      "Privacy-first: all files are processed locally in your browser. No uploads, no server-side storage of personal files. Read our full privacy policy.",
+    canonicalPath: "/privacy-policy",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/privacy-policy.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/terms": {
+    title: "Terms of Service — SmartUtilitiesAI Tools",
+    description:
+      "Read the Terms of Service for SmartUtilitiesAI. Understand your rights and responsibilities when using our free browser-based tools.",
+    canonicalPath: "/terms",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/terms.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
   },
 
   "/learn-more": {
-    title: "Learn More — SmartUtilitiesAI",
+    title: "Learn More About SmartUtilitiesAI Features",
     description:
-      "Learn how SmartUtilitiesAI works, why it’s privacy-first, and explore tips to get the best results from each tool.",
+      "Discover how SmartUtilitiesAI works, why privacy-first processing matters, and get tips to get the best results from every tool we offer.",
     canonicalPath: "/learn-more",
+    robots: "index,follow",
     ogType: "website",
     ogImage: "https://smartutilitiesai.com/assets/og/learn-more.png",
     ogImageWidth: 1200,
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools": {
+    title: "All Tools — SmartUtilitiesAI Online Utilities",
+    description:
+      "Browse all SmartUtilitiesAI tools: image compression, PDF editors, QR generators, AI tools, calculators, and developer helpers — privacy-first, runs locally.",
+    canonicalPath: "/tools",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/blog": {
+    title: "Blog — Tips, Guides & Updates | SmartUtilitiesAI",
+    description:
+      "Read the SmartUtilitiesAI blog for how-to guides, productivity tips, tool updates and insights on privacy-first browser-based utilities.",
+    canonicalPath: "/blog",
+    robots: "index,follow",
+    ogType: "article",
+    ogImage: "https://smartutilitiesai.com/assets/og/blog.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── AI Tools ─────────────────────────────────────────────────────────────
+
+  "/ai-tools": {
+    title: "AI Tools Hub — Prompts & Captions | SmartAI",
+    description:
+      "Explore SmartUtilitiesAI's AI-powered tools: video prompt generators, image prompts, social captions, and an AI tool finder — all free to use.",
+    canonicalPath: "/ai-tools",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/ai-tools.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/ai-tools/video-prompt-generator": {
+    title: "AI Video Prompt Generator — SmartUtilitiesAI",
+    description:
+      "Generate high-quality AI video prompts for Sora, Runway, Pika and more. Craft cinematic, detailed prompts in seconds — free and no login required.",
+    canonicalPath: "/ai-tools/video-prompt-generator",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/ai-tools-video-prompt-generator.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/ai-tools/image-prompt-generator": {
+    title: "AI Image Prompt Generator — SmartUtilitiesAI",
+    description:
+      "Create detailed AI image prompts for Midjourney, DALL-E, Stable Diffusion and more. Generate stunning, style-specific prompts instantly for free.",
+    canonicalPath: "/ai-tools/image-prompt-generator",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/ai-tools-image-prompt-generator.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/ai-tools/ai-social-post-caption-generator": {
+    title: "AI Social Post Caption Generator — SmartUtilitiesAI",
+    description:
+      "Generate engaging social media captions for Instagram, Facebook, LinkedIn and Twitter with AI. Save time and boost reach — completely free, no account needed.",
+    canonicalPath: "/ai-tools/ai-social-post-caption-generator",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/ai-tools-ai-social-post-caption-generator.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/ai-tools/ai-tool-finder": {
+    title: "AI Tool Finder — Discover the Right AI Tool Fast",
+    description:
+      "Not sure which AI tool to use? Describe your goal and our AI Tool Finder recommends the best AI apps for your task — curated, up-to-date, and free to explore.",
+    canonicalPath: "/ai-tools/ai-tool-finder",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/ai-tools-ai-tool-finder.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── Dev Tools ────────────────────────────────────────────────────────────
+
+  "/dev-tools": {
+    title: "Developer Tools Hub — Format, Validate & Debug",
+    description:
+      "All-in-one developer toolbox: JSON/YAML/XML formatters, code beautifiers, SQL formatters, validators, sitemap generator and more — free and privacy-first.",
+    canonicalPath: "/dev-tools",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Developer Tools Hub — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/dev-tools",
+      description: "All-in-one developer toolbox with JSON/YAML/XML formatters, code beautifiers, SQL formatters, validators and more.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/dev-tools/data-formatters/json": {
+    title: "JSON Formatter & Beautifier Online — SmartUtilitiesAI",
+    description:
+      "Format, validate, and beautify JSON data online. Syntax highlighting, error detection, and one-click minify or prettify — all processed locally in your browser.",
+    canonicalPath: "/dev-tools/data-formatters/json",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-data-formatters-json.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/data-formatters/yaml": {
+    title: "YAML Formatter & Validator Online — SmartUtilitiesAI",
+    description:
+      "Format and validate YAML files online instantly. Catch syntax errors, prettify indentation, and convert YAML to JSON — browser-based, no data sent to servers.",
+    canonicalPath: "/dev-tools/data-formatters/yaml",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-data-formatters-yaml.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/data-formatters/xml": {
+    title: "XML Formatter & Beautifier Online — SmartUtilitiesAI",
+    description:
+      "Beautify and validate XML documents online. Highlight structure, detect errors, and format with proper indentation — runs entirely in your browser, no uploads.",
+    canonicalPath: "/dev-tools/data-formatters/xml",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-data-formatters-xml.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/data-formatters/csv": {
+    title: "CSV Formatter & Viewer Online — SmartUtilitiesAI",
+    description:
+      "View, format, and clean CSV data in your browser. Preview tables, fix delimiter issues, and export — all locally processed with no server uploads required.",
+    canonicalPath: "/dev-tools/data-formatters/csv",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-data-formatters-csv.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/code-beautifiers/js-formatter": {
+    title: "JavaScript Formatter & Beautifier — SmartUtilitiesAI",
+    description:
+      "Format and beautify JavaScript code online instantly. Auto-indent, prettify minified JS, and enforce consistent style — private, browser-based, no uploads.",
+    canonicalPath: "/dev-tools/code-beautifiers/js-formatter",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-code-beautifiers-js-formatter.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/code-beautifiers/css-formatter": {
+    title: "CSS Formatter & Beautifier Online — SmartUtilitiesAI",
+    description:
+      "Beautify and format CSS stylesheets online. Fix indentation, sort properties, and clean up minified CSS — runs locally in your browser with full privacy.",
+    canonicalPath: "/dev-tools/code-beautifiers/css-formatter",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-code-beautifiers-css-formatter.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/code-beautifiers/html-formatter": {
+    title: "HTML Formatter & Beautifier Online — SmartUtilitiesAI",
+    description:
+      "Format and prettify HTML markup online. Clean up messy code, fix nesting, and apply consistent indentation — privacy-first, fully browser-based.",
+    canonicalPath: "/dev-tools/code-beautifiers/html-formatter",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-code-beautifiers-html-formatter.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/db-query/sql-beautifier": {
+    title: "SQL Beautifier & Formatter Online — SmartUtilitiesAI",
+    description:
+      "Format and beautify SQL queries online. Add proper indentation, keyword casing, and line breaks to make your queries readable — browser-based, no uploads.",
+    canonicalPath: "/dev-tools/db-query/sql-beautifier",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-db-query-sql-beautifier.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/db-query/postgresql-formatter": {
+    title: "PostgreSQL Query Formatter Online — SmartUtilitiesAI",
+    description:
+      "Format and prettify PostgreSQL queries with proper indentation and keyword casing. Improve readability for complex queries — private and browser-based.",
+    canonicalPath: "/dev-tools/db-query/postgresql-formatter",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-db-query-postgresql-formatter.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/validation-lint": {
+    title: "Code Validation & Linter Online — SmartUtilitiesAI",
+    description:
+      "Validate and lint JSON, YAML, XML and more online. Instantly detect syntax errors and formatting issues — fully browser-based with no data sent to servers.",
+    canonicalPath: "/dev-tools/validation-lint",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-validation-lint.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/sitemap-generator": {
+    title: "Sitemap Generator Online — SmartUtilitiesAI",
+    description:
+      "Generate XML sitemaps for your website instantly. Enter your URLs, set priorities, and export a complete sitemap.xml for SEO — free and browser-based.",
+    canonicalPath: "/dev-tools/sitemap-generator",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-sitemap-generator.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/dev-tools/emoji-categories-designer": {
+    title: "Emoji Categories Designer — SmartUtilitiesAI",
+    description:
+      "Design and organize custom emoji category sets for your app or website. Browse, search and export emoji collections — free browser-based emoji design tool.",
+    canonicalPath: "/dev-tools/emoji-categories-designer",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/dev-tools-emoji-categories-designer.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/dev-tools/favicon": {
+    title: "Favicon Generator Online Free — SmartUtilitiesAI",
+    description:
+      "Create favicons from any image or text online for free. Generate ICO, PNG, and Apple touch icons in all sizes — privacy-first, runs in your browser.",
+    canonicalPath: "/tools/dev-tools/favicon",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-dev-tools-favicon.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/dev-tools/logo-maker": {
+    title: "Free Logo Maker Online — SmartUtilitiesAI",
+    description:
+      "Create a professional logo online for free. Choose icons, fonts, and colors to design a unique logo for your brand — no design skills needed, instant download.",
+    canonicalPath: "/tools/dev-tools/logo-maker",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-dev-tools-logo-maker.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/dev-tools/color-lab": {
+    title: "Color Lab — Palettes, Pickers & Converters Online",
+    description:
+      "Explore colors with our Color Lab: pick colors, generate palettes, convert between HEX/RGB/HSL, and preview combinations — free browser-based color tool.",
+    canonicalPath: "/tools/dev-tools/color-lab",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-dev-tools-color-lab.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/hash-generator/sha256": {
+    title: "SHA-256 Hash Generator Online — SmartUtilitiesAI",
+    description:
+      "Generate SHA-256 hashes from any text or file online instantly. Verify data integrity and create cryptographic checksums — 100% browser-based, private.",
+    canonicalPath: "/tools/hash-generator/sha256",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-hash-generator-sha256.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── Image Tools ──────────────────────────────────────────────────────────
+
+  "/tools/image-tools": {
+    title: "Image Tools — Compress, Crop, Resize & Convert",
+    description:
+      "Free online image tools: compress, crop, resize, convert, create passport photos, and apply artistic effects — all processed locally in your browser.",
+    canonicalPath: "/tools/image-tools",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Image Tools Hub — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/image-tools",
+      description: "Free online image tools: compress, crop, resize, convert, passport photo and more — all browser-based.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/image-tools/compress": {
+    title: "Image Compressor Online Free — SmartUtilitiesAI",
+    description:
+      "Compress JPG, PNG, WebP and GIF images online for free. Reduce file size by up to 90% without visible quality loss — runs locally, no uploads needed.",
+    canonicalPath: "/tools/image-tools/compress",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-compress.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Image Compressor — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/image-tools/compress",
+      description: "Compress JPG, PNG, WebP and GIF images online for free. Reduce file size up to 90% without visible quality loss.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/image-tools/crop": {
+    title: "Image Cropper Online Free — SmartUtilitiesAI",
+    description:
+      "Crop images online for free with precise controls. Set custom dimensions, aspect ratios, or freehand crop — browser-based, no signup, no uploads to servers.",
+    canonicalPath: "/tools/image-tools/crop",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-crop.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/image-tools/resize": {
+    title: "Image Resizer Online Free — SmartUtilitiesAI",
+    description:
+      "Resize images online to any dimensions for free. Set exact pixels or percentages, maintain aspect ratio, and download instantly — no uploads, fully private.",
+    canonicalPath: "/tools/image-tools/resize",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-resize.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/image-tools/convert": {
+    title: "Image Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert images between JPG, PNG, WebP, GIF, BMP and more online for free. Fast batch conversion runs entirely in your browser — no server uploads.",
+    canonicalPath: "/tools/image-tools/convert",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-convert.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/image-tools/passport-photo": {
+    title: "Passport Photo Maker Online Free — SmartUtilitiesAI",
+    description:
+      "Create passport and visa photos online for free. Auto-crop to official sizes (US, UK, India, Schengen), adjust background, and print-ready download.",
+    canonicalPath: "/tools/image-tools/passport-photo",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-passport-photo.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Passport Photo Maker — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/image-tools/passport-photo",
+      description: "Create passport and visa photos online for free. Auto-crop to official sizes and download print-ready images.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/image-tools/photo-to-painting": {
+    title: "Photo to Painting Converter Online — SmartUtilitiesAI",
+    description:
+      "Transform your photos into stunning paintings online. Apply oil, watercolor, sketch, and more artistic effects — browser-based, no uploads to external servers.",
+    canonicalPath: "/tools/image-tools/photo-to-painting",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-photo-to-painting.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/image-tools/raw-processor": {
+    title: "RAW Image Processor Online — SmartUtilitiesAI",
+    description:
+      "Process and convert RAW camera files online for free. Adjust exposure, white balance, and export to JPG or PNG — privacy-first, browser-based RAW processor.",
+    canonicalPath: "/tools/image-tools/raw-processor",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-raw-processor.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── PDF Tools ────────────────────────────────────────────────────────────
+
+  "/tools/pdf": {
+    title: "PDF Tools — Compress, Merge, Split & More Online",
+    description:
+      "Complete PDF toolkit: compress, merge, split, unlock, protect, rotate, OCR, convert and more — all free, privacy-first, and processed locally in your browser.",
+    canonicalPath: "/tools/pdf",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "PDF Tools Hub — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/pdf",
+      description: "Complete PDF toolkit: compress, merge, split, unlock, protect, rotate, OCR, watermark and more — all free and browser-based.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/pdf/compress": {
+    title: "PDF Compressor Online Free — SmartUtilitiesAI",
+    description:
+      "Compress PDF files online for free. Reduce PDF size by up to 80% without losing quality. Fast, browser-based processing — your files never leave your device.",
+    canonicalPath: "/tools/pdf/compress",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-compress.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "PDF Compressor — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/pdf/compress",
+      description: "Compress PDF files online for free. Reduce PDF size by up to 80% without losing quality — browser-based.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/pdf/merge": {
+    title: "Merge PDF Files Online Free — SmartUtilitiesAI",
+    description:
+      "Merge multiple PDF files into one online for free. Drag, reorder, and combine PDFs in seconds — browser-based, no uploads to servers, completely private.",
+    canonicalPath: "/tools/pdf/merge",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-merge.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "PDF Merger — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/pdf/merge",
+      description: "Merge multiple PDF files into one online for free. Drag, reorder, and combine PDFs — browser-based and private.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/pdf/split": {
+    title: "Split PDF Online Free — SmartUtilitiesAI",
+    description:
+      "Split a PDF into individual pages or custom page ranges online for free. Extract and download specific pages — privacy-first, all processing in your browser.",
+    canonicalPath: "/tools/pdf/split",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-split.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "PDF Splitter — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/pdf/split",
+      description: "Split a PDF into individual pages or custom ranges online for free — privacy-first browser-based tool.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/pdf/unlock": {
+    title: "PDF Unlock Online Free — Remove PDF Password",
+    description:
+      "Remove passwords and unlock protected PDF files online for free. Enter the password once and download an unlocked PDF — browser-based, no server uploads.",
+    canonicalPath: "/tools/pdf/unlock",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-unlock.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "PDF Unlocker — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/pdf/unlock",
+      description: "Remove passwords and unlock protected PDF files online for free — browser-based, no server uploads.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/pdf/protect": {
+    title: "Protect PDF with Password Online — SmartUtilitiesAI",
+    description:
+      "Add password protection to your PDF files online for free. Set open and edit passwords to secure sensitive documents — browser-based, completely private.",
+    canonicalPath: "/tools/pdf/protect",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-protect.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/rotate": {
+    title: "Rotate PDF Pages Online Free — SmartUtilitiesAI",
+    description:
+      "Rotate individual or all pages in a PDF online for free. Fix page orientation in seconds — browser-based tool with no file uploads to external servers.",
+    canonicalPath: "/tools/pdf/rotate",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-rotate.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/to-images": {
+    title: "Convert PDF to Images Online Free — SmartUtilitiesAI",
+    description:
+      "Convert PDF pages to JPG or PNG images online for free. Extract every page as a high-resolution image — fast, browser-based, no server uploads required.",
+    canonicalPath: "/tools/pdf/to-images",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-to-images.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/from-images": {
+    title: "Images to PDF Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert JPG, PNG, and WebP images to PDF online for free. Combine multiple images into a single PDF document — browser-based, privacy-first, no uploads.",
+    canonicalPath: "/tools/pdf/from-images",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-from-images.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/ocr": {
+    title: "PDF OCR — Extract Text from Scanned PDFs Online",
+    description:
+      "Extract text from scanned PDFs and images with OCR online for free. Convert image-based PDFs to searchable, editable text — browser-based, completely private.",
+    canonicalPath: "/tools/pdf/ocr",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-ocr.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/watermark": {
+    title: "Add Watermark to PDF Online Free — SmartUtilitiesAI",
+    description:
+      "Add text or image watermarks to PDF files online for free. Customize opacity, position, and size — fast, browser-based processing, no uploads to servers.",
+    canonicalPath: "/tools/pdf/watermark",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-watermark.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/remove-watermark": {
+    title: "Remove Watermark from PDF Online — SmartUtilitiesAI",
+    description:
+      "Remove unwanted watermarks from PDF files online for free. Clean up your documents quickly and easily — browser-based processing, your files stay private.",
+    canonicalPath: "/tools/pdf/remove-watermark",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-remove-watermark.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/pdf-to-word": {
+    title: "PDF to Word Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert PDF files to editable Word documents online for free. Preserve formatting, tables, and images — browser-based conversion with complete privacy.",
+    canonicalPath: "/tools/pdf/pdf-to-word",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-pdf-to-word.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/word-to-pdf": {
+    title: "Word to PDF Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert Word documents (DOCX, DOC) to PDF online for free. Preserve layout, fonts, and images — fast browser-based conversion, no server uploads needed.",
+    canonicalPath: "/tools/pdf/word-to-pdf",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-word-to-pdf.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/highlight": {
+    title: "Highlight PDF Text Online Free — SmartUtilitiesAI",
+    description:
+      "Highlight and annotate PDF text online for free. Add color highlights, underlines and notes to documents — browser-based, files stay on your device.",
+    canonicalPath: "/tools/pdf/highlight",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-highlight.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/delete-pages": {
+    title: "Delete PDF Pages Online Free — SmartUtilitiesAI",
+    description:
+      "Delete unwanted pages from a PDF online for free. Select and remove single or multiple pages quickly — browser-based, private, no file uploads to servers.",
+    canonicalPath: "/tools/pdf/delete-pages",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-delete-pages.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/reorder": {
+    title: "Reorder PDF Pages Online Free — SmartUtilitiesAI",
+    description:
+      "Reorder and rearrange PDF pages online for free. Drag and drop pages into any order and save — browser-based PDF organizer with complete privacy.",
+    canonicalPath: "/tools/pdf/reorder",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-reorder.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── QR Tools ─────────────────────────────────────────────────────────────
+
+  "/tools/qr": {
+    title: "QR Code Generator Hub — SmartUtilitiesAI",
+    description:
+      "Create QR codes for UPI payments, Wi-Fi, WhatsApp, contact cards, locations, URLs and more. Fully browser-based — no uploads, instant PNG/SVG download.",
+    canonicalPath: "/tools/qr",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/qr.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "QR Code Generator Hub — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/qr",
+      description: "Create QR codes for UPI, Wi-Fi, WhatsApp, contact, location, URL and more — fully browser-based, instant download.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/qr/upi": {
+    title: "UPI QR Code Generator (India) — SmartUtilitiesAI",
+    description:
+      "Generate UPI payment QR codes online instantly. Supports all major UPI apps. Download as PNG or SVG and share for instant payments — no uploads needed.",
+    canonicalPath: "/tools/qr/upi",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/qr-upi.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "UPI QR Code Generator — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/qr/upi",
+      description: "Generate UPI payment QR codes online instantly. Supports all major UPI apps — download PNG or SVG.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/qr/wifi": {
+    title: "Wi-Fi QR Code Generator Free — SmartUtilitiesAI",
+    description:
+      "Create Wi-Fi QR codes with SSID and password so guests can connect instantly. Download PNG or SVG — runs locally in your browser, no uploads or data sent.",
+    canonicalPath: "/tools/qr/wifi",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/qr-wifi.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/qr/whatsapp": {
+    title: "WhatsApp QR Code Generator — SmartUtilitiesAI",
+    description:
+      "Create WhatsApp QR codes for direct chat links and pre-filled messages. Instant PNG/SVG download — browser-based, no data sent to external servers.",
+    canonicalPath: "/tools/qr/whatsapp",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/qr-whatsapp.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/qr/contact": {
+    title: "Contact vCard QR Code Generator — SmartUtilitiesAI",
+    description:
+      "Create vCard QR codes with name, phone, email, and address. Scan to save contact instantly — fully browser-based, no uploads, instant PNG/SVG download.",
+    canonicalPath: "/tools/qr/contact",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/qr-contact.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/qr/location": {
+    title: "Location QR Code Generator — SmartUtilitiesAI",
+    description:
+      "Create a Google Maps location QR code for shops, events, or deliveries. Scan to navigate instantly — runs locally in your browser with no data uploads.",
+    canonicalPath: "/tools/qr/location",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/qr-location.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/qr/url": {
+    title: "URL QR Code Generator Free — SmartUtilitiesAI",
+    description:
+      "Create QR codes for any website URL online for free. Customize styling and download PNG or SVG — 100% local processing, no server uploads required.",
+    canonicalPath: "/tools/qr/url",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/qr-url.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── Calculators ──────────────────────────────────────────────────────────
+
+  "/tools/calculators": {
+    title: "Online Calculators — Finance, Tax & Work Tools",
+    description:
+      "Free online calculators for EMI, home loans, income tax, salary, commute costs, discounts and more. Accurate results instantly — no sign-up required.",
+    canonicalPath: "/tools/calculators",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Online Calculators Hub — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/calculators",
+      description: "Free online calculators for EMI, home loans, income tax, salary, commute costs and more — accurate, instant results.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/calculators/finance/emi-calculator": {
+    title: "EMI Calculator Online — Loan EMI in Seconds",
+    description:
+      "Calculate loan EMI online instantly. Enter loan amount, interest rate, and tenure to get monthly instalment, total interest, and full amortization schedule.",
+    canonicalPath: "/tools/calculators/finance/emi-calculator",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators-finance-emi-calculator.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "EMI Calculator — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/calculators/finance/emi-calculator",
+      description: "Calculate loan EMI online instantly with monthly instalment, total interest, and full amortization schedule.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/calculators/finance/emi-car-loan": {
+    title: "Car Loan EMI Calculator Online — SmartUtilitiesAI",
+    description:
+      "Calculate car loan EMI online instantly. Enter vehicle price, down payment, interest rate and tenure to see monthly payments and total interest payable.",
+    canonicalPath: "/tools/calculators/finance/emi-car-loan",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators-finance-emi-car-loan.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/calculators/finance/emi-home-loan": {
+    title: "Home Loan EMI Calculator Online — SmartUtilitiesAI",
+    description:
+      "Calculate home loan EMI online for free. Enter loan amount, interest rate and tenure to get monthly EMI, total payable amount and a full payment schedule.",
+    canonicalPath: "/tools/calculators/finance/emi-home-loan",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators-finance-emi-home-loan.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/calculators/finance/loan-eligibility": {
+    title: "Loan Eligibility Calculator Online — SmartUtilitiesAI",
+    description:
+      "Check your loan eligibility online for free. Enter income, expenses, and existing EMIs to find out how much loan you can qualify for — instant results.",
+    canonicalPath: "/tools/calculators/finance/loan-eligibility",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators-finance-loan-eligibility.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/calculators/finance/simple-interest": {
+    title: "Simple Interest Calculator Online — SmartUtilitiesAI",
+    description:
+      "Calculate simple interest online for free. Enter principal, rate and time to get interest earned or payable, total amount, and a clear breakdown instantly.",
+    canonicalPath: "/tools/calculators/finance/simple-interest",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators-finance-simple-interest.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/calculators/work/salary": {
+    title: "Salary Calculator Online — CTC to Take-Home Pay",
+    description:
+      "Calculate your take-home salary from CTC online. Break down gross salary, deductions, PF, tax, and net in-hand pay — free, accurate, and instant results.",
+    canonicalPath: "/tools/calculators/work/salary",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators-work-salary.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/calculators/work/commute-cost": {
+    title: "Commute Cost Calculator Online — SmartUtilitiesAI",
+    description:
+      "Calculate your daily, monthly, and yearly commute cost online. Enter distance, fuel type, and prices to find out what your work commute really costs you.",
+    canonicalPath: "/tools/calculators/work/commute-cost",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators-work-commute-cost.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/calculators/work/income-tax": {
+    title: "Income Tax Calculator India Online — SmartUtilitiesAI",
+    description:
+      "Calculate income tax for India online free. Compare old vs new tax regime, compute tax liability, and plan deductions — updated for the latest tax slabs.",
+    canonicalPath: "/tools/calculators/work/income-tax",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators-work-income-tax.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/calculators/work/leave-encashment": {
+    title: "Leave Encashment Calculator Online — SmartUtilitiesAI",
+    description:
+      "Calculate leave encashment payout online for free. Enter basic salary, leaves earned, and applicable rules to get an accurate leave encashment amount instantly.",
+    canonicalPath: "/tools/calculators/work/leave-encashment",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators-work-leave-encashment.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/calculators/shopping/discount": {
+    title: "Discount Calculator Online Free — SmartUtilitiesAI",
+    description:
+      "Calculate discounts, sale prices, and savings online instantly. Enter original price and discount percentage to find final price and amount saved — free.",
+    canonicalPath: "/tools/calculators/shopping/discount",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-calculators-shopping-discount.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── Office & Productivity ────────────────────────────────────────────────
+
+  "/tools/office-tools": {
+    title: "Office Tools — Convert, Transform & Automate Files",
+    description:
+      "Free online office tools: CSV to Excel, JSON to CSV, HTML to PDF, Markdown to HTML, invoice generator, file renaming and more — privacy-first, browser-based.",
+    canonicalPath: "/tools/office-tools",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Office Tools Hub — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/office-tools",
+      description: "Free online office tools: CSV/JSON/Excel converters, HTML to PDF, invoice generator and more — privacy-first.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/office-tools/csv-to-excel": {
+    title: "CSV to Excel Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert CSV files to Excel (XLSX) online for free. Preserve formatting and multiple sheets — fast, browser-based conversion with no file uploads to servers.",
+    canonicalPath: "/tools/office-tools/csv-to-excel",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-csv-to-excel.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/office-tools/json-to-csv": {
+    title: "JSON to CSV Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert JSON data to CSV format online for free. Flatten nested objects, choose columns, and export — browser-based, privacy-first, no server uploads.",
+    canonicalPath: "/tools/office-tools/json-to-csv",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-json-to-csv.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/office-tools/excel-to-csv": {
+    title: "Excel to CSV Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert Excel (XLSX/XLS) files to CSV online for free. Export all sheets or selected data as CSV — fast, browser-based processing with complete privacy.",
+    canonicalPath: "/tools/office-tools/excel-to-csv",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-excel-to-csv.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/office-tools/csv-to-json": {
+    title: "CSV to JSON Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert CSV files to JSON format online for free. Choose output structure, handle headers, and export — browser-based, private, instant results.",
+    canonicalPath: "/tools/office-tools/csv-to-json",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-csv-to-json.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/office-tools/html-to-pdf": {
+    title: "HTML to PDF Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert HTML pages or code to PDF online for free. Paste HTML or enter a URL and download a perfectly rendered PDF — browser-based, no server uploads.",
+    canonicalPath: "/tools/office-tools/html-to-pdf",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-html-to-pdf.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/office-tools/xml-to-json": {
+    title: "XML to JSON Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert XML data to JSON format online for free. Handle namespaces, attributes, and nested elements — browser-based converter, privacy-first, no uploads.",
+    canonicalPath: "/tools/office-tools/xml-to-json",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-xml-to-json.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/office-tools/markdown-to-html": {
+    title: "Markdown to HTML Converter Online — SmartUtilitiesAI",
+    description:
+      "Convert Markdown to HTML online for free. Preview rendered output and copy clean HTML code instantly — fully browser-based, private, no sign-up needed.",
+    canonicalPath: "/tools/office-tools/markdown-to-html",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-markdown-to-html.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/office-tools/json-to-xml": {
+    title: "JSON to XML Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert JSON data to well-formed XML online for free. Configure element names, attributes, and formatting — browser-based, private, instant conversion.",
+    canonicalPath: "/tools/office-tools/json-to-xml",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-json-to-xml.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/office-tools/file-renaming": {
+    title: "Bulk File Renaming Tool Online — SmartUtilitiesAI",
+    description:
+      "Rename multiple files in bulk online free. Apply patterns, add prefixes, suffixes, numbering, and date stamps — browser-based, files never leave your device.",
+    canonicalPath: "/tools/office-tools/file-renaming",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-file-renaming.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/office-tools/invoice-generator": {
+    title: "Free Invoice Generator Online — SmartUtilitiesAI",
+    description:
+      "Create professional invoices online for free. Add items, taxes, client details, and branding — then download as PDF instantly. No account or sign-up needed.",
+    canonicalPath: "/tools/office-tools/invoice-generator",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-invoice-generator.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Free Invoice Generator — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/office-tools/invoice-generator",
+      description: "Create professional invoices online for free. Add items, taxes, branding and download as PDF instantly.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/office-tools/email-text-utils": {
+    title: "Email & Text Utilities Online — SmartUtilitiesAI",
+    description:
+      "Clean, format, and transform email and text content online. Remove duplicates, extract emails, fix line breaks, and more — browser-based text utility tools.",
+    canonicalPath: "/tools/office-tools/email-text-utils",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-email-text-utils.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/office-tools/excel-append": {
+    title: "Excel Append & Merge Tool Online — SmartUtilitiesAI",
+    description:
+      "Append and merge Excel files online for free. Combine multiple XLSX sheets into one file — browser-based, private, no data sent to external servers.",
+    canonicalPath: "/tools/office-tools/excel-append",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-excel-append.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── Audio & Video ────────────────────────────────────────────────────────
+
+  "/tools/audio-video-studio": {
+    title: "Audio & Video Studio — Edit, Convert & Create",
+    description:
+      "Free online audio and video studio: edit videos, trim clips, convert formats, boost audio, extract audio, make GIFs and record your screen — all browser-based.",
+    canonicalPath: "/tools/audio-video-studio",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Audio & Video Studio — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/audio-video-studio",
+      description: "Free online audio and video studio: edit, trim, convert, boost audio, extract audio, make GIFs, record screen — browser-based.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/audio-video-studio/video-editor": {
+    title: "Online Video Editor Free — SmartUtilitiesAI",
+    description:
+      "Edit videos online free — no software install needed. Trim, cut, add text, filters, and transitions with this browser-based, privacy-first video editor.",
+    canonicalPath: "/tools/audio-video-studio/video-editor",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-video-editor.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Online Video Editor — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/audio-video-studio/video-editor",
+      description: "Edit videos online for free — trim, cut, add text, filters and transitions — browser-based, privacy-first.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/audio-video-studio/video-trim-split": {
+    title: "Video Trimmer & Splitter Online Free — SmartUtilitiesAI",
+    description:
+      "Trim and split video files online for free. Remove unwanted sections, cut clips to size, and download instantly — browser-based, no uploads to servers.",
+    canonicalPath: "/tools/audio-video-studio/video-trim-split",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-video-trim-split.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/audio-video-studio/video-converter": {
+    title: "Video Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert video files between MP4, WebM, AVI, MOV and more online for free. Fast browser-based conversion — your video files never leave your device.",
+    canonicalPath: "/tools/audio-video-studio/video-converter",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-video-converter.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/audio-video-studio/audio-booster": {
+    title: "Audio Booster Online Free — Increase Volume Online",
+    description:
+      "Boost audio volume for videos and audio files online for free. Normalize, amplify, or custom boost levels without re-encoding — browser-based, fast, private.",
+    canonicalPath: "/tools/audio-video-studio/audio-booster",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-audio-booster.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/audio-video-studio/extract-audio": {
+    title: "Extract Audio from Video Online Free — SmartUtilitiesAI",
+    description:
+      "Extract audio from video files online for free. Save MP3 or WAV from any MP4, WebM, or AVI — browser-based extraction with no uploads to external servers.",
+    canonicalPath: "/tools/audio-video-studio/extract-audio",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-extract-audio.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/audio-video-studio/merge-media": {
+    title: "Merge Audio & Video Files Online — SmartUtilitiesAI",
+    description:
+      "Merge multiple audio or video files online for free. Combine clips into a single file in seconds — browser-based media merger, privacy-first, no uploads.",
+    canonicalPath: "/tools/audio-video-studio/merge-media",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-merge-media.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/audio-video-studio/gif-maker": {
+    title: "GIF Maker Online Free — Video to GIF Converter",
+    description:
+      "Create animated GIFs from videos or images online for free. Set frame rate, size, and loop settings — browser-based GIF maker, instant download, no uploads.",
+    canonicalPath: "/tools/audio-video-studio/gif-maker",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-gif-maker.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/audio-video-studio/convert-audio": {
+    title: "Audio Converter Online Free — SmartUtilitiesAI",
+    description:
+      "Convert audio files between MP3, WAV, AAC, OGG, FLAC and more online for free. Fast browser-based audio conversion — files stay on your device, fully private.",
+    canonicalPath: "/tools/audio-video-studio/convert-audio",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-convert-audio.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/audio-video-studio/thumbnail": {
+    title: "YouTube Thumbnail Maker Online Free — SmartUtilitiesAI",
+    description:
+      "Create eye-catching YouTube thumbnails online for free. Use templates, add text, images, and effects — browser-based thumbnail designer, instant download.",
+    canonicalPath: "/tools/audio-video-studio/thumbnail",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-thumbnail.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/audio-video-studio/screen-recorder": {
+    title: "Screen Recorder Online Free — SmartUtilitiesAI",
+    description:
+      "Record your screen online for free directly in your browser. Capture full screen, window, or tab with optional audio — no software install, instant download.",
+    canonicalPath: "/tools/audio-video-studio/screen-recorder",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-screen-recorder.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/audio-video-studio/media-download-studio": {
+    title: "Media Download Studio — SmartUtilitiesAI",
+    description:
+      "Download media from popular platforms online. Save videos and audio for offline use — browser-based media downloader with support for multiple formats.",
+    canonicalPath: "/tools/audio-video-studio/media-download-studio",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-media-download-studio.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── File Tools ───────────────────────────────────────────────────────────
+
+  "/tools/file-conversion": {
+    title: "File Conversion Tools Online Free — SmartUtilitiesAI",
+    description:
+      "Convert files between dozens of formats online for free. Documents, images, audio, video and more — browser-based file converter with privacy-first processing.",
+    canonicalPath: "/tools/file-conversion",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-file-conversion.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/file-comparator/text": {
+    title: "Text File Comparator Online Free — SmartUtilitiesAI",
+    description:
+      "Compare two text files or code snippets online for free. Highlight differences, additions, and deletions side-by-side — browser-based diff tool, fully private.",
+    canonicalPath: "/tools/file-comparator/text",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-file-comparator-text.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/local-share": {
+    title: "Local File Share — Transfer Files on Your Network",
+    description:
+      "Share files between devices on your local network without internet. Fast, private peer-to-peer transfer — browser-based local sharing with zero cloud uploads.",
+    canonicalPath: "/tools/local-share",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-local-share.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── Web & Network ────────────────────────────────────────────────────────
+
+  "/tools/web-trust": {
+    title: "Web & Network Trust Tools — SmartUtilitiesAI",
+    description:
+      "Test your internet speed, check website safety, scan for device vulnerabilities, and monitor data usage — free web trust and network security tools online.",
+    canonicalPath: "/tools/web-trust",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-web-trust.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/web-trust/internet-speed-test": {
+    title: "Internet Speed Test Online Free — SmartUtilitiesAI",
+    description:
+      "Test your internet speed online for free. Measure download, upload, and ping in seconds — accurate, no app install needed, works on any device or browser.",
+    canonicalPath: "/tools/web-trust/internet-speed-test",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-web-trust-internet-speed-test.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Internet Speed Test — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/web-trust/internet-speed-test",
+      description: "Test internet speed online for free. Measure download, upload, and ping — accurate, no install, works on any browser.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/web-trust/website-safety-checker": {
+    title: "Website Safety Checker Online Free — SmartUtilitiesAI",
+    description:
+      "Check if a website is safe before you visit. Scan URLs for malware, phishing, and blacklists online for free — protect yourself with our website trust checker.",
+    canonicalPath: "/tools/web-trust/website-safety-checker",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-web-trust-website-safety-checker.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Website Safety Checker — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/web-trust/website-safety-checker",
+      description: "Check if a website is safe. Scan URLs for malware, phishing, and blacklists online for free.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  "/tools/web-trust/device-security-check": {
+    title: "Device Security Check Online — SmartUtilitiesAI",
+    description:
+      "Check your device's security posture online for free. Detect browser vulnerabilities, insecure settings, and privacy risks — no downloads or software installs.",
+    canonicalPath: "/tools/web-trust/device-security-check",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-web-trust-device-security-check.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/web-trust/device-system-assistant": {
+    title: "Device System Assistant Online — SmartUtilitiesAI",
+    description:
+      "Get details about your device, browser, OS, screen, network and more online. Instant system diagnostics without any app install — browser-based, fully private.",
+    canonicalPath: "/tools/web-trust/device-system-assistant",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-web-trust-device-system-assistant.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/web-trust/data-usage-calculator": {
+    title: "Data Usage Calculator Online — SmartUtilitiesAI",
+    description:
+      "Calculate internet data usage online for free. Estimate how much data streaming, browsing, gaming, or remote work consumes — plan your data pack better.",
+    canonicalPath: "/tools/web-trust/data-usage-calculator",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-web-trust-data-usage-calculator.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── Security ─────────────────────────────────────────────────────────────
+
+  "/tools/security/security-tools-home": {
+    title: "Security Tools — Passwords & Data Safety Online",
+    description:
+      "Free online security tools: password safety lab, hash generators, and encryption helpers. Protect your data with privacy-first browser-based security utilities.",
+    canonicalPath: "/tools/security/security-tools-home",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-security-security-tools-home.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/security/password-safety-lab": {
+    title: "Password Safety Lab — Test & Generate Passwords",
+    description:
+      "Test password strength and generate secure passwords online free. Analyze vulnerabilities, check entropy, and create strong random passwords — fully private.",
+    canonicalPath: "/tools/security/password-safety-lab",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-security-password-safety-lab.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Password Safety Lab — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/tools/security/password-safety-lab",
+      description: "Test password strength and generate secure passwords online for free. Analyze entropy and create strong random passwords — fully private.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  // ─── Social Tools ─────────────────────────────────────────────────────────
+
+  "/tools/social": {
+    title: "Social Media Tools — Captions & Viral Hooks Online",
+    description:
+      "Free social media tools: generate captions, viral hooks, and engaging content for Instagram, TikTok, LinkedIn and more — AI-powered, free, no account needed.",
+    canonicalPath: "/tools/social",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-social.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/social/caption-generator": {
+    title: "Social Media Caption Generator Free — SmartUtilitiesAI",
+    description:
+      "Generate compelling social media captions for Instagram, Facebook, Twitter, and LinkedIn for free. AI-powered, fast, and tailored to your niche — no sign-up.",
+    canonicalPath: "/tools/social/caption-generator",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-social-caption-generator.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/social/viral-hook-generator": {
+    title: "Viral Hook Generator Online Free — SmartUtilitiesAI",
+    description:
+      "Generate viral hooks for social media posts, Reels, and TikToks free. AI-crafted opening lines that stop the scroll — instant results, no login needed.",
+    canonicalPath: "/tools/social/viral-hook-generator",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-social-viral-hook-generator.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  // ─── Communication ────────────────────────────────────────────────────────
+
+  "/private-messenger": {
+    title: "Private Messenger — Secure WebRTC Browser Chat",
+    description:
+      "Free browser-to-browser private chat with QR code room link-up, file transfers, and voice/video calls. No server storage. Powered by WebRTC. Zero signup needed.",
+    canonicalPath: "/private-messenger",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/private-messenger.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Private Messenger — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/private-messenger",
+      description:
+        "Free browser-to-browser private chat with QR code room link-up, file transfers, and voice/video calls. No server-side message storage. Powered by WebRTC. Zero signup.",
+      applicationCategory: "CommunicationApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+      featureList: [
+        "Peer-to-peer WebRTC messaging",
+        "QR code room invite — scan and join",
+        "File transfer with live progress tracking",
+        "Voice and video calls",
+        "Zero server-side message storage",
+        "Custom emoji avatar and display name",
+        "No signup or account required",
+        "Works on any modern browser",
+      ],
+      isPartOf: {
+        "@type": "WebSite",
+        name: "SmartUtilitiesAI",
+        url: "https://smartutilitiesai.com",
+      },
+    },
+  },
+
+  "/live-camera-monitor": {
+    title: "Live Camera Monitor Online Free — SmartUtilitiesAI",
+    description:
+      "Turn your browser into a live camera monitor free. View your webcam feed, set motion alerts, and record clips — browser-based, no app install required.",
+    canonicalPath: "/live-camera-monitor",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/live-camera-monitor.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Live Camera Monitor — SmartUtilitiesAI",
+      url: "https://smartutilitiesai.com/live-camera-monitor",
+      description: "Turn any browser into a live camera monitor for free. View webcam feed, set motion alerts, and record clips — browser-based, no install.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
+  },
+
+  // ─── Student ──────────────────────────────────────────────────────────────
+
+  "/tools/student-exam-helper": {
+    title: "Student Exam Helper Online Free — SmartUtilitiesAI",
+    description:
+      "Free online exam helper for students: summarize notes, generate practice questions, create flashcards, and study smarter — AI-powered, no account needed.",
+    canonicalPath: "/tools/student-exam-helper",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-student-exam-helper.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
   },
 };

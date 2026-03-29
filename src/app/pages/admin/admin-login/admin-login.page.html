@@ -1,0 +1,77 @@
+<div class="loginPage">
+
+  <!-- Gradient background -->
+  <div class="bgGrad" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
+  <!-- Card -->
+  <div class="card">
+
+    <!-- Logo -->
+    <div class="logo">
+      <div class="logoIcon">🔧</div>
+      <div class="logoText">
+        <span class="logoName">SmartUtilitiesAI</span>
+        <span class="logoSub">Admin Panel</span>
+      </div>
+    </div>
+
+    <!-- Title — using div to avoid global h1 CSS variable override -->
+    <div class="title" role="heading" aria-level="1">Sign in</div>
+    <div class="subtitle">Enter your admin password to continue.</div>
+
+    <!-- Locked alert -->
+    @if (isLocked) {
+      <div class="alert alertError">
+        🔒 Locked — wait <strong>{{ lockSecondsLeft }}s</strong>
+      </div>
+    }
+
+    <!-- Error alert -->
+    @if (error() && !isLocked) {
+      <div class="alert alertError">{{ error() }}</div>
+    }
+
+    <!-- Form -->
+    <form (ngSubmit)="submit()" autocomplete="off" novalidate>
+
+      <div class="fieldGroup">
+        <label class="fieldLabel" for="pass">Password</label>
+        <div class="fieldWrap">
+          <input
+            id="pass"
+            class="fieldInput"
+            [type]="showPass ? 'text' : 'password'"
+            [(ngModel)]="password"
+            name="password"
+            placeholder="Enter admin password"
+            autocomplete="current-password"
+            [disabled]="loading() || isLocked"
+            (keydown)="onKeyDown($event)"
+          />
+          <button
+            type="button"
+            class="eyeBtn"
+            (click)="showPass = !showPass"
+            [attr.aria-label]="showPass ? 'Hide' : 'Show'"
+          >{{ showPass ? '🙈' : '👁️' }}</button>
+        </div>
+      </div>
+
+      <button type="submit" class="signInBtn" [disabled]="loading() || isLocked || !password.trim()">
+        @if (loading()) {
+          <span class="btnSpinner"></span> Verifying…
+        } @else {
+          Sign in →
+        }
+      </button>
+
+    </form>
+
+    <a routerLink="/" class="backLink">← Back to SmartUtilitiesAI</a>
+
+  </div>
+</div>

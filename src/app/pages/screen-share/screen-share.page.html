@@ -1,0 +1,648 @@
+<div class="screenSharePage" [class.viewerFocus]="isViewerFocusMode">
+  <div class="bgBlob blobOne"></div>
+  <div class="bgBlob blobTwo"></div>
+  <div class="gridGlow"></div>
+
+  <div class="screenShareShell">
+    <section class="hero cardGlass" *ngIf="!isViewerFocusMode; else viewerFocusHead">
+      <div class="heroCopy">
+        <div class="topMini">
+          <span class="miniPill">Browser-based</span>
+          <span class="miniPill">QR quick connect</span>
+          <span class="miniPill">No uploads</span>
+          <span class="miniPill">Full-screen ready</span>
+        </div>
+
+        <h1>Live Screen Share</h1>
+        <p class="heroText">
+          Create a private room, show the QR code, start sharing your full screen,
+          window, or tab, and let the other device watch instantly in the browser.
+        </p>
+      </div>
+
+      <div class="modeSwitch" role="tablist" aria-label="Choose mode">
+        <button
+          type="button"
+          class="modeBtn"
+          [class.active]="mode === 'share'"
+          (click)="switchMode('share')"
+        >
+          Share this screen
+        </button>
+
+        <button
+          type="button"
+          class="modeBtn"
+          [class.active]="mode === 'viewer'"
+          (click)="switchMode('viewer')"
+        >
+          Watch a shared screen
+        </button>
+      </div>
+    </section>
+
+    <ng-template #viewerFocusHead>
+      <section class="focusHead cardGlass">
+        <div>
+          <h1>Live Screen Viewer</h1>
+          <p class="heroText">
+            Session {{ sessionIdDisplay }} is opened in viewer-only mode.
+          </p>
+        </div>
+
+        <div class="actionBar compact">
+          <button type="button" class="dangerBtn" (click)="closeViewerAndGoHome()">
+            Close session
+          </button>
+        </div>
+      </section>
+    </ng-template>
+
+    <section class="stepsRow" *ngIf="mode === 'share' && !isViewerFocusMode">
+      <div class="stepCard cardGlass" [class.active]="shareStep === 'idle'">
+        <div class="stepNo">1</div>
+        <div>
+          <h3>Create room</h3>
+          <p>Generate the session and show the QR code first.</p>
+        </div>
+      </div>
+
+      <div class="stepCard cardGlass" [class.active]="shareStep === 'room-ready'">
+        <div class="stepNo">2</div>
+        <div>
+          <h3>Scan QR</h3>
+          <p>Let the viewer device scan the QR code or open the watch link.</p>
+        </div>
+      </div>
+
+      <div class="stepCard cardGlass" [class.active]="shareStep === 'sharing'">
+        <div class="stepNo">3</div>
+        <div>
+          <h3>Start sharing</h3>
+          <p>Choose the full screen, window, or tab from the browser prompt.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="stepsRow" *ngIf="mode === 'viewer' && !isViewerFocusMode">
+      <div class="stepCard cardGlass">
+        <div class="stepNo">1</div>
+        <div>
+          <h3>Enter or scan</h3>
+          <p>Use the session code, QR code, or shared watch link.</p>
+        </div>
+      </div>
+
+      <div class="stepCard cardGlass">
+        <div class="stepNo">2</div>
+        <div>
+          <h3>Connect</h3>
+          <p>The page will join the room and wait for the screen stream.</p>
+        </div>
+      </div>
+
+      <div class="stepCard cardGlass">
+        <div class="stepNo">3</div>
+        <div>
+          <h3>Watch or save</h3>
+          <p>Watch live, maximize, unmute audio, and optionally save the stream.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="statusRow">
+      <div class="statusCard cardGlass">
+        <span class="statusLabel">Signal</span>
+        <span class="statusPill" [class]="signalBadgeClass">{{ signalText }}</span>
+      </div>
+
+      <div class="statusCard cardGlass">
+        <span class="statusLabel">Session</span>
+        <span class="statusPill" [class]="streamBadgeClass">{{ connectionText }}</span>
+      </div>
+    </section>
+
+    <section class="alerts" *ngIf="errorText || infoText || scannerError">
+      <div class="alert error" *ngIf="errorText">{{ errorText }}</div>
+      <div class="alert info" *ngIf="infoText">{{ infoText }}</div>
+      <div class="alert error" *ngIf="scannerError">{{ scannerError }}</div>
+    </section>
+
+    <section class="mainGrid" [class.focusGrid]="isViewerFocusMode">
+      <div class="videoCard cardGlass">
+        <div class="sectionHead">
+          <div>
+            <h2>{{ pageTitle }}</h2>
+            <p class="subText">
+              {{
+                mode === 'share'
+                  ? 'Create room → show QR → start sharing.'
+                  : 'Scan QR or enter the code to watch live.'
+              }}
+            </p>
+          </div>
+
+          <span class="liveDot" [class.on]="live">
+            {{ live ? 'LIVE' : 'STANDBY' }}
+          </span>
+        </div>
+
+        <div class="videoShell" [attr.data-mode]="mode">
+          <video
+            #localVideo
+            *ngIf="mode === 'share'"
+            autoplay
+            playsinline
+            muted
+          ></video>
+
+          <video
+            #remoteVideo
+            *ngIf="mode === 'viewer'"
+            autoplay
+            playsinline
+          ></video>
+
+          <div class="videoEmpty" *ngIf="mode === 'share' && !shareStarted">
+            <div class="emptyIcon">
+              {{ shareStep === 'idle' ? '🧩' : shareStep === 'room-ready' ? '🔳' : '🖥️' }}
+            </div>
+            <h3>
+              {{
+                shareStep === 'idle'
+                  ? 'Create a room first'
+                  : shareStep === 'room-ready'
+                  ? 'Room is ready'
+                  : 'Shared screen preview will appear here'
+              }}
+            </h3>
+            <p>
+              {{
+                shareStep === 'idle'
+                  ? 'Click Create room to generate the session QR code.'
+                  : shareStep === 'room-ready'
+                  ? 'Now let the other device scan the QR code, then click Start sharing.'
+                  : 'The shared screen preview will appear here.'
+              }}
+            </p>
+          </div>
+
+          <div class="videoEmpty" *ngIf="mode === 'viewer' && !hasRemoteStream">
+            <div class="emptyIcon">🖥️</div>
+            <h3>Shared screen will appear here</h3>
+            <p>Connect to a session and wait for the presenter to start sharing.</p>
+          </div>
+
+          <div class="overlayPanel" *ngIf="mode === 'share' && shareStarted">
+            <div class="overlayRow">
+              <span class="overlayBadge">LIVE SHARE</span>
+              <span>{{ senderOverlayTime }}</span>
+            </div>
+            <div class="overlayRow">
+              <span>Session:</span>
+              <span>{{ sessionIdDisplay }}</span>
+            </div>
+            <div class="overlayRow">
+              <span>Source:</span>
+              <span>{{ screenLabel }}</span>
+            </div>
+            <div class="overlayRow">
+              <span>Audio:</span>
+              <span>{{ localAudioText }}</span>
+            </div>
+          </div>
+
+          <div class="overlayPanel" *ngIf="mode === 'viewer'">
+            <div class="overlayRow">
+              <span class="overlayBadge">LIVE VIEW</span>
+              <span>{{ senderOverlayTime || viewerLocalTime }}</span>
+            </div>
+            <div class="overlayRow">
+              <span>Session:</span>
+              <span>{{ sessionIdDisplay }}</span>
+            </div>
+            <div class="overlayRow">
+              <span>Source:</span>
+              <span>{{ peerScreenLabel }}</span>
+            </div>
+            <div class="overlayRow">
+              <span>Audio:</span>
+              <span>{{ peerAudioText }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="actionBar" *ngIf="mode === 'share'">
+          <button
+            type="button"
+            class="primaryBtn"
+            (click)="createRoom()"
+            *ngIf="shareStep === 'idle'"
+          >
+            Create room
+          </button>
+
+          <button
+            type="button"
+            class="primaryBtn"
+            (click)="startShare()"
+            *ngIf="shareStep !== 'idle'"
+            [disabled]="!canStartShare"
+          >
+            {{ shareStarted ? 'Sharing started' : 'Start sharing' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="replaceSharedScreen()"
+            [disabled]="!shareStarted"
+          >
+            Change source
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="toggleWakeLock()"
+            [disabled]="!shareStarted || !supportsWakeLock"
+          >
+            {{ wakeLockWanted ? 'Wake lock on' : 'Keep screen awake' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="toggleFullscreen('local')"
+            [disabled]="!shareStarted"
+          >
+            Maximize
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="startLocalRecording()"
+            [disabled]="!canRecordLocal || recordingState === 'recording'"
+          >
+            Save stream
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="stopCurrentRecording()"
+            [disabled]="recordingState !== 'recording'"
+          >
+            Stop saving
+          </button>
+
+          <button
+            type="button"
+            class="dangerBtn"
+            (click)="endShareSession()"
+            [disabled]="shareStep === 'idle' && !shareStarted"
+          >
+            End session
+          </button>
+        </div>
+
+        <div class="actionBar" *ngIf="mode === 'viewer'">
+          <button
+            type="button"
+            class="primaryBtn"
+            (click)="joinAsViewer()"
+            *ngIf="!isViewerFocusMode"
+          >
+            {{ viewerJoined ? 'Reconnect' : 'Connect now' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="openScanner()"
+            *ngIf="!isViewerFocusMode"
+          >
+            Scan QR code
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="toggleRemoteAudio()"
+            [disabled]="!remoteAudioAvailable"
+          >
+            {{ remoteAudioMuted ? 'Unmute audio' : 'Mute audio' }}
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="toggleFullscreen('remote')"
+            [disabled]="!hasRemoteStream"
+          >
+            Maximize
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="startRemoteRecording()"
+            [disabled]="!canRecordRemote || recordingState === 'recording'"
+          >
+            Save stream
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="stopCurrentRecording()"
+            [disabled]="recordingState !== 'recording'"
+          >
+            Stop saving
+          </button>
+
+          <button
+            type="button"
+            class="dangerBtn"
+            (click)="closeViewerAndGoHome()"
+            *ngIf="isViewerFocusMode"
+          >
+            Close session
+          </button>
+
+          <button
+            type="button"
+            class="dangerBtn"
+            (click)="disconnectViewer()"
+            [disabled]="!viewerJoined && !hasRemoteStream"
+            *ngIf="!isViewerFocusMode"
+          >
+            Disconnect
+          </button>
+
+          <button
+            type="button"
+            class="secondaryBtn"
+            (click)="resetEverything()"
+            *ngIf="!isViewerFocusMode"
+          >
+            Reset
+          </button>
+        </div>
+
+        <div class="recordCard" *ngIf="recordingState !== 'idle' || recordedBlobUrl">
+          <div class="recordHead">
+            <strong>Local save</strong>
+            <span class="recordPill" [class.isLive]="recordingState === 'recording'">
+              {{
+                recordingState === 'recording'
+                  ? 'Saving...'
+                  : recordedBlobUrl
+                  ? 'Ready'
+                  : 'Idle'
+              }}
+            </span>
+          </div>
+
+          <p class="recordText" *ngIf="recordingState === 'recording'">
+            {{ recordingLabel }}
+          </p>
+
+          <p class="recordText" *ngIf="recordedBlobUrl">
+            Your saved video is ready.
+          </p>
+
+          <div class="inlineActions" *ngIf="recordedBlobUrl">
+            <button type="button" class="smallBtn" (click)="downloadRecording()">
+              Download video
+            </button>
+
+            <button type="button" class="smallBtn" (click)="clearRecordedVideo()">
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sideStack" *ngIf="!isViewerFocusMode">
+        <div class="cardGlass sideCard" *ngIf="mode === 'share'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>Room and QR</h3>
+              <p class="subText">Create the room first, then show this QR code.</p>
+            </div>
+          </div>
+
+          <div class="qrPanel" *ngIf="qrCodeDataUrl; else qrPlaceholder">
+            <img [src]="qrCodeDataUrl" alt="Watch session QR code" />
+            <p>Scan this QR code from the viewer device.</p>
+          </div>
+
+          <ng-template #qrPlaceholder>
+            <div class="qrPlaceholder">
+              Create room to generate the QR code.
+            </div>
+          </ng-template>
+
+          <div class="detailBlock">
+            <label>Session code</label>
+            <div class="valueRow bigValue">{{ sessionIdDisplay }}</div>
+
+            <div class="inlineActions">
+              <button
+                type="button"
+                class="smallBtn"
+                (click)="copySessionCode()"
+                [disabled]="!sessionId"
+              >
+                Copy code
+              </button>
+
+              <button
+                type="button"
+                class="smallBtn"
+                (click)="createRoom()"
+              >
+                New room
+              </button>
+            </div>
+          </div>
+
+          <div class="detailBlock">
+            <label>Watch link</label>
+            <textarea
+              class="linkBox"
+              readonly
+              [value]="watchUrl"
+              placeholder="Create room to generate the watch link"
+            ></textarea>
+
+            <div class="inlineActions">
+              <button
+                type="button"
+                class="smallBtn"
+                (click)="copyWatchLink()"
+                [disabled]="!watchUrl"
+              >
+                Copy link
+              </button>
+
+              <button
+                type="button"
+                class="smallBtn"
+                (click)="shareWatchLink()"
+                [disabled]="!watchUrl"
+              >
+                Share
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cardGlass sideCard" *ngIf="mode === 'share'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>Share settings</h3>
+              <p class="subText">Set the share behavior before starting the session.</p>
+            </div>
+          </div>
+
+          <div class="settingsGrid">
+            <button
+              type="button"
+              class="settingPill"
+              [class.active]="includeSystemAudio"
+              (click)="includeSystemAudio = !includeSystemAudio"
+            >
+              System audio: {{ includeSystemAudio ? 'On' : 'Off' }}
+            </button>
+
+            <button
+              type="button"
+              class="settingPill"
+              [class.active]="captureCursor"
+              (click)="captureCursor = !captureCursor"
+            >
+              Cursor: {{ captureCursor ? 'Shown' : 'Hidden' }}
+            </button>
+
+            <button
+              type="button"
+              class="settingPill"
+              [class.active]="preferCurrentTab"
+              (click)="preferCurrentTab = !preferCurrentTab"
+            >
+              Prefer current tab: {{ preferCurrentTab ? 'On' : 'Off' }}
+            </button>
+          </div>
+
+          <ul class="metricList">
+            <li><strong>Current source:</strong> {{ screenLabel }}</li>
+            <li><strong>Resolution:</strong> {{ screenResolutionText }}</li>
+            <li><strong>Audio status:</strong> {{ localAudioText }}</li>
+            <li><strong>Recording:</strong> {{ supportsRecording ? 'Supported' : 'Not supported' }}</li>
+          </ul>
+        </div>
+
+        <div class="cardGlass sideCard" *ngIf="mode === 'share'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>Privacy notes</h3>
+              <p class="subText">Helpful reminders before you start sharing.</p>
+            </div>
+          </div>
+
+          <ul class="metricList">
+            <li>Only the screen, window, or tab you choose in the browser prompt is shared.</li>
+            <li>You can stop sharing any time from the browser sharing bar.</li>
+            <li>Keep this tab open while presenting for a stable connection.</li>
+            <li>Use “Change source” to swap what you are sharing without creating a new room.</li>
+          </ul>
+        </div>
+
+        <div class="cardGlass sideCard" *ngIf="mode === 'viewer'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>Join a live share</h3>
+              <p class="subText">Paste the session code or scan the QR code any time.</p>
+            </div>
+          </div>
+
+          <div class="detailBlock">
+            <label for="sessionCodeInput">Session code</label>
+            <input
+              id="sessionCodeInput"
+              class="textInput"
+              type="text"
+              [(ngModel)]="sessionInput"
+              placeholder="Example: a1b2c3d4e5f6"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+          </div>
+
+          <div class="inlineActions inlineGrid">
+            <button type="button" class="primaryBtn full" (click)="joinAsViewer()">
+              Connect now
+            </button>
+
+            <button type="button" class="secondaryBtn full" (click)="openScanner()">
+              Open QR scanner
+            </button>
+
+            <label class="secondaryBtn full uploadBtn">
+              Scan from image
+              <input type="file" accept="image/*" hidden (change)="scanQrFromImage($event)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="cardGlass sideCard" *ngIf="mode === 'viewer'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>Viewer details</h3>
+              <p class="subText">Screen source, audio, and session details.</p>
+            </div>
+          </div>
+
+          <ul class="metricList">
+            <li><strong>Session:</strong> {{ sessionIdDisplay }}</li>
+            <li><strong>Source:</strong> {{ peerScreenLabel }}</li>
+            <li><strong>Resolution:</strong> {{ peerResolutionText }}</li>
+            <li><strong>Presenter audio:</strong> {{ peerAudioText }}</li>
+            <li><strong>Your local time:</strong> {{ viewerLocalTime }}</li>
+            <li><strong>Presenter time:</strong> {{ senderOverlayTime || 'Waiting for presenter...' }}</li>
+          </ul>
+        </div>
+
+        <div class="cardGlass sideCard" *ngIf="mode === 'viewer'">
+          <div class="sectionHead slim">
+            <div>
+              <h3>QR scanner</h3>
+              <p class="subText">Scan the code whenever you want to join a session.</p>
+            </div>
+          </div>
+
+          <div class="scannerShell" *ngIf="scannerOpen; else scannerHint">
+            <video #scannerVideo autoplay playsinline muted></video>
+            <div class="scannerFrame"></div>
+          </div>
+
+          <ng-template #scannerHint>
+            <div class="qrPlaceholder">
+              Open the scanner and point it at the QR code shown on the presenter device.
+            </div>
+          </ng-template>
+
+          <div class="inlineActions" *ngIf="scannerOpen">
+            <button type="button" class="dangerBtn full" (click)="closeScanner()">
+              Stop scanner
+            </button>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </div>
+</div>
