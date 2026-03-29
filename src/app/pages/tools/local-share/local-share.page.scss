@@ -251,12 +251,16 @@ h3 {
   font-size: 15px;
 }
 
-.wizardNav {
+.wizardNav,
+.mobileWizardNav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   padding: 14px;
   margin-top: 20px;
+}
+
+.wizardNav {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .wizardNavItem {
@@ -755,7 +759,15 @@ h3 {
 
 @media (max-width: 720px) {
   .pageWrap {
-    padding: 14px;
+    padding: 12px;
+  }
+
+  .heroCard {
+    display: none;
+  }
+
+  .mobileHero {
+    display: block;
   }
 
   .heroCard,
@@ -767,22 +779,35 @@ h3 {
   .logCard,
   .metricCard,
   .recentCard,
-  .modalCard {
+  .modalCard,
+  .mobileHero {
     padding: 16px;
     border-radius: 22px;
   }
 
   .wizardNav {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(170px, 1fr);
-    grid-template-columns: none;
+    display: none;
+  }
+
+  .mobileWizardNav {
     gap: 10px;
     padding: 10px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x proximity;
+  }
+
+  .mobileWizardBtn {
+    min-height: 68px;
+    padding: 12px;
+  }
+
+  .mobileWizardBtn strong {
+    font-size: 14px;
+    line-height: 1.1;
+  }
+
+  .mobileWizardBtn small {
+    font-size: 11px;
+    line-height: 1.2;
+    margin-top: 2px;
   }
 
   .wizardNavItem {
@@ -825,6 +850,17 @@ h3 {
     flex-direction: column;
   }
 
+  .shareIconActions,
+  .quickIconActions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .iconActionBtn {
+    width: 100%;
+    min-height: 74px;
+    padding: 10px 8px;
+  }
+
   .uploadBox {
     padding: 16px;
     gap: 12px;
@@ -837,6 +873,34 @@ h3 {
     height: 48px;
     min-width: 48px;
     font-size: 20px;
+  }
+
+  .pairWrap {
+    gap: 14px;
+  }
+
+  .pairMeta,
+  .mobileReadyCard,
+  .transferBanner,
+  .statusPill,
+  .deviceCard,
+  .miniStatePill,
+  .metricRow {
+    border-radius: 18px;
+  }
+
+  .qrBox {
+    min-height: auto;
+    padding: 14px;
+  }
+
+  .qrBox img {
+    max-width: 240px;
+    padding: 10px;
+  }
+
+  .compactTransferSummary {
+    grid-template-columns: 1fr 1fr;
   }
 
   .metricRow,
@@ -859,4 +923,205 @@ h3 {
     top: 12px;
     right: 12px;
   }
+}
+
+@media (max-width: 520px) {
+  .mobileHeroTop {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .shareIconActions,
+  .quickIconActions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .compactTransferSummary,
+  .miniStateRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.mobileHero {
+  display: none;
+}
+
+.mobileHeroTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.mobileEyebrow {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-weight: 800;
+  color: var(--muted, #a8b6d6);
+}
+
+.mobileStatusBadge,
+.mobileReadyCard,
+.miniStatePill,
+.mobileWizardBtn,
+.iconActionBtn {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+:host-context(.theme-light) .mobileStatusBadge,
+:host-context(.theme-light) .mobileReadyCard,
+:host-context(.theme-light) .miniStatePill,
+:host-context(.theme-light) .mobileWizardBtn,
+:host-context(.theme-light) .iconActionBtn {
+  border-color: rgba(22, 42, 78, 0.08);
+  background: rgba(16, 34, 68, 0.04);
+}
+
+.mobileStatusBadge,
+.mobileReadyCard {
+  padding: 14px 16px;
+}
+
+.mobileStatusBadge span,
+.mobileReadyCard small,
+.mobileWizardBtn small,
+.iconActionBtn small {
+  color: var(--muted, #a8b6d6);
+}
+
+:host-context(.theme-light) .mobileStatusBadge span,
+:host-context(.theme-light) .mobileReadyCard small,
+:host-context(.theme-light) .mobileWizardBtn small,
+:host-context(.theme-light) .iconActionBtn small {
+  color: var(--muted, #5a6880);
+}
+
+.mobileStatusBadge span,
+.mobileWizardBtn small,
+.iconActionBtn small {
+  display: block;
+  font-size: 12px;
+}
+
+.mobileStatusBadge strong,
+.mobileReadyCard strong,
+.mobileWizardBtn strong {
+  display: block;
+}
+
+.mobileWizardNav {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mobileWizardBtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobileWizardBtn span {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: rgba(93, 130, 255, 0.18);
+  border: 1px solid rgba(93, 130, 255, 0.3);
+}
+
+.mobileWizardBtn.active {
+  box-shadow: inset 0 0 0 1px rgba(110, 164, 255, 0.28);
+  background: linear-gradient(180deg, rgba(93, 130, 255, 0.14), rgba(56, 208, 171, 0.08));
+}
+
+.shareIconActions,
+.quickIconActions,
+.miniStateRow {
+  display: grid;
+  gap: 10px;
+}
+
+.shareIconActions,
+.quickIconActions {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 14px;
+}
+
+.iconActionBtn {
+  appearance: none;
+  padding: 12px 10px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 72px;
+}
+
+.iconActionBtn span {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.iconActionBtn.wide {
+  min-height: 78px;
+}
+
+.iconActionBtn.primary {
+  color: #fff;
+  background: linear-gradient(135deg, #5d82ff, #36cfa8);
+  box-shadow: 0 10px 24px rgba(66, 119, 255, 0.25);
+}
+
+.mobileContinueWrap {
+  margin-top: 14px;
+}
+
+.miniStateRow {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 14px;
+}
+
+.miniStatePill {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.miniStatePill span {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  background: rgba(93, 130, 255, 0.18);
+  border: 1px solid rgba(93, 130, 255, 0.3);
+}
+
+.miniStatePill.ready {
+  box-shadow: inset 0 0 0 1px rgba(56, 208, 171, 0.24);
+}
+
+.compactTransferSummary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mobileTransferGrid {
+  grid-template-columns: 1fr;
 }

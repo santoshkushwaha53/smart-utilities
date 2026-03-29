@@ -1,6 +1,7 @@
 import {
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -70,6 +71,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
   protected readonly logs = signal<string[]>([
     "Ready. Files stay device-to-device and are not stored on your backend.",
   ]);
+  protected isCompactMobile = false;
 
   private readonly localSignalUrl = "ws://localhost:8787";
   private readonly prodSignalUrl =
@@ -154,6 +156,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
   };
 
   async ngOnInit(): Promise<void> {
+    this.updateViewportMode();
     this.restoreFromQuery();
     await this.initializeLocalProfile();
     await this.refreshPairLink();
@@ -199,6 +202,65 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
   protected continueToSetup(): void {
     this.wizardStep.set(2);
+  }
+
+  @HostListener("window:resize")
+  protected onWindowResize(): void {
+    this.updateViewportMode();
+  }
+
+  protected mobileWizardStep(): 1 | 2 {
+    return this.wizardStep() === 1 ? 1 : 2;
+  }
+
+  protected goToMobileStep(step: 1 | 2): void {
+    if (step === 1) {
+      this.wizardStep.set(1);
+      return;
+    }
+
+    this.wizardStep.set(this.wizardStep() === 3 ? 3 : 2);
+  }
+
+  protected mobilePairStatusTitle(): string {
+    if (this.dataChannelState === "open") {
+      return "✅ Connected and ready";
+    }
+
+    if (this.signalState === "connected") {
+      return "🟢 Link is ready";
+    }
+
+    if (this.signalState === "connecting") {
+      return "⏳ Preparing link";
+    }
+
+    return "📱 Show the QR";
+  }
+
+  protected mobileTransferStatusTitle(): string {
+    if (this.senderView()) {
+      if (this.canSendNow()) {
+        return "✅ Connected and ready to transfer";
+      }
+
+      if (this.selectedFile && !this.channelReady()) {
+        return "🔐 Create secure channel";
+      }
+
+      if (!this.selectedFile) {
+        return "📁 Choose a file";
+      }
+    }
+
+    return this.dataChannelState === "open"
+      ? "⬇️ Receiver is ready"
+      : "⌛ Waiting for connection";
+  }
+
+  protected async sendNowFromMobile(): Promise<void> {
+    this.openTransferStep();
+    await this.sendFile();
   }
 
   protected senderView(): boolean {
@@ -864,6 +926,10 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.peerDeviceLabel = "Waiting for other device";
     this.peerDeviceIp = "Not connected yet";
     this.pushLog("Session reset.");
+  }
+
+  private updateViewportMode(): void {
+    this.isCompactMobile = window.innerWidth <= 720;
   }
 
   private async initializeLocalProfile(): Promise<void> {
