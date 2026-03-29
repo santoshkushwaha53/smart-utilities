@@ -304,11 +304,11 @@
             <span>📁</span>
             <small>File</small>
           </button>
-          <button type="button" class="iconActionBtn wide" (click)="createOffer()" [disabled]="!selectedFile || channelReady()">
+          <button type="button" class="iconActionBtn wide" (click)="createOffer()" [disabled]="!selectedFile || channelReady() || mobileReadyBusy()">
             <span>{{ channelReady() ? '✅' : '🔐' }}</span>
-            <small>{{ channelReady() ? 'Ready' : 'Connect' }}</small>
+            <small>{{ channelReady() ? 'Ready' : 'Ready' }}</small>
           </button>
-          <button type="button" class="iconActionBtn wide primary" (click)="sendNowFromMobile()" [disabled]="!canSendNow()">
+          <button type="button" class="iconActionBtn wide primary" (click)="sendNowFromMobile()" [disabled]="!canTapMobileSend()">
             <span>🚀</span>
             <small>Send</small>
           </button>
@@ -399,7 +399,7 @@
       <article class="cardGlass prepCard mobilePrepCard" *ngIf="senderView() && isCompactMobile">
         <div class="sectionHead">
           <h2>Send file</h2>
-          <p>Pick a file, connect, then tap send.</p>
+          <p>Pick a file, then tap 🚀 Send. Mobile will prepare the connection automatically.</p>
         </div>
 
         <div class="uploadBox" (click)="triggerFilePicker()">
