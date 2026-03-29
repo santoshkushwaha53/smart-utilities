@@ -156,9 +156,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
       { urls: "stun:stun1.l.google.com:19302" },
     ],
   };
-private sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
+
   async ngOnInit(): Promise<void> {
     this.updateViewportMode();
     this.restoreFromQuery();
@@ -1059,6 +1057,9 @@ private sleep(ms: number): Promise<void> {
     }
   }
 
+  private sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
   private bindDataChannel(channel: RTCDataChannel): void {
     this.dataChannel = channel;
     channel.binaryType = "arraybuffer";
@@ -1178,11 +1179,26 @@ private sleep(ms: number): Promise<void> {
           this.remoteFileName = parsed.name;
           this.remoteFileSize = parsed.size;
           this.remoteFileMime = parsed.mime;
-          this.modalMode = "incoming-request";
-          this.modalOpen = true;
           this.wizardStep.set(3);
-          this.transferStatus = `Incoming file request: ${parsed.name}.`;
-          this.pushLog(`Incoming file request received: ${parsed.name}.`);
+
+          if (this.receiverView() && this.isCompactMobile) {
+            this.transferStatus = `Incoming file: ${parsed.name}. Starting download…`;
+            this.pushLog(`Incoming file request received on mobile: ${parsed.name}. Auto-accepting.`);
+            window.setTimeout(() => {
+              if (
+                this.pendingIncomingMeta &&
+                this.pendingIncomingMeta.name === parsed.name &&
+                !this.remoteReady
+              ) {
+                this.acceptIncomingTransfer();
+              }
+            }, 120);
+          } else {
+            this.modalMode = "incoming-request";
+            this.modalOpen = true;
+            this.transferStatus = `Incoming file request: ${parsed.name}.`;
+            this.pushLog(`Incoming file request received: ${parsed.name}.`);
+          }
           return;
         }
 
