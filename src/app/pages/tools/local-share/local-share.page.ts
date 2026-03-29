@@ -46,7 +46,11 @@ type SignalEnvelope =
   | { type: "join"; roomId: string; role: ShareRole }
   | { type: "offer"; roomId: string; payload: string }
   | { type: "answer"; roomId: string; payload: string }
-  | { type: "status"; message: string };
+  | { type: "status"; message: string }
+  | { type: "error"; message: string }
+  | { type: "joined"; roomId: string; role: ShareRole; participants: number; message: string }
+  | { type: "peer-joined"; roomId: string; role: ShareRole }
+  | { type: "peer-left"; roomId: string; role: ShareRole };
 
 type TransferHistoryItem = {
   direction: "sent" | "received";
@@ -118,6 +122,8 @@ export class LocalSharePage implements OnInit, OnDestroy {
   remoteDownloadUrl = "";
   remoteReady = false;
   receiverDownloadStatus = "Waiting for incoming file.";
+  receiverDownloaded = false;
+  private receivedBlob: Blob | null = null;
 
   modalOpen = false;
   modalMode: ModalMode = null;
@@ -181,6 +187,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
     if (this.remoteDownloadUrl) {
       URL.revokeObjectURL(this.remoteDownloadUrl);
     }
+    this.receivedBlob = null;
 
     for (const item of this.transferHistory) {
       if (item.url) {
@@ -434,7 +441,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
     }
 
     if (this.modalMode === "receiver-complete") {
-      return `${this.remoteFileName || "The file"} is ready. Tap Finish to go back to waiting mode.`;
+      return `${this.remoteFileName || "The file"} is ready. Tap Download to save it, then Finish.`;
     }
 
     return "";
@@ -606,6 +613,38 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
         if (payload.type === "status") {
           this.pushLog(payload.message);
+          return;
+        }
+
+        if (payload.type === "error") {
+          this.signalState = "error";
+          this.transferStatus = payload.message;
+          this.pushLog(`Signal error: ${payload.message}`);
+          return;
+        }
+
+        if (payload.type === "joined") {
+          this.pushLog(payload.message);
+          return;
+        }
+
+        if (payload.type === "peer-joined") {
+          this.pushLog(`Peer joined as ${payload.role}.`);
+          if (this.senderView()) {
+            this.transferStatus = this.selectedFile
+              ? `${this.fileName} selected. Preparing secure channel…`
+              : "Receiver joined. Choose a file to send.";
+          } else {
+            this.transferStatus = "Connected to sender. Waiting for secure channel…";
+          }
+          return;
+        }
+
+        if (payload.type === "peer-left") {
+          this.pushLog(`Peer left (${payload.role}).`);
+          this.transferStatus = this.receiverView()
+            ? "Sender disconnected. Waiting for a new sender…"
+            : "Receiver disconnected. Show the QR again or wait for reconnect.";
           return;
         }
 
@@ -878,6 +917,8 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.requestExpiresAt = 0;
     this.stopValidityTicker();
     this.remoteReady = false;
+    this.receiverDownloaded = false;
+    this.receivedBlob = null;
     this.receiverDownloadStatus = "Waiting for incoming file.";
     this.transferStatus = this.dataChannelState === "open"
       ? `Connected to ${this.peerDeviceLabel}. Waiting for sender to send another file…`
@@ -1014,6 +1055,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.remoteFileSize = 0;
     this.remoteFileMime = "application/octet-stream";
     this.remoteReady = false;
+    this.receiverDownloaded = false;
     this.expectedIncomingBytes = 0;
     this.incomingChunks = [];
     if (this.remoteDownloadUrl) {
@@ -1057,9 +1099,6 @@ export class LocalSharePage implements OnInit, OnDestroy {
     }
   }
 
-  private sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
   private bindDataChannel(channel: RTCDataChannel): void {
     this.dataChannel = channel;
     channel.binaryType = "arraybuffer";
@@ -1206,23 +1245,24 @@ export class LocalSharePage implements OnInit, OnDestroy {
           const blob = new Blob(this.incomingChunks, {
             type: this.remoteFileMime || "application/octet-stream",
           });
+          this.receivedBlob = blob;
 
           this.stopReceiveMetrics();
           this.receivingPercent = 100;
           this.receiveEtaSec = 0;
           this.remoteReady = true;
+          this.receiverDownloaded = false;
 
           if (this.remoteDownloadUrl) {
             URL.revokeObjectURL(this.remoteDownloadUrl);
           }
 
           this.remoteDownloadUrl = URL.createObjectURL(blob);
-          this.receiverDownloadStatus = "Saved to this device.";
-          this.transferStatus = `${this.remoteFileName} received successfully.`;
-          this.autoDownloadReceivedFile();
+          this.receiverDownloadStatus = "Ready to download.";
+          this.transferStatus = `${this.remoteFileName} received successfully. Tap Save / Download to keep it on this device.`;
           this.modalMode = "receiver-complete";
           this.modalOpen = true;
-          this.pushLog(`Received ${this.remoteFileName}.`);
+          this.pushLog(`Received ${this.remoteFileName}. Download is ready.`);
           return;
         }
       }
@@ -1322,31 +1362,135 @@ export class LocalSharePage implements OnInit, OnDestroy {
     }
   }
 
-  private autoDownloadReceivedFile(): void {
-    if (!this.remoteDownloadUrl || !this.remoteFileName) return;
 
+protected async downloadReceivedFile(): Promise<void> {
+  if (!this.remoteFileName) return;
+
+  const blob =
+    this.receivedBlob ??
+    (this.remoteDownloadUrl ? await fetch(this.remoteDownloadUrl).then((res) => res.blob()) : null);
+
+  if (!blob) {
+    this.transferStatus = "Download file is not ready yet.";
+    this.pushLog("Receiver download requested before blob was ready.");
+    return;
+  }
+
+  const file = this.createDownloadableFile(blob, this.remoteFileName, this.remoteFileMime);
+
+  try {
+    if (this.canNativeShareFile(file)) {
+      await navigator.share({
+        files: [file],
+        title: this.remoteFileName,
+        text: `Save ${this.remoteFileName}`,
+      });
+
+      this.markReceiverDownloadComplete("Opened the phone save/share sheet.");
+      return;
+    }
+  } catch (error) {
+    this.pushLog(`Native share fallback used: ${this.errorMessage(error)}`);
+  }
+
+  const objectUrl = this.ensureRemoteDownloadUrl(blob);
+
+  if (this.isIosLike()) {
+    const opened = window.open(objectUrl, "_blank", "noopener,noreferrer");
+    if (opened) {
+      this.markReceiverDownloadComplete(
+        "Opened file preview. Use Share or Save on your phone to keep the file."
+      );
+      return;
+    }
+  }
+
+  try {
     const link = document.createElement("a");
-    link.href = this.remoteDownloadUrl;
+    link.href = objectUrl;
     link.download = this.remoteFileName;
     link.rel = "noopener";
+    link.target = "_blank";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
-    this.pushHistory({
-      direction: "received",
-      name: this.remoteFileName,
-      size: this.remoteFileSize,
-      url: this.remoteDownloadUrl,
-    });
-
-    this.sendChannelControl({
-      type: "receiver-finished",
-      fileName: this.remoteFileName,
-    });
+    this.markReceiverDownloadComplete("Download started.");
+    return;
+  } catch (error) {
+    this.pushLog(`Anchor download fallback failed: ${this.errorMessage(error)}`);
   }
 
-  private pushHistory(item: Omit<TransferHistoryItem, "when">): void {
+  window.open(objectUrl, "_blank", "noopener,noreferrer");
+  this.markReceiverDownloadComplete(
+    "Opened the file in a new tab. Use the browser menu to save it."
+  );
+}
+
+private createDownloadableFile(blob: Blob, name: string, mime: string): File {
+  try {
+    return new File([blob], name, {
+      type: mime || blob.type || "application/octet-stream",
+      lastModified: Date.now(),
+    });
+  } catch {
+    return blob as File;
+  }
+}
+
+private canNativeShareFile(file: File): boolean {
+  const nav = navigator as Navigator & {
+    canShare?: (data?: ShareData) => boolean;
+  };
+
+  if (!navigator.share || !file || typeof nav.canShare !== "function") {
+    return false;
+  }
+
+  try {
+    return nav.canShare({ files: [file] });
+  } catch {
+    return false;
+  }
+}
+
+private ensureRemoteDownloadUrl(blob: Blob): string {
+  if (this.remoteDownloadUrl) {
+    return this.remoteDownloadUrl;
+  }
+
+  this.remoteDownloadUrl = URL.createObjectURL(blob);
+  return this.remoteDownloadUrl;
+}
+
+private isIosLike(): boolean {
+  const ua = navigator.userAgent || "";
+  const platform = navigator.platform || "";
+  const touchMac =
+    platform === "MacIntel" && typeof navigator.maxTouchPoints === "number" && navigator.maxTouchPoints > 1;
+
+  return /iPad|iPhone|iPod/i.test(ua) || touchMac;
+}
+
+private markReceiverDownloadComplete(message: string): void {
+  this.receiverDownloaded = true;
+  this.receiverDownloadStatus = "Saved / download started.";
+  this.transferStatus = `${this.remoteFileName} ${message}`;
+
+  this.pushHistory({
+    direction: "received",
+    name: this.remoteFileName,
+    size: this.remoteFileSize,
+    url: this.remoteDownloadUrl || undefined,
+  });
+
+  this.sendChannelControl({
+    type: "receiver-finished",
+    fileName: this.remoteFileName,
+  });
+}
+
+private pushHistory(item: Omit<TransferHistoryItem, "when">): void {
     const exists = this.transferHistory.find(
       (entry) =>
         entry.direction === item.direction &&
@@ -1687,5 +1831,9 @@ export class LocalSharePage implements OnInit, OnDestroy {
     } catch {
       return "Hidden by browser";
     }
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => window.setTimeout(resolve, ms));
   }
 }

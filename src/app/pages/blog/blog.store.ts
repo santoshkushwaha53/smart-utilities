@@ -46,7 +46,7 @@ export type BlogPost = {
   faq?: Array<{ q: string; a: string }>;
 };
 
-const CACHE_KEY = "su_blog_cache_v3";
+const CACHE_KEY = "su_blog_cache_v4";
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 const API = `${environment.apiBase}/api/blog`;
 const SITE = "smartutilitiesai";
