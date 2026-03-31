@@ -1,44 +1,34 @@
 <div class="page" *ngIf="state$ | async as s">
   <div class="content">
+
+    <!-- ══════════════ HERO ══════════════ -->
     <section class="hero">
       <div class="heroMain">
-        <div class="heroKicker">Dev Tools · Local-first</div>
+        <div class="heroKicker">Dev Tools · Local-first · Browser-only</div>
 
         <div class="heroHeading">
           <span class="heroIcon" aria-hidden="true" [innerHTML]="uiIcon('db')"></span>
           <div class="heroText">
             <h1>SQL & Database Query Utilities</h1>
-            <p>
-              Format SQL, clean EXPLAIN input, and convert JSON to INSERT statements
-              entirely in your browser.
-            </p>
+            <p>Format SQL, run real SQLite queries in-browser, convert JSON to INSERT, and minify — everything stays local.</p>
           </div>
         </div>
 
         <div class="heroBadges">
-          <span class="badge">
-            <span aria-hidden="true" [innerHTML]="uiIcon('local')"></span>
-            Browser-only
-          </span>
-          <span class="badge">
-            <span aria-hidden="true" [innerHTML]="uiIcon('spark')"></span>
-            Worker-powered
-          </span>
-          <span class="badge">
-            <span aria-hidden="true" [innerHTML]="uiIcon('keyboard')"></span>
-            Ctrl/Cmd + Enter
-          </span>
+          <span class="badge"><span [innerHTML]="uiIcon('local')"></span>Browser-only</span>
+          <span class="badge"><span [innerHTML]="uiIcon('spark')"></span>Worker-powered</span>
+          <span class="badge"><span [innerHTML]="uiIcon('keyboard')"></span>Ctrl/Cmd+Enter</span>
         </div>
 
         <div class="toolRail" aria-label="Available tools">
           <button
             class="toolPill"
-            type="button"
             *ngFor="let t of s.tools"
             [class.toolPill--active]="s.activeTool.id === t.id"
+            [class.toolPill--pg]="t.mode === 'playground'"
+            type="button"
             (click)="onPickTool(t.id)"
           >
-            <span class="toolPill__icon" aria-hidden="true" [innerHTML]="uiIcon('db')"></span>
             <span class="toolPill__text">{{ t.title }}</span>
           </button>
         </div>
@@ -48,508 +38,623 @@
         <button class="iconBtn" type="button" (click)="goDevToolsHome()">
           <span class="iconBtn__text">Dev Tools</span>
         </button>
-
-        <button class="iconBtn" type="button" (click)="loadSample()">
-          <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('spark')"></span>
-          <span class="iconBtn__text">Load sample</span>
+        <button class="iconBtn" type="button" (click)="loadSample()" *ngIf="!isPlayground">
+          <span class="iconBtn__icon" [innerHTML]="uiIcon('spark')"></span>
+          <span class="iconBtn__text">Sample</span>
         </button>
-
-        <button class="iconBtn" type="button" (click)="resetToDefaults()">
-          <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('reset')"></span>
+        <button class="iconBtn" type="button" (click)="resetToDefaults()" *ngIf="!isPlayground">
+          <span class="iconBtn__icon" [innerHTML]="uiIcon('reset')"></span>
           <span class="iconBtn__text">Reset</span>
         </button>
       </div>
     </section>
 
-    <div class="workspaceLayout">
-      <aside class="optionsPane" aria-label="Formatting options">
-        <div class="optionsHead">
-          <div>
+    <!-- ══════════════════════════════════════════════════════════════
+         WORKSPACE
+    ══════════════════════════════════════════════════════════════ -->
+    <div class="workspaceLayout" [class.workspaceLayout--pg]="isPlayground">
+
+      <!-- ──────────── LEFT PANEL ──────────── -->
+      <aside class="sidePanel" aria-label="Options / Schema">
+
+        <!-- ═══ PLAYGROUND SCHEMA EXPLORER ═══ -->
+        <ng-container *ngIf="isPlayground">
+          <div class="schemaHead">
+            <span class="schemaTitle">Schema Explorer</span>
+            <span class="schemaBadge">{{ s.pgSchema.tables.length }} tables</span>
+          </div>
+
+          <div class="schemaEmpty" *ngIf="s.pgSchema.tables.length === 0">
+            No tables yet.<br>Run a CREATE TABLE or load a sample dataset.
+          </div>
+
+          <div class="schemaTableList" *ngIf="s.pgSchema.tables.length > 0">
+            <div class="schemaTable" *ngFor="let tbl of s.pgSchema.tables">
+              <button
+                class="schemaTableToggle"
+                type="button"
+                (click)="pgToggleTable(tbl.name)"
+              >
+                <span class="schemaChevron" [innerHTML]="pgExpandedTables.has(tbl.name) ? uiIcon('chevron-down') : uiIcon('chevron-right')"></span>
+                <span class="schemaTableIcon" [innerHTML]="uiIcon('table')"></span>
+                <span class="schemaTableName">{{ tbl.name }}</span>
+                <span class="schemaRowBadge">{{ tbl.rowCount }}</span>
+              </button>
+              <button
+                class="schemaQueryBtn"
+                type="button"
+                title="SELECT * FROM {{ tbl.name }}"
+                (click)="pgSelectTable(tbl.name)"
+              >▶</button>
+
+              <div class="schemaColumns" *ngIf="pgExpandedTables.has(tbl.name)">
+                <div class="schemaCol" *ngFor="let col of tbl.columns">
+                  <span class="schemaColIcon" [innerHTML]="uiIcon('col')"></span>
+                  <span class="schemaColName" [class.schemaColName--pk]="col.pk">{{ col.name }}</span>
+                  <span class="schemaColType">{{ col.type }}</span>
+                  <span class="schemaColPk" *ngIf="col.pk">PK</span>
+                  <span class="schemaColNn" *ngIf="col.notnull && !col.pk">NN</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="schemaTip">
+            Click ▶ next to any table to query it instantly
+          </div>
+        </ng-container>
+
+        <!-- ═══ FORMATTER OPTIONS ═══ -->
+        <ng-container *ngIf="!isPlayground">
+          <div class="optionsHead">
             <div class="optionsTitle">Formatting controls</div>
-            <div class="optionsSub">
-              Only visible controls that are wired end to end are shown here.
-            </div>
-          </div>
-        </div>
-
-        <div class="optSection">
-          <div class="field">
-            <label class="field__label" for="dialect">Dialect</label>
-            <select
-              id="dialect"
-              class="select"
-              [value]="s.options.sqlDialect"
-              (change)="onDialectChange(($any($event.target)).value)"
-            >
-              <option value="postgresql">PostgreSQL</option>
-              <option value="mysql">MySQL</option>
-              <option value="sqlserver">SQL Server / T-SQL</option>
-            </select>
+            <div class="optionsSub">Only wired, visible controls are shown.</div>
           </div>
 
-          <ng-container *ngIf="isJsonTool">
+          <div class="optSection">
             <div class="field">
-              <label class="field__label" for="schemaName">Schema (optional)</label>
-              <input
-                id="schemaName"
-                class="input"
-                [value]="s.options.schemaName ?? ''"
-                (input)="setOpt('schemaName', ($any($event.target)).value)"
-              />
-            </div>
-
-            <div class="field">
-              <label class="field__label" for="tableName">Table name</label>
-              <input
-                id="tableName"
-                class="input"
-                [value]="s.options.tableName ?? ''"
-                (input)="setOpt('tableName', ($any($event.target)).value)"
-              />
-            </div>
-          </ng-container>
-        </div>
-
-        <details class="optGroup" open>
-          <summary>Case & identifiers</summary>
-
-          <div class="optGrid">
-            <div class="field">
-              <div class="field__label">Keywords</div>
-              <select class="select" [value]="s.options.keywordCase" (change)="setOpt('keywordCase', ($any($event.target)).value)">
-                <option value="uppercase">Uppercase</option>
-                <option value="lowercase">Lowercase</option>
-                <option value="initcap">InitCap</option>
-                <option value="unchanged">Unchanged</option>
+              <label class="field__label" for="dialect">Dialect</label>
+              <select id="dialect" class="select" [value]="s.options.sqlDialect" (change)="onDialectChange(($any($event.target)).value)">
+                <option value="postgresql">PostgreSQL</option>
+                <option value="mysql">MySQL</option>
+                <option value="sqlserver">SQL Server / T-SQL</option>
               </select>
             </div>
 
-            <div class="field">
-              <div class="field__label">Table names</div>
-              <select class="select" [value]="s.options.tableNameCase" (change)="setOpt('tableNameCase', ($any($event.target)).value)">
-                <option value="unchanged">Unchanged</option>
-                <option value="lowercase">Lowercase</option>
-                <option value="uppercase">Uppercase</option>
-                <option value="initcap">InitCap</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <div class="field__label">Column names</div>
-              <select class="select" [value]="s.options.columnNameCase" (change)="setOpt('columnNameCase', ($any($event.target)).value)">
-                <option value="unchanged">Unchanged</option>
-                <option value="lowercase">Lowercase</option>
-                <option value="uppercase">Uppercase</option>
-                <option value="initcap">InitCap</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <div class="field__label">Functions</div>
-              <select class="select" [value]="s.options.functionCase" (change)="setOpt('functionCase', ($any($event.target)).value)">
-                <option value="uppercase">Uppercase</option>
-                <option value="lowercase">Lowercase</option>
-                <option value="initcap">InitCap</option>
-                <option value="unchanged">Unchanged</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <div class="field__label">Datatypes</div>
-              <select class="select" [value]="s.options.datatypeCase" (change)="setOpt('datatypeCase', ($any($event.target)).value)">
-                <option value="uppercase">Uppercase</option>
-                <option value="lowercase">Lowercase</option>
-                <option value="initcap">InitCap</option>
-                <option value="unchanged">Unchanged</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <div class="field__label">Aliases</div>
-              <select class="select" [value]="s.options.aliasCase" (change)="setOpt('aliasCase', ($any($event.target)).value)">
-                <option value="unchanged">Unchanged</option>
-                <option value="lowercase">Lowercase</option>
-                <option value="uppercase">Uppercase</option>
-                <option value="initcap">InitCap</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <div class="field__label">Variables</div>
-              <select class="select" [value]="s.options.variableCase" (change)="setOpt('variableCase', ($any($event.target)).value)">
-                <option value="unchanged">Unchanged</option>
-                <option value="lowercase">Lowercase</option>
-                <option value="uppercase">Uppercase</option>
-                <option value="initcap">InitCap</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <div class="field__label">Quoted identifiers</div>
-              <select class="select" [value]="s.options.quotedIdentifierCase" (change)="setOpt('quotedIdentifierCase', ($any($event.target)).value)">
-                <option value="unchanged">Unchanged</option>
-                <option value="lowercase">Lowercase</option>
-                <option value="uppercase">Uppercase</option>
-                <option value="initcap">InitCap</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <div class="field__label">Other identifiers</div>
-              <select class="select" [value]="s.options.otherIdentifierCase" (change)="setOpt('otherIdentifierCase', ($any($event.target)).value)">
-                <option value="unchanged">Unchanged</option>
-                <option value="lowercase">Lowercase</option>
-                <option value="uppercase">Uppercase</option>
-                <option value="initcap">InitCap</option>
-              </select>
-            </div>
+            <ng-container *ngIf="isJsonTool">
+              <div class="field">
+                <label class="field__label" for="schemaName">Schema (optional)</label>
+                <input id="schemaName" class="input" [value]="s.options.schemaName ?? ''" (input)="setOpt('schemaName', ($any($event.target)).value)" />
+              </div>
+              <div class="field">
+                <label class="field__label" for="tableName">Table name</label>
+                <input id="tableName" class="input" [value]="s.options.tableName ?? ''" (input)="setOpt('tableName', ($any($event.target)).value)" />
+              </div>
+            </ng-container>
           </div>
-        </details>
 
-        <details class="optGroup" open>
-          <summary>Layout & cleanup</summary>
-
-          <div class="optGrid">
-            <div class="field">
-              <div class="field__label">Comma position</div>
-              <div class="radioRow">
-                <label><input type="radio" name="commaMode" [checked]="s.options.linebreakWithComma === 'after'" (change)="setOpt('linebreakWithComma', 'after')" /> After</label>
-                <label><input type="radio" name="commaMode" [checked]="s.options.linebreakWithComma === 'before'" (change)="setOpt('linebreakWithComma', 'before')" /> Before</label>
-                <label><input type="radio" name="commaMode" [checked]="s.options.linebreakWithComma === 'before_space'" (change)="setOpt('linebreakWithComma', 'before_space')" /> Before + space</label>
+          <details class="optGroup" open *ngIf="!isMinifyTool">
+            <summary>Case & identifiers</summary>
+            <div class="optGrid">
+              <div class="field">
+                <div class="field__label">Keywords</div>
+                <select class="select" [value]="s.options.keywordCase" (change)="setOpt('keywordCase', ($any($event.target)).value)">
+                  <option value="uppercase">Uppercase</option>
+                  <option value="lowercase">Lowercase</option>
+                  <option value="initcap">InitCap</option>
+                  <option value="unchanged">Unchanged</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="field__label">Table names</div>
+                <select class="select" [value]="s.options.tableNameCase" (change)="setOpt('tableNameCase', ($any($event.target)).value)">
+                  <option value="unchanged">Unchanged</option>
+                  <option value="lowercase">Lowercase</option>
+                  <option value="uppercase">Uppercase</option>
+                  <option value="initcap">InitCap</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="field__label">Column names</div>
+                <select class="select" [value]="s.options.columnNameCase" (change)="setOpt('columnNameCase', ($any($event.target)).value)">
+                  <option value="unchanged">Unchanged</option>
+                  <option value="lowercase">Lowercase</option>
+                  <option value="uppercase">Uppercase</option>
+                  <option value="initcap">InitCap</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="field__label">Functions</div>
+                <select class="select" [value]="s.options.functionCase" (change)="setOpt('functionCase', ($any($event.target)).value)">
+                  <option value="uppercase">Uppercase</option>
+                  <option value="lowercase">Lowercase</option>
+                  <option value="initcap">InitCap</option>
+                  <option value="unchanged">Unchanged</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="field__label">Datatypes</div>
+                <select class="select" [value]="s.options.datatypeCase" (change)="setOpt('datatypeCase', ($any($event.target)).value)">
+                  <option value="uppercase">Uppercase</option>
+                  <option value="lowercase">Lowercase</option>
+                  <option value="initcap">InitCap</option>
+                  <option value="unchanged">Unchanged</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="field__label">Aliases</div>
+                <select class="select" [value]="s.options.aliasCase" (change)="setOpt('aliasCase', ($any($event.target)).value)">
+                  <option value="unchanged">Unchanged</option>
+                  <option value="lowercase">Lowercase</option>
+                  <option value="uppercase">Uppercase</option>
+                  <option value="initcap">InitCap</option>
+                </select>
               </div>
             </div>
+          </details>
 
-            <div class="field">
-              <div class="field__label">List style</div>
-              <div class="radioRow">
-                <label><input type="radio" name="listMode" [checked]="s.options.listAndParamsStyle === 'stacked'" (change)="setOpt('listAndParamsStyle', 'stacked')" /> Stacked</label>
-                <label><input type="radio" name="listMode" [checked]="s.options.listAndParamsStyle === 'not_stacked'" (change)="setOpt('listAndParamsStyle', 'not_stacked')" /> More compact</label>
+          <details class="optGroup" open *ngIf="!isMinifyTool && !isJsonTool">
+            <summary>Layout & cleanup</summary>
+            <div class="optGrid">
+              <div class="field">
+                <div class="field__label">Comma position</div>
+                <div class="radioRow">
+                  <label><input type="radio" name="commaMode" [checked]="s.options.linebreakWithComma === 'after'" (change)="setOpt('linebreakWithComma', 'after')" /> After</label>
+                  <label><input type="radio" name="commaMode" [checked]="s.options.linebreakWithComma === 'before'" (change)="setOpt('linebreakWithComma', 'before')" /> Before</label>
+                  <label><input type="radio" name="commaMode" [checked]="s.options.linebreakWithComma === 'before_space'" (change)="setOpt('linebreakWithComma', 'before_space')" /> Before + space</label>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field__label">List style</div>
+                <div class="radioRow">
+                  <label><input type="radio" name="listMode" [checked]="s.options.listAndParamsStyle === 'stacked'" (change)="setOpt('listAndParamsStyle', 'stacked')" /> Stacked</label>
+                  <label><input type="radio" name="listMode" [checked]="s.options.listAndParamsStyle === 'not_stacked'" (change)="setOpt('listAndParamsStyle', 'not_stacked')" /> Compact</label>
+                </div>
+              </div>
+              <div class="field field--full">
+                <div class="field__label">WHERE readability</div>
+                <label class="check">
+                  <input type="checkbox" [checked]="s.options.andOrUnderWhere" (change)="setOpt('andOrUnderWhere', ($any($event.target)).checked)" />
+                  Put AND / OR on their own lines
+                </label>
+              </div>
+              <div class="field field--full">
+                <div class="field__label">Pre-clean</div>
+                <label class="check">
+                  <input type="checkbox" [checked]="s.options.removeLinebreakBeforeBeautify" (change)="setOpt('removeLinebreakBeforeBeautify', ($any($event.target)).checked)" />
+                  Collapse messy pasted whitespace first
+                </label>
+                <div class="hint">Good for SQL from logs, tickets, or compressed code.</div>
               </div>
             </div>
+          </details>
 
-            <div class="field field--full">
-              <div class="field__label">WHERE readability</div>
-              <label class="check">
-                <input
-                  type="checkbox"
-                  [checked]="s.options.andOrUnderWhere"
-                  (change)="setOpt('andOrUnderWhere', ($any($event.target)).checked)"
-                />
-                Put AND / OR on their own lines inside WHERE blocks
-              </label>
-            </div>
-
-            <div class="field field--full">
-              <div class="field__label">Pre-clean</div>
-              <label class="check">
-                <input
-                  type="checkbox"
-                  [checked]="s.options.removeLinebreakBeforeBeautify"
-                  (change)="setOpt('removeLinebreakBeforeBeautify', ($any($event.target)).checked)"
-                />
-                Collapse messy pasted whitespace before formatting
-              </label>
-              <div class="hint">
-                Useful for SQL copied from logs, emails, tickets, and compressed code blocks.
-              </div>
-            </div>
+          <div class="localCard">
+            <div class="localCard__title">Privacy-first</div>
+            <ul>
+              <li>All processing runs in your browser</li>
+              <li>Run: Ctrl/Cmd + Enter</li>
+              <li>Reset: Ctrl/Cmd + Shift + R</li>
+            </ul>
           </div>
-        </details>
+        </ng-container>
 
-        <div class="localCard">
-          <div class="localCard__title">Privacy-first workflow</div>
-          <p>
-            Input stays in the browser. Formatting and conversion run in a worker so the page stays responsive.
-          </p>
-          <ul>
-            <li>Run: Ctrl/Cmd + Enter</li>
-            <li>Reset defaults: Ctrl/Cmd + Shift + R</li>
-            <li>Save input or output locally</li>
-          </ul>
-        </div>
       </aside>
 
+      <!-- ──────────── MAIN ──────────── -->
       <main class="main">
-        <header class="studioBar">
-          <div class="studioBar__left">
-            <div class="studioTitle">{{ s.activeTool.title }}</div>
-            <div class="studioSub">{{ s.activeTool.description }}</div>
 
-            <div class="studioMeta">
-              <span class="metaPill">{{ s.options.sqlDialect }}</span>
-              <span class="metaPill">{{ isJsonTool ? "JSON → SQL" : "SQL format" }}</span>
-              <span class="metaPill">Local-only</span>
+        <!-- ═══ PLAYGROUND TOOLBAR ═══ -->
+        <ng-container *ngIf="isPlayground">
+          <header class="pgBar">
+            <div class="pgBarLeft">
+              <div class="pgTitle">SQL Playground</div>
+              <div class="pgSubtitle">SQLite · WebAssembly · Browser-only</div>
             </div>
-          </div>
 
-          <div class="studioBar__right">
-            <button class="iconBtn" type="button" (click)="loadSample()">
-              <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('spark')"></span>
-              <span class="iconBtn__text">Sample</span>
-            </button>
+            <div class="pgBarRight">
+              <!-- Sample datasets dropdown -->
+              <div class="pgDropdownWrap">
+                <button class="iconBtn pgSampleBtn" type="button" (click)="pgSampleOpen = !pgSampleOpen">
+                  <span class="iconBtn__icon" [innerHTML]="uiIcon('sample')"></span>
+                  <span class="iconBtn__text">Samples</span>
+                  <span class="iconBtn__icon" [innerHTML]="uiIcon('chevron-down')"></span>
+                </button>
+                <div class="pgSampleDropdown" *ngIf="pgSampleOpen">
+                  <button class="pgDropItem" *ngFor="let ds of sampleDatasets" type="button" (click)="pgLoadSample(ds.id)">
+                    <span class="pgDropItemIcon">{{ ds.icon }}</span>
+                    <div>
+                      <div class="pgDropItemLabel">{{ ds.label }}</div>
+                      <div class="pgDropItemDesc">{{ ds.description }}</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
 
-            <button class="iconBtn" type="button" (click)="resetToDefaults()">
-              <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('reset')"></span>
-              <span class="iconBtn__text">Reset</span>
-            </button>
+              <!-- History dropdown -->
+              <div class="pgDropdownWrap">
+                <button class="iconBtn pgHistoryBtn" type="button" (click)="pgHistoryOpen = !pgHistoryOpen" [disabled]="s.pgHistory.length === 0">
+                  <span class="iconBtn__icon" [innerHTML]="uiIcon('history')"></span>
+                  <span class="iconBtn__text">History</span>
+                  <span class="pgHistoryCount" *ngIf="s.pgHistory.length > 0">{{ s.pgHistory.length }}</span>
+                </button>
+                <div class="pgHistoryDropdown" *ngIf="pgHistoryOpen">
+                  <div class="pgHistoryHead">
+                    <span>Query History</span>
+                    <button class="pgHistoryClear" type="button" (click)="store.clearHistory()">Clear</button>
+                  </div>
+                  <button class="pgHistoryItem" *ngFor="let h of s.pgHistory" type="button" (click)="pgLoadHistory(h)">
+                    <div class="pgHistoryItemMeta">
+                      <span class="pgHistoryTime">{{ formatTimestamp(h.ts) }}</span>
+                      <span class="pgHistoryRows" *ngIf="h.rowCount !== undefined && !h.error">{{ h.rowCount }} rows</span>
+                      <span class="pgHistoryErr" *ngIf="h.error">error</span>
+                      <span class="pgHistoryMs" *ngIf="h.execTimeMs">{{ h.execTimeMs }}ms</span>
+                    </div>
+                    <div class="pgHistoryPreview">{{ h.sql.slice(0, 80) }}{{ h.sql.length > 80 ? '…' : '' }}</div>
+                  </button>
+                </div>
+              </div>
 
-            <button class="runBtn" type="button" (click)="run()" [disabled]="s.busy">
-              {{ s.busy ? (isJsonTool ? "Converting…" : "Formatting…") : (isJsonTool ? "Convert locally" : "Format locally") }}
-            </button>
-          </div>
-        </header>
+              <!-- Reset DB -->
+              <button class="iconBtn" type="button" (click)="pgReset()" title="Reset database">
+                <span class="iconBtn__icon" [innerHTML]="uiIcon('trash')"></span>
+                <span class="iconBtn__text">Reset DB</span>
+              </button>
 
-        <div class="statusBar" [class.statusBar--error]="s.runState === 'error'">
-          <span class="statusDot" [class.statusDot--busy]="s.busy" [class.statusDot--error]="s.runState === 'error'"></span>
+              <!-- Run -->
+              <button class="runBtn" type="button" (click)="pgRun()" [disabled]="s.busy">
+                <span [innerHTML]="uiIcon('run')"></span>
+                {{ s.busy ? "Running…" : "Run" }}
+              </button>
+            </div>
+          </header>
+        </ng-container>
+
+        <!-- ═══ FORMATTER TOOLBAR ═══ -->
+        <ng-container *ngIf="!isPlayground">
+          <header class="studioBar">
+            <div class="studioBar__left">
+              <div class="studioTitle">{{ s.activeTool.title }}</div>
+              <div class="studioSub">{{ s.activeTool.description }}</div>
+              <div class="studioMeta">
+                <span class="metaPill">{{ s.options.sqlDialect }}</span>
+                <span class="metaPill">{{ isJsonTool ? "JSON → SQL" : isMinifyTool ? "Minify" : "Format" }}</span>
+                <span class="metaPill">Local-only</span>
+              </div>
+            </div>
+            <div class="studioBar__right">
+              <button class="iconBtn" type="button" (click)="loadSample()">
+                <span class="iconBtn__icon" [innerHTML]="uiIcon('spark')"></span>
+                <span class="iconBtn__text">Sample</span>
+              </button>
+              <button class="iconBtn" type="button" (click)="resetToDefaults()">
+                <span class="iconBtn__icon" [innerHTML]="uiIcon('reset')"></span>
+                <span class="iconBtn__text">Reset</span>
+              </button>
+              <button class="runBtn" type="button" (click)="run()" [disabled]="s.busy">
+                {{ s.busy ? (isJsonTool ? "Converting…" : isMinifyTool ? "Minifying…" : "Formatting…")
+                          : (isJsonTool ? "Convert" : isMinifyTool ? "Minify" : "Format") }}
+              </button>
+            </div>
+          </header>
+        </ng-container>
+
+        <!-- ═══ STATUS BAR ═══ -->
+        <div class="statusBar"
+          [class.statusBar--error]="s.runState === 'error'"
+          [class.statusBar--busy]="s.busy"
+          [class.statusBar--success]="s.runState === 'success'">
+          <span class="statusDot"
+            [class.statusDot--busy]="s.busy"
+            [class.statusDot--error]="s.runState === 'error'"
+            [class.statusDot--success]="s.runState === 'success'"></span>
           <span>{{ s.statusText }}</span>
+          <span class="statusTime" *ngIf="isPlayground && s.pgExecTimeMs > 0 && s.runState === 'success'">
+            {{ s.pgExecTimeMs }}ms
+          </span>
         </div>
 
-        <section
-          #editorsWrap
-          class="editors stack"
-          [style.--splitTop]="splitTopPct + '%'"
-          [class.stack--expandInput]="expandInput"
-          [class.stack--expandOutput]="expandOutput"
-        >
-          <div class="stack__pane stack__pane--top" [class.stack__pane--hidden]="expandOutput">
-            <section class="panel">
-              <header class="panel__title">
-                <div class="panelTitle__left">
-                  <span class="panelTitle__text">Input</span>
-                  <span class="panelStat">{{ formatNumber(s.input.length) }} chars</span>
-                  <span class="panelStat">{{ inputLineCount }} lines</span>
-                </div>
+        <!-- ══════════════════════════════════════════════════════════
+             PLAYGROUND LAYOUT: editor + results
+        ══════════════════════════════════════════════════════════ -->
+        <ng-container *ngIf="isPlayground">
+          <!-- Editor -->
+          <section class="pgEditor">
+            <app-code-editor
+              class="cmFill pgEditorCm"
+              [lang]="'sql'"
+              [tabSize]="2"
+              [value]="s.input"
+              (valueChange)="onInputChange($event)"
+              [placeholderText]="'Write SQL here… (Ctrl/Cmd+Enter to run)'"
+              [wordWrap]="false"
+              [showWrapToggle]="false"
+            ></app-code-editor>
 
-                <div class="panelTitle__right">
-                  <button class="iconBtn" type="button" (click)="toggleInputWrap()" [class.iconBtn--success]="inputWrap">
-                    <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('wrap')"></span>
-                    <span class="iconBtn__text">Wrap</span>
-                  </button>
+            <div class="pgEditorFooter">
+              <span class="pgEditorStat">{{ inputLineCount }} lines</span>
+              <span class="pgEditorStat">{{ formatNumber(s.input.length) }} chars</span>
+              <span class="pgEditorHint">Ctrl/Cmd+Enter to run</span>
+            </div>
+          </section>
 
-                  <input
-                    #filePicker
-                    type="file"
-                    accept=".sql,.txt,.json,.csv,.md,.xml,.yaml,.yml"
-                    hidden
-                    (change)="onPickFile(filePicker)"
-                  />
+          <!-- Results -->
+          <section class="pgResults" *ngIf="s.pgResults.length > 0 || s.runState === 'error'">
 
-                  <button class="iconBtn" type="button" (click)="filePicker.click()">
-                    <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('upload')"></span>
-                    <span class="iconBtn__text">Browse</span>
-                  </button>
+            <div class="pgResultError" *ngIf="s.runState === 'error'">
+              <span class="pgResultErrorIcon">⚠</span>
+              <span>{{ s.error }}</span>
+            </div>
 
-                  <button class="iconBtn" type="button" (click)="downloadInput()" [disabled]="!s.input">
-                    <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('download')"></span>
-                    <span class="iconBtn__text">Save</span>
-                  </button>
-
-                  <button class="iconBtn" type="button" (click)="toggleExpand('input')">
-                    <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('expand')"></span>
-                    <span class="iconBtn__text">{{ expandInput ? "Collapse" : "Expand" }}</span>
-                  </button>
-                </div>
-              </header>
-
-              <div class="panel__body">
-                <div class="editorArea">
-                  <app-code-editor
-                    class="cmFill"
-                    [lang]="s.activeTool.language === 'json' ? 'javascript' : 'sql'"
-                    [tabSize]="2"
-                    [value]="s.input"
-                    (valueChange)="onInputChange($event)"
-                    [placeholderText]="s.activeTool.language === 'json' ? 'Paste JSON here…' : 'Paste SQL here…'"
-                    [wordWrap]="inputWrap"
-                    [showWrapToggle]="false"
-                  ></app-code-editor>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <div
-            class="stack__gutter"
-            [class.stack__gutter--hidden]="expandInput || expandOutput"
-            (pointerdown)="startVDrag($event)"
-          ></div>
-
-          <div class="stack__pane stack__pane--bottom" [class.stack__pane--hidden]="expandInput">
-            <section class="panel">
-              <header class="panel__title">
-                <div class="panelTitle__left">
-                  <span class="panelTitle__text">Output</span>
-                  <span class="panelStat" *ngIf="s.output">{{ formatNumber(s.output.length) }} chars</span>
-                  <span class="panelStat" *ngIf="s.output">{{ outputLineCount }} lines</span>
-                  <span class="err" *ngIf="s.error">{{ s.error }}</span>
-                </div>
-
-                <div class="panelTitle__right">
-                  <button class="iconBtn" type="button" (click)="copyOutput()" [disabled]="!s.output" [class.iconBtn--success]="outputCopied">
-                    <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="outputCopied ? uiIcon('check') : uiIcon('copy')"></span>
-                    <span class="iconBtn__text">{{ outputCopied ? "Copied" : "Copy" }}</span>
-                  </button>
-
-                  <button class="iconBtn" type="button" (click)="toggleOutputWrap()" [class.iconBtn--success]="outputWrap">
-                    <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('wrap')"></span>
-                    <span class="iconBtn__text">Wrap</span>
-                  </button>
-
-                  <button class="iconBtn" type="button" (click)="copyLink()" [disabled]="!s.input" [class.iconBtn--success]="linkCopied">
-                    <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="linkCopied ? uiIcon('check') : uiIcon('link')"></span>
-                    <span class="iconBtn__text">{{ linkCopied ? "Copied" : "Link" }}</span>
-                  </button>
-
-                  <button class="iconBtn" type="button" (click)="downloadOutput()" [disabled]="!s.output">
-                    <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('download')"></span>
-                    <span class="iconBtn__text">Save</span>
-                  </button>
-
-                  <button class="iconBtn" type="button" (click)="toggleExpand('output')">
-                    <span class="iconBtn__icon" aria-hidden="true" [innerHTML]="uiIcon('expand')"></span>
-                    <span class="iconBtn__text">{{ expandOutput ? "Collapse" : "Expand" }}</span>
-                  </button>
-                </div>
-              </header>
-
-              <div class="panel__body">
-                <div class="editorArea" *ngIf="s.output; else emptyOut">
-                  <app-code-editor
-                    class="cmFill"
-                    [lang]="'sql'"
-                    [tabSize]="2"
-                    [value]="s.output"
-                    [readonly]="true"
-                    [wordWrap]="outputWrap"
-                    [showWrapToggle]="false"
-                  ></app-code-editor>
-                </div>
-
-                <ng-template #emptyOut>
-                  <div class="emptyState">
-                    <div class="emptyState__title">
-                      {{ isJsonTool ? "Converted SQL will appear here" : "Formatted SQL will appear here" }}
-                    </div>
-                    <div class="emptyState__text">
-                      Paste your input, choose your formatting style, then run everything locally in the browser.
-                    </div>
+            <ng-container *ngIf="s.runState !== 'error'">
+              <div class="pgResultSet" *ngFor="let rs of s.pgResults; let ri = index">
+                <div class="pgResultHead">
+                  <div class="pgResultHeadLeft">
+                    <span class="pgResultSetLabel">Result {{ s.pgResults.length > 1 ? ri + 1 : '' }}</span>
+                    <span class="pgResultRowCount">{{ formatNumber(rs.rowCount) }} row{{ rs.rowCount === 1 ? '' : 's' }}</span>
+                    <span class="pgResultCols" *ngIf="rs.columns.length > 0">{{ rs.columns.length }} col{{ rs.columns.length === 1 ? '' : 's' }}</span>
                   </div>
-                </ng-template>
-              </div>
-            </section>
-          </div>
-        </section>
+                  <div class="pgResultHeadRight" *ngIf="rs.rowCount > 0 && rs.columns[0] !== 'info'">
+                    <button class="iconBtn iconBtn--xs" type="button" (click)="pgCopyResultCsv(rs)" [class.iconBtn--success]="pgResultCopied">
+                      <span class="iconBtn__icon" [innerHTML]="pgResultCopied ? uiIcon('check') : uiIcon('copy')"></span>
+                      <span class="iconBtn__text">{{ pgResultCopied ? 'Copied' : 'CSV' }}</span>
+                    </button>
+                    <button class="iconBtn iconBtn--xs" type="button" (click)="pgDownloadCsv(rs)">
+                      <span class="iconBtn__icon" [innerHTML]="uiIcon('csv')"></span>
+                      <span class="iconBtn__text">Download CSV</span>
+                    </button>
+                    <button class="iconBtn iconBtn--xs" type="button" (click)="pgDownloadJson(rs)">
+                      <span class="iconBtn__icon" [innerHTML]="uiIcon('json-icon')"></span>
+                      <span class="iconBtn__text">Download JSON</span>
+                    </button>
+                  </div>
+                </div>
 
-        <section class="analysisShell" *ngIf="analysis">
-          <div class="analysisHead">
-            <div>
+                <!-- Info row (DML) -->
+                <div class="pgInfoRow" *ngIf="rs.columns[0] === 'info'">
+                  <span class="pgInfoIcon">✓</span>
+                  <span>{{ rs.rows[0]?.[0] }}</span>
+                </div>
+
+                <!-- Data table -->
+                <div class="pgTableWrap" *ngIf="rs.rowCount > 0 && rs.columns[0] !== 'info'">
+                  <table class="pgTable">
+                    <thead>
+                      <tr>
+                        <th class="pgTh pgTh--num">#</th>
+                        <th
+                          class="pgTh pgTh--sortable"
+                          *ngFor="let col of rs.columns; let ci = index"
+                          (click)="pgToggleSort(ci)"
+                          [class.pgTh--sorted]="pgSortCol === ci"
+                        >
+                          {{ col }}
+                          <span class="pgSortIcon" *ngIf="pgSortCol === ci" [innerHTML]="pgSortAsc ? uiIcon('sort-asc') : uiIcon('sort-desc')"></span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let row of pgSortedRows(rs); let rowIdx = index">
+                        <td class="pgTd pgTd--num">{{ rowIdx + 1 }}</td>
+                        <td
+                          class="pgTd"
+                          *ngFor="let cell of row; let ci = index"
+                          [class.pgTd--null]="isNullCell(cell)"
+                          [title]="isNullCell(cell) ? 'NULL' : cellPreview(cell)"
+                        >{{ cellPreview(cell) }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </ng-container>
+          </section>
+        </ng-container>
+
+        <!-- ══════════════════════════════════════════════════════════
+             FORMATTER LAYOUT: input / output split
+        ══════════════════════════════════════════════════════════ -->
+        <ng-container *ngIf="!isPlayground">
+          <section
+            #editorsWrap
+            class="editors stack"
+            [style.--splitTop]="splitTopPct + '%'"
+            [class.stack--expandInput]="expandInput"
+            [class.stack--expandOutput]="expandOutput"
+          >
+            <!-- Input panel -->
+            <div class="stack__pane stack__pane--top" [class.stack__pane--hidden]="expandOutput">
+              <section class="panel">
+                <header class="panel__title">
+                  <div class="panelTitle__left">
+                    <span class="panelTitle__text">Input</span>
+                    <span class="panelStat">{{ formatNumber(s.input.length) }} chars</span>
+                    <span class="panelStat">{{ inputLineCount }} lines</span>
+                  </div>
+                  <div class="panelTitle__right">
+                    <button class="iconBtn" type="button" (click)="toggleInputWrap()" [class.iconBtn--success]="inputWrap">
+                      <span class="iconBtn__icon" [innerHTML]="uiIcon('wrap')"></span>
+                      <span class="iconBtn__text">Wrap</span>
+                    </button>
+                    <input #filePicker type="file" accept=".sql,.txt,.json,.csv" hidden (change)="onPickFile(filePicker)" />
+                    <button class="iconBtn" type="button" (click)="filePicker.click()">
+                      <span class="iconBtn__icon" [innerHTML]="uiIcon('upload')"></span>
+                      <span class="iconBtn__text">Browse</span>
+                    </button>
+                    <button class="iconBtn" type="button" (click)="downloadInput()" [disabled]="!s.input">
+                      <span class="iconBtn__icon" [innerHTML]="uiIcon('download')"></span>
+                      <span class="iconBtn__text">Save</span>
+                    </button>
+                    <button class="iconBtn" type="button" (click)="toggleExpand('input')">
+                      <span class="iconBtn__icon" [innerHTML]="uiIcon('expand')"></span>
+                      <span class="iconBtn__text">{{ expandInput ? 'Collapse' : 'Expand' }}</span>
+                    </button>
+                  </div>
+                </header>
+                <div class="panel__body">
+                  <div class="editorArea">
+                    <app-code-editor
+                      class="cmFill"
+                      [lang]="s.activeTool.language === 'json' ? 'javascript' : 'sql'"
+                      [tabSize]="2"
+                      [value]="s.input"
+                      (valueChange)="onInputChange($event)"
+                      [placeholderText]="s.activeTool.language === 'json' ? 'Paste JSON here…' : 'Paste SQL here…'"
+                      [wordWrap]="inputWrap"
+                      [showWrapToggle]="false"
+                    ></app-code-editor>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="stack__gutter" [class.stack__gutter--hidden]="expandInput || expandOutput" (pointerdown)="startVDrag($event)"></div>
+
+            <!-- Output panel -->
+            <div class="stack__pane stack__pane--bottom" [class.stack__pane--hidden]="expandInput">
+              <section class="panel">
+                <header class="panel__title">
+                  <div class="panelTitle__left">
+                    <span class="panelTitle__text">Output</span>
+                    <span class="panelStat" *ngIf="s.output">{{ formatNumber(s.output.length) }} chars</span>
+                    <span class="panelStat" *ngIf="s.output">{{ outputLineCount }} lines</span>
+                    <span class="err" *ngIf="s.error">{{ s.error }}</span>
+                  </div>
+                  <div class="panelTitle__right">
+                    <button class="iconBtn" type="button" (click)="copyOutput()" [disabled]="!s.output" [class.iconBtn--success]="outputCopied">
+                      <span class="iconBtn__icon" [innerHTML]="outputCopied ? uiIcon('check') : uiIcon('copy')"></span>
+                      <span class="iconBtn__text">{{ outputCopied ? 'Copied' : 'Copy' }}</span>
+                    </button>
+                    <button class="iconBtn" type="button" (click)="toggleOutputWrap()" [class.iconBtn--success]="outputWrap">
+                      <span class="iconBtn__icon" [innerHTML]="uiIcon('wrap')"></span>
+                      <span class="iconBtn__text">Wrap</span>
+                    </button>
+                    <button class="iconBtn" type="button" (click)="copyLink()" [disabled]="!s.input" [class.iconBtn--success]="linkCopied">
+                      <span class="iconBtn__icon" [innerHTML]="linkCopied ? uiIcon('check') : uiIcon('link')"></span>
+                      <span class="iconBtn__text">{{ linkCopied ? 'Copied' : 'Link' }}</span>
+                    </button>
+                    <button class="iconBtn" type="button" (click)="downloadOutput()" [disabled]="!s.output">
+                      <span class="iconBtn__icon" [innerHTML]="uiIcon('download')"></span>
+                      <span class="iconBtn__text">Save</span>
+                    </button>
+                    <button class="iconBtn" type="button" (click)="toggleExpand('output')">
+                      <span class="iconBtn__icon" [innerHTML]="uiIcon('expand')"></span>
+                      <span class="iconBtn__text">{{ expandOutput ? 'Collapse' : 'Expand' }}</span>
+                    </button>
+                  </div>
+                </header>
+                <div class="panel__body">
+                  <div class="editorArea" *ngIf="s.output; else emptyOut">
+                    <app-code-editor
+                      class="cmFill"
+                      [lang]="'sql'"
+                      [tabSize]="2"
+                      [value]="s.output"
+                      [readonly]="true"
+                      [wordWrap]="outputWrap"
+                      [showWrapToggle]="false"
+                    ></app-code-editor>
+                  </div>
+                  <ng-template #emptyOut>
+                    <div class="emptyState">
+                      <div class="emptyState__title">{{ isJsonTool ? 'Converted SQL will appear here' : isMinifyTool ? 'Minified SQL will appear here' : 'Formatted SQL will appear here' }}</div>
+                      <div class="emptyState__text">Paste input, pick your style, then run locally.</div>
+                    </div>
+                  </ng-template>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <!-- Query analysis (formatter only) -->
+          <section class="analysisShell" *ngIf="analysis">
+            <div class="analysisHead">
               <div class="analysisTitle">Query analysis</div>
-              <div class="analysisSub">Best-effort structural hints. Helpful, lightweight, and honest.</div>
+              <div class="analysisSub">Best-effort hints — helpful and honest.</div>
             </div>
-          </div>
-
-          <div class="analysisGrid">
-            <div class="aBox">
-              <div class="aLabel">Statements</div>
-              <div class="aValue">{{ analysis.statements.join(", ") || "—" }}</div>
-            </div>
-
-            <div class="aBox">
-              <div class="aLabel">Tables</div>
-              <div class="aValue">{{ analysis.tables.join(", ") || "—" }}</div>
-            </div>
-
-            <div class="aBox">
-              <div class="aLabel">CTEs</div>
-              <div class="aValue">{{ analysis.ctes.join(", ") || "—" }}</div>
-            </div>
-
-            <div class="aBox">
-              <div class="aLabel">Joins</div>
-              <div class="aValue">{{ analysis.joins.join(", ") || "—" }}</div>
-            </div>
-
-            <div class="aBox">
-              <div class="aLabel">Aliases</div>
-              <div class="aValue">{{ analysis.aliases.join(", ") || "—" }}</div>
-            </div>
-
-            <div class="aBox">
-              <div class="aLabel">Complexity</div>
-              <div class="aValue">
-                {{ analysis.metrics.joinCount }} joins ·
-                {{ analysis.metrics.nestedSelectCount }} nested select{{ analysis.metrics.nestedSelectCount === 1 ? "" : "s" }} ·
-                {{ analysis.metrics.unionCount }} union{{ analysis.metrics.unionCount === 1 ? "" : "s" }}
+            <div class="analysisGrid">
+              <div class="aBox">
+                <div class="aLabel">Statements</div>
+                <div class="aValue">{{ analysis.statements.join(", ") || "—" }}</div>
+              </div>
+              <div class="aBox">
+                <div class="aLabel">Tables</div>
+                <div class="aValue">{{ analysis.tables.join(", ") || "—" }}</div>
+              </div>
+              <div class="aBox">
+                <div class="aLabel">CTEs</div>
+                <div class="aValue">{{ analysis.ctes.join(", ") || "—" }}</div>
+              </div>
+              <div class="aBox">
+                <div class="aLabel">Joins</div>
+                <div class="aValue">{{ analysis.joins.join(", ") || "—" }}</div>
+              </div>
+              <div class="aBox">
+                <div class="aLabel">Complexity</div>
+                <div class="aValue">
+                  {{ analysis.metrics.joinCount }} join{{ analysis.metrics.joinCount === 1 ? '' : 's' }} ·
+                  {{ analysis.metrics.nestedSelectCount }} nested ·
+                  {{ analysis.metrics.unionCount }} union{{ analysis.metrics.unionCount === 1 ? '' : 's' }}
+                </div>
+              </div>
+              <div class="aBox">
+                <div class="aLabel">Size</div>
+                <div class="aValue">{{ formatNumber(analysis.metrics.charCount) }} chars · {{ analysis.metrics.lineCount }} lines</div>
+              </div>
+              <div class="aBox" *ngIf="analysis.warnings.length">
+                <div class="aLabel">Warnings</div>
+                <ul class="warnList">
+                  <li *ngFor="let w of analysis.warnings">{{ w }}</li>
+                </ul>
+              </div>
+              <div class="aBox" *ngIf="analysis.hints.length">
+                <div class="aLabel">Hints</div>
+                <ul class="hintList">
+                  <li *ngFor="let h of analysis.hints">{{ h }}</li>
+                </ul>
               </div>
             </div>
+          </section>
+        </ng-container>
 
-            <div class="aBox">
-              <div class="aLabel">Size</div>
-              <div class="aValue">
-                {{ formatNumber(analysis.metrics.charCount) }} chars · {{ analysis.metrics.lineCount }} lines
-              </div>
-            </div>
-
-            <div class="aBox" *ngIf="analysis.warnings.length">
-              <div class="aLabel">Warnings</div>
-              <ul class="warnList">
-                <li *ngFor="let w of analysis.warnings">{{ w }}</li>
-              </ul>
-            </div>
-
-            <div class="aBox" *ngIf="analysis.hints.length">
-              <div class="aLabel">Hints</div>
-              <ul class="hintList">
-                <li *ngFor="let h of analysis.hints">{{ h }}</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
+        <!-- ══════════════ ABOUT / SEO ══════════════ -->
         <section class="aboutTools">
           <div class="seoCard">
             <h2>{{ activeToolDetails.heading }}</h2>
             <p>{{ activeToolDetails.intro }}</p>
-
             <div class="seoGrid">
               <div class="seoBox">
                 <h3>Key features</h3>
-                <ul>
-                  <li *ngFor="let item of activeToolDetails.features">{{ item }}</li>
-                </ul>
+                <ul><li *ngFor="let item of activeToolDetails.features">{{ item }}</li></ul>
               </div>
-
               <div class="seoBox">
-                <h3>Useful workflows</h3>
-                <ul>
-                  <li *ngFor="let item of activeToolDetails.useCases">{{ item }}</li>
-                </ul>
+                <h3>Useful for</h3>
+                <ul><li *ngFor="let item of activeToolDetails.useCases">{{ item }}</li></ul>
               </div>
-
               <div class="seoBox">
                 <h3>Privacy & workflow</h3>
                 <ul>
                   <li>Runs locally in your browser</li>
                   <li>No server upload required</li>
-                  <li>Worker-based formatting keeps the page responsive</li>
-                  <li>Copy, save, wrap, resize, and share from one place</li>
+                  <li>Worker-based — page stays responsive</li>
+                  <li>Copy, save, share from one place</li>
                 </ul>
               </div>
             </div>
           </div>
         </section>
 
+        <!-- ══════════════ FAQ ══════════════ -->
         <section class="faq">
           <div class="faqCard">
             <h2 class="faqTitle">Frequently asked questions</h2>
-            <p class="faqIntro">Quick answers for the currently selected tool.</p>
-
             <details class="faqItem" *ngFor="let faq of activeFaqs; let i = index" [open]="i === 0">
               <summary class="faqQ">{{ faq.q }}</summary>
               <div class="faqA">{{ faq.a }}</div>
             </details>
           </div>
         </section>
+
       </main>
     </div>
   </div>

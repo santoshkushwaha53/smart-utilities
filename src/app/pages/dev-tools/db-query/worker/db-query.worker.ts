@@ -686,8 +686,100 @@ if (dtCase) cfg["dataTypeCase"] = dtCase;
   return `${out}\n`;
 }
 
+// ─── SQL Minifier ─────────────────────────────────────────────────────────────
+
+function minifySql(input: string): string {
+  const s = String(input ?? "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+
+  let out = "";
+  let i = 0;
+  let lastWasSpace = false;
+
+  while (i < s.length) {
+    const ch = s[i];
+    const next = s[i + 1];
+
+    // Block comment /* ... */
+    if (ch === "/" && next === "*") {
+      let j = i + 2;
+      while (j < s.length && !(s[j] === "*" && s[j + 1] === "/")) j++;
+      i = j + 2;
+      if (!lastWasSpace && out.length && out[out.length - 1] !== " ") {
+        out += " ";
+        lastWasSpace = true;
+      }
+      continue;
+    }
+
+    // Line comment -- ...
+    if (ch === "-" && next === "-") {
+      let j = i + 2;
+      while (j < s.length && s[j] !== "\n") j++;
+      i = j;
+      if (!lastWasSpace && out.length && out[out.length - 1] !== " ") {
+        out += " ";
+        lastWasSpace = true;
+      }
+      continue;
+    }
+
+    // String literal — preserve exactly
+    if (ch === "'") {
+      let j = i + 1;
+      let lit = "'";
+      while (j < s.length) {
+        if (s[j] === "'" && s[j + 1] === "'") { lit += "''"; j += 2; continue; }
+        if (s[j] === "'") { lit += "'"; j++; break; }
+        lit += s[j++];
+      }
+      out += lit;
+      i = j;
+      lastWasSpace = false;
+      continue;
+    }
+
+    // Quoted identifier " ... "
+    if (ch === '"' || ch === "`") {
+      const closer = ch;
+      let j = i + 1;
+      let lit = ch;
+      while (j < s.length) {
+        if (s[j] === closer && s[j + 1] === closer) { lit += closer + closer; j += 2; continue; }
+        if (s[j] === closer) { lit += closer; j++; break; }
+        lit += s[j++];
+      }
+      out += lit;
+      i = j;
+      lastWasSpace = false;
+      continue;
+    }
+
+    // Whitespace → collapse to single space
+    if (/\s/.test(ch)) {
+      if (!lastWasSpace && out.length) { out += " "; lastWasSpace = true; }
+      i++;
+      continue;
+    }
+
+    out += ch;
+    lastWasSpace = false;
+    i++;
+  }
+
+  return out.trim();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 async function run(req: WorkerRequest): Promise<string> {
   const { code, options } = req;
+
+  if (options.mode === "minify") {
+    const norm = String(code ?? "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+    if (!norm) return "";
+    return minifySql(norm);
+  }
+
   const normalized = normalizeInput(code, options);
 
   if (!normalized) return "";

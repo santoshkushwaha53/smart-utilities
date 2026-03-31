@@ -401,6 +401,26 @@ app-db-query-page .localCard ul {
   padding-left: 18px;
 }
 
+/* sidePanel = alias for optionsPane, used in playground mode */
+app-db-query-page .sidePanel {
+  min-width: 0;
+  height: fit-content;
+  position: sticky;
+  top: 14px;
+  border-radius: 20px;
+  border: 1px solid var(--borderSoft);
+  background: linear-gradient(180deg, var(--surface), var(--surfaceHover));
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+  padding: 0;
+  overflow: hidden;
+}
+
+/* playground layout override */
+app-db-query-page .workspaceLayout--pg {
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+
 /* main */
 app-db-query-page .main {
   min-width: 0;
@@ -1149,6 +1169,737 @@ app-db-query-page .stack--expandOutput .stack__pane--top {
 .theme-light app-db-query-page .heroText p,
 .theme-light app-db-query-page .studioSub,
 .theme-light app-db-query-page .optionsSub,
-.theme-light app-db-query-page .analysisSub {
+.theme-light app-db-query-page .analysisSub,
+.theme-light app-db-query-page .pgSubtitle {
   color: #667089;
+}
+/* ═══════════════════════════════════════════════════════════════
+   SQL PLAYGROUND STYLES
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Playground toolbar ── */
+app-db-query-page .pgBar {
+  position: sticky;
+  top: 14px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--borderSoft);
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent), var(--surface);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+}
+
+app-db-query-page .pgBarLeft { min-width: 0; }
+
+app-db-query-page .pgTitle {
+  font-size: 18px;
+  font-weight: 950;
+  color: var(--text);
+}
+
+app-db-query-page .pgSubtitle {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted2);
+  font-weight: 700;
+}
+
+app-db-query-page .pgBarRight {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+app-db-query-page .runBtn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+/* ── Dropdowns ── */
+app-db-query-page .pgDropdownWrap {
+  position: relative;
+}
+
+app-db-query-page .pgSampleDropdown,
+app-db-query-page .pgHistoryDropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 120;
+  min-width: 260px;
+  max-width: 380px;
+  border-radius: 16px;
+  border: 1px solid var(--borderSoft);
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgba(0,0,0,0.28), 0 2px 8px rgba(0,0,0,0.14);
+  backdrop-filter: blur(16px);
+  overflow: hidden;
+}
+
+app-db-query-page .pgDropItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: background 100ms ease;
+}
+
+app-db-query-page .pgDropItem:hover {
+  background: var(--surfaceHover);
+}
+
+app-db-query-page .pgDropItemIcon {
+  font-size: 20px;
+  flex: 0 0 auto;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+app-db-query-page .pgDropItemLabel {
+  font-weight: 900;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+app-db-query-page .pgDropItemDesc {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted2);
+}
+
+app-db-query-page .pgHistoryCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accentSoft);
+  border: 1px solid var(--accentBorder);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 900;
+}
+
+app-db-query-page .pgHistoryHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--borderSoft);
+  font-weight: 900;
+  font-size: 13px;
+  color: var(--text);
+}
+
+app-db-query-page .pgHistoryClear {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted2);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+app-db-query-page .pgHistoryClear:hover {
+  background: var(--dangerSoft);
+  color: var(--text);
+}
+
+app-db-query-page .pgHistoryItem {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: background 100ms ease;
+}
+
+app-db-query-page .pgHistoryItem:hover {
+  background: var(--surfaceHover);
+}
+
+app-db-query-page .pgHistoryItemMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+app-db-query-page .pgHistoryTime {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted2);
+}
+
+app-db-query-page .pgHistoryRows {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(34, 197, 94, 0.8);
+}
+
+app-db-query-page .pgHistoryErr {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(239, 68, 68, 0.78);
+}
+
+app-db-query-page .pgHistoryMs {
+  font-size: 11px;
+  color: var(--muted2);
+}
+
+app-db-query-page .pgHistoryPreview {
+  font-size: 12px;
+  color: var(--muted2);
+  font-family: monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Status bar extras ── */
+app-db-query-page .statusBar--busy {
+  border-color: rgba(124, 58, 237, 0.24);
+  background: rgba(124, 58, 237, 0.06);
+}
+
+app-db-query-page .statusBar--success {
+  border-color: var(--okBorder);
+  background: var(--okSoft);
+}
+
+app-db-query-page .statusDot--success {
+  background: rgba(34, 197, 94, 0.78);
+  box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.1);
+}
+
+app-db-query-page .statusTime {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(34, 197, 94, 0.8);
+}
+
+/* ── Playground editor ── */
+app-db-query-page .pgEditor {
+  margin-top: 10px;
+  border-radius: 18px;
+  border: 1px solid var(--borderSoft);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+app-db-query-page .pgEditorCm {
+  min-height: 280px;
+  max-height: 480px;
+}
+
+app-db-query-page .pgEditorFooter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--borderSoft);
+  background: var(--tileBg);
+}
+
+app-db-query-page .pgEditorStat {
+  font-size: 11px;
+  color: var(--muted2);
+  font-weight: 700;
+}
+
+app-db-query-page .pgEditorHint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted2);
+}
+
+/* ── Results area ── */
+app-db-query-page .pgResults {
+  margin-top: 10px;
+}
+
+app-db-query-page .pgResultError {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--dangerBorder);
+  background: var(--dangerSoft);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.6;
+  font-family: monospace;
+}
+
+app-db-query-page .pgResultErrorIcon {
+  font-size: 16px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+app-db-query-page .pgResultSet {
+  margin-bottom: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--borderSoft);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+app-db-query-page .pgResultHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--borderSoft);
+  background: var(--tileBg);
+}
+
+app-db-query-page .pgResultHeadLeft,
+app-db-query-page .pgResultHeadRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+app-db-query-page .pgResultSetLabel {
+  font-size: 13px;
+  font-weight: 950;
+  color: var(--text);
+}
+
+app-db-query-page .pgResultRowCount {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accentSoft);
+  border: 1px solid var(--accentBorder);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+app-db-query-page .pgResultCols {
+  font-size: 12px;
+  color: var(--muted2);
+  font-weight: 700;
+}
+
+app-db-query-page .iconBtn--xs {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* ── Info row (DML result) ── */
+app-db-query-page .pgInfoRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+app-db-query-page .pgInfoIcon {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--okSoft);
+  border: 1px solid var(--okBorder);
+  color: rgba(34, 197, 94, 0.9);
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+/* ── Results table ── */
+app-db-query-page .pgTableWrap {
+  overflow-x: auto;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+app-db-query-page .pgTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+app-db-query-page .pgTh {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--muted);
+  background: var(--tileBg);
+  border-bottom: 1px solid var(--borderSoft);
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+app-db-query-page .pgTh--num {
+  width: 40px;
+  color: var(--muted2);
+  font-weight: 700;
+  text-align: center;
+}
+
+app-db-query-page .pgTh--sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+app-db-query-page .pgTh--sortable:hover {
+  background: var(--surfaceHover);
+  color: var(--text);
+}
+
+app-db-query-page .pgTh--sorted {
+  color: var(--text);
+  background: var(--accentSoft);
+}
+
+app-db-query-page .pgSortIcon {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+app-db-query-page .pgSortIcon svg {
+  width: 12px;
+  height: 12px;
+}
+
+app-db-query-page .pgTd {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--borderSoft);
+  color: var(--text);
+  white-space: nowrap;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12.5px;
+}
+
+app-db-query-page .pgTd--num {
+  text-align: center;
+  color: var(--muted2);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+app-db-query-page .pgTd--null {
+  color: var(--muted2);
+  font-style: italic;
+}
+
+app-db-query-page .pgTable tbody tr:nth-child(even) td {
+  background: rgba(124, 58, 237, 0.02);
+}
+
+app-db-query-page .pgTable tbody tr:hover td {
+  background: var(--accentSoft);
+}
+
+/* ── Schema explorer (in side panel) ── */
+app-db-query-page .schemaHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--borderSoft);
+}
+
+app-db-query-page .schemaTitle {
+  font-size: 14px;
+  font-weight: 950;
+  color: var(--text);
+}
+
+app-db-query-page .schemaBadge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tileBg);
+  border: 1px solid var(--borderSoft);
+  color: var(--muted2);
+}
+
+app-db-query-page .schemaEmpty {
+  padding: 16px;
+  font-size: 12.5px;
+  color: var(--muted2);
+  line-height: 1.6;
+}
+
+app-db-query-page .schemaTableList {
+  padding: 8px 0;
+  max-height: calc(100vh - 300px);
+  overflow-y: auto;
+}
+
+app-db-query-page .schemaTable {
+  position: relative;
+}
+
+app-db-query-page .schemaTableToggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: calc(100% - 30px);
+  padding: 7px 40px 7px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 80ms ease;
+}
+
+app-db-query-page .schemaTableToggle:hover {
+  background: var(--surfaceHover);
+}
+
+app-db-query-page .schemaQueryBtn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px solid var(--borderSoft);
+  background: var(--tileBg);
+  color: var(--muted2);
+  font-size: 10px;
+  cursor: pointer;
+  transition: background 80ms ease, color 80ms ease;
+}
+
+app-db-query-page .schemaQueryBtn:hover {
+  background: var(--accentSoft);
+  border-color: var(--accentBorder);
+  color: var(--text);
+}
+
+app-db-query-page .schemaChevron {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--muted2);
+}
+
+app-db-query-page .schemaChevron svg {
+  width: 12px;
+  height: 12px;
+}
+
+app-db-query-page .schemaTableIcon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--muted2);
+}
+
+app-db-query-page .schemaTableIcon svg {
+  width: 13px;
+  height: 13px;
+}
+
+app-db-query-page .schemaTableName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12.5px;
+}
+
+app-db-query-page .schemaRowBadge {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--muted2);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--tileBg);
+  border: 1px solid var(--borderSoft);
+}
+
+app-db-query-page .schemaColumns {
+  padding: 2px 0 6px 32px;
+  background: var(--tileBg);
+  border-top: 1px solid var(--borderSoft);
+  border-bottom: 1px solid var(--borderSoft);
+}
+
+app-db-query-page .schemaCol {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px 4px 0;
+  font-size: 12px;
+}
+
+app-db-query-page .schemaColIcon {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--muted2);
+  opacity: 0.5;
+}
+
+app-db-query-page .schemaColIcon svg {
+  width: 10px;
+  height: 10px;
+}
+
+app-db-query-page .schemaColName {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12px;
+  color: var(--text);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+app-db-query-page .schemaColName--pk {
+  color: rgba(245, 158, 11, 0.9);
+}
+
+app-db-query-page .schemaColType {
+  font-size: 10.5px;
+  color: var(--muted2);
+  font-weight: 700;
+}
+
+app-db-query-page .schemaColPk {
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: rgba(245, 158, 11, 0.9);
+}
+
+app-db-query-page .schemaColNn {
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(124, 58, 237, 0.08);
+  border: 1px solid rgba(124, 58, 237, 0.2);
+  color: rgba(124, 58, 237, 0.8);
+}
+
+app-db-query-page .schemaTip {
+  padding: 10px 14px;
+  font-size: 11px;
+  color: var(--muted2);
+  border-top: 1px solid var(--borderSoft);
+  line-height: 1.5;
+}
+
+/* ── Playground pill highlight ── */
+app-db-query-page .toolPill--pg.toolPill--active {
+  border-color: rgba(20, 184, 166, 0.4) !important;
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.12), var(--surfaceHover)) !important;
+}
+
+/* ── Responsive: playground ── */
+@media (max-width: 980px) {
+  app-db-query-page .workspaceLayout--pg {
+    grid-template-columns: 1fr;
+  }
+
+  app-db-query-page .sidePanel {
+    position: static;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  app-db-query-page .schemaTableList {
+    max-height: 200px;
+  }
+}
+
+/* light mode schema */
+:host-context(.theme-light) app-db-query-page .sidePanel,
+.theme-light app-db-query-page .sidePanel {
+  background: linear-gradient(180deg, #ffffff, #fafbff);
+  border-color: rgba(18,24,40,0.08);
+}
+
+:host-context(.theme-light) app-db-query-page .pgBar,
+.theme-light app-db-query-page .pgBar {
+  background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(250,251,255,0.85));
+  border-color: rgba(18,24,40,0.08);
+}
+
+:host-context(.theme-light) app-db-query-page .pgResultSet,
+:host-context(.theme-light) app-db-query-page .pgEditor,
+.theme-light app-db-query-page .pgResultSet,
+.theme-light app-db-query-page .pgEditor {
+  background: #ffffff;
+  border-color: rgba(18,24,40,0.08);
+}
+
+:host-context(.theme-light) app-db-query-page .pgSampleDropdown,
+:host-context(.theme-light) app-db-query-page .pgHistoryDropdown,
+.theme-light app-db-query-page .pgSampleDropdown,
+.theme-light app-db-query-page .pgHistoryDropdown {
+  background: #ffffff;
+  border-color: rgba(18,24,40,0.1);
+  box-shadow: 0 16px 48px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06);
 }

@@ -5,6 +5,8 @@
 
   <div class="pageWrap">
     <input #filePicker type="file" hidden (change)="onFilePicked($event)" />
+
+    <!-- ── Desktop hero ── -->
     <section class="heroCard cardGlass" *ngIf="!isCompactMobile">
       <div class="heroTop">
         <div>
@@ -13,7 +15,6 @@
             <span class="miniPill">Direct device-to-device</span>
             <span class="miniPill">No server file storage</span>
           </div>
-
           <h1>Direct Device Share</h1>
           <p class="heroSub">
             Start on the sender device, show the QR code, let the receiver scan,
@@ -32,84 +33,61 @@
           </div>
           <div class="statCard">
             <span>Status</span>
-            <strong>{{ connectionBadge() }}</strong>
+            <strong [class]="'connBadge ' + badgeCssClass()">{{ connectionBadge() }}</strong>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- ── Mobile hero ── -->
     <section class="mobileHero cardGlass" *ngIf="isCompactMobile">
       <div class="mobileHeroTop">
         <div>
           <small class="mobileEyebrow">📲 Direct local transfer</small>
           <h1>Local Share</h1>
-          <p class="heroSub">
-            Send, scan, and transfer with fewer taps on mobile.
-          </p>
+          <p class="heroSub">Send, scan, and transfer with fewer taps on mobile.</p>
         </div>
-
         <div class="mobileStatusBadge">
           <span>State</span>
-          <strong>{{ connectionBadge() }}</strong>
+          <strong [class]="'connBadge ' + badgeCssClass()">{{ connectionBadge() }}</strong>
         </div>
       </div>
     </section>
 
+    <!-- ── Mobile wizard nav ── -->
     <section class="mobileWizardNav cardGlass" *ngIf="isCompactMobile">
-      <button
-        type="button"
-        class="mobileWizardBtn"
-        [class.active]="mobileWizardStep() === 1"
-        (click)="goToMobileStep(1)"
-      >
+      <button type="button" class="mobileWizardBtn" [class.active]="mobileWizardStep() === 1" (click)="goToMobileStep(1)">
         <span>1</span>
-        <div>
-          <strong>Connect</strong>
-          <small>QR / share</small>
-        </div>
+        <div><strong>Connect</strong><small>QR / share</small></div>
       </button>
-
-      <button
-        type="button"
-        class="mobileWizardBtn"
-        [class.active]="mobileWizardStep() === 2"
-        (click)="goToMobileStep(2)"
-      >
+      <button type="button" class="mobileWizardBtn" [class.active]="mobileWizardStep() === 2" (click)="goToMobileStep(2)">
         <span>2</span>
-        <div>
-          <strong>Send</strong>
-          <small>File / transfer</small>
-        </div>
+        <div><strong>Send</strong><small>File / transfer</small></div>
       </button>
     </section>
 
+    <!-- ── Desktop wizard nav ── -->
     <section class="wizardNav cardGlass" *ngIf="!isCompactMobile">
       <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 1" (click)="goToStep(1)">
         <span>1</span>
-        <div>
-          <strong>Pair</strong>
-          <small>Start sender and show QR</small>
-        </div>
+        <div><strong>Pair</strong><small>Start sender and show QR</small></div>
       </button>
-
       <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 2" (click)="goToStep(2)">
         <span>2</span>
-        <div>
-          <strong>Ready</strong>
-          <small>Prepare the device and file</small>
-        </div>
+        <div><strong>Ready</strong><small>Prepare the device and file</small></div>
       </button>
-
       <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 3" (click)="goToStep(3)">
         <span>3</span>
-        <div>
-          <strong>Transfer</strong>
-          <small>Watch progress and finish</small>
-        </div>
+        <div><strong>Transfer</strong><small>Watch progress and finish</small></div>
       </button>
     </section>
 
+    <!-- ════════════════════════════════════════════
+         STEP 1 — PAIR
+    ════════════════════════════════════════════ -->
     <section class="wizardScreen" *ngIf="wizardStep() === 1">
+
+      <!-- Sender: not yet started -->
       <article class="cardGlass pairOnlyCard" *ngIf="senderView() && !pairStarted">
         <div class="sectionHead">
           <h2>{{ isCompactMobile ? 'Start sharing' : 'Step 1 — Start from the sender device' }}</h2>
@@ -119,7 +97,6 @@
               : 'Tap the send button first. Then the QR code will appear so the other device can scan it and automatically join as the receiver.' }}
           </p>
         </div>
-
         <div class="heroActionWrap">
           <button type="button" class="btn btnPrimary heroActionBtn" (click)="startSenderFlow()">
             {{ isCompactMobile ? '📤 Send' : 'Send from this device' }}
@@ -127,6 +104,7 @@
         </div>
       </article>
 
+      <!-- Sender: QR shown -->
       <article class="cardGlass pairOnlyCard" *ngIf="senderView() && pairStarted">
         <div class="sectionHead">
           <h2>{{ isCompactMobile ? 'Scan this QR on the other phone' : 'Step 1 — Show this QR to the receiver' }}</h2>
@@ -140,13 +118,11 @@
         <div class="pairWrap">
           <div class="qrBox" [class.hasQr]="!!pairQrDataUrl">
             <img *ngIf="pairQrDataUrl" [src]="pairQrDataUrl" alt="Pairing QR code" />
-
             <div class="qrFallback" *ngIf="!pairQrDataUrl">
               <div class="qrFallbackIcon">QR</div>
               <strong>{{ qrError ? 'QR unavailable' : 'Generating QR…' }}</strong>
               <small>{{ qrError || 'Preparing the pairing code for the receiver device.' }}</small>
             </div>
-
             <small class="qrHint">Scan this on the receiver device.</small>
           </div>
 
@@ -158,7 +134,7 @@
             </div>
 
             <div class="pairCallout">
-              <strong>{{ isCompactMobile ? 'Share options' : 'Share options' }}</strong>
+              <strong>Share options</strong>
               <small>{{ isCompactMobile ? 'QR stays at the top. Share the link in one tap.' : 'Use QR, share the link, or send the pairing link on WhatsApp.' }}</small>
             </div>
 
@@ -169,20 +145,16 @@
 
             <div class="shareIconActions" *ngIf="isCompactMobile">
               <button type="button" class="iconActionBtn" (click)="copyPairLink()" title="Copy link" aria-label="Copy link">
-                <span>📋</span>
-                <small>Copy</small>
+                <span>📋</span><small>Copy</small>
               </button>
               <button type="button" class="iconActionBtn" (click)="sharePairLink()" title="Share link" aria-label="Share link">
-                <span>📤</span>
-                <small>Share</small>
+                <span>📤</span><small>Share</small>
               </button>
               <button type="button" class="iconActionBtn" (click)="sharePairLinkOnWhatsApp()" title="Share on WhatsApp" aria-label="Share on WhatsApp">
-                <span>💬</span>
-                <small>WhatsApp</small>
+                <span>💬</span><small>WhatsApp</small>
               </button>
               <button type="button" class="iconActionBtn" (click)="refreshPairLink()" title="Refresh QR" aria-label="Refresh QR">
-                <span>🔄</span>
-                <small>Refresh</small>
+                <span>🔄</span><small>Refresh</small>
               </button>
             </div>
 
@@ -203,6 +175,7 @@
         </div>
       </article>
 
+      <!-- Receiver: QR was scanned -->
       <article class="cardGlass pairOnlyCard" *ngIf="receiverView()">
         <div class="sectionHead">
           <h2>{{ isCompactMobile ? 'Receiver connected' : 'Receiver joined from QR' }}</h2>
@@ -222,18 +195,23 @@
         </div>
 
         <div class="inlineActions">
-          <button type="button" class="btn btnPrimary" (click)="continueToSetup()">{{ isCompactMobile ? '✅ Ready' : 'Go to waiting screen' }}</button>
+          <button type="button" class="btn btnPrimary" (click)="continueToSetup()">
+            {{ isCompactMobile ? '✅ Ready' : 'Go to waiting screen' }}
+          </button>
         </div>
       </article>
     </section>
 
+    <!-- ════════════════════════════════════════════
+         STEP 2 — READY / SETUP
+    ════════════════════════════════════════════ -->
     <section class="wizardScreen setupScreen" *ngIf="wizardStep() === 2">
       <article class="cardGlass configCard">
         <div class="sectionHead">
           <h2>Step 2 — {{ senderView() ? 'Prepare sender device' : 'Receiver waiting mode' }}</h2>
           <p>
             {{ senderView()
-              ? 'Choose the file, create the secure channel, and get ready to send.'
+              ? 'Choose the file, prepare the secure channel, and get ready to send.'
               : 'The receiver side is ready. The sender can now open the secure channel and send a file.' }}
           </p>
         </div>
@@ -244,7 +222,6 @@
             <strong>{{ localDeviceLabel }}</strong>
             <small>{{ localDeviceIp }}</small>
           </div>
-
           <div class="deviceCard peerCard">
             <span>Connected device</span>
             <strong>{{ peerDeviceLabel }}</strong>
@@ -269,6 +246,10 @@
             <span>Channel</span>
             <strong>{{ dataChannelState }}</strong>
           </div>
+          <div class="statusPill">
+            <span>Connection</span>
+            <strong [class]="'connBadge ' + badgeCssClass()">{{ connectionBadge() }}</strong>
+          </div>
         </div>
 
         <div class="transferBanner compact" *ngIf="!isCompactMobile">
@@ -281,58 +262,60 @@
           <small>{{ senderView() ? senderPrimaryText() : receiverPrimaryText() }}</small>
         </div>
 
+        <!-- Desktop sender actions -->
         <div class="inlineActions" *ngIf="senderView() && !isCompactMobile">
           <button type="button" class="btn btnGhost" (click)="goToStep(1)">Back to QR</button>
           <button type="button" class="btn btnPrimary" (click)="triggerFilePicker()">Browse file</button>
-          <button type="button" class="btn btnGhost" (click)="createOffer()" [disabled]="!selectedFile">
-            Create secure channel
+          <button type="button" class="btn btnGhost" (click)="createOffer()"
+            [disabled]="!selectedFile || channelReady() || creatingOffer">
+            {{ channelReady() ? '✅ Channel ready' : (creatingOffer ? 'Preparing…' : 'Create secure channel') }}
           </button>
           <button type="button" class="btn btnSubtle" (click)="resetAll()">Reset</button>
         </div>
 
+        <!-- Desktop receiver actions -->
         <div class="inlineActions" *ngIf="receiverView() && !isCompactMobile">
           <button type="button" class="btn btnGhost" (click)="goToStep(1)">Back</button>
           <button type="button" class="btn btnSubtle" (click)="resetAll()">Reset</button>
         </div>
 
+        <!-- Mobile sender quick actions -->
         <div class="quickIconActions" *ngIf="senderView() && isCompactMobile">
           <button type="button" class="iconActionBtn wide" (click)="goToStep(1)">
-            <span>🔙</span>
-            <small>Back</small>
+            <span>🔙</span><small>Back</small>
           </button>
           <button type="button" class="iconActionBtn wide" (click)="triggerFilePicker()">
-            <span>📁</span>
-            <small>File</small>
+            <span>📁</span><small>File</small>
           </button>
-          <button type="button" class="iconActionBtn wide" (click)="createOffer()" [disabled]="!selectedFile || channelReady() || mobileReadyBusy()">
+          <button type="button" class="iconActionBtn wide"
+            (click)="createOffer()"
+            [disabled]="channelReady() || mobileReadyBusy()">
             <span>{{ channelReady() ? '✅' : '🔐' }}</span>
-            <small>{{ channelReady() ? 'Ready' : 'Ready' }}</small>
+            <small>{{ channelReady() ? 'Ready' : 'Channel' }}</small>
           </button>
-          <button type="button" class="iconActionBtn wide primary" (click)="sendNowFromMobile()" [disabled]="!canTapMobileSend()">
-            <span>🚀</span>
-            <small>Send</small>
+          <button type="button" class="iconActionBtn wide primary"
+            (click)="sendNowFromMobile()"
+            [disabled]="!canTapMobileSend()">
+            <span>🚀</span><small>Send</small>
           </button>
         </div>
 
+        <!-- Mobile receiver quick actions -->
         <div class="quickIconActions" *ngIf="receiverView() && isCompactMobile">
           <button type="button" class="iconActionBtn wide" (click)="goToStep(1)">
-            <span>🔙</span>
-            <small>Back</small>
+            <span>🔙</span><small>Back</small>
           </button>
           <button type="button" class="iconActionBtn wide" (click)="resetAll()">
-            <span>♻️</span>
-            <small>Reset</small>
+            <span>♻️</span><small>Reset</small>
           </button>
         </div>
       </article>
 
+      <!-- Desktop sender file card -->
       <article class="cardGlass prepCard" *ngIf="senderView() && !isCompactMobile">
         <div class="sectionHead">
           <h2>Sender file</h2>
-          <p>
-            Pick the file now. After the receiver joins the direct channel, go to transfer
-            and send it.
-          </p>
+          <p>Pick the file now. After the receiver joins the direct channel, go to transfer and send it.</p>
         </div>
 
         <div class="uploadBox" (click)="triggerFilePicker()">
@@ -341,6 +324,12 @@
             <strong>{{ fileName || 'Choose file, photo, video, or document' }}</strong>
             <small>{{ fileSizeLabel || 'The file goes directly to the receiver device' }}</small>
           </div>
+        </div>
+
+        <!-- Multi-file queue indicator -->
+        <div class="queueRow" *ngIf="fileQueue.length > 0">
+          <span class="queueBadge">+{{ fileQueue.length }} queued</span>
+          <small>{{ fileQueue[0].name }}{{ fileQueue.length > 1 ? ' and more…' : '' }}</small>
         </div>
 
         <div class="checkList">
@@ -365,13 +354,11 @@
         </div>
       </article>
 
+      <!-- Desktop receiver waiting card -->
       <article class="cardGlass prepCard" *ngIf="receiverView() && !isCompactMobile">
         <div class="sectionHead">
           <h2>Receiver waiting status</h2>
-          <p>
-            This device will stay ready for the sender. When a file offer arrives,
-            you will get a popup immediately.
-          </p>
+          <p>This device will stay ready for the sender. When a file offer arrives, you will get a popup immediately.</p>
         </div>
 
         <div class="standbyCard">
@@ -388,7 +375,6 @@
             <strong>{{ localDeviceLabel }}</strong>
             <small>{{ localDeviceIp }}</small>
           </div>
-
           <div class="deviceCard peerCard">
             <span>Sender side</span>
             <strong>{{ peerDeviceLabel }}</strong>
@@ -396,6 +382,8 @@
           </div>
         </div>
       </article>
+
+      <!-- Mobile sender file card -->
       <article class="cardGlass prepCard mobilePrepCard" *ngIf="senderView() && isCompactMobile">
         <div class="sectionHead">
           <h2>Send file</h2>
@@ -422,12 +410,12 @@
         </div>
       </article>
 
+      <!-- Mobile receiver waiting card -->
       <article class="cardGlass prepCard mobilePrepCard" *ngIf="receiverView() && isCompactMobile">
         <div class="sectionHead">
           <h2>Waiting for file</h2>
           <p>The sender can now choose a file and send it.</p>
         </div>
-
         <div class="mobileReadyCard">
           <strong>⬇️ Receiver is ready</strong>
           <small>{{ receiverPrimaryText() }}</small>
@@ -435,6 +423,9 @@
       </article>
     </section>
 
+    <!-- ════════════════════════════════════════════
+         STEP 3 — TRANSFER
+    ════════════════════════════════════════════ -->
     <section class="wizardScreen transferScreen" *ngIf="wizardStep() === 3">
       <article class="cardGlass transferHero">
         <div class="sectionHead">
@@ -457,7 +448,6 @@
             <strong>{{ localDeviceLabel }}</strong>
             <small>{{ localDeviceIp }}</small>
           </div>
-
           <div class="deviceCard peerCard">
             <span>Other device</span>
             <strong>{{ peerDeviceLabel }}</strong>
@@ -468,7 +458,7 @@
         <div class="transferSummary" [class.compactTransferSummary]="isCompactMobile">
           <div class="statusPill">
             <span>Connection</span>
-            <strong>{{ connectionBadge() }}</strong>
+            <strong [class]="'connBadge ' + badgeCssClass()">{{ connectionBadge() }}</strong>
           </div>
           <div class="statusPill">
             <span>{{ senderView() ? 'Selected file' : 'Incoming file' }}</span>
@@ -484,26 +474,46 @@
           </div>
         </div>
 
+        <!-- Sender transfer controls -->
         <div class="inlineActions" *ngIf="senderView() && !isCompactMobile">
           <button type="button" class="btn btnGhost" (click)="goToStep(2)">Back to setup</button>
           <button type="button" class="btn btnPrimary" (click)="sendFile()" [disabled]="!canSendNow()">
             Send file now
           </button>
           <button type="button" class="btn btnSubtle" (click)="triggerFilePicker()">Change file</button>
+          <button type="button" class="btn btnWarn" *ngIf="sending && !paused" (click)="pauseTransfer()">Pause</button>
+          <button type="button" class="btn btnPrimary" *ngIf="sending && paused" (click)="resumeTransfer()">Resume</button>
+          <button type="button" class="btn btnDanger" *ngIf="sending" (click)="cancelTransfer()">Cancel</button>
+        </div>
+
+        <!-- Mobile sender transfer controls -->
+        <div class="quickIconActions" *ngIf="senderView() && isCompactMobile">
+          <button type="button" class="iconActionBtn wide primary"
+            (click)="sendFile()" [disabled]="!canSendNow()">
+            <span>🚀</span><small>Send</small>
+          </button>
+          <button type="button" class="iconActionBtn wide" *ngIf="sending && !paused" (click)="pauseTransfer()">
+            <span>⏸</span><small>Pause</small>
+          </button>
+          <button type="button" class="iconActionBtn wide primary" *ngIf="sending && paused" (click)="resumeTransfer()">
+            <span>▶️</span><small>Resume</small>
+          </button>
+          <button type="button" class="iconActionBtn wide danger" *ngIf="sending" (click)="cancelTransfer()">
+            <span>✖</span><small>Cancel</small>
+          </button>
         </div>
       </article>
 
+      <!-- Progress metrics -->
       <div class="transferGrid" [class.mobileTransferGrid]="isCompactMobile">
         <article class="cardGlass metricCard">
           <div class="progressHead">
             <strong>Sending progress</strong>
             <span>{{ transferPercent }}%</span>
           </div>
-
           <div class="progressBar">
             <div class="progressFill" [style.width.%]="transferPercent"></div>
           </div>
-
           <div class="metricRows">
             <div class="metricRow"><span>Sent</span><strong>{{ humanBytes(bytesSent) }}</strong></div>
             <div class="metricRow"><span>Speed</span><strong>{{ sendSpeedLabel() }}</strong></div>
@@ -517,37 +527,39 @@
             <strong>Receiving progress</strong>
             <span>{{ receivingPercent }}%</span>
           </div>
-
           <div class="progressBar">
             <div class="progressFill" [style.width.%]="receivingPercent"></div>
           </div>
-
           <div class="metricRows">
             <div class="metricRow"><span>Received</span><strong>{{ humanBytes(bytesReceived) }}</strong></div>
             <div class="metricRow"><span>Speed</span><strong>{{ receiveSpeedLabel() }}</strong></div>
             <div class="metricRow"><span>Elapsed</span><strong>{{ receiveElapsedLabel() }}</strong></div>
             <div class="metricRow"><span>ETA</span><strong>{{ receiveEtaLabel() }}</strong></div>
           </div>
+          <!-- Checksum result -->
+          <div class="checksumRow" *ngIf="checksumValid !== null">
+            <span class="checksumBadge" [class.valid]="checksumValid" [class.invalid]="!checksumValid">
+              {{ checksumValid ? '✅ Checksum verified' : '⚠️ Checksum mismatch' }}
+            </span>
+          </div>
         </article>
       </div>
     </section>
 
+    <!-- ── Recent files ── -->
     <section class="recentSection" *ngIf="transferHistory.length && !isCompactMobile">
       <div class="sectionHead recentHead">
         <h2>Recent files</h2>
         <p>Finished transfers stay visible here so the user can preview what was sent or received.</p>
       </div>
-
       <div class="recentGrid">
         <article class="cardGlass recentCard" *ngFor="let item of transferHistory">
           <div class="recentTop">
             <span class="recentBadge" [attr.data-type]="item.direction">{{ item.direction }}</span>
             <small>{{ item.when }}</small>
           </div>
-
           <strong class="recentName">{{ item.name }}</strong>
           <small class="recentMeta">{{ humanBytes(item.size) }}</small>
-
           <a *ngIf="item.url" class="btn btnPrimary recentBtn" [href]="item.url" [download]="item.name">
             Download again
           </a>
@@ -555,18 +567,20 @@
       </div>
     </section>
 
+    <!-- ── Info + log ── -->
     <section class="bottomGrid" *ngIf="!isCompactMobile">
       <article class="cardGlass infoCard">
         <div class="sectionHead">
           <h2>Why this flow works</h2>
           <p>Designed for real users who want a simple direct-transfer experience.</p>
         </div>
-
         <ul class="featureList">
           <li>The sender begins first and gets a QR instantly.</li>
           <li>The second device becomes the receiver automatically after scanning.</li>
           <li>The receiver gets a popup immediately when a file offer arrives.</li>
           <li>Both sides see progress, speed, elapsed time, and ETA during transfer.</li>
+          <li>SHA-256 checksum is validated automatically after every transfer.</li>
+          <li>Sender can pause, resume, or cancel any transfer mid-flight.</li>
         </ul>
       </article>
 
@@ -575,16 +589,16 @@
           <h2>Session activity</h2>
           <p>Helpful for real-device testing and connection troubleshooting.</p>
         </div>
-
         <div class="logList">
-          <div class="logItem" *ngFor="let item of logs()">
-            {{ item }}
-          </div>
+          <div class="logItem" *ngFor="let item of logs()">{{ item }}</div>
         </div>
       </article>
     </section>
   </div>
 
+  <!-- ════════════════════════════════════════════
+       MODAL
+  ════════════════════════════════════════════ -->
   <div class="modalBackdrop" *ngIf="modalOpen">
     <div class="modalCard cardGlass">
       <button type="button" class="modalClose" (click)="dismissModal()">×</button>
@@ -603,12 +617,12 @@
           <span>Size</span>
           <strong>
             {{ pendingIncomingMeta ? humanBytes(pendingIncomingMeta.size)
-              : (remoteFileSize ? humanBytes(remoteFileSize) : (fileSizeLabel || '—')) }}
+               : (remoteFileSize ? humanBytes(remoteFileSize) : (fileSizeLabel || '—')) }}
           </strong>
         </div>
         <div class="modalInfoItem">
           <span>From / To</span>
-          <strong>{{ senderView() ? peerDeviceLabel : peerDeviceLabel }}</strong>
+          <strong>{{ peerDeviceLabel }}</strong>
         </div>
         <div class="modalInfoItem">
           <span>Validity</span>
@@ -616,16 +630,15 @@
         </div>
       </div>
 
+      <!-- Progress bar inside modal (receiving / sending) -->
       <div class="progressShell" *ngIf="modalMode === 'receiving' || modalMode === 'sender-waiting'">
         <div class="progressHead modalProgressHead">
           <strong>{{ modalMode === 'receiving' ? 'Receive progress' : 'Send progress' }}</strong>
           <span>{{ modalMode === 'receiving' ? receivingPercent : transferPercent }}%</span>
         </div>
-
         <div class="progressBar largeBar">
           <div class="progressFill" [style.width.%]="modalMode === 'receiving' ? receivingPercent : transferPercent"></div>
         </div>
-
         <div class="metricRows compactMetrics">
           <div class="metricRow">
             <span>{{ modalMode === 'receiving' ? 'Received' : 'Sent' }}</span>
@@ -646,22 +659,34 @@
         </div>
       </div>
 
+      <!-- ★ Incoming request: Accept / Decline -->
       <div class="inlineActions modalActions" *ngIf="modalMode === 'incoming-request'">
         <button type="button" class="btn btnPrimary" (click)="acceptIncomingTransfer()">Receive</button>
         <button type="button" class="btn btnGhost" (click)="declineIncomingTransfer()">Decline</button>
       </div>
 
-      <div class="inlineActions modalActions" *ngIf="modalMode === 'receiver-complete'">
-        <button type="button" class="btn btnPrimary" (click)="finishReceiverTransfer()">Finish</button>
+      <!-- ★ Sender waiting / sending: Pause, Resume, Cancel, Background -->
+      <div class="inlineActions modalActions" *ngIf="modalMode === 'sender-waiting'">
+        <ng-container *ngIf="sending">
+          <button type="button" class="btn btnWarn"   *ngIf="!paused" (click)="pauseTransfer()">Pause</button>
+          <button type="button" class="btn btnPrimary" *ngIf="paused"  (click)="resumeTransfer()">Resume</button>
+          <button type="button" class="btn btnDanger"                  (click)="cancelTransfer()">Cancel</button>
+        </ng-container>
+        <button type="button" class="btn btnGhost" *ngIf="!sending" (click)="dismissModal()">Keep in background</button>
       </div>
 
+      <!-- ★ Receiver complete: Download THEN Finish -->
+      <div class="inlineActions modalActions" *ngIf="modalMode === 'receiver-complete'">
+        <button type="button" class="btn btnPrimary" (click)="downloadReceivedFile()">
+          {{ receiverDownloaded ? 'Download again' : '⬇ Save / Download' }}
+        </button>
+        <button type="button" class="btn btnGhost" (click)="finishReceiverTransfer()">Finish</button>
+      </div>
+
+      <!-- ★ Sender complete: next file or done -->
       <div class="inlineActions modalActions" *ngIf="modalMode === 'sender-complete'">
         <button type="button" class="btn btnPrimary" (click)="chooseNextFile()">Send next file</button>
         <button type="button" class="btn btnGhost" (click)="completeSenderSession()">Complete</button>
-      </div>
-
-      <div class="inlineActions modalActions" *ngIf="modalMode === 'sender-waiting'">
-        <button type="button" class="btn btnGhost" (click)="dismissModal()">Keep in background</button>
       </div>
     </div>
   </div>

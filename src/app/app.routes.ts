@@ -153,7 +153,7 @@ export const routes: Routes = [
       {
         path: "dev-tools/db-query",
         pathMatch: "full",
-        redirectTo: "dev-tools/db-query/sql-beautifier",
+        redirectTo: "dev-tools/db-query/sql-playground",
       },
       {
         path: "dev-tools/db-query/:toolId",

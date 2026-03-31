@@ -1,7 +1,7 @@
 export type SqlDialect = "postgresql" | "mysql" | "sqlserver";
 
 export type DbToolLanguage = "sql" | "json";
-export type DbToolMode = "format" | "convert";
+export type DbToolMode = "format" | "convert" | "minify" | "playground";
 
 export type DbTool = {
   id: string;
@@ -46,4 +46,39 @@ export type DbQueryOptions = {
   stackedAlign?: AlignOpt; // retained for backwards compatibility, hidden in UI
   andOrUnderWhere?: boolean;
   removeLinebreakBeforeBeautify?: boolean;
+};
+
+// ─── Playground types ─────────────────────────────────────────────────────────
+
+export type PlaygroundColumnInfo = {
+  name: string;
+  type: string;
+  pk: boolean;
+  notnull: boolean;
+};
+
+export type PlaygroundTableInfo = {
+  name: string;
+  columns: PlaygroundColumnInfo[];
+  rowCount: number;
+};
+
+export type PlaygroundSchema = {
+  tables: PlaygroundTableInfo[];
+};
+
+export type PlaygroundResultSet = {
+  columns: string[];
+  rows: (string | number | null)[][];
+  rowCount: number;
+  affectedRows?: number;
+};
+
+export type PlaygroundHistoryEntry = {
+  id: string;
+  sql: string;
+  ts: number;
+  rowCount?: number;
+  execTimeMs?: number;
+  error?: string;
 };
