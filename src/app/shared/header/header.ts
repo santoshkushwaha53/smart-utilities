@@ -238,6 +238,13 @@ const AV_ITEMS: readonly MenuItem[] = [
     iconKey: "image",
     desc: "Create animation-style video workflows.",
   },
+  {
+  title: "Animation Video Studio",
+  path: "/tools/audio-video/animation-video-studio",
+  accent: "purple",
+  iconKey: "image",
+  desc: "Create animation-style videos with smooth, creative workflows.",
+},
 ];
 function socialAccent(slug: string): Accent {
   if (slug.includes("instagram") || slug.includes("bio")) return "pink";

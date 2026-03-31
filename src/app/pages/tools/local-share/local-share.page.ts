@@ -189,6 +189,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
   protected sending = false;
   protected creatingOffer = false;
   private autoSendAfterChannelReady = false;
+  private batchSendActive = false;
   private destroyed = false;
   protected pendingOutgoingMeta: TransferMeta | null = null;
   protected pendingIncomingMeta: TransferMeta | null = null;
@@ -288,17 +289,17 @@ export class LocalSharePage implements OnInit, OnDestroy {
   protected mobileTransferStatusTitle(): string {
     if (this.senderView()) {
       if (this.sending && this.paused) return "⏸ Transfer paused";
-      if (this.sending) return "🚀 Sending now";
-      if (this.pendingOutgoingMeta) return "⏳ Waiting for receiver";
-      if (this.canSendNow()) return "✅ Connected and ready to transfer";
-      if (this.selectedFile && this.creatingOffer) return "🔐 Preparing secure channel";
-      if (this.selectedFile && !this.channelReady()) return "🔐 Tap Send";
-      if (!this.selectedFile) return "📁 Choose a file";
+      if (this.sending) return "🚀 Sending...";
+      if (this.pendingOutgoingMeta) return "🚀 Sending...";
+      if (this.creatingOffer || this.signalState === "connecting") return "⏳ Connecting...";
+      if (this.selectedFile && !this.channelReady()) return "🚀 Tap Send";
+      if (this.canSendNow()) return "✅ Ready";
+      if (!this.selectedFile) return "📁 Choose files";
     }
-    if (this.pendingIncomingMeta && !this.remoteReady) return "⬇️ Incoming file request";
+    if (this.pendingIncomingMeta && !this.remoteReady) return "⬇️ Incoming file";
     return this.dataChannelState === "open"
-      ? "⬇️ Receiver is ready"
-      : "⌛ Waiting for connection";
+      ? "⬇️ Waiting for sender"
+      : "⌛ Waiting";
   }
 
   protected canTapMobileSend(): boolean {
@@ -315,34 +316,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
   }
 
   protected async sendNowFromMobile(): Promise<void> {
-    if (!this.selectedFile) {
-      this.triggerFilePicker();
-      return;
-    }
-
-    this.openTransferStep();
-
-    if (this.canSendNow()) {
-      this.autoSendAfterChannelReady = false;
-      await this.sendFile();
-      return;
-    }
-
-    if (!this.channelReady()) {
-      this.autoSendAfterChannelReady = true;
-      this.transferStatus =
-        this.signalState === "connected"
-          ? `Preparing secure channel for ${this.fileName}… It will send automatically once ready.`
-          : `Connecting sender room for ${this.fileName}…`;
-
-      if (this.signalState !== "connected" && this.signalState !== "connecting") {
-        await this.connectSignaling("sender");
-      }
-
-      if (!this.channelReady()) {
-        await this.createOffer();
-      }
-    }
+    await this.startSecureSendFlow();
   }
 
   protected senderView(): boolean {
@@ -367,31 +341,89 @@ export class LocalSharePage implements OnInit, OnDestroy {
     );
   }
 
+  protected queuedFileCount(): number {
+    return this.selectedFile ? 1 + this.fileQueue.length : 0;
+  }
+
+  protected selectedFilesLabel(): string {
+    const count = this.queuedFileCount();
+    if (!count) return "No files selected";
+    return count === 1 ? "1 file selected" : `${count} files selected`;
+  }
+
+  protected secureSendButtonText(): string {
+    if (this.sending) return "Sending...";
+    if (this.pendingOutgoingMeta) return "Sending...";
+    if (this.creatingOffer || this.signalState === "connecting") return "Connecting...";
+    return this.queuedFileCount() > 1 ? `Send ${this.queuedFileCount()} files` : "Send";
+  }
+
+  protected senderActionHint(): string {
+    if (!this.selectedFile) return "Choose up to 30 files";
+    if (this.sending || this.pendingOutgoingMeta) return "Transfer in progress";
+    if (this.creatingOffer || this.signalState === "connecting") return "Connecting...";
+    return "Tap Send";
+  }
+
+  protected receiverActionHint(): string {
+    if (this.remoteReady) return "Save the received file";
+    if (this.pendingIncomingMeta) return "Approve the incoming file";
+    return "Keep this page open";
+  }
+
+  protected async startSecureSendFlow(): Promise<void> {
+    if (!this.selectedFile) {
+      this.triggerFilePicker();
+      return;
+    }
+
+    this.openTransferStep();
+
+    if (this.pendingOutgoingMeta || this.sending) {
+      return;
+    }
+
+    if (this.canSendNow()) {
+      this.autoSendAfterChannelReady = false;
+      this.transferStatus = "Sending...";
+      await this.sendFile();
+      return;
+    }
+
+    this.autoSendAfterChannelReady = true;
+    this.badgeState = "Connecting";
+    this.transferStatus = "Connecting...";
+
+    if (this.signalState !== "connected" && this.signalState !== "connecting") {
+      await this.connectSignaling("sender");
+    }
+
+    if (!this.channelReady() && !this.creatingOffer) {
+      await this.createOffer();
+    }
+  }
+
   protected senderPrimaryText(): string {
-    if (!this.selectedFile) return "Choose a file and prepare the secure channel.";
-    if (this.pendingOutgoingMeta && !this.sending)
-      return `Waiting for ${this.peerDeviceLabel} to accept ${this.fileName}.`;
+    if (!this.selectedFile) return "Choose up to 30 files, then tap Send.";
+    if (this.pendingOutgoingMeta && !this.sending) return "Connecting...";
     if (this.sending && this.paused)
       return `Transfer paused at ${this.transferPercent}%. Tap Resume to continue.`;
-    if (this.sending)
-      return `Sending ${this.fileName} to ${this.peerDeviceLabel}…`;
-    if (this.transferPercent >= 100)
-      return `${this.fileName} has been delivered to the receiver browser.`;
-    if (this.dataChannelState !== "open")
-      return `${this.fileName} is ready. Waiting for receiver connection…`;
-    return `${this.fileName} is ready to send.`;
+    if (this.sending) return `Sending ${this.fileName}...`;
+    if (this.transferPercent >= 100) return "Transfer complete.";
+    if (this.creatingOffer || this.signalState === "connecting") return "Connecting...";
+    return `${this.selectedFilesLabel()}. Tap Send when ready.`;
   }
 
   protected receiverPrimaryText(): string {
     if (this.pendingIncomingMeta && !this.remoteReady && this.receivingPercent <= 0)
-      return `${this.pendingIncomingMeta.name} is waiting for your approval.`;
+      return `${this.pendingIncomingMeta.name} is ready to receive.`;
     if (this.receivingPercent > 0 && this.receivingPercent < 100)
-      return `Receiving ${this.remoteFileName || this.pendingIncomingMeta?.name || "file"} from ${this.peerDeviceLabel}…`;
+      return `Receiving ${this.remoteFileName || this.pendingIncomingMeta?.name || "file"}...`;
     if (this.remoteReady && this.remoteFileName)
       return `${this.remoteFileName} is ready. Tap Save / Download.`;
     if (this.dataChannelState === "open")
-      return `Connected to ${this.peerDeviceLabel}. Waiting for sender to send a file…`;
-    return "Waiting for sender connection…";
+      return "Waiting for the sender to start the transfer...";
+    return "Waiting for sender...";
   }
 
   protected localDeviceMeta(): string {
@@ -538,9 +570,13 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
   protected async onFilePicked(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement | null;
-    const file = input?.files?.[0] ?? null;
+    const pickedFiles = Array.from(input?.files ?? []);
+    const files = pickedFiles.slice(0, 30);
+    const file = files[0] ?? null;
 
     this.selectedFile = file;
+    this.fileQueue = files.slice(1);
+    this.batchSendActive = files.length > 1;
     this.fileName = file?.name ?? "";
     this.fileSizeLabel = file ? this.formatBytes(file.size) : "";
     this.transferPercent = 0;
@@ -553,20 +589,22 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
     if (!file) return;
 
-    this.transferStatus =
-      this.dataChannelState === "open"
-        ? `${file.name} is ready to send.`
-        : `${file.name} is selected. Preparing secure channel…`;
-    this.pushLog(`Selected file: ${file.name} (${this.formatBytes(file.size)})`);
+    if (pickedFiles.length > 30) {
+      this.pushLog(`Selected ${pickedFiles.length} files. Only the first 30 will be sent.`);
+    }
+
+    this.transferStatus = files.length > 1
+      ? `${files.length} files selected. Tap Send to start.`
+      : `${file.name} selected. Tap Send to start.`;
+
+    if (files.length > 1) {
+      this.pushLog(`Selected ${files.length} files for batch sending.`);
+    } else {
+      this.pushLog(`Selected file: ${file.name} (${this.formatBytes(file.size)})`);
+    }
 
     if (this.senderView() && this.isCompactMobile) {
       this.wizardStep.set(2);
-      if (this.signalState !== "connected" && this.signalState !== "connecting") {
-        await this.connectSignaling("sender");
-      }
-      if (!this.channelReady()) {
-        await this.createOffer();
-      }
     }
   }
 
@@ -595,12 +633,13 @@ export class LocalSharePage implements OnInit, OnDestroy {
         this.sendSignal({ type: "join", roomId: this.roomId.trim(), role });
 
         if (role === "receiver") {
-          this.transferStatus =
-            "Receiver is connected. Waiting for sender to create the secure channel.";
+          this.transferStatus = "Waiting for sender...";
         } else {
-          this.transferStatus = this.pairStarted
-            ? "Sender is connected. Ask the receiver to scan the QR code."
-            : "Sender is connected.";
+          this.transferStatus = this.autoSendAfterChannelReady && this.selectedFile
+            ? "Connecting..."
+            : this.pairStarted
+            ? "Ready to connect the receiver."
+            : "Ready.";
         }
       };
 
@@ -639,16 +678,14 @@ export class LocalSharePage implements OnInit, OnDestroy {
           this.pushLog(`Peer joined as ${payload.role}.`);
           if (this.senderView()) {
             this.transferStatus = this.selectedFile
-              ? `Receiver joined. Preparing secure channel for ${this.fileName}…`
-              : "Receiver joined. Choose a file to send.";
+              ? (this.autoSendAfterChannelReady ? "Connecting..." : "Receiver joined. Tap Send when ready.")
+              : "Receiver joined. Choose files to send.";
 
-            // ★ FIX: auto-create offer now that we know the receiver is in the room
-            if (!this.channelReady() && !this.creatingOffer) {
+            if (!this.channelReady() && !this.creatingOffer && (this.autoSendAfterChannelReady || !!this.selectedFile)) {
               await this.createOffer();
             }
           } else {
-            this.transferStatus =
-              "Connected to sender. Waiting for secure channel…";
+            this.transferStatus = "Waiting for sender...";
           }
           return;
         }
@@ -705,7 +742,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
       this.ws.onerror = () => {
         this.signalState = "error";
         this.badgeState = "Failed";
-        this.transferStatus = "Could not connect to the signaling server.";
+        this.transferStatus = "Transfer failed";
         this.pushLog("Could not connect to signaling server.");
       };
 
@@ -716,7 +753,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
     } catch (error) {
       this.signalState = "error";
       this.badgeState = "Failed";
-      this.transferStatus = "Failed to connect to signaling server.";
+      this.transferStatus = "Transfer failed";
       this.pushLog(`Failed to connect: ${this.errorMessage(error)}`);
     }
   }
@@ -730,16 +767,14 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
     if (this.channelReady()) {
       this.transferStatus = this.selectedFile
-        ? `${this.fileName} is ready to send.`
-        : "Channel is ready.";
+        ? `${this.selectedFilesLabel()}. Tap Send when ready.`
+        : "Ready.";
       return;
     }
 
     if (this.creatingOffer) return;
     this.creatingOffer = true;
-    this.transferStatus = this.selectedFile
-      ? `Preparing secure channel for ${this.fileName}…`
-      : "Preparing secure channel…";
+    this.transferStatus = "Connecting...";
 
     if (this.ws?.readyState !== WebSocket.OPEN) {
       if (this.signalState !== "connected" && this.signalState !== "connecting") {
@@ -748,7 +783,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
       const ready = await this.waitForSignalingReady();
       if (!ready) {
         this.creatingOffer = false;
-        this.transferStatus = "Could not connect sender room. Please try again.";
+        this.transferStatus = "Transfer failed";
         return;
       }
     }
@@ -772,7 +807,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
       await this.waitForIceGathering();
 
       this.senderOfferText = JSON.stringify(this.pc.localDescription);
-      this.transferStatus = `Secure channel request created for ${this.peerDeviceLabel}.`;
+      this.transferStatus = this.autoSendAfterChannelReady ? "Connecting..." : "Ready."; 
       this.pushLog("Offer created.");
 
       if (this.ws?.readyState === WebSocket.OPEN) {
@@ -784,7 +819,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
         this.pushLog("Offer sent to signaling server.");
       }
     } catch (error) {
-      this.transferStatus = "Failed to create secure channel.";
+      this.transferStatus = "Transfer failed";
       this.pushLog(`Failed to create offer: ${this.errorMessage(error)}`);
     } finally {
       this.creatingOffer = false;
@@ -813,7 +848,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
       await this.waitForIceGathering();
 
       this.receiverAnswerText = JSON.stringify(this.pc.localDescription);
-      this.transferStatus = "Receiver is ready. Waiting for direct channel…";
+      this.transferStatus = "Waiting for sender...";
       this.pushLog(auto ? "Answer created automatically." : "Answer created.");
 
       if (this.ws?.readyState === WebSocket.OPEN) {
@@ -825,7 +860,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
         this.pushLog("Answer sent to signaling server.");
       }
     } catch (error) {
-      this.transferStatus = "Failed to create answer.";
+      this.transferStatus = "Transfer failed";
       this.pushLog(`Failed to create answer: ${this.errorMessage(error)}`);
     }
   }
@@ -845,10 +880,10 @@ export class LocalSharePage implements OnInit, OnDestroy {
         await this.pc.setRemoteDescription(new RTCSessionDescription(answer));
         await this.flushPendingIceCandidates();
       }
-      this.transferStatus = "Secure channel answer applied.";
+      this.transferStatus = this.autoSendAfterChannelReady ? "Connecting..." : "Ready."; 
       this.pushLog(auto ? "Answer applied automatically." : "Answer applied.");
     } catch (error) {
-      this.transferStatus = "Failed to apply answer.";
+      this.transferStatus = "Transfer failed";
       this.pushLog(`Failed to apply answer: ${this.errorMessage(error)}`);
     }
   }
@@ -857,11 +892,11 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
   protected async sendFile(): Promise<void> {
     if (!this.selectedFile) {
-      this.transferStatus = "Choose a file first.";
+      this.transferStatus = "Choose files first.";
       return;
     }
     if (!this.dataChannel || this.dataChannel.readyState !== "open") {
-      this.transferStatus = "Waiting for receiver connection…";
+      this.transferStatus = "Connecting...";
       return;
     }
     if (this.pendingOutgoingMeta || this.sending) return;
@@ -882,8 +917,8 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.startValidityTicker();
     this.modalMode = "sender-waiting";
     this.modalOpen = true;
-    this.peerSaveStatus = "Waiting for receiver to tap Receive.";
-    this.transferStatus = `Waiting for ${this.peerDeviceLabel} to accept ${meta.name}…`;
+    this.peerSaveStatus = "Preparing transfer...";
+    this.transferStatus = "Sending...";
 
     try {
       this.dataChannel.send(JSON.stringify(meta));
@@ -892,7 +927,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
       this.pendingOutgoingMeta = null;
       this.modalOpen = false;
       this.modalMode = null;
-      this.transferStatus = "Could not offer the file to the receiver.";
+      this.transferStatus = "Transfer failed";
       this.pushLog(`Failed to send transfer offer: ${this.errorMessage(error)}`);
     }
   }
@@ -989,12 +1024,12 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.receiverDownloadStatus = "Waiting for incoming file.";
     this.transferStatus =
       this.dataChannelState === "open"
-        ? `Connected to ${this.peerDeviceLabel}. Waiting for sender to send another file…`
-        : "Waiting for sender connection…";
+        ? "Waiting for sender..."
+        : "Waiting for sender...";
     this.wizardStep.set(2);
   }
 
-  protected chooseNextFile(): void {
+  protected chooseNextFile(autoContinue = false): void {
     this.modalOpen = false;
     this.modalMode = null;
     this.pendingOutgoingMeta = null;
@@ -1009,16 +1044,16 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.paused = false;
     this.cancelRequested = false;
 
-    // Auto-advance from queue if files are queued
     if (this.fileQueue.length > 0) {
       const next = this.fileQueue.shift()!;
       this.selectedFile = next;
       this.fileName = next.name;
       this.fileSizeLabel = this.formatBytes(next.size);
-      this.transferStatus = `Next file ready: ${next.name}`;
+      this.transferStatus = autoContinue ? "Sending..." : `Next file ready: ${next.name}`;
       return;
     }
 
+    this.batchSendActive = false;
     this.selectedFile = null;
     this.fileName = "";
     this.fileSizeLabel = "";
@@ -1027,7 +1062,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
     if (this.filePicker?.nativeElement) {
       this.filePicker.nativeElement.value = "";
     }
-    this.transferStatus = "Choose the next file to continue.";
+    this.transferStatus = "Choose files to continue.";
     this.wizardStep.set(2);
   }
 
@@ -1078,22 +1113,45 @@ export class LocalSharePage implements OnInit, OnDestroy {
     return this.receiveElapsedSec > 0 ? this.formatDuration(this.receiveElapsedSec) : "0 sec";
   }
 
-  protected connectionBadge(): BadgeState {
-    return this.badgeState;
+  protected connectionBadge(): string {
+    if (this.badgeState === "Failed") return "Transfer failed";
+    if (this.remoteReady || this.transferPercent >= 100 || this.badgeState === "Complete") {
+      return "Transfer complete";
+    }
+    if (this.sending || (this.pendingOutgoingMeta && this.senderView())) return "Sending...";
+    if ((this.receivingPercent > 0 && !this.remoteReady) || this.badgeState === "Receiving") {
+      return "Receiving...";
+    }
+    if (
+      this.creatingOffer ||
+      this.signalState === "connecting" ||
+      this.badgeState === "Connecting" ||
+      this.badgeState === "Discovering" ||
+      (this.senderView() && !!this.selectedFile && !this.channelReady())
+    ) {
+      return "Connecting...";
+    }
+    if (this.channelReady()) return "Ready";
+    return "Idle";
   }
 
   protected badgeCssClass(): string {
-    switch (this.badgeState) {
-      case "Local Direct":   return "badge-local";
-      case "Internet Direct":return "badge-internet";
-      case "Relay Fallback": return "badge-relay";
-      case "Sending":        return "badge-sending";
-      case "Receiving":      return "badge-receiving";
-      case "Complete":       return "badge-complete";
-      case "Failed":         return "badge-failed";
-      case "Connecting":     return "badge-connecting";
-      case "Discovering":    return "badge-discovering";
-      default:               return "badge-idle";
+    const label = this.connectionBadge();
+    switch (label) {
+      case "Transfer complete":
+        return "badge-complete";
+      case "Transfer failed":
+        return "badge-failed";
+      case "Sending...":
+        return "badge-sending";
+      case "Receiving...":
+        return "badge-receiving";
+      case "Connecting...":
+        return "badge-connecting";
+      case "Ready":
+        return "badge-local";
+      default:
+        return "badge-idle";
     }
   }
 
@@ -1127,6 +1185,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.fileQueue = [];
     this.creatingOffer = false;
     this.autoSendAfterChannelReady = false;
+    this.batchSendActive = false;
     this.paused = false;
     this.cancelRequested = false;
     this.transferPercent = 0;
@@ -1257,10 +1316,12 @@ export class LocalSharePage implements OnInit, OnDestroy {
       this.dataChannelState = "open";
       this.wizardStep.set(3);
       this.transferStatus = this.senderView()
-        ? this.selectedFile
-          ? `${this.fileName} is ready to send.`
-          : `Connected to ${this.peerDeviceLabel}. Choose a file to send.`
-        : `Connected to ${this.peerDeviceLabel}. Waiting for sender to send a file…`;
+        ? this.autoSendAfterChannelReady && this.selectedFile
+          ? "Connecting..."
+          : this.selectedFile
+          ? `${this.selectedFilesLabel()}. Tap Send when ready.`
+          : "Choose files to send."
+        : "Waiting for sender...";
       this.sendProfile();
       this.pushLog("Secure direct channel is ready.");
 
@@ -1276,14 +1337,14 @@ export class LocalSharePage implements OnInit, OnDestroy {
       this.stopSendMetrics();
       this.stopReceiveMetrics();
       this.stopValidityTicker();
-      this.transferStatus = "Direct connection closed.";
+      this.transferStatus = "Connection closed.";
       this.pushLog("Data channel closed.");
     };
 
     channel.onerror = (e) => {
       this.dataChannelState = "error";
       this.badgeState = "Failed";
-      this.transferStatus = "Data channel error.";
+      this.transferStatus = "Transfer failed";
       this.pushLog(`Data channel error: ${(e as RTCErrorEvent)?.error?.message ?? "unknown"}`);
     };
 
@@ -1304,14 +1365,14 @@ export class LocalSharePage implements OnInit, OnDestroy {
         }
 
         if (parsed.type === "receiver-ready") {
-          this.transferStatus = `Receiver is ready. Tap Send file now.`;
+          this.transferStatus = "Ready.";
           this.pushLog("Receiver signalled ready.");
           return;
         }
 
         if (parsed.type === "receiver-accepted") {
-          this.peerSaveStatus = "Receiver accepted the file. Sending started.";
-          this.transferStatus = `Sending ${this.fileName} to ${this.peerDeviceLabel}…`;
+          this.peerSaveStatus = "Transfer in progress.";
+          this.transferStatus = "Sending...";
           this.badgeState = "Sending";
           void this.performFileTransfer();
           return;
@@ -1331,18 +1392,25 @@ export class LocalSharePage implements OnInit, OnDestroy {
         }
 
         if (parsed.type === "receiver-finished") {
-          this.modalOpen = true;
-          this.modalMode = "sender-complete";
           this.pendingOutgoingMeta = null;
           this.requestExpiresAt = 0;
           this.stopValidityTicker();
           this.badgeState = "Complete";
-          this.peerSaveStatus = "Receiver finished saving the file.";
-          this.transferStatus = `${this.fileName || parsed.fileName || "The file"} transfer complete.`;
+          this.peerSaveStatus = "Transfer complete.";
+          this.transferStatus = "Transfer complete";
 
           if (this.selectedFile) {
             this.pushHistory({ direction: "sent", name: this.selectedFile.name, size: this.selectedFile.size });
           }
+
+          if (this.batchSendActive && this.fileQueue.length > 0) {
+            this.chooseNextFile(true);
+            window.setTimeout(() => { void this.startSecureSendFlow(); }, 180);
+          } else {
+            this.modalOpen = true;
+            this.modalMode = "sender-complete";
+          }
+
           this.pushLog("Receiver confirmed the save action.");
           return;
         }
@@ -1354,7 +1422,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
           this.remoteReady = false;
           this.requestExpiresAt = 0;
           this.stopValidityTicker();
-          this.transferStatus = "Sender ended the session. Waiting for a new connection.";
+          this.transferStatus = "Waiting for sender...";
           this.wizardStep.set(2);
           return;
         }
@@ -1367,19 +1435,19 @@ export class LocalSharePage implements OnInit, OnDestroy {
           this.pendingIncomingMeta = null;
           this.modalOpen = false;
           this.modalMode = null;
-          this.transferStatus = "Sender cancelled the transfer.";
+          this.transferStatus = "Transfer failed";
           this.pushLog("Transfer cancelled by sender.");
           return;
         }
 
         if (parsed.type === "transfer-pause") {
-          this.transferStatus = "Sender paused the transfer.";
+          this.transferStatus = "Transfer paused.";
           this.pushLog("Transfer paused by sender.");
           return;
         }
 
         if (parsed.type === "transfer-resume") {
-          this.transferStatus = `Resuming reception of ${this.remoteFileName}…`;
+          this.transferStatus = "Receiving...";
           this.pushLog("Transfer resumed by sender.");
           return;
         }
@@ -1395,7 +1463,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
           this.wizardStep.set(3);
 
           if (this.receiverView() && this.isCompactMobile) {
-            this.transferStatus = `Incoming file: ${parsed.name}. Starting download…`;
+            this.transferStatus = "Receiving...";
             this.pushLog(`Incoming file on mobile: ${parsed.name}. Auto-accepting.`);
             window.setTimeout(() => {
               if (
@@ -1408,7 +1476,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
           } else {
             this.modalMode = "incoming-request";
             this.modalOpen = true;
-            this.transferStatus = `Incoming file request: ${parsed.name}.`;
+            this.transferStatus = "Waiting for your approval."; 
             this.pushLog(`Incoming file request received: ${parsed.name}.`);
           }
           return;
@@ -1437,7 +1505,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
           }
 
           this.receiverDownloadStatus = "Ready to download.";
-          this.transferStatus = `${this.remoteFileName} received. Tap Save / Download.`;
+          this.transferStatus = "Transfer complete";
           this.modalMode = "receiver-complete";
           this.modalOpen = true;
           this.pushLog(`Received ${this.remoteFileName}. Download ready.`);
@@ -1539,7 +1607,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
         this.transferPercent = 100;
         this.sendEtaSec      = 0;
         this.stopSendMetrics();
-        this.transferStatus  = `${this.selectedFile.name} delivered to the receiver browser.`;
+        this.transferStatus  = "Sending...";
         this.peerSaveStatus  = "Waiting for receiver to finish saving.";
         this.pushLog("Binary transfer completed. Waiting for receiver confirmation.");
       }
@@ -1692,7 +1760,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
   private markReceiverDownloadComplete(message: string): void {
     this.receiverDownloaded     = true;
     this.receiverDownloadStatus = "Saved / download started.";
-    this.transferStatus         = `${this.remoteFileName} ${message}`;
+    this.transferStatus         = "Transfer complete";
 
     this.pushHistory({
       direction: "received",
