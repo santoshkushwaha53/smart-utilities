@@ -97,9 +97,12 @@
               : 'Tap the send button first. Then the QR code will appear so the other device can scan it and automatically join as the receiver.' }}
           </p>
         </div>
-        <div class="heroActionWrap">
+        <div class="heroActionWrap dualHeroActions">
           <button type="button" class="btn btnPrimary heroActionBtn" (click)="startSenderFlow()">
             {{ isCompactMobile ? '📤 Send' : 'Send from this device' }}
+          </button>
+          <button type="button" class="btn btnGhost heroActionBtn" (click)="startReceiverFlow()">
+            {{ isCompactMobile ? '⬇️ Receive' : 'Receive on this device' }}
           </button>
         </div>
       </article>
@@ -175,21 +178,105 @@
         </div>
       </article>
 
-      <!-- Receiver: QR was scanned -->
-      <article class="cardGlass pairOnlyCard" *ngIf="receiverView()">
+      <!-- Receiver: choose scan or code -->
+      <article class="cardGlass pairOnlyCard" *ngIf="receiverView() && !receiveJoinReady()">
         <div class="sectionHead">
-          <h2>{{ isCompactMobile ? 'Receiver connected' : 'Receiver joined from QR' }}</h2>
+          <h2>{{ isCompactMobile ? 'Receive on this device' : 'Step 1 — Receive on this device' }}</h2>
           <p>
             {{ isCompactMobile
-              ? 'Stay here. Sender can now choose a file and transfer it.'
-              : 'This device is now the receiver. Stay on this page and wait for the sender to prepare and send the file.' }}
+              ? 'Scan the sender QR or enter the code to join.'
+              : 'Use the camera to scan the sender QR code, or type the room code to receive files on this device.' }}
+          </p>
+        </div>
+
+        <div class="pairWrap receivePairWrap">
+          <div class="qrBox" [class.hasQr]="scanningQr">
+            <video
+              #scannerVideo
+              *ngIf="scanningQr"
+              class="scannerVideo"
+              autoplay
+              muted
+              playsinline
+            ></video>
+            <div class="qrFallback" *ngIf="!scanningQr">
+              <div class="qrFallbackIcon">⬇</div>
+              <strong>{{ scanSupported() ? 'Scan the sender QR' : 'Enter code to receive' }}</strong>
+              <small>
+                {{ scanSupported()
+                  ? 'Use camera scanning or enter the room code below.'
+                  : 'Camera scanning is not available here. Enter the room code or paste the receive link.' }}
+              </small>
+            </div>
+            <small class="qrHint">{{ scanningQr ? 'Point the camera at the sender QR code.' : 'Paste full link or enter the short room code.' }}</small>
+          </div>
+
+          <div class="pairMeta">
+            <div class="pairCallout">
+              <strong>Receive options</strong>
+              <small>Choose the easiest way to join without changing the current send flow.</small>
+            </div>
+
+            <div class="inlineActions" *ngIf="!isCompactMobile">
+              <button type="button" class="btn btnPrimary" (click)="startQrScanner()" *ngIf="!scanningQr">Scan QR</button>
+              <button type="button" class="btn btnSubtle" (click)="stopQrScanner()" *ngIf="scanningQr">Stop scan</button>
+            </div>
+
+            <div class="shareIconActions" *ngIf="isCompactMobile">
+              <button type="button" class="iconActionBtn" (click)="startQrScanner()" *ngIf="!scanningQr">
+                <span>📷</span><small>Scan</small>
+              </button>
+              <button type="button" class="iconActionBtn" (click)="stopQrScanner()" *ngIf="scanningQr">
+                <span>⏹️</span><small>Stop</small>
+              </button>
+            </div>
+
+            <div class="receiveCodeCard">
+              <label class="receiveCodeLabel" for="receiveCodeInput">Room code or receive link</label>
+              <input
+                id="receiveCodeInput"
+                type="text"
+                class="receiveCodeInput"
+                [(ngModel)]="receiveCodeInput"
+                placeholder="Enter code or paste link"
+                autocapitalize="characters"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <small class="receiveCodeHint">You can enter the short code from the sender screen or paste the full receive link.</small>
+            </div>
+
+            <div class="inlineActions">
+              <button type="button" class="btn btnPrimary" (click)="joinWithReceiveCode()">Receive</button>
+            </div>
+
+            <div class="transferBanner compact" *ngIf="scanError">
+              <strong>Could not start receive flow</strong>
+              <small>{{ scanError }}</small>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Receiver: QR was scanned -->
+      <article class="cardGlass pairOnlyCard" *ngIf="receiveJoinReady()">
+        <div class="sectionHead">
+          <h2>{{ signalState === 'connected' || dataChannelState === 'open'
+              ? (isCompactMobile ? 'Receiver ready' : 'Receiver is ready')
+              : (isCompactMobile ? 'Connecting...' : 'Connecting receiver') }}</h2>
+          <p>
+            {{ signalState === 'connected' || dataChannelState === 'open'
+              ? (isCompactMobile
+                ? 'Stay here. The sender can now choose files and transfer them.'
+                : 'This device is ready to receive. Stay on this page and wait for the sender to prepare and send the files.')
+              : 'Joining the receive session...' }}
           </p>
         </div>
 
         <div class="standbyCard receiverJoinCard">
           <div class="standbyIcon">⬇</div>
           <div class="standbyText">
-            <strong>Receiver connected</strong>
+            <strong>{{ signalState === 'connected' || dataChannelState === 'open' ? 'Receiver ready' : 'Connecting...' }}</strong>
             <small>{{ transferStatus }}</small>
           </div>
         </div>

@@ -185,5 +185,75 @@ export const HEADER_TOOLS_CONFIG: HeaderToolNode[] = [
       { id: "favicon-generator", title: "Favicon Generator", desc: "Create favicons from images locally.", path: "/tools/dev-tools/favicon", icon: "🟪" },
       { id: "color-lab", title: "Color Lab", desc: "Explore and convert colors for UI and design.", path: "/tools/dev-tools/color-lab", icon: "🌈" }
     ]
+  },
+
+  {
+    id: "calculators",
+    title: "Calculators",
+    desc: "Finance, shopping and utility calculators for quick everyday use.",
+    path: "/tools/calculators",
+    icon: "🧮",
+    category: "Calculators",
+    accent: "orange",
+    popular: true,
+    children: [
+      { id: "emi-calculator", title: "EMI Calculator", desc: "Calculate monthly EMI quickly.", path: "/tools/calculators/finance/emi", icon: "🏦" },
+      { id: "gst-calculator", title: "GST Calculator", desc: "Add or remove GST instantly.", path: "/tools/calculators/finance/gst", icon: "🧾" },
+      { id: "discount-calculator", title: "Discount Calculator", desc: "Find final discounted price.", path: "/tools/calculators/shopping/discount", icon: "🏷️" },
+      { id: "sip-calculator", title: "SIP Calculator", desc: "Estimate SIP growth and returns.", path: "/tools/calculators/finance/sip", icon: "📈" },
+      { id: "fd-calculator", title: "FD Calculator", desc: "Check FD maturity values.", path: "/tools/calculators/finance/fd", icon: "💰" }
+    ]
+  },
+
+  {
+    id: "av-tools",
+    title: "Audio & Video Studio",
+    desc: "Edit, convert, trim, record and export audio and video locally in your browser.",
+    path: "/tools/audio-video-studio",
+    icon: "🎬",
+    category: "Audio & Video",
+    accent: "purple",
+    popular: true,
+    children: [
+      { id: "av-studio-hub", title: "AV Studio Hub", desc: "Open the full audio and video tools hub.", path: "/tools/audio-video-studio", icon: "🎬" },
+      { id: "video-editor", title: "Video Editor", desc: "Trim, preview, mute, rotate, speed control, flip, and export video with a premium editing workspace.", path: "/tools/audio-video-studio/video-editor", icon: "🎬" },
+      { id: "extract-audio", title: "Video → Audio Extract", desc: "Extract MP3/AAC/M4A/WAV/OGG from MP4/MOV/WebM.", path: "/tools/audio-video-studio/extract-audio", icon: "🎧" },
+      { id: "animation-video", title: "Animation Video Studio", desc: "Create animated videos from images, clips, captions, motion effects, and audio locally in your browser.", path: "/tools/audio-video-studio/animation-video-studio", icon: "🎞️" },
+      { id: "media-download-studio", title: "Media Download Studio", desc: "Download and organize your own audio/video files, safe direct media URLs, and public-domain media in a premium local-first workflow.", path: "/tools/audio-video-studio/media-download-studio", icon: "⬇️" },
+      { id: "video-trim-split", title: "Trim / Split Video", desc: "Cut start/end, split into parts, remove middle section.", path: "/tools/audio-video-studio/video-trim-split", icon: "✂️" },
+      { id: "trim-audio", title: "Trim / Split Audio", desc: "Trim, fade in/out, basic silence removal.", path: "/tools/audio-video-studio/trim-audio", icon: "🪄" },
+      { id: "video-converter", title: "Convert Video", desc: "MP4/WebM/MOV (where possible) + social presets.", path: "/tools/audio-video-studio/video-converter", icon: "🎞️" },
+      { id: "convert-audio", title: "Convert Audio", desc: "MP3/WAV/AAC/M4A/OGG + bitrate + mono/stereo.", path: "/tools/audio-video-studio/convert-audio", icon: "🎚️" },
+      { id: "resize-aspect", title: "Resize + Aspect (Social)", desc: "9:16 / 1:1 / 16:9 / 4:5 + blur/solid background + safe margins.", path: "/tools/audio-video-studio/resize-aspect", icon: "📐" },
+      { id: "audio-booster", title: "Audio Booster", desc: "Boost + limiter, normalize, light noise reduction + voice clarity.", path: "/tools/audio-video-studio/audio-booster", icon: "🔊" },
+      { id: "merge-media", title: "Merge", desc: "Merge videos or audios into a single export.", path: "/tools/audio-video-studio/merge-media", icon: "🧩" },
+      { id: "gif-maker", title: "GIF Maker", desc: "Video → GIF (FPS, quality, size, trim).", path: "/tools/audio-video-studio/gif-maker", icon: "🖼️" },
+      { id: "thumbnail", title: "Thumbnail Maker", desc: "Pick a frame and export PNG/JPG.", path: "/tools/audio-video-studio/thumbnail", icon: "📸" },
+      { id: "creative-video-maker", title: "Creative Video Maker", desc: "Turn photos, music, and self-recorded clips into premium social videos with live preview and local export.", path: "/tools/audio-video-studio/creative-video-maker", icon: "🎥" },
+      { id: "screen-recorder", title: "Screen Recorder", desc: "Record your screen, microphone, webcam, and supported system audio with live preview, local processing, and instant download.", path: "/tools/audio-video-studio/screen-recorder", icon: "🖥️" }
+    ]
+  },
+
+  {
+    id: "ai-tools",
+    title: "AI Tools",
+    desc: "Prompt generators for content, images, video, resumes, blogs and more.",
+    path: "/ai-tools",
+    icon: "🤖",
+    category: "AI",
+    accent: "blue",
+    popular: true,
+    children: [
+      { id: "video-prompt-generator", title: "Video Prompt Generator", desc: "Prompts for reels, shorts, ads and cinematic scenes.", path: "/ai-tools/video-prompt-generator", icon: "🎬" },
+      { id: "image-prompt-generator", title: "Image Prompt Generator", desc: "Prompts for posters, portraits, thumbnails and logos.", path: "/ai-tools/image-prompt-generator", icon: "🖼️" },
+      { id: "resume-prompt-generator", title: "Resume Prompt Generator", desc: "ATS resumes, summaries, bullets and cover letters.", path: "/ai-tools/resume-prompt-generator", icon: "📄" },
+      { id: "sql-prompt-generator", title: "SQL Prompt Generator", desc: "Prompts for SQL, SPs, joins, fixes and optimization.", path: "/ai-tools/sql-prompt-generator", icon: "🧠" },
+      { id: "youtube-script-prompt-generator", title: "YouTube Script Generator", desc: "Titles, hooks, intros, scripts and CTAs.", path: "/ai-tools/youtube-script-prompt-generator", icon: "▶️" },
+      { id: "thumbnail-prompt-generator", title: "Thumbnail Prompt Generator", desc: "Prompts for thumbnails, banners and cover art.", path: "/ai-tools/thumbnail-prompt-generator", icon: "📸" },
+      { id: "product-description-prompt-generator", title: "Product Description Generator", desc: "Prompts for e-commerce copy and bullets.", path: "/ai-tools/product-description-prompt-generator", icon: "🛍️" },
+      { id: "blog-prompt-generator", title: "Blog Prompt Generator", desc: "Prompts for outlines, FAQs and SEO articles.", path: "/ai-tools/blog-prompt-generator", icon: "✍️" },
+      { id: "ai-social-post-caption-generator", title: "Social Caption Generator", desc: "Captions, hooks, hashtags and social copy.", path: "/ai-tools/ai-social-post-caption-generator", icon: "💬" },
+      { id: "meeting-notes-prompt-generator", title: "Meeting Notes Generator", desc: "Summaries, MOM, actions and cleanup prompts.", path: "/ai-tools/meeting-notes-prompt-generator", icon: "📝" }
+    ]
   }
 ];

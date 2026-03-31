@@ -93,6 +93,7 @@ type TransferHistoryItem = {
 })
 export class LocalSharePage implements OnInit, OnDestroy {
   @ViewChild("filePicker") filePicker?: ElementRef<HTMLInputElement>;
+  @ViewChild("scannerVideo") scannerVideo?: ElementRef<HTMLVideoElement>;
 
   protected readonly role = signal<ShareRole>("sender");
   protected readonly wizardStep = signal<WizardStep>(1);
@@ -111,6 +112,10 @@ export class LocalSharePage implements OnInit, OnDestroy {
   pairQrDataUrl = "";
   qrError = "";
   pairStarted = false;
+  receiverJoinSubmitted = false;
+  receiveCodeInput = "";
+  scanningQr = false;
+  scanError = "";
 
   senderOfferText = "";
   receiverOfferText = "";
@@ -183,6 +188,8 @@ export class LocalSharePage implements OnInit, OnDestroy {
   private pc: RTCPeerConnection | null = null;
   private dataChannel: RTCDataChannel | null = null;
   private ws: WebSocket | null = null;
+  private scannerStream: MediaStream | null = null;
+  private scannerTimer: number | null = null;
 
   private incomingChunks: Uint8Array[] = [];
   private expectedIncomingBytes = 0;
@@ -231,6 +238,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.stopReceiveMetrics();
     this.stopValidityTicker();
     this.cleanupRealtime();
+    this.stopQrScanner();
 
     if (this.remoteDownloadUrl) {
       URL.revokeObjectURL(this.remoteDownloadUrl);
@@ -245,7 +253,11 @@ export class LocalSharePage implements OnInit, OnDestroy {
   // ─── public flow ───────────────────────────────────────────────────────────
 
   protected async startSenderFlow(): Promise<void> {
+    this.stopQrScanner();
     this.role.set("sender");
+    this.receiverJoinSubmitted = false;
+    this.receiveCodeInput = "";
+    this.scanError = "";
     this.pairStarted = true;
     this.wizardStep.set(1);
     this.transferStatus =
@@ -254,11 +266,111 @@ export class LocalSharePage implements OnInit, OnDestroy {
     await this.connectSignaling("sender");
   }
 
+  protected startReceiverFlow(): void {
+    this.stopQrScanner();
+    this.role.set("receiver");
+    this.pairStarted = false;
+    this.receiverJoinSubmitted = false;
+    this.receiveCodeInput = "";
+    this.scanError = "";
+    this.transferStatus = "Scan the sender QR or enter the code to receive files.";
+    this.wizardStep.set(1);
+  }
+
+  protected receiveJoinReady(): boolean {
+    return this.receiverView() && this.receiverJoinSubmitted;
+  }
+
+  protected scanSupported(): boolean {
+    const detector = (window as any).BarcodeDetector;
+    return !!detector && !!navigator.mediaDevices?.getUserMedia;
+  }
+
+  protected async startQrScanner(): Promise<void> {
+    this.scanError = "";
+
+    if (!this.scanSupported()) {
+      this.scanError = "QR scanning is not supported on this browser. Enter the code instead.";
+      return;
+    }
+
+    try {
+      this.stopQrScanner();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false,
+      });
+      this.scannerStream = stream;
+      this.scanningQr = true;
+
+      window.setTimeout(async () => {
+        const video = this.scannerVideo?.nativeElement;
+        if (!video || !this.scannerStream) {
+          this.scanError = "Unable to start the QR scanner.";
+          return;
+        }
+
+        video.srcObject = this.scannerStream;
+        video.setAttribute("playsinline", "true");
+        try { await video.play(); } catch {}
+        this.beginQrDetectionLoop(video);
+      }, 0);
+    } catch (error) {
+      this.scanningQr = false;
+      this.scanError = `Camera access failed. ${this.errorMessage(error)}`;
+    }
+  }
+
+  protected stopQrScanner(): void {
+    this.scanningQr = false;
+    if (this.scannerTimer !== null) {
+      window.clearInterval(this.scannerTimer);
+      this.scannerTimer = null;
+    }
+    if (this.scannerStream) {
+      for (const track of this.scannerStream.getTracks()) {
+        track.stop();
+      }
+      this.scannerStream = null;
+    }
+    const video = this.scannerVideo?.nativeElement;
+    if (video) {
+      video.pause();
+      (video as any).srcObject = null;
+    }
+  }
+
+  protected async joinWithReceiveCode(): Promise<void> {
+    const input = (this.receiveCodeInput || "").trim();
+    if (!input) {
+      this.scanError = "Enter the room code or paste the receive link.";
+      return;
+    }
+
+    const resolved = this.parseReceiveCode(input);
+    if (!resolved.roomId) {
+      this.scanError = "Invalid code. Enter the room code or paste the full receive link.";
+      return;
+    }
+
+    this.stopQrScanner();
+    this.scanError = "";
+    this.roomId = resolved.roomId;
+    if (resolved.signalUrl) {
+      this.signalingUrl = resolved.signalUrl;
+    }
+
+    this.receiverJoinSubmitted = true;
+    this.transferStatus = "Connecting...";
+    await this.connectSignaling("receiver");
+  }
+
   protected goToStep(step: WizardStep): void {
     this.wizardStep.set(step);
   }
 
   protected continueToSetup(): void {
+    this.stopQrScanner();
     this.wizardStep.set(2);
   }
 
@@ -1163,6 +1275,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
   protected resetAll(): void {
     this.cleanupRealtime();
+    this.stopQrScanner();
     this.stopSendMetrics();
     this.stopReceiveMetrics();
     this.stopValidityTicker();
@@ -1926,6 +2039,52 @@ export class LocalSharePage implements OnInit, OnDestroy {
     return !!this.requestExpiresAt && Date.now() > this.requestExpiresAt;
   }
 
+  private beginQrDetectionLoop(video: HTMLVideoElement): void {
+    const BarcodeDetectorCtor = (window as any).BarcodeDetector;
+    if (!BarcodeDetectorCtor) {
+      this.scanError = "QR scanning is not supported on this browser. Enter the code instead.";
+      this.stopQrScanner();
+      return;
+    }
+
+    const detector = new BarcodeDetectorCtor({ formats: ["qr_code"] });
+    if (this.scannerTimer !== null) {
+      window.clearInterval(this.scannerTimer);
+    }
+
+    this.scannerTimer = window.setInterval(async () => {
+      if (!this.scanningQr || video.readyState < 2) return;
+      try {
+        const codes = await detector.detect(video);
+        const rawValue = codes?.[0]?.rawValue;
+        if (!rawValue) return;
+
+        this.receiveCodeInput = rawValue;
+        this.stopQrScanner();
+        await this.joinWithReceiveCode();
+      } catch {
+        // keep scanning silently
+      }
+    }, 500);
+  }
+
+  private parseReceiveCode(input: string): { roomId: string; signalUrl?: string } {
+    const trimmed = input.trim();
+
+    try {
+      const url = new URL(trimmed);
+      return {
+        roomId: (url.searchParams.get("room") || "").trim().toUpperCase(),
+        signalUrl: (url.searchParams.get("signal") || "").trim() || undefined,
+      };
+    } catch {
+      // continue with plain room code parsing
+    }
+
+    const normalized = trimmed.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    return { roomId: normalized };
+  }
+
   // ─── signaling helpers ─────────────────────────────────────────────────────
 
   private sendSignal(msg: SignalEnvelope): void {
@@ -1955,6 +2114,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
     if (signal)           this.signalingUrl = signal;
     if (role === "receiver") {
       this.role.set("receiver");
+      this.receiverJoinSubmitted = true;
       this.wizardStep.set(2);
     }
   }

@@ -25,6 +25,10 @@ import {
 } from "../../pages/tools/social/social.registry";
 import { DB_QUERY_TOOLS } from "../../pages/dev-tools/db-query/tools/tool-registry";
 import { CODE_BEAUTIFIER_TOOLS } from "../../pages/dev-tools/data-formatters/code-beautifiers/tools/tool-registry";
+import {
+  AUDIO_VIDEO_TOOLS,
+  type AvTool,
+} from "../../pages/tools/audio-video-studio/audio-video-studio.registry";
 
 import type { BeautifierTool } from "../../pages/dev-tools/data-formatters/code-beautifiers/types";
 import type { DbTool } from "../../pages/dev-tools/db-query/types";
@@ -74,6 +78,7 @@ type ModuleKey =
   | "calculators"
   | "office-tools"
   | "av-tools"
+  | "ai-tools"
   | "dev-tools"
   | "social"
   | "qr"
@@ -95,12 +100,8 @@ const MODULE_RULES: Array<{ key: ModuleKey; match: (url: string) => boolean }> =
     { key: "file-conversion", match: (u) => u.startsWith("/tools/file-conversion") },
     { key: "image-tools", match: (u) => u.startsWith("/tools/image-tools") },
     { key: "calculators", match: (u) => u.startsWith("/tools/calculators") },
-    { 
-  key: "av-tools",
-  match: (u) =>
-    u.startsWith("/tools/audio-video-studio") ||
-    u.startsWith("/tools/audio-video/animation-video-studio")
-},
+    { key: "av-tools", match: (u) => u.startsWith("/tools/audio-video-studio") },
+    { key: "ai-tools", match: (u) => u.startsWith("/ai-tools") },
     { key: "dev-tools", match: (u) => u.startsWith("/dev-tools") || u.startsWith("/tools/dev-tools") },
     { key: "social", match: (u) => u.startsWith("/tools/social") },
     { key: "qr", match: (u) => u.startsWith("/tools/qr") || u.startsWith("/tools/qr-code") },
@@ -181,71 +182,7 @@ const CALC_ITEMS: readonly MenuItem[] = [
   { title: "FD", path: "/tools/calculators/finance/fd", accent: "cyan", iconKey: "calc", desc: "FD maturity." },
   { title: "All Calcs", path: "/tools/calculators", accent: "orange", iconKey: "search", desc: "All calculators." },
 ];
-const AV_ITEMS: readonly MenuItem[] = [
-  {
-    title: "AV Studio Hub",
-    path: "/tools/audio-video-studio",
-    accent: "purple",
-    iconKey: "search",
-    desc: "All audio and video tools.",
-  },
-  {
-    title: "Video Editor",
-    path: "/tools/audio-video-studio/video-editor",
-    accent: "cyan",
-    iconKey: "design",
-    desc: "Trim, rotate, mute, flip and export video.",
-  },
-  {
-    title: "Video Trim & Split",
-    path: "/tools/audio-video-studio/video-trim-split",
-    accent: "purple",
-    iconKey: "repeat",
-    desc: "Trim videos and split into parts.",
-  },
-  {
-    title: "Video Converter",
-    path: "/tools/audio-video-studio/video-converter",
-    accent: "pink",
-    iconKey: "convert",
-    desc: "Convert videos to MP4, WEBM or GIF.",
-  },
-  {
-    title: "Audio Booster",
-    path: "/tools/audio-video-studio/audio-booster",
-    accent: "green",
-    iconKey: "star",
-    desc: "Boost volume and improve clarity.",
-  },
-  {
-    title: "Extract Audio",
-    path: "/tools/audio-video-studio/extract-audio",
-    accent: "orange",
-    iconKey: "repeat",
-    desc: "Extract MP3, WAV, AAC or M4A from video.",
-  },
-  {
-    title: "Media Download Studio",
-    path: "/tools/audio-video-studio/media-download-studio",
-    accent: "blue",
-    iconKey: "folder",
-    desc: "Use media files and safe direct URLs.",
-  },
-  {
-    title: "Animation Video Studio",
-    path: "/tools/audio-video/animation-video-studio",
-    accent: "purple",
-    iconKey: "image",
-    desc: "Create animation-style video workflows.",
-  },
-  {
-  title: "Animation Video Studio",
-  path: "/tools/audio-video/animation-video-studio",
-  accent: "purple",
-  iconKey: "image",
-  desc: "Create animation-style videos with smooth, creative workflows.",
-},
-];
+
 function socialAccent(slug: string): Accent {
   if (slug.includes("instagram") || slug.includes("bio")) return "pink";
   if (slug.includes("hashtag")) return "cyan";
@@ -302,6 +239,42 @@ function buildDbItems(): MenuItem[] {
   }));
 }
 
+function avAccent(tool: AvTool): Accent {
+  if (tool.category === "audio") return "green";
+  if (tool.slug.includes("screen")) return "blue";
+  if (tool.slug.includes("animation")) return "purple";
+  if (tool.slug.includes("creative")) return "pink";
+  if (tool.slug.includes("gif")) return "pink";
+  if (tool.slug.includes("thumbnail")) return "orange";
+  if (tool.slug.includes("download")) return "blue";
+  return "purple";
+}
+
+function avIconKey(tool: AvTool): IconKey {
+  if (tool.slug.includes("animation")) return "image";
+  if (tool.slug.includes("screen")) return "design";
+  if (tool.slug.includes("thumbnail")) return "image";
+  if (tool.slug.includes("convert")) return "convert";
+  if (
+    tool.slug.includes("trim") ||
+    tool.slug.includes("split") ||
+    tool.slug.includes("merge")
+  ) {
+    return "repeat";
+  }
+  if (tool.slug.includes("download")) return "folder";
+  if (tool.slug.includes("audio")) return "star";
+  return "design";
+}
+
+const AV_ITEMS: readonly MenuItem[] = AUDIO_VIDEO_TOOLS.map((tool) => ({
+  title: tool.title,
+  path: tool.route,
+  accent: avAccent(tool),
+  iconKey: avIconKey(tool),
+  desc: tool.desc,
+}));
+
 @Component({
   selector: "app-header",
   standalone: true,
@@ -321,14 +294,14 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private doc = inject(DOCUMENT);
 
   menuOpen = false;
-pdfMenuOpen = false;
-devMenuOpen = false;
-aiMenuOpen = false;
-imageMenuOpen = false;
-officeMenuOpen = false;
-qrMenuOpen = false;
-calcMenuOpen = false;
-avMenuOpen = false;
+  pdfMenuOpen = false;
+  devMenuOpen = false;
+  aiMenuOpen = false;
+  imageMenuOpen = false;
+  officeMenuOpen = false;
+  qrMenuOpen = false;
+  calcMenuOpen = false;
+  avMenuOpen = false;
 
   appVersion = "1.0.0";
   lastUpdated = "2026-02-18";
@@ -413,9 +386,6 @@ avMenuOpen = false;
     return this.dedupeMegaItems(items).slice(0, this.megaMenuLimit);
   }
 
-  // =========================
-  // Curated desktop mega menus
-  // =========================
   pdfHeaderTools: HeaderMegaItem[] = [
     {
       title: "Merge PDF",
@@ -482,29 +452,29 @@ avMenuOpen = false;
       badge: "",
     },
     {
-  title: "OCR PDF",
-  desc: "Extract text from scanned PDF files locally.",
-  path: "/tools/pdf/ocr",
-  emoji: "📝",
-  accent: "blue",
-  badge: "",
-},
-{
-  title: "Protect PDF",
-  desc: "Add password protection to your PDF locally.",
-  path: "/tools/pdf/protect",
-  emoji: "🔒",
-  accent: "purple",
-  badge: "",
-},
-{
-  title: "Word to PDF",
-  desc: "Convert Word documents to PDF on your device.",
-  path: "/tools/pdf/word-to-pdf",
-  emoji: "📄",
-  accent: "green",
-  badge: "",
-},
+      title: "OCR PDF",
+      desc: "Extract text from scanned PDF files locally.",
+      path: "/tools/pdf/ocr",
+      emoji: "📝",
+      accent: "blue",
+      badge: "",
+    },
+    {
+      title: "Protect PDF",
+      desc: "Add password protection to your PDF locally.",
+      path: "/tools/pdf/protect",
+      emoji: "🔒",
+      accent: "purple",
+      badge: "",
+    },
+    {
+      title: "Word to PDF",
+      desc: "Convert Word documents to PDF on your device.",
+      path: "/tools/pdf/word-to-pdf",
+      emoji: "📄",
+      accent: "green",
+      badge: "",
+    },
   ];
 
   imageHeaderTools: HeaderMegaItem[] = [
@@ -517,13 +487,13 @@ avMenuOpen = false;
       badge: "Popular",
     },
     {
-  title: "Photo to Painting",
-  desc: "Turn your photo into a beautiful painting style image.",
-  path: "/tools/image-tools/photo-to-painting",
-  emoji: "🎨",
-  accent: "pink",
-  badge: "Creative",
-},
+      title: "Photo to Painting",
+      desc: "Turn your photo into a beautiful painting style image.",
+      path: "/tools/image-tools/photo-to-painting",
+      emoji: "🎨",
+      accent: "pink",
+      badge: "Creative",
+    },
     {
       title: "Resize Image",
       desc: "Resize images with custom dimensions.",
@@ -549,45 +519,45 @@ avMenuOpen = false;
       badge: "",
     },
     {
-  title: "RAW Photo Processor",
-  desc: "Convert RAW camera photos to JPG, PNG, or WebP locally.",
-  path: "/tools/image-tools/raw-processor",
-  emoji: "📷",
-  accent: "cyan",
-  badge: "New",
-},
-{
-  title: "Remove Background",
-  desc: "Remove image backgrounds instantly for photos and products.",
-  path: "/tools/image-tools/remove-background/remove-bg",
-  emoji: "✂️",
-  accent: "pink",
-  badge: "Popular",
-},
-{
-  title: "Image Compressor",
-  desc: "Compress images to reduce file size without losing quality.",
-  path: "/tools/image-tools/image-compressor",
-  emoji: "🗜️",
-  accent: "green",
-  badge: "Popular",
-},
-{
-  title: "Image Editor",
-  desc: "Crop, rotate, flip, add text, and apply quick image fixes.",
-  path: "/tools/image-tools/crop",
-  emoji: "🖼️",
-  accent: "blue",
-  badge: "",
-},
-{
-  title: "Sharpen Image",
-  desc: "Enhance image clarity and sharpen blurry photo details locally.",
-  path: "/tools/image-tools/sharpen-image",
-  emoji: "✨",
-  accent: "orange",
-  badge: "",
-},
+      title: "RAW Photo Processor",
+      desc: "Convert RAW camera photos to JPG, PNG, or WebP locally.",
+      path: "/tools/image-tools/raw-processor",
+      emoji: "📷",
+      accent: "cyan",
+      badge: "New",
+    },
+    {
+      title: "Remove Background",
+      desc: "Remove image backgrounds instantly for photos and products.",
+      path: "/tools/image-tools/remove-background/remove-bg",
+      emoji: "✂️",
+      accent: "pink",
+      badge: "Popular",
+    },
+    {
+      title: "Image Compressor",
+      desc: "Compress images to reduce file size without losing quality.",
+      path: "/tools/image-tools/image-compressor",
+      emoji: "🗜️",
+      accent: "green",
+      badge: "Popular",
+    },
+    {
+      title: "Image Editor",
+      desc: "Crop, rotate, flip, add text, and apply quick image fixes.",
+      path: "/tools/image-tools/crop",
+      emoji: "🖼️",
+      accent: "blue",
+      badge: "",
+    },
+    {
+      title: "Sharpen Image",
+      desc: "Enhance image clarity and sharpen blurry photo details locally.",
+      path: "/tools/image-tools/sharpen-image",
+      emoji: "✨",
+      accent: "orange",
+      badge: "",
+    },
     {
       title: "JPG to PNG",
       desc: "Convert JPG images to PNG.",
@@ -620,7 +590,6 @@ avMenuOpen = false;
       accent: "purple",
       badge: "",
     },
-    
   ];
 
   qrHeaderTools: HeaderMegaItem[] = [
@@ -824,9 +793,6 @@ avMenuOpen = false;
     },
   ];
 
-  // =========================
-  // Desktop mega menus: show max 16
-  // =========================
   pdfMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
     ...this.pdfHeaderTools,
     ...this.allMegaItems("pdf-tools", "orange"),
@@ -870,130 +836,142 @@ avMenuOpen = false;
     { title: "Social Caption Generator", desc: "Captions, hooks, hashtags and social copy.", path: "/ai-tools/ai-social-post-caption-generator", emoji: "💬", accent: "pink", badge: "" },
     { title: "Meeting Notes Generator", desc: "Summaries, MOM, actions and cleanup prompts.", path: "/ai-tools/meeting-notes-prompt-generator", emoji: "📝", accent: "green", badge: "" },
   ];
-calcHeaderTools: HeaderMegaItem[] = [
-  {
-    title: "EMI Calculator",
-    desc: "Calculate monthly EMI quickly.",
-    path: "/tools/calculators/finance/emi",
-    emoji: "🏦",
-    accent: "orange",
-    badge: "Popular",
-  },
-  {
-    title: "GST Calculator",
-    desc: "Add or remove GST instantly.",
-    path: "/tools/calculators/finance/gst",
-    emoji: "🧾",
-    accent: "orange",
-    badge: "Popular",
-  },
-  {
-    title: "Discount Calculator",
-    desc: "Find final discounted price.",
-    path: "/tools/calculators/shopping/discount",
-    emoji: "🏷️",
-    accent: "pink",
-    badge: "",
-  },
-  {
-    title: "SIP Calculator",
-    desc: "Estimate SIP growth and returns.",
-    path: "/tools/calculators/finance/sip",
-    emoji: "📈",
-    accent: "purple",
-    badge: "",
-  },
-  {
-    title: "FD Calculator",
-    desc: "Check FD maturity values.",
-    path: "/tools/calculators/finance/fd",
-    emoji: "💰",
-    accent: "cyan",
-    badge: "",
-  },
-  {
-    title: "All Calculators",
-    desc: "Browse all calculator tools.",
-    path: "/tools/calculators",
-    emoji: "🧮",
-    accent: "orange",
-    badge: "Hub",
-  },
-];
 
-avHeaderTools: HeaderMegaItem[] = [
-  {
-    title: "AV Studio Hub",
-    desc: "Open the full audio and video tools hub.",
-    path: "/tools/audio-video-studio",
-    emoji: "🎬",
-    accent: "purple",
-    badge: "Hub",
-  },
-  {
-    title: "Video Editor",
-    desc: "Trim, preview, mute, rotate, flip and export video locally.",
-    path: "/tools/audio-video-studio/video-editor",
-    emoji: "🎞️",
-    accent: "cyan",
-    badge: "Popular",
-  },
-  {
-    title: "Video Trim & Split",
-    desc: "Trim videos, split equally, or cut by intervals locally.",
-    path: "/tools/audio-video-studio/video-trim-split",
-    emoji: "✂️",
-    accent: "purple",
-    badge: "Popular",
-  },
-  {
-    title: "Video Converter",
-    desc: "Convert video to MP4, WEBM or GIF locally.",
-    path: "/tools/audio-video-studio/video-converter",
-    emoji: "🔄",
-    accent: "pink",
-    badge: "",
-  },
-  {
-    title: "Audio Booster",
-    desc: "Boost quiet audio and improve clarity locally.",
-    path: "/tools/audio-video-studio/audio-booster",
-    emoji: "🔊",
-    accent: "green",
-    badge: "",
-  },
-  {
-    title: "Extract Audio",
-    desc: "Extract MP3, WAV, AAC or M4A audio from your video.",
-    path: "/tools/audio-video-studio/extract-audio",
-    emoji: "🎵",
-    accent: "orange",
-    badge: "",
-  },
-  {
-    title: "Media Download Studio",
-    desc: "Work with your own media files and safe media URLs.",
-    path: "/tools/audio-video-studio/media-download-studio",
-    emoji: "⬇️",
-    accent: "blue",
-    badge: "",
-  },
-  {
-    title: "Animation Video Studio",
-    desc: "Animation-focused video workflow tools.",
-    path: "/tools/audio-video/animation-video-studio",
-    emoji: "✨",
-    accent: "purple",
-    badge: "New",
-  },
-];
+  calcHeaderTools: HeaderMegaItem[] = [
+    {
+      title: "EMI Calculator",
+      desc: "Calculate monthly EMI quickly.",
+      path: "/tools/calculators/finance/emi",
+      emoji: "🏦",
+      accent: "orange",
+      badge: "Popular",
+    },
+    {
+      title: "GST Calculator",
+      desc: "Add or remove GST instantly.",
+      path: "/tools/calculators/finance/gst",
+      emoji: "🧾",
+      accent: "orange",
+      badge: "Popular",
+    },
+    {
+      title: "Discount Calculator",
+      desc: "Find final discounted price.",
+      path: "/tools/calculators/shopping/discount",
+      emoji: "🏷️",
+      accent: "pink",
+      badge: "",
+    },
+    {
+      title: "SIP Calculator",
+      desc: "Estimate SIP growth and returns.",
+      path: "/tools/calculators/finance/sip",
+      emoji: "📈",
+      accent: "purple",
+      badge: "",
+    },
+    {
+      title: "FD Calculator",
+      desc: "Check FD maturity values.",
+      path: "/tools/calculators/finance/fd",
+      emoji: "💰",
+      accent: "cyan",
+      badge: "",
+    },
+    {
+      title: "All Calculators",
+      desc: "Browse all calculator tools.",
+      path: "/tools/calculators",
+      emoji: "🧮",
+      accent: "orange",
+      badge: "Hub",
+    },
+  ];
+
+  avHeaderTools: HeaderMegaItem[] = [
+    {
+      title: "AV Studio Hub",
+      desc: "Open the full audio and video tools hub.",
+      path: "/tools/audio-video-studio",
+      emoji: "🎬",
+      accent: "purple",
+      badge: "Hub",
+    },
+    {
+      title: "Video Editor",
+      desc: "Trim, preview, mute, rotate, flip and export video locally.",
+      path: "/tools/audio-video-studio/video-editor",
+      emoji: "🎞️",
+      accent: "cyan",
+      badge: "Popular",
+    },
+    {
+      title: "Video Trim & Split",
+      desc: "Trim videos, split equally, or cut by intervals locally.",
+      path: "/tools/audio-video-studio/video-trim-split",
+      emoji: "✂️",
+      accent: "purple",
+      badge: "Popular",
+    },
+    {
+      title: "Video Converter",
+      desc: "Convert video to MP4, WEBM or GIF locally.",
+      path: "/tools/audio-video-studio/video-converter",
+      emoji: "🔄",
+      accent: "pink",
+      badge: "",
+    },
+    {
+      title: "Audio Booster",
+      desc: "Boost quiet audio and improve clarity locally.",
+      path: "/tools/audio-video-studio/audio-booster",
+      emoji: "🔊",
+      accent: "green",
+      badge: "",
+    },
+    {
+      title: "Extract Audio",
+      desc: "Extract MP3, WAV, AAC or M4A audio from your video.",
+      path: "/tools/audio-video-studio/extract-audio",
+      emoji: "🎵",
+      accent: "orange",
+      badge: "",
+    },
+    {
+      title: "Media Download Studio",
+      desc: "Work with your own media files and safe media URLs.",
+      path: "/tools/audio-video-studio/media-download-studio",
+      emoji: "⬇️",
+      accent: "blue",
+      badge: "",
+    },
+    {
+      title: "Animation Video Studio",
+      desc: "Animation-focused video workflow tools.",
+      path: "/tools/audio-video-studio/animation-video-studio",
+      emoji: "✨",
+      accent: "purple",
+      badge: "New",
+    },
+  ];
+
   aiMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
     ...this.aiHeaderTools,
+    ...this.allMegaItems("ai-tools", "blue"),
   ]);
 
-  // =========================
-  // Full lists for fullscreen / mobile menu
-  // =========================
+  calcMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
+    ...this.calcHeaderTools,
+    ...this.allMegaItems("calculators", "orange"),
+    ...this.menuItemsToMegaItems(CALC_ITEMS, "orange"),
+  ]);
+
+  avMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
+    ...this.avHeaderTools,
+    ...this.allMegaItems("av-tools", "purple"),
+    ...this.menuItemsToMegaItems(AV_ITEMS, "purple"),
+  ]);
+
   pdfAllTools: HeaderMegaItem[] = this.dedupeMegaItems([
     ...this.pdfHeaderTools,
     ...this.allMegaItems("pdf-tools", "orange"),
@@ -1024,37 +1002,33 @@ avHeaderTools: HeaderMegaItem[] = [
     ...this.menuItemsToMegaItems(buildBeautifierItems(), "purple"),
     ...this.menuItemsToMegaItems(buildDbItems(), "cyan"),
   ]);
-calcMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
-  ...this.calcHeaderTools,
-  ...this.menuItemsToMegaItems(CALC_ITEMS, "orange"),
-]);
 
-avMegaMenuTools: HeaderMegaItem[] = this.buildMegaMenuItems([
-  ...this.avHeaderTools,
-  ...this.menuItemsToMegaItems(AV_ITEMS, "purple"),
-]);
-calcAllTools: HeaderMegaItem[] = this.dedupeMegaItems([
-  ...this.calcHeaderTools,
-  ...this.menuItemsToMegaItems(CALC_ITEMS, "orange"),
-]);
+  calcAllTools: HeaderMegaItem[] = this.dedupeMegaItems([
+    ...this.calcHeaderTools,
+    ...this.allMegaItems("calculators", "orange"),
+    ...this.menuItemsToMegaItems(CALC_ITEMS, "orange"),
+  ]);
 
-avAllTools: HeaderMegaItem[] = this.dedupeMegaItems([
-  ...this.avHeaderTools,
-  ...this.menuItemsToMegaItems(AV_ITEMS, "purple"),
-]);
-toggleCalcMenu(event: MouseEvent): void {
-  event.stopPropagation();
-  const next = !this.calcMenuOpen;
-  this.closeAllMegaMenus();
-  this.calcMenuOpen = next;
-}
+  avAllTools: HeaderMegaItem[] = this.dedupeMegaItems([
+    ...this.avHeaderTools,
+    ...this.allMegaItems("av-tools", "purple"),
+    ...this.menuItemsToMegaItems(AV_ITEMS, "purple"),
+  ]);
 
-toggleAvMenu(event: MouseEvent): void {
-  event.stopPropagation();
-  const next = !this.avMenuOpen;
-  this.closeAllMegaMenus();
-  this.avMenuOpen = next;
-}
+  toggleCalcMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    const next = !this.calcMenuOpen;
+    this.closeAllMegaMenus();
+    this.calcMenuOpen = next;
+  }
+
+  toggleAvMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    const next = !this.avMenuOpen;
+    this.closeAllMegaMenus();
+    this.avMenuOpen = next;
+  }
+
   ngOnInit(): void {
     this.sub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
@@ -1133,16 +1107,16 @@ toggleAvMenu(event: MouseEvent): void {
     this.qrMenuOpen = next;
   }
 
- closeAllMegaMenus(): void {
-  this.pdfMenuOpen = false;
-  this.devMenuOpen = false;
-  this.aiMenuOpen = false;
-  this.imageMenuOpen = false;
-  this.officeMenuOpen = false;
-  this.qrMenuOpen = false;
-  this.calcMenuOpen = false;
-  this.avMenuOpen = false;
-}
+  closeAllMegaMenus(): void {
+    this.pdfMenuOpen = false;
+    this.devMenuOpen = false;
+    this.aiMenuOpen = false;
+    this.imageMenuOpen = false;
+    this.officeMenuOpen = false;
+    this.qrMenuOpen = false;
+    this.calcMenuOpen = false;
+    this.avMenuOpen = false;
+  }
 
   @HostListener("document:click")
   onDocumentClick(): void {
@@ -1212,86 +1186,116 @@ toggleAvMenu(event: MouseEvent): void {
 
   moduleKey = computed<ModuleKey>(() => getModuleKey(this.currentUrl()));
 
-miniTitle = computed(() => {
-  const k = this.moduleKey();
-  if (k === "pdf") return "PDF Tools";
-  if (k === "image-tools") return "Image Tools";
-  if (k === "office-tools") return "Office Tools";
-  if (k === "calculators") return "Calculators";
-  if (k === "av-tools") return "Audio & Video Studio";
-  if (k === "dev-tools") return "Dev Tools";
-  if (k === "social") return "Social Tools";
-  if (k === "qr") return "QR Tools";
-  if (k === "file-conversion") return "File Conversion";
-  return "Quick Tools";
-});
+  miniTitle = computed(() => {
+    const k = this.moduleKey();
+    if (k === "pdf") return "PDF Tools";
+    if (k === "image-tools") return "Image Tools";
+    if (k === "office-tools") return "Office Tools";
+    if (k === "calculators") return "Calculators";
+    if (k === "av-tools") return "Audio & Video Studio";
+    if (k === "ai-tools") return "AI Tools";
+    if (k === "dev-tools") return "Dev Tools";
+    if (k === "social") return "Social Tools";
+    if (k === "qr") return "QR Tools";
+    if (k === "file-conversion") return "File Conversion";
+    return "Quick Tools";
+  });
 
- miniAllPath = computed(() => {
-  const k = this.moduleKey();
-  if (k === "pdf") return "/tools/pdf";
-  if (k === "image-tools") return "/tools/image-tools";
-  if (k === "office-tools") return "/tools/office-tools";
-  if (k === "calculators") return "/tools/calculators";
- if (k === "av-tools") return "/tools/audio-video-studio";
-  if (k === "dev-tools") return "/dev-tools";
-  if (k === "social") return "/tools/social";
-  if (k === "qr") return "/tools/qr";
-  if (k === "file-conversion") return "/tools/file-conversion";
-  return "/tools";
-});
+  miniAllPath = computed(() => {
+    const k = this.moduleKey();
+    if (k === "pdf") return "/tools/pdf";
+    if (k === "image-tools") return "/tools/image-tools";
+    if (k === "office-tools") return "/tools/office-tools";
+    if (k === "calculators") return "/tools/calculators";
+    if (k === "av-tools") return "/tools/audio-video-studio";
+    if (k === "ai-tools") return "/ai-tools";
+    if (k === "dev-tools") return "/dev-tools";
+    if (k === "social") return "/tools/social";
+    if (k === "qr") return "/tools/qr";
+    if (k === "file-conversion") return "/tools/file-conversion";
+    return "/tools";
+  });
+
   miniItems = computed<MenuItem[]>(() => {
-  const k = this.moduleKey();
-  if (k === "pdf") return [...PDF_ITEMS].slice(0, 6);
-  if (k === "image-tools") return [...IMAGE_ITEMS].slice(0, 6);
-  if (k === "office-tools") return [...OFFICE_ITEMS].slice(0, 6);
-  if (k === "calculators") return [...CALC_ITEMS].slice(0, 6);
-  if (k === "av-tools") return [...AV_ITEMS].slice(0, 6);
-  if (k === "qr") return [...QR_ITEMS].slice(0, 6);
-  if (k === "social") return buildSocialItems().slice(0, 6);
+    const k = this.moduleKey();
+    if (k === "pdf") return [...PDF_ITEMS].slice(0, 6);
+    if (k === "image-tools") return [...IMAGE_ITEMS].slice(0, 6);
+    if (k === "office-tools") return [...OFFICE_ITEMS].slice(0, 6);
+    if (k === "calculators") return [...CALC_ITEMS].slice(0, 6);
+    if (k === "av-tools") return [...AV_ITEMS].slice(0, 6);
+    if (k === "qr") return [...QR_ITEMS].slice(0, 6);
+    if (k === "social") return buildSocialItems().slice(0, 6);
 
-  if (k === "dev-tools") {
+    if (k === "ai-tools") {
+      return [
+        { title: "Video Prompt Generator", path: "/ai-tools/video-prompt-generator", accent: "purple", iconKey: "design", desc: "Video prompt ideas" },
+        { title: "Image Prompt Generator", path: "/ai-tools/image-prompt-generator", accent: "pink", iconKey: "image", desc: "Image prompt ideas" },
+        { title: "Resume Prompt Generator", path: "/ai-tools/resume-prompt-generator", accent: "blue", iconKey: "text", desc: "Resume prompt help" },
+        { title: "SQL Prompt Generator", path: "/ai-tools/sql-prompt-generator", accent: "green", iconKey: "db", desc: "SQL prompt support" },
+        { title: "Blog Prompt Generator", path: "/ai-tools/blog-prompt-generator", accent: "orange", iconKey: "text", desc: "Blog writing prompts" },
+        { title: "Social Caption Generator", path: "/ai-tools/ai-social-post-caption-generator", accent: "purple", iconKey: "social", desc: "Social caption prompts" },
+      ];
+    }
+
+    if (k === "dev-tools") {
+      const u = cleanUrl(this.currentUrl());
+      if (u.startsWith("/dev-tools/code-beautifiers")) return buildBeautifierItems().slice(0, 6);
+      if (u.startsWith("/dev-tools/db-query")) return buildDbItems().slice(0, 6);
+      return [
+        { title: "Data Formatters", path: "/dev-tools/data-formatters/json", accent: "blue", iconKey: "format", desc: "JSON/XML/YAML/CSV" },
+        { title: "Code Beautifiers", path: "/dev-tools/code-beautifiers/js-formatter", accent: "purple", iconKey: "code", desc: "Format/minify" },
+        { title: "DB Query Tools", path: "/dev-tools/db-query/sql-beautifier", accent: "cyan", iconKey: "db", desc: "SQL helper" },
+        { title: "Sitemap Generator", path: "/dev-tools/sitemap-generator", accent: "blue", iconKey: "seo", desc: "SEO files" },
+        { title: "Converters", path: "/dev-tools/converters", accent: "green", iconKey: "convert", desc: "Dev conversions" },
+        { title: "Validation", path: "/dev-tools/validation", accent: "orange", iconKey: "validate", desc: "Check inputs" },
+      ];
+    }
+
+    return [...QUICK_HOME];
+  });
+
+  moduleListItems = computed<MenuItem[]>(() => {
+    const k = this.moduleKey();
     const u = cleanUrl(this.currentUrl());
-    if (u.startsWith("/dev-tools/code-beautifiers")) return buildBeautifierItems().slice(0, 6);
-    if (u.startsWith("/dev-tools/db-query")) return buildDbItems().slice(0, 6);
-    return [
-      { title: "Data Formatters", path: "/dev-tools/data-formatters/json", accent: "blue", iconKey: "format", desc: "JSON/XML/YAML/CSV" },
-      { title: "Code Beautifiers", path: "/dev-tools/code-beautifiers/js-formatter", accent: "purple", iconKey: "code", desc: "Format/minify" },
-      { title: "DB Query Tools", path: "/dev-tools/db-query/sql-beautifier", accent: "cyan", iconKey: "db", desc: "SQL helper" },
-      { title: "Sitemap Generator", path: "/dev-tools/sitemap-generator", accent: "blue", iconKey: "seo", desc: "SEO files" },
-      { title: "Converters", path: "/dev-tools/converters", accent: "green", iconKey: "convert", desc: "Dev conversions" },
-      { title: "Validation", path: "/dev-tools/validation", accent: "orange", iconKey: "validate", desc: "Check inputs" },
-    ];
-  }
 
-  return [...QUICK_HOME];
-});
-moduleListItems = computed<MenuItem[]>(() => {
-  const k = this.moduleKey();
-  const u = cleanUrl(this.currentUrl());
+    if (k === "pdf") return [...PDF_ITEMS];
+    if (k === "image-tools") return [...IMAGE_ITEMS];
+    if (k === "office-tools") return [...OFFICE_ITEMS];
+    if (k === "calculators") return [...CALC_ITEMS];
+    if (k === "av-tools") return [...AV_ITEMS];
+    if (k === "qr") return [...QR_ITEMS];
+    if (k === "social") return buildSocialItems();
 
-  if (k === "pdf") return [...PDF_ITEMS];
-  if (k === "image-tools") return [...IMAGE_ITEMS];
-  if (k === "office-tools") return [...OFFICE_ITEMS];
-  if (k === "calculators") return [...CALC_ITEMS];
-  if (k === "av-tools") return [...AV_ITEMS];
-  if (k === "qr") return [...QR_ITEMS];
-  if (k === "social") return buildSocialItems();
+    if (k === "ai-tools") {
+      return [
+        { title: "Video Prompt Generator", path: "/ai-tools/video-prompt-generator", accent: "purple", iconKey: "design", desc: "Prompts for reels, ads and scenes." },
+        { title: "Image Prompt Generator", path: "/ai-tools/image-prompt-generator", accent: "pink", iconKey: "image", desc: "Prompts for posters, logos and portraits." },
+        { title: "Resume Prompt Generator", path: "/ai-tools/resume-prompt-generator", accent: "blue", iconKey: "text", desc: "ATS resumes and cover letters." },
+        { title: "SQL Prompt Generator", path: "/ai-tools/sql-prompt-generator", accent: "green", iconKey: "db", desc: "SQL prompts and optimization help." },
+        { title: "YouTube Script Generator", path: "/ai-tools/youtube-script-prompt-generator", accent: "orange", iconKey: "text", desc: "Hooks, intros and scripts." },
+        { title: "Thumbnail Prompt Generator", path: "/ai-tools/thumbnail-prompt-generator", accent: "cyan", iconKey: "image", desc: "Thumbnail and banner prompts." },
+        { title: "Product Description Generator", path: "/ai-tools/product-description-prompt-generator", accent: "orange", iconKey: "text", desc: "E-commerce copy prompts." },
+        { title: "Blog Prompt Generator", path: "/ai-tools/blog-prompt-generator", accent: "blue", iconKey: "text", desc: "SEO blog outlines and FAQs." },
+        { title: "Social Caption Generator", path: "/ai-tools/ai-social-post-caption-generator", accent: "pink", iconKey: "social", desc: "Captions, hooks and hashtags." },
+        { title: "Meeting Notes Generator", path: "/ai-tools/meeting-notes-prompt-generator", accent: "green", iconKey: "text", desc: "Meeting summary prompts." },
+      ];
+    }
 
-  if (k === "dev-tools") {
-    if (u.startsWith("/dev-tools/code-beautifiers")) return buildBeautifierItems();
-    if (u.startsWith("/dev-tools/db-query")) return buildDbItems();
-    return [
-      { title: "Data Formatters", path: "/dev-tools/data-formatters/json", accent: "blue", iconKey: "format", desc: "JSON/XML/YAML/CSV etc." },
-      { title: "Code Beautifiers", path: "/dev-tools/code-beautifiers/js-formatter", accent: "purple", iconKey: "code", desc: "Format/minify JS/TS/HTML/CSS/SQL" },
-      { title: "DB Query Tools", path: "/dev-tools/db-query/sql-beautifier", accent: "cyan", iconKey: "db", desc: "SQL formatter + helpers" },
-      { title: "Converters", path: "/dev-tools/converters", accent: "green", iconKey: "convert", desc: "Dev format conversions" },
-      { title: "Validation", path: "/dev-tools/validation", accent: "orange", iconKey: "validate", desc: "Validate data quickly" },
-      { title: "Sitemap Generator", path: "/dev-tools/sitemap-generator", accent: "blue", iconKey: "seo", desc: "sitemap.xml + robots.txt" },
-    ];
-  }
+    if (k === "dev-tools") {
+      if (u.startsWith("/dev-tools/code-beautifiers")) return buildBeautifierItems();
+      if (u.startsWith("/dev-tools/db-query")) return buildDbItems();
+      return [
+        { title: "Data Formatters", path: "/dev-tools/data-formatters/json", accent: "blue", iconKey: "format", desc: "JSON/XML/YAML/CSV etc." },
+        { title: "Code Beautifiers", path: "/dev-tools/code-beautifiers/js-formatter", accent: "purple", iconKey: "code", desc: "Format/minify JS/TS/HTML/CSS/SQL" },
+        { title: "DB Query Tools", path: "/dev-tools/db-query/sql-beautifier", accent: "cyan", iconKey: "db", desc: "SQL formatter + helpers" },
+        { title: "Converters", path: "/dev-tools/converters", accent: "green", iconKey: "convert", desc: "Dev format conversions" },
+        { title: "Validation", path: "/dev-tools/validation", accent: "orange", iconKey: "validate", desc: "Validate data quickly" },
+        { title: "Sitemap Generator", path: "/dev-tools/sitemap-generator", accent: "blue", iconKey: "seo", desc: "sitemap.xml + robots.txt" },
+      ];
+    }
 
-  return [...QUICK_HOME];
-});
+    return [...QUICK_HOME];
+  });
 
   refreshApp(): void {
     try {
