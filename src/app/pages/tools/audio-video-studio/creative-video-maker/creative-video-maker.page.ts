@@ -54,6 +54,25 @@ type ShareIconId =
   | "telegram"
   | "x";
 
+type OutroActionIconId = "subscribe" | "follow" | "like" | "share" | "comment";
+
+interface OutroActionIconOption {
+  id: OutroActionIconId;
+  label: string;
+  sublabel: string;
+  emoji: string;
+  color: string;
+}
+
+type EndScreenTemplateId = "youtube-classic" | "minimal-dark" | "split-bold" | "creator-spotlight";
+
+interface EndScreenTemplate {
+  id: EndScreenTemplateId;
+  label: string;
+  emoji: string;
+  description: string;
+}
+
 interface SlideAsset {
   id: string;
   name: string;
@@ -298,6 +317,37 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected outroShareIconsEnabled = true;
   protected outroShareIconIds: ShareIconId[] = ["whatsapp", "instagram", "youtube"];
 
+  // Big end-screen action icons (Subscribe, Follow, Like…)
+  protected outroActionIconsEnabled = true;
+  protected outroActionIconIds: OutroActionIconId[] = ["subscribe", "follow"];
+
+  protected readonly outroActionIconOptions: OutroActionIconOption[] = [
+    { id: "subscribe", label: "Subscribe", sublabel: "Hit the bell 🔔", emoji: "🔔", color: "#ef4444" },
+    { id: "follow",    label: "Follow",    sublabel: "Stay updated",    emoji: "❤️",  color: "#ec4899" },
+    { id: "like",      label: "Like",      sublabel: "Show love",       emoji: "👍",  color: "#3b82f6" },
+    { id: "share",     label: "Share",     sublabel: "Spread the word", emoji: "🔁",  color: "#22c55e" },
+    { id: "comment",   label: "Comment",   sublabel: "Let me know!",    emoji: "💬",  color: "#8b5cf6" },
+  ];
+
+  // ── Professional End Screen ──
+  protected endScreenEnabled = true;
+  protected endScreenTemplateId: EndScreenTemplateId = "youtube-classic";
+  protected endScreenChannelName = "";
+  protected endScreenSubtitle = "New videos every week";
+  protected endScreenSubscribeText = "Subscribe";
+  protected endScreenUpNextTitle = "Watch Next";
+  protected endScreenAvatarObjectUrl = "";
+  protected endScreenAvatarImage: HTMLImageElement | null = null;
+  protected endScreenAvatarFileName = "";
+  protected endScreenAvatarNone = false;  // user explicitly chose no avatar
+
+  protected readonly endScreenTemplates: EndScreenTemplate[] = [
+    { id: "youtube-classic",   emoji: "▶️", label: "YouTube Classic",    description: "Avatar left, big thanks center, Up Next card right." },
+    { id: "minimal-dark",      emoji: "🌙", label: "Minimal Dark",        description: "Clean centered channel name with subscribe CTA." },
+    { id: "split-bold",        emoji: "⚡", label: "Split Bold",          description: "Two-panel bold layout — brand left, CTA right." },
+    { id: "creator-spotlight", emoji: "✨", label: "Creator Spotlight",   description: "Large avatar center with dual action buttons below." },
+  ];
+
   protected musicTitleText = "";
   protected showMusicTitle = false;
 
@@ -329,6 +379,23 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected atmosphereEffectsEnabled = true;
   protected atmosphereEffectStyle: AtmosphereEffectStyle = "divine-glow";
   protected atmosphereEffectStrength = 0.52;
+
+  // Drag-and-drop state
+  protected photoDragActive = false;
+  protected audioDragActive = false;
+
+  // Audio fade controls
+  protected audioFadeInEnabled = false;
+  protected audioFadeOutEnabled = false;
+  protected audioFadeInDuration = 2.0;
+  protected audioFadeOutDuration = 2.0;
+
+  // Creator growth overlay (mid-video social prompt)
+  protected creatorOverlayEnabled = false;
+  protected creatorOverlayStyle: "subscribe" | "like-subscribe" | "follow" | "like-share" | "comment" = "subscribe";
+  protected creatorOverlayPosition: "bottom" | "bottom-right" | "bottom-left" | "top" = "bottom";
+  protected creatorOverlayStartTime = 3;
+  protected creatorOverlayDuration = 5;
 
   protected readonly liveEffectOptions: Array<{ value: LiveEffectStyle; label: string; helper: string }> = [
     {
@@ -1450,6 +1517,25 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     return this.outroShareIconIds.includes(id);
   }
 
+  protected get selectedOutroActionIconOptions(): OutroActionIconOption[] {
+    return this.outroActionIconOptions.filter((item) =>
+      this.outroActionIconIds.includes(item.id)
+    );
+  }
+
+  protected isOutroActionIconActive(id: OutroActionIconId): boolean {
+    return this.outroActionIconIds.includes(id);
+  }
+
+  protected toggleOutroActionIcon(id: OutroActionIconId): void {
+    if (this.outroActionIconIds.includes(id)) {
+      this.outroActionIconIds = this.outroActionIconIds.filter((i) => i !== id);
+    } else {
+      this.outroActionIconIds = [...this.outroActionIconIds, id];
+    }
+    this.onPreviewSettingsChange();
+  }
+
   protected applyTimingMode(mode: TimingMode): void {
     this.timingMode = mode;
     this.normalizeTimingInputs();
@@ -1921,6 +2007,44 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.onPreviewSettingsChange();
   }
 
+  protected get activeEndScreenTemplate(): EndScreenTemplate {
+    return this.endScreenTemplates.find((t) => t.id === this.endScreenTemplateId)
+      ?? this.endScreenTemplates[0];
+  }
+
+  protected async onEndScreenAvatarPicked(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    if (!file) return;
+
+    try {
+      if (this.endScreenAvatarObjectUrl) {
+        URL.revokeObjectURL(this.endScreenAvatarObjectUrl);
+        this.endScreenAvatarObjectUrl = "";
+      }
+      const url = URL.createObjectURL(file);
+      const image = await this.loadImage(url);
+      this.endScreenAvatarObjectUrl = url;
+      this.endScreenAvatarImage = image;
+      this.endScreenAvatarFileName = file.name;
+      this.onPreviewSettingsChange();
+    } catch {
+      this.statusText = "Could not load avatar image.";
+    } finally {
+      input.value = "";
+    }
+  }
+
+  protected removeEndScreenAvatar(): void {
+    if (this.endScreenAvatarObjectUrl) {
+      URL.revokeObjectURL(this.endScreenAvatarObjectUrl);
+    }
+    this.endScreenAvatarObjectUrl = "";
+    this.endScreenAvatarImage = null;
+    this.endScreenAvatarFileName = "";
+    this.onPreviewSettingsChange();
+  }
+
   protected async onPhotosPicked(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
@@ -1962,6 +2086,70 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     await this.loadAudioSource(url, file.name);
 
     input.value = "";
+    this.onAudioSettingsChange();
+  }
+
+  protected onPhotosDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.photoDragActive = true;
+  }
+
+  protected onPhotosDragLeave(): void {
+    this.photoDragActive = false;
+  }
+
+  protected async onPhotosDrop(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    this.photoDragActive = false;
+
+    const files = Array.from(event.dataTransfer?.files ?? []).filter((f) =>
+      f.type.startsWith("image/")
+    );
+    if (!files.length) return;
+
+    const created: SlideAsset[] = [];
+    const template = this.activeTemplate;
+    const motionSequence = this.getMotionSequenceForPack(this.selectedMotionPackId, template);
+
+    for (let i = 0; i < files.length; i++) {
+      try {
+        const slide = await this.createSlide(files[i]);
+        slide.duration = template.slideDuration;
+        slide.overlay = template.overlay;
+        slide.motion = motionSequence[(this.slides.length + i) % motionSequence.length];
+        slide.caption = this.captionsEnabled ? template.captionExample : "";
+        created.push(slide);
+      } catch {
+        // ignore invalid image
+      }
+    }
+
+    this.slides = [...this.slides, ...created];
+    this.statusText = `${this.slides.length} scene${this.slides.length > 1 ? "s" : ""} ready with ${template.label}.`;
+    this.repaintPreview();
+  }
+
+  protected onAudioDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.audioDragActive = true;
+  }
+
+  protected onAudioDragLeave(): void {
+    this.audioDragActive = false;
+  }
+
+  protected async onAudioDrop(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    this.audioDragActive = false;
+
+    const file = Array.from(event.dataTransfer?.files ?? []).find((f) =>
+      f.type.startsWith("audio/")
+    );
+    if (!file) return;
+
+    this.selectedAudioPresetId = "";
+    const url = URL.createObjectURL(file);
+    await this.loadAudioSource(url, file.name);
     this.onAudioSettingsChange();
   }
 
@@ -2783,6 +2971,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     }
 
     this.drawAtmosphereEffectOverlay(ctx, cw, ch, timeSeconds, localProgress);
+    this.drawCreatorOverlay(ctx, cw, ch, timeSeconds);
     this.drawBrandOverlay(ctx, cw, ch);
 
     if (includeHud) {
@@ -2813,6 +3002,92 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     ctx.fillText(text, x + 16, y + h / 2);
   }
 
+  private drawCreatorOverlay(
+    ctx: CanvasRenderingContext2D,
+    cw: number,
+    ch: number,
+    timeSeconds: number
+  ): void {
+    if (!this.creatorOverlayEnabled) return;
+
+    const start = this.creatorOverlayStartTime;
+    const end = start + this.creatorOverlayDuration;
+    if (timeSeconds < start || timeSeconds > end) return;
+
+    const fadeWindow = 0.4;
+    const fadeIn = this.clamp((timeSeconds - start) / fadeWindow, 0, 1);
+    const fadeOut = this.clamp((end - timeSeconds) / fadeWindow, 0, 1);
+    const alpha = Math.min(fadeIn, fadeOut);
+    if (alpha <= 0) return;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    const style = this.creatorOverlayStyle;
+    const pos = this.creatorOverlayPosition;
+    const boxW = Math.min(cw * 0.72, 480);
+    const boxH = 68;
+    const boxR = 16;
+    const margin = Math.floor(cw * 0.055);
+
+    let bx = (cw - boxW) / 2;
+    let by = ch - boxH - margin;
+
+    if (pos === "top") {
+      by = margin;
+    } else if (pos === "bottom-left") {
+      bx = margin;
+      by = ch - boxH - margin;
+    } else if (pos === "bottom-right") {
+      bx = cw - boxW - margin;
+      by = ch - boxH - margin;
+    }
+
+    // pill background
+    this.fillRoundRect(ctx, bx, by, boxW, boxH, boxR, "rgba(8,10,24,0.72)");
+    this.strokeRoundRect(ctx, bx, by, boxW, boxH, boxR, "rgba(255,255,255,0.14)");
+
+    // icon + label
+    let icon = "🔔";
+    let lines: string[] = [];
+
+    if (style === "subscribe") {
+      icon = "🔔";
+      lines = ["Subscribe & hit the bell"];
+    } else if (style === "like-subscribe") {
+      icon = "👍";
+      lines = ["Like & Subscribe for more"];
+    } else if (style === "follow") {
+      icon = "❤️";
+      lines = ["Follow for daily videos"];
+    } else if (style === "like-share") {
+      icon = "🔁";
+      lines = ["Like & Share this video"];
+    } else if (style === "comment") {
+      icon = "💬";
+      lines = ["Comment below — let me know!"];
+    }
+
+    const fs = Math.max(16, Math.floor(cw * 0.017));
+    const iconSize = Math.max(24, Math.floor(cw * 0.03));
+    const iconX = bx + 18;
+    const centerY = by + boxH / 2;
+
+    ctx.font = `${iconSize}px serif`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(255,255,255,0.96)";
+    ctx.fillText(icon, iconX, centerY);
+
+    ctx.font = `700 ${fs}px Inter, Arial, sans-serif`;
+    ctx.fillStyle = "rgba(255,255,255,0.96)";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(lines[0] ?? "", iconX + iconSize + 12, centerY);
+
+    ctx.restore();
+  }
+
   private drawOutroScene(
     ctx: CanvasRenderingContext2D,
     cw: number,
@@ -2820,6 +3095,15 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     progress: number,
     hudTimeSeconds: number | null = null
   ): void {
+    // Professional end screen — delegates entirely when enabled
+    if (this.endScreenEnabled) {
+      this.drawEndScreen(ctx, cw, ch, progress, hudTimeSeconds);
+      if (this.showMusicTitle && this.musicTitleText.trim()) {
+        this.drawMusicTitle(ctx, cw, ch);
+      }
+      return;
+    }
+
     const bg = ctx.createLinearGradient(0, 0, cw, ch);
     bg.addColorStop(0, "#060d1b");
     bg.addColorStop(0.52, "#0b1630");
@@ -2956,17 +3240,975 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       }
     }
 
-    const bottomText = !textMode && !hasIcons ? "" : "";
-    if (bottomText) {
-      ctx.fillStyle = "rgba(226,232,240,0.68)";
-      ctx.font = `600 ${Math.max(16, Math.floor(cw * 0.016))}px Inter, Arial, sans-serif`;
-      ctx.fillText(bottomText, cw / 2, panelTop + panelH + 46);
+    // ── Big end-screen action icons (Subscribe / Follow / Like…) ──
+    if (this.outroActionIconsEnabled) {
+      const actionItems = this.selectedOutroActionIconOptions;
+      if (actionItems.length > 0) {
+        // Time source: real time for preview (alive animation), progress-proxy for export
+        const animT = hudTimeSeconds !== null ? hudTimeSeconds : progress * 4;
+
+        // Size: generous — fills a good chunk of the screen
+        const maxByWidth  = Math.floor(cw / (actionItems.length + 0.6));
+        const maxByHeight = Math.floor(ch * 0.22);
+        const iconSize    = Math.min(maxByWidth, maxByHeight, 280);
+        const r           = iconSize / 2;
+
+        const iconGap        = Math.max(28, Math.floor(iconSize * 0.28));
+        const labelGap       = Math.max(14, Math.floor(iconSize * 0.11));
+        const labelFontSize  = Math.max(18, Math.floor(iconSize * 0.22));
+        const sublabelFontSize = Math.max(13, Math.floor(iconSize * 0.15));
+        const cardH = iconSize + labelGap + labelFontSize + 8 + sublabelFontSize + 8;
+        const totalW = actionItems.length * iconSize + Math.max(0, actionItems.length - 1) * iconGap;
+
+        let rowStartX = (cw - totalW) / 2;
+        const safeBottom = Math.floor(ch * 0.07);
+        const rowY = textMode
+          ? Math.min(cursorY + 22, ch - cardH - safeBottom)
+          : Math.floor((ch - cardH) / 2);
+
+        // Pop-in bounce: fast spring on entry
+        const t = this.clamp(progress * 2.8, 0, 1);
+        const bounce =
+          t < 0.65
+            ? t / 0.65
+            : 1 + 0.14 * Math.sin(((t - 0.65) / 0.35) * Math.PI);
+
+        for (let i = 0; i < actionItems.length; i++) {
+          const item = actionItems[i];
+          const cx   = rowStartX + r;
+          const cy   = rowY + r;
+
+          // Per-icon animation phase (staggered so icons pulse at different times)
+          const phase   = animT * 2.0 + i * 1.4;
+          // Breathing: gentle scale oscillation
+          const breathe = 1 + 0.05 * Math.sin(phase);
+          // Ring expansion: two rings on alternating phase
+          const ring1T  = (Math.sin(phase * 0.85)            * 0.5 + 0.5);
+          const ring2T  = (Math.sin(phase * 0.85 + Math.PI)  * 0.5 + 0.5);
+
+          ctx.save();
+          // Apply pop-in + breathing together
+          ctx.translate(cx, cy);
+          ctx.scale(bounce * breathe, bounce * breathe);
+          ctx.translate(-cx, -cy);
+
+          // ── Expanding glow ring 1 ──
+          const ring1R = r * (1.28 + 0.42 * ring1T);
+          const rg1 = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, ring1R);
+          rg1.addColorStop(0, this.withAlpha(item.color, 0.38 * (1 - ring1T)));
+          rg1.addColorStop(1, this.withAlpha(item.color, 0));
+          ctx.fillStyle = rg1;
+          ctx.beginPath(); ctx.arc(cx, cy, ring1R, 0, Math.PI * 2); ctx.fill();
+
+          // ── Expanding glow ring 2 (offset phase) ──
+          const ring2R = r * (1.52 + 0.48 * ring2T);
+          const rg2 = ctx.createRadialGradient(cx, cy, r, cx, cy, ring2R);
+          rg2.addColorStop(0, this.withAlpha(item.color, 0.22 * (1 - ring2T)));
+          rg2.addColorStop(1, this.withAlpha(item.color, 0));
+          ctx.fillStyle = rg2;
+          ctx.beginPath(); ctx.arc(cx, cy, ring2R, 0, Math.PI * 2); ctx.fill();
+
+          // ── Deep glow base ──
+          const glowR = r * 1.12;
+          const gg = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, glowR);
+          gg.addColorStop(0, this.withAlpha(item.color, 0.72));
+          gg.addColorStop(0.55, this.withAlpha(item.color, 0.28));
+          gg.addColorStop(1, this.withAlpha(item.color, 0));
+          ctx.fillStyle = gg;
+          ctx.beginPath(); ctx.arc(cx, cy, glowR, 0, Math.PI * 2); ctx.fill();
+
+          // ── Circle fill ──
+          const cf = ctx.createRadialGradient(
+            cx - r * 0.22, cy - r * 0.22, 0,
+            cx, cy, r
+          );
+          cf.addColorStop(0,   this.withAlpha(item.color, 1));
+          cf.addColorStop(0.7, this.withAlpha(item.color, 0.90));
+          cf.addColorStop(1,   "rgba(0,0,0,0.25)");
+          ctx.fillStyle = cf;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+
+          // ── White border ring ──
+          ctx.strokeStyle = "rgba(255,255,255,0.48)";
+          ctx.lineWidth = Math.max(3, r * 0.048);
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+          // ── Top-left sheen arc ──
+          ctx.strokeStyle = "rgba(255,255,255,0.22)";
+          ctx.lineWidth = Math.max(2, r * 0.03);
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.74, -Math.PI * 0.8, -Math.PI * 0.08);
+          ctx.stroke();
+
+          // ── Icon symbol (canvas paths, no emoji) ──
+          this.drawOutroActionSymbol(ctx, item.id, cx, cy, r);
+
+          ctx.restore();
+
+          // ── Labels (outside animated transform — stable position) ──
+          const labelY = rowY + iconSize + labelGap;
+          ctx.font = `800 ${labelFontSize}px Inter, Arial, sans-serif`;
+          ctx.fillStyle = "rgba(255,255,255,0.97)";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(item.label, cx, labelY);
+
+          ctx.font = `500 ${sublabelFontSize}px Inter, Arial, sans-serif`;
+          ctx.fillStyle = "rgba(203,213,225,0.72)";
+          ctx.fillText(item.sublabel, cx, labelY + labelFontSize + 5);
+
+          rowStartX += iconSize + iconGap;
+        }
+      }
     }
 
     if (this.showMusicTitle && this.musicTitleText.trim()) {
       this.drawMusicTitle(ctx, cw, ch);
     }
 
+    ctx.restore();
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  PROFESSIONAL END SCREEN — dispatch + 4 templates
+  // ═══════════════════════════════════════════════════════
+
+  private drawEndScreen(
+    ctx: CanvasRenderingContext2D,
+    cw: number,
+    ch: number,
+    progress: number,
+    hudTimeSeconds: number | null
+  ): void {
+    const id = this.endScreenTemplateId;
+    if      (id === "youtube-classic")   this.drawEndScreenYoutubeClassic(ctx, cw, ch, progress, hudTimeSeconds);
+    else if (id === "minimal-dark")      this.drawEndScreenMinimalDark(ctx, cw, ch, progress);
+    else if (id === "split-bold")        this.drawEndScreenSplitBold(ctx, cw, ch, progress, hudTimeSeconds);
+    else if (id === "creator-spotlight") this.drawEndScreenCreatorSpotlight(ctx, cw, ch, progress, hudTimeSeconds);
+  }
+
+  /** Shared helpers for end screen drawing */
+
+  /**
+   * Draw the circular avatar. Respects endScreenAvatarNone flag.
+   * Priority: uploaded avatar → logo image → initial-letter placeholder
+   */
+  private esDrawAvatar(
+    ctx: CanvasRenderingContext2D,
+    cx: number, cy: number, r: number,
+    initial: string
+  ): void {
+    // "None" chosen — draw nothing
+    if (this.endScreenAvatarNone) return;
+
+    ctx.save();
+    // Clip to circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    const useImg = this.endScreenAvatarImage ?? this.logoImage;
+    if (useImg && useImg.naturalWidth > 0 && useImg.naturalHeight > 0) {
+      // 9-argument drawImage: center-crop source → exact circle fill (no squish, no letterbox)
+      const iw = useImg.naturalWidth, ih = useImg.naturalHeight;
+      let sx = 0, sy = 0, sw = iw, sh = ih;
+      if (iw > ih) {
+        sw = ih;
+        sx = (iw - sw) / 2;
+      } else if (ih > iw) {
+        sh = iw;
+        sy = (ih - sh) / 2;
+      }
+      // draw the square center-crop onto the exact r*2 × r*2 destination
+      ctx.drawImage(useImg, sx, sy, sw, sh, cx - r, cy - r, r * 2, r * 2);
+    } else {
+      // Placeholder: dark bg + bold initial letter
+      ctx.fillStyle = "rgba(18,22,40,0.92)";
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      const grd = ctx.createLinearGradient(cx - r * 0.5, cy - r * 0.5, cx + r * 0.5, cy + r * 0.5);
+      grd.addColorStop(0, "rgba(139,92,246,0.72)");
+      grd.addColorStop(1, "rgba(236,72,153,0.72)");
+      ctx.fillStyle = grd;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 ${Math.floor(r * 0.72)}px Inter, Arial, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText((initial || "C").toUpperCase()[0], cx, cy + 2);
+    }
+    ctx.restore();
+
+    // White border ring
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.72)";
+    ctx.lineWidth = Math.max(2, r * 0.06);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
+   * Draw a proper bell icon using bezier paths.
+   * s = overall scale (half-width of the bell body at its widest).
+   * Center of the full symbol is (cx, cy).
+   */
+  private esDrawBell(
+    ctx: CanvasRenderingContext2D,
+    cx: number, cy: number,
+    s: number,
+    color: string
+  ): void {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // --- mount hook at very top (tiny arc) ---
+    const hookR = s * 0.16;
+    const hookY = cy - s * 1.08;
+    ctx.lineWidth = s * 0.18;
+    ctx.beginPath();
+    ctx.arc(cx, hookY, hookR, Math.PI, 0);
+    ctx.stroke();
+
+    // --- bell body as a single closed bezier path ---
+    // The bell shape:
+    //   starts at the bottom-left rim, curves up the sides,
+    //   narrows at the neck (just below the hook), crosses the top dome,
+    //   then mirrors back down to the bottom-right rim,
+    //   finishes with a flat bottom bar.
+    const topY   = cy - s * 0.92;   // dome top
+    const neckY  = cy - s * 0.62;   // narrow neck
+    const shoulderY = cy - s * 0.18; // widest flare
+    const rimY   = cy + s * 0.46;   // bottom rim line
+    const halfW  = s * 1.00;        // half-width at widest
+
+    ctx.beginPath();
+    // bottom-left rim
+    ctx.moveTo(cx - halfW, rimY);
+    // left side: curve up through shoulder → neck → top dome
+    ctx.bezierCurveTo(
+      cx - halfW,       shoulderY,       // ctrl1: stay wide through shoulder
+      cx - s * 0.42,    neckY,           // ctrl2: narrow at neck
+      cx,               topY             // end: dome top
+    );
+    // right side: mirror
+    ctx.bezierCurveTo(
+      cx + s * 0.42,    neckY,
+      cx + halfW,       shoulderY,
+      cx + halfW,       rimY
+    );
+    // flat bottom rim bar
+    ctx.closePath();
+    ctx.fill();
+
+    // --- flat rim accent line (slightly darker) ---
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = "rgba(0,0,0,0.5)";
+    ctx.lineWidth = s * 0.10;
+    ctx.beginPath();
+    ctx.moveTo(cx - halfW - s * 0.06, rimY);
+    ctx.lineTo(cx + halfW + s * 0.06, rimY);
+    ctx.stroke();
+    ctx.restore();
+
+    // --- clapper ball ---
+    ctx.beginPath();
+    ctx.arc(cx, rimY + s * 0.30, s * 0.20, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  private esDrawSubscribeBtn(
+    ctx: CanvasRenderingContext2D,
+    cx: number, cy: number, w: number, h: number,
+    label: string, animT: number
+  ): void {
+    const fs      = Math.max(13, Math.floor(h * 0.42));
+    const bellS   = h * 0.22;
+    const padL    = h * 0.62;           // left padding before bell
+    const bellGap = bellS * 1.36;       // gap from bell center to text
+    const padR    = h * 0.50;           // right padding after text
+
+    // Measure label and compute minimum button width so text never clips
+    ctx.save();
+    ctx.font = `800 ${fs}px Inter, Arial, sans-serif`;
+    const textW = ctx.measureText(label || "Subscribe").width;
+    ctx.restore();
+
+    const minW = padL + bellGap + textW + padR;
+    const btnW = Math.max(w, minW);     // never shrink below caller's hint
+
+    // Pulse glow
+    const pulse = 0.72 + 0.28 * Math.abs(Math.sin(animT * 1.8));
+    ctx.save();
+    ctx.globalAlpha = pulse * 0.5;
+    const glow = ctx.createRadialGradient(cx, cy, h * 0.2, cx, cy, btnW * 0.72);
+    glow.addColorStop(0, "#ef4444");
+    glow.addColorStop(1, "rgba(239,68,68,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - btnW, cy - h, btnW * 2, h * 2);
+    ctx.restore();
+
+    // Red pill button
+    const bx = cx - btnW / 2, by = cy - h / 2;
+    const fill = ctx.createLinearGradient(bx, by, bx + btnW, by + h);
+    fill.addColorStop(0, "#ef4444");
+    fill.addColorStop(1, "#dc2626");
+    this.fillRoundRect(ctx, bx, by, btnW, h, 999, fill);
+
+    // Top sheen
+    const sheen = ctx.createLinearGradient(bx, by, bx, by + h * 0.5);
+    sheen.addColorStop(0, "rgba(255,255,255,0.22)");
+    sheen.addColorStop(1, "rgba(255,255,255,0)");
+    this.fillRoundRect(ctx, bx + 2, by + 2, btnW - 4, h * 0.45, 999, sheen);
+
+    // Bell (left-aligned inside pill)
+    const bellX = bx + padL;
+    const bellY = cy - bellS * 0.12;
+    this.esDrawBell(ctx, bellX, bellY, bellS, "#ffffff");
+
+    // Label text
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 ${fs}px Inter, Arial, sans-serif`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label || "Subscribe", bellX + bellGap, cy + 1);
+    ctx.restore();
+  }
+
+  private esDrawUpNextCard(
+    ctx: CanvasRenderingContext2D,
+    x: number, y: number, w: number, h: number,
+    label: string, progress: number
+  ): void {
+    const alpha = this.clamp(progress * 1.8, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Card background
+    this.fillRoundRect(ctx, x, y, w, h, 18, "rgba(20,24,40,0.88)");
+    this.strokeRoundRect(ctx, x, y, w, h, 18, "rgba(255,255,255,0.18)");
+
+    // Top sheen
+    const sheen = ctx.createLinearGradient(x, y, x, y + h * 0.45);
+    sheen.addColorStop(0, "rgba(255,255,255,0.09)");
+    sheen.addColorStop(1, "rgba(255,255,255,0)");
+    this.fillRoundRect(ctx, x + 1, y + 1, w - 2, h * 0.44, 16, sheen);
+
+    // Thumbnail placeholder (inner rect)
+    const pad = w * 0.08;
+    const thumbH = h * 0.50;
+    this.fillRoundRect(ctx, x + pad, y + pad, w - pad * 2, thumbH, 10, "rgba(255,255,255,0.08)");
+    this.strokeRoundRect(ctx, x + pad, y + pad, w - pad * 2, thumbH, 10, "rgba(255,255,255,0.12)");
+
+    // Play icon inside thumbnail
+    const pcx = x + w / 2, pcy = y + pad + thumbH / 2;
+    const pr = thumbH * 0.22;
+    ctx.fillStyle = "rgba(255,255,255,0.82)";
+    ctx.beginPath();
+    ctx.arc(pcx, pcy, pr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(20,24,40,0.9)";
+    const pa = pr * 0.44;
+    ctx.beginPath();
+    ctx.moveTo(pcx - pa * 0.5, pcy - pa);
+    ctx.lineTo(pcx + pa, pcy);
+    ctx.lineTo(pcx - pa * 0.5, pcy + pa);
+    ctx.closePath();
+    ctx.fill();
+
+    // "UP NEXT" label
+    const titleY = y + pad + thumbH + pad * 0.9;
+    const fs1 = Math.max(11, Math.floor(w * 0.09));
+    const fs2 = Math.max(13, Math.floor(w * 0.11));
+    ctx.fillStyle = "rgba(148,163,184,0.82)";
+    ctx.font = `700 ${fs1}px Inter, Arial, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("UP NEXT", x + w / 2, titleY);
+
+    ctx.fillStyle = "rgba(255,255,255,0.94)";
+    ctx.font = `800 ${fs2}px Inter, Arial, sans-serif`;
+    ctx.fillText(label || "Watch Next", x + w / 2, titleY + fs1 + 5);
+
+    ctx.restore();
+  }
+
+  // ── Template 1: YouTube Classic ──────────────────────────────
+  private drawEndScreenYoutubeClassic(
+    ctx: CanvasRenderingContext2D,
+    cw: number, ch: number, progress: number,
+    hudTimeSeconds: number | null
+  ): void {
+    const animT = hudTimeSeconds ?? progress * 4;
+    const fadeIn = this.clamp(progress * 2.5, 0, 1);
+
+    // Background
+    const bg = ctx.createLinearGradient(0, 0, cw, ch);
+    bg.addColorStop(0, "#070e1e");
+    bg.addColorStop(0.5, "#0c1528");
+    bg.addColorStop(1, "#130d20");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Ambient light accents
+    const aA = ctx.createRadialGradient(cw * 0.15, ch * 0.5, 0, cw * 0.15, ch * 0.5, cw * 0.55);
+    aA.addColorStop(0, "rgba(139,92,246,0.20)");
+    aA.addColorStop(1, "rgba(139,92,246,0)");
+    ctx.fillStyle = aA; ctx.fillRect(0, 0, cw, ch);
+
+    const aB = ctx.createRadialGradient(cw * 0.85, ch * 0.3, 0, cw * 0.85, ch * 0.3, cw * 0.45);
+    aB.addColorStop(0, "rgba(236,72,153,0.18)");
+    aB.addColorStop(1, "rgba(236,72,153,0)");
+    ctx.fillStyle = aB; ctx.fillRect(0, 0, cw, ch);
+
+    const isPortrait = ch > cw;
+    ctx.save();
+    ctx.globalAlpha = fadeIn;
+
+    if (isPortrait) {
+      // ── Portrait (9:16) stacked layout ──
+      const margin = cw * 0.06;
+      const avatarR = Math.min(cw * 0.18, 110);
+      const avatarCx = cw / 2;
+      const avatarCy = ch * 0.18;
+
+      this.esDrawAvatar(ctx, avatarCx, avatarCy, avatarR,
+        (this.endScreenChannelName || "C")[0]);
+
+      // Channel name
+      const nameFontSize = Math.max(20, Math.floor(cw * 0.052));
+      ctx.fillStyle = "rgba(255,255,255,0.97)";
+      ctx.font = `800 ${nameFontSize}px Inter, Arial, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(this.endScreenChannelName || "Your Channel",
+        avatarCx, avatarCy + avatarR + 14);
+
+      const subtitleFontSize = Math.max(13, Math.floor(cw * 0.034));
+      ctx.fillStyle = "rgba(203,213,225,0.72)";
+      ctx.font = `500 ${subtitleFontSize}px Inter, Arial, sans-serif`;
+      ctx.fillText(this.endScreenSubtitle, avatarCx,
+        avatarCy + avatarR + 14 + nameFontSize + 6);
+
+      // Thanks text
+      const thanksFontSize = Math.max(28, Math.floor(cw * 0.075));
+      ctx.fillStyle = "rgba(255,255,255,0.97)";
+      ctx.font = `800 ${thanksFontSize}px Inter, Arial, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("THANKS FOR", cw / 2, ch * 0.45);
+      ctx.fillText("WATCHING!", cw / 2, ch * 0.45 + thanksFontSize + 6);
+
+      // Subscribe button
+      const btnW = Math.min(cw * 0.72, 340);
+      const btnH = Math.max(44, Math.floor(ch * 0.065));
+      this.esDrawSubscribeBtn(ctx, cw / 2, ch * 0.65, btnW, btnH,
+        this.endScreenSubscribeText, animT);
+
+      // Up Next card
+      const cardW = Math.min(cw * 0.72, 300);
+      const cardH = cardW * 0.62;
+      this.esDrawUpNextCard(ctx, (cw - cardW) / 2, ch * 0.74,
+        cardW, cardH, this.endScreenUpNextTitle, progress);
+
+    } else {
+      // ── Landscape / Square 3-column layout ──
+      const margin = cw * 0.04;
+      const colGap = cw * 0.025;
+      const leftW = cw * 0.26;
+      const rightW = cw * 0.26;
+      const centerW = cw - leftW - rightW - margin * 2 - colGap * 2;
+      const leftX = margin;
+      const centerX = leftX + leftW + colGap;
+      const rightX = centerX + centerW + colGap;
+
+      // --- Left: avatar + name + subscribe ---
+      const avatarR = Math.min(leftW * 0.38, 80);
+      const avatarCx = leftX + leftW / 2;
+      const avatarCy = ch * 0.36;
+
+      this.esDrawAvatar(ctx, avatarCx, avatarCy, avatarR,
+        (this.endScreenChannelName || "C")[0]);
+
+      const nameFontSize = Math.max(14, Math.floor(leftW * 0.12));
+      ctx.fillStyle = "rgba(255,255,255,0.97)";
+      ctx.font = `800 ${nameFontSize}px Inter, Arial, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      const nameLines = this.wrapText(ctx,
+        this.endScreenChannelName || "Your Channel", leftW - 8, 2, nameFontSize);
+      let nameY = avatarCy + avatarR + 12;
+      for (const line of nameLines) {
+        ctx.fillText(line, avatarCx, nameY);
+        nameY += nameFontSize + 4;
+      }
+
+      const subFs = Math.max(11, Math.floor(leftW * 0.09));
+      ctx.fillStyle = "rgba(203,213,225,0.66)";
+      ctx.font = `500 ${subFs}px Inter, Arial, sans-serif`;
+      ctx.fillText(this.endScreenSubtitle, avatarCx, nameY + 2);
+
+      const btnW = Math.min(leftW * 0.88, 200);
+      const btnH = Math.max(36, Math.floor(ch * 0.07));
+      this.esDrawSubscribeBtn(ctx, avatarCx, ch * 0.72, btnW, btnH,
+        this.endScreenSubscribeText, animT);
+
+      // --- Center: thanks text ---
+      const thanksFontSize = Math.max(28, Math.floor(centerW * 0.115));
+      const thanksY = ch * 0.35;
+      ctx.fillStyle = "rgba(255,255,255,0.97)";
+      ctx.font = `800 ${thanksFontSize}px Inter, Arial, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+      // Slide-up entrance
+      const slideUp = (1 - this.clamp(progress * 1.6, 0, 1)) * 24;
+      ctx.fillText("THANKS FOR", centerX + centerW / 2, thanksY + slideUp);
+      ctx.fillText("WATCHING!", centerX + centerW / 2,
+        thanksY + thanksFontSize + 8 + slideUp);
+
+      const subTagFs = Math.max(14, Math.floor(centerW * 0.055));
+      ctx.fillStyle = "rgba(226,232,240,0.78)";
+      ctx.font = `600 ${subTagFs}px Inter, Arial, sans-serif`;
+      ctx.fillText(this.endScreenSubtitle,
+        centerX + centerW / 2,
+        thanksY + thanksFontSize * 2 + 28 + slideUp);
+
+      // Divider accent line
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      ctx.strokeStyle = "rgba(255,255,255,0.5)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 10]);
+      ctx.beginPath();
+      ctx.moveTo(centerX, ch * 0.22);
+      ctx.lineTo(centerX, ch * 0.82);
+      ctx.stroke();
+      ctx.moveTo(centerX + centerW, ch * 0.22);
+      ctx.lineTo(centerX + centerW, ch * 0.82);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // --- Right: Up Next card ---
+      const cardX = rightX;
+      const cardW = Math.min(rightW * 0.94, 220);
+      const cardH = cardW * 0.70;
+      const cardY = ch * 0.28;
+      this.esDrawUpNextCard(ctx, cardX, cardY, cardW, cardH,
+        this.endScreenUpNextTitle, progress);
+    }
+
+    ctx.restore();
+  }
+
+  // ── Template 2: Minimal Dark ─────────────────────────────────
+  private drawEndScreenMinimalDark(
+    ctx: CanvasRenderingContext2D,
+    cw: number, ch: number, progress: number
+  ): void {
+    const fadeIn = this.clamp(progress * 2.2, 0, 1);
+
+    // Pure dark gradient
+    const bg = ctx.createLinearGradient(0, 0, 0, ch);
+    bg.addColorStop(0, "#050913");
+    bg.addColorStop(1, "#0f0a1e");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
+
+    // Thin top accent bar
+    const accentBar = ctx.createLinearGradient(0, 0, cw, 0);
+    accentBar.addColorStop(0, "rgba(139,92,246,0)");
+    accentBar.addColorStop(0.5, "rgba(139,92,246,0.72)");
+    accentBar.addColorStop(1, "rgba(236,72,153,0.72)");
+    ctx.fillStyle = accentBar;
+    ctx.fillRect(0, 0, cw, Math.max(3, Math.floor(ch * 0.004)));
+
+    ctx.save();
+    ctx.globalAlpha = fadeIn;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const midX = cw / 2;
+
+    // Channel name — large headline
+    const headFontSize = Math.max(24, Math.floor(cw * 0.055));
+    const headY = ch * 0.30;
+    ctx.fillStyle = "rgba(255,255,255,0.96)";
+    ctx.font = `800 ${headFontSize}px Inter, Arial, sans-serif`;
+    ctx.fillText(this.endScreenChannelName || "Your Channel", midX, headY);
+
+    // Subtitle
+    const subFs = Math.max(14, Math.floor(cw * 0.025));
+    ctx.fillStyle = "rgba(148,163,184,0.82)";
+    ctx.font = `500 ${subFs}px Inter, Arial, sans-serif`;
+    ctx.fillText(this.endScreenSubtitle, midX, headY + headFontSize + 14);
+
+    // Gradient divider
+    const divY = headY + headFontSize + 44;
+    const div = ctx.createLinearGradient(cw * 0.15, 0, cw * 0.85, 0);
+    div.addColorStop(0, "rgba(255,255,255,0)");
+    div.addColorStop(0.5, "rgba(255,255,255,0.28)");
+    div.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.strokeStyle = div;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cw * 0.15, divY); ctx.lineTo(cw * 0.85, divY); ctx.stroke();
+
+    // Thanks line
+    const thanksFontSize = Math.max(22, Math.floor(cw * 0.044));
+    ctx.fillStyle = "rgba(226,232,240,0.90)";
+    ctx.font = `700 ${thanksFontSize}px Inter, Arial, sans-serif`;
+    ctx.fillText("Thanks for watching!", midX, ch * 0.52);
+
+    // Subscribe button
+    const btnW = Math.min(cw * 0.52, 300);
+    const btnH = Math.max(48, Math.floor(ch * 0.08));
+    const animT = progress * 4;
+    this.esDrawSubscribeBtn(ctx, midX, ch * 0.67, btnW, btnH,
+      this.endScreenSubscribeText, animT);
+
+    // Bottom tagline
+    const tagFs = Math.max(12, Math.floor(cw * 0.02));
+    ctx.fillStyle = "rgba(100,116,139,0.7)";
+    ctx.font = `500 ${tagFs}px Inter, Arial, sans-serif`;
+    ctx.fillText(this.endScreenUpNextTitle, midX, ch * 0.82);
+
+    ctx.restore();
+  }
+
+  // ── Template 3: Split Bold ───────────────────────────────────
+  private drawEndScreenSplitBold(
+    ctx: CanvasRenderingContext2D,
+    cw: number, ch: number, progress: number,
+    hudTimeSeconds: number | null
+  ): void {
+    const animT = hudTimeSeconds ?? progress * 4;
+    const fadeIn = this.clamp(progress * 2.0, 0, 1);
+    const isPortrait = ch > cw;
+
+    // Full background
+    const bg = ctx.createLinearGradient(0, 0, cw, ch);
+    bg.addColorStop(0, "#06091a");
+    bg.addColorStop(1, "#12082a");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
+
+    ctx.save();
+    ctx.globalAlpha = fadeIn;
+
+    if (isPortrait) {
+      // Stacked split: top brand half, bottom CTA
+      const splitY = ch * 0.50;
+
+      // Top panel gradient
+      const topGrd = ctx.createLinearGradient(0, 0, cw, splitY);
+      topGrd.addColorStop(0, "rgba(99,102,241,0.34)");
+      topGrd.addColorStop(1, "rgba(139,92,246,0.14)");
+      ctx.fillStyle = topGrd; ctx.fillRect(0, 0, cw, splitY);
+
+      // Channel name large
+      const cNameFs = Math.max(26, Math.floor(cw * 0.068));
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 ${cNameFs}px Inter, Arial, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(this.endScreenChannelName || "Your Channel", cw / 2, splitY * 0.38);
+      const subFs = Math.max(14, Math.floor(cw * 0.034));
+      ctx.fillStyle = "rgba(203,213,225,0.80)";
+      ctx.font = `500 ${subFs}px Inter, Arial, sans-serif`;
+      ctx.fillText(this.endScreenSubtitle, cw / 2, splitY * 0.38 + cNameFs + 10);
+
+      // Split divider
+      const divGrd = ctx.createLinearGradient(0, 0, cw, 0);
+      divGrd.addColorStop(0, "rgba(139,92,246,0.6)");
+      divGrd.addColorStop(1, "rgba(236,72,153,0.6)");
+      ctx.strokeStyle = divGrd; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, splitY); ctx.lineTo(cw, splitY); ctx.stroke();
+
+      // Bottom: thanks + subscribe
+      const thanksFs = Math.max(24, Math.floor(cw * 0.060));
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.font = `800 ${thanksFs}px Inter, Arial, sans-serif`;
+      ctx.fillText("THANKS FOR WATCHING!", cw / 2, splitY + (ch - splitY) * 0.28);
+
+      const btnW = Math.min(cw * 0.68, 300);
+      const btnH = Math.max(44, Math.floor(ch * 0.063));
+      this.esDrawSubscribeBtn(ctx, cw / 2, splitY + (ch - splitY) * 0.60,
+        btnW, btnH, this.endScreenSubscribeText, animT);
+    } else {
+      // Side-by-side
+      const splitX = cw * 0.48;
+
+      // Left gradient panel
+      const leftGrd = ctx.createLinearGradient(0, 0, splitX, ch);
+      leftGrd.addColorStop(0, "rgba(99,102,241,0.32)");
+      leftGrd.addColorStop(1, "rgba(139,92,246,0.12)");
+      ctx.fillStyle = leftGrd; ctx.fillRect(0, 0, splitX, ch);
+
+      // Left: channel brand
+      const cNameFs = Math.max(22, Math.floor(splitX * 0.10));
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 ${cNameFs}px Inter, Arial, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      const nameLines = this.wrapText(ctx,
+        this.endScreenChannelName || "Your Channel", splitX - 40, 2, cNameFs);
+      let nameY = ch * 0.34;
+      for (const line of nameLines) {
+        ctx.fillText(line, splitX / 2, nameY); nameY += cNameFs + 8;
+      }
+      const subFs = Math.max(12, Math.floor(splitX * 0.065));
+      ctx.fillStyle = "rgba(203,213,225,0.72)";
+      ctx.font = `500 ${subFs}px Inter, Arial, sans-serif`;
+      ctx.fillText(this.endScreenSubtitle, splitX / 2, nameY + 4);
+
+      // Vertical divider
+      const dvGrd = ctx.createLinearGradient(0, 0, 0, ch);
+      dvGrd.addColorStop(0, "rgba(139,92,246,0)");
+      dvGrd.addColorStop(0.5, "rgba(139,92,246,0.72)");
+      dvGrd.addColorStop(1, "rgba(236,72,153,0)");
+      ctx.strokeStyle = dvGrd; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(splitX, ch * 0.08);
+      ctx.lineTo(splitX, ch * 0.92); ctx.stroke();
+
+      // Right: thanks + subscribe
+      const rightCx = splitX + (cw - splitX) / 2;
+      const thanksFs = Math.max(22, Math.floor((cw - splitX) * 0.12));
+      ctx.fillStyle = "rgba(255,255,255,0.97)";
+      ctx.font = `800 ${thanksFs}px Inter, Arial, sans-serif`;
+      ctx.fillText("THANKS FOR", rightCx, ch * 0.36);
+      ctx.fillText("WATCHING!", rightCx, ch * 0.36 + thanksFs + 8);
+
+      const btnW = Math.min((cw - splitX) * 0.72, 220);
+      const btnH = Math.max(40, Math.floor(ch * 0.08));
+      this.esDrawSubscribeBtn(ctx, rightCx, ch * 0.66,
+        btnW, btnH, this.endScreenSubscribeText, animT);
+    }
+
+    ctx.restore();
+  }
+
+  // ── Template 4: Creator Spotlight ────────────────────────────
+  private drawEndScreenCreatorSpotlight(
+    ctx: CanvasRenderingContext2D,
+    cw: number, ch: number, progress: number,
+    hudTimeSeconds: number | null
+  ): void {
+    const animT = hudTimeSeconds ?? progress * 4;
+    const fadeIn = this.clamp(progress * 2.0, 0, 1);
+
+    // Background
+    const bg = ctx.createRadialGradient(cw * 0.5, ch * 0.28, 0, cw * 0.5, ch * 0.28, cw * 0.9);
+    bg.addColorStop(0, "#131428");
+    bg.addColorStop(1, "#06070f");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
+
+    // Spotlight glow from top
+    const spot = ctx.createRadialGradient(cw / 2, 0, 0, cw / 2, 0, ch * 0.7);
+    spot.addColorStop(0, "rgba(139,92,246,0.28)");
+    spot.addColorStop(0.6, "rgba(139,92,246,0.08)");
+    spot.addColorStop(1, "rgba(139,92,246,0)");
+    ctx.fillStyle = spot; ctx.fillRect(0, 0, cw, ch);
+
+    ctx.save();
+    ctx.globalAlpha = fadeIn;
+
+    // Avatar — prominent center-top
+    const avatarR = Math.min(cw * 0.18, ch * 0.16, 120);
+    const avatarCx = cw / 2;
+    const avatarCy = ch * 0.25;
+
+    // Animated ring behind avatar
+    const ringPulse = 0.5 + 0.5 * Math.sin(animT * 1.4);
+    const ringR = avatarR * (1.22 + 0.12 * ringPulse);
+    const rg = ctx.createRadialGradient(avatarCx, avatarCy, avatarR, avatarCx, avatarCy, ringR);
+    rg.addColorStop(0, this.withAlpha("#8b5cf6", 0.48 * (1 - ringPulse)));
+    rg.addColorStop(1, this.withAlpha("#8b5cf6", 0));
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(avatarCx, avatarCy, ringR, 0, Math.PI * 2); ctx.fill();
+
+    this.esDrawAvatar(ctx, avatarCx, avatarCy, avatarR,
+      (this.endScreenChannelName || "C")[0]);
+
+    // Channel name
+    const nameFontSize = Math.max(22, Math.floor(cw * 0.052));
+    const nameY = avatarCy + avatarR + 18;
+    ctx.fillStyle = "rgba(255,255,255,0.97)";
+    ctx.font = `800 ${nameFontSize}px Inter, Arial, sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText(this.endScreenChannelName || "Your Channel", cw / 2, nameY);
+
+    const subFs = Math.max(13, Math.floor(cw * 0.030));
+    ctx.fillStyle = "rgba(148,163,184,0.78)";
+    ctx.font = `500 ${subFs}px Inter, Arial, sans-serif`;
+    ctx.fillText(this.endScreenSubtitle, cw / 2, nameY + nameFontSize + 6);
+
+    // Thanks text
+    const thanksFs = Math.max(18, Math.floor(cw * 0.042));
+    ctx.fillStyle = "rgba(226,232,240,0.90)";
+    ctx.font = `700 ${thanksFs}px Inter, Arial, sans-serif`;
+    ctx.textBaseline = "middle";
+    ctx.fillText("Thanks for watching!", cw / 2, ch * 0.65);
+
+    // Two action buttons: Subscribe + Up Next (side by side)
+    const totalBtnW = Math.min(cw * 0.78, 400);
+    const btnH = Math.max(44, Math.floor(ch * 0.072));
+    const gap = totalBtnW * 0.06;
+    const btnW = (totalBtnW - gap) / 2;
+    const btnsY = ch * 0.75;
+
+    // Subscribe (red)
+    const subBx = cw / 2 - btnW - gap / 2;
+    this.esDrawSubscribeBtn(ctx, subBx + btnW / 2, btnsY + btnH / 2,
+      btnW, btnH, this.endScreenSubscribeText, animT);
+
+    // Up Next (ghost)
+    const nextBx = cw / 2 + gap / 2;
+    const nextFill = "rgba(255,255,255,0.10)";
+    this.fillRoundRect(ctx, nextBx, btnsY, btnW, btnH, 999, nextFill);
+    this.strokeRoundRect(ctx, nextBx, btnsY, btnW, btnH, 999, "rgba(255,255,255,0.24)");
+    const nextFs = Math.max(13, Math.floor(btnH * 0.38));
+    ctx.fillStyle = "rgba(255,255,255,0.94)";
+    ctx.font = `700 ${nextFs}px Inter, Arial, sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(this.endScreenUpNextTitle || "Watch Next",
+      nextBx + btnW / 2, btnsY + btnH / 2);
+
+    ctx.restore();
+  }
+
+  /** Inline helper to avoid closure capture issues */
+  private centerWidth(w: number): number { return w; }
+
+  /** Dispatch to the correct canvas-path icon for each OutroActionIconId */
+  private drawOutroActionSymbol(
+    ctx: CanvasRenderingContext2D,
+    id: OutroActionIconId,
+    cx: number,
+    cy: number,
+    r: number
+  ): void {
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const s = r * 0.50;
+    if      (id === "subscribe") this.drawIconBell(ctx, cx, cy, s);
+    else if (id === "follow")    this.drawIconHeart(ctx, cx, cy, s);
+    else if (id === "like")      this.drawIconThumbsUp(ctx, cx, cy, s);
+    else if (id === "share")     this.drawIconShare(ctx, cx, cy, s);
+    else if (id === "comment")   this.drawIconComment(ctx, cx, cy, s);
+    ctx.restore();
+  }
+
+  /** Bell — delegates to shared esDrawBell for consistent shape */
+  private drawIconBell(
+    ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number
+  ): void {
+    this.esDrawBell(ctx, cx, cy, s, "#ffffff");
+  }
+
+  /** Heart — two bezier lobes meeting at bottom point */
+  private drawIconHeart(
+    ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number
+  ): void {
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    const top = cy - s * 0.28;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + s * 0.72);
+    ctx.bezierCurveTo(cx - s * 0.18, cy + s * 0.46, cx - s * 1.02, cy + s * 0.12, cx - s * 1.02, top);
+    ctx.arc(cx - s * 0.51, top, s * 0.51, Math.PI, 0);
+    ctx.arc(cx + s * 0.51, top, s * 0.51, Math.PI, 0);
+    ctx.bezierCurveTo(cx + s * 1.02, cy + s * 0.12, cx + s * 0.18, cy + s * 0.46, cx, cy + s * 0.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /** Thumbs-up — thumb + fist */
+  private drawIconThumbsUp(
+    ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number
+  ): void {
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    // Thumb
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.14, cy + s * 0.96);
+    ctx.lineTo(cx - s * 0.14, cy);
+    ctx.arc(cx + s * 0.18, cy - s * 0.60, s * 0.60, Math.PI * 0.9, Math.PI * 1.95);
+    ctx.lineTo(cx + s * 0.82, cy - s * 0.10);
+    ctx.lineTo(cx + s * 0.82, cy + s * 0.96);
+    ctx.closePath();
+    ctx.fill();
+    // Fist base
+    this.fillRoundRect(ctx, cx - s * 0.82, cy, s * 0.68, s * 0.96, s * 0.12, "#ffffff");
+    ctx.restore();
+  }
+
+  /** Retweet arrows */
+  private drawIconShare(
+    ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number
+  ): void {
+    ctx.save();
+    ctx.strokeStyle = "#ffffff";
+    ctx.fillStyle = "#ffffff";
+    ctx.lineWidth = s * 0.24;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, s * 0.70, -Math.PI * 0.06, -Math.PI * 0.94, true);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx + s * 0.64, cy - s * 0.50);
+    ctx.lineTo(cx + s * 1.00, cy - s * 0.08);
+    ctx.lineTo(cx + s * 0.28, cy - s * 0.08);
+    ctx.closePath(); ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, s * 0.70, Math.PI * 0.94, Math.PI * 0.06, true);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.64, cy + s * 0.50);
+    ctx.lineTo(cx - s * 1.00, cy + s * 0.08);
+    ctx.lineTo(cx - s * 0.28, cy + s * 0.08);
+    ctx.closePath(); ctx.fill();
+
+    ctx.restore();
+  }
+
+  /** Speech bubble with tail + three dots */
+  private drawIconComment(
+    ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number
+  ): void {
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    const bx = cx - s * 0.90, by = cy - s * 0.78;
+    const bw = s * 1.80, bh = s * 1.22, br = s * 0.28;
+
+    ctx.beginPath();
+    ctx.moveTo(bx + br, by);
+    ctx.lineTo(bx + bw - br, by);
+    ctx.arc(bx + bw - br, by + br, br, -Math.PI / 2, 0);
+    ctx.lineTo(bx + bw, by + bh - br);
+    ctx.arc(bx + bw - br, by + bh - br, br, 0, Math.PI / 2);
+    ctx.lineTo(bx + bw * 0.52, by + bh);
+    ctx.lineTo(bx + bw * 0.30, by + bh + s * 0.40);
+    ctx.lineTo(bx + bw * 0.30, by + bh);
+    ctx.lineTo(bx + br, by + bh);
+    ctx.arc(bx + br, by + bh - br, br, Math.PI / 2, Math.PI);
+    ctx.lineTo(bx, by + br);
+    ctx.arc(bx + br, by + br, br, Math.PI, -Math.PI / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Three dots (punched in semi-transparent)
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    const dotY = by + bh * 0.50, dotR = s * 0.10;
+    for (let d = 0; d < 3; d++) {
+      ctx.beginPath();
+      ctx.arc(bx + bw * (0.26 + d * 0.24), dotY, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -3903,9 +5145,26 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         });
 
         let scheduledNodes: ScheduledAudioNode[] = [];
+        const totalExportDuration = Math.max(0.05, Math.min(
+          this.totalDuration,
+          this.audioLoopEnabled ? this.totalDuration : this.audioDuration
+        ));
 
         return {
           start: async () => {
+            // Apply audio fade in / fade out via gain automation
+            if (this.audioFadeInEnabled && this.audioFadeInDuration > 0) {
+              const fadeInSec = Math.min(this.audioFadeInDuration, totalExportDuration * 0.45);
+              masterGain.gain.setValueAtTime(0, ctx.currentTime);
+              masterGain.gain.linearRampToValueAtTime(1, ctx.currentTime + fadeInSec);
+            }
+            if (this.audioFadeOutEnabled && this.audioFadeOutDuration > 0) {
+              const fadeOutSec = Math.min(this.audioFadeOutDuration, totalExportDuration * 0.45);
+              const fadeOutStart = ctx.currentTime + Math.max(0, totalExportDuration - fadeOutSec);
+              masterGain.gain.setValueAtTime(1, fadeOutStart);
+              masterGain.gain.linearRampToValueAtTime(0, ctx.currentTime + totalExportDuration);
+            }
+
             scheduledNodes = this.scheduleBufferedAudioTimeline({
               ctx,
               destination: masterGain,
