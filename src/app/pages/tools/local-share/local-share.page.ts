@@ -1677,12 +1677,17 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.modalMode = "sender-waiting";
     this.modalOpen = true;
 
-    // compute checksum asynchronously while sending
-    const checksumPromise = this.computeChecksum(this.selectedFile);
+    // Only compute checksum for small files; large files would load the entire
+    // file into RAM as an ArrayBuffer concurrently with sending, which doubles
+    // memory usage and crashes the browser tab for files over ~500 MB.
+    const MAX_CHECKSUM_BYTES = 100 * 1024 * 1024; // 100 MB
+    const checksumPromise = this.selectedFile.size <= MAX_CHECKSUM_BYTES
+      ? this.computeChecksum(this.selectedFile)
+      : Promise.resolve("");
 
     try {
-      const chunkSize = 64 * 1024;
-      this.dataChannel.bufferedAmountLowThreshold = 512 * 1024;
+      const chunkSize = 256 * 1024; // 256 KB — larger chunks reduce overhead for big files
+      this.dataChannel.bufferedAmountLowThreshold = 1 * 1024 * 1024; // 1 MB
 
       let offset = 0;
       while (offset < this.selectedFile.size && !this.destroyed && !this.cancelRequested) {
@@ -1818,6 +1823,13 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
   private async validateChecksum(blob: Blob, expected: string): Promise<void> {
     if (!expected) return;
+    // Skip validation for large blobs: blob.arrayBuffer() loads everything into RAM
+    // and would double memory usage (chunks array already holds the full file data).
+    const MAX_CHECKSUM_BYTES = 100 * 1024 * 1024; // 100 MB
+    if (blob.size > MAX_CHECKSUM_BYTES) {
+      this.checksumValid = null;
+      return;
+    }
     try {
       const buffer = await blob.arrayBuffer();
       const hash   = await crypto.subtle.digest("SHA-256", buffer);
@@ -1957,8 +1969,18 @@ export class LocalSharePage implements OnInit, OnDestroy {
     if (!channel) return;
     if (channel.bufferedAmount < 4 * 1024 * 1024) return;
     await new Promise<void>((resolve) => {
-      const done = () => { channel.removeEventListener("bufferedamountlow", done); resolve(); };
-      channel.addEventListener("bufferedamountlow", done);
+      let resolved = false;
+      const finish = () => {
+        if (resolved) return;
+        resolved = true;
+        channel.removeEventListener("bufferedamountlow", onLow);
+        resolve();
+      };
+      const onLow = () => finish();
+      channel.addEventListener("bufferedamountlow", onLow);
+      // Timeout: prevent hanging forever if bufferedamountlow never fires
+      // (channel error, slow connection, or connection drop during large transfer)
+      setTimeout(finish, 30000);
     });
   }
 
