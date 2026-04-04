@@ -569,7 +569,10 @@ export class MediaDownloadStudioPage implements OnDestroy {
     if (!response.ok) {
       const msg = await response.text().catch(() => "");
       let detail = "";
-      try { detail = JSON.parse(msg)?.error || msg; } catch { detail = msg; }
+      try {
+        const parsed = JSON.parse(msg);
+        detail = parsed?.error || parsed?.message || msg;
+      } catch { detail = msg; }
       throw new Error(detail || "The server could not download this media.");
     }
 
