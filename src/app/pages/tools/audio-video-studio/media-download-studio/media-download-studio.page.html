@@ -87,8 +87,7 @@
           </button>
         </div>
         <p class="fieldHelp">
-          Supported platform links may preview in iframe mode, but direct download is
-          not available here.
+          Paste a YouTube, Facebook, Instagram, Vimeo, or TikTok URL. The server will extract and download the media.
         </p>
       </div>
 
@@ -224,6 +223,21 @@
           </div>
 
           <div class="actionZone">
+            <div class="formatToggle" *ngIf="current.sourceLabel === 'Platform URL' && current.isDownloadable">
+              <button
+                type="button"
+                class="fmtBtn"
+                [class.active]="downloadFormat() === 'video'"
+                (click)="setDownloadFormat('video')"
+              >🎬 Video (MP4)</button>
+              <button
+                type="button"
+                class="fmtBtn"
+                [class.active]="downloadFormat() === 'audio'"
+                (click)="setDownloadFormat('audio')"
+              >🎵 Audio (MP3)</button>
+            </div>
+
             <button
               class="btn primary bigAction"
               type="button"
@@ -303,7 +317,7 @@
                 <span *ngIf="item.durationText">• {{ item.durationText }}</span>
               </div>
               <div class="queueSub">
-                {{ item.isDownloadable ? 'Download available' : 'Preview only' }}
+                {{ item.isDownloadable ? 'Download available' : 'Not downloadable' }}
               </div>
               <div class="queueError" *ngIf="item.error">{{ item.error }}</div>
             </div>

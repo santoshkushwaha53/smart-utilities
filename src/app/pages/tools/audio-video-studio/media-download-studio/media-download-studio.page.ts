@@ -15,6 +15,7 @@ type MediaKind = "video" | "audio" | "embed" | "unknown";
 type PreviewMode = "video" | "audio" | "iframe" | "none";
 type QueueStatus = "Loading" | "Ready" | "Error";
 type DownloadState = "idle" | "preparing" | "downloading" | "done" | "error";
+type DownloadFormat = "video" | "audio";
 
 type QueueItem = {
   id: string;
@@ -98,6 +99,7 @@ export class MediaDownloadStudioPage implements OnDestroy {
   sourceMode = signal<SourceType>("direct-file");
   directFileUrl = "";
   platformPageUrl = "";
+  downloadFormat = signal<DownloadFormat>("video");
 
   items = signal<QueueItem[]>([]);
   activeItemId = signal<string | null>(null);
@@ -216,13 +218,13 @@ export class MediaDownloadStudioPage implements OnDestroy {
       status: safeEmbedUrl || supportedPlatform ? "Ready" : "Error",
       url,
       safeEmbedUrl,
-      isDownloadable: false,
+      isDownloadable: supportedPlatform,
       infoText: supportedPlatform
-        ? "Preview is available for some supported platform links. Direct download is not available here."
-        : "This platform URL is not supported for preview.",
+        ? "Platform media detected. Download as video or audio via the server."
+        : "This platform URL is not supported for download.",
       error: supportedPlatform
         ? undefined
-        : "This platform link cannot be previewed here.",
+        : "This platform link cannot be downloaded or previewed here.",
     };
 
     this.items.set([item, ...this.items()]);
@@ -293,6 +295,11 @@ export class MediaDownloadStudioPage implements OnDestroy {
 
       if (item.url && this.isDirectMediaUrl(item.url)) {
         await this.downloadRemoteDirectFile(item);
+        return;
+      }
+
+      if (item.url && this.isPlatformPageUrl(item.url)) {
+        await this.downloadPlatformUrl(item);
         return;
       }
 
@@ -531,6 +538,43 @@ export class MediaDownloadStudioPage implements OnDestroy {
     const blob = await this.responseToBlob(response, fileName, item.mime);
     const blobUrl = URL.createObjectURL(blob);
 
+    this.triggerDownload(blobUrl, fileName);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+
+    await this.finishDownloadUi();
+  }
+
+  setDownloadFormat(fmt: DownloadFormat): void {
+    this.downloadFormat.set(fmt);
+  }
+
+  private async downloadPlatformUrl(item: QueueItem): Promise<void> {
+    const fmt = this.downloadFormat();
+    const ext = fmt === "audio" ? "mp3" : "mp4";
+    const baseName = item.name || "media";
+    const fileName = `${baseName}.${ext}`;
+
+    this.beginDownloadUi(fileName);
+    this.downloadMessage.set(`Fetching media from ${item.sourceLabel}... this may take a moment.`);
+    this.startProgressTimer(60, 3, 800);
+
+    const apiUrl =
+      `${this.apiBase}/media/download` +
+      `?url=${encodeURIComponent(item.url || "")}` +
+      `&filename=${encodeURIComponent(fileName)}` +
+      `&format=${encodeURIComponent(fmt)}`;
+
+    const response = await fetch(apiUrl);
+
+    if (!response.ok) {
+      const msg = await response.text().catch(() => "");
+      let detail = "";
+      try { detail = JSON.parse(msg)?.error || msg; } catch { detail = msg; }
+      throw new Error(detail || "The server could not download this media.");
+    }
+
+    const blob = await this.responseToBlob(response, fileName, fmt === "audio" ? "audio/mpeg" : "video/mp4");
+    const blobUrl = URL.createObjectURL(blob);
     this.triggerDownload(blobUrl, fileName);
     setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
 
