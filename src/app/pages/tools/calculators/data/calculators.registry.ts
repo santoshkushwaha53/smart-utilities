@@ -889,6 +889,29 @@ export const ALL_CALCS: CalcConfig[] = [
             { label: "Effective tax rate", value: taxable <= 0 ? "0%" : `${round2((tax / taxable) * 100)}%` },
           ];
         },
+        breakdown: (v: Record<string, any>) => {
+          const country = String(v["country"] || "IN");
+          const regime = String(v["regime"] || "new");
+          const taxable = Math.max(0, n(v["taxable"]));
+          const useCustom = String(v["useCustom"] || "no") === "yes";
+          const slabs = useCustom ? parseSlabs(String(v["customSlabsJson"] || "")) : null;
+
+          let tax = 0;
+          if (slabs) {
+            tax = taxBySlabs(taxable, slabs);
+          } else if (country === "IN") {
+            const base = regime === "old" ? taxIndiaOld(taxable) : taxIndiaNew(taxable);
+            tax = base + base * 0.04;
+          } else {
+            tax = taxMalaysiaBasic(taxable);
+          }
+
+          const net = Math.max(0, taxable - tax);
+          return [
+            { key: "net", label: "Net income", value: net },
+            { key: "tax", label: "Income tax + cess", value: tax },
+          ];
+        },
       },
 
       {
@@ -931,6 +954,20 @@ export const ALL_CALCS: CalcConfig[] = [
             { label: "Inputs used", value: `${metro === "metro" ? "Metro (50%)" : "Non-metro (40%)"}` },
           ];
         },
+        breakdown: (v: Record<string, any>) => {
+          const basic = Math.max(0, n(v["basic"]));
+          const hra = Math.max(0, n(v["hra"]));
+          const rent = Math.max(0, n(v["rent"]));
+          const metro = String(v["metro"] || "metro");
+          const pctLimit = metro === "metro" ? 0.5 : 0.4;
+          const exempt = Math.max(0, Math.min(hra, Math.max(0, rent - 0.1 * basic), basic * pctLimit));
+          const taxableHra = Math.max(0, hra - exempt);
+          if (hra <= 0) return [];
+          return [
+            { key: "exempt", label: "Exempt HRA", value: exempt },
+            { key: "taxable", label: "Taxable HRA", value: taxableHra },
+          ];
+        },
       },
 
       {
@@ -966,6 +1003,16 @@ export const ALL_CALCS: CalcConfig[] = [
             { label: `Employer contribution (${unit})`, value: fmtMoney(er, currency) },
             { label: `Total PF/EPF (${unit})`, value: fmtMoney(total, currency) },
             { label: "Annual total", value: fmtMoney(toAnnual(total), currency), hint: "If you entered monthly wage, annual = ×12" },
+          ];
+        },
+        breakdown: (v: Record<string, any>) => {
+          const wage = Math.max(0, n(v["wage"]));
+          const empPct = clamp(n(v["empPct"], 12), 0, 30);
+          const erPct = clamp(n(v["erPct"], 12), 0, 30);
+          if (wage <= 0) return [];
+          return [
+            { key: "emp", label: "Employee PF", value: wage * (empPct / 100) },
+            { key: "er", label: "Employer PF", value: wage * (erPct / 100) },
           ];
         },
       },
@@ -1030,6 +1077,23 @@ export const ALL_CALCS: CalcConfig[] = [
             { label: "Estimated in-hand (monthly)", value: fmtINR(inhand) },
             { label: "Estimated in-hand (annual)", value: fmtINR(inhand * 12) },
           ];
+        },
+        breakdown: (v: Record<string, any>) => {
+          const monthlyCtc = Math.max(0, n(v["monthlyCtc"]));
+          const employerPart = Math.max(0, n(v["employerPart"]));
+          const empPfPct = clamp(n(v["empPfPct"], 12), 0, 20);
+          const fixedDed = Math.max(0, n(v["fixedDed"]));
+          const taxMonthly = Math.max(0, n(v["taxMonthly"]));
+          if (monthlyCtc <= 0) return [];
+          const grossMonthly = Math.max(0, monthlyCtc - employerPart);
+          const empPf = grossMonthly * (empPfPct / 100);
+          const inhand = Math.max(0, grossMonthly - empPf - fixedDed - taxMonthly);
+          return [
+            { key: "inhand", label: "In-hand", value: inhand },
+            { key: "tax", label: "Tax / TDS", value: taxMonthly },
+            { key: "pf", label: "Employee PF", value: empPf },
+            { key: "other", label: "Other deductions", value: fixedDed },
+          ].filter((x) => x.value > 0);
         },
       },
 
@@ -1232,9 +1296,22 @@ export const ALL_CALCS: CalcConfig[] = [
 
           return [
             { label: "Total WFH costs (monthly)", value: fmtMoney(total, currency) },
+            { label: "Annual WFH costs", value: fmtMoney(total * 12, currency) },
             { label: "Daily cost (30 days)", value: fmtMoney(total / 30, currency) },
-            { label: "Breakdown", value: "Internet + Electricity + Meals + Other" },
           ];
+        },
+        breakdown: (v: Record<string, any>) => {
+          const internet = Math.max(0, n(v["internet"]));
+          const electricity = Math.max(0, n(v["electricity"]));
+          const meals = Math.max(0, n(v["meals"]));
+          const other = Math.max(0, n(v["other"]));
+          if (internet + electricity + meals + other <= 0) return [];
+          return [
+            { key: "internet", label: "Internet", value: internet },
+            { key: "electricity", label: "Electricity", value: electricity },
+            { key: "meals", label: "Meals / coffee", value: meals },
+            { key: "other", label: "Other", value: other },
+          ].filter((x) => x.value > 0);
         },
       },
 
@@ -1261,12 +1338,31 @@ export const ALL_CALCS: CalcConfig[] = [
 
           const perDay = travel + parking + meals;
           const total = perDay * officeDays;
+          // Approximate monthly equivalents for 2/4/8 office days per week
+          const d2 = perDay * 8;
+          const d4 = perDay * 17;
+          const d8 = perDay * 22;
 
           return [
-            { label: "Commute cost per office day", value: fmtMoney(perDay, currency) },
-            { label: "Total commute cost (monthly)", value: fmtMoney(total, currency) },
-            { label: "Formula", value: "Office days × (Travel + Parking + Meals)" },
+            { label: "Commute cost per office day", value: fmtMoney(perDay, currency), hint: "Travel + Parking + Meals" },
+            { label: "Monthly cost (your schedule)", value: fmtMoney(total, currency), hint: `${officeDays} days × per-day cost` },
+            { label: "Annual cost (your schedule)", value: fmtMoney(total * 12, currency) },
+            { label: "If 2 days/week (~8/mo)", value: fmtMoney(d2, currency) },
+            { label: "If 4 days/week (~17/mo)", value: fmtMoney(d4, currency) },
+            { label: "If full office (~22/mo)", value: fmtMoney(d8, currency) },
           ];
+        },
+        breakdown: (v: Record<string, any>) => {
+          const officeDays = clamp(n(v["officeDays"], 12), 0, 31);
+          const travel = Math.max(0, n(v["travelPerDay"]));
+          const parking = Math.max(0, n(v["parkingPerDay"]));
+          const meals = Math.max(0, n(v["mealsPerDay"]));
+          if (officeDays <= 0 || travel + parking + meals <= 0) return [];
+          return [
+            { key: "travel", label: "Travel", value: travel * officeDays },
+            { key: "parking", label: "Parking", value: parking * officeDays },
+            { key: "meals", label: "Meals", value: meals * officeDays },
+          ].filter((x) => x.value > 0);
         },
       },
     ];

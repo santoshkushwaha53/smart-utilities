@@ -1587,12 +1587,21 @@ export const routes: Routes = [
     ),
 },
 {
+  path: 'tools/audio-video-studio/ai-voice-story-studio',
+  title: 'AI Voice Story Studio | SmartUtilitiesAI',
+  loadComponent: () =>
+    import('./pages/tools/audio-video-studio/ai-voice-story-studio/ai-voice-story-studio.page').then(
+      (m) => m.AiVoiceStoryStudioPage,
+    ),
+},
+{
   path: "tools/audio-video-studio/creative-video-maker",
   loadComponent: () =>
     import("./pages/tools/audio-video-studio/creative-video-maker/creative-video-maker.page").then(
       (m) => m.CreativeVideoMakerPage
     ),
 },
+
 {
   path: 'tools/audio-video-studio/screen-recorder',
   title: 'Screen Recorder | SmartUtilitiesAI',

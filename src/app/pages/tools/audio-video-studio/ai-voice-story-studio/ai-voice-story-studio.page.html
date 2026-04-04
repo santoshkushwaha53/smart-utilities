@@ -1,0 +1,464 @@
+<div class="voice-studio-page">
+  <section class="hero card-glass">
+    <div class="hero-copy">
+      <span class="eyebrow">Audio + Video Studio</span>
+      <h1>{{ pageTitle }}</h1>
+      <p class="subtitle">
+        {{ pageSubtitle }}
+      </p>
+
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary" (click)="setMode('single')">Generate Voice</button>
+        <button type="button" class="btn btn-secondary" (click)="loadDemoStory()">Load Demo Story</button>
+      </div>
+
+      <div class="badge-row">
+        <span class="badge-chip" *ngFor="let badge of trustBadges">{{ badge }}</span>
+      </div>
+    </div>
+
+    <div class="hero-side card-soft">
+      <div class="hero-stat-grid">
+        <div class="stat-box">
+          <span class="stat-label">Modes</span>
+          <strong>3 creative flows</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Voice styles</span>
+          <strong>{{ voiceStyles.length }} presets</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Story building</span>
+          <strong>Scene by scene</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Preview</span>
+          <strong>{{ browserVoicePreviewAvailable ? 'Browser-ready' : 'UI-ready' }}</strong>
+        </div>
+      </div>
+
+      <p class="hero-note">
+        Use this page to shape single narration, story scenes, or character dialogue. Browser preview is available where supported.
+      </p>
+    </div>
+  </section>
+
+  <section class="mode-switch card-glass">
+    <button
+      type="button"
+      class="mode-pill"
+      *ngFor="let option of modeOptions"
+      [class.active]="mode === option.id"
+      (click)="setMode(option.id)"
+    >
+      <span>{{ option.label }}</span>
+      <small>{{ option.hint }}</small>
+    </button>
+  </section>
+
+  <section class="workspace-grid">
+    <div class="main-column">
+      <div class="card-glass workspace-card" *ngIf="mode === 'single'">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Single Voice</span>
+            <h2>Professional voice from one script</h2>
+          </div>
+          <div class="action-inline">
+            <button type="button" class="btn btn-ghost" (click)="loadSingleSample()">Paste demo</button>
+            <button type="button" class="btn btn-ghost" (click)="clearSingleText()">Clear</button>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <button type="button" class="preset-chip" *ngFor="let preset of presets" (click)="applyPreset(preset.id)">
+            <strong>{{ preset.label }}</strong>
+            <span>{{ preset.summary }}</span>
+          </button>
+        </div>
+
+        <div class="textarea-wrap">
+          <label for="singleText">Script</label>
+          <textarea
+            id="singleText"
+            [(ngModel)]="single.text"
+            rows="8"
+            placeholder="Write your story, narration, explainer script, or video voiceover here..."
+          ></textarea>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-chip">{{ singleCharCount }} characters</div>
+          <div class="metric-chip">{{ singleWordCount }} words</div>
+          <div class="metric-chip">~ {{ formatDuration(singleReadDurationSec) }}</div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field">
+            <label>Voice style</label>
+            <select [(ngModel)]="single.voiceStyle">
+              <option *ngFor="let item of voiceStyles" [value]="item.id">{{ item.label }}</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Age group</label>
+            <select [(ngModel)]="single.ageGroup">
+              <option *ngFor="let item of ageGroups" [value]="item">{{ item }}</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Tone</label>
+            <select [(ngModel)]="single.tone">
+              <option *ngFor="let item of tones" [value]="item">{{ item }}</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Emphasis</label>
+            <select [(ngModel)]="single.emphasisMode">
+              <option *ngFor="let item of emphasisModes" [value]="item">{{ item }}</option>
+            </select>
+          </div>
+        </div>
+
+        <details class="advanced-panel">
+          <summary>Advanced voice settings</summary>
+
+          <div class="slider-grid">
+            <div class="field">
+              <label>Speed <span>{{ single.speed | number : '1.0-2' }}</span></label>
+              <input type="range" min="0.75" max="1.2" step="0.01" [(ngModel)]="single.speed" />
+            </div>
+
+            <div class="field">
+              <label>Pitch <span>{{ single.pitch | number : '1.0-2' }}</span></label>
+              <input type="range" min="0.75" max="1.3" step="0.01" [(ngModel)]="single.pitch" />
+            </div>
+
+            <div class="field">
+              <label>Pause length <span>{{ single.pause | number : '1.0-2' }}s</span></label>
+              <input type="range" min="0.1" max="1" step="0.05" [(ngModel)]="single.pause" />
+            </div>
+          </div>
+
+          <div class="controls-grid two-up">
+            <div class="field">
+              <label>Pronunciation hints</label>
+              <input [(ngModel)]="single.pronunciationHints" type="text" placeholder="Example: AI = A I, SaaS = sass" />
+            </div>
+
+            <div class="field">
+              <label>Scene notes</label>
+              <input [(ngModel)]="single.sceneNotes" type="text" placeholder="Example: use gentle pause before final line" />
+            </div>
+          </div>
+        </details>
+
+        <div class="cta-row">
+          <button type="button" class="btn btn-primary" (click)="generateSingle()">Generate Voice</button>
+          <button type="button" class="btn btn-secondary" (click)="previewSingle()">Preview Voice</button>
+          <button type="button" class="btn btn-ghost" (click)="stopPreview()">Stop</button>
+        </div>
+      </div>
+
+      <div class="card-glass workspace-card" *ngIf="mode === 'story'">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Story Mode</span>
+            <h2>Scene-based story composer</h2>
+          </div>
+          <div class="action-inline wrap-actions">
+            <button type="button" class="btn btn-ghost" (click)="addScene('narrator')">+ Narrator</button>
+            <button type="button" class="btn btn-ghost" (click)="addScene('character')">+ Character</button>
+            <button type="button" class="btn btn-ghost" (click)="addScene('outro')">+ Outro</button>
+            <button type="button" class="btn btn-secondary" (click)="loadDemoStory()">Load demo</button>
+          </div>
+        </div>
+
+        <div class="story-summary-bar">
+          <div class="metric-chip">{{ storyScenes.length }} scenes</div>
+          <div class="metric-chip">Estimated {{ formatDuration(storyTotalDurationSec) }}</div>
+          <div class="metric-chip">Story-ready workflow</div>
+        </div>
+
+        <div class="scene-list">
+          <article class="scene-card" *ngFor="let scene of storyScenes; let i = index; trackBy: trackById">
+            <div class="scene-card-head">
+              <div>
+                <h3>{{ scene.title }}</h3>
+                <p>{{ scene.characterName || 'Narrator' }} • {{ scene.role | titlecase }}</p>
+              </div>
+              <div class="scene-actions">
+                <button type="button" class="icon-btn" (click)="moveSceneUp(i)" title="Move up">↑</button>
+                <button type="button" class="icon-btn" (click)="moveSceneDown(i)" title="Move down">↓</button>
+                <button type="button" class="icon-btn" (click)="duplicateScene(i)" title="Duplicate">⧉</button>
+                <button type="button" class="icon-btn danger" (click)="removeScene(i)" title="Remove">✕</button>
+              </div>
+            </div>
+
+            <div class="controls-grid story-grid">
+              <div class="field">
+                <label>Scene title</label>
+                <input [(ngModel)]="scene.title" type="text" placeholder="Scene title" />
+              </div>
+              <div class="field">
+                <label>Character name</label>
+                <input [(ngModel)]="scene.characterName" type="text" placeholder="Narrator or character name" />
+              </div>
+              <div class="field">
+                <label>Role</label>
+                <select [(ngModel)]="scene.role">
+                  <option value="intro">Intro</option>
+                  <option value="narrator">Narrator</option>
+                  <option value="character">Character</option>
+                  <option value="dialogue">Dialogue</option>
+                  <option value="outro">Outro</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Voice style</label>
+                <select [(ngModel)]="scene.voiceStyle">
+                  <option *ngFor="let item of voiceStyles" [value]="item.id">{{ item.label }}</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Age group</label>
+                <select [(ngModel)]="scene.ageGroup">
+                  <option *ngFor="let item of ageGroups" [value]="item">{{ item }}</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Tone</label>
+                <select [(ngModel)]="scene.tone">
+                  <option *ngFor="let item of tones" [value]="item">{{ item }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="slider-grid">
+              <div class="field">
+                <label>Speed <span>{{ scene.speed | number : '1.0-2' }}</span></label>
+                <input type="range" min="0.75" max="1.2" step="0.01" [(ngModel)]="scene.speed" />
+              </div>
+              <div class="field">
+                <label>Pitch <span>{{ scene.pitch | number : '1.0-2' }}</span></label>
+                <input type="range" min="0.75" max="1.3" step="0.01" [(ngModel)]="scene.pitch" />
+              </div>
+              <div class="field">
+                <label>Pause <span>{{ scene.pause | number : '1.0-2' }}s</span></label>
+                <input type="range" min="0.1" max="1" step="0.05" [(ngModel)]="scene.pause" />
+              </div>
+            </div>
+
+            <div class="textarea-wrap compact">
+              <label>Scene text</label>
+              <textarea [(ngModel)]="scene.text" rows="4" placeholder="Write this story scene here..."></textarea>
+            </div>
+
+            <div class="scene-footer">
+              <span class="metric-chip">{{ countWords(scene.text) }} words</span>
+              <span class="metric-chip">~ {{ formatDuration(estimateDurationSec(scene.text, scene.speed)) }}</span>
+              <button type="button" class="btn btn-secondary" (click)="previewScene(scene)">Preview Scene</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="cta-row">
+          <button type="button" class="btn btn-primary" (click)="combineStory()">Combine Story</button>
+          <button type="button" class="btn btn-secondary" (click)="previewStoryFlow()">Preview Full Story</button>
+          <button type="button" class="btn btn-ghost" (click)="stopPreview()">Stop</button>
+        </div>
+      </div>
+
+      <div class="card-glass workspace-card" *ngIf="mode === 'dialogue'">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Character Dialogue</span>
+            <h2>Build a clean multi-speaker exchange</h2>
+          </div>
+          <div class="action-inline wrap-actions">
+            <button type="button" class="btn btn-ghost" (click)="addDialogueLine('A')">+ Speaker A</button>
+            <button type="button" class="btn btn-ghost" (click)="addDialogueLine('B')">+ Speaker B</button>
+            <button type="button" class="btn btn-ghost" (click)="addDialogueLine('N')">+ Narrator</button>
+          </div>
+        </div>
+
+        <div class="speaker-grid">
+          <div class="speaker-card">
+            <h3>Speaker A</h3>
+            <div class="field"><label>Name</label><input [(ngModel)]="dialogue.speakerA.name" type="text" /></div>
+            <div class="field"><label>Voice style</label>
+              <select [(ngModel)]="dialogue.speakerA.voiceStyle">
+                <option *ngFor="let item of voiceStyles" [value]="item.id">{{ item.label }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="speaker-card">
+            <h3>Speaker B</h3>
+            <div class="field"><label>Name</label><input [(ngModel)]="dialogue.speakerB.name" type="text" /></div>
+            <div class="field"><label>Voice style</label>
+              <select [(ngModel)]="dialogue.speakerB.voiceStyle">
+                <option *ngFor="let item of voiceStyles" [value]="item.id">{{ item.label }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="speaker-card">
+            <h3>Narrator</h3>
+            <div class="field"><label>Name</label><input [(ngModel)]="dialogue.narrator.name" type="text" /></div>
+            <div class="field"><label>Voice style</label>
+              <select [(ngModel)]="dialogue.narrator.voiceStyle">
+                <option *ngFor="let item of voiceStyles" [value]="item.id">{{ item.label }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="dialogue-list">
+          <article class="dialogue-card" *ngFor="let line of dialogue.lines; let i = index; trackBy: trackById">
+            <div class="dialogue-top">
+              <div class="field small-field">
+                <label>Speaker</label>
+                <select [(ngModel)]="line.speaker">
+                  <option value="A">{{ getDialogueSpeakerName('A') }}</option>
+                  <option value="B">{{ getDialogueSpeakerName('B') }}</option>
+                  <option value="N">{{ getDialogueSpeakerName('N') }}</option>
+                </select>
+              </div>
+
+              <button type="button" class="icon-btn danger" (click)="removeDialogueLine(i)">✕</button>
+            </div>
+
+            <div class="textarea-wrap compact">
+              <label>Dialogue line</label>
+              <textarea [(ngModel)]="line.text" rows="3" placeholder="Write the spoken line here..."></textarea>
+            </div>
+
+            <div class="scene-footer">
+              <span class="metric-chip">{{ countWords(line.text) }} words</span>
+              <button type="button" class="btn btn-secondary" (click)="previewDialogueLine(line)">Preview Line</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="cta-row">
+          <button type="button" class="btn btn-primary" (click)="generateDialogue()">Prepare Dialogue</button>
+          <button type="button" class="btn btn-secondary" (click)="previewDialogueFlow()">Preview Full Dialogue</button>
+          <button type="button" class="btn btn-ghost" (click)="stopPreview()">Stop</button>
+        </div>
+      </div>
+
+      <section class="card-glass info-section">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Use cases</span>
+            <h2>Built for creators, explainers, and story-first content</h2>
+          </div>
+        </div>
+
+        <div class="use-case-grid">
+          <article class="use-case-card" *ngFor="let item of useCases">
+            <span class="use-icon">{{ item.icon }}</span>
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.desc }}</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="card-glass info-section">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Trust + workflow</span>
+            <h2>Designed for a clean, privacy-aware creator workflow</h2>
+          </div>
+        </div>
+
+        <div class="trust-grid">
+          <article class="trust-card">
+            <h3>Creator-first flow</h3>
+            <p>Plan scripts, shape voice direction, and preview pacing without overloading the interface.</p>
+          </article>
+          <article class="trust-card">
+            <h3>Scene-level control</h3>
+            <p>Adjust the story one block at a time so narration, timing, and dialogue stay organized.</p>
+          </article>
+          <article class="trust-card">
+            <h3>Ready for future integration</h3>
+            <p>This page structure is ready to connect with a real TTS engine or audio export pipeline later.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="card-glass info-section">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">FAQ</span>
+            <h2>Common questions</h2>
+          </div>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" *ngFor="let item of faqs">
+            <summary>{{ item.q }}</summary>
+            <p>{{ item.a }}</p>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side-column">
+      <section class="card-glass sticky-panel">
+        <div class="section-head compact-head">
+          <div>
+            <span class="eyebrow">Studio status</span>
+            <h2>Voice workflow panel</h2>
+          </div>
+        </div>
+
+        <div class="status-chip">{{ statusText }}</div>
+
+        <div class="panel-block">
+          <span class="panel-label">Preview engine</span>
+          <strong>{{ browserVoicePreviewAvailable ? 'Browser speech preview available' : 'Preview not available in this browser' }}</strong>
+          <p>
+            {{ browserVoicePreviewAvailable
+              ? 'You can test narration flow directly in the browser.'
+              : 'Keep the UI and later connect your preferred TTS provider for real audio rendering.' }}
+          </p>
+        </div>
+
+        <div class="panel-block" *ngIf="outputState as output; else emptyOutput">
+          <span class="panel-label">Latest output</span>
+          <strong>{{ output.title }}</strong>
+          <p>{{ output.sections.length }} sections • {{ formatDuration(output.totalDurationSec) }}</p>
+          <p class="muted">{{ output.note }}</p>
+
+          <div class="output-list">
+            <div class="output-row" *ngFor="let section of output.sections">
+              <div>
+                <strong>{{ section.label }}</strong>
+                <p>{{ section.text }}</p>
+              </div>
+              <span>{{ formatDuration(section.durationSec) }}</span>
+            </div>
+          </div>
+
+          <div class="cta-stack">
+            <button type="button" class="btn btn-secondary" (click)="stopPreview()">Stop preview</button>
+            <button type="button" class="btn btn-disabled" disabled>Export audio (connect TTS engine)</button>
+          </div>
+        </div>
+
+        <ng-template #emptyOutput>
+          <div class="empty-state">
+            <h3>No output prepared yet</h3>
+            <p>Generate a single voice, combine a story, or prepare dialogue to see a structured result here.</p>
+          </div>
+        </ng-template>
+      </section>
+    </aside>
+  </section>
+</div>

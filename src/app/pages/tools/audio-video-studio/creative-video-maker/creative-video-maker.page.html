@@ -226,8 +226,8 @@
         <article class="glassCard sectionCard">
           <div class="cardHead">
             <div>
-              <h2>Photo scenes</h2>
-              <p>Add the images for your video story.</p>
+              <h2>Media scenes</h2>
+              <p>Add photos or video clips for your story.</p>
             </div>
             <span class="headBadge">{{ totalSlides }} loaded</span>
           </div>
@@ -239,14 +239,14 @@
             (dragleave)="onPhotosDragLeave()"
             (drop)="onPhotosDrop($event)"
           >
-            <div class="uploaderIcon">{{ photoDragActive ? '📥' : '🖼️' }}</div>
-            <h3>{{ photoDragActive ? 'Drop photos here' : 'Choose photos' }}</h3>
-            <p>JPG, PNG, WebP — drag & drop or click to browse.</p>
+            <div class="uploaderIcon">{{ photoDragActive ? '📥' : '🎬' }}</div>
+            <h3>{{ photoDragActive ? 'Drop media here' : 'Choose photos or videos' }}</h3>
+            <p>JPG, PNG, WebP, MP4, WebM, MOV — drag & drop or click to browse.</p>
 
             <div class="uploaderActions">
               <label class="btn primary fileBtn">
-                <input type="file" accept="image/*" multiple hidden (change)="onPhotosPicked($event)" />
-                Browse photos
+                <input type="file" accept="image/*,video/*" multiple hidden (change)="onPhotosPicked($event)" />
+                Browse media
               </label>
 
               <button class="btn ghost" type="button" (click)="clearAllSlides()" [disabled]="!totalSlides">
@@ -638,13 +638,13 @@
       <div class="cardHead">
         <div>
           <h2>Scene editor</h2>
-          <p>Fine-tune each image with duration, motion, overlay, and optional captions. By default the video stays clean with no captions until you switch them on in settings.</p>
+          <p>Fine-tune each scene — duration, motion, overlay, trim, fit, and captions. Supports photos and video clips in the same timeline.</p>
         </div>
         <span class="headBadge">{{ formatSeconds(totalDuration) }} • {{ exportFormatLabel }}</span>
       </div>
 
       <div class="presetSamples">
-        <span class="fieldLabel">Picture animation packs</span>
+        <span class="fieldLabel">Animation packs</span>
 
         <div class="presetChoiceGrid compactChoices">
           <button
@@ -664,20 +664,38 @@
       </div>
 
       <div class="slidesList" *ngIf="slides.length; else noSlides">
-        <div class="slideRow" *ngFor="let slide of slides; let i = index; trackBy: trackSlide">
+        <div
+          class="slideRow"
+          [class.videoSlideRow]="slide.mediaType === 'video'"
+          *ngFor="let slide of slides; let i = index; trackBy: trackSlide"
+        >
+          <!-- Thumbnail -->
           <div class="thumbWrap">
-            <img [src]="slide.url" [alt]="slide.name" />
+            <ng-container *ngIf="slide.mediaType === 'video'; else imgThumb">
+              <video class="slideThumbVideo" [src]="slide.url" preload="metadata" muted playsinline></video>
+              <span class="thumbTypeBadge">🎬</span>
+            </ng-container>
+            <ng-template #imgThumb>
+              <img [src]="slide.url" [alt]="slide.name" />
+            </ng-template>
             <span class="thumbIndex">{{ i + 1 }}</span>
           </div>
 
           <div class="slideBody">
             <div class="slideTop">
-              <div class="slideTitle">{{ slide.name }}</div>
+              <div class="slideTitle">
+                <span class="slideTypeIcon">{{ slide.mediaType === 'video' ? '🎬' : '🖼️' }}</span>
+                {{ slide.name }}
+                <small *ngIf="slide.mediaType === 'video'" class="inlineMuted">
+                  {{ formatSeconds(slide.videoDuration ?? 0) }} clip
+                </small>
+              </div>
 
               <div class="slideActions">
-                <button class="iconBtn" type="button" (click)="moveSlide(i, -1)" [disabled]="i === 0">↑</button>
-                <button class="iconBtn" type="button" (click)="moveSlide(i, 1)" [disabled]="i === slides.length - 1">↓</button>
-                <button class="iconBtn danger" type="button" (click)="removeSlide(slide)">✕</button>
+                <button class="iconBtn" type="button" (click)="moveSlide(i, -1)" [disabled]="i === 0" title="Move up">↑</button>
+                <button class="iconBtn" type="button" (click)="moveSlide(i, 1)" [disabled]="i === slides.length - 1" title="Move down">↓</button>
+                <button class="iconBtn" type="button" (click)="duplicateSlide(slide)" title="Duplicate">⧉</button>
+                <button class="iconBtn danger" type="button" (click)="removeSlide(slide)" title="Remove">✕</button>
               </div>
             </div>
 
@@ -692,9 +710,10 @@
               />
             </label>
 
+            <!-- Common controls -->
             <div class="slideFieldGrid">
               <label class="inlineField">
-                <span>Frame duration</span>
+                <span>{{ slide.mediaType === 'video' ? 'Show duration' : 'Frame duration' }}</span>
                 <input
                   type="number"
                   min="0.8"
@@ -707,12 +726,15 @@
               <label class="inlineField">
                 <span>Motion</span>
                 <select [(ngModel)]="slide.motion" (ngModelChange)="onSlideChanged()">
-                  <option
-                    *ngFor="let option of motionOptions"
-                    [ngValue]="option.value"
-                  >
-                    {{ option.label }}
-                  </option>
+                  <option *ngFor="let option of motionOptions" [ngValue]="option.value">{{ option.label }}</option>
+                </select>
+              </label>
+
+              <label class="inlineField">
+                <span>Fit</span>
+                <select [(ngModel)]="slide.fitMode" (ngModelChange)="onSlideChanged()">
+                  <option ngValue="cover">Cover (fill)</option>
+                  <option ngValue="contain">Contain (letterbox)</option>
                 </select>
               </label>
 
@@ -728,13 +750,48 @@
                 />
               </label>
             </div>
+
+            <!-- Video-only controls -->
+            <div class="slideFieldGrid videoControls" *ngIf="slide.mediaType === 'video'">
+              <label class="inlineField">
+                <span>Trim start (s)</span>
+                <input
+                  type="number"
+                  min="0"
+                  [max]="(slide.trimEnd ?? slide.videoDuration ?? 9999) - 0.1"
+                  step="0.1"
+                  [(ngModel)]="slide.trimStart"
+                  (ngModelChange)="onSlideChanged()"
+                />
+              </label>
+
+              <label class="inlineField">
+                <span>Trim end (s)</span>
+                <input
+                  type="number"
+                  [min]="(slide.trimStart ?? 0) + 0.1"
+                  [max]="slide.videoDuration ?? 9999"
+                  step="0.1"
+                  [(ngModel)]="slide.trimEnd"
+                  (ngModelChange)="onSlideChanged()"
+                />
+              </label>
+
+              <label class="inlineField">
+                <span>Clip audio</span>
+                <select [(ngModel)]="slide.itemMuted" (ngModelChange)="onSlideChanged()">
+                  <option [ngValue]="false">Include audio</option>
+                  <option [ngValue]="true">Mute clip</option>
+                </select>
+              </label>
+            </div>
           </div>
         </div>
       </div>
 
       <ng-template #noSlides>
         <div class="emptyHint large">
-          No photo scenes yet. Choose photos to begin.
+          No scenes yet. Add photos or video clips to begin.
         </div>
       </ng-template>
     </article>

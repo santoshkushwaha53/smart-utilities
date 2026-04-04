@@ -217,4 +217,14 @@ export const AUDIO_VIDEO_TOOLS: AvTool[] = [
   route: "/tools/audio-video-studio/screen-recorder",
   badges: ["Pro", "Screen", "Mic", "Webcam"],
 },
+{
+  slug: 'ai-voice-story-studio',
+  title: 'AI Voice Story Studio',
+  desc: 'Turn text into polished story narration, character dialogue, and creator-ready voice flows.',
+  icon: '🎙️',
+  iconBg: 'linear-gradient(135deg, #6d50ff, #35c7ff)',
+  category: 'creator',
+  route: '/tools/audio-video-studio/ai-voice-story-studio',
+  badges: ['Voice', 'Story', 'Dialogue', 'Creator'],
+}
 ];

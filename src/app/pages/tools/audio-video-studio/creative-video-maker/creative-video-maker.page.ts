@@ -78,7 +78,17 @@ interface SlideAsset {
   name: string;
   file: File;
   url: string;
-  image: HTMLImageElement;
+  // Image-specific (undefined for video items)
+  image?: HTMLImageElement;
+  // Video-specific (undefined for image items)
+  mediaType?: "image" | "video";
+  video?: HTMLVideoElement;
+  videoDuration?: number;    // original clip length in seconds
+  trimStart?: number;        // seconds from start to begin playback
+  trimEnd?: number;          // seconds from start to end playback (undefined = full)
+  itemMuted?: boolean;       // mute audio track for this clip in export
+  fitMode?: "cover" | "contain"; // how the media fills the canvas frame
+  // Common fields
   duration: number;
   caption: string;
   motion: MotionPreset;
@@ -274,7 +284,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected audioVolume = 0.95;
   protected audioLoopEnabled = true;
   protected seamlessAudioBlendEnabled = true;
-  protected audioLoopCrossfade = 0.24;
+  protected audioLoopCrossfade = 0.36;
   protected selectedAudioPresetId = "";
   protected selectedPublishTargetId: PublishTargetId = "instagram-reel";
   protected selectedMotionPackId: MotionPackId = "smooth";
@@ -1082,7 +1092,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.stopCamera();
 
     for (const slide of this.slides) {
-      URL.revokeObjectURL(slide.url);
+      this.releaseSlideMedia(slide);
     }
 
     for (const clip of this.recordedClips) {
@@ -1094,6 +1104,17 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     }
 
     this.releaseAudioUrlIfNeeded();
+  }
+
+  /** Revoke object URL and tear down any video element attached to a slide. */
+  private releaseSlideMedia(slide: SlideAsset): void {
+    URL.revokeObjectURL(slide.url);
+    if (slide.video) {
+      slide.video.pause();
+      slide.video.removeAttribute("src");
+      slide.video.load();
+      slide.video = undefined;
+    }
   }
 
   protected get totalSlides(): number {
@@ -2047,7 +2068,9 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   protected async onPhotosPicked(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
+    const files = Array.from(input.files ?? []).filter(
+      (f) => f.type.startsWith("image/") || f.type.startsWith("video/")
+    );
 
     if (!files.length) return;
 
@@ -2058,14 +2081,16 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       try {
-        const slide = await this.createSlide(file);
-        slide.duration = template.slideDuration;
+        const slide = await this.createMediaSlide(file);
+        if (slide.mediaType !== "video") {
+          slide.duration = template.slideDuration;
+          slide.motion = motionSequence[(this.slides.length + i) % motionSequence.length];
+        }
         slide.overlay = template.overlay;
-        slide.motion = motionSequence[(this.slides.length + i) % motionSequence.length];
         slide.caption = this.captionsEnabled ? template.captionExample : "";
         created.push(slide);
       } catch {
-        // ignore invalid image
+        // ignore invalid / unsupported file
       }
     }
 
@@ -2102,8 +2127,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     event.preventDefault();
     this.photoDragActive = false;
 
-    const files = Array.from(event.dataTransfer?.files ?? []).filter((f) =>
-      f.type.startsWith("image/")
+    const files = Array.from(event.dataTransfer?.files ?? []).filter(
+      (f) => f.type.startsWith("image/") || f.type.startsWith("video/")
     );
     if (!files.length) return;
 
@@ -2113,20 +2138,30 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     for (let i = 0; i < files.length; i++) {
       try {
-        const slide = await this.createSlide(files[i]);
-        slide.duration = template.slideDuration;
+        const slide = await this.createMediaSlide(files[i]);
+        if (slide.mediaType !== "video") {
+          slide.duration = template.slideDuration;
+          slide.motion = motionSequence[(this.slides.length + i) % motionSequence.length];
+        }
         slide.overlay = template.overlay;
-        slide.motion = motionSequence[(this.slides.length + i) % motionSequence.length];
         slide.caption = this.captionsEnabled ? template.captionExample : "";
         created.push(slide);
       } catch {
-        // ignore invalid image
+        // ignore invalid / unsupported file
       }
     }
 
     this.slides = [...this.slides, ...created];
     this.statusText = `${this.slides.length} scene${this.slides.length > 1 ? "s" : ""} ready with ${template.label}.`;
     this.repaintPreview();
+  }
+
+  /** Dispatch to the correct factory based on MIME type. */
+  private async createMediaSlide(file: File): Promise<SlideAsset> {
+    if (file.type.startsWith("video/")) {
+      return this.createVideoSlide(file);
+    }
+    return this.createSlide(file);
   }
 
   protected onAudioDragOver(event: DragEvent): void {
@@ -2167,7 +2202,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   protected removeSlide(slide: SlideAsset): void {
     this.slides = this.slides.filter((item) => item.id !== slide.id);
-    URL.revokeObjectURL(slide.url);
+    this.releaseSlideMedia(slide);
 
     if (this.previewCurrentTime > this.totalDuration) {
       this.previewCurrentTime = this.totalDuration;
@@ -2177,9 +2212,23 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.repaintPreview();
   }
 
+  protected duplicateSlide(slide: SlideAsset): void {
+    const index = this.slides.indexOf(slide);
+    if (index === -1) return;
+
+    // Shallow-copy all fields, generate a fresh id.
+    const copy: SlideAsset = { ...slide, id: this.uid() };
+    const next = [...this.slides];
+    next.splice(index + 1, 0, copy);
+    this.slides = next;
+
+    this.statusText = "Scene duplicated.";
+    this.repaintPreview();
+  }
+
   protected clearAllSlides(): void {
     for (const slide of this.slides) {
-      URL.revokeObjectURL(slide.url);
+      this.releaseSlideMedia(slide);
     }
 
     this.slides = [];
@@ -2270,6 +2319,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       void this.playPreviewAudio();
     }
 
+    this.syncVideoSlides(this.previewCurrentTime);
     this.repaintPreview();
   }
 
@@ -2591,6 +2641,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
             Math.min(frameDuration, remaining || frameDuration)
           );
 
+          await this.seekExportVideoSlides(timestamp);
           this.renderTimelineFrame(ctx, exportCanvas, timestamp, false);
           await videoSource.add(
             timestamp,
@@ -2629,6 +2680,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
             Math.min(frameDuration, remaining || frameDuration)
           );
 
+          await this.seekExportVideoSlides(timestamp);
           this.renderTimelineFrame(ctx, exportCanvas, timestamp, false);
           await videoSource.add(
             timestamp,
@@ -2833,8 +2885,11 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     const canvas = this.previewCanvasRef?.nativeElement;
     if (!canvas) return;
 
-    canvas.width = this.canvasWidth;
-    canvas.height = this.canvasHeight;
+    // Only reset canvas dimensions when they actually change.
+    // Unconditional assignment clears the canvas buffer, flushes GPU rasterization
+    // caches, and forces re-layout on EVERY frame — the primary cause of RAF freezes.
+    if (canvas.width !== this.canvasWidth) canvas.width = this.canvasWidth;
+    if (canvas.height !== this.canvasHeight) canvas.height = this.canvasHeight;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -2849,13 +2904,59 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     if (this.previewCurrentTime >= this.totalDuration) {
       this.previewCurrentTime = this.totalDuration;
+      this.syncVideoSlides(this.previewCurrentTime);
       this.stopPreview(false);
       return;
     }
 
+    this.syncVideoSlides(this.previewCurrentTime);
     this.repaintPreview();
     this.previewRaf = requestAnimationFrame(this.tickPreview);
   };
+
+  /**
+   * Keep video elements seeked to the correct clip position for the given
+   * timeline time.  Only the currently-visible slide is seeked; others are
+   * paused and left alone so they don't burn CPU decoding frames offscreen.
+   *
+   * We accept up to ~80 ms of drift before forcing a seek, which avoids
+   * issuing redundant seeks on every single RAF frame during playback.
+   */
+  private syncVideoSlides(currentTime: number): void {
+    const located = this.locateSlide(currentTime);
+
+    // Pause all video slides first.
+    for (const slide of this.slides) {
+      if (slide.mediaType === "video" && slide.video && !slide.video.paused) {
+        slide.video.pause();
+      }
+    }
+
+    if (!located) return;
+    const { slide, start } = located;
+    if (slide.mediaType !== "video" || !slide.video) return;
+
+    const video = slide.video;
+    const clipStart = slide.trimStart ?? 0;
+    const clipEnd   = slide.trimEnd   ?? (slide.videoDuration ?? video.duration ?? 0);
+    const target    = this.clamp(clipStart + (currentTime - start), clipStart, clipEnd - 0.001);
+
+    if (this.previewPlaying) {
+      // During playback keep the video element playing so frames are decoded
+      // ahead of time; only seek when we drift more than 80 ms.
+      if (Math.abs(video.currentTime - target) > 0.08) {
+        video.currentTime = target;
+      }
+      if (video.paused) {
+        video.play().catch(() => undefined);
+      }
+    } else {
+      // When paused / scrubbing, seek to the exact frame.
+      if (Math.abs(video.currentTime - target) > 0.01) {
+        video.currentTime = target;
+      }
+    }
+  }
 
   private async createSlide(file: File): Promise<SlideAsset> {
     const url = URL.createObjectURL(file);
@@ -2866,11 +2967,43 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       name: file.name,
       file,
       url,
+      mediaType: "image",
       image,
       duration: this.defaultSlideDuration,
       caption: "",
       motion: "zoom-in",
       overlay: 0.35,
+    };
+  }
+
+  private async createVideoSlide(file: File): Promise<SlideAsset> {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.preload = "auto";
+    video.muted = true;      // muted so autoplay works in preview
+    video.playsInline = true;
+    video.src = url;
+
+    // Wait for metadata so we know duration / dimensions.
+    await this.waitForMediaReady(video);
+    const clipDuration = Number.isFinite(video.duration) ? video.duration : 5;
+
+    return {
+      id: this.uid(),
+      name: file.name,
+      file,
+      url,
+      mediaType: "video",
+      video,
+      videoDuration: clipDuration,
+      trimStart: 0,
+      trimEnd: clipDuration,
+      itemMuted: false,
+      fitMode: "cover",
+      duration: Math.min(clipDuration, this.defaultSlideDuration > 1 ? this.defaultSlideDuration : clipDuration),
+      caption: "",
+      motion: "none",
+      overlay: 0.25,
     };
   }
 
@@ -4221,16 +4354,35 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     alpha: number,
     extraZoom: number
   ): void {
-    const image = slide.image;
-    const fit = Math.max(cw / image.width, ch / image.height);
+    // Resolve the media source — prefer video element, fall back to image.
+    const isVideo = slide.mediaType === "video" && !!slide.video;
+    const mediaSource: CanvasImageSource | null =
+      isVideo ? (slide.video ?? null) : (slide.image ?? null);
 
+    if (!mediaSource) return;
+
+    const nativeW = isVideo
+      ? (slide.video!.videoWidth  || slide.video!.width  || cw)
+      : (slide.image!.naturalWidth  || slide.image!.width  || cw);
+    const nativeH = isVideo
+      ? (slide.video!.videoHeight || slide.video!.height || ch)
+      : (slide.image!.naturalHeight || slide.image!.height || ch);
+
+    // fit = "cover" (default) vs "contain"
+    const fitMode = slide.fitMode ?? "cover";
+    const fit = fitMode === "contain"
+      ? Math.min(cw / nativeW, ch / nativeH)
+      : Math.max(cw / nativeW, ch / nativeH);
+
+    // Motion scale — videos only use subtle zoom (no big scale pump) for comfort.
+    const motionScale = isVideo ? 0.5 : 1;
     let scale = 1.06 + extraZoom;
     switch (slide.motion) {
       case "zoom-in":
-        scale = 1.02 + progress * 0.16 + extraZoom;
+        scale = 1.02 + progress * 0.16 * motionScale + extraZoom;
         break;
       case "zoom-out":
-        scale = 1.18 - progress * 0.14 + extraZoom;
+        scale = 1.18 - progress * 0.14 * motionScale + extraZoom;
         break;
       case "pan-left":
       case "pan-right":
@@ -4240,29 +4392,29 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         break;
       case "drift-left":
       case "drift-right":
-        scale = 1.08 + progress * 0.05 + extraZoom;
+        scale = 1.08 + progress * 0.05 * motionScale + extraZoom;
         break;
       case "float":
-        scale = 1.06 + Math.sin(progress * Math.PI) * 0.03 + extraZoom;
+        scale = 1.06 + Math.sin(progress * Math.PI) * 0.03 * motionScale + extraZoom;
         break;
       case "pulse":
-        scale = 1.05 + Math.sin(progress * Math.PI * 2.4) * 0.035 + extraZoom;
+        scale = 1.05 + Math.sin(progress * Math.PI * 2.4) * 0.035 * motionScale + extraZoom;
         break;
       case "ken-burns":
-        scale = 1.08 + progress * 0.12 + extraZoom;
+        scale = 1.08 + progress * 0.12 * motionScale + extraZoom;
         break;
       case "none":
         scale = 1.02 + extraZoom;
         break;
     }
 
-    const drawWidth = image.width * fit * scale;
-    const drawHeight = image.height * fit * scale;
+    const drawWidth  = nativeW * fit * scale;
+    const drawHeight = nativeH * fit * scale;
 
-    let x = (cw - drawWidth) / 2;
+    let x = (cw - drawWidth)  / 2;
     let y = (ch - drawHeight) / 2;
 
-    const overflowX = Math.max(0, drawWidth - cw);
+    const overflowX = Math.max(0, drawWidth  - cw);
     const overflowY = Math.max(0, drawHeight - ch);
 
     switch (slide.motion) {
@@ -4279,11 +4431,11 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         y = -overflowY * (1 - progress);
         break;
       case "drift-left":
-        x = (cw - drawWidth) / 2 - overflowX * 0.22 - overflowX * progress * 0.32;
+        x = (cw - drawWidth)  / 2 - overflowX * 0.22 - overflowX * progress * 0.32;
         y = (ch - drawHeight) / 2 - overflowY * 0.06 * Math.sin(progress * Math.PI);
         break;
       case "drift-right":
-        x = (cw - drawWidth) / 2 - overflowX * 0.46 + overflowX * progress * 0.32;
+        x = (cw - drawWidth)  / 2 - overflowX * 0.46 + overflowX * progress * 0.32;
         y = (ch - drawHeight) / 2 - overflowY * 0.06 * Math.sin(progress * Math.PI);
         break;
       case "float":
@@ -4294,8 +4446,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         y += Math.sin(progress * Math.PI * 2.4) * Math.max(8, overflowY * 0.04 + 8);
         break;
       case "ken-burns":
-        x = (cw - drawWidth) / 2 - overflowX * 0.16 + overflowX * progress * 0.24;
-        y = (ch - drawHeight) / 2 - overflowY * 0.1 + overflowY * progress * 0.14;
+        x = (cw - drawWidth)  / 2 - overflowX * 0.16 + overflowX * progress * 0.24;
+        y = (ch - drawHeight) / 2 - overflowY * 0.1  + overflowY * progress * 0.14;
         break;
       default:
         y -= overflowY * 0.08 * Math.sin(progress * Math.PI);
@@ -4304,8 +4456,15 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     ctx.save();
     ctx.globalAlpha = this.clamp(alpha, 0, 1);
+
+    // For "contain" mode draw a dark letterbox background first.
+    if (fitMode === "contain") {
+      ctx.fillStyle = "#06080f";
+      ctx.fillRect(0, 0, cw, ch);
+    }
+
     ctx.filter = this.getPhotoFilter(progress);
-    ctx.drawImage(image, x, y, drawWidth, drawHeight);
+    ctx.drawImage(mediaSource, x, y, drawWidth, drawHeight);
     ctx.filter = "none";
 
     this.drawVideoEffectOverlay(ctx, cw, ch, progress);
@@ -4324,7 +4483,6 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     if (this.captionsEnabled && slide.caption.trim()) {
       this.drawCaption(ctx, cw, ch, slide.caption.trim(), progress);
     }
-
 
     this.drawMusicTitle(ctx, cw, ch);
     ctx.restore();
@@ -4984,7 +5142,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         ? this.clamp(
             requestedFade,
             0,
-            Math.min(0.42, loopDuration * 0.22, chunkDuration * 0.46)
+            Math.min(0.58, loopDuration * 0.24, chunkDuration * 0.44)
           )
         : 0;
 
@@ -5101,10 +5259,11 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     const playableDurationSeconds = Math.max(0.02, regionEndSeconds - regionStartSeconds);
     const leadingTrimSeconds = regionStartSeconds;
     const trailingTrimSeconds = Math.max(0, fullDuration - regionEndSeconds);
+    // Allow up to 0.36 s of crossfade; minimum 0.06 s so very short tracks still blend.
     const suggestedCrossfadeSeconds = this.clamp(
-      Math.min(0.18, playableDurationSeconds * 0.12),
-      0.04,
-      Math.min(0.18, playableDurationSeconds * 0.2)
+      Math.min(0.36, playableDurationSeconds * 0.15),
+      0.06,
+      Math.min(0.36, playableDurationSeconds * 0.22)
     );
 
     return {
@@ -5245,6 +5404,38 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   private mod(value: number, divisor: number): number {
     if (!Number.isFinite(divisor) || divisor === 0) return 0;
     return ((value % divisor) + divisor) % divisor;
+  }
+
+  /**
+   * During export: seek any video slide that is active at `timeSeconds` to
+   * exactly the right clip position and wait for the browser to decode the
+   * frame.  We timeout after 120 ms per frame so a stuck video never blocks
+   * the entire export.
+   */
+  private async seekExportVideoSlides(timeSeconds: number): Promise<void> {
+    const located = this.locateSlide(timeSeconds);
+    if (!located) return;
+    const { slide, start } = located;
+    if (slide.mediaType !== "video" || !slide.video) return;
+
+    const video = slide.video;
+    const clipStart = slide.trimStart ?? 0;
+    const clipEnd   = slide.trimEnd   ?? (slide.videoDuration ?? video.duration ?? 0);
+    const target    = this.clamp(clipStart + (timeSeconds - start), clipStart, clipEnd - 0.001);
+
+    if (Math.abs(video.currentTime - target) < 0.004) return;
+
+    // Pause so the seek updates the frame synchronously.
+    video.pause();
+    video.currentTime = target;
+
+    await Promise.race([
+      new Promise<void>((resolve) => {
+        const handler = () => { video.removeEventListener("seeked", handler); resolve(); };
+        video.addEventListener("seeked", handler, { once: true });
+      }),
+      this.sleep(120),
+    ]);
   }
 
   private wrapText(
@@ -5497,7 +5688,9 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     radius: number
   ): void {
     const r = Math.min(radius, width / 2, height / 2);
-
+    // beginPath() is required — without it each call appends to the existing path,
+    // causing shapes to compound and bleed across unrelated draw calls.
+    ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + width, y, x + width, y + height, r);
     ctx.arcTo(x + width, y + height, x, y + height, r);

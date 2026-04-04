@@ -1,12 +1,19 @@
 <div class="workPage">
   <section class="hero">
-    
     <p class="sub">Salary, income, tax and office utilities — instant results, privacy-first.</p>
 
     <div class="ctaRow">
       <a class="btn ghost" routerLink="/tools/calculators">← All Calculators</a>
       <a class="btn ghost" routerLink="/tools/calculators/finance/emi">🏦 Banking &amp; Loans</a>
       <a class="btn ghost" routerLink="/tools/calculators/shopping/discount">🛒 Shopping</a>
+    </div>
+
+    <!-- Privacy trust strip -->
+    <div class="privacyStrip">
+      <span class="pvBadge"><span class="pvDot"></span>Runs in your browser</span>
+      <span class="pvBadge"><span class="pvDot"></span>No uploads</span>
+      <span class="pvBadge"><span class="pvDot"></span>No account needed</span>
+      <span class="pvBadge"><span class="pvDot"></span>Inputs not saved</span>
     </div>
   </section>
 
@@ -32,6 +39,16 @@
         </select>
 
         <button class="btn ghost" type="button" (click)="reset()">Reset</button>
+
+        <button
+          class="btn ghost compareBtn"
+          type="button"
+          (click)="toggleCompare()"
+          [class.compareBtn--active]="compareOpen()"
+          [attr.aria-pressed]="compareOpen()"
+        >
+          {{ compareOpen() ? "Close Compare" : "Compare" }}
+        </button>
       </div>
     </div>
 
@@ -42,7 +59,7 @@
       </div>
     </ng-template>
 
-    <!-- ✅ Chips -->
+    <!-- Chips -->
     <div class="chipRow" role="list" *ngIf="filteredWorkItems().length > 0; else noMatch">
       <a
         class="chip"
@@ -90,11 +107,36 @@
             </div>
           </ng-container>
         </div>
+
+        <!-- Quick what-if adjustment for salary / income-tax calcs -->
+        <div class="whatIfRow" *ngIf="whatIfKey()">
+          <span class="whatIfLbl">Quick adjust:</span>
+          <button class="chip sm" type="button" (click)="adjustField(whatIfKey(), 0.9)">−10%</button>
+          <button class="chip sm" type="button" (click)="adjustField(whatIfKey(), 1.1)">+10%</button>
+          <button class="chip sm" type="button" (click)="adjustField(whatIfKey(), 1.2)">+20%</button>
+        </div>
       </div>
 
       <!-- RESULTS -->
       <div class="panel">
-        <div class="panelTitle">Results</div>
+        <div class="panelTitle">
+          <span>Results</span>
+          <!-- Regime quick-toggle for calculators that have a regime field -->
+          <div class="regimeTabs" *ngIf="hasRegimeField()">
+            <button
+              class="regimeTab"
+              type="button"
+              [class.active]="val('regime') === 'new'"
+              (click)="update('regime', 'new')"
+            >New</button>
+            <button
+              class="regimeTab"
+              type="button"
+              [class.active]="val('regime') === 'old'"
+              (click)="update('regime', 'old')"
+            >Old</button>
+          </div>
+        </div>
 
         <div class="empty" *ngIf="(results()?.length || 0) === 0">Enter values to see results.</div>
 
@@ -106,7 +148,7 @@
           </div>
         </div>
 
-        <!-- ✅ CHART (only when breakdown exists) -->
+        <!-- Donut chart (only when breakdown exists — currently salary only) -->
         <div class="chartWrap" *ngIf="(parts()?.length || 0) > 0">
           <div class="chartTitle">Where your money goes</div>
 
@@ -139,7 +181,112 @@
       </div>
     </div>
 
-    <!-- ✅ Adsense-friendly long content -->
+    <!-- =========================================================
+         COMPARE SECTION (in-memory only, resets on page refresh)
+         ========================================================= -->
+    <div class="compareSection" *ngIf="compareOpen()">
+      <div class="compareHeader">
+        <span class="compareBadge">A vs B — Scenario Compare</span>
+        <button class="btn ghost sm" type="button" (click)="copyToCompare()">
+          ↩ Reset Scenario B to current
+        </button>
+      </div>
+
+      <div class="compareGrid">
+        <!-- Scenario A: current results (read-only) -->
+        <div class="compareCol">
+          <div class="compareColHd">Scenario A — Current</div>
+          <div class="resGrid">
+            <div class="rRow" *ngFor="let r of results()">
+              <div class="rK">{{ r.label }}</div>
+              <div class="rV">{{ r.value }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scenario B: editable inputs + live results -->
+        <div class="compareCol">
+          <div class="compareColHd">Scenario B — What if?</div>
+
+          <details class="cmpFieldsWrap">
+            <summary class="cmpFieldsSummary">Edit Scenario B inputs</summary>
+            <div class="cmpFields">
+              <div class="field" *ngFor="let f of (cfg()?.fields || [])">
+                <label class="lbl">{{ f.label }}</label>
+                <input
+                  *ngIf="f.type !== 'select'"
+                  class="input"
+                  [type]="f.type"
+                  [attr.min]="f.min"
+                  [attr.max]="f.max"
+                  [attr.step]="f.step"
+                  [placeholder]="f.placeholder || ''"
+                  [ngModel]="valCmp(f.key)"
+                  (ngModelChange)="updateCompare(f.key, $event)"
+                />
+                <select
+                  *ngIf="f.type === 'select'"
+                  class="select"
+                  [ngModel]="valCmp(f.key)"
+                  (ngModelChange)="updateCompare(f.key, $event)"
+                >
+                  <option *ngFor="let o of (f.options || [])" [ngValue]="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+            </div>
+          </details>
+
+          <div class="resGrid" *ngIf="compareResults().length > 0">
+            <div class="rRow" *ngFor="let r of compareResults()">
+              <div class="rK">{{ r.label }}</div>
+              <div class="rV">{{ r.value }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delta summary cards -->
+      <div class="deltaSection" *ngIf="compareDeltas().length > 0">
+        <div class="deltaSectionHd">Key Differences (B vs A)</div>
+        <div class="deltaGrid">
+          <div
+            class="deltaCard"
+            *ngFor="let d of compareDeltas()"
+            [class.delta-better]="d.verdict === 'better'"
+            [class.delta-worse]="d.verdict === 'worse'"
+          >
+            <div class="deltaLbl">{{ d.label }}</div>
+            <div class="deltaVals">
+              <span class="deltaA">A: {{ d.curVal }}</span>
+              <span class="deltaArrow">→</span>
+              <span class="deltaB">B: {{ d.cmpVal }}</span>
+            </div>
+            <div class="deltaDiff">{{ d.diff }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         NEXT ACTION CARDS — related calculators for current session
+         Prefills via router state only, not persistent storage
+         ========================================================= -->
+    <div class="nextActions" *ngIf="nextActions().length > 0">
+      <div class="nextActionsHd">Related Calculators</div>
+      <div class="nextActionsGrid">
+        <button
+          class="actionCard"
+          type="button"
+          *ngFor="let a of nextActions()"
+          (click)="navigateToCalc(a.slug)"
+        >
+          <div class="actionCardTitle">{{ a.label }}</div>
+          <div class="actionCardHint">{{ a.hint }}</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Adsense-friendly long content -->
     <section class="detailsPanel">
       <div class="detailsTitle">Calculation details &amp; formulas used</div>
 
@@ -192,9 +339,7 @@
       </div>
     </section>
 
-    <!-- =========================================================
-         ✅ SEO / ADSENSE CONTENT (BOTTOM) — WORK CALCULATORS
-         ========================================================= -->
+    <!-- SEO / FAQ content -->
     <section class="seoBlock" *ngIf="cfg() as c">
       <div class="seoCard">
         <h2 class="seoH">{{ seoTitle() }}</h2>
