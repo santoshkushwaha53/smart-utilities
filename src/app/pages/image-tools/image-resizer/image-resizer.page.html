@@ -183,6 +183,7 @@
                   <span class="badge" *ngIf="p.badge" [class.hot]="p.badge==='Popular'" [class.new]="p.badge==='New'">
                     {{ p.badge }}
                   </span>
+                  <span class="activeCheck" *ngIf="p.id===activeId()" aria-label="Active">✓</span>
                 </div>
                 <div class="hiDesc">{{ p.desc }}</div>
               </div>
@@ -272,6 +273,17 @@
   </div>
 </div>
 
+            <!-- File info bar: shows after first image is loaded -->
+            <div class="fileInfoBar" *ngIf="fileInfo()">
+              <span class="fiName" [title]="fileInfo()!.name">{{ fileInfo()!.name }}</span>
+              <span class="fiSep" aria-hidden="true">•</span>
+              <span class="fiMeta">{{ fileInfo()!.size }}</span>
+              <span class="fiSep" aria-hidden="true">•</span>
+              <span class="fiMeta">{{ fileInfo()!.w }}×{{ fileInfo()!.h }}px</span>
+              <span class="fiSep" aria-hidden="true">→</span>
+              <span class="fiTarget">{{ targetW() }}×{{ targetH() }}px</span>
+            </div>
+
             <div class="listHead" *ngIf="items().length">
               <div class="lhLeft">
                 <div class="chip2">Batch</div>
@@ -316,17 +328,35 @@
                 <div class="meta">
                   <div class="name" [title]="it.name">{{ it.name }}</div>
 
-                  <div class="dims" *ngIf="it.w && it.h">
-                    {{ it.w }}×{{ it.h }}
-                    <span *ngIf="it.outW && it.outH">→ {{ it.outW }}×{{ it.outH }}</span>
+                  <!-- Dimension comparison: original → output -->
+                  <div class="dimCompare" *ngIf="it.w && it.h">
+                    <span class="dimIn">{{ it.w }}×{{ it.h }}</span>
+                    <span class="dimArrow" aria-hidden="true">→</span>
+                    <span class="dimOut" *ngIf="it.outW && it.outH">{{ it.outW }}×{{ it.outH }}</span>
+                    <span class="dimOut dimOut--pending" *ngIf="!it.outW || !it.outH">{{ targetW() }}×{{ targetH() }}</span>
                   </div>
 
-                  <div class="sizes">
+                  <!-- Size comparison row (done state) -->
+                  <div class="sizeCompare" *ngIf="it.state==='done' && it.outBytes">
+                    <span class="sizeItem sizeItemBefore">
+                      <span class="sizeLabel">Before</span>
+                      <span class="sizeVal">{{ prettyBytes(it.originalBytes) }}</span>
+                    </span>
+                    <span class="sizeArrow" aria-hidden="true">→</span>
+                    <span class="sizeItem sizeItemAfter">
+                      <span class="sizeLabel">After</span>
+                      <span class="sizeVal">{{ prettyBytes(it.outBytes) }}</span>
+                    </span>
+                    <span class="savingsBadge" *ngIf="it.savingsPct != null && it.savingsPct > 0">−{{ it.savingsPct }}%</span>
+                    <span class="savingsBadge savingsBadge--neutral" *ngIf="it.savingsPct != null && it.savingsPct <= 0">No change</span>
+                  </div>
+
+                  <!-- Fallback size row (not-done state) -->
+                  <div class="sizes" *ngIf="it.state!=='done' || !it.outBytes">
                     <span class="k">Before:</span> {{ prettyBytes(it.originalBytes) }}
-                    <span class="sep">•</span>
-                    <span class="k">After:</span> {{ it.outBytes ? prettyBytes(it.outBytes) : "—" }}
-                    <span class="sep" *ngIf="it.savingsPct!=null">•</span>
-                    <span class="save" *ngIf="it.savingsPct!=null">Saved {{ it.savingsPct }}%</span>
+                    <span class="sep" *ngIf="it.outBytes">•</span>
+                    <span class="k" *ngIf="it.outBytes">After:</span>
+                    <span *ngIf="it.outBytes">{{ prettyBytes(it.outBytes) }}</span>
                   </div>
 
                   <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
@@ -346,7 +376,10 @@
 
                   <div class="rowBtns">
                     <button class="btn ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
-                    <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">Download</button>
+                    <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">⬇ Download</button>
+                    <button class="btn ghost copyBtn" type="button" (click)="copyToClipboard(it)" [disabled]="it.state!=='done'" *ngIf="it.state==='done'">
+                      {{ copyDone() ? '✅ Copied!' : '📋 Copy' }}
+                    </button>
                   </div>
                 </div>
               </article>
@@ -354,8 +387,14 @@
 
             <ng-template #emptyState>
               <div class="empty cardSoft">
-                <div class="eTitle">No files yet</div>
-                <div class="eSub">Pick a preset (or custom size), then drop multiple images here.</div>
+                <div class="emptyStateIcon" aria-hidden="true">🖼️</div>
+                <div class="eTitle">No images added yet</div>
+                <div class="eSub">
+                  Select a preset from the left panel (or use a custom size), then browse or drop images above.
+                </div>
+                <div class="emptyStateTarget" *ngIf="activePreset()">
+                  Active: <strong>{{ activePreset()!.title }}</strong> — {{ targetW() }}×{{ targetH() }}px
+                </div>
               </div>
             </ng-template>
           </div>

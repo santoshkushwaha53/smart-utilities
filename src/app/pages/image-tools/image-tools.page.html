@@ -1,5 +1,6 @@
 <div class="theme imageHub">
-  <!-- PREMIUM BACKDROP -->
+
+  <!-- ═══ BACKGROUND FX ═══ -->
   <div class="bgFx" aria-hidden="true">
     <span class="blob b1"></span>
     <span class="blob b2"></span>
@@ -7,165 +8,355 @@
     <span class="gridGlow"></span>
   </div>
 
-  <!-- HERO -->
-  <header class="hero">
-    <div class="heroInner">
-      <div class="ctaRow">
-        <a class="btn ghost" routerLink="/tools/file-conversion">← File Conversion</a>
-        <a class="btn ghost" routerLink="/tools">← All Tools</a>
+  <!-- ═══ TOP BREADCRUMB BAR ═══ -->
+  <div class="breadcrumbBar">
+    <div class="wrap breadcrumbInner">
+      <div class="breadcrumbLinks">
+        <a class="breadcrumbLink" routerLink="/tools">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          All Tools
+        </a>
+        <span class="breadcrumbSep" aria-hidden="true">·</span>
+        <a class="breadcrumbLink" routerLink="/tools/file-conversion">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          File Conversion
+        </a>
+      </div>
+      <span class="localPill" aria-label="100% local processing — no uploads">
+        <span class="localDot" aria-hidden="true"></span>
+        100% Local · No Uploads
+      </span>
+    </div>
+  </div>
+
+  <!-- ═══ HERO SECTION ═══ -->
+  <header class="heroSection">
+    <div class="wrap heroCopy">
+      <p class="eyebrow" aria-hidden="true">🖼️ Image Tools Studio</p>
+      <h1 class="heroTitle">
+        Free Online Image Tools —<br class="heroBreak"/>
+        <span class="heroGradText">Compress, Resize, Convert &amp; Edit</span>
+      </h1>
+      <p class="heroDesc">
+        Professional-grade image processing — right in your browser. No installs, no sign-up,
+        no server uploads. Every pixel stays on your device.
+      </p>
+
+      <!-- STAT TILES -->
+      <div class="heroStats" aria-label="Key features">
+        <div class="statTile">
+          <span class="statNum">{{ totalToolCount }}+</span>
+          <span class="statLabel">Tools</span>
+        </div>
+        <div class="statTile">
+          <span class="statNum">100%</span>
+          <span class="statLabel">Local</span>
+        </div>
+        <div class="statTile">
+          <span class="statNum">Zero</span>
+          <span class="statLabel">Account</span>
+        </div>
+        <div class="statTile">
+          <span class="statNum">Zero</span>
+          <span class="statLabel">Uploads</span>
+        </div>
+      </div>
+
+      <!-- HERO ACTIONS -->
+      <div class="heroActions">
+        <button class="btnPrimary" type="button" (click)="scrollToGrid()">
+          Browse All Tools
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" class="btnArrow"><path d="M10 4v12M4 10l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <a class="btnGhost" routerLink="/tools">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          All Tools
+        </a>
       </div>
     </div>
   </header>
 
-  <!-- CATEGORY TABS -->
-  <nav class="tabsWrap" aria-label="Image tool categories">
-    <div class="tabs">
-      <button
-        class="tab"
-        type="button"
-        *ngFor="let c of categories"
-        [class.active]="selected === c"
-        (click)="selected = c"
-      >
-        <span class="tEmoji" aria-hidden="true">{{ categoryEmoji(c) }}</span>
-        <span class="tLabel">{{ c }}</span>
-      </button>
+  <!-- ═══ QUICK ACCESS STRIP ═══ -->
+  <section class="quickStrip" aria-label="Most popular image tools">
+    <div class="wrap quickStripInner">
+      <p class="quickLabel">Quick Access</p>
+      <div class="quickItems">
+        <a class="quickItem" routerLink="/tools/image-tools/image-compressor">
+          <span class="quickIcon" aria-hidden="true">🗜️</span>
+          <span class="quickText">Compress</span>
+        </a>
+        <a class="quickItem" routerLink="/tools/image-tools/resize-image/custom">
+          <span class="quickIcon" aria-hidden="true">📐</span>
+          <span class="quickText">Resize</span>
+        </a>
+        <a class="quickItem" routerLink="/tools/image-tools/jpg-to-png">
+          <span class="quickIcon" aria-hidden="true">🔄</span>
+          <span class="quickText">Convert</span>
+        </a>
+        <a class="quickItem" routerLink="/tools/image-tools/remove-background/remove-bg">
+          <span class="quickIcon" aria-hidden="true">🧼</span>
+          <span class="quickText">Remove BG</span>
+        </a>
+        <a class="quickItem" routerLink="/tools/image-tools/crop">
+          <span class="quickIcon" aria-hidden="true">✂️</span>
+          <span class="quickText">Crop &amp; Edit</span>
+        </a>
+        <a class="quickItem" routerLink="/tools/image-tools/passport-photo">
+          <span class="quickIcon" aria-hidden="true">🪪</span>
+          <span class="quickText">Passport Photo</span>
+        </a>
+        <a class="quickItem" routerLink="/tools/image-tools/raw-processor">
+          <span class="quickIcon" aria-hidden="true">📷</span>
+          <span class="quickText">RAW Photos</span>
+        </a>
+        <a class="quickItem" routerLink="/tools/image-tools/photo-to-painting">
+          <span class="quickIcon" aria-hidden="true">🖌️</span>
+          <span class="quickText">Photo to Painting</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ CATEGORY TABS ═══ -->
+  <nav class="tabsWrap" aria-label="Filter by category">
+    <div class="wrap tabs">
+      @for (c of categories; track c) {
+        <button
+          class="tab"
+          type="button"
+          [class.active]="selected === c"
+          (click)="selected = c"
+        >
+          <span class="tEmoji" aria-hidden="true">{{ categoryEmoji(c) }}</span>
+          <span class="tLabel">{{ c }}</span>
+        </button>
+      }
     </div>
   </nav>
 
-  <!-- SEARCH / FILTER STRIP -->
-  <section class="controlBar">
+  <!-- ═══ SEARCH + VIEW CONTROLS ═══ -->
+  <section class="controlBar" aria-label="Search and view options">
     <div class="wrap controlInner">
       <div class="searchCard">
         <div class="search">
           <span class="sicon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
-                stroke="currentColor"
-                stroke-width="2"
-              />
-              <path
-                d="M21 21l-4.35-4.35"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
+              <circle cx="10.5" cy="10.5" r="7.5" stroke="currentColor" stroke-width="2"/>
+              <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </span>
-
           <input
             type="search"
             [(ngModel)]="q"
-            placeholder="Search tools… (compress, resize, passport, convert)"
+            placeholder="Search tools… compress, resize, passport, convert…"
             aria-label="Search image tools"
+            autocomplete="off"
           />
+          @if (q) {
+            <button
+              class="searchClear"
+              type="button"
+              (click)="q = ''"
+              aria-label="Clear search"
+            >✕</button>
+          }
         </div>
 
         <div class="controlActions">
-          <div class="viewSwitch" aria-label="Choose view">
+          <div class="viewSwitch" role="group" aria-label="View mode">
             <button
               class="viewBtn"
               type="button"
               [class.active]="viewMode === 'card'"
               (click)="viewMode = 'card'"
+              [attr.aria-pressed]="viewMode === 'card'"
+              title="Card view"
             >
-              🪟 Cards
+              <svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="10" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="10" width="7" height="7" rx="1.5"/><rect x="10" y="10" width="7" height="7" rx="1.5"/></svg>
+              <span>Cards</span>
             </button>
-
             <button
               class="viewBtn"
               type="button"
               [class.active]="viewMode === 'list'"
               (click)="viewMode = 'list'"
+              [attr.aria-pressed]="viewMode === 'list'"
+              title="List view"
             >
-              📋 List
+              <svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="16" height="3" rx="1.5"/><rect x="1" y="7.5" width="16" height="3" rx="1.5"/><rect x="1" y="13" width="16" height="3" rx="1.5"/></svg>
+              <span>List</span>
             </button>
           </div>
 
           <button
-            class="btn ghost resetBtn"
+            class="resetBtn"
             type="button"
             (click)="reset()"
-            [disabled]="!q && selected==='All'"
+            [disabled]="!q && selected === 'All'"
+            aria-label="Reset all filters"
           >
             Reset
           </button>
         </div>
       </div>
+
+      <!-- RESULTS SUMMARY -->
+      @if (q || selected !== 'All') {
+        <p class="resultsSummary">
+          @if (filtered.length > 0) {
+            <span>
+              Showing <strong>{{ filtered.length }}</strong> tool group{{ filtered.length !== 1 ? 's' : '' }}
+              @if (q) { for "<em>{{ q }}</em>" }
+              @if (selected !== 'All') { in <em>{{ selected }}</em> }
+            </span>
+          }
+          @if (filtered.length === 0) {
+            <span>No results — <button class="inlineLink" type="button" (click)="reset()">reset filters</button></span>
+          }
+        </p>
+      }
     </div>
   </section>
 
-  <!-- GRID -->
-  <main class="wrap">
-    <div class="grid" [class.listView]="viewMode === 'list'" aria-label="Image tools grid">
-      <article
-        class="card"
-        *ngFor="let g of filtered; trackBy: trackById"
-        [attr.data-accent]="g.accent"
-        tabindex="0"
-        role="link"
-        (click)="go(g.primaryPath)"
-        (keydown.enter)="go(g.primaryPath)"
-        (keydown.space)="go(g.primaryPath); $event.preventDefault()"
-      >
-        <div class="cardTop">
-          <div class="iconTile" [attr.data-accent]="g.accent" aria-hidden="true">
-            <span class="emoji">{{ groupEmoji(g.category) }}</span>
-          </div>
+  <!-- ═══ TOOL GRID ═══ -->
+  <main class="wrap gridWrap">
+    <div
+      class="toolGrid"
+      [class.listView]="viewMode === 'list'"
+      aria-label="Image tools"
+      role="list"
+    >
+      @for (g of filtered; track g.id) {
+        <article
+          class="toolCard"
+          role="listitem"
+          [attr.data-accent]="g.accent"
+          tabindex="0"
+          (click)="go(g.primaryPath)"
+          (keydown.enter)="go(g.primaryPath)"
+          (keydown.space)="go(g.primaryPath); $event.preventDefault()"
+          [attr.aria-label]="g.title + ' — ' + g.desc"
+        >
+          <!-- CARD GLOW OVERLAY -->
+          <span class="cardGlow" aria-hidden="true"></span>
 
-          <div class="cardHead">
-            <div class="titleRow">
-              <div class="title">{{ g.title }}</div>
-              <span class="badge" *ngIf="g.badge">{{ g.badge }}</span>
+          <!-- CARD TOP -->
+          <div class="cardTop">
+            <div class="iconTile" [attr.data-accent]="g.accent" aria-hidden="true">
+              <span class="iconEmoji">{{ groupEmoji(g.category) }}</span>
             </div>
 
-            <div class="desc">{{ g.desc }}</div>
+            <div class="cardMeta">
+              <div class="cardTitleRow">
+                <h3 class="cardTitle">{{ g.title }}</h3>
+                @if (g.badge) {
+                  <span class="cardBadge" [attr.data-badge]="g.badge">{{ g.badge }}</span>
+                }
+              </div>
+              <p class="cardDesc">{{ g.desc }}</p>
 
-            <div class="chipList" *ngIf="g.items?.length">
-              <a
-                class="chipMini"
-                *ngFor="let s of g.items"
-                [routerLink]="s.path"
-                (click)="$event.stopPropagation()"
-                [title]="s.desc || s.title"
-                [attr.data-accent]="g.accent"
-              >
-                <span class="chipIconBubble" [attr.data-accent]="g.accent" aria-hidden="true">
-                  {{ subToolEmoji(s.title, g.category) }}
-                </span>
-                <span class="chipText">{{ s.title }}</span>
-              </a>
+              <!-- SUB-TOOL CHIPS -->
+              @if (g.items?.length) {
+                <div class="chipList">
+                  @for (s of g.items; track s.id) {
+                    <a
+                      class="chipMini"
+                      [routerLink]="s.path"
+                      (click)="$event.stopPropagation()"
+                      [title]="s.desc || s.title"
+                      [attr.data-accent]="g.accent"
+                    >
+                      <span class="chipIconBubble" [attr.data-accent]="g.accent" aria-hidden="true">{{ subToolEmoji(s.title, g.category) }}</span>
+                      <span class="chipText">{{ s.title }}</span>
+                    </a>
+                  }
+                </div>
+              }
             </div>
           </div>
-        </div>
 
-        <div class="linkRow">
-          <div class="link">{{ g.cta }}</div>
-          <span class="arrow" aria-hidden="true">→</span>
-        </div>
-      </article>
+          <!-- CARD CTA -->
+          <div class="cardCta">
+            <span class="ctaText">{{ g.cta }}</span>
+            <span class="ctaArrow" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </div>
+        </article>
+      }
     </div>
 
-    <div class="empty" *ngIf="filtered.length === 0">
-      <div class="emptyTitle">No tools found</div>
-      <div class="emptySub">Try another keyword or switch category.</div>
-      <button class="btn ghost" type="button" (click)="reset()">Reset filters</button>
-    </div>
+    <!-- EMPTY STATE -->
+    @if (filtered.length === 0) {
+      <div class="emptyState" role="status" aria-live="polite">
+        <div class="emptyIcon" aria-hidden="true">🔍</div>
+        <div class="emptyTitle">No tools found</div>
+        <div class="emptySub">Try a different keyword or browse all categories.</div>
+        <button class="btnGhost emptyReset" type="button" (click)="reset()">Reset filters</button>
+      </div>
+    }
   </main>
 
-  <!-- FOOTER STRIP -->
-  <section class="footerStrip">
-    <div class="wrap fsInner">
-      <div class="fsLeft">
-        <div class="fsTitle">Private by design.</div>
-        <div class="fsSub">Most image tools run locally — no uploads, no tracking.</div>
-      </div>
+  <!-- ═══ HOW IT WORKS ═══ -->
+  <section class="howSection" aria-labelledby="how-heading">
+    <div class="wrap howInner">
+      <p class="sectionEyebrow">Simple as 1-2-3</p>
+      <h2 class="sectionTitle" id="how-heading">How It Works</h2>
+      <p class="sectionDesc">No learning curve. Just open, process, download.</p>
 
-      <div class="fsRight">
-        <a class="btn ghost" routerLink="/privacy">Privacy</a>
-        <a class="btn ghost" routerLink="/contact">Contact</a>
+      <div class="howSteps">
+        <div class="howStep">
+          <div class="howNum" aria-hidden="true">1</div>
+          <div class="howIcon" aria-hidden="true">📂</div>
+          <h3 class="howStepTitle">Open a Tool</h3>
+          <p class="howStepDesc">Pick any tool above — no sign-up required. Works on any browser, phone, or tablet.</p>
+        </div>
+        <div class="howConnector" aria-hidden="true"></div>
+        <div class="howStep">
+          <div class="howNum" aria-hidden="true">2</div>
+          <div class="howIcon" aria-hidden="true">⚡</div>
+          <h3 class="howStepTitle">Drop &amp; Process</h3>
+          <p class="howStepDesc">Drag, drop, or pick your image. Adjust settings and see live previews instantly.</p>
+        </div>
+        <div class="howConnector" aria-hidden="true"></div>
+        <div class="howStep">
+          <div class="howNum" aria-hidden="true">3</div>
+          <div class="howIcon" aria-hidden="true">⬇️</div>
+          <h3 class="howStepTitle">Download</h3>
+          <p class="howStepDesc">Grab your processed image instantly. Everything runs locally — zero uploads, zero traces.</p>
+        </div>
       </div>
     </div>
   </section>
+
+  <!-- ═══ TRUST STRIP ═══ -->
+  <section class="trustStrip" aria-label="Privacy and security information">
+    <div class="wrap trustInner">
+      <div class="trustBadge" aria-hidden="true">🔒</div>
+      <div class="trustCopy">
+        <strong class="trustTitle">All processing runs in your browser.</strong>
+        <span class="trustSub">Zero uploads. Zero tracking. Your images never leave your device.</span>
+      </div>
+      <div class="trustPills">
+        <span class="trustPill">🛡️ Private</span>
+        <span class="trustPill">🌐 Offline-Ready</span>
+        <span class="trustPill">⚡ Instant</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ FOOTER LINKS ═══ -->
+  <footer class="footerStrip">
+    <div class="wrap footerInner">
+      <div class="footerLeft">
+        <p class="footerTagline">SmartUtilitiesAI · Free Image Tools</p>
+      </div>
+      <nav class="footerLinks" aria-label="Footer links">
+        <a class="footerLink" routerLink="/tools">All Tools</a>
+        <a class="footerLink" routerLink="/privacy">Privacy</a>
+        <a class="footerLink" routerLink="/contact">Contact</a>
+      </nav>
+    </div>
+  </footer>
+
 </div>

@@ -13,10 +13,15 @@
   </div>
 
   <div class="pageWrap">
+    <!-- Back row -->
+    <div class="topBackRow">
+      <a class="backBtnRb" routerLink="/tools/image-tools">← Back to Image Tools</a>
+    </div>
+
     <!-- HERO -->
     <header class="hubHero">
-    
-
+      <h1 class="heroH1">Remove Image Background</h1>
+      <p class="sub">AI-powered background removal — 100% local, no uploads, always private.</p>
       <div class="heroActions">
         <a class="btn ghost" routerLink="/tools">← Back to Tools</a>
         <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
@@ -25,41 +30,53 @@
     </header>
 
     <!-- STEPS -->
-    <!-- STEPS -->
-<section class="stepsStrip cardGlass" aria-label="How to use remove background">
-  <div class="stepsHead">
-    <div class="stepsEyebrow">Quick steps</div>
-    <div class="stepsTitle">Remove or blur backgrounds in a few quick steps</div>
-  </div>
+    <section class="stepsStrip cardGlass" aria-label="How to use remove background">
+      <div class="stepsHead">
+        <div class="stepsEyebrow">Quick steps</div>
+        <div class="stepsTitle">Remove or blur backgrounds in a few quick steps</div>
+      </div>
 
-  <div class="stepFlow removeBgMiniSteps">
-    <div class="stepNode" [class.done]="items().length > 0">
-      <span class="stepCircle">1</span>
-      <span class="stepText">Add</span>
+      <div class="stepFlow removeBgMiniSteps">
+        <div class="stepNode" [class.done]="items().length > 0">
+          <span class="stepCircle">1</span>
+          <span class="stepText">Upload</span>
+        </div>
+
+        <span class="stepConnector" aria-hidden="true"></span>
+
+        <div class="stepNode" [class.done]="items().length > 0">
+          <span class="stepCircle">2</span>
+          <span class="stepText">AI Processes</span>
+        </div>
+
+        <span class="stepConnector" aria-hidden="true"></span>
+
+        <div class="stepNode" [class.active]="busy()" [class.done]="canDownloadAll()">
+          <span class="stepCircle">3</span>
+          <span class="stepText">Remove</span>
+        </div>
+
+        <span class="stepConnector" aria-hidden="true"></span>
+
+        <div class="stepNode" [class.done]="canDownloadAll()">
+          <span class="stepCircle">4</span>
+          <span class="stepText">Download</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Model loading bar -->
+    <div class="modelLoadBar" *ngIf="modelState()==='downloading'">
+      <div class="modelLoadBarFill" [style.width.%]="modelProgress()"></div>
+    </div>
+    <div class="modelLoadText" *ngIf="modelState()==='downloading'">
+      Loading AI model (one-time download)… {{ modelProgress() }}%
     </div>
 
-    <span class="stepConnector" aria-hidden="true"></span>
-
-    <div class="stepNode" [class.done]="items().length > 0">
-      <span class="stepCircle">2</span>
-      <span class="stepText">Tune</span>
+    <!-- Model error -->
+    <div class="modelErrorBanner" *ngIf="modelError() && modelState()==='fallback'">
+      ⚠️ {{ modelError() }}
     </div>
-
-    <span class="stepConnector" aria-hidden="true"></span>
-
-    <div class="stepNode" [class.active]="busy()" [class.done]="canDownloadAll()">
-      <span class="stepCircle">3</span>
-      <span class="stepText">Remove</span>
-    </div>
-
-    <span class="stepConnector" aria-hidden="true"></span>
-
-    <div class="stepNode" [class.done]="canDownloadAll()">
-      <span class="stepCircle">4</span>
-      <span class="stepText">Save</span>
-    </div>
-  </div>
-</section>
 
     <!-- FULL WIDTH LAYOUT -->
     <section class="layout">
@@ -123,7 +140,7 @@
 
           <div class="hubEmpty" *ngIf="filtered().length===0">
             <div class="eTitle">No matches</div>
-            <div class="eSub">Try “remove”, “blur”…</div>
+            <div class="eSub">Try "remove", "blur"…</div>
             <button class="btn soft" type="button" (click)="setQ(''); setSeg('all')">Reset</button>
           </div>
         </div>
@@ -173,70 +190,70 @@
           <!-- LEFT PANEL -->
           <div class="panel">
             <!-- BIG CREATIVE DROPZONE -->
-          <section
-  class="dropHero cardSoft"
-  [class.hasFiles]="items().length>0"
-  (drop)="onDrop($event)"
-  (dragover)="onDragOver($event)"
->
-  <input #picker type="file" accept="image/*" multiple (change)="onPickFiles($event)" hidden />
+            <section
+              class="dropHero cardSoft"
+              [class.hasFiles]="items().length>0"
+              (drop)="onDrop($event)"
+              (dragover)="onDragOver($event)"
+            >
+              <input #picker type="file" accept="image/*" multiple (change)="onPickFiles($event)" hidden />
 
-  <div class="dropHeroInner">
-    <div class="dropTop">
-      <div class="dropBadge">SmartUtilitiesAI • Background Studio</div>
-      <div class="dropOrb" aria-hidden="true">🧼</div>
-    </div>
+              <div class="dropHeroInner">
+                <div class="dropTop">
+                  <div class="dropBadge">SmartUtilitiesAI • Background Studio</div>
+                  <div class="dropOrb" aria-hidden="true">🧼</div>
+                </div>
 
-    <div class="dropCopy">
-      <div class="dropTitle">Drop images here or browse from your device</div>
-      <div class="dropSub">
-        Remove background, blur background, export transparent PNG or solid-color JPG/PNG.
-        Batch supported and processed locally in your browser.
-      </div>
-    </div>
+                <div class="dropCopy">
+                  <div class="dropTitle">Drop images here or browse from your device</div>
+                  <div class="dropSub">
+                    Remove background, blur background, export transparent PNG or solid-color JPG/PNG.
+                    Batch supported and processed locally in your browser.
+                  </div>
+                </div>
 
-    <div class="dropActions">
-      <button class="btn primary xl" type="button" (click)="picker.click()">Browse Images</button>
-      <button class="btn ghost xl" type="button" (click)="processAll()" [disabled]="busy() || items().length===0">
-        {{ activeTool()?.cta || 'Start Processing' }}
-      </button>
-    </div>
+                <div class="dropActions">
+                  <button class="btn primary xl" type="button" (click)="picker.click()">Browse Images</button>
+                  <button class="btn ghost xl" type="button" (click)="processAll()" [disabled]="busy() || items().length===0">
+                    {{ activeTool()?.cta || 'Start Processing' }}
+                  </button>
+                </div>
 
-    <div class="dropStats">
-      <div class="statPill">
-        <span class="statIcon">🔒</span>
-        <div>
-          <b>100% Local</b>
-          <span>No uploads</span>
-        </div>
-      </div>
+                <div class="dropStats">
+                  <div class="statPill">
+                    <span class="statIcon">🔒</span>
+                    <div>
+                      <b>100% Local</b>
+                      <span>No uploads</span>
+                    </div>
+                  </div>
 
-      <div class="statPill">
-        <span class="statIcon">⚡</span>
-        <div>
-          <b>Batch Ready</b>
-          <span>Fast workflow</span>
-        </div>
-      </div>
+                  <div class="statPill">
+                    <span class="statIcon">⚡</span>
+                    <div>
+                      <b>Batch Ready</b>
+                      <span>Fast workflow</span>
+                    </div>
+                  </div>
 
-      <div class="statPill">
-        <span class="statIcon">🎯</span>
-        <div>
-          <b>Before / After</b>
-          <span>Live preview</span>
-        </div>
-      </div>
+                  <div class="statPill">
+                    <span class="statIcon">🎯</span>
+                    <div>
+                      <b>Before / After</b>
+                      <span>Live preview</span>
+                    </div>
+                  </div>
 
-      <div class="statPill">
-        <span class="statIcon">🤖</span>
-        <div>
-          <b>AI + Fallback</b>
-          <span>Always runs</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+                  <div class="statPill">
+                    <span class="statIcon">🤖</span>
+                    <div>
+                      <b>AI + Fallback</b>
+                      <span>Always runs</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
 
             <div class="listHead" *ngIf="items().length">
               <div class="lhLeft">
@@ -251,6 +268,33 @@
                   <span class="k">Original:</span> {{ prettyBytes(totalOriginalBytes()) }}
                 </div>
               </div>
+            </div>
+
+            <!-- Before/after compare stage for last processed item -->
+            <div class="compareStage" *ngIf="showCompare() && canDownloadAll()">
+              <ng-container *ngFor="let it of items(); let last = last">
+                <ng-container *ngIf="last && it.state==='done' && it.outUrl">
+                  <div class="compareStageTitle">Before / After — drag to compare</div>
+                  <div
+                    class="compareStageInner"
+                    (pointerdown)="startCompare($event)"
+                    (pointermove)="onCompareDrag($event)"
+                    (pointerup)="endCompare()"
+                    (pointercancel)="endCompare()"
+                  >
+                    <img class="csBefore" [src]="it.previewUrl" [alt]="it.name + ' before'" />
+                    <div class="csAfterWrap" [style.width.%]="comparePct()">
+                      <img class="csAfter" [src]="it.outUrl" [alt]="it.name + ' after'" />
+                    </div>
+                    <div class="csHandle" [style.left.%]="comparePct()">
+                      <div class="csHandleBar"></div>
+                      <div class="csHandleCircle">⇄</div>
+                    </div>
+                    <div class="compareBadge cbLeft">Before</div>
+                    <div class="compareBadge cbRight">After</div>
+                  </div>
+                </ng-container>
+              </ng-container>
             </div>
 
             <div class="items" *ngIf="items().length; else emptyState">
@@ -305,15 +349,15 @@
                 <div class="meta">
                   <div class="name" [title]="it.name">{{ it.name }}</div>
 
-                  <div class="dims" *ngIf="it.w && it.h">
-                    {{ it.w }}×{{ it.h }}
-                    <span *ngIf="it.outW && it.outH">→ {{ it.outW }}×{{ it.outH }}</span>
+                  <div class="rbInfoRow">
+                    <span class="rbChip" *ngIf="it.w && it.h">{{ it.w }}×{{ it.h }}</span>
+                    <span class="rbChip">{{ prettyBytes(it.originalBytes) }}</span>
+                    <span class="rbChip rbChipGreen" *ngIf="it.outBytes">→ {{ prettyBytes(it.outBytes) }}</span>
                   </div>
 
-                  <div class="sizes">
-                    <span class="k">Before:</span> {{ prettyBytes(it.originalBytes) }}
-                    <span class="sep">•</span>
-                    <span class="k">After:</span> {{ it.outBytes ? prettyBytes(it.outBytes) : "—" }}
+                  <div class="dims" *ngIf="it.outW && it.outH">
+                    {{ it.w }}×{{ it.h }}
+                    <span *ngIf="it.outW && it.outH">→ {{ it.outW }}×{{ it.outH }}</span>
                   </div>
 
                   <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
@@ -321,7 +365,16 @@
                   <div class="rowBtns">
                     <button class="btn ghost" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
                     <button class="btn soft" type="button" (click)="downloadOne(it)" [disabled]="it.state!=='done'">
-                      Download
+                      Download PNG
+                    </button>
+                    <button
+                      class="btn soft"
+                      type="button"
+                      (click)="copyToClipboard(it)"
+                      [disabled]="it.state!=='done'"
+                      [title]="copyDone() ? 'Copied!' : 'Copy PNG to clipboard'"
+                    >
+                      {{ copyDone() ? '✅ Copied' : '📋 Copy PNG' }}
                     </button>
                   </div>
                 </div>
@@ -346,8 +399,21 @@
             <div class="block">
               <div class="bTitle">AI model</div>
               <div class="hint">
-                On first use, the page loads the background model inside your browser and shows a progress popup.
+                On first use, the page loads the background model inside your browser.
                 If it takes too long, it automatically switches to a fast local fallback.
+              </div>
+
+              <!-- Model loading progress (inline) -->
+              <div class="modelLoadInline" *ngIf="modelState()==='downloading'">
+                <div class="modelLoadInlineBar">
+                  <div class="modelLoadInlineFill" [style.width.%]="modelProgress()"></div>
+                </div>
+                <div class="modelLoadInlineText">{{ modelProgress() }}% — {{ modelStage() }}</div>
+              </div>
+
+              <!-- Model error hint -->
+              <div class="modelErrorHint" *ngIf="modelError()">
+                {{ modelError() }}
               </div>
 
               <div class="ctaRowInline">
@@ -365,21 +431,23 @@
                 Best for portraits, products, and cleaner scenes.
               </div>
 
-              <div class="twoCols">
-                <label class="fld">
-                  <span>Tolerance</span>
-                  <input type="number" min="5" max="120" step="1" [ngModel]="tolerance()" (ngModelChange)="setTolerance($event)" />
+              <div class="sliderBlock">
+                <label class="sliderLabel">
+                  <span>Tolerance <b>{{ tolerance() }}</b></span>
+                  <span class="sliderHint">Higher removes more background</span>
                 </label>
-
-                <label class="fld">
-                  <span>Feather</span>
-                  <input type="number" min="0" max="8" step="1" [ngModel]="feather()" (ngModelChange)="setFeather($event)" />
-                </label>
+                <input type="range" min="5" max="120" step="1" [value]="tolerance()" (input)="setTolerance($any($event.target).value)" />
               </div>
 
-              <div class="hint">Higher tolerance removes more background. Feather smooths the subject edge.</div>
+              <div class="sliderBlock" style="margin-top: 10px;">
+                <label class="sliderLabel">
+                  <span>Feather <b>{{ feather() }}</b></span>
+                  <span class="sliderHint">Smooths subject edge</span>
+                </label>
+                <input type="range" min="0" max="12" step="1" [value]="feather()" (input)="setFeather($any($event.target).value)" />
+              </div>
 
-              <label class="toggle">
+              <label class="toggle" style="margin-top: 10px;">
                 <input type="checkbox" [checked]="refineEdges()" (change)="refineEdges.set(($any($event.target).checked))" />
                 <span>Edge refine (reduce halo)</span>
               </label>
@@ -419,10 +487,13 @@
               <div class="bTitle">Blur background</div>
               <div class="hint">Keeps the subject sharp while softly blurring the background.</div>
 
-              <label class="fld">
-                <span>Blur strength (px)</span>
-                <input type="number" min="2" max="30" step="1" [ngModel]="blurPx()" (ngModelChange)="setBlurPx($event)" />
-              </label>
+              <div class="sliderBlock" style="margin-top: 8px;">
+                <label class="sliderLabel">
+                  <span>Blur strength <b>{{ blurPx() }}px</b></span>
+                  <span class="sliderHint">Higher = stronger blur effect</span>
+                </label>
+                <input type="range" min="2" max="40" step="1" [value]="blurPx()" (input)="setBlurPx($any($event.target).value)" />
+              </div>
             </div>
 
             <div class="block">

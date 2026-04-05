@@ -1,4 +1,6 @@
-<div class="theme paintingPortraitTheme">
+<div class="theme paintPage">
+
+  <!-- ── background fx ─────────────────────────────────────────── -->
   <div class="bgFx" aria-hidden="true">
     <span class="blob b1"></span>
     <span class="blob b2"></span>
@@ -7,64 +9,51 @@
   </div>
 
   <div class="pageWrap">
+
+    <!-- ── breadcrumb bar ────────────────────────────────────────── -->
     <div class="topMini">
       <div class="miniLeft">
-        <span class="miniDot" aria-hidden="true"></span>
-        <span class="miniText">SmartUtilitiesAI • Image Studio • Photo to Painting Portrait</span>
+        <span class="miniDot"></span>
+        <span class="miniText">SmartUtilitiesAI · Image Studio · Photo to Painting</span>
       </div>
       <div class="miniRight">
-        <span class="miniPill">100% Local • No Uploads</span>
+        <span class="miniPill">100% Local · No Uploads</span>
       </div>
     </div>
 
+    <!-- ── hero header ────────────────────────────────────────────── -->
     <header class="hubHero">
       <div class="heroCopy">
         <div class="eyebrow">🎨 Pro Portrait Painting Studio</div>
         <h1>Convert pictures into painting portraits</h1>
         <p class="heroSub">
-          Upload a photo, choose a polished portrait style, fine-tune the look,
-          compare before and after, and download the final result — fully in your browser.
+          Upload a photo, choose a portrait style, fine-tune controls, drag-compare before &amp; after, then download — all fully local in your browser.
         </p>
 
         <div class="heroPills">
-          <span class="heroPill">Balanced Portrait</span>
-          <span class="heroPill">Clear Sketch</span>
-          <span class="heroPill">Oil / Watercolor / Acrylic</span>
-          <span class="heroPill">Before / After Compare</span>
-          <span class="heroPill">PNG / JPG</span>
+          <span class="heroPill">✨ Balanced</span>
+          <span class="heroPill">✏️ Sketch</span>
+          <span class="heroPill">🖌️ Oil / Watercolor / Acrylic</span>
+          <span class="heroPill">🌟 Gallery</span>
+          <span class="heroPill">PNG · JPG · WebP</span>
         </div>
 
         <div class="stepsRow">
-          <div class="stepCard active">
+          <div class="stepCard" [class.active]="!hasImage">
             <span class="stepNo">1</span>
-            <div>
-              <strong>Browse</strong>
-              <small>Upload your portrait photo</small>
-            </div>
+            <div><strong>Upload</strong><small>Drop or browse</small></div>
           </div>
-
-          <div class="stepCard" [class.active]="hasImage">
+          <div class="stepCard" [class.active]="hasImage && !hasRendered">
             <span class="stepNo">2</span>
-            <div>
-              <strong>Choose Style</strong>
-              <small>Balanced, sketch, painting</small>
-            </div>
+            <div><strong>Style</strong><small>Pick a look</small></div>
           </div>
-
-          <div class="stepCard" [class.active]="hasImage">
+          <div class="stepCard" [class.active]="hasImage && hasRendered">
             <span class="stepNo">3</span>
-            <div>
-              <strong>Adjust</strong>
-              <small>Compare and fine-tune</small>
-            </div>
+            <div><strong>Compare</strong><small>Drag slider</small></div>
           </div>
-
           <div class="stepCard" [class.active]="hasRendered">
             <span class="stepNo">4</span>
-            <div>
-              <strong>Download</strong>
-              <small>PNG or JPG portrait</small>
-            </div>
+            <div><strong>Download</strong><small>PNG · JPG · WebP</small></div>
           </div>
         </div>
       </div>
@@ -73,493 +62,189 @@
         <div class="heroInfoCard">
           <div class="heroInfoTop">Portrait styles included</div>
           <div class="heroInfoList">
-            <span>✨ Balanced</span>
+            <span>✨ Balanced Portrait</span>
             <span>✏️ Clear Sketch</span>
-            <span>🖌️ Oil</span>
+            <span>🖌️ Oil Portrait</span>
             <span>💧 Watercolor</span>
-            <span>🎨 Acrylic</span>
-            <span>🌟 Gallery</span>
+            <span>🎨 Acrylic Pop</span>
+            <span>🌟 Gallery Glow</span>
           </div>
           <div class="heroInfoNote">
-            Great for profile photos, creator portraits, posters, thumbnails, social sharing, and creative profile pictures.
+            Great for profile photos, creator portraits, posters, thumbnails, and social sharing.
           </div>
         </div>
       </div>
     </header>
 
-    <div class="topActionGrid">
-      <div class="topActionMain">
-        <section
-          class="uploadHeroCard uploadWide"
-          *ngIf="!hasImage"
-          [class.dragging]="isDragging"
-          (dragover)="onDragOver($event)"
-          (dragleave)="onDragLeave($event)"
-          (drop)="onDrop($event)"
-        >
-          <div class="uploadInner">
-            <div class="uploadIcon">🖼️</div>
-            <h2>Drop your portrait photo here</h2>
-            <p>
-              Upload JPG, PNG, WEBP, or other image files and instantly turn them into polished portrait-style painting effects.
-            </p>
+    <!-- ── hidden file input ──────────────────────────────────────── -->
+    <input #fileInput class="hiddenFile" type="file" accept="image/*" (change)="onFileChange($event)" />
 
-            <div class="uploadActions">
-              <button class="btn primary" type="button" (click)="triggerBrowse()">
-                Browse Photo
-              </button>
-              <span class="orText">or drag &amp; drop</span>
-            </div>
-
-            <div class="uploadHint">
-              Best results: clear face photo, medium or close portrait, good lighting, sharp subject.
-            </div>
-          </div>
-        </section>
-
-        <section
-          class="panel uploaderCompact topUploaderBar"
-          *ngIf="hasImage"
-          [class.dragging]="isDragging"
-          (dragover)="onDragOver($event)"
-          (dragleave)="onDragLeave($event)"
-          (drop)="onDrop($event)"
-        >
-          <div class="uploaderCompactLeft">
-            <div class="uploaderBadge">🗂 Source Photo Loaded</div>
-            <div class="uploaderCompactText">
-              Replace the image anytime or drag a new photo here.
-            </div>
-          </div>
-
-          <div class="uploaderCompactActions">
-            <button class="btn primary" type="button" (click)="triggerBrowse()">Replace Photo</button>
-            <button class="btn ghost danger" type="button" (click)="resetAll()">Reset</button>
-          </div>
-        </section>
+    <!-- ── full-screen upload drop zone (no image loaded) ─────────── -->
+    <section
+      class="uploadHeroCard uploadWide"
+      *ngIf="!hasImage"
+      [class.dragging]="isDragging"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <div class="uploadInner">
+        <div class="uploadIconWrap"><div class="uploadIconRing"></div><div class="uploadIcon">🖼️</div></div>
+        <h2>Drop your portrait photo here</h2>
+        <p>Upload JPG, PNG, WEBP — instantly convert to a polished painting-style portrait.</p>
+        <div class="uploadActions">
+          <button class="btn primary lg" type="button" (click)="triggerBrowse()">Browse Photo</button>
+          <span class="orText">or drag &amp; drop</span>
+        </div>
+        <div class="uploadHint">Best results: clear face photo, good lighting, sharp subject.</div>
       </div>
+    </section>
 
-      <aside class="panel styleDockCard">
-        <div class="panelHead">
-          <div>
-            <div class="panelEyebrow">Style</div>
-            <h3>Choose portrait style</h3>
-          </div>
-        </div>
+    <!-- ── studio layout ─────────────────────────────────────────── -->
+    <div class="studioGrid" *ngIf="hasImage">
 
-        <div class="presetGrid compactPresetGrid">
-          <button
-            type="button"
-            class="presetBtn"
-            *ngFor="let preset of presets"
-            [class.active]="selectedStyle === preset.id"
-            (click)="applyPreset(preset.id)"
-          >
-            <div class="presetTop">
-              <span class="presetEmoji">{{ preset.emoji }}</span>
-              <span class="presetLabel">{{ preset.label }}</span>
-              <span class="miniReco" *ngIf="preset.id === 'balanced'">Recommended</span>
-            </div>
-            <small>{{ preset.sub }}</small>
-          </button>
-        </div>
-
-        <div class="styleDockNote">
-          Pick a style first, then upload or compare results after render.
-        </div>
-      </aside>
-    </div>
-
-    <input
-      #fileInput
-      class="hiddenFile"
-      type="file"
-      accept="image/*"
-      (change)="onFileChange($event)"
-    />
-
-    <div class="studioGrid">
+      <!-- ═══ LEFT: canvas + compare ══════════════════════════════ -->
       <div class="leftCol">
-  <section
-    class="uploadHeroCard uploadWide"
-    *ngIf="!hasImage"
-    [class.dragging]="isDragging"
-    (dragover)="onDragOver($event)"
-    (dragleave)="onDragLeave($event)"
-    (drop)="onDrop($event)"
-  >
-    <div class="uploadInner">
-      <div class="uploadIcon">🖼️</div>
-      <h2>Drop your portrait photo here</h2>
-      <p>
-        Upload JPG, PNG, WEBP, or other image files and instantly turn them into polished portrait-style painting effects.
-      </p>
 
-      <div class="uploadActions">
-        <button class="btn primary" type="button" (click)="triggerBrowse()">
-          Browse Photo
-        </button>
-        <span class="orText">or drag &amp; drop</span>
-      </div>
-
-      <div class="uploadHint">
-        Best results: clear face photo, medium or close portrait, good lighting, sharp subject.
-      </div>
-    </div>
-  </section>
-
-  <section
-    class="panel uploaderCompact topUploaderBar"
-    *ngIf="hasImage"
-    [class.dragging]="isDragging"
-    (dragover)="onDragOver($event)"
-    (dragleave)="onDragLeave($event)"
-    (drop)="onDrop($event)"
-  >
-    <div class="uploaderCompactLeft">
-      <div class="uploaderBadge">🗂 Source Photo Loaded</div>
-      <div class="uploaderCompactText">
-        Replace the image anytime or drag a new photo here.
-      </div>
-    </div>
-
-    <div class="uploaderCompactActions">
-      <button class="btn primary" type="button" (click)="triggerBrowse()">Replace Photo</button>
-      <button class="btn ghost danger" type="button" (click)="resetAll()">Reset</button>
-    </div>
-  </section>
-
-  <div class="previewGrid">
-    <section class="panel previewCard">
-      <div class="panelHead">
-        <div>
-          <div class="panelEyebrow">Original</div>
-          <h3>Source photo</h3>
-        </div>
-      </div>
-
-      <div class="canvasStage">
-        <canvas #sourceCanvas></canvas>
-        <div class="canvasEmpty" *ngIf="!hasImage">Upload a photo to preview it here.</div>
-      </div>
-    </section>
-
-    <section class="panel previewCard resultCard">
-      <div class="panelHead">
-        <div>
-          <div class="panelEyebrow">Result</div>
-          <h3>Painting / sketch portrait</h3>
-        </div>
-
-        <button class="chipBtn" type="button" (click)="rerenderNow()" [disabled]="!hasImage || busy">
-          Refresh
-        </button>
-      </div>
-
-      <div class="canvasStage resultStage">
-        <div class="renderingMask" *ngIf="busy">
-          <div class="spinner"></div>
-          <span>Rendering portrait...</span>
-        </div>
-
-        <canvas #paintCanvas></canvas>
-        <div class="canvasEmpty" *ngIf="!hasImage">Your painted portrait will appear here.</div>
-      </div>
-    </section>
-  </div>
-
-  <section
-    class="panel compareCard"
-    *ngIf="hasRendered && sourcePreviewUrl && resultPreviewUrl"
-  >
-    <div class="panelHead">
-      <div>
-        <div class="panelEyebrow">Compare</div>
-        <h3>Before / after portrait slider</h3>
-      </div>
-    </div>
-
-    <div class="compareStage" [style.aspectRatio]="getAspectRatioCss()">
-      <div
-        class="compareLayer compareBase"
-        [style.background-image]="'url(' + sourcePreviewUrl + ')'"
-      ></div>
-
-      <div
-        class="compareLayer compareTop"
-        [style.background-image]="'url(' + resultPreviewUrl + ')'"
-        [style.clip-path]="'inset(0 ' + (100 - comparePct) + '% 0 0)'"
-      ></div>
-
-      <div class="compareBadge before">Before</div>
-      <div class="compareBadge after">After</div>
-
-      <div class="compareDivider" [style.left.%]="comparePct"></div>
-    </div>
-
-    <label class="compareRange">
-      <div class="compareRangeTop">
-        <span>Slide to compare</span>
-        <strong>{{ comparePct }}%</strong>
-      </div>
-      <input
-        type="range"
-        min="0"
-        max="100"
-        [value]="comparePct"
-        (input)="onCompareInput($any($event.target).value)"
-      />
-    </label>
-  </section>
-
-  <section class="panel tipsCard">
-    <div class="panelHead">
-      <div>
-        <div class="panelEyebrow">Tips</div>
-        <h3>Get better portrait results</h3>
-      </div>
-    </div>
-
-    <div class="tipsGrid">
-      <div class="tipItem">
-        <span class="tipIcon">💡</span>
-        <div>
-          <strong>Use face-focused photos</strong>
-          <p>Portrait and half-body images usually give the strongest results.</p>
-        </div>
-      </div>
-
-      <div class="tipItem">
-        <span class="tipIcon">🌤️</span>
-        <div>
-          <strong>Choose good lighting</strong>
-          <p>Clear facial shadows and details create cleaner portrait effects.</p>
-        </div>
-      </div>
-
-      <div class="tipItem">
-        <span class="tipIcon">✏️</span>
-        <div>
-          <strong>Clear Sketch works best</strong>
-          <p>Increase Edge Focus for stronger pencil lines and more face definition.</p>
-        </div>
-      </div>
-
-      <div class="tipItem">
-        <span class="tipIcon">🖌️</span>
-        <div>
-          <strong>Balanced is the best default</strong>
-          <p>Great one-click choice when the user does not want too many adjustments.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-</div>
-
-<aside class="rightCol">
-  <section class="panel styleDockCard">
-    <div class="panelHead">
-      <div>
-        <div class="panelEyebrow">Style</div>
-        <h3>Choose portrait style</h3>
-      </div>
-    </div>
-
-    <div class="presetGrid compactPresetGrid">
-      <button
-        type="button"
-        class="presetBtn"
-        *ngFor="let preset of presets"
-        [class.active]="selectedStyle === preset.id"
-        (click)="applyPreset(preset.id)"
-      >
-        <div class="presetTop">
-          <span class="presetEmoji">{{ preset.emoji }}</span>
-          <span class="presetLabel">{{ preset.label }}</span>
-          <span class="miniReco" *ngIf="preset.id === 'balanced'">Recommended</span>
-        </div>
-        <small>{{ preset.sub }}</small>
-      </button>
-    </div>
-
-    <div class="styleDockNote">
-      Pick a style first, then upload or compare results after render.
-    </div>
-  </section>
-
-  <section class="panel controlsCard">
-    <div class="panelHead">
-      <div>
-        <div class="panelEyebrow">Crop</div>
-        <h3>Portrait ratios</h3>
-      </div>
-    </div>
-
-    <div class="aspectGrid">
-      <button
-        type="button"
-        class="aspectBtn"
-        *ngFor="let opt of aspectOptions"
-        [class.active]="selectedAspect === opt.id"
-        (click)="setAspect(opt.id)"
-      >
-        <div class="aspectTop">
-          <span class="aspectLabel">{{ opt.label }}</span>
-        </div>
-        <small>{{ opt.sub }}</small>
-      </button>
-    </div>
-
-    <div class="aspectNote">
-      Auto center-crop is applied to keep the portrait nicely framed.
-    </div>
-  </section>
-
-  <section class="panel controlsCard">
-    <div class="panelHead">
-      <div>
-        <div class="panelEyebrow">Adjust</div>
-        <h3>Painting controls</h3>
-      </div>
-    </div>
-
-    <div class="ranges">
-      <label class="rangeRow">
-        <div class="rangeTop">
-          <span>Brush strength</span>
-          <strong>{{ brushStrength }}</strong>
-        </div>
-        <input type="range" min="0" max="100" [value]="brushStrength" (input)="onSliderInput('brushStrength', $any($event.target).value)" />
-      </label>
-
-      <label class="rangeRow">
-        <div class="rangeTop">
-          <span>Softness</span>
-          <strong>{{ softness }}</strong>
-        </div>
-        <input type="range" min="0" max="100" [value]="softness" (input)="onSliderInput('softness', $any($event.target).value)" />
-      </label>
-
-      <label class="rangeRow" *ngIf="selectedStyle !== 'sketch'">
-        <div class="rangeTop">
-          <span>Color boost</span>
-          <strong>{{ colorBoost }}</strong>
-        </div>
-        <input type="range" min="0" max="100" [value]="colorBoost" (input)="onSliderInput('colorBoost', $any($event.target).value)" />
-      </label>
-
-      <label class="rangeRow">
-        <div class="rangeTop">
-          <span>Edge focus</span>
-          <strong>{{ edgeFocus }}</strong>
-        </div>
-        <input type="range" min="0" max="100" [value]="edgeFocus" (input)="onSliderInput('edgeFocus', $any($event.target).value)" />
-      </label>
-
-      <label class="rangeRow">
-        <div class="rangeTop">
-          <span>Warmth</span>
-          <strong>{{ warmth }}</strong>
-        </div>
-        <input type="range" min="-20" max="30" [value]="warmth" (input)="onSliderInput('warmth', $any($event.target).value)" />
-      </label>
-
-      <label class="rangeRow">
-        <div class="rangeTop">
-          <span>Texture</span>
-          <strong>{{ texture }}</strong>
-        </div>
-        <input type="range" min="0" max="100" [value]="texture" (input)="onSliderInput('texture', $any($event.target).value)" />
-      </label>
-
-      <label class="rangeRow">
-        <div class="rangeTop">
-          <span>Grain</span>
-          <strong>{{ grain }}</strong>
-        </div>
-        <input type="range" min="0" max="100" [value]="grain" (input)="onSliderInput('grain', $any($event.target).value)" />
-      </label>
-
-      <label class="rangeRow">
-        <div class="rangeTop">
-          <span>Vignette</span>
-          <strong>{{ vignette }}</strong>
-        </div>
-        <input type="range" min="0" max="100" [value]="vignette" (input)="onSliderInput('vignette', $any($event.target).value)" />
-      </label>
-
-      <label class="rangeRow">
-        <div class="rangeTop">
-          <span>Brightness</span>
-          <strong>{{ brightness }}</strong>
-        </div>
-        <input type="range" min="80" max="130" [value]="brightness" (input)="onSliderInput('brightness', $any($event.target).value)" />
-      </label>
-
-      <label class="rangeRow">
-        <div class="rangeTop">
-          <span>Contrast</span>
-          <strong>{{ contrast }}</strong>
-        </div>
-        <input type="range" min="80" max="150" [value]="contrast" (input)="onSliderInput('contrast', $any($event.target).value)" />
-      </label>
-
-      <label class="rangeRow">
-        <div class="rangeTop">
-          <span>Sepia tint</span>
-          <strong>{{ sepia }}</strong>
-        </div>
-        <input type="range" min="0" max="25" [value]="sepia" (input)="onSliderInput('sepia', $any($event.target).value)" />
-      </label>
-    </div>
-  </section>
-
-  <section class="panel controlsCard">
-    <div class="panelHead">
-      <div>
-        <div class="panelEyebrow">Output</div>
-        <h3>Render & download</h3>
-      </div>
-    </div>
-
-    <label class="selectWrap">
-      <span>Quality</span>
-      <select [value]="quality" (change)="onQualityChange($any($event.target).value)">
-        <option value="preview">Preview</option>
-        <option value="hd">HD</option>
-        <option value="full">Full</option>
-      </select>
-    </label>
-
-    <div class="actionGrid">
-      <button class="btn primary" type="button" (click)="rerenderNow()" [disabled]="!hasImage || busy">
-        Create Portrait
-      </button>
-
-      <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="!hasRendered || busy">
-        Download PNG
-      </button>
-
-      <button class="btn ghost" type="button" (click)="downloadJpg()" [disabled]="!hasRendered || busy">
-        Download JPG
-      </button>
-    </div>
-
-    <div class="statusBox" [attr.data-tone]="statusTone">
-      {{ statusText }}
-    </div>
-  </section>
-</aside>
-
-      <aside class="rightCol">
-        <section class="panel controlsCard">
-          <div class="panelHead">
-            <div>
-              <div class="panelEyebrow">Crop</div>
-              <h3>Portrait ratios</h3>
+        <!-- compact uploader bar -->
+        <section
+          class="uploaderBar"
+          [class.dragging]="isDragging"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+        >
+          <div class="uploaderBarLeft">
+            <span class="uploaderBadge">📷 Photo loaded</span>
+            <div class="fileInfoChips" *ngIf="fileInfo">
+              <span class="chip">{{ fileInfo.name }}</span>
+              <span class="chip">{{ fileInfo.size }}</span>
+              <span class="chip">{{ fileInfo.w }} × {{ fileInfo.h }}</span>
             </div>
           </div>
+          <div class="uploaderBarActions">
+            <button class="btn ghost sm" type="button" (click)="triggerBrowse()">Replace</button>
+            <button class="btn ghost sm danger" type="button" (click)="resetAll()">Reset</button>
+          </div>
+        </section>
 
+        <!-- progress bar -->
+        <div class="progressTrack" *ngIf="busy">
+          <div class="progressFill" [style.width.%]="progressPct"></div>
+        </div>
+
+        <!-- canvas preview grid -->
+        <div class="previewGrid">
+          <section class="panel previewCard">
+            <div class="panelHead">
+              <div class="panelEyebrow">Original</div>
+              <h3>Source photo</h3>
+            </div>
+            <div class="canvasStage">
+              <canvas #sourceCanvas></canvas>
+            </div>
+          </section>
+
+          <section class="panel previewCard resultCard">
+            <div class="panelHead">
+              <div class="panelEyebrow">Result</div>
+              <h3>{{ activePresetLabel }}</h3>
+              <button class="chipBtn" type="button" (click)="rerenderNow()" [disabled]="busy">↺ Refresh</button>
+            </div>
+            <div class="canvasStage resultStage">
+              <div class="renderingMask" *ngIf="busy">
+                <div class="spinner"></div>
+                <span>Rendering…</span>
+              </div>
+              <canvas #paintCanvas></canvas>
+            </div>
+          </section>
+        </div>
+
+        <!-- before/after drag compare -->
+        <section class="panel compareCard" *ngIf="hasRendered && sourcePreviewUrl && resultPreviewUrl">
+          <div class="panelHead">
+            <div class="panelEyebrow">Compare</div>
+            <h3>Drag to reveal before / after</h3>
+          </div>
+
+          <div
+            class="compareStage"
+            [style.aspectRatio]="getAspectRatioCss()"
+            (pointerdown)="startDragCompare($event)"
+            (pointermove)="moveDragCompare($event)"
+            (pointerup)="endDragCompare()"
+            (pointercancel)="endDragCompare()"
+            style="cursor: col-resize; touch-action: none; user-select: none;"
+          >
+            <div class="compareLayer compareBase" [style.background-image]="'url(' + sourcePreviewUrl + ')'"></div>
+            <div class="compareLayer compareTop"
+                 [style.background-image]="'url(' + resultPreviewUrl + ')'"
+                 [style.clip-path]="'inset(0 ' + (100 - comparePct) + '% 0 0)'"></div>
+            <div class="compareHandle" [style.left.%]="comparePct">
+              <div class="handleLine"></div>
+              <div class="handleKnob">⟺</div>
+            </div>
+            <div class="compareBadge before">Before</div>
+            <div class="compareBadge after">After</div>
+          </div>
+
+          <label class="compareRange">
+            <div class="compareRangeTop">
+              <span>Slide or drag on image to compare</span>
+              <strong>{{ comparePct }}%</strong>
+            </div>
+            <input type="range" min="0" max="100" [value]="comparePct"
+                   (input)="onCompareInput($any($event.target).value)" />
+          </label>
+        </section>
+
+        <!-- tips -->
+        <section class="panel tipsCard">
+          <div class="panelHead"><div class="panelEyebrow">Tips</div><h3>Get better results</h3></div>
+          <div class="tipsGrid">
+            <div class="tipItem"><span class="tipIcon">💡</span><div><strong>Use face-focused photos</strong><p>Portrait and half-body images give the strongest painting effects.</p></div></div>
+            <div class="tipItem"><span class="tipIcon">🌤️</span><div><strong>Good lighting matters</strong><p>Clear facial shadows and detail create cleaner portrait effects.</p></div></div>
+            <div class="tipItem"><span class="tipIcon">✏️</span><div><strong>Clear Sketch tip</strong><p>Raise Edge Focus for stronger pencil lines and face definition.</p></div></div>
+            <div class="tipItem"><span class="tipIcon">🖌️</span><div><strong>Balanced is best default</strong><p>One-click choice when you don't want to manually adjust anything.</p></div></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ═══ RIGHT: controls ══════════════════════════════════════ -->
+      <aside class="rightCol">
+
+        <!-- mobile tab switcher -->
+        <div class="mobileTabs">
+          <button type="button" [class.active]="mobileTab === 'style'"  (click)="setMobileTab('style')">🎨 Style</button>
+          <button type="button" [class.active]="mobileTab === 'adjust'" (click)="setMobileTab('adjust')">⚙️ Adjust</button>
+          <button type="button" [class.active]="mobileTab === 'output'" (click)="setMobileTab('output')">⬇️ Output</button>
+        </div>
+
+        <!-- ── Style panel ─────────────────────────────────────── -->
+        <section class="panel" [class.tabHidden]="mobileTab !== 'style'">
+          <div class="panelHead"><div class="panelEyebrow">Style</div><h3>Portrait style</h3></div>
+          <div class="presetGrid">
+            <button
+              type="button"
+              class="presetBtn"
+              *ngFor="let p of presets"
+              [class.active]="selectedStyle === p.id"
+              (click)="applyPreset(p.id)"
+            >
+              <div class="presetTop">
+                <span class="presetEmoji">{{ p.emoji }}</span>
+                <span class="presetLabel">{{ p.label }}</span>
+                <span class="recoBadge" *ngIf="p.id === 'balanced'">Best</span>
+              </div>
+              <small>{{ p.sub }}</small>
+            </button>
+          </div>
+        </section>
+
+        <!-- ── Aspect ratio ────────────────────────────────────── -->
+        <section class="panel" [class.tabHidden]="mobileTab !== 'style'">
+          <div class="panelHead"><div class="panelEyebrow">Crop</div><h3>Portrait ratios</h3></div>
           <div class="aspectGrid">
             <button
               type="button"
@@ -568,153 +253,105 @@
               [class.active]="selectedAspect === opt.id"
               (click)="setAspect(opt.id)"
             >
-              <div class="aspectTop">
-                <span class="aspectLabel">{{ opt.label }}</span>
-              </div>
+              <span class="aspectLabel">{{ opt.label }}</span>
               <small>{{ opt.sub }}</small>
             </button>
           </div>
-
-          <div class="aspectNote">
-            Auto center-crop is applied to keep the portrait nicely framed.
-          </div>
+          <div class="panelNote">Auto center-crop keeps the portrait nicely framed.</div>
         </section>
 
-        <section class="panel controlsCard">
+        <!-- ── Adjust sliders ──────────────────────────────────── -->
+        <section class="panel" [class.tabHidden]="mobileTab !== 'adjust'">
           <div class="panelHead">
-            <div>
-              <div class="panelEyebrow">Adjust</div>
-              <h3>Painting controls</h3>
-            </div>
+            <div><div class="panelEyebrow">Adjust</div><h3>Painting controls</h3></div>
+            <button class="chipBtn" type="button" (click)="resetSliders()">Reset</button>
           </div>
 
           <div class="ranges">
             <label class="rangeRow">
-              <div class="rangeTop">
-                <span>Brush strength</span>
-                <strong>{{ brushStrength }}</strong>
-              </div>
+              <div class="rangeTop"><span>Brush strength</span><strong>{{ brushStrength }}</strong></div>
               <input type="range" min="0" max="100" [value]="brushStrength" (input)="onSliderInput('brushStrength', $any($event.target).value)" />
             </label>
-
             <label class="rangeRow">
-              <div class="rangeTop">
-                <span>Softness</span>
-                <strong>{{ softness }}</strong>
-              </div>
+              <div class="rangeTop"><span>Softness</span><strong>{{ softness }}</strong></div>
               <input type="range" min="0" max="100" [value]="softness" (input)="onSliderInput('softness', $any($event.target).value)" />
             </label>
-
             <label class="rangeRow" *ngIf="selectedStyle !== 'sketch'">
-              <div class="rangeTop">
-                <span>Color boost</span>
-                <strong>{{ colorBoost }}</strong>
-              </div>
+              <div class="rangeTop"><span>Color boost</span><strong>{{ colorBoost }}</strong></div>
               <input type="range" min="0" max="100" [value]="colorBoost" (input)="onSliderInput('colorBoost', $any($event.target).value)" />
             </label>
-
             <label class="rangeRow">
-              <div class="rangeTop">
-                <span>Edge focus</span>
-                <strong>{{ edgeFocus }}</strong>
-              </div>
+              <div class="rangeTop"><span>Edge focus</span><strong>{{ edgeFocus }}</strong></div>
               <input type="range" min="0" max="100" [value]="edgeFocus" (input)="onSliderInput('edgeFocus', $any($event.target).value)" />
             </label>
-
             <label class="rangeRow">
-              <div class="rangeTop">
-                <span>Warmth</span>
-                <strong>{{ warmth }}</strong>
-              </div>
+              <div class="rangeTop"><span>Warmth</span><strong>{{ warmth }}</strong></div>
               <input type="range" min="-20" max="30" [value]="warmth" (input)="onSliderInput('warmth', $any($event.target).value)" />
             </label>
-
             <label class="rangeRow">
-              <div class="rangeTop">
-                <span>Texture</span>
-                <strong>{{ texture }}</strong>
-              </div>
+              <div class="rangeTop"><span>Texture</span><strong>{{ texture }}</strong></div>
               <input type="range" min="0" max="100" [value]="texture" (input)="onSliderInput('texture', $any($event.target).value)" />
             </label>
-
             <label class="rangeRow">
-              <div class="rangeTop">
-                <span>Grain</span>
-                <strong>{{ grain }}</strong>
-              </div>
+              <div class="rangeTop"><span>Grain</span><strong>{{ grain }}</strong></div>
               <input type="range" min="0" max="100" [value]="grain" (input)="onSliderInput('grain', $any($event.target).value)" />
             </label>
-
             <label class="rangeRow">
-              <div class="rangeTop">
-                <span>Vignette</span>
-                <strong>{{ vignette }}</strong>
-              </div>
+              <div class="rangeTop"><span>Vignette</span><strong>{{ vignette }}</strong></div>
               <input type="range" min="0" max="100" [value]="vignette" (input)="onSliderInput('vignette', $any($event.target).value)" />
             </label>
-
             <label class="rangeRow">
-              <div class="rangeTop">
-                <span>Brightness</span>
-                <strong>{{ brightness }}</strong>
-              </div>
+              <div class="rangeTop"><span>Brightness</span><strong>{{ brightness }}</strong></div>
               <input type="range" min="80" max="130" [value]="brightness" (input)="onSliderInput('brightness', $any($event.target).value)" />
             </label>
-
             <label class="rangeRow">
-              <div class="rangeTop">
-                <span>Contrast</span>
-                <strong>{{ contrast }}</strong>
-              </div>
+              <div class="rangeTop"><span>Contrast</span><strong>{{ contrast }}</strong></div>
               <input type="range" min="80" max="150" [value]="contrast" (input)="onSliderInput('contrast', $any($event.target).value)" />
             </label>
-
             <label class="rangeRow">
-              <div class="rangeTop">
-                <span>Sepia tint</span>
-                <strong>{{ sepia }}</strong>
-              </div>
+              <div class="rangeTop"><span>Sepia tint</span><strong>{{ sepia }}</strong></div>
               <input type="range" min="0" max="25" [value]="sepia" (input)="onSliderInput('sepia', $any($event.target).value)" />
             </label>
           </div>
         </section>
 
-        <section class="panel controlsCard">
-          <div class="panelHead">
-            <div>
-              <div class="panelEyebrow">Output</div>
-              <h3>Render & download</h3>
-            </div>
-          </div>
+        <!-- ── Output / download ────────────────────────────────── -->
+        <section class="panel outputCard" [class.tabHidden]="mobileTab !== 'output'">
+          <div class="panelHead"><div class="panelEyebrow">Output</div><h3>Render &amp; download</h3></div>
 
           <label class="selectWrap">
             <span>Quality</span>
             <select [value]="quality" (change)="onQualityChange($any($event.target).value)">
-              <option value="preview">Preview</option>
-              <option value="hd">HD</option>
-              <option value="full">Full</option>
+              <option value="preview">Preview (fast)</option>
+              <option value="hd">HD (recommended)</option>
+              <option value="full">Full resolution</option>
             </select>
           </label>
 
           <div class="actionGrid">
-            <button class="btn primary" type="button" (click)="rerenderNow()" [disabled]="!hasImage || busy">
-              Create Portrait
-            </button>
-
-            <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="!hasRendered || busy">
-              Download PNG
-            </button>
-
-            <button class="btn ghost" type="button" (click)="downloadJpg()" [disabled]="!hasRendered || busy">
-              Download JPG
+            <button class="btn primary fullW" type="button" (click)="rerenderNow()" [disabled]="busy">
+              <span *ngIf="!busy">🎨 Create Portrait</span>
+              <span *ngIf="busy">Rendering… {{ progressPct | number:'1.0-0' }}%</span>
             </button>
           </div>
 
-          <div class="statusBox" [attr.data-tone]="statusTone">
-            {{ statusText }}
+          <div class="downloadGroup" *ngIf="hasRendered">
+            <div class="downloadGroupLabel">Download as</div>
+            <div class="downloadBtns">
+              <button class="btn ghost sm" type="button" (click)="downloadPng()" [disabled]="busy">PNG</button>
+              <button class="btn ghost sm" type="button" (click)="downloadJpg()" [disabled]="busy">JPG</button>
+              <button class="btn ghost sm" type="button" (click)="downloadWebp()" [disabled]="busy">WebP</button>
+              <button class="btn ghost sm" type="button" (click)="copyToClipboard()" [disabled]="busy || copyDone">
+                {{ copyDone ? '✅ Copied!' : '📋 Copy' }}
+              </button>
+            </div>
           </div>
+
+          <div class="statusBox" [attr.data-tone]="statusTone">{{ statusText }}</div>
         </section>
+
       </aside>
-    </div>
-  </div>
-</div>
+    </div><!-- /studioGrid -->
+
+  </div><!-- /pageWrap -->
+</div><!-- /theme -->

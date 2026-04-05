@@ -68,6 +68,8 @@ export class ImageCompressorPage {
   items = signal<ImgItem[]>([]);
   busy = signal(false);
   progress = signal(0);
+  copyDone = signal(false);
+  progressPct = signal(0);
 
   preset = signal<PresetKey>("email_1mb");
   qualityMode = signal<QualityMode>("visually_lossless");
@@ -93,6 +95,13 @@ export class ImageCompressorPage {
     this.items().reduce((a, b) => a + (b.savingsBytes || 0), 0)
   );
   canDownloadAll = computed(() => this.items().some((x) => x.state === "done"));
+
+  totalSavingsPct = computed(() => {
+    const inBytes = this.totalOriginalBytes();
+    const outBytes = this.totalOutBytes();
+    if (!inBytes || !outBytes) return 0;
+    return Math.round((1 - outBytes / inBytes) * 100);
+  });
 
   // ===== template-safe helpers =====
   toNumber(v: any, fallback = 0) {
@@ -512,6 +521,31 @@ const needsAlpha = this.keepTransparency() && srcIsPng && realAlpha;
     return `${base}.suai.${ext}`;
   }
 
+  async copyToClipboard(it: ImgItem) {
+    if (!it.outBlob) return;
+    try {
+      const pngBlob = it.outMime === "image/png"
+        ? it.outBlob
+        : await (async () => {
+            const bmp = await createImageBitmap(it.outBlob!);
+            const c = document.createElement("canvas");
+            c.width = bmp.width;
+            c.height = bmp.height;
+            const ctx = c.getContext("2d")!;
+            ctx.drawImage(bmp, 0, 0);
+            bmp.close();
+            return this.canvasToBlob(c, "image/png", 1);
+          })();
+      await (navigator.clipboard as any).write([
+        new ClipboardItem({ "image/png": pngBlob }),
+      ]);
+      this.copyDone.set(true);
+      setTimeout(() => this.copyDone.set(false), 2000);
+    } catch {
+      // clipboard not supported silently
+    }
+  }
+
   async downloadOne(it: ImgItem) {
     if (!it.outBlob || !it.outName) return;
     const a = document.createElement("a");
@@ -573,6 +607,7 @@ const needsAlpha = this.keepTransparency() && srcIsPng && realAlpha;
     this.resizeEnabled.set(v);
     if (this.preset() !== "custom") this.preset.set("custom");
   }
+
   private hasRealAlpha(ctx: CanvasRenderingContext2D, w: number, h: number): boolean {
   // Sample a few pixels only (fast)
   const sample = ctx.getImageData(

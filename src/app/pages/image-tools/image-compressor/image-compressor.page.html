@@ -7,9 +7,39 @@
   </div>
 
   <div class="pageWrap">
+    <!-- Back row -->
     <div class="topBackRow">
       <a class="backBtn" routerLink="/tools/image-tools">← Back to Image Tools</a>
     </div>
+
+    <!-- Hero -->
+    <header class="heroSection">
+      <h1 class="heroTitle">Image Compressor</h1>
+      <p class="heroSub">Compress JPG, PNG, WebP &amp; AVIF — 100% local, no uploads, no quality loss.</p>
+      <div class="heroStatBar">
+        <div class="heroStat">
+          <span class="heroStatVal">{{ items().length }}</span>
+          <span class="heroStatLabel">Files</span>
+        </div>
+        <div class="heroStatDiv"></div>
+        <div class="heroStat">
+          <span class="heroStatVal">{{ canDownloadAll() ? (prettyBytes(totalSavingsBytes()) + ' saved') : '—' }}</span>
+          <span class="heroStatLabel">Size saved</span>
+        </div>
+        <div class="heroStatDiv"></div>
+        <div class="heroStat">
+          <span class="heroStatVal">{{ toPercent(quality()) }}%</span>
+          <span class="heroStatLabel">Quality</span>
+        </div>
+        <ng-container *ngIf="canDownloadAll()">
+          <div class="heroStatDiv"></div>
+          <div class="heroStat">
+            <span class="heroStatVal green">{{ totalSavingsPct() }}%</span>
+            <span class="heroStatLabel">Total reduction</span>
+          </div>
+        </ng-container>
+      </div>
+    </header>
 
     <div class="stepFlow plainSteps">
       <div class="stepNode" [class.done]="items().length > 0">
@@ -31,8 +61,6 @@
         <span class="stepText">Download</span>
       </div>
     </div>
-
-    
 
     <section class="mainGrid">
       <!-- LEFT -->
@@ -130,6 +158,14 @@
               <div class="meta">
                 <div class="name" [title]="it.name">{{ it.name }}</div>
 
+                <!-- File info chips -->
+                <div class="fileInfoRow">
+                  <span class="infoChip" *ngIf="it.w && it.h">{{ it.w }}×{{ it.h }}</span>
+                  <span class="infoChip">{{ prettyBytes(it.originalBytes) }}</span>
+                  <span class="infoChip chipGreen" *ngIf="it.outBytes">→ {{ prettyBytes(it.outBytes) }}</span>
+                  <span class="infoChip chipSave" *ngIf="it.savingsPct != null">{{ it.savingsPct }}% saved</span>
+                </div>
+
                 <div class="statusRow" *ngIf="it.state==='processing'">
                   <div class="statusText">{{ it.statusText || 'Compressing…' }}</div>
                   <div class="miniBar" aria-label="Compression progress">
@@ -142,17 +178,8 @@
                   <span class="donePill">Completed • Ready to download</span>
                 </div>
 
-                <div class="dims" *ngIf="it.w && it.h">
-                  {{ it.w }}×{{ it.h }}
-                  <span *ngIf="it.outW && it.outH">→ {{ it.outW }}×{{ it.outH }}</span>
-                </div>
-
-                <div class="sizes">
-                  <span class="k">Before:</span> {{ prettyBytes(it.originalBytes) }}
-                  <span class="sep">•</span>
-                  <span class="k">After:</span> {{ it.outBytes ? prettyBytes(it.outBytes) : "—" }}
-                  <span class="sep" *ngIf="it.savingsPct!=null">•</span>
-                  <span class="save" *ngIf="it.savingsPct!=null">Saved {{ it.savingsPct }}%</span>
+                <div class="dims" *ngIf="it.outW && it.outH && (it.outW !== it.w || it.outH !== it.h)">
+                  Resized: {{ it.outW }}×{{ it.outH }}
                 </div>
 
                 <div class="errMsg" *ngIf="it.state==='error'">{{ it.error }}</div>
@@ -170,6 +197,16 @@
                     Download
                   </button>
 
+                  <button
+                    class="btn soft"
+                    type="button"
+                    (click)="copyToClipboard(it)"
+                    [disabled]="it.state!=='done'"
+                    [title]="copyDone() ? 'Copied!' : 'Copy PNG to clipboard'"
+                  >
+                    {{ copyDone() ? '✅ Copied' : '📋 Copy' }}
+                  </button>
+
                   <app-share-widget
                     *ngIf="it.state==='done'"
                     [compact]="true"
@@ -180,6 +217,30 @@
               </div>
             </article>
           </div>
+
+          <!-- Before / After comparison for last processed item -->
+          <ng-container *ngIf="canDownloadAll()">
+            <ng-container *ngFor="let it of items(); let last = last">
+              <div class="compareSection" *ngIf="last && it.state==='done' && it.outUrl">
+                <div class="compareTitle">Before / After Preview</div>
+                <div class="compareGrid">
+                  <div class="compareCol">
+                    <div class="compareBadge">Before</div>
+                    <img class="compareImg" [src]="it.previewUrl" [alt]="it.name + ' original'" />
+                    <div class="compareLabel">{{ prettyBytes(it.originalBytes) }}</div>
+                  </div>
+                  <div class="compareCol">
+                    <div class="compareBadge compareBadgeGreen">After</div>
+                    <img class="compareImg" [src]="it.outUrl" [alt]="it.name + ' compressed'" />
+                    <div class="compareLabel">
+                      {{ prettyBytes(it.outBytes || 0) }}
+                      <span class="chipSave" *ngIf="it.savingsPct"> −{{ it.savingsPct }}%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+          </ng-container>
         </section>
 
         <ng-template #emptyFilesState>
@@ -276,6 +337,11 @@
                 <div class="statLabel">Saved</div>
                 <div class="statVal green">{{ prettyBytes(totalSavingsBytes()) }}</div>
               </div>
+
+              <div class="stat">
+                <div class="statLabel">Reduction</div>
+                <div class="statVal green">{{ totalSavingsPct() }}%</div>
+              </div>
             </div>
 
             <div class="resultActions">
@@ -304,46 +370,48 @@
 
           <div class="block">
             <div class="bTitle">Preset</div>
-            <div class="presetGrid">
-              <button class="pbtn" type="button" [class.on]="preset()==='email_1mb'" (click)="applyPreset('email_1mb')">
-                <div class="pTop">📧 Email</div>
-                <div class="pSub">~1MB target</div>
-              </button>
+            <div class="presetScroll">
+              <div class="presetGrid">
+                <button class="pbtn" type="button" [class.on]="preset()==='email_1mb'" (click)="applyPreset('email_1mb')">
+                  <div class="pTop">📧 Email</div>
+                  <div class="pSub">~1MB target</div>
+                </button>
 
-              <button class="pbtn" type="button" [class.on]="preset()==='whatsapp'" (click)="applyPreset('whatsapp')">
-                <div class="pTop">💬 WhatsApp</div>
-                <div class="pSub">fast share</div>
-              </button>
+                <button class="pbtn" type="button" [class.on]="preset()==='whatsapp'" (click)="applyPreset('whatsapp')">
+                  <div class="pTop">💬 WhatsApp</div>
+                  <div class="pSub">fast share</div>
+                </button>
 
-              <button class="pbtn" type="button" [class.on]="preset()==='instagram'" (click)="applyPreset('instagram')">
-                <div class="pTop">📸 Instagram</div>
-                <div class="pSub">clean HQ</div>
-              </button>
+                <button class="pbtn" type="button" [class.on]="preset()==='instagram'" (click)="applyPreset('instagram')">
+                  <div class="pTop">📸 Instagram</div>
+                  <div class="pSub">clean HQ</div>
+                </button>
 
-              <button class="pbtn" type="button" [class.on]="preset()==='facebook'" (click)="applyPreset('facebook')">
-                <div class="pTop">👥 Facebook</div>
-                <div class="pSub">balanced</div>
-              </button>
+                <button class="pbtn" type="button" [class.on]="preset()==='facebook'" (click)="applyPreset('facebook')">
+                  <div class="pTop">👥 Facebook</div>
+                  <div class="pSub">balanced</div>
+                </button>
 
-              <button class="pbtn" type="button" [class.on]="preset()==='x'" (click)="applyPreset('x')">
-                <div class="pTop">✖️ X</div>
-                <div class="pSub">share safe</div>
-              </button>
+                <button class="pbtn" type="button" [class.on]="preset()==='x'" (click)="applyPreset('x')">
+                  <div class="pTop">✖️ X</div>
+                  <div class="pSub">share safe</div>
+                </button>
 
-              <button class="pbtn" type="button" [class.on]="preset()==='linkedin'" (click)="applyPreset('linkedin')">
-                <div class="pTop">💼 LinkedIn</div>
-                <div class="pSub">professional</div>
-              </button>
+                <button class="pbtn" type="button" [class.on]="preset()==='linkedin'" (click)="applyPreset('linkedin')">
+                  <div class="pTop">💼 LinkedIn</div>
+                  <div class="pSub">professional</div>
+                </button>
 
-              <button class="pbtn" type="button" [class.on]="preset()==='web_hd'" (click)="applyPreset('web_hd')">
-                <div class="pTop">🌐 Web</div>
-                <div class="pSub">HD + light</div>
-              </button>
+                <button class="pbtn" type="button" [class.on]="preset()==='web_hd'" (click)="applyPreset('web_hd')">
+                  <div class="pTop">🌐 Web</div>
+                  <div class="pSub">HD + light</div>
+                </button>
 
-              <button class="pbtn" type="button" [class.on]="preset()==='custom'" (click)="applyPreset('custom')">
-                <div class="pTop">⚙️ Custom</div>
-                <div class="pSub">manual</div>
-              </button>
+                <button class="pbtn" type="button" [class.on]="preset()==='custom'" (click)="applyPreset('custom')">
+                  <div class="pTop">⚙️ Custom</div>
+                  <div class="pSub">manual</div>
+                </button>
+              </div>
             </div>
           </div>
 

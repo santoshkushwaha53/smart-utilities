@@ -337,6 +337,14 @@ export class ImageToolsPage {
     return this.categoryEmoji(c);
   }
 
+  get totalToolCount(): number {
+    return this.groups.reduce((sum, g) => sum + g.items.length, 0);
+  }
+
+  scrollToGrid(): void {
+    document.querySelector('.toolGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   subToolEmoji(title: string, category: HubCategory): string {
     const t = title.toLowerCase();
 

@@ -98,6 +98,17 @@ export class RemoveBackgroundPage implements OnDestroy {
   outBgColor = signal<string>("#ffffff");
   outFormat = signal<"png" | "jpg">("png");
 
+  // Copy to clipboard
+  copyDone = signal(false);
+
+  // Before/after compare slider
+  comparePct = signal(50);
+  showCompare = signal(false);
+  private isDraggingCompare = false;
+
+  // Model error
+  modelError = signal("");
+
   // Model modal UI
   modelModalOpen = signal(false);
   modelProgress = signal(0);
@@ -208,6 +219,48 @@ export class RemoveBackgroundPage implements OnDestroy {
   ngOnDestroy(): void {
     this.clearModelTimers();
     this.clearAll();
+  }
+
+  async copyToClipboard(it: ImgItem) {
+    if (!it.outBlob) return;
+    try {
+      const pngBlob = it.outBlob.type === "image/png"
+        ? it.outBlob
+        : await (async () => {
+            const bmp = await createImageBitmap(it.outBlob!);
+            const c = document.createElement("canvas");
+            c.width = bmp.width;
+            c.height = bmp.height;
+            c.getContext("2d")!.drawImage(bmp, 0, 0);
+            bmp.close();
+            return this.canvasToBlob(c, "image/png", 1);
+          })();
+      await (navigator.clipboard as any).write([
+        new ClipboardItem({ "image/png": pngBlob }),
+      ]);
+      this.copyDone.set(true);
+      setTimeout(() => this.copyDone.set(false), 2000);
+    } catch {
+      // clipboard not supported silently
+    }
+  }
+
+  startCompare(ev: PointerEvent) {
+    this.isDraggingCompare = true;
+    (ev.target as HTMLElement).setPointerCapture(ev.pointerId);
+    this.onCompareDrag(ev);
+  }
+
+  onCompareDrag(ev: PointerEvent) {
+    if (!this.isDraggingCompare) return;
+    const el = (ev.currentTarget as HTMLElement);
+    const rect = el.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(100, ((ev.clientX - rect.left) / rect.width) * 100));
+    this.comparePct.set(Math.round(pct));
+  }
+
+  endCompare() {
+    this.isDraggingCompare = false;
   }
 
   setQ(v: string) {
@@ -365,6 +418,12 @@ export class RemoveBackgroundPage implements OnDestroy {
 
       const avg = this.items().reduce((a, x) => a + (x.progress ?? 0), 0) / Math.max(1, total);
       this.progress.set(Math.round(avg));
+
+      // Show compare slider after first successful item
+      if (next.state === "done" && !this.showCompare()) {
+        this.showCompare.set(true);
+        this.comparePct.set(50);
+      }
     }
 
     this.busy.set(false);
@@ -429,6 +488,7 @@ export class RemoveBackgroundPage implements OnDestroy {
     this.modelProgress.set(100);
     this.modelStage.set("AI took too long, so SmartUtilitiesAI switched to fast local edge detection.");
     this.modelModalOpen.set(true);
+    this.modelError.set("Browser doesn't support AI background removal. Try Chrome or Edge.");
 
     this.modelHideTimer = setTimeout(() => {
       this.modelModalOpen.set(false);

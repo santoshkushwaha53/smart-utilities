@@ -495,9 +495,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   // ─── Image Tools ──────────────────────────────────────────────────────────
 
   "/tools/image-tools": {
-    title: "Image Tools — Compress, Crop, Resize & Convert",
+    title: "Free Online Image Tools — Compress, Resize, Convert & Edit Images | SmartUtilitiesAI",
     description:
-      "Free online image tools: compress, crop, resize, convert, create passport photos, and apply artistic effects — all processed locally in your browser.",
+      "18+ free online image tools: compress, resize, crop, convert (JPG, PNG, WebP, AVIF), remove background, create passport photos, and more. All processing runs locally in your browser — 100% private, no uploads.",
     canonicalPath: "/tools/image-tools",
     robots: "index,follow",
     ogType: "website",
@@ -511,7 +511,7 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
       "@type": "WebApplication",
       name: "Image Tools Hub — SmartUtilitiesAI",
       url: "https://smartutilitiesai.com/tools/image-tools",
-      description: "Free online image tools: compress, crop, resize, convert, passport photo and more — all browser-based.",
+      description: "18+ free online image tools: compress, resize, crop, convert, remove background, passport photo and more — all browser-based, 100% private.",
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Any (browser-based)",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -520,9 +520,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/compress": {
-    title: "Image Compressor Online Free — SmartUtilitiesAI",
+    title: "Free Image Compressor Online — Reduce File Size Without Quality Loss | SmartUtilitiesAI",
     description:
-      "Compress JPG, PNG, WebP and GIF images online for free. Reduce file size by up to 90% without visible quality loss — runs locally, no uploads needed.",
+      "Compress JPG, PNG, WebP and AVIF images without noticeable quality loss. Reduce file size for web, WhatsApp, email and social media. Batch compress up to 60 images at once — 100% free, no uploads.",
     canonicalPath: "/tools/image-tools/compress",
     robots: "index,follow",
     ogType: "website",
@@ -536,7 +536,7 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
       "@type": "WebApplication",
       name: "Image Compressor — SmartUtilitiesAI",
       url: "https://smartutilitiesai.com/tools/image-tools/compress",
-      description: "Compress JPG, PNG, WebP and GIF images online for free. Reduce file size up to 90% without visible quality loss.",
+      description: "Compress JPG, PNG, WebP and AVIF images without noticeable quality loss. Batch compress up to 60 images at once — 100% free, no uploads.",
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Any (browser-based)",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -545,9 +545,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/crop": {
-    title: "Image Cropper Online Free — SmartUtilitiesAI",
+    title: "Free Image Crop & Editor Online — Crop, Rotate, Flip, Blur & Add Text | SmartUtilitiesAI",
     description:
-      "Crop images online for free with precise controls. Set custom dimensions, aspect ratios, or freehand crop — browser-based, no signup, no uploads to servers.",
+      "Crop images to any size or aspect ratio, rotate, flip, blur backgrounds, add text overlays, and apply one-click filters — all free in your browser. No uploads, no account needed.",
     canonicalPath: "/tools/image-tools/crop",
     robots: "index,follow",
     ogType: "website",
@@ -560,9 +560,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/resize": {
-    title: "Image Resizer Online Free — SmartUtilitiesAI",
+    title: "Free Image Resizer Online — Resize Images to Exact Pixels or Percent | SmartUtilitiesAI",
     description:
-      "Resize images online to any dimensions for free. Set exact pixels or percentages, maintain aspect ratio, and download instantly — no uploads, fully private.",
+      "Resize images to exact pixel dimensions or percentage. Supports batch resize with aspect lock, presets for Instagram, A4, LinkedIn, and YouTube. 100% local, no uploads.",
     canonicalPath: "/tools/image-tools/resize",
     robots: "index,follow",
     ogType: "website",
@@ -575,9 +575,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/convert": {
-    title: "Image Converter Online Free — SmartUtilitiesAI",
+    title: "Free Image Converter Online — Convert JPG, PNG, WebP, AVIF, ICO & More | SmartUtilitiesAI",
     description:
-      "Convert images between JPG, PNG, WebP, GIF, BMP and more online for free. Fast batch conversion runs entirely in your browser — no server uploads.",
+      "Convert images between JPG, PNG, WebP, AVIF, GIF, BMP, SVG, ICO and more. Batch convert multiple files at once. Supports HEIC from iPhone — all free, runs locally in your browser.",
     canonicalPath: "/tools/image-tools/convert",
     robots: "index,follow",
     ogType: "website",
@@ -590,9 +590,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/passport-photo": {
-    title: "Passport Photo Maker Online Free — SmartUtilitiesAI",
+    title: "Free Passport Photo Maker Online — Create ID Photos for Any Country | SmartUtilitiesAI",
     description:
-      "Create passport and visa photos online for free. Auto-crop to official sizes (US, UK, India, Schengen), adjust background, and print-ready download.",
+      "Create passport and ID photos for India, USA, UK, UAE, Saudi Arabia, Malaysia, Singapore and 20+ countries. Auto-crop, background removal, correct sizing — free and 100% local.",
     canonicalPath: "/tools/image-tools/passport-photo",
     robots: "index,follow",
     ogType: "website",
@@ -606,7 +606,7 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
       "@type": "WebApplication",
       name: "Passport Photo Maker — SmartUtilitiesAI",
       url: "https://smartutilitiesai.com/tools/image-tools/passport-photo",
-      description: "Create passport and visa photos online for free. Auto-crop to official sizes and download print-ready images.",
+      description: "Create passport and ID photos for India, USA, UK, UAE, Saudi Arabia, Malaysia, Singapore and 20+ countries. Auto-crop, background removal — free and 100% local.",
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Any (browser-based)",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -615,9 +615,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/photo-to-painting": {
-    title: "Photo to Painting Converter Online — SmartUtilitiesAI",
+    title: "Free Photo to Painting Converter — Turn Photos into Digital Art | SmartUtilitiesAI",
     description:
-      "Transform your photos into stunning paintings online. Apply oil, watercolor, sketch, and more artistic effects — browser-based, no uploads to external servers.",
+      "Turn your photos into beautiful digital paintings: oil, watercolor, acrylic, sketch, and gallery portrait styles. 6 styles, 11 adjustment sliders, before/after compare — all free in your browser.",
     canonicalPath: "/tools/image-tools/photo-to-painting",
     robots: "index,follow",
     ogType: "website",
@@ -630,9 +630,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/raw-processor": {
-    title: "RAW Image Processor Online — SmartUtilitiesAI",
+    title: "Free RAW Photo Processor Online — Convert RAW to JPG, PNG, WebP | SmartUtilitiesAI",
     description:
-      "Process and convert RAW camera files online for free. Adjust exposure, white balance, and export to JPG or PNG — privacy-first, browser-based RAW processor.",
+      "Process DSLR and mirrorless camera RAW photos in your browser. Convert CR2, NEF, ARW and more to JPG, PNG, WebP. Add watermarks, control quality. Batch processing with ZIP export — 100% local.",
     canonicalPath: "/tools/image-tools/raw-processor",
     robots: "index,follow",
     ogType: "website",
@@ -642,6 +642,86 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
     jsonLd: undefined,
+  },
+
+  "/tools/image-tools/image-compressor": {
+    title: "Free Batch Image Compressor with Presets — WhatsApp, Instagram, Web | SmartUtilitiesAI",
+    description:
+      "Batch compress images with presets for WhatsApp, Instagram, and web. Reduce file sizes without quality loss — 100% free, runs locally in your browser, no uploads.",
+    canonicalPath: "/tools/image-tools/image-compressor",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-image-compressor.png",
+  },
+
+  "/tools/image-tools/remove-background/remove-bg": {
+    title: "Free AI Background Remover — Remove Background from Photo Online | SmartUtilitiesAI",
+    description:
+      "Remove background from any photo instantly using AI. Perfect cutouts for portraits, products, and logos — free, no signup, runs locally in your browser, no uploads.",
+    canonicalPath: "/tools/image-tools/remove-background/remove-bg",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-remove-background-remove-bg.png",
+  },
+
+  "/tools/image-tools/remove-background/blur-bg": {
+    title: "Free AI Background Blur — Blur Photo Background Online | SmartUtilitiesAI",
+    description:
+      "Blur the background of any photo using AI — create a professional bokeh effect for portraits and product shots. Free, instant, runs locally in your browser, no uploads.",
+    canonicalPath: "/tools/image-tools/remove-background/blur-bg",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-remove-background-blur-bg.png",
+  },
+
+  "/tools/image-tools/resize-image/custom": {
+    title: "Free Custom Image Resizer — Resize to Exact Pixels Online | SmartUtilitiesAI",
+    description:
+      "Resize images to exact custom pixel dimensions online for free. Set width and height independently or lock aspect ratio — instant download, no uploads, fully private.",
+    canonicalPath: "/tools/image-tools/resize-image/custom",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-resize-image-custom.png",
+  },
+
+  "/tools/image-tools/jpg-to-png": {
+    title: "Free JPG to PNG Converter Online — Convert JPEG to PNG | SmartUtilitiesAI",
+    description:
+      "Convert JPG and JPEG images to PNG format online for free. Supports batch conversion, preserves quality, and adds transparent background — runs locally, no uploads.",
+    canonicalPath: "/tools/image-tools/jpg-to-png",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-jpg-to-png.png",
+  },
+
+  "/tools/image-tools/png-to-jpg": {
+    title: "Free PNG to JPG Converter Online — Convert PNG to JPEG | SmartUtilitiesAI",
+    description:
+      "Convert PNG images to JPG/JPEG format online for free. Reduce file size, set quality level, batch convert multiple files — 100% local processing, no uploads.",
+    canonicalPath: "/tools/image-tools/png-to-jpg",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-png-to-jpg.png",
+  },
+
+  "/tools/image-tools/to-webp": {
+    title: "Free Image to WebP Converter — Convert JPG/PNG to WebP Online | SmartUtilitiesAI",
+    description:
+      "Convert JPG, PNG, GIF and other image formats to WebP for faster web loading. Batch convert, control quality, instant download — 100% free, no uploads.",
+    canonicalPath: "/tools/image-tools/to-webp",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-to-webp.png",
+  },
+
+  "/tools/image-tools/heic-to-jpg": {
+    title: "Free HEIC to JPG Converter — Convert iPhone Photos Online | SmartUtilitiesAI",
+    description:
+      "Convert HEIC and HEIF photos from iPhone to JPG/JPEG instantly online for free. Batch convert, preserve quality — runs locally in your browser, no uploads ever.",
+    canonicalPath: "/tools/image-tools/heic-to-jpg",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-heic-to-jpg.png",
+  },
+
+  "/tools/image-tools/sharpen-image": {
+    title: "Free Image Sharpener Online — Sharpen Blurry Photos | SmartUtilitiesAI",
+    description:
+      "Sharpen blurry or soft-focus photos online for free. Adjust sharpness intensity with a live preview — 100% browser-based, no uploads, instant results.",
+    canonicalPath: "/tools/image-tools/sharpen-image",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-sharpen-image.png",
+  },
+
+  "/tools/image-tools/grayscale": {
+    title: "Free Grayscale Image Converter — Convert Photo to Black & White | SmartUtilitiesAI",
+    description:
+      "Convert any photo to grayscale or black and white online for free. Supports batch conversion with adjustable contrast — instant download, no uploads, 100% private.",
+    canonicalPath: "/tools/image-tools/grayscale",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-grayscale.png",
   },
 
   // ─── PDF Tools ────────────────────────────────────────────────────────────

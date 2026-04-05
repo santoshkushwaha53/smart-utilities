@@ -99,6 +99,11 @@ constructor() {
   });
 }
 
+  // --- new pro signals ---
+  compareMode = signal(false);
+  fileInfo = signal<{ name: string; size: string; w: number; h: number } | null>(null);
+  copyDone = signal(false);
+
   // hub UI
   q = signal("");
   seg = signal<Seg>("popular");
@@ -479,10 +484,17 @@ constructor() {
         it.w = dim.w;
         it.h = dim.h;
 
-        // if first item, set aspect ratio for lock (nice UX)
+        // if first item, set aspect ratio for lock + populate fileInfo
         if (this.items().length === 0 && next.length === 0 && dim.w && dim.h) {
           const r = dim.w / Math.max(1, dim.h);
           if (Number.isFinite(r) && r > 0) this.aspectRatio.set(r);
+
+          this.fileInfo.set({
+            name: f.name,
+            size: this.prettyBytes(f.size),
+            w: dim.w,
+            h: dim.h,
+          });
         }
       } catch {}
 
@@ -507,6 +519,7 @@ constructor() {
     }
     this.items.set([]);
     this.progress.set(0);
+    this.fileInfo.set(null);
   }
 
   // ----- Resize engine -----
@@ -694,6 +707,45 @@ constructor() {
       await this.downloadOne(it);
       await new Promise((r) => setTimeout(r, 120));
     }
+  }
+
+  async copyToClipboard(it?: ImgItem) {
+    // If no item passed, pick the first done item
+    const target = it ?? this.items().find((x) => x.state === "done" && x.outBlob);
+    if (!target?.outBlob) return;
+    try {
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        const pngBlob = target.outBlob.type === "image/png"
+          ? target.outBlob
+          : await this.blobToPng(target.outBlob);
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+      } else {
+        await this.downloadOne(target);
+      }
+      this.copyDone.set(true);
+      setTimeout(() => this.copyDone.set(false), 2000);
+    } catch {
+      await this.downloadOne(target);
+    }
+  }
+
+  private blobToPng(blob: Blob): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) { URL.revokeObjectURL(url); return reject(new Error("No canvas")); }
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((b) => b ? resolve(b) : reject(new Error("toBlob failed")), "image/png");
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("img load failed")); };
+      img.src = url;
+    });
   }
 
   // ----- Small utils -----
