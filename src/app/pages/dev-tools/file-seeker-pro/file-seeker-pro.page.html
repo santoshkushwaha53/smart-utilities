@@ -1,0 +1,274 @@
+<div class="su-file-seeker-page">
+  <div class="su-bg su-bg-a"></div>
+  <div class="su-bg su-bg-b"></div>
+  <div class="su-bg su-bg-c"></div>
+
+  <section class="su-shell">
+    <div class="su-tool-wrap">
+      <div class="su-top-strip">
+        <div class="su-top-left">
+          <div class="su-badges">
+            <span class="su-badge private">🔒 Private</span>
+            <span class="su-badge local">⚡ Local browser search</span>
+            <span class="su-badge files">📄 PDF · Word · Excel · DAT</span>
+          </div>
+          <h1>FileSeeker Pro</h1>
+          <p>
+            Search inside folders and files locally. Find the keyword, count matches, preview lines,
+            and export results without uploading by default.
+          </p>
+        </div>
+
+        <div class="su-top-stats">
+          <article class="su-stat-box">
+            <strong>{{ sourceItems.length | number }}</strong>
+            <span>files loaded</span>
+          </article>
+          <article class="su-stat-box">
+            <strong>{{ results.length | number }}</strong>
+            <span>matched files</span>
+          </article>
+          <article class="su-stat-box">
+            <strong>{{ totalResultMatches | number }}</strong>
+            <span>total matches</span>
+          </article>
+        </div>
+      </div>
+
+      <div class="su-main-grid">
+        <aside class="su-panel su-search-panel">
+          <div class="su-panel-head">
+            <div>
+              <h2>Start search</h2>
+              <p>Choose a folder or files, type a keyword, then search.</p>
+            </div>
+            <span class="su-status" [class.active]="isSearching">{{ isSearching ? 'Searching' : 'Ready' }}</span>
+          </div>
+
+          <div class="su-action-grid">
+            <button type="button" class="su-btn su-btn-primary" (click)="pickFolder()">📂 Choose folder</button>
+            <button type="button" class="su-btn su-btn-soft" (click)="openFallbackFolderPicker()">🗂️ Fallback</button>
+            <button type="button" class="su-btn su-btn-soft" (click)="openFilePicker()">📄 Pick files</button>
+          </div>
+
+          <div class="su-mini-info">
+            <span class="su-chip">{{ supportsDirectoryPicker ? 'Folder API supported' : 'Fallback mode active' }}</span>
+            <span class="su-chip">{{ searchableFileSupportLabel }}</span>
+          </div>
+
+          <div class="su-field-block">
+            <label class="su-label">Keyword, phrase, or regex</label>
+            <div class="su-search-row">
+              <input
+                [(ngModel)]="query"
+                (keyup.enter)="beginSearch()"
+                class="su-input"
+                placeholder="invoice, payment due, customerId, error.*"
+              />
+              <button type="button" class="su-btn su-btn-gradient" (click)="beginSearch()" [disabled]="isSearching || !hasSources">
+                🔎 Search
+              </button>
+            </div>
+          </div>
+
+          <div class="su-options-grid">
+            <label class="su-option"><input type="checkbox" [(ngModel)]="options.caseSensitive" /> Case sensitive</label>
+            <label class="su-option"><input type="checkbox" [(ngModel)]="options.wholeWord" /> Whole word</label>
+            <label class="su-option"><input type="checkbox" [(ngModel)]="options.regex" /> Regex</label>
+            <label class="su-option"><input type="checkbox" [(ngModel)]="options.includeSubfolders" /> Subfolders</label>
+            <label class="su-option"><input type="checkbox" [(ngModel)]="options.searchFilenames" /> Filenames</label>
+            <label class="su-option"><input type="checkbox" [(ngModel)]="options.onlyCheckedFiles" /> Checked only</label>
+          </div>
+
+          <div class="su-advanced-grid">
+            <div class="su-field-block">
+              <label class="su-label">Include</label>
+              <input [(ngModel)]="options.includeExtText" class="su-input" placeholder="pdf, docx, xlsx, dat" />
+            </div>
+            <div class="su-field-block">
+              <label class="su-label">Exclude</label>
+              <input [(ngModel)]="options.excludeExtText" class="su-input" placeholder="png, jpg, zip" />
+            </div>
+            <div class="su-field-block su-small-field">
+              <label class="su-label">Max MB</label>
+              <input [(ngModel)]="options.maxFileSizeMb" type="number" min="1" max="100" class="su-input" />
+            </div>
+          </div>
+
+          <div class="su-toolbar">
+            <button type="button" class="su-btn su-btn-soft" (click)="clearAll()">Reset</button>
+            <button type="button" class="su-btn su-btn-soft" (click)="toggleSelectAllSources(true)" [disabled]="!sourceItems.length">Select all</button>
+            <button type="button" class="su-btn su-btn-soft" (click)="toggleSelectAllSources(false)" [disabled]="!sourceItems.length">Clear</button>
+            <button type="button" class="su-btn su-btn-soft" (click)="exportResultsCsv()" [disabled]="!results.length">Export CSV</button>
+            <button type="button" class="su-btn su-btn-danger" (click)="cancelSearch()" [disabled]="!isSearching">Stop</button>
+          </div>
+
+          <div class="su-progress" *ngIf="isSearching || progressPercent > 0">
+            <div class="su-progress-meta">
+              <span>{{ progressLabel }}</span>
+              <span>{{ progressPercent }}%</span>
+            </div>
+            <div class="su-progress-track">
+              <div class="su-progress-fill" [style.width.%]="progressPercent"></div>
+            </div>
+          </div>
+
+          <div class="su-message su-note" *ngIf="statusMessage">{{ statusMessage }}</div>
+          <div class="su-message su-error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+          <div class="su-recent" *ngIf="recentQueries.length">
+            <span class="su-recent-label">Recent</span>
+            <button type="button" class="su-chip su-chip-btn" *ngFor="let recent of recentQueries" (click)="useRecentQuery(recent)">
+              {{ recent }}
+            </button>
+          </div>
+
+          <input #folderFallbackInput type="file" hidden multiple [attr.webkitdirectory]="''" (change)="onFolderFallbackSelected($event)" />
+          <input #fileInput type="file" hidden multiple (change)="onFilesSelected($event)" />
+        </aside>
+
+        <section class="su-content-stack">
+          <div class="su-stats-grid">
+            <article class="su-panel su-mini-stat">
+              <span class="su-mini-label">Selected</span>
+              <strong>{{ selectedCount }}</strong>
+              <small>{{ topLevelCount }} top • {{ nestedCount }} nested</small>
+            </article>
+            <article class="su-panel su-mini-stat">
+              <span class="su-mini-label">Special files</span>
+              <strong>{{ officeLikeCount + datLikeCount }}</strong>
+              <small>PDF / Word / Excel / DAT</small>
+            </article>
+            <article class="su-panel su-mini-stat">
+              <span class="su-mini-label">Privacy</span>
+              <strong>Local</strong>
+              <small>No upload by default</small>
+            </article>
+          </div>
+
+          <div class="su-panel su-results-panel">
+            <div class="su-panel-head results-head">
+              <div>
+                <h2>Search results</h2>
+                <p>{{ resultsCaption }}</p>
+              </div>
+              <select class="su-input su-sort" [(ngModel)]="sortMode" (ngModelChange)="applyResultSorting()">
+                <option value="matches">Most matches</option>
+                <option value="name">Name</option>
+                <option value="path">Path</option>
+                <option value="recent">Recently modified</option>
+              </select>
+            </div>
+
+            <div class="su-results-empty" *ngIf="!results.length">
+              <div class="su-empty-icon">🔎</div>
+              <h3>No results yet</h3>
+              <p>Pick files or a folder, type a keyword, then search.</p>
+            </div>
+
+            <div class="su-results-list" *ngIf="results.length">
+              <article
+                class="su-result-card"
+                *ngFor="let result of results; trackBy: trackByResultId"
+                [class.active]="activeResult?.id === result.id"
+                (click)="selectResult(result)"
+              >
+                <div class="su-result-top">
+                  <div class="su-result-title-wrap">
+                    <div class="su-file-icon">{{ iconForExtension(result.extension) }}</div>
+                    <div class="su-file-copy">
+                      <h3>{{ result.name }}</h3>
+                      <p>{{ result.path }}</p>
+                    </div>
+                  </div>
+                  <div class="su-result-pills">
+                    <span class="su-chip strong">{{ result.totalMatches }} matches</span>
+                    <span class="su-chip" *ngIf="result.filenameMatched">filename hit</span>
+                  </div>
+                </div>
+
+                <div class="su-result-meta">
+                  <span>{{ result.lines.length }} matching lines</span>
+                  <span>{{ formatBytes(result.size) }}</span>
+                  <span>{{ formatDate(result.lastModified) }}</span>
+                </div>
+
+                <div class="su-line-pills" *ngIf="result.lines.length">
+                  <span class="su-chip" *ngFor="let line of result.lines | slice:0:8">Line {{ line }}</span>
+                  <span class="su-chip" *ngIf="result.lines.length > 8">+{{ result.lines.length - 8 }} more</span>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="su-bottom-grid">
+            <div class="su-panel su-sources-panel">
+              <div class="su-panel-head">
+                <div>
+                  <h2>Picked files</h2>
+                  <p>Filter, check, and control exactly what gets searched.</p>
+                </div>
+                <input [(ngModel)]="sourceFilter" class="su-input su-source-filter" placeholder="Filter files by name or path" />
+              </div>
+
+              <div class="su-source-toolbar">
+                <span class="su-chip">{{ filteredSourceItems.length }} visible</span>
+                <span class="su-chip">{{ skippedBinaryCount }} binary skipped</span>
+                <span class="su-chip">{{ oversizedCount }} oversized</span>
+              </div>
+
+              <div class="su-source-empty" *ngIf="!filteredSourceItems.length">
+                <div class="su-empty-icon">📁</div>
+                <h3>No files picked yet</h3>
+                <p>Choose a folder or files to create your local search set.</p>
+              </div>
+
+              <div class="su-source-list" *ngIf="filteredSourceItems.length">
+                <label class="su-source-row" *ngFor="let item of filteredSourceItems; trackBy: trackBySourceId">
+                  <div class="su-source-main">
+                    <input type="checkbox" [(ngModel)]="item.selected" />
+                    <div class="su-file-icon small">{{ iconForExtension(item.extension) }}</div>
+                    <div class="su-file-copy">
+                      <h3>{{ item.name }}</h3>
+                      <p>{{ item.path }}</p>
+                    </div>
+                  </div>
+                  <div class="su-source-meta">
+                    <span>{{ item.extension || 'file' }}</span>
+                    <span>{{ formatBytes(item.size) }}</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="su-panel su-preview-panel">
+              <div class="su-panel-head">
+                <div>
+                  <h2>Preview</h2>
+                  <p>{{ activeResult ? activeResult.path : 'Open a result to inspect matching lines' }}</p>
+                </div>
+                <div class="su-preview-meta" *ngIf="activeResult">
+                  <span>{{ activeResult.totalMatches }} matches</span>
+                  <span>{{ activeResult.lines.length }} lines</span>
+                </div>
+              </div>
+
+              <div class="su-preview-empty" *ngIf="!activeResult">
+                <div class="su-empty-icon">✨</div>
+                <h3>Preview panel ready</h3>
+                <p>Search results open here with highlighted snippets and line numbers.</p>
+              </div>
+
+              <div class="su-preview-list" *ngIf="activeResult">
+                <article class="su-preview-item" *ngFor="let snippet of activeResult.snippets">
+                  <div class="su-preview-line">{{ snippet.line }}</div>
+                  <div class="su-preview-code" [innerHTML]="snippet.html"></div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>

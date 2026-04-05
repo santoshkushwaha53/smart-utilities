@@ -1,0 +1,201 @@
+<div class="theme">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← PDF Tools</a>
+    </div>
+
+    <section class="heroMini">
+      <h1>PDF to Excel</h1>
+      <p class="sub">Extract tables and text from PDF into a clean Excel spreadsheet — fully local, no upload.</p>
+      <div class="heroActions">
+        <button class="btn primary sm" type="button" (click)="filePick.click()">Upload PDF</button>
+        <input #filePick type="file" accept=".pdf" multiple hidden (change)="onPickFiles($event)" />
+      </div>
+    </section>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="items().length > 0"><span class="stepCircle">1</span><span class="stepText">Upload</span></div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="busy() || doneCount() > 0"><span class="stepCircle">2</span><span class="stepText">Extract</span></div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="doneCount() > 0"><span class="stepCircle">3</span><span class="stepText">Download</span></div>
+    </div>
+
+    <div class="mainGrid">
+      <!-- LEFT -->
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button class="btn ghost sm" type="button" (click)="clearAll()" *ngIf="items().length" [disabled]="busy()">Clear all</button>
+          </div>
+          <label class="heroPick" [class.hasFile]="items().length > 0" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+            <input type="file" accept=".pdf" multiple (change)="onPickFiles($event)" />
+            <div class="pickGlow"></div>
+            <div class="pickIconWrap"><div class="pickIcon">📊</div></div>
+            <div class="pickTitle">{{ items().length ? 'Add more PDFs' : 'Drop PDF files here' }}</div>
+            <div class="pickSub">Text is extracted locally — tables, rows, columns preserved</div>
+          </label>
+
+          <div class="fileMetaCard" *ngIf="items().length">
+            <div class="fileMetaTop">
+              <span class="fileName">{{ items().length }} file(s) · {{ prettyBytes(totalOriginalBytes()) }}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- File list -->
+        <section class="card orderCard" *ngIf="items().length">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Files</div>
+              <div class="help">One Excel file per PDF. Each page becomes a separate sheet.</div>
+            </div>
+            <button class="btn primary actionBtn" type="button" (click)="convertAll()" [disabled]="busy() || !items().length">
+              {{ busy() ? ('Extracting… ' + progress() + '%') : 'Convert All' }}
+            </button>
+          </div>
+
+          <div class="list">
+            <div class="rowItem" *ngFor="let it of items()">
+              <div class="rowMain">
+                <div class="thumbBox"><div class="thumbFall">📊</div><div class="doneCheck" *ngIf="it.state === 'done'">✓</div></div>
+                <div class="nameBlock">
+                  <div class="name" [title]="it.name">{{ it.name }}</div>
+                  <div class="meta">
+                    {{ prettyBytes(it.originalBytes) }}
+                    <span *ngIf="it.outBytes"> → {{ prettyBytes(it.outBytes) }}</span>
+                    <span *ngIf="it.pages"> · {{ it.pages }} page(s)</span>
+                    <span *ngIf="it.rowCount"> · ~{{ it.rowCount }} rows</span>
+                  </div>
+                  <div class="statusLine" *ngIf="it.state === 'processing'">
+                    <span>{{ it.statusText }}</span><span>{{ it.progress }}%</span>
+                  </div>
+                  <div class="miniProgress" *ngIf="it.state === 'processing'">
+                    <div class="miniProgressFill" [style.width.%]="it.progress"></div>
+                  </div>
+                  <div class="errMsg" *ngIf="it.state === 'error'">{{ it.error }}</div>
+                </div>
+              </div>
+              <div class="rowActions">
+                <button class="miniBtn" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
+                <button class="miniBtn" type="button" (click)="showPreview(it)" *ngIf="it.state === 'done'">Preview</button>
+                <button class="miniBtn" type="button" (click)="downloadOne(it)" [disabled]="it.state !== 'done'">Download</button>
+                <button class="miniBtn primaryMini" type="button" (click)="convertItem(it.id)" [disabled]="busy()">Extract</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section class="card settingsCard" *ngIf="items().length">
+          <div class="cardHead"><div class="cardTitle">Settings</div></div>
+          <div class="settingsGrid">
+            <label class="field">
+              <span class="miniLbl">Column gap (PDF points)</span>
+              <input class="input" type="number" min="4" max="80" [ngModel]="colGapPt()" (ngModelChange)="colGapPt.set(+$event)" />
+            </label>
+            <label class="field">
+              <span class="miniLbl">Row Y-tolerance (points)</span>
+              <input class="input" type="number" min="1" max="20" [ngModel]="rowTolPt()" (ngModelChange)="rowTolPt.set(+$event)" />
+            </label>
+          </div>
+          <div class="toggleRow">
+            <label class="toggleLine"><input type="checkbox" [ngModel]="oneSheetMode()" (ngModelChange)="oneSheetMode.set($event)" /> All pages in one sheet</label>
+            <label class="toggleLine" style="margin-top:8px"><input type="checkbox" [ngModel]="trimEmpty()" (ngModelChange)="trimEmpty.set($event)" /> Trim empty rows</label>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT output -->
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div><div class="sideTitle">Output</div><div class="sideMini">Excel files ready here</div></div>
+            <div class="statusPill" [class.ready]="doneCount() > 0" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && doneCount() === 0">Waiting</span>
+              <span *ngIf="doneCount() > 0">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="doneCount() === 0; else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual"><div class="emptyRing"></div><div class="emptyIcon">📊</div></div>
+              <div class="emptyTitle">Excel files appear here</div>
+              <div class="emptyText">Upload PDFs and click Convert All to extract tables.</div>
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" type="button" (click)="convertAll()" [disabled]="busy() || !items().length">
+                  {{ busy() ? ('Extracting… ' + progress() + '%') : 'Convert All' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap"><div class="successRing"></div><div class="successCenter">✅</div></div>
+              <div class="resultTitle">{{ doneCount() }} Excel file(s) ready</div>
+            </div>
+            <div class="statsGrid">
+              <div class="stat"><div class="statLabel">Files</div><div class="statVal">{{ items().length }}</div></div>
+              <div class="stat"><div class="statLabel">Converted</div><div class="statVal">{{ doneCount() }}</div></div>
+            </div>
+            <div class="resultActions">
+              <button class="btn primary bigDownload" type="button" (click)="downloadAll()">
+                {{ doneCount() > 1 ? 'Download ZIP' : 'Download Excel' }}
+              </button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Data Preview Modal -->
+  <div class="processOverlay" *ngIf="previewItem()">
+    <div class="previewModal">
+      <div class="previewHead">
+        <div>
+          <div class="processTitle" style="font-size:18px">Data Preview — {{ previewItem()?.name }}</div>
+          <div class="processText" style="font-size:12px;margin-top:4px">First page · {{ previewItem()?.preview?.length }} rows · {{ previewCols() }} columns</div>
+        </div>
+        <button class="btn ghost sm" type="button" (click)="hidePreview()">✕ Close</button>
+      </div>
+      <div class="previewTableWrap" *ngIf="previewItem()?.preview?.length">
+        <table class="previewTable">
+          <tbody>
+            <tr *ngFor="let row of previewItem()!.preview; let ri = index">
+              <td class="rowNum">{{ ri + 1 }}</td>
+              <td *ngFor="let cell of row">{{ cell }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="doneActions">
+        <button class="btn primary" type="button" (click)="downloadOne(previewItem()!)">Download Excel</button>
+        <button class="btn ghost sm" type="button" (click)="hidePreview()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress modal -->
+  <div class="processOverlay" *ngIf="processModalOpen()">
+    <div class="processModal">
+      <ng-container *ngIf="!processDone(); else doneTpl">
+        <div class="processIcon">📊</div>
+        <div class="processTitle">Extracting Data</div>
+        <div class="processText">Text is being extracted locally in your browser.</div>
+        <div class="processBar"><div class="processBarFill" [style.width.%]="progressPct()"></div></div>
+        <div class="processMeta"><span>{{ progressPct() }}%</span><span>{{ modalStatusText() }}</span></div>
+      </ng-container>
+      <ng-template #doneTpl>
+        <div class="doneRingWrap"><div class="doneRing"></div><div class="doneCenter">✅</div></div>
+        <div class="processTitle">Extraction complete</div>
+        <div class="doneActions">
+          <button class="btn primary bigDownload" type="button" (click)="downloadAndCloseModal()">{{ doneCount() > 1 ? 'Download ZIP' : 'Download Excel' }}</button>
+          <button class="btn ghost sm" type="button" (click)="closeProcessModal()">Close</button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

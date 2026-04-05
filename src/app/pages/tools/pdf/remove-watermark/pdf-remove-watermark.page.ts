@@ -9,11 +9,11 @@ import {
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 
-import { PDFDocument, rgb } from "pdf-lib";
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
+import { PDFDocument, rgb, PDFName, PDFArray, PDFDict, PDFHexString, PDFString } from "pdf-lib";
+import * as pdfjsLib from "pdfjs-dist";
 
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+  "pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url
 ).toString();
 
@@ -164,7 +164,8 @@ export class PdfRemoveWatermarkPage implements AfterViewChecked {
       this.pdfFile = file;
 
       const buf = await file.arrayBuffer();
-      const bytes = new Uint8Array(buf);
+      // Keep a copy — pdfjs transfers its buffer to the worker (neutering the original)
+      const bytes = new Uint8Array(buf.slice(0));
 
       const doc = await PDFDocument.load(new Uint8Array(bytes));
       const pages = doc.getPageCount();
@@ -177,9 +178,8 @@ export class PdfRemoveWatermarkPage implements AfterViewChecked {
       this.rangeTo = pages;
       this.outName.set(this.suggestOutName(file.name));
 
-      const loadingTask = (pdfjsLib as any).getDocument({
-        data: new Uint8Array(bytes),
-      });
+      // Give pdfjs the original buf to transfer; our bytes copy stays intact
+      const loadingTask = (pdfjsLib as any).getDocument({ data: buf });
       this.inputPdfJsDoc = await loadingTask.promise;
 
       this.pendingInputPreviewPage = 1;
@@ -246,11 +246,7 @@ export class PdfRemoveWatermarkPage implements AfterViewChecked {
 
     try {
       const buffer = await this.pdfFile.arrayBuffer();
-      const bytes = new Uint8Array(buffer);
-
-      const loadingTask = (pdfjsLib as any).getDocument({
-        data: new Uint8Array(bytes),
-      });
+      const loadingTask = (pdfjsLib as any).getDocument({ data: buffer });
       const doc = await loadingTask.promise;
 
       const totalPages = doc.numPages || 0;
@@ -284,14 +280,16 @@ export class PdfRemoveWatermarkPage implements AfterViewChecked {
       }
 
       const avg = this.averageRects(rects);
+      const DETECT_SCALE = 1.2; // must match viewport scale used in detection
 
-      this.detectedBoxX = avg.x;
-      this.detectedBoxY = avg.y;
-      this.detectedBoxWidth = avg.w;
-      this.detectedBoxHeight = avg.h;
+      // Convert canvas pixels → PDF points
+      this.detectedBoxX = avg.x / DETECT_SCALE;
+      this.detectedBoxY = avg.y / DETECT_SCALE;
+      this.detectedBoxWidth = avg.w / DETECT_SCALE;
+      this.detectedBoxHeight = avg.h / DETECT_SCALE;
 
-      this.boxWidth = Math.round(avg.w);
-      this.boxHeight = Math.round(avg.h);
+      this.boxWidth = Math.round(this.detectedBoxWidth);
+      this.boxHeight = Math.round(this.detectedBoxHeight);
       this.areaPos = "custom";
       this.offsetX = 0;
       this.offsetY = 0;
@@ -364,12 +362,10 @@ export class PdfRemoveWatermarkPage implements AfterViewChecked {
         endIdx = Math.min(total - 1, this.rangeTo - 1);
       }
 
-      this.progressPct.set(22);
-      this.statusText.set("Preparing removal box…");
+      this.progressPct.set(20);
+      this.statusText.set("Stripping watermark layers…");
 
       const fill = this.hexToRgb(this.fillColor || "#ffffff");
-      const opacity = this.clamp(Number(this.fillOpacity || 1), 0.05, 1);
-
       const applyCount = Math.max(1, endIdx - startIdx + 1);
       let done = 0;
 
@@ -377,12 +373,40 @@ export class PdfRemoveWatermarkPage implements AfterViewChecked {
         const page = pages[i];
         const { width, height } = page.getSize();
 
+        this.statusText.set(`Cleaning page ${done + 1} of ${applyCount}…`);
+
+        // ── Strategy 1: Remove ALL annotations ────────────────────────────────
+        // Annotation-based watermarks (Acrobat, iLovePDF, Smallpdf, etc.) are
+        // rendered OVER the content stream, so a rectangle in the stream won't cover
+        // them. Clearing Annots is the only reliable fix.
+        try {
+          const annotsKey = PDFName.of('Annots');
+          if (page.node.has(annotsKey)) {
+            page.node.set(annotsKey, doc.context.obj([]));
+          }
+        } catch {}
+
+        // ── Strategy 2: Remove Optional Content Groups (layers) ───────────────
+        // Some tools add watermarks as a named OCG layer.
+        try {
+          this.stripWatermarkOCGs(doc);
+        } catch {}
+
+        // ── Strategy 3: Strip suspicious transparent XObjects from resources ──
+        // Content-stream watermarks are often form XObjects with low opacity.
+        try {
+          this.stripWatermarkXObjects(page, doc);
+        } catch {}
+
+        // ── Strategy 4: Draw an opaque cover rectangle ─────────────────────────
+        // Catches remaining text/image watermarks drawn directly in the content
+        // stream (e.g. diagonal text with low opacity).
         const boxW = this.clamp(Number(this.boxWidth || 260), 10, width);
         const boxH = this.clamp(Number(this.boxHeight || 90), 10, height);
 
         let pos: { x: number; y: number };
-
         if (this.removalMode === "auto" && this.autoDetected()) {
+          // detectedBox coords are already in PDF points after the scale fix
           pos = {
             x: this.clamp(this.detectedBoxX, 0, Math.max(0, width - boxW)),
             y: this.clamp(height - this.detectedBoxY - boxH, 0, Math.max(0, height - boxH)),
@@ -391,22 +415,15 @@ export class PdfRemoveWatermarkPage implements AfterViewChecked {
           pos = this.resolveBoxPosition(width, height, boxW, boxH);
         }
 
-        this.statusText.set(`Cleaning page ${done + 1} of ${applyCount}…`);
-
         page.drawRectangle({
-          x: pos.x,
-          y: pos.y,
-          width: boxW,
-          height: boxH,
+          x: pos.x, y: pos.y, width: boxW, height: boxH,
           color: rgb(fill.r, fill.g, fill.b),
-          opacity,
+          opacity: 1,   // always fully opaque to guarantee coverage
           borderWidth: 0,
         });
 
         done++;
-        const pct = 22 + Math.round((done / applyCount) * 64);
-        this.progressPct.set(Math.min(92, pct));
-
+        this.progressPct.set(Math.min(92, 20 + Math.round((done / applyCount) * 72)));
         await this.sleep(0);
       }
 
@@ -457,6 +474,98 @@ export class PdfRemoveWatermarkPage implements AfterViewChecked {
       this.errorMsg.set(realMsg);
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  // Remove Optional Content Groups that look like watermarks
+  private stripWatermarkOCGs(pdfDoc: PDFDocument) {
+    const catalog = pdfDoc.catalog;
+    const ocProps = catalog.get(PDFName.of('OCProperties'));
+    if (!(ocProps instanceof PDFDict)) return;
+
+    const ocgs = ocProps.get(PDFName.of('OCGs'));
+    if (!(ocgs instanceof PDFArray)) return;
+
+    const WM_PATTERNS = /watermark|wm|draft|confidential|sample|copy|do not copy/i;
+
+    for (let idx = 0; idx < ocgs.size(); idx++) {
+      try {
+        const ref = ocgs.get(idx);
+        const ocg = pdfDoc.context.lookup(ref);
+        if (!(ocg instanceof PDFDict)) continue;
+
+        const nameObj = ocg.get(PDFName.of('Name'));
+        const name = nameObj instanceof PDFString || nameObj instanceof PDFHexString
+          ? nameObj.decodeText()
+          : nameObj?.toString() ?? '';
+
+        if (WM_PATTERNS.test(name)) {
+          // Set OCG state to OFF so it's invisible
+          const usage = PDFDict.withContext(pdfDoc.context);
+          usage.set(PDFName.of('Print'), PDFDict.withContext(pdfDoc.context));
+          ocg.set(PDFName.of('Usage'), usage);
+
+          // Force OFF in default view state
+          const dDict = ocProps.get(PDFName.of('D'));
+          if (dDict instanceof PDFDict) {
+            const offArr = dDict.get(PDFName.of('OFF'));
+            if (offArr instanceof PDFArray) offArr.push(ref);
+            else dDict.set(PDFName.of('OFF'), pdfDoc.context.obj([ref]));
+          }
+        }
+      } catch {}
+    }
+  }
+
+  // Remove form XObjects from page resources that are likely watermarks
+  // (very low opacity ExtGState, or names containing "wm"/"watermark")
+  private stripWatermarkXObjects(page: any, pdfDoc: PDFDocument) {
+    const resources = page.node.get(PDFName.of('Resources'));
+    if (!(resources instanceof PDFDict)) return;
+
+    const xObjects = resources.get(PDFName.of('XObject'));
+    if (!(xObjects instanceof PDFDict)) return;
+
+    const WM_NAMES = /^(wm|watermark|bates|stamp|draft|confidential)/i;
+    const keysToDelete: PDFName[] = [];
+
+    xObjects.entries().forEach(([key, ref]: [PDFName, any]) => {
+      try {
+        if (WM_NAMES.test(key.decodeText())) {
+          keysToDelete.push(key);
+          return;
+        }
+        const xObj = pdfDoc.context.lookup(ref);
+        if (!(xObj instanceof PDFDict)) return;
+
+        // Check if it's a form XObject with very low opacity in its content
+        const subtype = xObj.get(PDFName.of('Subtype'));
+        if (subtype?.toString() !== '/Form') return;
+
+        // Check ExtGState for opacity < 0.5 (likely a watermark transparency)
+        const res = xObj.get(PDFName.of('Resources'));
+        if (!(res instanceof PDFDict)) return;
+
+        const extGState = res.get(PDFName.of('ExtGState'));
+        if (!(extGState instanceof PDFDict)) return;
+
+        extGState.entries().forEach(([, gsRef]: [PDFName, any]) => {
+          try {
+            const gs = pdfDoc.context.lookup(gsRef);
+            if (!(gs instanceof PDFDict)) return;
+            const ca = gs.get(PDFName.of('ca'));   // fill opacity
+            const CA = gs.get(PDFName.of('CA'));   // stroke opacity
+            const opVal = (ca ?? CA) as any;
+            if (opVal && typeof opVal.value === 'function' && opVal.value() < 0.5) {
+              keysToDelete.push(key);
+            }
+          } catch {}
+        });
+      } catch {}
+    });
+
+    for (const k of keysToDelete) {
+      try { xObjects.delete(k); } catch {}
     }
   }
 
@@ -719,7 +828,7 @@ export class PdfRemoveWatermarkPage implements AfterViewChecked {
     try {
       if (!this.previewDocLoaded) {
         const loadingTask = (pdfjsLib as any).getDocument({
-          data: this.previewBytes,
+          data: this.previewBytes!.slice(0),
         });
         this.previewPdfJsDoc = await loadingTask.promise;
         this.previewDocLoaded = true;

@@ -1,0 +1,192 @@
+<div class="theme scanToPdfPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
+
+    <section class="heroMini">
+      <div class="heroActions">
+        <a class="btn ghost sm" routerLink="/tools">← All Tools</a>
+        <button class="btn primary sm" type="button" (click)="picker.click()">
+          Upload Images
+        </button>
+        <input #picker type="file" accept="image/*" multiple hidden (change)="onPick($event)" />
+        <button class="btn ghost sm" type="button" (click)="openCamera()">📷 Camera</button>
+      </div>
+    </section>
+
+    <!-- Step indicators -->
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="images().length > 0">
+        <span class="stepCircle">1</span><span class="stepText">Browse</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="busy() || done()">
+        <span class="stepCircle">2</span><span class="stepText">Build</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="done()">
+        <span class="stepCircle">3</span><span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <!-- LEFT col -->
+      <div class="leftCol">
+        <!-- Upload card -->
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button class="btn ghost sm" *ngIf="images().length" (click)="reset()">Reset</button>
+          </div>
+          <label class="heroPick" [class.hasFile]="images().length > 0" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+            <input type="file" accept="image/*" multiple hidden (change)="onPick($event)" />
+            <div class="pickGlow"></div>
+            <div class="pickIconWrap">
+              <div class="pickIcon">📷</div>
+            </div>
+            <div class="pickTitle">{{ images().length ? 'Add more images' : 'Browse or drop images' }}</div>
+            <div class="pickSub">JPEG, PNG, WebP and more • Multiple pages • 100% local</div>
+          </label>
+          <div class="fileMetaCard" *ngIf="images().length">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ images().length }} image(s) selected</div>
+              <div class="fileBadge">{{ prettyBytes(totalSize()) }}</div>
+            </div>
+            <div class="fileMetaRow">
+              <span>Each image becomes one PDF page</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Image list -->
+        <section class="card settingsCard" *ngIf="images().length">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Pages ({{ images().length }})</div>
+              <div class="help">Drag to reorder or remove pages before building the PDF.</div>
+            </div>
+          </div>
+          <div class="thumbGrid">
+            <div class="thumbItem" *ngFor="let img of images(); let i = index">
+              <img [src]="img.dataUrl" [alt]="img.name" />
+              <div class="thumbLabel">{{ i + 1 }}. {{ img.name }}</div>
+              <div class="thumbActions">
+                <button class="thumbBtn" (click)="moveUp(i)" [disabled]="i === 0" title="Move up">↑</button>
+                <button class="thumbBtn" (click)="moveDown(i)" [disabled]="i === images().length - 1" title="Move down">↓</button>
+                <button class="thumbBtn danger" (click)="removeImage(img.id)" title="Remove">✕</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT output panel -->
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+            <div class="statusPill" [class.ready]="done()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !done()">Waiting</span>
+              <span *ngIf="done()">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!done(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">📑</div>
+              </div>
+              <div class="emptyTitle">Your scanned PDF will appear here</div>
+              <div class="emptyText">Add images or use the camera to capture pages, then click Build PDF.</div>
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Images</div>
+                  <div class="previewStatVal">{{ images().length }}</div>
+                </div>
+                <div class="previewStat">
+                  <div class="previewStatLabel">Total size</div>
+                  <div class="previewStatVal">{{ prettyBytes(totalSize()) }}</div>
+                </div>
+              </div>
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" [disabled]="!images().length || busy()" (click)="convert()">
+                  {{ busy() ? 'Building…' : 'Build PDF' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+              <div class="resultTitle">PDF Ready</div>
+              <div class="help centerHelp">Your scanned PDF with {{ images().length }} page(s) is ready to download.</div>
+            </div>
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Pages</div>
+                <div class="statVal">{{ images().length }}</div>
+              </div>
+              <div class="stat">
+                <div class="statLabel">Source size</div>
+                <div class="statVal">{{ prettyBytes(totalSize()) }}</div>
+              </div>
+            </div>
+            <div class="resultActions">
+              <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+              <button class="btn ghost sm" (click)="reset()">Process Another</button>
+            </div>
+          </ng-template>
+
+          <div class="errMsg" *ngIf="error()" style="margin-top:12px;color:#ffb4b4">{{ error() }}</div>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Camera modal -->
+  <div class="cameraModal" *ngIf="showCamera()">
+    <div class="cameraInner">
+      <video #videoEl autoplay playsinline style="width:100%;border-radius:16px;background:#000"></video>
+      <div class="cameraActions">
+        <button class="btn primary" type="button" (click)="captureFrame()">📸 Capture</button>
+        <button class="btn ghost sm" type="button" (click)="stopCamera()">✕ Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress modal -->
+  <div class="processOverlay" *ngIf="busy()">
+    <div class="processModal">
+      <ng-container *ngIf="!done(); else processDoneTpl">
+        <div class="processIcon">📷</div>
+        <div class="processTitle">Building PDF from Images</div>
+        <div class="processText">Please keep this page open while your file is processed locally.</div>
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span>{{ statusText() }}</span>
+        </div>
+      </ng-container>
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap"><div class="doneRing"></div><div class="doneCenter">✅</div></div>
+        <div class="processTitle">Done!</div>
+        <div class="processText">Your PDF is ready to download.</div>
+        <div class="doneActions">
+          <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+          <button class="btn ghost sm" (click)="closeModal()">Close</button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

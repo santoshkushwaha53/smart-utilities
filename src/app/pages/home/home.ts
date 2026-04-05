@@ -4,7 +4,7 @@ import { Router, RouterLink } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { ThemeService } from "../../core/theme.service";
 
-type Accent = "blue" | "pink" | "orange" | "cyan" | "purple" | "green";
+type Accent = "blue" | "pink" | "orange" | "cyan" | "purple" | "green" |"yellow";
 
 type Icon =
   | "pdf"
@@ -183,7 +183,7 @@ export class HomeComponent {
     accent: "orange",
     icon: "pdf",
     badge: "Most Popular",
-    keywords: "pdf merge split compress pdf to word word to pdf image to pdf",
+    keywords: "pdf merge split compress pdf to word word to pdf image to pdf excel to pdf scan to pdf add page numbers repair pdf compare pdf crop pdf reorganize pdf redact pdf watermark rotate unlock protect",
   },
   {
     title: "Security & Hash Tools",
@@ -349,6 +349,28 @@ export class HomeComponent {
   badge: "New",
   keywords:
     "screen share browser based qr connect live screen sharing private screen stream tab sharing window sharing full screen sharing webrtc secure smartutilitiesai",
+},
+{
+  title: "Currency Converter & Forecast",
+  desc: "Convert currencies, view historical exchange rates, compare pairs, and explore smart forecast estimates.",
+  cta: "Open Currency Tool",
+  path: "/tools/calculators/currency-converter-forecast",
+  accent: "orange",
+  icon: "calc",
+  badge: "New",
+  keywords:
+    "currency converter exchange rate forex historical rates past rates rate history future prediction forecast estimate usd inr myr eur gbp compare currency",
+},
+{
+  title: "Gold & Silver Live Rates",
+  desc: "Track live gold and silver prices, view gram and ounce rates, compare metals, and monitor smart market insights.",
+  cta: "Open Metals Tool",
+  path: "/finance/gold-silver-live-rates",
+  accent: "orange",
+  icon: "calc",
+  badge: "Live",
+  keywords:
+    "gold rate silver rate live gold price live silver price precious metals gram rate ounce rate gold silver ratio market price xau xag gold calculator silver calculator",
 },
   // {
   //   title: "Student Exam Helper",

@@ -226,5 +226,15 @@ export const AUDIO_VIDEO_TOOLS: AvTool[] = [
   category: 'creator',
   route: '/tools/audio-video-studio/ai-voice-story-studio',
   badges: ['Voice', 'Story', 'Dialogue', 'Creator'],
-}
+},
+{
+  slug: 'story-audio-reader',
+  title: 'Story Audio Reader',
+  desc: 'Listen to any story, article, or script aloud. Private browser-based text-to-speech with paragraph navigation, reading modes, and comfortable playback controls.',
+  icon: '📖',
+  iconBg: 'linear-gradient(135deg, #4f46e5, #0ea5e9)',
+  category: 'creator',
+  route: '/tools/audio-video-studio/story-audio-reader',
+  badges: ['Reader', 'Privacy', 'Browser-based'],
+},
 ];

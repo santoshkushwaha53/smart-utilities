@@ -4,7 +4,8 @@ import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 
 import JSZip from "jszip";
-import html2pdf from "html2pdf.js";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 import { renderAsync } from "docx-preview";
 
 type ItemState = "queued" | "processing" | "done" | "error";
@@ -252,59 +253,54 @@ export class WordToPdfPage {
   }
 
   async convertItem(id: string) {
-  const it = this.items().find((x) => x.id === id);
-  if (!it) return;
+    const it = this.items().find((x) => x.id === id);
+    if (!it) return;
 
-  this.busy.set(true);
-  this.processModalOpen.set(true);
-  this.processDone.set(false);
-  this.progressPct.set(10);
-  this.statusText.set("Preparing document…");
+    this.busy.set(true);
+    this.processModalOpen.set(true);
+    this.processDone.set(false);
+    this.progressPct.set(8);
+    this.statusText.set("Preparing document…");
 
-  const startedAt = Date.now();
-  const minModalMs = 2000;
+    const startedAt = Date.now();
+    const minModalMs = 2000;
 
-  try {
     this.patchItem(id, {
-      state: "processing",
-      progress: 25,
-      statusText: "Rendering Word preview…",
+      state: "queued",
       error: undefined,
-    });
-
-    this.progressPct.set(55);
-    this.statusText.set("Opening Print Preview…");
-
-    const elapsed = Date.now() - startedAt;
-    if (elapsed < minModalMs) {
-      await this.sleep(minModalMs - elapsed);
-    }
-
-    this.patchItem(id, {
-      state: "done",
-      progress: 100,
+      progress: 0,
       statusText: "",
-      outName: this.makeOutName(it.name),
+      outBlob: undefined,
+      outUrl: undefined,
+      outName: undefined,
       outBytes: undefined,
     });
 
-    this.progressPct.set(100);
-    this.statusText.set("Ready");
-    this.processDone.set(true);
+    try {
+      const next = await this.convertOne({ ...it });
+      this.items.set(this.items().map((x) => (x.id === next.id ? next : x)));
 
-    await this.openPrintWindowForDocx(it.file, this.makeOutName(it.name));
-  } catch (e: any) {
-    this.patchItem(id, {
-      state: "error",
-      progress: 0,
-      statusText: "",
-      error: e?.message || "Conversion failed.",
-    });
-    this.processModalOpen.set(false);
-  } finally {
-    this.busy.set(false);
+      this.progressPct.set(100);
+      this.statusText.set("Done");
+
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < minModalMs) await this.sleep(minModalMs - elapsed);
+
+      this.processDone.set(true);
+    } catch (e: any) {
+      this.patchItem(id, {
+        state: "error",
+        progress: 0,
+        statusText: "",
+        error: e?.message || "Conversion failed.",
+      });
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < minModalMs) await this.sleep(minModalMs - elapsed);
+      this.processModalOpen.set(false);
+    } finally {
+      this.busy.set(false);
+    }
   }
-}
   private async convertOne(it: DocItem): Promise<DocItem> {
     if (it.outUrl) URL.revokeObjectURL(it.outUrl);
 
@@ -316,29 +312,26 @@ export class WordToPdfPage {
     };
     this.patchItem(it.id, start);
 
+    // Page dimensions in px (96dpi). A4=794px, Letter=816px.
+    const pageWidthPx = this.pageSize() === "a4" ? 794 : 816;
     let renderWrap: HTMLDivElement | null = null;
 
     try {
+      // Use position:absolute at far-left off-screen.
+      // This lets the element grow to full natural height (unlike position:fixed
+      // where scrollHeight stays 0 with overflow:visible), while staying invisible
+      // to the user. No opacity tricks needed — html2canvas captures it correctly
+      // because the element is still "visible" (not hidden/display:none).
       renderWrap = document.createElement("div");
-      renderWrap.className = "docx-pdf-render-wrap";
-      renderWrap.style.position = "fixed";
-      renderWrap.style.left = "0";
-      renderWrap.style.top = "0";
-      renderWrap.style.width = this.pageSize() === "a4" ? "794px" : "816px";
-      renderWrap.style.maxWidth = "816px";
-      renderWrap.style.opacity = "0";
-      renderWrap.style.pointerEvents = "none";
-      renderWrap.style.zIndex = "-1";
-      renderWrap.style.background = "#ffffff";
-      renderWrap.style.color = "#111111";
-      renderWrap.style.padding = `${this.marginMm()}mm`;
-      renderWrap.style.boxSizing = "border-box";
-      renderWrap.style.overflow = "visible";
-      renderWrap.style.wordBreak = "break-word";
+      renderWrap.style.cssText =
+        `position:absolute;left:-9999px;top:0;` +
+        `width:${pageWidthPx}px;` +
+        `background:#ffffff;color:#111111;` +
+        `padding:${this.marginMm()}mm;box-sizing:border-box;` +
+        `word-break:break-word;`;
       document.body.appendChild(renderWrap);
 
       const ab = await it.file.arrayBuffer();
-
       this.patchItem(it.id, { progress: 24, statusText: "Building Word preview…" });
 
       await renderAsync(ab, renderWrap, undefined, {
@@ -357,52 +350,74 @@ export class WordToPdfPage {
       await this.waitForImages(renderWrap);
       await this.waitForLayout();
 
-      // Safety styling for html2canvas/html2pdf capture
-      renderWrap.querySelectorAll("table").forEach((el) => {
-        (el as HTMLElement).style.width = "100%";
+      // Fix tables that collapse to 0-width inside off-screen containers
+      renderWrap.querySelectorAll<HTMLElement>("table").forEach((el) => {
+        el.style.width = "100%";
       });
 
-      this.patchItem(it.id, { progress: 58, statusText: "Generating PDF…" });
+      this.patchItem(it.id, { progress: 50, statusText: "Capturing pages…" });
       await this.yieldUI();
 
-      const opt: any = {
-        margin: this.marginMm(),
-        filename: this.makeOutName(it.name),
-        image: {
-          type: "jpeg",
-          quality: this.highQuality() ? 0.98 : 0.9,
-        },
-        html2canvas: {
-          scale: this.highQuality() ? 2 : 1.35,
-          useCORS: true,
-          logging: false,
-          backgroundColor: "#ffffff",
-          windowWidth: Math.max(renderWrap.scrollWidth, renderWrap.clientWidth, 816),
-          windowHeight: Math.max(renderWrap.scrollHeight, renderWrap.clientHeight, 1056),
-          scrollX: 0,
-          scrollY: 0,
-        },
-        jsPDF: {
-          unit: "mm",
-          format: this.pageSize(),
-          orientation: this.orientation(),
-        },
-        pagebreak: {
-          mode: ["avoid-all", "css", "legacy"],
-        },
-      };
+      const scale = this.highQuality() ? 2 : 1.5;
+      const quality = this.highQuality() ? 0.97 : 0.88;
 
-      const worker = (html2pdf() as any)
-        .set(opt)
-        .from(renderWrap)
-        .toContainer()
-        .toCanvas()
-        .toPdf();
+      // Capture the full rendered element as one big canvas.
+      // html2canvas on a position:absolute element reads its full scrollHeight.
+      const fullCanvas = await html2canvas(renderWrap, {
+        scale,
+        useCORS: true,
+        logging: false,
+        backgroundColor: "#ffffff",
+        // width/height must be set explicitly to the element's layout size
+        width: pageWidthPx,
+        height: renderWrap.scrollHeight,
+        windowWidth: pageWidthPx,
+        windowHeight: renderWrap.scrollHeight,
+        x: 0,
+        y: 0,
+      });
 
-      const pdfBlob: Blob = await worker.outputPdf("blob");
+      this.patchItem(it.id, { progress: 78, statusText: "Building PDF…" });
+      await this.yieldUI();
 
-      if (!pdfBlob || pdfBlob.size < 500) {
-        throw new Error("PDF output looks empty. Try High Quality or Print Preview.");
+      // PDF page dimensions in mm
+      const pdf = new jsPDF({
+        unit: "mm",
+        format: this.pageSize(),
+        orientation: this.orientation(),
+      });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+
+      // How tall is the full canvas image when fitted to page width (in mm)?
+      const imgTotalH = (fullCanvas.height / fullCanvas.width) * pageW;
+      const totalPages = Math.ceil(imgTotalH / pageH);
+
+      for (let p = 0; p < totalPages; p++) {
+        if (p > 0) pdf.addPage();
+
+        // Source y-slice in canvas pixels
+        const srcY = Math.round((p * pageH / imgTotalH) * fullCanvas.height);
+        const srcH = Math.round((pageH / imgTotalH) * fullCanvas.height);
+        const actualSrcH = Math.min(srcH, fullCanvas.height - srcY);
+
+        // Slice the canvas for this page
+        const sliceCanvas = document.createElement("canvas");
+        sliceCanvas.width = fullCanvas.width;
+        sliceCanvas.height = actualSrcH;
+        const ctx = sliceCanvas.getContext("2d")!;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+        ctx.drawImage(fullCanvas, 0, srcY, fullCanvas.width, actualSrcH, 0, 0, fullCanvas.width, actualSrcH);
+
+        const sliceImgH = (actualSrcH / fullCanvas.height) * imgTotalH;
+        pdf.addImage(sliceCanvas.toDataURL("image/jpeg", quality), "JPEG", 0, 0, pageW, sliceImgH);
+      }
+
+      const pdfBlob = pdf.output("blob");
+
+      if (!pdfBlob || pdfBlob.size < 800) {
+        throw new Error("PDF looks empty — the document may have no renderable content.");
       }
 
       const outName = this.makeOutName(it.name);
@@ -569,96 +584,4 @@ export class WordToPdfPage {
   private sleep(ms: number) {
     return new Promise<void>((resolve) => setTimeout(resolve, ms));
   }
-  private async openPrintWindowForDocx(file: File, title: string) {
-  const ab = await file.arrayBuffer();
-  const win = window.open("", "_blank");
-  if (!win) {
-    throw new Error("Popup blocked. Please allow popups for Print Preview.");
-  }
-
-  win.document.open();
-  win.document.write(`
-    <!doctype html>
-    <html>
-      <head>
-        <meta charset="utf-8" />
-        <title>${title}</title>
-        <style>
-          body{
-            margin:0;
-            background:#eef2ff;
-            color:#111827;
-            font-family: Arial, sans-serif;
-          }
-          .topbar{
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            padding: 12px 16px;
-            background:#111827;
-            color:#fff;
-            font-weight:700;
-          }
-          .page{
-            max-width: 900px;
-            margin: 20px auto;
-            background:#fff;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0,0,0,.12);
-            padding: 14mm;
-          }
-          @media print{
-            body{ background:#fff; }
-            .topbar{ display:none !important; }
-            .page{
-              max-width: none;
-              margin: 0;
-              border-radius: 0;
-              box-shadow: none;
-              padding: 12mm;
-            }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="topbar">Use browser Print → Save as PDF</div>
-        <div id="docx-host" class="page"></div>
-      </body>
-    </html>
-  `);
-  win.document.close();
-
-  const host = win.document.getElementById("docx-host") as HTMLDivElement;
-
-  await renderAsync(ab, host, undefined, {
-    inWrapper: true,
-    breakPages: true,
-    ignoreWidth: false,
-    ignoreHeight: false,
-    ignoreFonts: false,
-    useBase64URL: true,
-    renderHeaders: true,
-    renderFooters: true,
-    renderFootnotes: true,
-    renderEndnotes: true,
-  });
-
-  const imgs = Array.from(host.querySelectorAll("img"));
-  await Promise.all(
-    imgs.map((img) => {
-      if (img.complete) return Promise.resolve();
-      return new Promise<void>((resolve) => {
-        img.onload = () => resolve();
-        img.onerror = () => resolve();
-      });
-    })
-  );
-
-  await new Promise<void>((r) => requestAnimationFrame(() => r()));
-  await new Promise<void>((r) => requestAnimationFrame(() => r()));
-  await new Promise<void>((r) => setTimeout(() => r(), 250));
-
-  win.focus();
-  win.print();
-}
 }

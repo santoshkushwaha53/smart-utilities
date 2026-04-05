@@ -1,0 +1,439 @@
+<div class="theme gsPage">
+
+  <!-- ══ TICKER BAR ══ -->
+  <div class="ticker" *ngIf="data() as live">
+    <div class="tickerTrack">
+      <span class="ti">🟡 GOLD</span>
+      <strong class="ti">{{ live.gold.ounce | number:'1.2-2' }} {{ live.baseCurrency }}/oz</strong>
+      <em class="ti" [ngClass]="trendClass(live.gold.changePct24h)">{{ formatSignedPct(live.gold.changePct24h) }}</em>
+      <span class="td">·</span>
+      <span class="ti">⚪ SILVER</span>
+      <strong class="ti">{{ live.silver.ounce | number:'1.2-2' }} {{ live.baseCurrency }}/oz</strong>
+      <em class="ti" [ngClass]="trendClass(live.silver.changePct24h)">{{ formatSignedPct(live.silver.changePct24h) }}</em>
+      <span class="td">·</span>
+      <span class="ti">⚖️ Ratio</span>
+      <strong class="ti">{{ ratio() ? (ratio()! | number:'1.1-1') : '--' }}</strong>
+      <span class="td">·</span>
+      <!-- duplicate for seamless loop -->
+      <span class="ti">🟡 GOLD</span>
+      <strong class="ti">{{ live.gold.ounce | number:'1.2-2' }} {{ live.baseCurrency }}/oz</strong>
+      <em class="ti" [ngClass]="trendClass(live.gold.changePct24h)">{{ formatSignedPct(live.gold.changePct24h) }}</em>
+      <span class="td">·</span>
+      <span class="ti">⚪ SILVER</span>
+      <strong class="ti">{{ live.silver.ounce | number:'1.2-2' }} {{ live.baseCurrency }}/oz</strong>
+      <em class="ti" [ngClass]="trendClass(live.silver.changePct24h)">{{ formatSignedPct(live.silver.changePct24h) }}</em>
+      <span class="td">·</span>
+      <span class="ti">⚖️ Ratio</span>
+      <strong class="ti">{{ ratio() ? (ratio()! | number:'1.1-1') : '--' }}</strong>
+      <span class="td">·</span>
+    </div>
+  </div>
+
+  <!-- ══ HERO ══ -->
+  <section class="hero">
+    <div class="heroFx" aria-hidden="true">
+      <span class="blob blob1"></span>
+      <span class="blob blob2"></span>
+    </div>
+
+    <div class="shell">
+      <div class="heroControls">
+        <div class="heroBadges">
+          <span class="heroBadge">🟡 Gold</span>
+          <span class="heroBadge">⚪ Silver</span>
+          <span class="heroBadge heroBadge--live">
+            <span class="livePulse"></span>Live Market
+          </span>
+        </div>
+        <div class="currencySwitch">
+          <button
+            type="button"
+            *ngFor="let c of currencies; trackBy: trackByValue"
+            [class.active]="selectedCurrency() === c"
+            (click)="onCurrencyChange(c)"
+          >{{ c }}</button>
+        </div>
+      </div>
+
+      <div class="heroBody">
+        <div class="heroLeft">
+          <p class="eyebrow">Precious Metals Dashboard</p>
+          <h1>Gold &amp; Silver<br>Live Rates</h1>
+          <p class="heroSubtext">
+            Real-time gold and silver prices with per-gram values, trend charts,
+            period high/low, and a built-in weight converter — all in one place.
+          </p>
+          <div class="heroMeta">
+            <span class="metaChip">🕒 {{ refreshLabel() }}</span>
+            <span class="metaChip" *ngIf="data()?.updatedAt">
+              📅 {{ data()?.updatedAt | date:'dd MMM yyyy, hh:mm a' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="heroStats">
+          <article class="hStatCard" *ngFor="let card of summaryCards()">
+            <div class="hscIcon">{{ card.icon }}</div>
+            <div class="hscLabel">{{ card.label }}</div>
+            <div class="hscValue">{{ card.value }}</div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ STATUS BAR ══ -->
+  <div class="shell">
+    <div class="statusBar" *ngIf="loading()">
+      <span class="pulse"></span>Loading live metal rates…
+    </div>
+    <div class="statusBar statusBar--error" *ngIf="!loading() && error()">
+      ⚠️ {{ error() }}
+    </div>
+  </div>
+
+  <!-- ══ MAIN CONTENT ══ -->
+  <ng-container *ngIf="data() as live">
+
+    <!-- ── Rate Cards ── -->
+    <section class="ratesSection">
+      <div class="shell">
+        <div class="ratesGrid">
+
+          <!-- Gold Card -->
+          <article class="rateCard rateCard--gold">
+            <div class="rcTop">
+              <div class="rcIconWrap rcIconWrap--gold">🪙</div>
+              <div class="rcTopMeta">
+                <h2>Gold</h2>
+                <span class="rcSub">XAU · {{ live.baseCurrency }}</span>
+              </div>
+              <div class="rcBadge" [ngClass]="'rc--' + trendClass(live.gold.changePct24h)">
+                {{ formatSignedPct(live.gold.changePct24h) }}
+              </div>
+            </div>
+
+            <div class="rcPrice">
+              <span class="rcPriceNum">{{ live.gold.ounce | number:'1.2-2' }}</span>
+              <span class="rcPriceUnit">{{ live.baseCurrency }}/oz</span>
+            </div>
+
+            <div class="rcPriceGrid">
+              <div class="rcPriceTile">
+                <span class="rcPriceTileLabel">Per Gram</span>
+                <span class="rcPriceTileVal">{{ live.gold.gram | number:'1.2-2' }}</span>
+                <span class="rcPriceTileUnit">{{ live.baseCurrency }}</span>
+              </div>
+              <div class="rcPriceTile">
+                <span class="rcPriceTileLabel">10 Grams</span>
+                <span class="rcPriceTileVal">{{ goldTenGram() | number:'1.2-2' }}</span>
+                <span class="rcPriceTileUnit">{{ live.baseCurrency }}</span>
+              </div>
+            </div>
+
+            <div class="rcSparkWrap">
+              <svg viewBox="0 0 80 28" preserveAspectRatio="none" class="rcSvg">
+                <defs>
+                  <linearGradient id="goldMiniGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.4"/>
+                    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <polygon [attr.points]="goldMiniArea()" fill="url(#goldMiniGrad)"/>
+                <polyline
+                  [attr.points]="goldMiniPoints()"
+                  fill="none"
+                  stroke="#f59e0b"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+
+            <div class="rcStats">
+              <div class="rcStat">
+                <span>Period High</span>
+                <strong class="color-up">{{ goldHigh() | number:'1.2-2' }}</strong>
+              </div>
+              <div class="rcStat">
+                <span>Period Low</span>
+                <strong class="color-down">{{ goldLow() | number:'1.2-2' }}</strong>
+              </div>
+              <div class="rcStat">
+                <span>24h Change</span>
+                <strong [ngClass]="'color-' + trendClass(live.gold.change24h)">{{ formatSigned(live.gold.change24h) }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <!-- Silver Card -->
+          <article class="rateCard rateCard--silver">
+            <div class="rcTop">
+              <div class="rcIconWrap rcIconWrap--silver">🥈</div>
+              <div class="rcTopMeta">
+                <h2>Silver</h2>
+                <span class="rcSub">XAG · {{ live.baseCurrency }}</span>
+              </div>
+              <div class="rcBadge" [ngClass]="'rc--' + trendClass(live.silver.changePct24h)">
+                {{ formatSignedPct(live.silver.changePct24h) }}
+              </div>
+            </div>
+
+            <div class="rcPrice">
+              <span class="rcPriceNum">{{ live.silver.ounce | number:'1.2-2' }}</span>
+              <span class="rcPriceUnit">{{ live.baseCurrency }}/oz</span>
+            </div>
+
+            <div class="rcPriceGrid">
+              <div class="rcPriceTile">
+                <span class="rcPriceTileLabel">Per Gram</span>
+                <span class="rcPriceTileVal">{{ live.silver.gram | number:'1.2-2' }}</span>
+                <span class="rcPriceTileUnit">{{ live.baseCurrency }}</span>
+              </div>
+              <div class="rcPriceTile">
+                <span class="rcPriceTileLabel">10 Grams</span>
+                <span class="rcPriceTileVal">{{ silverTenGram() | number:'1.2-2' }}</span>
+                <span class="rcPriceTileUnit">{{ live.baseCurrency }}</span>
+              </div>
+            </div>
+
+            <div class="rcSparkWrap">
+              <svg viewBox="0 0 80 28" preserveAspectRatio="none" class="rcSvg">
+                <defs>
+                  <linearGradient id="silverMiniGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#64748b" stop-opacity="0.4"/>
+                    <stop offset="100%" stop-color="#64748b" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <polygon [attr.points]="silverMiniArea()" fill="url(#silverMiniGrad)"/>
+                <polyline
+                  [attr.points]="silverMiniPoints()"
+                  fill="none"
+                  stroke="#94a3b8"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+
+            <div class="rcStats">
+              <div class="rcStat">
+                <span>Period High</span>
+                <strong class="color-up">{{ silverHigh() | number:'1.2-2' }}</strong>
+              </div>
+              <div class="rcStat">
+                <span>Period Low</span>
+                <strong class="color-down">{{ silverLow() | number:'1.2-2' }}</strong>
+              </div>
+              <div class="rcStat">
+                <span>24h Change</span>
+                <strong [ngClass]="'color-' + trendClass(live.silver.change24h)">{{ formatSigned(live.silver.change24h) }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <!-- Insights Card -->
+          <article class="gsCard insightCard">
+            <div class="insightHead">
+              <h3>Quick Insights</h3>
+              <span class="liveDot"></span>
+            </div>
+            <div class="insightList">
+              <div class="insightItem">
+                <span>Gold / Silver Ratio</span>
+                <strong>{{ ratio() ? (ratio()! | number:'1.2-2') : '--' }}</strong>
+              </div>
+              <div class="insightItem">
+                <span>Gold / gram</span>
+                <strong>{{ live.gold.gram | number:'1.2-2' }} {{ live.baseCurrency }}</strong>
+              </div>
+              <div class="insightItem">
+                <span>Silver / gram</span>
+                <strong>{{ live.silver.gram | number:'1.2-2' }} {{ live.baseCurrency }}</strong>
+              </div>
+              <div class="insightItem">
+                <span>Source</span>
+                <strong>{{ live.source || 'Live feed' }}</strong>
+              </div>
+              <div class="insightItem">
+                <span>Next refresh</span>
+                <strong>{{ formatCountdown(countdown()) }}</strong>
+              </div>
+              <div class="insightItem">
+                <span>Period</span>
+                <strong>{{ selectedRange() }}</strong>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Chart ── -->
+    <section class="chartSection">
+      <div class="shell">
+        <div class="gsCard chartCard">
+          <div class="chartTop">
+            <div>
+              <h3>Price Trend</h3>
+              <p>Compare gold and silver movement across time periods</p>
+            </div>
+            <div class="rangeSwitch">
+              <button
+                type="button"
+                *ngFor="let r of ranges; trackBy: trackByValue"
+                [class.active]="selectedRange() === r"
+                (click)="onRangeChange(r)"
+              >{{ r }}</button>
+            </div>
+          </div>
+
+          <div class="chartLegend">
+            <span class="legendItem">
+              <i class="legendLine legendLine--gold"></i>Gold
+            </span>
+            <span class="legendItem">
+              <i class="legendLine legendLine--silver"></i>Silver
+            </span>
+          </div>
+
+          <div class="chartWrap">
+            <svg
+              class="chartSvg"
+              [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
+              preserveAspectRatio="none"
+              aria-label="Gold and silver price trend chart"
+            >
+              <defs>
+                <linearGradient id="goldAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.3"/>
+                  <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.02"/>
+                </linearGradient>
+                <linearGradient id="silverAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#64748b" stop-opacity="0.2"/>
+                  <stop offset="100%" stop-color="#64748b" stop-opacity="0.01"/>
+                </linearGradient>
+              </defs>
+              <polygon [attr.points]="goldAreaPoints()" fill="url(#goldAreaGrad)"/>
+              <polygon [attr.points]="silverAreaPoints()" fill="url(#silverAreaGrad)"/>
+              <polyline class="line goldStroke" [attr.points]="goldPoints()"/>
+              <polyline class="line silverStroke" [attr.points]="silverPoints()"/>
+            </svg>
+          </div>
+
+          <div class="chartLabels">
+            <span *ngFor="let label of chartLabels()">{{ label }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Converter ── -->
+    <section class="converterSection">
+      <div class="shell">
+        <div class="gsCard converterCard">
+          <div class="convHead">
+            <h3>💱 Metal Price Converter</h3>
+            <p>Calculate the value of any weight in {{ live.baseCurrency }}</p>
+          </div>
+
+          <div class="convRow">
+            <div class="convField">
+              <label class="convLabel">Quantity</label>
+              <input
+                class="convInput"
+                type="number"
+                min="0"
+                step="any"
+                [value]="convertQty()"
+                (input)="onQtyInput($event)"
+                placeholder="Enter amount"
+              />
+            </div>
+            <div class="convField convField--unit">
+              <label class="convLabel">Unit</label>
+              <div class="unitTabs">
+                <button
+                  type="button"
+                  *ngFor="let u of weightUnits; trackBy: trackByValue"
+                  [class.active]="convertUnit() === u"
+                  (click)="onUnitChange(u)"
+                >{{ u }}</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="convResults">
+            <div class="convResult convResult--gold">
+              <div class="convResultIcon">🪙</div>
+              <div class="convResultBody">
+                <div class="convResultLabel">Gold Value</div>
+                <div class="convResultVal">
+                  {{ convertedGold() !== null ? ((convertedGold()!) | number:'1.2-2') + ' ' + live.baseCurrency : '--' }}
+                </div>
+              </div>
+            </div>
+            <div class="convResult convResult--silver">
+              <div class="convResultIcon">🥈</div>
+              <div class="convResultBody">
+                <div class="convResultLabel">Silver Value</div>
+                <div class="convResultVal">
+                  {{ convertedSilver() !== null ? ((convertedSilver()!) | number:'1.2-2') + ' ' + live.baseCurrency : '--' }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Feature Grid ── -->
+    <section class="featureSection">
+      <div class="shell">
+        <div class="featureGrid">
+          <article class="gsCard featureCard">
+            <div class="featureIcon">📱</div>
+            <h4>Mobile First</h4>
+            <p>Full-width layout, large tap targets, and clean compact cards on any screen.</p>
+          </article>
+          <article class="gsCard featureCard">
+            <div class="featureIcon">⚡</div>
+            <h4>Auto Refresh</h4>
+            <p>Live dashboard feel with a 60-second auto-refresh cycle and one-tap manual reload.</p>
+          </article>
+          <article class="gsCard featureCard">
+            <div class="featureIcon">💎</div>
+            <h4>Multi-currency</h4>
+            <p>Switch between USD, INR, and MYR instantly — prices update across all cards.</p>
+          </article>
+          <article class="gsCard featureCard">
+            <div class="featureIcon">📊</div>
+            <h4>Trend Charts</h4>
+            <p>Visualise movements with area charts for both metals side by side.</p>
+          </article>
+          <article class="gsCard featureCard">
+            <div class="featureIcon">🔢</div>
+            <h4>Period Stats</h4>
+            <p>Instantly see period high and low alongside live 24h change values.</p>
+          </article>
+          <article class="gsCard featureCard">
+            <div class="featureIcon">💱</div>
+            <h4>Price Converter</h4>
+            <p>Convert any weight in oz, g, kg, or tola to gold and silver values instantly.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+  </ng-container>
+
+  <!-- ══ STICKY REFRESH FAB ══ -->
+  <button type="button" class="stickyFab" (click)="manualRefresh()" title="Refresh prices">
+    <span>🔄</span>
+    <span class="fabLabel">Refresh</span>
+  </button>
+
+</div>

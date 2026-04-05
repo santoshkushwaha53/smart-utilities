@@ -10,10 +10,10 @@ import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 
 import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
+import * as pdfjsLib from "pdfjs-dist";
 
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+  "pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url
 ).toString();
 
@@ -149,8 +149,9 @@ export class PdfWatermarkPage implements AfterViewChecked {
     this.pdfFile = file;
 
     const buf = await file.arrayBuffer();
-    const localBytes = new Uint8Array(buf);
-    this.pdfArray = new Uint8Array(localBytes); // separate copy
+    // Keep an independent copy — pdfjs transfers its buffer to the worker (neutering it)
+    const localBytes = new Uint8Array(buf.slice(0));
+    this.pdfArray = localBytes;
 
     const doc = await PDFDocument.load(new Uint8Array(localBytes));
     const pages = doc.getPageCount();
@@ -163,9 +164,8 @@ export class PdfWatermarkPage implements AfterViewChecked {
     this.rangeTo = pages;
     this.outName.set(this.suggestOutName(file.name));
 
-    const loadingTask = (pdfjsLib as any).getDocument({
-      data: new Uint8Array(localBytes),
-    });
+    // Pass buf (original) to pdfjs — it can transfer this freely; localBytes copy is safe
+    const loadingTask = (pdfjsLib as any).getDocument({ data: buf });
     this.inputPdfJsDoc = await loadingTask.promise;
 
     this.pendingInputPreviewPage = 1;
@@ -576,8 +576,9 @@ async applyWatermark() {
 
     try {
       if (!this.previewDocLoaded) {
+        // Slice so pdfjs can transfer freely without neutering previewBytes
         const loadingTask = (pdfjsLib as any).getDocument({
-          data: this.previewBytes,
+          data: this.previewBytes!.slice(0),
         });
         this.previewPdfJsDoc = await loadingTask.promise;
         this.previewDocLoaded = true;

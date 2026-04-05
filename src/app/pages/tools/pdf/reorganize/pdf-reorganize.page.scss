@@ -1,0 +1,57 @@
+@use '../pdf-to-word/pdf-to-word.page';
+
+:host { display: block; }
+
+.pageThumbGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.pageThumb {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--borderSoft);
+  background: var(--surface);
+  cursor: grab;
+  position: relative;
+
+  img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    display: block;
+    background: #eee;
+  }
+
+  .thumbLabel {
+    font-size: .68rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 3px 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .removeThumb {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: rgba(220, 38, 38, .85);
+    border: 0;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    color: #fff;
+    font-size: .7rem;
+  }
+}
+
+.pageThumb.draggingOver {
+  border-color: rgba(139, 92, 246, .7) !important;
+}

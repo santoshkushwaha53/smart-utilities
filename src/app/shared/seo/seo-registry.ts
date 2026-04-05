@@ -647,9 +647,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   // ─── PDF Tools ────────────────────────────────────────────────────────────
 
   "/tools/pdf": {
-    title: "PDF Tools — Compress, Merge, Split & More Online",
+    title: "Free Online PDF Tools — 25+ Tools: Merge, Split, Compress, Convert & More",
     description:
-      "Complete PDF toolkit: compress, merge, split, unlock, protect, rotate, OCR, convert and more — all free, privacy-first, and processed locally in your browser.",
+      "25+ free online PDF tools: merge, split, compress, convert, OCR, protect, watermark, crop, redact, repair, add page numbers, Excel to PDF, scan to PDF and more. 100% private — all processing happens locally in your browser, no uploads ever.",
     canonicalPath: "/tools/pdf",
     robots: "index,follow",
     ogType: "website",
@@ -663,9 +663,17 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
       "@type": "WebApplication",
       name: "PDF Tools Hub — SmartUtilitiesAI",
       url: "https://smartutilitiesai.com/tools/pdf",
-      description: "Complete PDF toolkit: compress, merge, split, unlock, protect, rotate, OCR, watermark and more — all free and browser-based.",
+      description: "25+ free online PDF tools — merge, split, compress, convert Word/Excel/PPT to PDF, OCR, watermark, protect, unlock, crop, redact, repair and more. All browser-based, no uploads.",
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Any (browser-based)",
+      featureList: [
+        "Merge PDF", "Split PDF", "Compress PDF", "PDF to Word", "Word to PDF",
+        "Excel to PDF", "PDF to Excel", "PPT to PDF", "Scan to PDF", "PDF OCR",
+        "Add Page Numbers", "Crop PDF", "Rotate PDF", "Reorder Pages", "Delete Pages",
+        "Redact PDF", "Repair PDF", "Compare PDF", "Reorganize PDF",
+        "Protect PDF", "Unlock PDF", "Watermark PDF", "Remove Watermark",
+        "Highlight PDF", "Edit & Sign PDF"
+      ],
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
     },
@@ -944,6 +952,126 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     robots: "index,follow",
     ogType: "website",
     ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-reorder.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/excel-to-pdf": {
+    title: "Excel to PDF Converter Free — SmartUtilitiesAI",
+    description:
+      "Convert Excel (.xlsx, .xls) and CSV files to PDF instantly in your browser. All sheets, tables and formatting — 100% local, no uploads, no data sent to any server.",
+    canonicalPath: "/tools/pdf/excel-to-pdf",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-excel.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/scan-to-pdf": {
+    title: "Scan to PDF — Camera & Image to PDF | SmartUtilitiesAI",
+    description:
+      "Turn photos, scans, and camera captures into a multi-page PDF instantly. Upload images or use your device camera — runs entirely in your browser, no uploads required.",
+    canonicalPath: "/tools/pdf/scan-to-pdf",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-scan.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/page-numbers": {
+    title: "Add Page Numbers to PDF Free — SmartUtilitiesAI",
+    description:
+      "Add page numbers to any PDF in seconds. Choose position (header/footer), format (1, Page 1, 1/N), font size and starting number — all local, no uploads.",
+    canonicalPath: "/tools/pdf/page-numbers",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-pagenumbers.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/repair": {
+    title: "Repair PDF Online Free — Fix Corrupted PDFs | SmartUtilitiesAI",
+    description:
+      "Fix corrupted, damaged or broken PDF files instantly in your browser. Our PDF repair tool rebuilds the cross-reference table and re-compresses streams — 100% local.",
+    canonicalPath: "/tools/pdf/repair",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-repair.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/compare": {
+    title: "Compare Two PDF Files Side by Side — SmartUtilitiesAI",
+    description:
+      "Compare two PDF documents side by side in your browser. Spot differences visually, navigate pages independently — 100% private, no uploads, no server processing.",
+    canonicalPath: "/tools/pdf/compare",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-compare.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/crop": {
+    title: "Crop PDF Pages Online Free — SmartUtilitiesAI",
+    description:
+      "Draw a crop box to remove white borders or trim margins from every PDF page. Runs locally in your browser — zero uploads, instant download.",
+    canonicalPath: "/tools/pdf/crop",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-crop.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/reorganize": {
+    title: "Reorganize PDF Pages — Merge, Reorder & Combine | SmartUtilitiesAI",
+    description:
+      "Upload multiple PDFs, drag pages into any order, remove unwanted pages, then export as a single merged PDF. Fully browser-based — no uploads, complete privacy.",
+    canonicalPath: "/tools/pdf/reorganize",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-reorganize.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
+  "/tools/pdf/redact": {
+    title: "Redact PDF Online Free — Remove Sensitive Data | SmartUtilitiesAI",
+    description:
+      "Permanently redact sensitive text, images and data from PDF files. Draw black boxes over confidential content — applied directly to the PDF in your browser, no uploads.",
+    canonicalPath: "/tools/pdf/redact",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-pdf-redact.png",
     ogImageWidth: 1200,
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
@@ -1667,6 +1795,31 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
     jsonLd: undefined,
+  },
+
+  "/tools/audio-video-studio/story-audio-reader": {
+    title: "Story Audio Reader — Browser Text-to-Speech for Stories & Articles | SmartUtilitiesAI",
+    description:
+      "Listen to any story, article, or script aloud in your browser. Private, browser-based text-to-speech reader with paragraph navigation, reading modes, and comfortable playback — no uploads, no cloud.",
+    canonicalPath: "/tools/audio-video-studio/story-audio-reader",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-audio-video-studio-story-audio-reader.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "Story Audio Reader",
+      description: "Browser-based text-to-speech reader for stories, articles, and scripts. Private, no uploads, uses device voices.",
+      url: "https://smartutilitiesai.com/tools/audio-video-studio/story-audio-reader",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any (browser-based)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+    },
   },
 
   "/tools/audio-video-studio/media-download-studio": {

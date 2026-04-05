@@ -1,0 +1,236 @@
+:host { display:block; }
+:host .theme { min-height:100vh; color:var(--text, rgba(226,232,240,.96)) !important; }
+
+/* ── Upload screen ── */
+.uploadScreen{
+  width: min(860px, calc(100% - 20px));
+  margin: 0 auto;
+  padding: 14px 0 40px;
+}
+
+.topBackRow{ display:flex; align-items:center; margin-bottom:12px; }
+.backBtn{
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:8px 14px; border-radius:12px;
+  border:1px solid var(--btnBorder); background:var(--btnGhostBg);
+  color:var(--text); text-decoration:none; font-weight:900; font-size:13px;
+}
+.backBtn.sm{ padding:6px 10px; font-size:12px; }
+
+.heroMini{ text-align:center; padding:22px 18px; }
+.heroMini h1{ margin:0; font-size:clamp(30px,6vw,50px); font-weight:950; }
+.sub{ max-width:700px; margin:12px auto 0; color:var(--muted); font-size:16px; line-height:1.5; }
+
+.bigPickZone{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:14px; padding:48px 24px;
+  border-radius:28px; border:2px dashed var(--border);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+  cursor:pointer; text-align:center; transition:.2s;
+}
+.bigPickZone:hover{ border-color:rgba(139,92,246,.5); background:rgba(139,92,246,.06); }
+.bpzIcon{ font-size:54px; }
+.bpzTitle{ font-size:22px; font-weight:950; color:var(--text); }
+.bpzSub{ font-size:14px; color:var(--muted); }
+.featureChips{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+.fc{
+  padding:6px 12px; border-radius:999px; font-size:12.5px; font-weight:800;
+  border:1px solid var(--borderSoft); background:rgba(255,255,255,.05); color:var(--text);
+}
+
+/* ── Full editor layout ── */
+.fullEditor{ display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+
+/* Top bar */
+.topBar{
+  display:flex; align-items:center; gap:12px; padding:8px 14px;
+  border-bottom:1px solid var(--borderSoft);
+  background:rgba(10,12,30,.82); backdrop-filter:blur(12px);
+  flex-shrink:0; flex-wrap:wrap;
+}
+.fileName{ flex:1; font-weight:900; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.topRight{ display:flex; align-items:center; gap:8px; flex-shrink:0; flex-wrap:wrap; }
+.annotBadge{
+  padding:4px 10px; border-radius:999px; font-size:12px; font-weight:900;
+  border:1px solid rgba(139,92,246,.35); background:rgba(139,92,246,.12); color:var(--text);
+}
+.iconBtn{
+  padding:7px 12px; border-radius:10px; font-size:12.5px; font-weight:800;
+  border:1px solid var(--btnBorder); background:var(--btnGhostBg); color:var(--text); cursor:pointer;
+}
+.iconBtn:disabled{ opacity:.5; cursor:not-allowed; }
+.iconBtn.warn{ border-color:rgba(248,113,113,.3); }
+.saveBtn{
+  padding:9px 18px; border-radius:12px; font-weight:900; font-size:13.5px; cursor:pointer;
+  background:linear-gradient(135deg,var(--primaryA),var(--primaryB));
+  color:#fff; border:none; box-shadow:0 8px 24px rgba(139,92,246,.25);
+}
+.saveBtn:disabled{ opacity:.6; cursor:not-allowed; }
+.saveErrBadge{ font-size:12px; color:#f87171; font-weight:700; max-width:260px; }
+.downloadSavedBtn{
+  padding:9px 18px; border-radius:12px; font-weight:900; font-size:13.5px; cursor:pointer;
+  background:linear-gradient(135deg,#22c55e,#4ade80);
+  color:#fff; border:none;
+}
+
+/* Editor body */
+.editorBody{ display:flex; flex:1; overflow:hidden; }
+
+/* Toolbar */
+.toolbar{
+  width:110px; flex-shrink:0; display:flex; flex-direction:column;
+  gap:4px; padding:10px 6px; border-right:1px solid var(--borderSoft);
+  background:rgba(10,12,30,.6); overflow-y:auto;
+}
+.toolGroup{ display:flex; flex-direction:column; gap:4px; }
+.toolBtn{
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  padding:8px 4px; border-radius:12px; font-size:11px; font-weight:800; cursor:pointer;
+  border:1px solid transparent; background:transparent; color:var(--text);
+  transition:.14s;
+}
+.toolBtn:hover{ background:rgba(255,255,255,.06); border-color:var(--borderSoft); }
+.toolBtn.active{
+  background:rgba(139,92,246,.2); border-color:rgba(139,92,246,.45); color:#fff;
+}
+.toolBtn.sign.active{ background:rgba(34,197,94,.2); border-color:rgba(34,197,94,.45); }
+.toolBtn.erase.active{ background:rgba(248,113,113,.2); border-color:rgba(248,113,113,.45); }
+.tIcon{ font-size:20px; line-height:1; }
+.tLabel{ font-size:10px; }
+.toolDivider{ height:1px; background:var(--borderSoft); margin:6px 0; }
+.toolOptions{ display:flex; flex-direction:column; gap:8px; }
+.optGroup{ display:flex; flex-direction:column; gap:6px; }
+.optLabel{ font-size:10px; color:var(--muted2); font-weight:800; }
+.colorPick{ width:100%; height:30px; border-radius:8px; border:1px solid var(--borderSoft); cursor:pointer; }
+.numInput{ width:100%; padding:5px 8px; border-radius:8px; border:1px solid var(--borderSoft); background:var(--btnGhostBg); color:var(--text); font-size:12px; }
+.rangeInput{ width:100%; }
+.numLabel{ font-size:10px; color:var(--muted2); }
+.signHint{ font-size:10px; color:var(--muted); line-height:1.4; }
+.annotListTitle{ font-size:10px; color:var(--muted2); font-weight:900; margin-bottom:4px; }
+.annotList{ display:flex; flex-direction:column; gap:3px; }
+.annotChip{
+  font-size:10px; padding:3px 8px; border-radius:6px;
+  background:rgba(255,255,255,.05); border:1px solid var(--borderSoft); color:var(--text);
+}
+
+/* Canvas area */
+.canvasArea{
+  flex:1; display:flex; flex-direction:column; overflow:auto;
+  padding:12px; background:rgba(5,8,20,.85);
+  align-items:center;
+}
+.canvasContainer{
+  position:relative; display:inline-block;
+  box-shadow:0 20px 60px rgba(0,0,0,.55);
+  border-radius:4px; overflow:visible;
+}
+.renderCanvas, .annotCanvas{
+  display:block;
+  max-width:100%;
+}
+.annotCanvas{
+  position:absolute; top:0; left:0; width:100%; height:100%;
+  border-radius:4px;
+}
+.renderingOverlay{
+  position:absolute; inset:0; display:grid; place-items:center;
+  background:rgba(0,0,0,.4); border-radius:4px;
+}
+.renderSpinner{ color:#fff; font-weight:900; font-size:15px; }
+
+/* Text input overlay */
+.textInputOverlay{ position:absolute; z-index:10; }
+.textAnnotInput{
+  border:2px dashed rgba(139,92,246,.7); background:rgba(255,255,255,.12);
+  backdrop-filter:blur(6px); border-radius:6px; padding:4px 8px;
+  outline:none; font-family:Arial,sans-serif; min-width:120px;
+  color:inherit;
+}
+
+/* Page nav */
+.pageNav{
+  display:flex; align-items:center; gap:12px; margin-top:14px;
+  padding:10px 18px; border-radius:18px;
+  background:rgba(10,12,30,.7); border:1px solid var(--borderSoft);
+  flex-shrink:0;
+}
+.navBtn{
+  padding:8px 16px; border-radius:10px; font-weight:800; cursor:pointer;
+  border:1px solid var(--btnBorder); background:var(--btnGhostBg); color:var(--text);
+}
+.navBtn:disabled{ opacity:.5; cursor:not-allowed; }
+.pageInfo{ display:flex; align-items:center; gap:8px; font-size:14px; color:var(--text); }
+.pageInput{
+  width:52px; text-align:center; padding:6px; border-radius:8px;
+  border:1px solid var(--borderSoft); background:var(--btnGhostBg); color:var(--text);
+}
+
+/* Signature modal */
+.sigModal{
+  width:min(580px,95vw); padding:22px; border-radius:24px;
+  border:1px solid rgba(255,255,255,.14); background:rgba(10,12,30,.98);
+  box-shadow:0 30px 100px rgba(0,0,0,.55);
+}
+.sigModalHead{
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:16px;
+}
+.sigModalTitle{ font-size:18px; font-weight:950; color:#fff; }
+.sigPadWrap{
+  border-radius:14px; overflow:hidden;
+  border:2px solid rgba(139,92,246,.3);
+  box-shadow:0 10px 30px rgba(0,0,0,.3);
+}
+.sigPad{ display:block; width:100%; height:180px; cursor:crosshair; touch-action:none; background:#f8f9fa; border-radius:12px; }
+.sigModalHint{ margin-top:10px; font-size:12px; color:rgba(255,255,255,.5); text-align:center; }
+
+/* Process modal (shared) */
+.processOverlay{
+  position:fixed; inset:0; z-index:3000;
+  display:flex; align-items:center; justify-content:center; padding:18px;
+  background:rgba(5,10,20,.64); backdrop-filter:blur(12px);
+}
+.processModal{
+  width:min(520px,100%); padding:26px; border-radius:28px;
+  border:1px solid rgba(255,255,255,.12); background:rgba(10,12,30,.96);
+  box-shadow:0 30px 100px rgba(0,0,0,.45); text-align:center;
+}
+.processIcon{ font-size:40px; }
+.processTitle{ margin-top:14px; font-size:24px; font-weight:950; color:#fff; }
+.processText{ margin-top:10px; color:rgba(255,255,255,.78); font-size:14px; line-height:1.6; }
+.processBar{ margin-top:20px; height:14px; border-radius:999px; overflow:hidden; border:1px solid rgba(34,197,94,.24); background:rgba(255,255,255,.06); }
+.processBarFill{ height:100%; background:linear-gradient(90deg,#22c55e,#4ade80); transition:width .25s ease; }
+.processMeta{ margin-top:12px; display:flex; justify-content:space-between; gap:10px; color:#fff; font-size:13px; font-weight:800; }
+
+.doneRingWrap{ position:relative; width:100px; height:100px; margin:0 auto 14px; }
+.doneRing{
+  position:absolute; inset:0; border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(34,197,94,.95),rgba(74,222,128,.95),rgba(34,197,94,.95));
+  animation:spinRing 2.4s linear infinite;
+  -webkit-mask:radial-gradient(circle at center,transparent 56%,#000 58%);
+  mask:radial-gradient(circle at center,transparent 56%,#000 58%);
+}
+.doneCenter{
+  position:absolute; inset:12px; border-radius:50%;
+  display:grid; place-items:center; font-size:30px;
+  background:rgba(10,12,30,.92); border:1px solid rgba(255,255,255,.1);
+}
+@keyframes spinRing{ from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+.doneActions{ margin-top:16px; display:flex; flex-direction:column; gap:10px; }
+.btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:12px 18px; border-radius:14px; font-weight:900; cursor:pointer;
+  border:1px solid var(--btnBorder); background:transparent; color:var(--text);
+  text-decoration:none; transition:.15s;
+}
+.btn.primary{ color:#fff; background:linear-gradient(135deg,var(--primaryA),var(--primaryB)); border-color:rgba(139,92,246,.35); }
+.btn.ghost{ background:rgba(255,255,255,.07); }
+.btn.sm{ padding:8px 14px; border-radius:10px; font-size:12.5px; }
+.bigDownload{ width:100%; min-height:50px; font-size:15px; }
+
+@media(max-width:640px){
+  .toolbar{ width:80px; }
+  .tLabel{ display:none; }
+  .tIcon{ font-size:22px; }
+}

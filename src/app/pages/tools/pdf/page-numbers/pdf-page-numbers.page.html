@@ -1,0 +1,202 @@
+<div class="theme pdfPageNumbersPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
+
+    <section class="heroMini">
+      <h1>Add Page Numbers</h1>
+      <p class="sub">Stamp page numbers onto any PDF — choose position, format and style. Runs 100% in your browser.</p>
+      <div class="heroActions">
+        <a class="btn ghost sm" routerLink="/tools">← All Tools</a>
+        <button class="btn primary sm" type="button" (click)="picker.click()">
+          Upload PDF
+        </button>
+        <input #picker type="file" accept="application/pdf" hidden (change)="onPick($event)" />
+      </div>
+    </section>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="!!file()">
+        <span class="stepCircle">1</span><span class="stepText">Browse</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="busy() || done()">
+        <span class="stepCircle">2</span><span class="stepText">Number</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="done()">
+        <span class="stepCircle">3</span><span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button class="btn ghost sm" *ngIf="!!file()" (click)="reset()">Reset</button>
+          </div>
+          <label class="heroPick" [class.hasFile]="!!file()" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+            <input type="file" accept="application/pdf" hidden (change)="onPick($event)" />
+            <div class="pickGlow"></div>
+            <div class="pickIconWrap"><div class="pickIcon">🔢</div></div>
+            <div class="pickTitle">{{ file() ? 'Browse or drop another PDF' : 'Browse or drop a PDF' }}</div>
+            <div class="pickSub">Page numbers stamped locally • No uploads • Instant</div>
+          </label>
+          <div class="fileMetaCard" *ngIf="!!file()">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ fileName() }}</div>
+              <div class="fileBadge">{{ prettyBytes(fileSize()) }}</div>
+            </div>
+            <div class="fileMetaRow">
+              <span>{{ pageCount() }} page(s) detected</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card settingsCard" *ngIf="!!file()">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Number Settings</div>
+              <div class="help">Choose where and how page numbers appear.</div>
+            </div>
+          </div>
+
+          <!-- Position buttons -->
+          <label class="field">
+            <span class="miniLbl">Position</span>
+            <div class="posGrid">
+              <button *ngFor="let p of positions" class="btn sm" type="button"
+                [class.primary]="position() === p" [class.ghost]="position() !== p"
+                (click)="position.set(p)">{{ formatLabel(p) }}</button>
+            </div>
+          </label>
+
+          <!-- Format -->
+          <label class="field" style="margin-top:12px">
+            <span class="miniLbl">Format</span>
+            <select class="select" [ngModel]="format()" (ngModelChange)="format.set($event)">
+              <option *ngFor="let f of formats" [value]="f">{{ f }}</option>
+            </select>
+          </label>
+
+          <!-- Font size -->
+          <label class="field" style="margin-top:12px">
+            <span class="miniLbl">Font Size (pt)</span>
+            <input class="input" type="number" min="8" max="24" [ngModel]="fontSize()" (ngModelChange)="fontSize.set(+$event)" />
+          </label>
+
+          <!-- Start from -->
+          <label class="field" style="margin-top:12px">
+            <span class="miniLbl">Start from page number</span>
+            <input class="input" type="number" min="1" [ngModel]="startFrom()" (ngModelChange)="startFrom.set(+$event)" />
+          </label>
+
+          <!-- Color -->
+          <label class="field" style="margin-top:12px">
+            <span class="miniLbl">Color</span>
+            <div style="display:flex;align-items:center;gap:10px">
+              <input type="color" [ngModel]="color()" (ngModelChange)="color.set($event)" style="width:48px;height:40px;border-radius:10px;border:1px solid var(--btnBorder);background:var(--btnGhostBg);cursor:pointer;padding:2px" />
+              <span style="color:var(--muted);font-size:13px">{{ color() }}</span>
+            </div>
+          </label>
+
+          <div class="errMsg" *ngIf="error()" style="margin-top:12px;color:#ffb4b4">{{ error() }}</div>
+        </section>
+      </div>
+
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+            <div class="statusPill" [class.ready]="done()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !done()">Waiting</span>
+              <span *ngIf="done()">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!done(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">🔢</div>
+              </div>
+              <div class="emptyTitle">Your numbered PDF will appear here</div>
+              <div class="emptyText">Upload a PDF, configure number settings, then click Add Page Numbers.</div>
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Pages</div>
+                  <div class="previewStatVal">{{ pageCount() }}</div>
+                </div>
+                <div class="previewStat">
+                  <div class="previewStatLabel">Position</div>
+                  <div class="previewStatVal">{{ formatLabel(position()) }}</div>
+                </div>
+              </div>
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" [disabled]="!file() || busy()" (click)="process()">
+                  {{ busy() ? 'Processing…' : 'Add Page Numbers' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+              <div class="resultTitle">PDF Ready</div>
+              <div class="help centerHelp">Page numbers have been added to your PDF.</div>
+            </div>
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Pages numbered</div>
+                <div class="statVal">{{ pageCount() }}</div>
+              </div>
+              <div class="stat">
+                <div class="statLabel">Position</div>
+                <div class="statVal">{{ formatLabel(position()) }}</div>
+              </div>
+            </div>
+            <div class="resultActions">
+              <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+              <button class="btn ghost sm" (click)="reset()">Process Another</button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <div class="processOverlay" *ngIf="busy()">
+    <div class="processModal">
+      <ng-container *ngIf="!done(); else processDoneTpl">
+        <div class="processIcon">🔢</div>
+        <div class="processTitle">Adding Page Numbers</div>
+        <div class="processText">Please keep this page open while your file is processed locally.</div>
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span>{{ statusText() }}</span>
+        </div>
+      </ng-container>
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap"><div class="doneRing"></div><div class="doneCenter">✅</div></div>
+        <div class="processTitle">Done!</div>
+        <div class="processText">Your numbered PDF is ready to download.</div>
+        <div class="doneActions">
+          <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+          <button class="btn ghost sm" (click)="closeModal()">Close</button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

@@ -152,6 +152,16 @@ export class DevToolsHomePage implements OnInit {
       accent: 'pink',
       category: 'Design',
     },
+  {
+  id: 'file-seeker-pro',
+  title: 'FileSeeker Pro',
+  badge: 'New',
+  href: '/dev-tools/file-seeker-pro',
+  desc: 'Search keywords across folders or selected files locally, with match counts, line previews, regex, and CSV export.',
+  icon: 'handy',
+  accent: 'cyan',
+  category: 'Code',
+},
   ];
 
   ngOnInit(): void {

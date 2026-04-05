@@ -1,0 +1,279 @@
+<div class="theme premiumPptToPdfPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
+
+    <section class="heroMini">
+     
+      <div class="heroActions">
+        <a class="btn ghost sm" routerLink="/tools">← All Tools</a>
+        <button class="btn primary sm" type="button" (click)="filePick.click()">
+          Upload PowerPoint
+        </button>
+        <input
+          #filePick
+          type="file"
+          accept=".pptx,.ppt"
+          multiple
+          hidden
+          (change)="onPickFiles($event)"
+        />
+      </div>
+    </section>
+
+    <!-- Step indicators -->
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="items().length > 0">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Browse</span>
+      </div>
+      <span class="stepConnector" aria-hidden="true"></span>
+      <div class="stepNode" [class.done]="busy() || doneCount() > 0">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Convert</span>
+      </div>
+      <span class="stepConnector" aria-hidden="true"></span>
+      <div class="stepNode" [class.done]="doneCount() > 0">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <!-- LEFT -->
+      <div class="leftCol">
+
+        <!-- Upload card -->
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button class="btn ghost sm" type="button" (click)="clearAll()" [disabled]="busy()" *ngIf="items().length || doneCount()">Clear</button>
+          </div>
+
+          <label class="heroPick" [class.hasFile]="items().length > 0" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+            <input type="file" accept=".pptx,.ppt" multiple (change)="onPickFiles($event)" />
+            <div class="pickGlow"></div>
+            <div class="pickIconWrap">
+              <div class="pickIcon">🎞️</div>
+            </div>
+            <div class="pickTitle">{{ items().length ? 'Browse or drop more files' : 'Browse or drop PowerPoint files' }}</div>
+            <div class="pickSub">Convert PPTX to PDF locally in your browser • Private • No uploads</div>
+          </label>
+
+          <div class="fileMetaCard" *ngIf="items().length">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ items().length }} file(s) selected</div>
+              <div class="fileBadge">{{ prettyBytes(totalOriginalBytes()) }}</div>
+            </div>
+            <div class="fileMetaRow">
+              <span>Batch ready</span>
+              <span>Slide-by-slide rendering</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Files list -->
+        <section class="card orderCard" *ngIf="items().length">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Files</div>
+              <div class="help">Convert one by one or run batch conversion for all files.</div>
+            </div>
+            <button class="btn primary actionBtn" type="button" (click)="convertAll()" [disabled]="busy() || items().length === 0">
+              {{ busy() ? ('Converting… ' + progress() + '%') : 'Convert All' }}
+            </button>
+          </div>
+
+          <div class="list">
+            <div class="rowItem" *ngFor="let it of items()">
+              <div class="rowMain">
+                <div class="thumbBox">
+                  <div class="thumbFall">🎞️</div>
+                  <div class="doneCheck" *ngIf="it.state === 'done'">✓</div>
+                </div>
+
+                <div class="nameBlock">
+                  <div class="name" [title]="it.name">{{ it.name }}</div>
+                  <div class="meta">
+                    {{ prettyBytes(it.originalBytes) }}
+                    <span *ngIf="it.outBytes"> → {{ prettyBytes(it.outBytes) }}</span>
+                    <span *ngIf="it.slideCount"> • {{ it.slideCount }} slide(s)</span>
+                  </div>
+
+                  <div class="statusLine" *ngIf="it.state === 'processing'">
+                    <span>{{ it.statusText || 'Converting…' }}</span>
+                    <span>{{ it.progress || 0 }}%</span>
+                  </div>
+                  <div class="miniProgress" *ngIf="it.state === 'processing'">
+                    <div class="miniProgressFill" [style.width.%]="it.progress || 0"></div>
+                  </div>
+
+                  <div class="errMsg" *ngIf="it.state === 'error'">{{ it.error }}</div>
+                </div>
+              </div>
+
+              <div class="rowActions">
+                <button class="miniBtn" type="button" (click)="removeItem(it.id)" [disabled]="busy()">Remove</button>
+                <button class="miniBtn" type="button" (click)="downloadOne(it)" [disabled]="it.state !== 'done'">Download</button>
+                <button class="miniBtn primaryMini" type="button" (click)="convertItem(it.id)" [disabled]="busy()">Convert</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings card -->
+        <section class="card settingsCard" *ngIf="items().length">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Settings</div>
+              <div class="help">Applies to all conversions.</div>
+            </div>
+          </div>
+
+          <div class="settingsGrid">
+            <label class="field">
+              <span class="miniLbl">Slide render width (px)</span>
+              <input class="input" type="number" min="640" max="3840" step="160"
+                [ngModel]="renderWidthPx()" (ngModelChange)="renderWidthPx.set($event)" />
+            </label>
+            <label class="field">
+              <span class="miniLbl">Render scale (1=fast, 2=sharp)</span>
+              <select class="select" [ngModel]="renderScale()" (ngModelChange)="renderScale.set(+$event)">
+                <option [value]="1">1× — Fast</option>
+                <option [value]="2">2× — Sharp (default)</option>
+                <option [value]="3">3× — High-res</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="noticeBox">
+            <strong>Note:</strong> PPTX conversion runs fully in your browser. Complex backgrounds, animations, and embedded fonts
+            may not render exactly as in PowerPoint. Text and basic shapes are accurately positioned.
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT output panel -->
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+            <div class="statusPill" [class.ready]="doneCount() > 0" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && doneCount() === 0">Waiting</span>
+              <span *ngIf="doneCount() > 0">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="doneCount() === 0; else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">📄</div>
+              </div>
+              <div class="emptyTitle">Your PDF will appear here</div>
+              <div class="emptyText">
+                Add one or more PPTX files, then convert and download the PDF output.
+              </div>
+
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Files</div>
+                  <div class="previewStatVal">{{ items().length }}</div>
+                </div>
+                <div class="previewStat">
+                  <div class="previewStatLabel">Done</div>
+                  <div class="previewStatVal">{{ doneCount() }}</div>
+                </div>
+                <div class="previewStat">
+                  <div class="previewStatLabel">Ready to convert</div>
+                  <div class="previewStatVal">{{ items().length ? 'Yes' : 'No' }}</div>
+                </div>
+              </div>
+
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" type="button" (click)="convertAll()" [disabled]="busy() || items().length === 0">
+                  {{ busy() ? ('Converting… ' + progress() + '%') : 'Convert All' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+              <div class="resultTitle">PDF ready</div>
+              <div class="help centerHelp">
+                {{ doneCount() > 1 ? 'Your PDF files are ready.' : 'Your PDF file is ready.' }}
+              </div>
+            </div>
+
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Files added</div>
+                <div class="statVal">{{ items().length }}</div>
+              </div>
+              <div class="stat">
+                <div class="statLabel">Converted</div>
+                <div class="statVal">{{ doneCount() }}</div>
+              </div>
+              <div class="stat">
+                <div class="statLabel">Mode</div>
+                <div class="statVal">{{ doneCount() > 1 ? 'Batch' : 'Single' }}</div>
+              </div>
+            </div>
+
+            <div class="resultActions">
+              <button class="btn primary bigDownload" type="button" (click)="downloadAll()">
+                {{ doneCount() > 1 ? 'Download ZIP' : 'Download PDF' }}
+              </button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Progress modal -->
+  <div class="processOverlay" *ngIf="processModalOpen()">
+    <div class="processModal">
+      <ng-container *ngIf="!processDone(); else processDoneTpl">
+        <div class="processIcon">🎞️</div>
+        <div class="processTitle">Converting to PDF</div>
+        <div class="processText">
+          Please keep this page open while your presentation is converted locally in your browser.
+        </div>
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span *ngIf="modalStatusText()">{{ modalStatusText() }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap">
+          <div class="doneRing"></div>
+          <div class="doneCenter">✅</div>
+        </div>
+        <div class="processTitle">Conversion complete</div>
+        <div class="processText">
+          {{ doneCount() > 1 ? 'Your PDF files are ready.' : 'Your PDF file is ready.' }}
+        </div>
+        <div class="doneActions">
+          <button class="btn primary bigDownload" type="button" (click)="downloadAndCloseModal()">
+            {{ doneCount() > 1 ? 'Download ZIP' : 'Download PDF' }}
+          </button>
+          <button class="btn ghost sm" type="button" (click)="closeProcessModal()">Close</button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

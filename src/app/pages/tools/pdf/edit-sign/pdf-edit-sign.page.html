@@ -1,0 +1,189 @@
+<div class="theme editSignPage">
+  <div class="editorWrap" *ngIf="!file(); else editorTpl">
+    <!-- Upload screen -->
+    <section class="uploadScreen">
+      <div class="topBackRow"><a class="backBtn" routerLink="/tools/pdf">← PDF Tools</a></div>
+      <div class="heroMini">
+        <h1>Edit & Sign PDF</h1>
+        <p class="sub">Annotate, highlight, add text, draw, and sign your PDF — 100% in your browser, nothing uploaded.</p>
+      </div>
+      <label class="bigPickZone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+        <input type="file" accept=".pdf" hidden (change)="onPickFile($event)" />
+        <div class="bpzIcon">📝</div>
+        <div class="bpzTitle">Drop your PDF here, or click to browse</div>
+        <div class="bpzSub">Supports any PDF · Edit, annotate, sign · Download as PDF</div>
+        <div class="featureChips">
+          <span class="fc">✏️ Draw</span>
+          <span class="fc">🖍️ Highlight</span>
+          <span class="fc">T Text</span>
+          <span class="fc">✍️ Signature</span>
+          <span class="fc">▭ Shapes</span>
+          <span class="fc">🗑️ Erase</span>
+        </div>
+      </label>
+    </section>
+  </div>
+
+  <ng-template #editorTpl>
+    <div class="fullEditor">
+      <!-- Top bar -->
+      <div class="topBar">
+        <a class="backBtn sm" routerLink="/tools/pdf">← Back</a>
+        <div class="fileName">{{ file()?.name }}</div>
+        <div class="topRight">
+          <span class="annotBadge" *ngIf="totalAnnotCount">{{ totalAnnotCount }} annotation(s)</span>
+          <button class="iconBtn" type="button" title="Undo last" (click)="undoLast()" [disabled]="!annotations().length">↩ Undo</button>
+          <button class="iconBtn warn" type="button" title="Clear page" (click)="clearPage()" [disabled]="!annotations().length">🗑️ Clear page</button>
+          <button class="saveBtn" type="button" (click)="savePdf()" [disabled]="saving()">
+            <span *ngIf="!saving()">💾 Save & Download</span>
+            <span *ngIf="saving()">Saving… {{ saveProgress() }}%</span>
+          </button>
+          <button class="downloadSavedBtn" type="button" (click)="downloadSaved()" *ngIf="savedUrl()">⬇ Download Again</button>
+          <span class="saveErrBadge" *ngIf="saveError()">⚠️ {{ saveError() }}</span>
+        </div>
+      </div>
+
+      <div class="editorBody">
+        <!-- Toolbar -->
+        <aside class="toolbar">
+          <div class="toolGroup">
+            <button class="toolBtn" [class.active]="activeTool() === 'select'" (click)="setTool('select')" title="Select">
+              <span class="tIcon">↖</span><span class="tLabel">Select</span>
+            </button>
+            <button class="toolBtn" [class.active]="activeTool() === 'text'" (click)="setTool('text')" title="Add text">
+              <span class="tIcon">T</span><span class="tLabel">Text</span>
+            </button>
+            <button class="toolBtn" [class.active]="activeTool() === 'highlight'" (click)="setTool('highlight')" title="Highlight">
+              <span class="tIcon">🖍</span><span class="tLabel">Highlight</span>
+            </button>
+            <button class="toolBtn" [class.active]="activeTool() === 'draw'" (click)="setTool('draw')" title="Freehand draw">
+              <span class="tIcon">✏</span><span class="tLabel">Draw</span>
+            </button>
+            <button class="toolBtn" [class.active]="activeTool() === 'rect'" (click)="setTool('rect')" title="Rectangle">
+              <span class="tIcon">▭</span><span class="tLabel">Rect</span>
+            </button>
+            <button class="toolBtn sign" [class.active]="activeTool() === 'sign'" (click)="setTool('sign')" title="Add signature">
+              <span class="tIcon">✍</span><span class="tLabel">Sign</span>
+            </button>
+            <button class="toolBtn erase" [class.active]="activeTool() === 'erase'" (click)="setTool('erase')" title="Erase">
+              <span class="tIcon">⌫</span><span class="tLabel">Erase</span>
+            </button>
+          </div>
+
+          <div class="toolDivider"></div>
+
+          <!-- Tool options -->
+          <div class="toolOptions">
+            <div *ngIf="activeTool() === 'text'" class="optGroup">
+              <label class="optLabel">Color</label>
+              <input type="color" [ngModel]="textColor()" (ngModelChange)="textColor.set($event)" class="colorPick" />
+              <label class="optLabel">Size</label>
+              <input type="number" min="6" max="72" [ngModel]="fontSize()" (ngModelChange)="fontSize.set(+$event)" class="numInput" />
+            </div>
+            <div *ngIf="activeTool() === 'highlight'" class="optGroup">
+              <label class="optLabel">Color</label>
+              <input type="color" [ngModel]="highlightColor()" (ngModelChange)="highlightColor.set($event)" class="colorPick" />
+            </div>
+            <div *ngIf="activeTool() === 'draw' || activeTool() === 'rect'" class="optGroup">
+              <label class="optLabel">Color</label>
+              <input type="color" [ngModel]="strokeColor()" (ngModelChange)="strokeColor.set($event)" class="colorPick" />
+              <label class="optLabel">Width</label>
+              <input type="range" min="1" max="20" [ngModel]="strokeWidth()" (ngModelChange)="strokeWidth.set(+$event)" class="rangeInput" />
+              <span class="numLabel">{{ strokeWidth() }}px</span>
+            </div>
+            <div *ngIf="activeTool() === 'sign'" class="optGroup">
+              <div class="signHint">Click on the page where you want to place your signature.</div>
+            </div>
+          </div>
+
+          <div class="toolDivider"></div>
+
+          <!-- Annotations list -->
+          <div class="annotList" *ngIf="annotations().length">
+            <div class="annotListTitle">Page annotations ({{ annotations().length }})</div>
+            <div class="annotChip" *ngFor="let a of annotations()">
+              <span>{{ a.type }}</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Canvas area -->
+        <main class="canvasArea">
+          <div class="canvasContainer" [style.cursor]="activeTool() === 'draw' ? 'crosshair' : activeTool() === 'erase' ? 'cell' : activeTool() === 'text' ? 'text' : activeTool() === 'select' ? 'move' : 'default'">
+            <canvas #renderCanvas class="renderCanvas"></canvas>
+            <canvas #annotCanvas class="annotCanvas"
+              (mousedown)="onCanvasMouseDown($event)"
+              (mousemove)="onCanvasMouseMove($event)"
+              (mouseup)="onCanvasMouseUp($event)"></canvas>
+
+            <!-- Inline text input -->
+            <div class="textInputOverlay" *ngIf="showTextInput()"
+              [style.left.px]="textInputX()" [style.top.px]="textInputY()">
+              <input class="textAnnotInput" type="text" #textAnnotInput
+                [ngModel]="textInputValue()" (ngModelChange)="textInputValue.set($event)"
+                (keydown.enter)="commitText()" (keydown.escape)="cancelText()"
+                (blur)="commitText()"
+                placeholder="Type text…"
+                autofocus
+                [style.color]="textColor()"
+                [style.fontSize.px]="fontSize()" />
+            </div>
+
+            <div class="renderingOverlay" *ngIf="rendering()">
+              <div class="renderSpinner">Rendering…</div>
+            </div>
+          </div>
+
+          <!-- Page nav -->
+          <div class="pageNav">
+            <button class="navBtn" type="button" (click)="prevPage()" [disabled]="currentPage() <= 1">← Prev</button>
+            <div class="pageInfo">
+              <span>Page</span>
+              <input class="pageInput" type="number" [ngModel]="currentPage()" (ngModelChange)="goPage($event)" min="1" [max]="pageCount()" />
+              <span>of {{ pageCount() }}</span>
+            </div>
+            <button class="navBtn" type="button" (click)="nextPage()" [disabled]="currentPage() >= pageCount()">Next →</button>
+          </div>
+        </main>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- Signature modal -->
+  <div class="processOverlay" *ngIf="showSigModal()">
+    <div class="sigModal">
+      <div class="sigModalHead">
+        <div class="sigModalTitle">✍️ Draw Your Signature</div>
+        <button class="btn ghost sm" type="button" (click)="cancelSig()">✕</button>
+      </div>
+      <div class="sigPadWrap">
+        <canvas #sigCanvas class="sigPad" width="520" height="180"
+          (mousedown)="onSigMouseDown($event)"
+          (mousemove)="onSigMouseMove($event)"
+          (mouseup)="onSigMouseUp()"
+          (mouseleave)="onSigMouseUp()"
+          (touchstart)="onSigTouchStart($event)"
+          (touchmove)="onSigTouchMove($event)"
+          (touchend)="onSigTouchEnd()"></canvas>
+      </div>
+      <div class="sigModalHint">Use mouse or finger to draw your signature above</div>
+      <div class="doneActions">
+        <button class="btn primary" type="button" (click)="applySignature()">✓ Place Signature</button>
+        <button class="btn ghost sm" type="button" (click)="exportSig()">⬇ Export as PNG</button>
+        <button class="btn ghost sm" type="button" (click)="clearSig()">Clear</button>
+        <button class="btn ghost sm" type="button" (click)="cancelSig()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save progress overlay -->
+  <div class="processOverlay" *ngIf="saving()">
+    <div class="processModal">
+      <div class="processIcon">💾</div>
+      <div class="processTitle">Saving PDF…</div>
+      <div class="processText">Baking all annotations into your PDF.</div>
+      <div class="processBar"><div class="processBarFill" [style.width.%]="saveProgress()"></div></div>
+      <div class="processMeta"><span>{{ saveProgress() }}%</span></div>
+    </div>
+  </div>
+</div>

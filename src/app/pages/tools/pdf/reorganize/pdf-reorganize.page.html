@@ -1,0 +1,174 @@
+<div class="theme pdfReorganizePage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
+
+    <section class="heroMini">
+       <div class="heroActions">
+        <a class="btn ghost sm" routerLink="/tools">← All Tools</a>
+        <button class="btn primary sm" type="button" (click)="picker.click()">Add PDF Files</button>
+        <input #picker type="file" accept="application/pdf" multiple hidden (change)="onPick($event)" />
+      </div>
+    </section>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="files().length > 0">
+        <span class="stepCircle">1</span><span class="stepText">Browse</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="pages().length > 0">
+        <span class="stepCircle">2</span><span class="stepText">Organize</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="done()">
+        <span class="stepCircle">3</span><span class="stepText">Export</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <div class="leftCol">
+        <!-- Upload card -->
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button class="btn ghost sm" *ngIf="files().length" (click)="reset()">Reset</button>
+          </div>
+          <label class="heroPick" [class.hasFile]="files().length > 0" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+            <input type="file" accept="application/pdf" multiple hidden (change)="onPick($event)" />
+            <div class="pickGlow"></div>
+            <div class="pickIconWrap"><div class="pickIcon">🗂️</div></div>
+            <div class="pickTitle">{{ files().length ? 'Add more PDFs' : 'Browse or drop PDF files' }}</div>
+            <div class="pickSub">Add multiple PDFs — each page becomes a draggable tile</div>
+          </label>
+          <div class="fileMetaCard" *ngIf="files().length">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ files().length }} file(s)</div>
+              <div class="fileBadge">{{ prettyBytes(totalSize()) }}</div>
+            </div>
+            <div class="fileMetaRow">
+              <span>{{ pages().length }} pages total</span>
+              <span *ngIf="thumbLoading()">Generating thumbnails…</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pages thumb grid -->
+        <section class="card settingsCard" *ngIf="pages().length">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Pages</div>
+              <div class="help">Drag thumbnails to reorder. Click ✕ to remove a page.</div>
+            </div>
+          </div>
+          <div class="pageThumbGrid">
+            <div class="pageThumb"
+                 *ngFor="let pg of pages(); let i = index"
+                 draggable="true"
+                 [class.draggingOver]="isDragOver(i)"
+                 (dragstart)="onThumbDragStart(i)"
+                 (dragover)="onThumbDragOver(i, $event)"
+                 (drop)="onThumbDrop(i)">
+              <img [src]="pg.thumbUrl" [alt]="'Page ' + (i+1)" />
+              <div class="thumbLabel">{{ i + 1 }}. {{ pg.pdfName }}</div>
+              <button class="removeThumb" (click)="removePage(pg.id)" title="Remove">✕</button>
+            </div>
+          </div>
+          <div class="errMsg" *ngIf="error()" style="margin-top:12px;color:#ffb4b4">{{ error() }}</div>
+        </section>
+      </div>
+
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+            <div class="statusPill" [class.ready]="done()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !done()">Waiting</span>
+              <span *ngIf="done()">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!done(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">📋</div>
+              </div>
+              <div class="emptyTitle">Your reorganized PDF will appear here</div>
+              <div class="emptyText">Add PDFs, drag pages into the order you want, then click Export PDF.</div>
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Files</div>
+                  <div class="previewStatVal">{{ files().length }}</div>
+                </div>
+                <div class="previewStat">
+                  <div class="previewStatLabel">Pages</div>
+                  <div class="previewStatVal">{{ pages().length }}</div>
+                </div>
+              </div>
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" [disabled]="!pages().length || busy()" (click)="exportPdf()">
+                  {{ busy() ? 'Exporting…' : 'Export PDF' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+              <div class="resultTitle">PDF Ready</div>
+              <div class="help centerHelp">Your reorganized PDF with {{ pages().length }} pages is ready.</div>
+            </div>
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Source files</div>
+                <div class="statVal">{{ files().length }}</div>
+              </div>
+              <div class="stat">
+                <div class="statLabel">Output pages</div>
+                <div class="statVal">{{ pages().length }}</div>
+              </div>
+            </div>
+            <div class="resultActions">
+              <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+              <button class="btn ghost sm" (click)="reset()">Start Over</button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <div class="processOverlay" *ngIf="busy()">
+    <div class="processModal">
+      <ng-container *ngIf="!done(); else processDoneTpl">
+        <div class="processIcon">🗂️</div>
+        <div class="processTitle">Exporting PDF</div>
+        <div class="processText">Please keep this page open while your file is processed locally.</div>
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span>{{ statusText() }}</span>
+        </div>
+      </ng-container>
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap"><div class="doneRing"></div><div class="doneCenter">✅</div></div>
+        <div class="processTitle">Done!</div>
+        <div class="processText">Your reorganized PDF is ready to download.</div>
+        <div class="doneActions">
+          <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+          <button class="btn ghost sm" (click)="closeModal()">Close</button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

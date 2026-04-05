@@ -31,7 +31,15 @@ export const HEADER_TOOLS_CONFIG: HeaderToolNode[] = [
       { id: "unlock-pdf", title: "Unlock PDF", desc: "Remove PDF restrictions locally.", path: "/tools/pdf/unlock", icon: "🔓" },
       { id: "protect-pdf", title: "Protect PDF", desc: "Add password protection to PDF files.", path: "/tools/pdf/protect", icon: "🔒" },
       { id: "compress-pdf", title: "Compress PDF", desc: "Reduce PDF size locally in your browser.", path: "/tools/pdf/compress", icon: "🗜️" },
-      { id: "watermark-pdf", title: "Watermark PDF", desc: "Add text or image watermark to PDF files.", path: "/tools/pdf/watermark", icon: "💧" }
+      { id: "watermark-pdf", title: "Watermark PDF", desc: "Add text or image watermark to PDF files.", path: "/tools/pdf/watermark", icon: "💧" },
+      { id: "excel-to-pdf", title: "Excel to PDF", desc: "Convert Excel spreadsheets to PDF locally in your browser.", path: "/tools/pdf/excel-to-pdf", icon: "📊" },
+      { id: "scan-to-pdf", title: "Scan to PDF", desc: "Use your camera or upload images to create a scanned PDF.", path: "/tools/pdf/scan-to-pdf", icon: "📸" },
+      { id: "pdf-page-numbers", title: "Add Page Numbers", desc: "Stamp page numbers onto every PDF page locally.", path: "/tools/pdf/page-numbers", icon: "🔢" },
+      { id: "repair-pdf", title: "Repair PDF", desc: "Attempt to fix and recover corrupted or broken PDF files.", path: "/tools/pdf/repair", icon: "🔧" },
+      { id: "compare-pdf", title: "Compare PDF", desc: "Visually compare two PDF files page by page.", path: "/tools/pdf/compare", icon: "🔍" },
+      { id: "crop-pdf", title: "Crop PDF", desc: "Draw a crop box on your PDF and apply it to every page.", path: "/tools/pdf/crop", icon: "✂️" },
+      { id: "reorganize-pdf", title: "Reorganize PDF", desc: "Drag and drop to reorder, rotate, or delete PDF pages.", path: "/tools/pdf/reorganize", icon: "🗂️" },
+      { id: "redact-pdf", title: "Redact PDF", desc: "Permanently black out sensitive text and regions in a PDF.", path: "/tools/pdf/redact", icon: "🖊️" }
     ]
   },
 

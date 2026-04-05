@@ -1,0 +1,521 @@
+<div class="sar-page">
+
+  <!-- ── Hero ──────────────────────────────────────────────────────────────── -->
+  <section class="hero card-glass">
+    <div class="hero-copy">
+      <span class="eyebrow">Audio + Video Studio</span>
+      <h1>{{ pageTitle }}</h1>
+      <p class="subtitle">{{ pageSubtitle }}</p>
+      <div class="badge-row">
+        <span class="badge-chip">Privacy-first</span>
+        <span class="badge-chip">Browser-based</span>
+        <span class="badge-chip">No uploads</span>
+        <span class="badge-chip">Hindi &amp; English</span>
+        <span class="badge-chip">Voice calibration</span>
+      </div>
+    </div>
+    <div class="hero-side card-soft">
+      <div class="hero-stat-grid">
+        <div class="stat-box">
+          <span class="stat-label">Engine</span>
+          <strong>{{ speechSupported ? 'Browser speech' : 'Not available' }}</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Voices</span>
+          <strong>{{ allVoices.length > 0 ? allVoices.length + ' loaded' : 'Loading…' }}</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Languages</span>
+          <strong>EN · EN-IN · हिन्दी</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Privacy</span>
+          <strong>100% local</strong>
+        </div>
+      </div>
+      <p class="hero-note">
+        Speak a sample so the reader detects your language. Supports English, Indian English, and Hindi.
+        Voice quality depends on your device.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── Not Supported ─────────────────────────────────────────────────────── -->
+  <section class="unsupported-banner card-glass" *ngIf="!speechSupported">
+    <span class="warn-icon">⚠️</span>
+    <div>
+      <strong>Speech synthesis not available in this browser</strong>
+      <p>Try Chrome, Edge, or Safari on a modern device.</p>
+    </div>
+  </section>
+
+  <!-- ── Language Selector ─────────────────────────────────────────────────── -->
+  <section class="card-glass lang-card">
+    <div class="lang-header">
+      <div>
+        <span class="eyebrow">Reading language</span>
+        <p class="lang-hint">Select your language or speak a sample — the reader will calibrate automatically.</p>
+      </div>
+    </div>
+    <div class="lang-grid">
+      <button
+        type="button"
+        class="lang-pill"
+        *ngFor="let opt of langOptions"
+        [class.active]="selectedLang === opt.code"
+        (click)="selectLang(opt.code)"
+      >
+        <span class="lang-flag">{{ opt.icon }}</span>
+        <span class="lang-name">{{ opt.label }}</span>
+        <span class="lang-native">{{ opt.nativeLabel }}</span>
+      </button>
+    </div>
+    <p class="lang-voice-info" *ngIf="voices.length > 0">
+      {{ voices.length }} {{ getLangLabel(selectedLang) }} voice{{ voices.length !== 1 ? 's' : '' }} found on this device.
+    </p>
+    <p class="lang-voice-warn" *ngIf="voices.length === 0 && selectedLang === 'hi-IN'">
+      ⚠️ No Hindi voices found on this device. Install Hindi speech from your OS settings, or select English as a fallback.
+    </p>
+  </section>
+
+  <!-- ── Reading Modes ─────────────────────────────────────────────────────── -->
+  <section class="mode-row card-glass">
+    <button
+      type="button"
+      class="mode-pill"
+      *ngFor="let m of modes"
+      [class.active]="mode === m.id"
+      (click)="setMode(m.id)"
+    >
+      <span class="mode-icon">{{ m.icon }}</span>
+      <span class="mode-label">{{ m.label }}</span>
+      <small class="mode-hint">{{ m.desc }}</small>
+    </button>
+  </section>
+
+  <!-- ── Main workspace ────────────────────────────────────────────────────── -->
+  <section class="workspace-grid">
+    <div class="main-column">
+
+      <!-- Text editor -->
+      <div class="card-glass workspace-card">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Your text</span>
+            <h2>Paste or type your story</h2>
+          </div>
+          <div class="action-inline">
+            <button type="button" class="btn btn-ghost" (click)="clearText()">Clear</button>
+          </div>
+        </div>
+
+        <!-- Demo stories -->
+        <div class="demo-row">
+          <span class="row-label">Demos:</span>
+          <button
+            type="button"
+            class="demo-chip"
+            *ngFor="let story of demoStories; trackBy: trackByIndex"
+            [class.hindi-chip]="story.lang === 'hi-IN'"
+            (click)="loadDemo(story)"
+          >{{ story.label }}</button>
+        </div>
+
+        <!-- Hindi text suggestion banner -->
+        <div class="lang-detect-banner" *ngIf="detectedTextLang === 'hi-IN' && selectedLang !== 'hi-IN'">
+          <span>🇮🇳 Hindi text detected</span>
+          <button type="button" class="link-btn" (click)="switchToDetectedLang()">
+            Switch to Hindi voice →
+          </button>
+        </div>
+
+        <!-- Textarea -->
+        <div class="textarea-wrap">
+          <label for="sarText" class="sr-only">Story or article text</label>
+          <textarea
+            id="sarText"
+            [(ngModel)]="text"
+            (ngModelChange)="onTextChange()"
+            rows="14"
+            [placeholder]="selectedLang === 'hi-IN'
+              ? 'यहाँ कहानी, लेख, या स्क्रिप्ट पेस्ट करें…\n\nTip: हर पैराग्राफ के बीच एक खाली लाइन छोड़ें।'
+              : 'Paste your story, article, or script here…\n\nTip: separate paragraphs with a blank line for natural pauses.'"
+          ></textarea>
+        </div>
+
+        <!-- Stats -->
+        <div class="metric-row">
+          <div class="metric-chip">{{ charCount }} characters</div>
+          <div class="metric-chip">{{ wordCount }} words</div>
+          <div class="metric-chip">~ {{ estimatedReadMinutes }} min read</div>
+          <div class="metric-chip" *ngIf="totalParagraphs > 0">{{ totalParagraphs }} paragraphs</div>
+        </div>
+      </div>
+
+      <!-- Paragraph view -->
+      <div class="card-glass workspace-card" *ngIf="paragraphs.length > 0">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Paragraph view</span>
+            <h2>Click any paragraph to read it</h2>
+          </div>
+          <div class="action-inline">
+            <label class="toggle-wrap">
+              <input type="checkbox" [(ngModel)]="highlightActive" (ngModelChange)="onVoiceSettingChange()" />
+              <span>Highlight active</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="paragraph-list">
+          <div
+            class="paragraph-item"
+            *ngFor="let p of paragraphs; let i = index; trackBy: trackByIndex"
+            [class.is-active]="highlightActive && i === currentParagraphIndex && (isReading || isPaused)"
+            [class.is-read]="i < currentParagraphIndex && (isReading || isPaused || isCompleted)"
+            (click)="readParagraphAt(i)"
+          >
+            <span class="para-index">{{ i + 1 }}</span>
+            <p class="para-text">{{ p }}</p>
+            <button
+              type="button"
+              class="para-play-btn"
+              [class.playing]="i === currentParagraphIndex && isReading"
+              title="Read this paragraph"
+              (click)="$event.stopPropagation(); readParagraphAt(i)"
+            >
+              <span *ngIf="i === currentParagraphIndex && isReading">■</span>
+              <span *ngIf="!(i === currentParagraphIndex && isReading)">▶</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="card-glass workspace-card" *ngIf="paragraphs.length === 0 && !text.trim()">
+        <div class="empty-hint">
+          <div class="empty-hint-icon">📖</div>
+          <h3>No text yet</h3>
+          <p>Paste a story or article above, or load a demo. Paragraphs appear here for easy navigation.</p>
+          <div class="empty-demo-row">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              *ngFor="let story of demoStories; trackBy: trackByIndex"
+              (click)="loadDemo(story)"
+            >{{ story.label }}</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Use cases -->
+      <section class="card-glass info-section">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Use cases</span>
+            <h2>A reader built for comfortable listening</h2>
+          </div>
+        </div>
+        <div class="use-case-grid">
+          <article class="use-case-card" *ngFor="let item of useCases">
+            <span class="use-icon">{{ item.icon }}</span>
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.desc }}</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Trust section -->
+      <section class="card-glass info-section">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Honest by design</span>
+            <h2>What this tool does and does not do</h2>
+          </div>
+        </div>
+        <div class="trust-grid">
+          <article class="trust-card">
+            <span class="trust-icon">🔒</span>
+            <h3>Your text and voice stay on your device</h3>
+            <p>Nothing is uploaded. The text you type and the voice sample you speak are never sent to any server.</p>
+          </article>
+          <article class="trust-card">
+            <span class="trust-icon">🎙️</span>
+            <h3>Uses built-in browser voices</h3>
+            <p>Voice quality depends on your OS. Hindi voices require the Hindi speech pack installed on your device.</p>
+          </article>
+          <article class="trust-card">
+            <span class="trust-icon">⚙️</span>
+            <h3>No AI voice cloning</h3>
+            <p>The calibration feature detects your language and pace from a brief sample — it does not clone your voice.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="card-glass info-section">
+        <div class="section-head">
+          <div><span class="eyebrow">FAQ</span><h2>Common questions</h2></div>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" *ngFor="let item of faqs">
+            <summary>{{ item.q }}</summary>
+            <p>{{ item.a }}</p>
+          </details>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ── Sidebar ────────────────────────────────────────────────────────── -->
+    <aside class="side-column">
+      <div class="card-glass sticky-panel">
+
+        <!-- ── Voice Calibration ────────────────────────────────────────── -->
+        <div class="calibration-card">
+          <div class="calib-header">
+            <span class="calib-icon">🎤</span>
+            <div>
+              <strong class="calib-title">Calibrate to your voice</strong>
+              <p class="calib-sub">Speak a sample — language and pace detected automatically</p>
+            </div>
+          </div>
+
+          <!-- Idle / reset state -->
+          <div *ngIf="calibrationState === 'idle' || calibrationState === 'unsupported'">
+            <p class="calib-prompt">{{ currentLangOption.samplePrompt }}</p>
+            <button
+              type="button"
+              class="calib-btn"
+              [disabled]="!speechSupported"
+              (click)="startVoiceSample()"
+            >
+              <span class="mic-icon">🎙️</span>
+              Speak a Sample
+            </button>
+            <p class="calib-note" *ngIf="!recognitionAvailable">
+              Speech recognition is not available in this browser.
+              Select your language manually below.
+            </p>
+          </div>
+
+          <!-- Requesting microphone -->
+          <div class="listening-state" *ngIf="calibrationState === 'requesting'">
+            <div class="mic-ring requesting">
+              <span>🎙️</span>
+            </div>
+            <p>Requesting microphone…</p>
+          </div>
+
+          <!-- Listening -->
+          <div class="listening-state" *ngIf="calibrationState === 'listening'">
+            <div class="mic-ring active">
+              <span>🎙️</span>
+            </div>
+            <p class="listening-text">Listening… speak naturally</p>
+            <div class="wave-dots">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <button type="button" class="stop-sample-btn" (click)="stopVoiceSample()">Stop</button>
+          </div>
+
+          <!-- Processing -->
+          <div class="listening-state" *ngIf="calibrationState === 'processing'">
+            <div class="mic-ring processing">
+              <span>⚙️</span>
+            </div>
+            <p>Analysing your speech…</p>
+          </div>
+
+          <!-- Done -->
+          <div class="profile-result" *ngIf="calibrationState === 'done' && voiceProfile">
+            <div class="profile-row">
+              <span class="profile-label">Language</span>
+              <strong>{{ getLangLabel(voiceProfile.lang) }}</strong>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">Reading rate</span>
+              <strong>{{ formatRate(voiceProfile.rate) }}</strong>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">Voice</span>
+              <strong>{{ voiceProfile.voiceName }}</strong>
+            </div>
+            <p class="profile-sample" *ngIf="sampleTranscript">"{{ sampleTranscript | slice:0:80 }}{{ sampleTranscript.length > 80 ? '…' : '' }}"</p>
+            <div class="profile-actions">
+              <button type="button" class="calib-btn small" (click)="startVoiceSample()">
+                🎙️ Re-calibrate
+              </button>
+              <button type="button" class="link-btn" (click)="resetCalibration()">Reset</button>
+            </div>
+          </div>
+
+          <!-- Error -->
+          <div class="calib-error" *ngIf="calibrationState === 'error'">
+            <p>{{ calibrationStatus }}</p>
+            <button type="button" class="calib-btn small" (click)="startVoiceSample()">Try again</button>
+          </div>
+        </div>
+
+        <!-- ── Status ─────────────────────────────────────────────────────── -->
+        <div class="status-display"
+          [class.s-reading]="isReading"
+          [class.s-paused]="isPaused"
+          [class.s-completed]="isCompleted"
+        >
+          <span class="status-dot"
+            [class.dot-active]="isReading"
+            [class.dot-paused]="isPaused"
+            [class.dot-done]="isCompleted"
+          ></span>
+          <span class="status-text">{{ statusText }}</span>
+        </div>
+
+        <!-- ── Progress ───────────────────────────────────────────────────── -->
+        <div class="progress-wrap" *ngIf="totalParagraphs > 0">
+          <div class="progress-bar">
+            <div class="progress-fill" [style.width.%]="progressPercent"></div>
+          </div>
+          <div class="progress-labels">
+            <span>Para {{ currentParagraphIndex + 1 }} / {{ totalParagraphs }}</span>
+            <span>{{ progressPercent }}%</span>
+          </div>
+        </div>
+
+        <!-- ── Elapsed ────────────────────────────────────────────────────── -->
+        <div class="elapsed-row" *ngIf="isReading || isPaused || isCompleted">
+          <span class="elapsed-label">Elapsed</span>
+          <strong class="elapsed-val">{{ elapsedFormatted }}</strong>
+        </div>
+
+        <!-- ── Playback controls ───────────────────────────────────────────── -->
+        <div class="player-controls">
+          <button
+            type="button"
+            class="ctrl-btn primary"
+            [disabled]="!speechSupported"
+            (click)="play()"
+            *ngIf="!isReading && !isPaused"
+          >▶&nbsp; Play</button>
+
+          <button
+            type="button"
+            class="ctrl-btn pause-btn"
+            [disabled]="!speechSupported"
+            (click)="pause()"
+            *ngIf="isReading"
+          >⏸&nbsp; Pause</button>
+
+          <button
+            type="button"
+            class="ctrl-btn resume-btn"
+            [disabled]="!speechSupported"
+            (click)="resume()"
+            *ngIf="isPaused"
+          >▶&nbsp; Resume</button>
+
+          <div class="ctrl-row">
+            <button
+              type="button"
+              class="ctrl-btn ghost"
+              (click)="skipPrev()"
+              [disabled]="!paragraphs.length || currentParagraphIndex === 0"
+              title="Previous paragraph"
+            >⏮ Prev</button>
+            <button
+              type="button"
+              class="ctrl-btn ghost"
+              (click)="skipNext()"
+              [disabled]="!paragraphs.length || currentParagraphIndex >= totalParagraphs - 1"
+              title="Next paragraph"
+            >Next ⏭</button>
+          </div>
+
+          <div class="ctrl-row">
+            <button
+              type="button"
+              class="ctrl-btn ghost"
+              (click)="restart()"
+              [disabled]="!paragraphs.length"
+            >↺ Restart</button>
+            <button
+              type="button"
+              class="ctrl-btn stop-btn"
+              (click)="stop()"
+            >■ Stop</button>
+          </div>
+        </div>
+
+        <!-- ── Voice settings ─────────────────────────────────────────────── -->
+        <div class="panel-block">
+          <span class="panel-label">Voice &amp; playback</span>
+
+          <div class="field">
+            <label>Voice
+              <span class="lang-badge">{{ currentLangOption.icon }} {{ currentLangOption.nativeLabel }}</span>
+            </label>
+            <select
+              [(ngModel)]="selectedVoiceUri"
+              (ngModelChange)="onVoiceSettingChange()"
+              [disabled]="!voices.length"
+            >
+              <option value="" disabled>{{ voices.length ? 'Select a voice' : 'No voices found' }}</option>
+              <option *ngFor="let v of voices" [value]="v.voiceURI">
+                {{ v.name }}{{ v.localService ? ' ✓' : '' }}
+              </option>
+            </select>
+            <button type="button" class="link-btn" (click)="selectBestVoice()">
+              Auto-select best voice
+            </button>
+          </div>
+
+          <div class="field">
+            <label>Speed &nbsp;<span class="slider-val">{{ formatRate(rate) }}</span></label>
+            <div class="speed-chips">
+              <button
+                type="button"
+                class="speed-chip"
+                *ngFor="let s of speedOptions"
+                [class.active]="rate === s"
+                (click)="setSpeedQuick(s)"
+              >{{ s }}×</button>
+            </div>
+            <input type="range" min="0.6" max="1.6" step="0.05"
+              [(ngModel)]="rate" (ngModelChange)="onVoiceSettingChange()" />
+          </div>
+
+          <div class="field">
+            <label>Pitch &nbsp;<span class="slider-val">{{ pitch | number: '1.2-2' }}</span></label>
+            <input type="range" min="0.7" max="1.4" step="0.05"
+              [(ngModel)]="pitch" (ngModelChange)="onVoiceSettingChange()" />
+          </div>
+
+          <div class="field">
+            <label>Volume &nbsp;<span class="slider-val">{{ (volume * 100) | number: '1.0-0' }}%</span></label>
+            <input type="range" min="0" max="1" step="0.05"
+              [(ngModel)]="volume" (ngModelChange)="onVoiceSettingChange()" />
+          </div>
+
+          <label class="toggle-wrap">
+            <input type="checkbox" [(ngModel)]="highlightActive" (ngModelChange)="onVoiceSettingChange()" />
+            <span>Highlight active paragraph</span>
+          </label>
+        </div>
+
+        <!-- No voices loaded -->
+        <div class="panel-empty" *ngIf="speechSupported && allVoices.length === 0">
+          <p>Voices not loaded yet. Your browser may still be initialising speech engines.</p>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="selectBestVoice()">Retry</button>
+        </div>
+
+        <!-- Export note -->
+        <div class="panel-block export-note">
+          <span class="panel-label">Audio export</span>
+          <p>The Web Speech API does not support audio file export. Use a screen recorder alongside this reader to capture audio.</p>
+        </div>
+
+      </div>
+    </aside>
+  </section>
+
+</div>

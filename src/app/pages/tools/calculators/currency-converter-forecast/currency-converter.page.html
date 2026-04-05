@@ -1,0 +1,619 @@
+<div class="currencyPage">
+  <section class="heroSection">
+    <div class="heroFx" aria-hidden="true">
+      <span class="blob blob1"></span>
+      <span class="blob blob2"></span>
+      <span class="blob blob3"></span>
+    </div>
+
+    <div class="wrap heroWrap">
+      <div class="heroCopy">
+        <div class="eyebrowRow">
+          <span class="eyebrow badge purple">💱 Live Rates</span>
+          <span class="eyebrow badge green">📈 History + Forecast</span>
+          <span class="eyebrow badge blue">⏱ 1 Min Refresh</span>
+        </div>
+
+       
+        <p>
+          Open the page and instantly see a clean USD to your local currency conversion,
+          live trend movement, and a polished mobile-first experience.
+        </p>
+
+        <div class="heroTrust">
+          <div class="trustItem">💸 Quick conversion</div>
+          <div class="trustItem">📊 Easy trend view</div>
+          <div class="trustItem">📱 Built for mobile</div>
+        </div>
+
+        <div class="heroActionRow">
+          <button class="heroPrimaryBtn" type="button" (click)="refreshAllData()">
+            {{ refreshingAll() ? 'Refreshing…' : 'Refresh now' }}
+          </button>
+
+          <button class="heroGhostBtn" type="button" (click)="toggleAutoRefresh()">
+            {{ autoRefreshEnabled() ? 'Auto refresh: ON' : 'Auto refresh: OFF' }}
+          </button>
+        </div>
+
+        <div class="refreshMetaRow">
+          <span class="refreshPulse" [class.active]="autoRefreshEnabled()"></span>
+          <span>{{ refreshLabel() }}</span>
+        </div>
+
+        <div class="quickPairsStrip">
+          <button
+            type="button"
+            class="quickPairChip"
+            *ngFor="let pair of quickPairs"
+            (click)="applyQuickPair(pair.base, pair.quote)"
+          >
+            {{ pair.label }}
+          </button>
+        </div>
+
+        <div class="errorBanner" *ngIf="errorMessage()">
+          {{ errorMessage() }}
+        </div>
+      </div>
+
+      <div class="heroCard glassCard">
+        <div class="cardHead">
+          <div>
+            <div class="cardLabel">Current conversion</div>
+            <div class="cardTitle">{{ fromCurrency }} → {{ toCurrency }}</div>
+          </div>
+
+          <span class="livePill" [class.loading]="loadingLatest()">
+            {{ freshnessBadge() }}
+          </span>
+        </div>
+
+        <div class="updatedSubRow">
+          {{ updatedLabel() }}
+        </div>
+
+        <div class="converterControls">
+          <div class="field amountField">
+            <label>Amount</label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              [(ngModel)]="amount"
+              (ngModelChange)="onConvertInputsChanged()"
+            />
+          </div>
+
+          <div class="field">
+            <label>From</label>
+            <select
+              [(ngModel)]="fromCurrency"
+              (ngModelChange)="onConvertInputsChanged()"
+            >
+              <option
+                *ngFor="let item of currencies(); trackBy: trackByCurrency"
+                [value]="item.code"
+              >
+                {{ item.code }} — {{ item.name }}
+              </option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            class="swapBtn"
+            (click)="swapCurrencies()"
+            aria-label="Swap currencies"
+          >
+            ⇄
+          </button>
+
+          <div class="field">
+            <label>To</label>
+            <select
+              [(ngModel)]="toCurrency"
+              (ngModelChange)="onConvertInputsChanged()"
+            >
+              <option
+                *ngFor="let item of currencies(); trackBy: trackByCurrency"
+                [value]="item.code"
+              >
+                {{ item.code }} — {{ item.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="resultPanel" *ngIf="latestRate() as latest; else latestEmpty">
+          <div class="resultTop">
+            <div class="resultValue">
+              {{ amount | number:'1.0-2' }} {{ fromCurrency }}
+              <span>=</span>
+              {{ formatRate(convertedAmount(), 4) }} {{ toCurrency }}
+            </div>
+            <div class="miniRate">
+              1 {{ latest.base }} = {{ formatRate(latest.rate, 4) }} {{ latest.quote }}
+            </div>
+          </div>
+
+          <div class="metaRow">
+            <div>
+              <strong>{{ updatedLabel() }}</strong>
+            </div>
+            <div>
+              <strong>{{ refreshLabel() }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #latestEmpty>
+          <div class="emptyState">
+            <div class="emptyTitle">No conversion data available</div>
+            <div class="emptyDesc">
+              Please refresh the page and try again.
+            </div>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap storyStatsSection">
+    <div class="storyStatsGrid">
+      <article class="storyStatCard glassCard">
+        <div class="storyIcon" aria-hidden="true">💵</div>
+        <div>
+          <div class="storyLabel">Default smart pair</div>
+          <div class="storyValue">{{ fromCurrency }} → {{ toCurrency }}</div>
+        </div>
+      </article>
+
+      <article class="storyStatCard glassCard">
+        <div class="storyIcon" aria-hidden="true">📊</div>
+        <div>
+          <div class="storyLabel">Trend</div>
+          <div class="storyValue">{{ periodStats().trend }}</div>
+        </div>
+      </article>
+
+      <article class="storyStatCard glassCard">
+        <div class="storyIcon" aria-hidden="true">🌍</div>
+        <div>
+          <div class="storyLabel">Currencies</div>
+          <div class="storyValue">{{ currencies().length }}</div>
+        </div>
+      </article>
+
+      <article class="storyStatCard glassCard">
+        <div class="storyIcon" aria-hidden="true">⏰</div>
+        <div>
+          <div class="storyLabel">Last refresh</div>
+          <div class="storyValue">{{ formatTime(lastRefreshAt()) || '—' }}</div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap quickStatsSection">
+    <div class="statsGrid">
+      <article class="statCard glassCard">
+        <div class="statLabel">Period change</div>
+        <div
+          class="statValue"
+          [class.pos]="isPositive(periodStats().changePct)"
+          [class.neg]="!isPositive(periodStats().changePct)"
+        >
+          {{ isPositive(periodStats().changePct) ? '+' : '' }}{{ periodStats().changePct | number:'1.2-2' }}%
+        </div>
+        <div class="statNote">Across selected range</div>
+      </article>
+
+      <article class="statCard glassCard">
+        <div class="statLabel">Volatility</div>
+        <div class="statValue">{{ periodStats().volatility }}</div>
+        <div class="statNote">How much the rate is moving</div>
+      </article>
+
+      <article class="statCard glassCard">
+        <div class="statLabel">Trend</div>
+        <div class="statValue">{{ periodStats().trend }}</div>
+        <div class="statNote">Simple market direction</div>
+      </article>
+
+      <article class="statCard glassCard">
+        <div class="statLabel">Average rate</div>
+        <div class="statValue">{{ formatRate(periodStats().average, 4) }}</div>
+        <div class="statNote">Mean of selected range</div>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap chartsSection">
+    <div class="mainGrid">
+      <article class="glassCard chartCard wide">
+        <div class="sectionHead">
+          <div>
+            <div class="sectionEyebrow">Historical trend</div>
+            <h2>{{ fromCurrency }}/{{ toCurrency }} rate history</h2>
+          </div>
+
+          <div class="rangeSwitch">
+            <button
+              type="button"
+              *ngFor="let item of ranges"
+              [class.active]="selectedRange === item.value"
+              (click)="onRangeChanged(item.value)"
+            >
+              {{ item.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="updatedSubRow">
+          {{ updatedLabel() }}
+        </div>
+
+        <div class="chartShell">
+          <svg
+            viewBox="0 0 720 280"
+            class="chartSvg historyInteractiveSvg"
+            aria-label="Historical trend chart"
+            (mouseleave)="clearActiveHistoryPoint()"
+            (mousemove)="onHistoryChartMove($event)"
+            (click)="onHistoryChartMove($event)"
+          >
+            <defs>
+              <linearGradient id="historyAreaFill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="rgba(124, 92, 255, 0.40)"></stop>
+                <stop offset="100%" stop-color="rgba(124, 92, 255, 0.02)"></stop>
+              </linearGradient>
+            </defs>
+
+            <path class="gridLine" d="M 16 48 L 704 48"></path>
+            <path class="gridLine" d="M 16 140 L 704 140"></path>
+            <path class="gridLine" d="M 16 232 L 704 232"></path>
+
+            <path class="historyArea" [attr.d]="chartAreaPath()"></path>
+            <path class="historyLine" [attr.d]="chartPath()"></path>
+
+            <ng-container *ngIf="activeHistoryPoint() as active">
+              <line
+                class="historyGuideLine"
+                [attr.x1]="active.x"
+                [attr.y1]="16"
+                [attr.x2]="active.x"
+                [attr.y2]="264"
+              ></line>
+
+              <circle
+                class="historyActiveOuterDot"
+                [attr.cx]="active.x"
+                [attr.cy]="active.y"
+                r="10"
+              ></circle>
+
+              <circle
+                class="historyActiveDot"
+                [attr.cx]="active.x"
+                [attr.cy]="active.y"
+                r="5.5"
+              ></circle>
+
+              <g
+                class="historyTooltipSvg"
+                [attr.transform]="'translate(' + historyTooltipX() + ',' + historyTooltipY() + ')'"
+              >
+                <rect x="0" y="0" width="170" height="60" rx="14"></rect>
+                <text x="12" y="24" class="historyTooltipRate">
+                  {{ formatRate(active.rate, 4) }} {{ toCurrency }}
+                </text>
+                <text x="12" y="44" class="historyTooltipDate">
+                  {{ formatDate(active.date) }}
+                </text>
+              </g>
+            </ng-container>
+
+            <g class="historyPointTargets">
+              <circle
+                *ngFor="let point of historyPlotPoints()"
+                class="historyPointTarget"
+                [attr.cx]="point.x"
+                [attr.cy]="point.y"
+                r="10"
+                (mouseenter)="setActiveHistoryPoint(point)"
+                (click)="setActiveHistoryPoint(point)"
+              ></circle>
+            </g>
+          </svg>
+
+          <div class="chartOverlay loadingOverlay" *ngIf="loadingHistory()">
+            Updating chart…
+          </div>
+
+          <div class="chartOverlay emptyOverlay" *ngIf="!loadingHistory() && !(history()?.points?.length)">
+            No history data available
+          </div>
+        </div>
+
+        <div class="chartSummaryRow">
+          <div class="summaryCell">
+            <span>High</span>
+            <strong>{{ formatRate(periodStats().high, 4) }}</strong>
+          </div>
+          <div class="summaryCell">
+            <span>Low</span>
+            <strong>{{ formatRate(periodStats().low, 4) }}</strong>
+          </div>
+          <div class="summaryCell">
+            <span>Average</span>
+            <strong>{{ formatRate(periodStats().average, 4) }}</strong>
+          </div>
+          <div class="summaryCell">
+            <span>Direction</span>
+            <strong>{{ periodStats().trend }}</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="glassCard forecastCard">
+        <div class="sectionHead compact">
+          <div>
+            <div class="sectionEyebrow">Forecast estimate</div>
+            <h2>{{ selectedForecastDays }}-day outlook</h2>
+          </div>
+          <span class="warningPill">
+            {{ loadingForecast() ? 'Refreshing…' : 'Estimate' }}
+          </span>
+        </div>
+
+        <div class="updatedSubRow">
+          {{ updatedLabel() }}
+        </div>
+
+        <div class="forecastSwitch">
+          <button
+            type="button"
+            *ngFor="let days of forecastRanges"
+            [class.active]="selectedForecastDays === days"
+            (click)="onForecastDaysChanged(days)"
+          >
+            {{ days }}D
+          </button>
+        </div>
+
+        <div class="forecastTop" *ngIf="forecast() as fc; else forecastEmpty">
+          <div class="forecastRangeValue">
+            {{ formatRate(getForecastRangeSummary().min, 4) }}
+            <span>to</span>
+            {{ formatRate(getForecastRangeSummary().max, 4) }}
+          </div>
+          <div class="forecastNote">Expected range</div>
+        </div>
+
+        <div class="miniChartShell">
+          <svg viewBox="0 0 720 240" class="chartSvg mini">
+            <path class="gridLine" d="M 16 52 L 704 52"></path>
+            <path class="gridLine" d="M 16 120 L 704 120"></path>
+            <path class="gridLine" d="M 16 188 L 704 188"></path>
+            <path class="forecastBand" [attr.d]="forecastBandPath()"></path>
+            <path class="forecastLine" [attr.d]="forecastPath()"></path>
+          </svg>
+
+          <div class="chartOverlay loadingOverlay" *ngIf="loadingForecast()">
+            Updating forecast…
+          </div>
+
+          <div class="chartOverlay emptyOverlay" *ngIf="!loadingForecast() && !(forecast()?.points?.length)">
+            No forecast data available
+          </div>
+        </div>
+
+        <div class="forecastMeta" *ngIf="forecast() as fc">
+          <div class="metaBlock">
+            <span>Method</span>
+            <strong>{{ fc.method }}</strong>
+          </div>
+          <div class="metaBlock">
+            <span>Confidence</span>
+            <strong>{{ (fc.confidence * 100) | number:'1.0-0' }}%</strong>
+          </div>
+          <div class="metaBlock" *ngIf="getLastForecastPoint() as lastPoint">
+            <span>Last day est.</span>
+            <strong>{{ formatRate(lastPoint.predicted, 4) }}</strong>
+          </div>
+        </div>
+
+        <div class="disclaimerBox" *ngIf="forecast()">
+          Estimates can move as markets update.
+        </div>
+
+        <ng-template #forecastEmpty>
+          <div class="emptyState compact">
+            <div class="emptyTitle">No forecast data available</div>
+            <div class="emptyDesc">
+              Please refresh and try again.
+            </div>
+          </div>
+        </ng-template>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap compareSection">
+    <article class="glassCard compareCard">
+      <div class="sectionHead">
+        <div>
+          <div class="sectionEyebrow">Compare pairs</div>
+          <h2>Track two currency pairs together</h2>
+        </div>
+      </div>
+
+      <div class="compareControls">
+        <div class="field">
+          <label>Pair A</label>
+          <select [(ngModel)]="compareLeft" (ngModelChange)="setComparePair('left', $event)">
+            <option *ngFor="let option of compareOptions" [value]="option">{{ option }}</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Pair B</label>
+          <select [(ngModel)]="compareRight" (ngModelChange)="setComparePair('right', $event)">
+            <option *ngFor="let option of compareOptions" [value]="option">{{ option }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="chartShell compareShell">
+        <svg
+          viewBox="0 0 720 240"
+          class="chartSvg compare compareInteractiveSvg"
+          (mouseleave)="clearActiveComparePoint()"
+          (mousemove)="onCompareChartMove($event)"
+          (click)="onCompareChartMove($event)"
+        >
+          <path class="gridLine" d="M 16 52 L 704 52"></path>
+          <path class="gridLine" d="M 16 120 L 704 120"></path>
+          <path class="gridLine" d="M 16 188 L 704 188"></path>
+
+          <path class="compareLine compareLineA" [attr.d]="compareLeftPath()"></path>
+          <path class="compareLine compareLineB" [attr.d]="compareRightPath()"></path>
+
+          <ng-container *ngIf="activeCompareData() as active">
+            <line
+              class="compareGuideLine"
+              [attr.x1]="active.x"
+              [attr.y1]="16"
+              [attr.x2]="active.x"
+              [attr.y2]="224"
+            ></line>
+
+            <circle
+              *ngIf="active.leftPoint"
+              class="compareActiveOuterDot compareOuterA"
+              [attr.cx]="active.leftPoint.x"
+              [attr.cy]="active.leftPoint.y"
+              r="9"
+            ></circle>
+
+            <circle
+              *ngIf="active.leftPoint"
+              class="compareActiveDot compareDotA"
+              [attr.cx]="active.leftPoint.x"
+              [attr.cy]="active.leftPoint.y"
+              r="5"
+            ></circle>
+
+            <circle
+              *ngIf="active.rightPoint"
+              class="compareActiveOuterDot compareOuterB"
+              [attr.cx]="active.rightPoint.x"
+              [attr.cy]="active.rightPoint.y"
+              r="9"
+            ></circle>
+
+            <circle
+              *ngIf="active.rightPoint"
+              class="compareActiveDot compareDotB"
+              [attr.cx]="active.rightPoint.x"
+              [attr.cy]="active.rightPoint.y"
+              r="5"
+            ></circle>
+
+            <g
+              class="compareTooltipSvg"
+              [attr.transform]="'translate(' + compareTooltipX() + ',' + compareTooltipY() + ')'"
+            >
+              <rect x="0" y="0" width="220" height="82" rx="14"></rect>
+              <text x="12" y="20" class="compareTooltipDate">
+                {{ formatDate(active.date) }}
+              </text>
+              <text x="12" y="45" class="compareTooltipLineA">
+                {{ compareLeft }}: {{ active.leftPoint ? formatRate(active.leftPoint.rate, 4) : '—' }}
+              </text>
+              <text x="12" y="67" class="compareTooltipLineB">
+                {{ compareRight }}: {{ active.rightPoint ? formatRate(active.rightPoint.rate, 4) : '—' }}
+              </text>
+            </g>
+          </ng-container>
+
+          <g class="comparePointTargets">
+            <circle
+              *ngFor="let point of compareLeftPlotPoints(); let i = index"
+              class="comparePointTarget"
+              [attr.cx]="point.x"
+              [attr.cy]="point.y"
+              r="10"
+              (mouseenter)="setActiveCompareIndex(i)"
+              (click)="setActiveCompareIndex(i)"
+            ></circle>
+          </g>
+        </svg>
+
+        <div class="chartOverlay loadingOverlay" *ngIf="loadingCompare()">
+          Updating compare…
+        </div>
+
+        <div
+          class="chartOverlay emptyOverlay"
+          *ngIf="!loadingCompare() && !compareLeftSeries().length && !compareRightSeries().length"
+        >
+          No comparison data available
+        </div>
+      </div>
+
+      <div class="compareLegend">
+        <div class="legendItem"><span class="dot a"></span>{{ compareLeft }}</div>
+        <div class="legendItem"><span class="dot b"></span>{{ compareRight }}</div>
+      </div>
+    </article>
+  </section>
+
+  <section class="wrap infoSection">
+    <div class="infoGrid">
+      <article class="glassCard infoCard">
+        <h3>Why this page feels better</h3>
+        <ul>
+          <li>Full-width layout that adapts to your main page</li>
+          <li>Cleaner and less technical result cards</li>
+          <li>Smarter default pair on page load</li>
+          <li>Fast mobile-friendly interactions</li>
+        </ul>
+      </article>
+
+      <article class="glassCard infoCard">
+        <h3>Perfect for daily use</h3>
+        <ul>
+          <li>Travel planning</li>
+          <li>Freelance payments</li>
+          <li>Shopping and price comparison</li>
+          <li>Quick morning market checks</li>
+        </ul>
+      </article>
+
+      <article class="glassCard infoCard">
+        <h3>What stays visible</h3>
+        <ul>
+          <li>Updated date</li>
+          <li>Refresh time</li>
+          <li>Conversion result</li>
+          <li>Trend and comparison</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <div class="mobileStickyBar" *ngIf="pageReady()">
+    <div class="mobileStickyInfo">
+      <div class="mobileStickyPair">{{ fromCurrency }} → {{ toCurrency }}</div>
+      <div class="mobileStickyValue">
+        {{ formatRate(convertedAmount(), 4) }} {{ toCurrency }}
+      </div>
+    </div>
+
+    <button type="button" class="mobileStickyBtn" (click)="refreshAllData()">
+      Refresh
+    </button>
+  </div>
+</div>

@@ -1,0 +1,186 @@
+<div class="theme pdfCropPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
+
+    <section class="heroMini">
+      <h1>Crop PDF</h1>
+      <p class="sub">Draw a crop region on the PDF preview to trim all pages to a specific area. 100% local — no uploads.</p>
+      <div class="heroActions">
+        <a class="btn ghost sm" routerLink="/tools">← All Tools</a>
+        <button class="btn primary sm" type="button" (click)="picker.click()">Upload PDF</button>
+        <input #picker type="file" accept="application/pdf" hidden (change)="onPick($event)" />
+      </div>
+    </section>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="!!file()">
+        <span class="stepCircle">1</span><span class="stepText">Browse</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="!!cropRect()">
+        <span class="stepCircle">2</span><span class="stepText">Crop</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="done()">
+        <span class="stepCircle">3</span><span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button class="btn ghost sm" *ngIf="!!file()" (click)="reset()">Reset</button>
+          </div>
+          <label class="heroPick" [class.hasFile]="!!file()" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+            <input type="file" accept="application/pdf" hidden (change)="onPick($event)" />
+            <div class="pickGlow"></div>
+            <div class="pickIconWrap"><div class="pickIcon">✂️</div></div>
+            <div class="pickTitle">{{ file() ? 'Browse or drop another PDF' : 'Browse or drop a PDF' }}</div>
+            <div class="pickSub">Draw a crop region on the preview below • 100% local</div>
+          </label>
+          <div class="fileMetaCard" *ngIf="!!file()">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ fileName() }}</div>
+              <div class="fileBadge">{{ prettyBytes(fileSize()) }}</div>
+            </div>
+            <div class="fileMetaRow">
+              <span>{{ pageCount() }} page(s)</span>
+              <span *ngIf="cropRect()">Crop region selected</span>
+              <span *ngIf="!cropRect()">Draw on preview to set crop region</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Canvas preview + crop -->
+        <section class="card settingsCard" *ngIf="!!file()">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Crop Region</div>
+              <div class="help">Click and drag on the preview to select the area to keep.</div>
+            </div>
+          </div>
+
+          <div class="canvasContainer"
+               (mousedown)="onMouseDown($event)"
+               (mousemove)="onMouseMove($event)"
+               (mouseup)="onMouseUp($event)">
+            <canvas #cropCanvas></canvas>
+            <!-- Overlay rect -->
+            <div class="cropOverlay" *ngIf="overlayRect()" [style.left.%]="overlayRect()!.left" [style.top.%]="overlayRect()!.top" [style.width.%]="overlayRect()!.width" [style.height.%]="overlayRect()!.height"></div>
+          </div>
+
+          <div class="cropInfo" *ngIf="cropRect()" style="margin-top:12px;font-size:13px;color:var(--muted)">
+            Crop: x={{ cropRect()!.x | number:'1.0-0' }}, y={{ cropRect()!.y | number:'1.0-0' }},
+            w={{ cropRect()!.w | number:'1.0-0' }}, h={{ cropRect()!.h | number:'1.0-0' }} pts
+          </div>
+
+          <!-- Apply-to-all toggle -->
+          <div class="toggleRow" style="margin-top:14px">
+            <label class="toggleLine">
+              <input type="checkbox" [checked]="applyToAll()" (change)="applyToAll.set($any($event.target).checked)" />
+              <span>Apply crop to all {{ pageCount() }} pages</span>
+            </label>
+          </div>
+
+          <div class="errMsg" *ngIf="error()" style="margin-top:12px;color:#ffb4b4">{{ error() }}</div>
+        </section>
+      </div>
+
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+            <div class="statusPill" [class.ready]="done()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !done()">Waiting</span>
+              <span *ngIf="done()">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!done(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">✂️</div>
+              </div>
+              <div class="emptyTitle">Your cropped PDF will appear here</div>
+              <div class="emptyText">Upload a PDF, draw a crop region on the preview, then click Crop PDF.</div>
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Pages</div>
+                  <div class="previewStatVal">{{ pageCount() }}</div>
+                </div>
+                <div class="previewStat">
+                  <div class="previewStatLabel">Region</div>
+                  <div class="previewStatVal">{{ cropRect() ? 'Set' : 'Not set' }}</div>
+                </div>
+              </div>
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" [disabled]="!cropRect() || busy()" (click)="process()">
+                  {{ busy() ? 'Processing…' : 'Crop PDF' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+              <div class="resultTitle">PDF Cropped</div>
+              <div class="help centerHelp">Your PDF has been cropped and is ready to download.</div>
+            </div>
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Pages</div>
+                <div class="statVal">{{ pageCount() }}</div>
+              </div>
+              <div class="stat">
+                <div class="statLabel">Applied to</div>
+                <div class="statVal">{{ applyToAll() ? 'All pages' : 'Page 1' }}</div>
+              </div>
+            </div>
+            <div class="resultActions">
+              <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+              <button class="btn ghost sm" (click)="reset()">Process Another</button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <div class="processOverlay" *ngIf="busy()">
+    <div class="processModal">
+      <ng-container *ngIf="!done(); else processDoneTpl">
+        <div class="processIcon">✂️</div>
+        <div class="processTitle">Cropping PDF</div>
+        <div class="processText">Please keep this page open while your file is processed locally.</div>
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span>{{ statusText() }}</span>
+        </div>
+      </ng-container>
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap"><div class="doneRing"></div><div class="doneCenter">✅</div></div>
+        <div class="processTitle">Done!</div>
+        <div class="processText">Your cropped PDF is ready to download.</div>
+        <div class="doneActions">
+          <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+          <button class="btn ghost sm" (click)="closeModal()">Close</button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,224 @@
+<div class="theme excelToPdfPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
+
+    <section class="heroMini">
+      <h1>Excel to PDF</h1>
+      <p class="sub">Convert Excel spreadsheets (.xlsx, .xls, .csv) to PDF locally in your browser — private, no uploads.</p>
+      <div class="heroActions">
+        <a class="btn ghost sm" routerLink="/tools">← All Tools</a>
+        <button class="btn primary sm" type="button" (click)="picker.click()">
+          Upload Spreadsheet
+        </button>
+        <input #picker type="file" accept=".xlsx,.xls,.csv" hidden (change)="onPick($event)" />
+      </div>
+    </section>
+
+    <!-- Step indicators -->
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="!!file()">
+        <span class="stepCircle">1</span><span class="stepText">Browse</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="busy() || done()">
+        <span class="stepCircle">2</span><span class="stepText">Convert</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="done()">
+        <span class="stepCircle">3</span><span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <!-- LEFT col -->
+      <div class="leftCol">
+        <!-- Upload card -->
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button class="btn ghost sm" *ngIf="!!file()" (click)="reset()">Reset</button>
+          </div>
+          <label class="heroPick" [class.hasFile]="!!file()" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+            <input type="file" accept=".xlsx,.xls,.csv" hidden (change)="onPick($event)" />
+            <div class="pickGlow"></div>
+            <div class="pickIconWrap">
+              <div class="pickIcon">📊</div>
+            </div>
+            <div class="pickTitle">{{ file() ? 'Browse or drop another file' : 'Browse or drop your spreadsheet' }}</div>
+            <div class="pickSub">Supports .xlsx, .xls, .csv • 100% local • No uploads</div>
+          </label>
+          <div class="fileMetaCard" *ngIf="!!file()">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ fileName() }}</div>
+              <div class="fileBadge">{{ prettyBytes(fileSize()) }}</div>
+            </div>
+            <div class="fileMetaRow">
+              <span>{{ sheets().length }} sheet(s) detected</span>
+              <span>{{ selectedSheets().size }} selected</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings card -->
+        <section class="card settingsCard" *ngIf="!!file()">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Settings</div>
+              <div class="help">Adjust output options before converting.</div>
+            </div>
+          </div>
+
+          <div class="settingsGrid">
+            <label class="field">
+              <span class="miniLbl">Page Orientation</span>
+              <div class="btnGroup">
+                <button class="btn sm" [class.primary]="orientation() === 'l'" [class.ghost]="orientation() !== 'l'" type="button" (click)="orientation.set('l')">Landscape</button>
+                <button class="btn sm" [class.primary]="orientation() === 'p'" [class.ghost]="orientation() !== 'p'" type="button" (click)="orientation.set('p')">Portrait</button>
+              </div>
+            </label>
+
+            <label class="field">
+              <span class="miniLbl">Font Size (pt)</span>
+              <select class="select" [ngModel]="fontSize()" (ngModelChange)="fontSize.set(+$event)">
+                <option [value]="7">7pt</option>
+                <option [value]="8">8pt</option>
+                <option [value]="9">9pt</option>
+                <option [value]="10">10pt</option>
+                <option [value]="11">11pt</option>
+                <option [value]="12">12pt</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Sheet selection -->
+          <div class="sheetList" *ngIf="sheets().length > 1" style="margin-top:14px">
+            <div class="miniLbl" style="margin-bottom:8px">Sheets to include</div>
+            <div *ngFor="let sh of sheets()" style="margin-bottom:6px">
+              <label class="toggleLine">
+                <input type="checkbox" [checked]="isSheetSelected(sh.name)" (change)="toggleSheet(sh.name)" />
+                <span>{{ sh.name }} <span style="color:var(--muted2);font-size:12px">({{ sh.totalRows }} rows)</span></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Preview table -->
+          <div *ngIf="sheets().length > 0" style="margin-top:14px">
+            <div class="miniLbl" style="margin-bottom:8px">Preview — {{ sheets()[0].name }}</div>
+            <div style="overflow-x:auto;border-radius:12px;border:1px solid var(--borderSoft)">
+              <table style="width:100%;border-collapse:collapse;font-size:12px">
+                <thead>
+                  <tr>
+                    <th *ngFor="let cell of sheets()[0].rows[0]" style="padding:8px 10px;text-align:left;background:rgba(59,130,246,.12);color:var(--text);font-weight:800;white-space:nowrap">{{ cell }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of sheets()[0].rows.slice(1,6)">
+                    <td *ngFor="let cell of row" style="padding:7px 10px;border-top:1px solid var(--borderSoft);color:var(--muted);white-space:nowrap">{{ cell }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="errMsg" *ngIf="error()" style="margin-top:12px;color:#ffb4b4">{{ error() }}</div>
+        </section>
+      </div>
+
+      <!-- RIGHT output panel -->
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+            <div class="statusPill" [class.ready]="done()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !done()">Waiting</span>
+              <span *ngIf="done()">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!done(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">📄</div>
+              </div>
+              <div class="emptyTitle">Your PDF will appear here</div>
+              <div class="emptyText">Upload a spreadsheet, configure settings, then click Convert to PDF.</div>
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Sheets</div>
+                  <div class="previewStatVal">{{ sheets().length }}</div>
+                </div>
+                <div class="previewStat">
+                  <div class="previewStatLabel">Selected</div>
+                  <div class="previewStatVal">{{ selectedSheets().size }}</div>
+                </div>
+              </div>
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" [disabled]="!file() || busy()" (click)="convert()">
+                  {{ busy() ? 'Converting…' : 'Convert to PDF' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+              <div class="resultTitle">PDF Ready</div>
+              <div class="help centerHelp">Your Excel spreadsheet has been converted to PDF successfully.</div>
+            </div>
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Sheets converted</div>
+                <div class="statVal">{{ selectedSheets().size }}</div>
+              </div>
+              <div class="stat">
+                <div class="statLabel">Orientation</div>
+                <div class="statVal">{{ orientation() === 'l' ? 'Landscape' : 'Portrait' }}</div>
+              </div>
+            </div>
+            <div class="resultActions">
+              <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+              <button class="btn ghost sm" (click)="reset()">Process Another</button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Progress modal -->
+  <div class="processOverlay" *ngIf="busy()">
+    <div class="processModal">
+      <ng-container *ngIf="!done(); else processDoneTpl">
+        <div class="processIcon">📊</div>
+        <div class="processTitle">Converting Excel to PDF</div>
+        <div class="processText">Please keep this page open while your file is processed locally.</div>
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span>{{ statusText() }}</span>
+        </div>
+      </ng-container>
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap"><div class="doneRing"></div><div class="doneCenter">✅</div></div>
+        <div class="processTitle">Done!</div>
+        <div class="processText">Your PDF is ready to download.</div>
+        <div class="doneActions">
+          <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+          <button class="btn ghost sm" (click)="closeModal()">Close</button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,197 @@
+<div class="theme pdfRedactPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
+
+    <section class="heroMini">
+      <h1>Redact PDF</h1>
+      <p class="sub">Draw black redaction boxes over sensitive content in any PDF. Applied permanently — 100% local, no uploads.</p>
+      <div class="heroActions">
+        <a class="btn ghost sm" routerLink="/tools">← All Tools</a>
+        <button class="btn primary sm" type="button" (click)="picker.click()">Upload PDF</button>
+        <input #picker type="file" accept="application/pdf" hidden (change)="onPick($event)" />
+      </div>
+    </section>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="!!file()">
+        <span class="stepCircle">1</span><span class="stepText">Browse</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="rects().length > 0">
+        <span class="stepCircle">2</span><span class="stepText">Redact</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="done()">
+        <span class="stepCircle">3</span><span class="stepText">Apply</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <div class="leftCol">
+        <!-- Upload card -->
+        <section class="card uploadCard">
+          <div class="uploadTopRow">
+            <button class="btn ghost sm" *ngIf="!!file()" (click)="reset()">Reset</button>
+          </div>
+          <label class="heroPick" [class.hasFile]="!!file()" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+            <input type="file" accept="application/pdf" hidden (change)="onPick($event)" />
+            <div class="pickGlow"></div>
+            <div class="pickIconWrap"><div class="pickIcon">⬛</div></div>
+            <div class="pickTitle">{{ file() ? 'Browse or drop another PDF' : 'Browse or drop a PDF' }}</div>
+            <div class="pickSub">Draw redaction boxes on the preview below • 100% local</div>
+          </label>
+          <div class="fileMetaCard" *ngIf="!!file()">
+            <div class="fileMetaTop">
+              <div class="fileName">{{ fileName() }}</div>
+              <div class="fileBadge">{{ prettyBytes(fileSize()) }}</div>
+            </div>
+            <div class="fileMetaRow">
+              <span>{{ pageCount() }} page(s)</span>
+              <span>{{ rects().length }} redaction(s) total</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Canvas area -->
+        <section class="card settingsCard" *ngIf="!!file()">
+          <div class="cardHead">
+            <div>
+              <div class="cardTitle">Page {{ currentPage() + 1 }} of {{ pageCount() }}</div>
+              <div class="help">Click and drag to draw redaction boxes. They appear as black overlays.</div>
+            </div>
+          </div>
+
+          <!-- Canvas container: render + overlay stacked -->
+          <div class="canvasContainer">
+            <canvas #renderCanvas class="renderCanvas"></canvas>
+            <canvas #overlayCanvas class="overlayCanvas"
+                    (mousedown)="onMouseDown($event)"
+                    (mousemove)="onMouseMove($event)"
+                    (mouseup)="onMouseUp($event)"></canvas>
+            <!-- Live drag rect -->
+            <div class="dragRect" *ngIf="currentDragRect()"
+                 [style.left.%]="currentDragRect()!.left"
+                 [style.top.%]="currentDragRect()!.top"
+                 [style.width.%]="currentDragRect()!.width"
+                 [style.height.%]="currentDragRect()!.height"></div>
+          </div>
+
+          <!-- Page navigation -->
+          <div class="compareNav" style="margin-top:10px">
+            <button class="btn ghost sm" (click)="prevPage()" [disabled]="currentPage() <= 0">← Prev</button>
+            <span class="pageInfo">Page {{ currentPage() + 1 }} of {{ pageCount() }}</span>
+            <button class="btn ghost sm" (click)="nextPage()" [disabled]="currentPage() >= pageCount() - 1">Next →</button>
+          </div>
+
+          <!-- Redaction list for current page -->
+          <div *ngIf="pageRects().length" style="margin-top:14px">
+            <div class="miniLbl" style="margin-bottom:8px">Redactions on this page ({{ pageRects().length }})</div>
+            <div class="redactList">
+              <div class="redactItem" *ngFor="let rect of pageRects()">
+                <span>Box at x={{ rect.x | number:'1.0-0' }}, y={{ rect.y | number:'1.0-0' }} — {{ rect.w | number:'1.0-0' }}×{{ rect.h | number:'1.0-0' }} pts</span>
+                <button (click)="removeRect(rect.id)">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="errMsg" *ngIf="error()" style="margin-top:12px;color:#ffb4b4">{{ error() }}</div>
+        </section>
+      </div>
+
+      <aside class="rightCol">
+        <section class="card sideCard stickyCard">
+          <div class="sideTop">
+            <div>
+              <div class="sideTitle">Output</div>
+              <div class="sideMini">Live result panel</div>
+            </div>
+            <div class="statusPill" [class.ready]="done()" [class.working]="busy()">
+              <span *ngIf="busy()">Processing</span>
+              <span *ngIf="!busy() && !done()">Waiting</span>
+              <span *ngIf="done()">Ready</span>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!done(); else outputReady">
+            <div class="emptyState">
+              <div class="emptyVisual">
+                <div class="emptyRing"></div>
+                <div class="emptyIcon">⬛</div>
+              </div>
+              <div class="emptyTitle">Your redacted PDF will appear here</div>
+              <div class="emptyText">Upload a PDF, draw redaction boxes on the preview, then click Apply Redactions.</div>
+              <div class="previewStats">
+                <div class="previewStat">
+                  <div class="previewStatLabel">Pages</div>
+                  <div class="previewStatVal">{{ pageCount() }}</div>
+                </div>
+                <div class="previewStat">
+                  <div class="previewStatLabel">Redactions</div>
+                  <div class="previewStatVal">{{ rects().length }}</div>
+                </div>
+              </div>
+              <div class="resultActions topGap">
+                <button class="btn primary bigDownload" [disabled]="!rects().length || busy()" (click)="applyRedactions()">
+                  {{ busy() ? 'Processing…' : 'Apply Redactions' }}
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <ng-template #outputReady>
+            <div class="successWrap">
+              <div class="successRingWrap">
+                <div class="successRing"></div>
+                <div class="successCenter">✅</div>
+              </div>
+              <div class="resultTitle">PDF Redacted</div>
+              <div class="help centerHelp">{{ rects().length }} redaction(s) applied permanently to your PDF.</div>
+            </div>
+            <div class="statsGrid">
+              <div class="stat">
+                <div class="statLabel">Pages</div>
+                <div class="statVal">{{ pageCount() }}</div>
+              </div>
+              <div class="stat">
+                <div class="statLabel">Redactions</div>
+                <div class="statVal">{{ rects().length }}</div>
+              </div>
+            </div>
+            <div class="resultActions">
+              <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+              <button class="btn ghost sm" (click)="reset()">Process Another</button>
+            </div>
+          </ng-template>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <div class="processOverlay" *ngIf="busy()">
+    <div class="processModal">
+      <ng-container *ngIf="!done(); else processDoneTpl">
+        <div class="processIcon">⬛</div>
+        <div class="processTitle">Applying Redactions</div>
+        <div class="processText">Please keep this page open while your file is processed locally.</div>
+        <div class="processBar">
+          <div class="processBarFill" [style.width.%]="progressPct()"></div>
+        </div>
+        <div class="processMeta">
+          <span>{{ progressPct() }}%</span>
+          <span>{{ statusText() }}</span>
+        </div>
+      </ng-container>
+      <ng-template #processDoneTpl>
+        <div class="doneRingWrap"><div class="doneRing"></div><div class="doneCenter">✅</div></div>
+        <div class="processTitle">Done!</div>
+        <div class="processText">Your redacted PDF is ready to download.</div>
+        <div class="doneActions">
+          <button class="btn primary bigDownload" (click)="download()">Download PDF</button>
+          <button class="btn ghost sm" (click)="closeModal()">Close</button>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

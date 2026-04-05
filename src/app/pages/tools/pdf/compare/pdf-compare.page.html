@@ -1,0 +1,113 @@
+<div class="theme pdfComparePage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+    </div>
+
+    <section class="heroMini">
+      <h1>Compare PDF</h1>
+      <p class="sub">Load two PDFs side-by-side and navigate their pages to compare content visually. Runs entirely in your browser.</p>
+      <div class="heroActions">
+        <a class="btn ghost sm" routerLink="/tools">← All Tools</a>
+        <button class="btn primary sm" type="button" (click)="pickerA.click()">Load PDF A</button>
+        <input #pickerA type="file" accept="application/pdf" hidden (change)="onPickA($event)" />
+        <button class="btn ghost sm" type="button" (click)="pickerB.click()">Load PDF B</button>
+        <input #pickerB type="file" accept="application/pdf" hidden (change)="onPickB($event)" />
+      </div>
+    </section>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="!!fileA()">
+        <span class="stepCircle">1</span><span class="stepText">Load A</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="!!fileB()">
+        <span class="stepCircle">2</span><span class="stepText">Load B</span>
+      </div>
+      <span class="stepConnector"></span>
+      <div class="stepNode" [class.done]="!!fileA() && !!fileB()">
+        <span class="stepCircle">3</span><span class="stepText">Compare</span>
+      </div>
+    </div>
+
+    <div class="errMsg" *ngIf="error()" style="margin:0 0 12px;color:#ffb4b4;padding:10px 14px;border-radius:12px;border:1px solid rgba(220,38,38,.2);background:rgba(220,38,38,.06)">{{ error() }}</div>
+
+    <div class="compareGrid">
+      <!-- Panel A -->
+      <div class="comparePanel">
+        <div class="comparePanelHead">
+          <div class="comparePanelTitle">PDF A</div>
+          <button class="btn ghost sm" type="button" (click)="pickerA2.click()">
+            {{ fileA() ? 'Change' : 'Load PDF' }}
+          </button>
+          <input #pickerA2 type="file" accept="application/pdf" hidden (change)="onPickA($event)" />
+        </div>
+
+        <ng-container *ngIf="!fileA(); else canvasAreaA">
+          <label class="heroPick" style="min-height:280px" (drop)="onDropA($event)" (dragover)="onDragOverA($event)">
+            <input type="file" accept="application/pdf" hidden (change)="onPickA($event)" />
+            <div class="pickGlow"></div>
+            <div class="pickIconWrap"><div class="pickIcon">📄</div></div>
+            <div class="pickTitle">Drop PDF A here</div>
+            <div class="pickSub">Or click to browse</div>
+          </label>
+        </ng-container>
+
+        <ng-template #canvasAreaA>
+          <div class="canvasWrap">
+            <div class="loadingOverlay" *ngIf="loadingA()">
+              <span>Loading…</span>
+            </div>
+            <canvas #canvasA style="width:100%;display:block;border-radius:12px;border:1px solid var(--borderSoft)"></canvas>
+          </div>
+          <div class="compareNav">
+            <button class="btn ghost sm" (click)="prevA()" [disabled]="pageA() <= 1">← Prev</button>
+            <span class="pageInfo">Page {{ pageA() }} of {{ totalA() }}</span>
+            <button class="btn ghost sm" (click)="nextA()" [disabled]="pageA() >= totalA()">Next →</button>
+          </div>
+          <div class="compareFileMeta">
+            <span class="fileName" style="font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ fileA()?.name }}</span>
+          </div>
+        </ng-template>
+      </div>
+
+      <!-- Panel B -->
+      <div class="comparePanel">
+        <div class="comparePanelHead">
+          <div class="comparePanelTitle">PDF B</div>
+          <button class="btn ghost sm" type="button" (click)="pickerB2.click()">
+            {{ fileB() ? 'Change' : 'Load PDF' }}
+          </button>
+          <input #pickerB2 type="file" accept="application/pdf" hidden (change)="onPickB($event)" />
+        </div>
+
+        <ng-container *ngIf="!fileB(); else canvasAreaB">
+          <label class="heroPick" style="min-height:280px" (drop)="onDropB($event)" (dragover)="onDragOverB($event)">
+            <input type="file" accept="application/pdf" hidden (change)="onPickB($event)" />
+            <div class="pickGlow"></div>
+            <div class="pickIconWrap"><div class="pickIcon">📄</div></div>
+            <div class="pickTitle">Drop PDF B here</div>
+            <div class="pickSub">Or click to browse</div>
+          </label>
+        </ng-container>
+
+        <ng-template #canvasAreaB>
+          <div class="canvasWrap">
+            <div class="loadingOverlay" *ngIf="loadingB()">
+              <span>Loading…</span>
+            </div>
+            <canvas #canvasB style="width:100%;display:block;border-radius:12px;border:1px solid var(--borderSoft)"></canvas>
+          </div>
+          <div class="compareNav">
+            <button class="btn ghost sm" (click)="prevB()" [disabled]="pageB() <= 1">← Prev</button>
+            <span class="pageInfo">Page {{ pageB() }} of {{ totalB() }}</span>
+            <button class="btn ghost sm" (click)="nextB()" [disabled]="pageB() >= totalB()">Next →</button>
+          </div>
+          <div class="compareFileMeta">
+            <span class="fileName" style="font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ fileB()?.name }}</span>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </section>
+</div>

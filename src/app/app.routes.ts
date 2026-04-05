@@ -148,7 +148,36 @@ export const routes: Routes = [
           },
         },
       },
-
+{
+  path: "dev-tools/file-seeker-pro",
+  loadComponent: () =>
+    import("./pages/dev-tools/file-seeker-pro/file-seeker-pro.page").then(
+      (m) => m.FileSeekerProPageComponent
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "FileSeeker Pro",
+      subtitle:
+        "Search keywords across folders or selected files locally — view match counts, line previews, regex results, and export CSV, 100% private in your browser.",
+    },
+  },
+},
+{
+  path: "finance/gold-silver-live-rates",
+  loadComponent: () =>
+    import("./pages/finance/gold-silver-rates/gold-silver-rates.page").then(
+      (m) => m.GoldSilverRatesPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Gold & Silver Live Rates",
+      subtitle:
+        "Track current gold and silver prices with smart conversions, ratio insights, and a premium mobile-friendly dashboard.",
+    },
+  },
+},
       // ✅ Database & Query Tools
       {
         path: "dev-tools/db-query",
@@ -724,6 +753,34 @@ export const routes: Routes = [
 },
 
     {
+  path: "tools/pdf/pdf-to-excel",
+  title: "PDF to Excel | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/tools/pdf/to-excel/pdf-to-excel.page").then(m => m.PdfToExcelPage),
+  data: { trustHero: { enabled: true, title: "PDF to Excel", subtitle: "Extract tables from PDF to Excel locally." } },
+},
+{
+  path: "tools/pdf/edit-sign",
+  title: "Edit & Sign PDF | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/tools/pdf/edit-sign/pdf-edit-sign.page").then(m => m.PdfEditSignPage),
+  data: { trustHero: { enabled: true, title: "Edit & Sign PDF", subtitle: "Annotate, draw, highlight and sign PDFs in your browser." } },
+},
+    {
+  path: "tools/pdf/ppt-to-pdf",
+  title: "PPT to PDF | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/tools/pdf/ppt-to-pdf/ppt-to-pdf.page").then(m => m.PptToPdfPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "PPT to PDF",
+      subtitle: "Convert PowerPoint presentations to PDF locally — privacy-first, no uploads.",
+    },
+  },
+},
+
+    {
   path: "tools/pdf/watermark",
   title: "Watermark PDF — SmartUtilities",
   loadComponent: () =>
@@ -785,7 +842,112 @@ export const routes: Routes = [
   },
 
 }, 
- // ✅ QR
+// ─── New PDF tools ──────────────────────────────────────────────────────────
+{
+  path: "tools/pdf/excel-to-pdf",
+  title: "Excel to PDF — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/excel-to-pdf/excel-to-pdf.page").then(m => m.ExcelToPdfPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Excel to PDF",
+      subtitle: "Convert Excel & CSV files to PDF locally — no uploads, privacy-first.",
+    },
+  },
+},
+{
+  path: "tools/pdf/scan-to-pdf",
+  title: "Scan to PDF — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/scan-to-pdf/scan-to-pdf.page").then(m => m.ScanToPdfPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Scan to PDF",
+      subtitle: "Turn photos or camera captures into a PDF locally — no uploads.",
+    },
+  },
+},
+{
+  path: "tools/pdf/page-numbers",
+  title: "Add Page Numbers to PDF — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/page-numbers/pdf-page-numbers.page").then(m => m.PdfPageNumbersPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Add Page Numbers",
+      subtitle: "Stamp customisable page numbers onto your PDF — 100% local.",
+    },
+  },
+},
+{
+  path: "tools/pdf/repair",
+  title: "Repair PDF — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/repair/pdf-repair.page").then(m => m.PdfRepairPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Repair PDF",
+      subtitle: "Recover and rebuild damaged PDFs locally — no uploads.",
+    },
+  },
+},
+{
+  path: "tools/pdf/compare",
+  title: "Compare PDF — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/compare/pdf-compare.page").then(m => m.PdfComparePage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Compare PDF",
+      subtitle: "Side-by-side PDF page viewer — spot differences locally.",
+    },
+  },
+},
+{
+  path: "tools/pdf/crop",
+  title: "Crop PDF — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/crop/pdf-crop.page").then(m => m.PdfCropPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Crop PDF",
+      subtitle: "Draw a crop box and apply it to all pages — 100% local.",
+    },
+  },
+},
+{
+  path: "tools/pdf/reorganize",
+  title: "Reorganize PDF — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/reorganize/pdf-reorganize.page").then(m => m.PdfReorganizePage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Reorganize PDF",
+      subtitle: "Drag and reorder pages from multiple PDFs — 100% local.",
+    },
+  },
+},
+{
+  path: "tools/pdf/redact",
+  title: "Redact PDF — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/pdf/redact/pdf-redact.page").then(m => m.PdfRedactPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Redact PDF",
+      subtitle: "Permanently black-out sensitive content — no uploads.",
+    },
+  },
+},
+// ✅ QR
       {
         path: "tools/qr",
         title: "QR Code Generator — SmartUtilities",
@@ -1595,6 +1757,27 @@ export const routes: Routes = [
     ),
 },
 {
+  path: 'tools/audio-video-studio/story-audio-reader',
+  title: 'Story Audio Reader — Browser Text-to-Speech Reader | SmartUtilitiesAI',
+  loadComponent: () =>
+    import('./pages/tools/audio-video-studio/story-audio-reader/story-audio-reader.page').then(
+      (m) => m.StoryAudioReaderPage,
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: 'Story Audio Reader',
+      subtitle: 'Listen to any story, article, or script aloud. Private, browser-based, and comfortable for long reading sessions.',
+      showFeatures: false,
+      features: [
+        { icon: 'shield', text: 'Privacy-first', accent: 'blue' },
+        { icon: 'sparkles', text: 'No uploads', accent: 'violet' },
+        { icon: 'check', text: 'Browser voices', accent: 'green' },
+      ],
+    },
+  },
+},
+{
   path: "tools/audio-video-studio/creative-video-maker",
   loadComponent: () =>
     import("./pages/tools/audio-video-studio/creative-video-maker/creative-video-maker.page").then(
@@ -1865,6 +2048,22 @@ export const routes: Routes = [
     }
   }
 },
+ {
+    path: "tools/calculators/currency-converter-forecast",
+    loadComponent: () =>
+      import("./pages/tools/calculators/currency-converter-forecast/currency-converter.page").then(
+        (m) => m.CurrencyConverterPage
+      ),
+    data: {
+      trustHero: {
+        enabled: true,
+        title: "Currency Converter & Forecast",
+        subtitle:
+          "Latest reference rates, historical trends, and smart forecast estimates.",
+        showFeatures: true,
+      },
+    },
+  },
       { path: "**", redirectTo: "" },
     ],
   },
