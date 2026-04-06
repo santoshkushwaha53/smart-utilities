@@ -215,6 +215,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   protected pendingOutgoingMeta: TransferMeta | null = null;
   protected pendingIncomingMeta: TransferMeta | null = null;
   private makingOffer = false;
+  private receivingTimeoutId: number | null = null;
+  private autoConnectTimer: number | null = null;
 
   private readonly rtcConfig: RTCConfiguration = {
     iceServers: [
@@ -262,6 +264,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.stopTypingNow();
     this.stopActiveMedia(true);
     this.cleanupRealtime();
+    if (this.receivingTimeoutId !== null) { window.clearTimeout(this.receivingTimeoutId); }
+    if (this.autoConnectTimer !== null) { window.clearTimeout(this.autoConnectTimer); }
 
     if (this.remoteDownloadUrl) {
       URL.revokeObjectURL(this.remoteDownloadUrl);
@@ -368,7 +372,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
 
     if (this.signalState === "connected" && this.senderView() && this.pairStarted) {
-      return "Your room is linked. Tap open secure chat when the other side is ready.";
+      return "Room is live. Waiting for the other browser to scan the QR and join.";
     }
 
     if (this.signalState === "connected" && this.receiverView()) {
@@ -568,6 +572,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     if (!this.incomingCallMode) return;
     const mode = this.incomingCallMode;
     try {
+      // Ensure WS is open — the sender will send a renegotiation offer through it
+      await this.reconnectSignalingIfNeeded();
       await this.prepareLocalMedia(mode);
       this.activeCallMode = mode;
       this.callState = "connecting";
@@ -576,6 +582,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.incomingCallMode = null;
     } catch (error) {
       this.pushLog(`Call media failed: ${this.errorMessage(error)}`);
+      this.callState = "idle";
+      this.incomingCallMode = null;
+      this.activeCallMode = null;
     }
   }
 
@@ -720,6 +729,29 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
           if (payload.type === "status") {
             this.pushLog(payload.message);
+            // Auto-initiate WebRTC when the receiver joins (sender side only)
+            if (
+              this.role() === "sender" &&
+              this.pairStarted &&
+              this.dataChannelState !== "open" &&
+              !this.makingOffer
+            ) {
+              const msg = payload.message.toLowerCase();
+              const receiverJoined =
+                msg.includes("receiver") ||
+                msg.includes("joined") ||
+                msg.includes("ready") ||
+                msg.includes("guest") ||
+                msg.includes("full");
+              if (receiverJoined) {
+                if (this.autoConnectTimer !== null) window.clearTimeout(this.autoConnectTimer);
+                this.autoConnectTimer = window.setTimeout(() => {
+                  if (this.dataChannelState !== "open" && !this.makingOffer) {
+                    void this.createOffer("chat");
+                  }
+                }, 600);
+              }
+            }
             return;
           }
 
@@ -1017,6 +1049,20 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       fileName: this.pendingIncomingMeta.name,
     });
     this.pushLog(`Receiver accepted ${this.pendingIncomingMeta.name}.`);
+
+    // Auto-clear stuck "receiving" modal if transfer never completes
+    if (this.receivingTimeoutId !== null) window.clearTimeout(this.receivingTimeoutId);
+    this.receivingTimeoutId = window.setTimeout(() => {
+      if (this.modalMode === "receiving" && this.receivingPercent < 100) {
+        this.modalOpen = false;
+        this.modalMode = null;
+        this.pendingIncomingMeta = null;
+        this.stopReceiveMetrics();
+        this.transferStatus = "File transfer timed out. The sender may have disconnected.";
+        this.addSystemMessage("File transfer timed out. You can try again.");
+        this.pushLog("Receiving timeout — modal auto-cleared.");
+      }
+    }, 120_000);
   }
 
   protected declineIncomingTransfer(): void {
@@ -1507,6 +1553,11 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
               return;
 
             case "done": {
+              if (this.receivingTimeoutId !== null) {
+                window.clearTimeout(this.receivingTimeoutId);
+                this.receivingTimeoutId = null;
+              }
+
               const blob = new Blob(this.incomingChunks, {
                 type: this.remoteFileMime || "application/octet-stream",
               });
@@ -1934,25 +1985,26 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   }
 
   private syncMediaElements(attempt = 0): void {
+    const delay = attempt === 0 ? 150 : 300;
     window.setTimeout(() => {
       const localEl = this.localMediaRef?.nativeElement;
       const remoteEl = this.remoteMediaRef?.nativeElement;
 
-      if ((!localEl || !remoteEl) && attempt < 5) {
+      if ((!localEl || !remoteEl) && attempt < 12) {
         this.syncMediaElements(attempt + 1);
         return;
       }
 
-      if (localEl) {
+      if (localEl && (localEl.srcObject !== this.localStream)) {
         localEl.srcObject = this.localStream;
         localEl.muted = true;
         void localEl.play().catch(() => undefined);
       }
-      if (remoteEl) {
+      if (remoteEl && (remoteEl.srcObject !== this.remoteStream)) {
         remoteEl.srcObject = this.remoteStream;
         void remoteEl.play().catch(() => undefined);
       }
-    }, attempt === 0 ? 20 : 100);
+    }, delay);
   }
 
   private hasLocalMedia(): boolean {

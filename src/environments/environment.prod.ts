@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiBase: "https://api.smartutilitesai.com",
+  apiBase: "https://api.smartutilitiesai.com",
   // SHA-256 of your chosen admin password — replace with your own hash in production
   // Generate: await crypto.subtle.digest('SHA-256', new TextEncoder().encode('yourpassword'))
   //   then hex-encode the result

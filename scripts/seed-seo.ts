@@ -2,7 +2,7 @@
  * SEO Database Seeder — SmartUtilitiesAI
  *
  * Seeds all 116 routes from SEO_REGISTRY + ROUTE_CATALOG into the
- * production API at https://api.smartutilitesai.com
+ * production API at https://api.smartutilitiesai.com
  *
  * Usage:
  *   npx ts-node --project scripts/tsconfig.seed.json scripts/seed-seo.ts
@@ -12,7 +12,7 @@
 import { ROUTE_CATALOG } from '../src/app/shared/models/seo.model';
 import { SEO_REGISTRY } from '../src/app/shared/seo/seo-registry';
 
-const API_BASE  = process.env['API_BASE'] ?? 'https://api.smartutilitesai.com';
+const API_BASE  = process.env['API_BASE'] ?? 'https://api.smartutilitiesai.com';
 const SITE_ID   = 'smartutilitiesai';
 const BULK_UPSERT_URL = `${API_BASE}/api/seo/pages/bulk-upsert?siteId=${SITE_ID}`;
 const DRY_RUN = process.argv.includes('--dry-run');
@@ -120,7 +120,7 @@ async function seed(): Promise<void> {
 
   } catch (err: any) {
     console.error(`\n  ✘ Network error: ${err.message}`);
-    console.error('    Make sure https://api.smartutilitesai.com is reachable.\n');
+    console.error('    Make sure https://api.smartutilitiesai.com is reachable.\n');
     console.error('    For local dev, run with:');
     console.error('    API_BASE=http://localhost:4000 npx ts-node --project scripts/tsconfig.seed.json scripts/seed-seo.ts\n');
     process.exit(1);
