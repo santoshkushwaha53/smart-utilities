@@ -22,7 +22,6 @@
     </div>
   }
 
-  <!-- ─── Hidden import file input ─────────────────────────────────── -->
   <input
     id="seoImportInput"
     type="file"
@@ -31,7 +30,6 @@
     (change)="importJson($event)"
   />
 
-  <!-- ─── Header ────────────────────────────────────────────────────── -->
   <header class="adminHeader">
     <div class="headerBrand">
       <span class="brandIcon">🔧</span>
@@ -69,7 +67,6 @@
     </div>
   </header>
 
-  <!-- ─── Stats bar ─────────────────────────────────────────────────── -->
   <section class="statsBar">
     <div class="statChip total">
       <strong>{{ stats().total }}</strong><span>Total pages</span>
@@ -88,38 +85,73 @@
     </div>
   </section>
 
-  <!-- ─── Filters ───────────────────────────────────────────────────── -->
   <section class="filterBar">
-    <div class="searchBox">
+    <div class="searchBox filterSearch">
       <span class="searchIcon">🔍</span>
       <input
         type="text"
-        placeholder="Search route or title…"
+        placeholder="Search route, title or description…"
         class="searchInput"
         [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
+        (ngModelChange)="updateSearchQuery($event)"
       />
     </div>
 
-    <select class="filterSelect" [ngModel]="filterModule()" (ngModelChange)="filterModule.set($event)">
+    <select class="filterSelect" [ngModel]="filterModule()" (ngModelChange)="updateFilterModule($event)">
       <option value="all">All modules</option>
       @for (m of moduleOptions; track m.value) {
         <option [value]="m.value">{{ m.label }}</option>
       }
     </select>
 
-    <select class="filterSelect" [ngModel]="filterStatus()" (ngModelChange)="filterStatus.set($event)">
+    <select class="filterSelect" [ngModel]="filterStatus()" (ngModelChange)="updateFilterStatus($event)">
       <option value="all">All statuses</option>
       <option value="complete">✅ Complete</option>
       <option value="partial">🟡 Partial</option>
       <option value="missing">🔴 Missing</option>
     </select>
+
+    <select class="filterSelect" [ngModel]="filterSource()" (ngModelChange)="updateFilterSource($event)">
+      @for (option of sourceOptions; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+
+    <select class="filterSelect" [ngModel]="filterIndexed()" (ngModelChange)="updateFilterIndexed($event)">
+      <option value="all">All indexing</option>
+      <option value="active">Active only</option>
+      <option value="hidden">Hidden only</option>
+    </select>
+
+    <select class="filterSelect" [ngModel]="sortBy()" (ngModelChange)="updateSortBy($event)">
+      @for (option of sortOptions; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+
+    <select class="filterSelect filterSelectSm" [ngModel]="pageSize()" (ngModelChange)="updatePageSize($event)">
+      @for (size of pageSizeOptions; track size) {
+        <option [ngValue]="size">{{ size }} / page</option>
+      }
+    </select>
+
+    <button class="btn btnOutline filterResetBtn" type="button" (click)="clearFilters()">
+      Reset filters
+    </button>
   </section>
 
-  <!-- ─── Main layout ───────────────────────────────────────────────── -->
+  <section class="filterMeta">
+    <div class="filterMetaLeft">
+      <span class="metaPill">Showing {{ pageStart() }}–{{ pageEnd() }} of {{ filteredCount() }}</span>
+      <span class="metaPill">Page {{ safeCurrentPage() }} / {{ totalPages() }}</span>
+    </div>
+    <div class="filterMetaRight">
+      <span class="metaHint">Default: 20 rows per page</span>
+    </div>
+  </section>
+
   <div class="mainLayout" [class.panelActive]="panelOpen()">
 
-    <!-- TABLE -->
     <div class="tableWrap">
 
       @if (loading()) {
@@ -129,14 +161,14 @@
         </div>
       }
 
-      @if (!loading() && filteredGroups().length === 0) {
+      @if (!loading() && filteredCount() === 0) {
         <div class="emptyState">
           <span>🔍</span>
           <p>No pages match your filter.</p>
         </div>
       }
 
-      @for (group of filteredGroups(); track group.module) {
+      @for (group of paginatedGroups(); track group.module) {
         <div class="moduleGroup">
 
           <div class="groupHeader">
@@ -231,9 +263,49 @@
           </table>
         </div>
       }
+
+      @if (!loading() && filteredCount() > 0) {
+        <div class="paginationBar">
+          <div class="paginationSummary">
+            <strong>{{ pageStart() }}–{{ pageEnd() }}</strong>
+            <span>of {{ filteredCount() }} filtered rows</span>
+          </div>
+
+          <div class="paginationControls">
+            <button class="pagerBtn" type="button" (click)="goToPage(1)" [disabled]="safeCurrentPage() === 1">« First</button>
+            <button class="pagerBtn" type="button" (click)="prevPage()" [disabled]="safeCurrentPage() === 1">‹ Prev</button>
+
+            @if (pageNumbers()[0] > 1) {
+              <button class="pagerNumber" type="button" (click)="goToPage(1)">1</button>
+              @if (pageNumbers()[0] > 2) {
+                <span class="pagerDots">…</span>
+              }
+            }
+
+            @for (page of pageNumbers(); track page) {
+              <button
+                class="pagerNumber"
+                type="button"
+                [class.active]="page === safeCurrentPage()"
+                (click)="goToPage(page)">
+                {{ page }}
+              </button>
+            }
+
+            @if (pageNumbers()[pageNumbers().length - 1] < totalPages()) {
+              @if (pageNumbers()[pageNumbers().length - 1] < totalPages() - 1) {
+                <span class="pagerDots">…</span>
+              }
+              <button class="pagerNumber" type="button" (click)="goToPage(totalPages())">{{ totalPages() }}</button>
+            }
+
+            <button class="pagerBtn" type="button" (click)="nextPage()" [disabled]="safeCurrentPage() === totalPages()">Next ›</button>
+            <button class="pagerBtn" type="button" (click)="goToPage(totalPages())" [disabled]="safeCurrentPage() === totalPages()">Last »</button>
+          </div>
+        </div>
+      }
     </div>
 
-    <!-- ─── EDIT PANEL ──────────────────────────────────────────────── -->
     <aside class="editPanel" [class.open]="panelOpen()">
 
       <div class="panelHeader">
@@ -257,11 +329,9 @@
 
       <div class="panelBody">
 
-        <!-- ── BASIC ────────────────────────────────────────────────── -->
         @if (activeTab() === 'basic') {
           <div class="tabContent">
 
-            <!-- Route path — only editable when adding a new entry -->
             @if (isNewEntry()) {
               <div class="newEntryBanner">✨ New custom SEO entry — not tied to a route in the catalog</div>
               <div class="field">
@@ -331,7 +401,6 @@
           </div>
         }
 
-        <!-- ── SOCIAL ────────────────────────────────────────────────── -->
         @if (activeTab() === 'social') {
           <div class="tabContent">
 
@@ -391,7 +460,6 @@
           </div>
         }
 
-        <!-- ── JSON-LD ────────────────────────────────────────────────── -->
         @if (activeTab() === 'jsonld') {
           <div class="tabContent">
 
@@ -435,7 +503,6 @@
           </div>
         }
 
-        <!-- ── PREVIEW ───────────────────────────────────────────────── -->
         @if (activeTab() === 'preview') {
           <div class="tabContent">
 
@@ -495,7 +562,7 @@
           </div>
         }
 
-      </div><!-- /panelBody -->
+      </div>
 
       <div class="saveBar">
         <button class="btn btnGhost" (click)="closePanel()">Cancel</button>

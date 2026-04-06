@@ -876,14 +876,35 @@
   min-height: 110px;
 }
 
-.thumbWrap img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  aspect-ratio: 1 / 1;
+.thumbWrap {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--cvm-surface-2);
+  min-height: 110px;
+  display: grid;
+  place-items: center;
 }
 
+.thumbWrap img,
+.thumbWrap .slideThumbVideo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  aspect-ratio: 1 / 1;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)),
+    var(--cvm-surface-2);
+}
+
+.thumbWrap img {
+  padding: 6px;
+}
+
+.thumbWrap .slideThumbVideo {
+  padding: 6px;
+}
 .thumbIndex {
   position: absolute;
   top: 8px;
@@ -2570,4 +2591,228 @@ input[type="range"] {
 
 :host-context(.theme-light) .creativeVideoMakerTheme .videoControls {
   border-top-color: rgba(148, 163, 184, 0.18);
+}
+
+.stageShell {
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 2vw, 24px);
+  border-radius: 22px;
+  border: 1px solid var(--cvm-line);
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--cvm-accent) 10%, transparent), transparent 34%),
+    radial-gradient(circle at top right, color-mix(in srgb, var(--cvm-accent-2) 10%, transparent), transparent 32%),
+    linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)),
+    var(--cvm-surface-2);
+  min-height: clamp(360px, 56vh, 780px);
+  overflow: hidden;
+}
+
+.deviceFrame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-inline: auto;
+  transition:
+    width 0.22s ease,
+    border-radius 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+  box-shadow:
+    0 28px 70px rgba(2, 8, 23, 0.34),
+    0 10px 24px rgba(15, 23, 42, 0.2),
+    inset 0 1px 0 rgba(255,255,255,0.12);
+}
+
+.phoneFrame {
+  width: min(100%, 392px);
+  padding: 14px;
+  border-radius: 42px;
+  background:
+    linear-gradient(180deg, #273245 0%, #0f172a 52%, #020617 100%);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+.tabletFrame {
+  width: min(100%, 860px);
+  padding: 18px;
+  border-radius: 34px;
+  background:
+    linear-gradient(180deg, #1f2937 0%, #0f172a 58%, #020617 100%);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+.studioFrame {
+  width: min(100%, 520px);
+  padding: 12px;
+  border-radius: 30px;
+  background: var(--cvm-surface);
+  border: 1px solid var(--cvm-line);
+}
+
+.deviceScreen {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #020617;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+}
+
+.phoneFrame .deviceScreen {
+  aspect-ratio: 9 / 16;
+  border-radius: 32px;
+}
+
+.tabletFrame .deviceScreen {
+  aspect-ratio: 16 / 9;
+  border-radius: 22px;
+}
+
+.studioFrame .deviceScreen {
+  aspect-ratio: 1 / 1;
+  border-radius: 22px;
+  max-width: 500px;
+}
+
+.deviceScreen canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: transparent;
+}
+
+/* iPhone details */
+.phoneNotch {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36%;
+  max-width: 132px;
+  height: 26px;
+  border-radius: 0 0 18px 18px;
+  background: #020617;
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,0.05);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.phoneHomeIndicator {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30%;
+  max-width: 118px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.55);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.deviceSideBtn {
+  position: absolute;
+  left: -3px;
+  width: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255,255,255,0.34),
+    rgba(148,163,184,0.2)
+  );
+  pointer-events: none;
+}
+
+.sideTop {
+  top: 112px;
+  height: 44px;
+}
+
+.sideBottom {
+  top: 168px;
+  height: 72px;
+}
+
+/* iPad detail */
+.tabletCameraDot {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 35% 35%, #94a3b8, #1e293b 65%, #020617 100%);
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.04);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Light theme polish */
+:host-context(.theme-light) .creativeVideoMakerTheme .phoneFrame,
+:host-context(.theme-light) .creativeVideoMakerTheme .tabletFrame {
+  background:
+    linear-gradient(180deg, #f8fafc 0%, #e2e8f0 56%, #cbd5e1 100%);
+  border-color: rgba(148, 163, 184, 0.35);
+  box-shadow:
+    0 28px 60px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255,255,255,0.75);
+}
+
+:host-context(.theme-light) .creativeVideoMakerTheme .studioFrame,
+:host-context(.theme-light) .creativeVideoMakerTheme .deviceScreen {
+  box-shadow:
+    0 18px 42px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255,255,255,0.7);
+}
+
+:host-context(.theme-light) .creativeVideoMakerTheme .phoneNotch {
+  background: #cbd5e1;
+}
+
+:host-context(.theme-light) .creativeVideoMakerTheme .phoneHomeIndicator {
+  background: rgba(15, 23, 42, 0.3);
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .stageShell {
+    min-height: auto;
+  }
+
+  .tabletFrame {
+    width: min(100%, 720px);
+  }
+}
+
+@media (max-width: 640px) {
+  .stageShell {
+    padding: 12px;
+    border-radius: 20px;
+  }
+
+  .phoneFrame {
+    width: min(100%, 338px);
+    padding: 12px;
+    border-radius: 36px;
+  }
+
+  .tabletFrame {
+    width: 100%;
+    padding: 12px;
+    border-radius: 26px;
+  }
+
+  .studioFrame {
+    width: min(100%, 100%);
+    padding: 10px;
+  }
+
+  .phoneNotch {
+    height: 22px;
+    max-width: 118px;
+  }
 }

@@ -2959,53 +2959,56 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   }
 
   private async createSlide(file: File): Promise<SlideAsset> {
-    const url = URL.createObjectURL(file);
-    const image = await this.loadImage(url);
+  const url = URL.createObjectURL(file);
+  const image = await this.loadImage(url);
 
-    return {
-      id: this.uid(),
-      name: file.name,
-      file,
-      url,
-      mediaType: "image",
-      image,
-      duration: this.defaultSlideDuration,
-      caption: "",
-      motion: "zoom-in",
-      overlay: 0.35,
-    };
-  }
+  return {
+    id: this.uid(),
+    name: file.name,
+    file,
+    url,
+    mediaType: "image",
+    image,
+    fitMode: "contain",
+    duration: this.defaultSlideDuration,
+    caption: "",
+    motion: "none",
+    overlay: 0.35,
+  };
+}
 
   private async createVideoSlide(file: File): Promise<SlideAsset> {
-    const url = URL.createObjectURL(file);
-    const video = document.createElement("video");
-    video.preload = "auto";
-    video.muted = true;      // muted so autoplay works in preview
-    video.playsInline = true;
-    video.src = url;
+  const url = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.preload = "auto";
+  video.muted = true;
+  video.playsInline = true;
+  video.src = url;
 
-    // Wait for metadata so we know duration / dimensions.
-    await this.waitForMediaReady(video);
-    const clipDuration = Number.isFinite(video.duration) ? video.duration : 5;
+  await this.waitForMediaReady(video);
+  const clipDuration = Number.isFinite(video.duration) ? video.duration : 5;
 
-    return {
-      id: this.uid(),
-      name: file.name,
-      file,
-      url,
-      mediaType: "video",
-      video,
-      videoDuration: clipDuration,
-      trimStart: 0,
-      trimEnd: clipDuration,
-      itemMuted: false,
-      fitMode: "cover",
-      duration: Math.min(clipDuration, this.defaultSlideDuration > 1 ? this.defaultSlideDuration : clipDuration),
-      caption: "",
-      motion: "none",
-      overlay: 0.25,
-    };
-  }
+  return {
+    id: this.uid(),
+    name: file.name,
+    file,
+    url,
+    mediaType: "video",
+    video,
+    videoDuration: clipDuration,
+    trimStart: 0,
+    trimEnd: clipDuration,
+    itemMuted: false,
+    fitMode: "contain",
+    duration: Math.min(
+      clipDuration,
+      this.defaultSlideDuration > 1 ? this.defaultSlideDuration : clipDuration
+    ),
+    caption: "",
+    motion: "none",
+    overlay: 0.25,
+  };
+}
 
   private loadImage(url: string): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
@@ -4346,148 +4349,110 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   }
 
   private drawSlide(
-    ctx: CanvasRenderingContext2D,
-    cw: number,
-    ch: number,
-    slide: SlideAsset,
-    progress: number,
-    alpha: number,
-    extraZoom: number
-  ): void {
-    // Resolve the media source — prefer video element, fall back to image.
-    const isVideo = slide.mediaType === "video" && !!slide.video;
-    const mediaSource: CanvasImageSource | null =
-      isVideo ? (slide.video ?? null) : (slide.image ?? null);
+  ctx: CanvasRenderingContext2D,
+  cw: number,
+  ch: number,
+  slide: SlideAsset,
+  progress: number,
+  alpha: number,
+  extraZoom: number
+): void {
+  const isVideo = slide.mediaType === "video" && !!slide.video;
+  const mediaSource: CanvasImageSource | null =
+    isVideo ? (slide.video ?? null) : (slide.image ?? null);
 
-    if (!mediaSource) return;
+  if (!mediaSource) return;
 
-    const nativeW = isVideo
-      ? (slide.video!.videoWidth  || slide.video!.width  || cw)
-      : (slide.image!.naturalWidth  || slide.image!.width  || cw);
-    const nativeH = isVideo
-      ? (slide.video!.videoHeight || slide.video!.height || ch)
-      : (slide.image!.naturalHeight || slide.image!.height || ch);
+  const nativeW = isVideo
+    ? (slide.video!.videoWidth || slide.video!.width || cw)
+    : (slide.image!.naturalWidth || slide.image!.width || cw);
+  const nativeH = isVideo
+    ? (slide.video!.videoHeight || slide.video!.height || ch)
+    : (slide.image!.naturalHeight || slide.image!.height || ch);
 
-    // fit = "cover" (default) vs "contain"
-    const fitMode = slide.fitMode ?? "cover";
-    const fit = fitMode === "contain"
-      ? Math.min(cw / nativeW, ch / nativeH)
-      : Math.max(cw / nativeW, ch / nativeH);
+  // Default should fit full media in preview/export without cropping.
+  const fitMode = slide.fitMode ?? "contain";
+  const isContain = fitMode === "contain";
 
-    // Motion scale — videos only use subtle zoom (no big scale pump) for comfort.
-    const motionScale = isVideo ? 0.5 : 1;
-    let scale = 1.06 + extraZoom;
-    switch (slide.motion) {
-      case "zoom-in":
-        scale = 1.02 + progress * 0.16 * motionScale + extraZoom;
-        break;
-      case "zoom-out":
-        scale = 1.18 - progress * 0.14 * motionScale + extraZoom;
-        break;
-      case "pan-left":
-      case "pan-right":
-      case "pan-up":
-      case "pan-down":
-        scale = 1.12 + extraZoom;
-        break;
-      case "drift-left":
-      case "drift-right":
-        scale = 1.08 + progress * 0.05 * motionScale + extraZoom;
-        break;
-      case "float":
-        scale = 1.06 + Math.sin(progress * Math.PI) * 0.03 * motionScale + extraZoom;
-        break;
-      case "pulse":
-        scale = 1.05 + Math.sin(progress * Math.PI * 2.4) * 0.035 * motionScale + extraZoom;
-        break;
-      case "ken-burns":
-        scale = 1.08 + progress * 0.12 * motionScale + extraZoom;
-        break;
-      case "none":
-        scale = 1.02 + extraZoom;
-        break;
-    }
+  const fit = isContain
+    ? Math.min(cw / nativeW, ch / nativeH)
+    : Math.max(cw / nativeW, ch / nativeH);
 
-    const drawWidth  = nativeW * fit * scale;
-    const drawHeight = nativeH * fit * scale;
+  // When using contain, do not auto-zoom or pan.
+  const motionForDraw: MotionPreset = isContain ? "none" : slide.motion;
+  const motionScale = isVideo ? 0.5 : 1;
 
-    let x = (cw - drawWidth)  / 2;
-    let y = (ch - drawHeight) / 2;
+  let scale = isContain ? 1 : 1.06 + extraZoom;
 
-    const overflowX = Math.max(0, drawWidth  - cw);
-    const overflowY = Math.max(0, drawHeight - ch);
-
-    switch (slide.motion) {
-      case "pan-left":
-        x = -overflowX * progress;
-        break;
-      case "pan-right":
-        x = -overflowX * (1 - progress);
-        break;
-      case "pan-up":
-        y = -overflowY * progress;
-        break;
-      case "pan-down":
-        y = -overflowY * (1 - progress);
-        break;
-      case "drift-left":
-        x = (cw - drawWidth)  / 2 - overflowX * 0.22 - overflowX * progress * 0.32;
-        y = (ch - drawHeight) / 2 - overflowY * 0.06 * Math.sin(progress * Math.PI);
-        break;
-      case "drift-right":
-        x = (cw - drawWidth)  / 2 - overflowX * 0.46 + overflowX * progress * 0.32;
-        y = (ch - drawHeight) / 2 - overflowY * 0.06 * Math.sin(progress * Math.PI);
-        break;
-      case "float":
-        x += Math.sin(progress * Math.PI * 2) * Math.max(10, overflowX * 0.06);
-        y += Math.cos(progress * Math.PI * 2) * Math.max(10, overflowY * 0.06 + 10);
-        break;
-      case "pulse":
-        y += Math.sin(progress * Math.PI * 2.4) * Math.max(8, overflowY * 0.04 + 8);
-        break;
-      case "ken-burns":
-        x = (cw - drawWidth)  / 2 - overflowX * 0.16 + overflowX * progress * 0.24;
-        y = (ch - drawHeight) / 2 - overflowY * 0.1  + overflowY * progress * 0.14;
-        break;
-      default:
-        y -= overflowY * 0.08 * Math.sin(progress * Math.PI);
-        break;
-    }
-
-    ctx.save();
-    ctx.globalAlpha = this.clamp(alpha, 0, 1);
-
-    // For "contain" mode draw a dark letterbox background first.
-    if (fitMode === "contain") {
-      ctx.fillStyle = "#06080f";
-      ctx.fillRect(0, 0, cw, ch);
-    }
-
-    ctx.filter = this.getPhotoFilter(progress);
-    ctx.drawImage(mediaSource, x, y, drawWidth, drawHeight);
-    ctx.filter = "none";
-
-    this.drawVideoEffectOverlay(ctx, cw, ch, progress);
-
-    if (this.livePhotoEffectsEnabled) {
-      this.drawLivePhotoAtmosphere(ctx, cw, ch, progress);
-    }
-
-    const overlay = this.clamp(slide.overlay, 0, 0.85);
-    const gradient = ctx.createLinearGradient(0, ch * 0.22, 0, ch);
-    gradient.addColorStop(0, `rgba(5, 9, 22, ${0.04 + overlay * 0.18})`);
-    gradient.addColorStop(1, `rgba(5, 9, 22, ${0.40 + overlay * 0.65})`);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, cw, ch);
-
-    if (this.captionsEnabled && slide.caption.trim()) {
-      this.drawCaption(ctx, cw, ch, slide.caption.trim(), progress);
-    }
-
-    this.drawMusicTitle(ctx, cw, ch);
-    ctx.restore();
+  switch (motionForDraw) {
+    case "zoom-in":
+      scale = 1.02 + progress * 0.16 * motionScale + extraZoom;
+      break;
+    case "zoom-out":
+      scale = 1.18 - progress * 0.14 * motionScale + extraZoom;
+      break;
+    case "pan-left":
+    case "pan-right":
+    case "pan-up":
+    case "pan-down":
+      scale = 1.12 + extraZoom;
+      break;
+    case "drift-left":
+    case "drift-right":
+      scale = 1.08 + progress * 0.05 * motionScale + extraZoom;
+      break;
+    case "float":
+      scale = 1.06 + Math.sin(progress * Math.PI) * 0.03 * motionScale + extraZoom;
+      break;
+    case "pulse":
+      scale = 1.05 + Math.sin(progress * Math.PI * 2.4) * 0.035 * motionScale + extraZoom;
+      break;
+    case "ken-burns":
+      scale = 1.08 + progress * 0.12 * motionScale + extraZoom;
+      break;
+    case "none":
+    default:
+      scale = isContain ? 1 : 1.02 + extraZoom;
+      break;
   }
 
+  const drawWidth = nativeW * fit * scale;
+  const drawHeight = nativeH * fit * scale;
+
+  let x = (cw - drawWidth) / 2;
+  let y = (ch - drawHeight) / 2;
+
+  const overflowX = Math.max(0, drawWidth - cw);
+  const overflowY = Math.max(0, drawHeight - ch);
+
+  switch (motionForDraw) {
+    case "pan-left":
+      x = -overflowX * progress;
+      break;
+    case "pan-right":
+      x = -overflowX * (1 - progress);
+      break;
+    case "pan-up":
+      y = -overflowY * progress;
+      break;
+    case "pan-down":
+      y = -overflowY * (1 - progress);
+      break;
+    case "drift-left":
+      x = (cw - drawWidth) / 2 - overflowX * 0.22 - overflowX * progress * 0.32;
+      y = (ch - drawHeight) / 2 - overflowY * 0.06 * Math.sin(progress * Math.PI);
+      break;
+    case "drift-right":
+      x = (cw - drawWidth) / 2 - overflowX * 0.46 + overflowX * progress * 0.32;
+      y = (ch - drawHeight) / 2 + overflowY * 0.05 * Math.sin(progress * Math.PI);
+      break;
+  }
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(mediaSource, x, y, drawWidth, drawHeight);
+  ctx.restore();
+}
   private drawVideoEffectOverlay(
     ctx: CanvasRenderingContext2D,
     cw: number,

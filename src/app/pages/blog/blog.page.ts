@@ -2,7 +2,7 @@ import { CommonModule } from "@angular/common";
 import { Component, computed, inject, signal } from "@angular/core";
 import { RouterModule, Router } from "@angular/router";
 import { FormsModule } from "@angular/forms";
-import { BlogStore, BlogPost, BlogTopic } from "./blog.store";
+import { BlogStore, BlogPost } from "./blog.store";
 
 @Component({
   standalone: true,
@@ -16,6 +16,7 @@ export class BlogPage {
 
   q = signal("");
   activeTopic = signal<string>("all");
+  isRefreshing = signal(false);
 
   topics = computed(() => this.store.topics());
   posts = computed(() => this.store.posts());
@@ -24,15 +25,22 @@ export class BlogPage {
     await this.store.ensureLoaded();
   }
 
-  // ✅ featured posts
-  featured = computed(() => this.posts().filter((p) => !!p.featured));
+  // Base list for public UI
+  visiblePosts = computed(() =>
+    this.posts().filter((p) => p.published !== false)
+  );
 
-  // ✅ filtered posts (by topic + search)
+  // Featured posts
+  featured = computed(() =>
+    this.visiblePosts().filter((p) => !!p.featured)
+  );
+
+  // Filtered posts by topic + search
   filtered = computed(() => {
     const needle = (this.q() || "").trim().toLowerCase();
     const topic = this.activeTopic();
 
-    return this.posts().filter((p) => {
+    return this.visiblePosts().filter((p) => {
       const matchTopic =
         topic === "all"
           ? true
@@ -48,25 +56,29 @@ export class BlogPage {
     });
   });
 
-  // ✅ IMPORTANT: When showing featured section, remove featured from normal list (avoid duplicates)
+  // Normal grid list
   normalList = computed(() => {
     const topic = this.activeTopic();
     const list = this.filtered();
 
-    // if user selected "featured", show only featured list (no normal list)
     if (topic === "featured") return [];
-
-    // if we're on "all", we show featured block + normal block -> remove featured from normal
     if (topic === "all") return list.filter((p) => !p.featured);
 
-    // if user selected a specific topic, show all matches (even if featured) in one list
     return list;
   });
 
-  // ✅ topic pills: remove "all" and "featured" from JSON pills (you already render those manually)
+  // Topic pills
   topicPills = computed(() =>
     this.topics().filter((t) => t.id !== "featured" && t.id !== "all")
   );
+
+  // Counters
+  postsCount = computed(() => this.filtered().length);
+
+  topicsCount = computed(() => {
+    const set = new Set(this.filtered().map((p) => p.topicId));
+    return set.size;
+  });
 
   setTopic(id: string) {
     this.activeTopic.set(id);
@@ -77,14 +89,16 @@ export class BlogPage {
     this.router.navigate(["/blog", p.slug]);
   }
 
-  // ✅ Counters for UI
-  postsCount = computed(() => this.filtered().length);
-
-  // count unique topics within current filtered list
-  topicsCount = computed(() => {
-    const set = new Set(this.filtered().map((p) => p.topicId));
-    return set.size;
-  });
+  async refreshBlog() {
+    this.isRefreshing.set(true);
+    try {
+      await this.store.refresh();
+      this.q.set("");
+      this.activeTopic.set("all");
+    } finally {
+      this.isRefreshing.set(false);
+    }
+  }
 
   topicLabel(topicId: string): string {
     const t = this.topics().find((x) => x.id === topicId);
@@ -99,6 +113,7 @@ export class BlogPage {
   formatDate(iso: string): string {
     const [y, m, d] = (iso || "").split("-").map((n) => +n);
     if (!y || !m || !d) return iso;
+
     const dt = new Date(Date.UTC(y, m - 1, d));
     return dt.toLocaleDateString(undefined, {
       year: "numeric",
@@ -108,19 +123,4 @@ export class BlogPage {
   }
 
   trackBySlug = (_: number, p: BlogPost) => p.slug;
-  // ✅ add inside BlogPage class
-isRefreshing = signal(false);
-
-async refreshBlog() {
-  this.isRefreshing.set(true);
-  try {
-    await this.store.refresh();
-    this.q.set("");
-    this.activeTopic.set("all");
-  } finally {
-    this.isRefreshing.set(false);
-  }
-}
-
-
 }

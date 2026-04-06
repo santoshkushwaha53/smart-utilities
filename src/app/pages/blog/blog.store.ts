@@ -46,21 +46,21 @@ export type BlogPost = {
   faq?: Array<{ q: string; a: string }>;
 };
 
-const CACHE_KEY = "su_blog_cache_v4";
-const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
+const CACHE_KEY = "su_blog_cache_v5"; // bump version to kill old cache
+const CACHE_TTL = 30 * 60 * 1000;
 const API = `${environment.apiBase}/api/blog`;
 const SITE = "smartutilitiesai";
 
 @Injectable({ providedIn: "root" })
 export class BlogStore {
-  private topicsSig  = signal<BlogTopic[]>([]);
-  private postsSig   = signal<BlogPost[]>([]);
-  private loadedSig  = signal(false);
+  private topicsSig = signal<BlogTopic[]>([]);
+  private postsSig = signal<BlogPost[]>([]);
+  private loadedSig = signal(false);
   private currentSlugSig = signal<string>("");
 
-  topics      = computed(() => this.topicsSig());
-  posts       = computed(() => this.postsSig());
-  loaded      = computed(() => this.loadedSig());
+  topics = computed(() => this.topicsSig());
+  posts = computed(() => this.postsSig());
+  loaded = computed(() => this.loadedSig());
   currentSlug = computed(() => this.currentSlugSig());
   currentPost = computed(() => this.getPostBySlug(this.currentSlugSig()));
 
@@ -69,14 +69,13 @@ export class BlogStore {
   async ensureLoaded() {
     if (this.loadedSig()) return;
 
-    // Try sessionStorage cache first (30 min TTL)
     try {
       const raw = sessionStorage.getItem(CACHE_KEY);
       if (raw) {
         const { ts, topics, posts } = JSON.parse(raw);
         if (Date.now() - ts < CACHE_TTL) {
           this.topicsSig.set(this.dedupeTopics(topics || []));
-          this.postsSig.set(this.dedupePosts(posts || []));
+          this.postsSig.set(this.normalizePosts(posts || []));
           this.loadedSig.set(true);
           return;
         }
@@ -84,6 +83,12 @@ export class BlogStore {
     } catch {}
 
     await this._fetchFromApi();
+  }
+
+  private normalizePosts(list: BlogPost[]) {
+    return this.dedupePosts(
+      (list || []).filter((p) => p?.slug && p.published !== false)
+    ).sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""));
   }
 
   private async _fetchFromApi() {
@@ -96,21 +101,23 @@ export class BlogStore {
       const cleanTopics = this.dedupeTopics(topics || []).sort(
         (a, b) => (a.order ?? 0) - (b.order ?? 0)
       );
-      const cleanPosts = this.dedupePosts(posts || []).sort((a, b) =>
-        (b.publishedAt || "").localeCompare(a.publishedAt || "")
-      );
+      const cleanPosts = this.normalizePosts(posts || []);
 
       this.topicsSig.set(cleanTopics);
       this.postsSig.set(cleanPosts);
       this.loadedSig.set(true);
 
       try {
-        sessionStorage.setItem(CACHE_KEY, JSON.stringify({
-          ts: Date.now(), topics: cleanTopics, posts: cleanPosts,
-        }));
+        sessionStorage.setItem(
+          CACHE_KEY,
+          JSON.stringify({
+            ts: Date.now(),
+            topics: cleanTopics,
+            posts: cleanPosts,
+          })
+        );
       } catch {}
     } catch {
-      // API unavailable — fall back to static JSON files
       await this._fetchFromStaticJson();
     }
   }
@@ -121,12 +128,12 @@ export class BlogStore {
         firstValueFrom(this.http.get<BlogTopic[]>("/assets/blog/blog-topics.json")),
         firstValueFrom(this.http.get<BlogPost[]>("/assets/blog/blog-posts.json")),
       ]);
+
       const cleanTopics = this.dedupeTopics(topics || []).sort(
         (a, b) => (a.order ?? 0) - (b.order ?? 0)
       );
-      const cleanPosts = this.dedupePosts(posts || []).sort((a, b) =>
-        (b.publishedAt || "").localeCompare(a.publishedAt || "")
-      );
+      const cleanPosts = this.normalizePosts(posts || []);
+
       this.topicsSig.set(cleanTopics);
       this.postsSig.set(cleanPosts);
     } finally {
@@ -135,28 +142,47 @@ export class BlogStore {
   }
 
   async refresh() {
-    try { sessionStorage.removeItem(CACHE_KEY); } catch {}
+    try {
+      sessionStorage.removeItem(CACHE_KEY);
+    } catch {}
+
     this.loadedSig.set(false);
     this.topicsSig.set([]);
     this.postsSig.set([]);
+
     await this._fetchFromApi();
   }
 
-  setCurrent(slug: string) { this.currentSlugSig.set(slug || ""); }
-  clearCurrent()           { this.currentSlugSig.set(""); }
+  setCurrent(slug: string) {
+    this.currentSlugSig.set(slug || "");
+  }
 
-  getTopicById(id: string)   { return this.topicsSig().find(t => t.id === id)   || null; }
-  getPostBySlug(slug: string){ return this.postsSig().find(p => p.slug === slug) || null; }
+  clearCurrent() {
+    this.currentSlugSig.set("");
+  }
+
+  getTopicById(id: string) {
+    return this.topicsSig().find((t) => t.id === id) || null;
+  }
+
+  getPostBySlug(slug: string) {
+    const post = this.postsSig().find((p) => p.slug === slug) || null;
+    return post?.published === false ? null : post;
+  }
 
   private dedupeTopics(list: BlogTopic[]) {
     const m = new Map<string, BlogTopic>();
-    for (const t of list || []) { if (t?.id && !m.has(t.id)) m.set(t.id, t); }
+    for (const t of list || []) {
+      if (t?.id && !m.has(t.id)) m.set(t.id, t);
+    }
     return Array.from(m.values());
   }
 
   private dedupePosts(list: BlogPost[]) {
     const m = new Map<string, BlogPost>();
-    for (const p of list || []) { if (p?.slug && !m.has(p.slug)) m.set(p.slug, p); }
+    for (const p of list || []) {
+      if (p?.slug && !m.has(p.slug)) m.set(p.slug, p);
+    }
     return Array.from(m.values());
   }
 }

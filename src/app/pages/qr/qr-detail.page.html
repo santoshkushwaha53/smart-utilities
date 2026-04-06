@@ -112,7 +112,7 @@
       </aside>
 
       <!-- MIDDLE -->
-      <div class="form">
+      <div class="form" #editorSection>
         <!-- STEP 2: QR LAYOUT / TEMPLATE CHOOSER -->
         <div class="proSection">
           <div class="formTop">
@@ -739,16 +739,38 @@
             [payload]="sharePayload">
           </app-share-widget>
         </div>
-
         <!-- MOBILE PREVIEW -->
-        <div class="mPreview">
-          <div class="panelTitle pvTitleRow">
-            <span>Preview</span>
-            <span class="pvBadge" *ngIf="qrValue()">Ready</span>
+        <div class="mPreview" #mobilePreviewSection>
+          <div class="mobilePreviewTop">
+            <div>
+              <div class="panelTitle">Live preview</div>
+              <div class="microHint">
+                Preview your QR early on mobile. Generate to unlock full phone preview and export.
+              </div>
+            </div>
+
+            <button
+              class="btn ghost sm previewExpandBtn"
+              type="button"
+              (click)="openMobilePreviewSheet()"
+              [disabled]="!qrPngUrl"
+            >
+              ⤢ Full preview
+            </button>
+          </div>
+
+          <div class="mobilePreviewStats" aria-label="Preview status">
+            <span class="previewStatChip">Step {{ currentStep }}/{{ steps.length }}</span>
+            <span class="previewStatChip" [class.ready]="!!qrValue()">
+              {{ qrValue() ? 'QR ready' : 'Live draft' }}
+            </span>
+            <span class="previewStatChip">
+              {{ selectedTemplateName }}
+            </span>
           </div>
 
           <div
-            class="previewBox mobilePreviewBox"
+            class="previewBox mobilePreviewBox compactPreviewBox"
             [class.empty]="!qrPngUrl && !showDesign"
             [class.frameSoft]="design?.frame === 'soft'"
             [class.frameGlow]="design?.frame === 'glow'"
@@ -756,48 +778,53 @@
             [class.frameNone]="design?.frame === 'none'"
           >
             <ng-container *ngIf="qrValue() || showDesign; else emptyMobNormal">
-              <div class="mobilePreviewCard">
-                <div class="mobilePreviewInner">
-                  <div class="qrCanvasMobile" #qrCanvasMobile></div>
+              <div class="compactPreviewStage">
+                <div class="compactPreviewGlow" aria-hidden="true"></div>
+
+                <div class="compactPreviewCanvasWrap">
+                  <div class="qrCanvasMobile compactPreviewCanvas" #qrCanvasMobile></div>
                 </div>
 
-                <div class="mobileQrLabel" *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()">
+                <div
+                  class="qrLabel compactPreviewLabel"
+                  *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()"
+                >
                   {{ design.labelText }}
                 </div>
 
-                <div class="mobileQrCaption" *ngIf="design?.captionText?.trim()">
+                <div
+                  class="qrCaption compactPreviewCaption"
+                  *ngIf="design?.captionText?.trim()"
+                >
                   {{ design.captionText }}
                 </div>
               </div>
             </ng-container>
 
             <ng-template #emptyMobNormal>
-              <div class="emptyState">
+              <div class="emptyState compactPreviewEmpty">
                 <div class="emptyTitle">No QR yet</div>
-                <div class="emptySub">Enter details and click Generate.</div>
+                <div class="emptySub">Enter details, pick a layout, and tap Generate.</div>
               </div>
             </ng-template>
           </div>
 
-          <div class="pvActionRow mobilePvActions" aria-label="Preview actions">
-            <button class="btn primary" type="button" (click)="generate()" [disabled]="busy || !canGenerate()">
-              ⚡ Generate
+          <div class="mobilePreviewQuickActions" aria-label="Preview quick actions">
+            <button class="btn primary" type="button" (click)="onMobilePrimaryAction()" [disabled]="busy || !canGenerate()">
+              {{ qrPngUrl ? 'Update' : 'Generate QR' }}
             </button>
 
-            <button class="btn ghost" type="button" (click)="copyValue()" [disabled]="!qrValue()">
-              📋 Copy
-            </button>
-
-            <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
-              ⬇️ PNG
-            </button>
-
-            <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
-              ⬇️ SVG
+            <button
+              class="btn ghost"
+              type="button"
+              (click)="openMobilePreviewSheet()"
+              [disabled]="!qrPngUrl"
+            >
+              👁 Preview
             </button>
           </div>
 
-          <div class="meta" *ngIf="qrValue()">
+          <div class="meta compactPreviewMeta" *ngIf="qrValue()">
             <div class="metaLbl">QR Content</div>
             <div class="metaVal mono">{{ qrValue() }}</div>
           </div>
@@ -959,32 +986,82 @@
         <div class="panelTitle">Preview</div>
 
         <div
-          class="previewBox"
-          [class.empty]="!qrValue() && !showDesign"
-          [class.frameSoft]="design?.frame === 'soft'"
-          [class.frameGlow]="design?.frame === 'glow'"
-          [class.frameBold]="design?.frame === 'bold'"
-          [class.frameNone]="design?.frame === 'none'"
-        >
-          <ng-container *ngIf="qrValue() || showDesign; else emptyPv2">
+  class="previewBox iphonePreviewBox"
+  [class.empty]="!qrValue() && !showDesign"
+  [class.frameSoft]="design?.frame === 'soft'"
+  [class.frameGlow]="design?.frame === 'glow'"
+  [class.frameBold]="design?.frame === 'bold'"
+  [class.frameNone]="design?.frame === 'none'"
+>
+  <ng-container *ngIf="qrValue() || showDesign; else emptyPv2">
+    <div class="iphoneShell">
+      <div class="iphoneFrame">
+        <div class="iphoneSide iphoneSideLeft"></div>
+        <div class="iphoneSide iphoneSideRight"></div>
+
+        <div class="iphoneScreen">
+          <div class="iphoneIsland"></div>
+
+          <div class="iphoneStatusBar">
+            <span>9:41</span>
+            <div class="iphoneStatusIcons">
+              <span>📶</span>
+              <span>📡</span>
+              <span>🔋</span>
+            </div>
+          </div>
+
+          <div class="iphoneScreenInner">
             <div class="qrCanvas" #qrCanvas></div>
 
-            <div class="qrLabel" *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()">
+            <div
+              class="phoneScreenLabel"
+              *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()"
+            >
               {{ design.labelText }}
             </div>
 
-            <div class="qrCaption" *ngIf="design?.captionText?.trim()">
+            <div
+              class="phoneScreenCaption"
+              *ngIf="design?.captionText?.trim()"
+            >
               {{ design.captionText }}
             </div>
-          </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
 
-          <ng-template #emptyPv2>
+  <ng-template #emptyPv2>
+    <div class="iphoneShell emptyPhoneShell">
+      <div class="iphoneFrame">
+        <div class="iphoneSide iphoneSideLeft"></div>
+        <div class="iphoneSide iphoneSideRight"></div>
+
+        <div class="iphoneScreen">
+          <div class="iphoneIsland"></div>
+
+          <div class="iphoneStatusBar">
+            <span>9:41</span>
+            <div class="iphoneStatusIcons">
+              <span>📶</span>
+              <span>📡</span>
+              <span>🔋</span>
+            </div>
+          </div>
+
+          <div class="iphoneScreenInner emptyPhoneInner">
             <div class="emptyState">
               <div class="emptyTitle">No QR yet</div>
               <div class="emptySub">Enter details and click Generate.</div>
             </div>
-          </ng-template>
+          </div>
         </div>
+      </div>
+    </div>
+  </ng-template>
+</div>
 
         <div class="actions proActions">
           <button class="btn primary" type="button" (click)="generate()" [disabled]="busy || !canGenerate()">
@@ -1027,4 +1104,82 @@
       </aside>
     </div>
   </section>
+
+  <div class="mobileActionDock" aria-label="Mobile quick actions">
+    <button class="btn primary" type="button" (click)="onMobilePrimaryAction()" [disabled]="busy || !canGenerate()">
+      {{ qrPngUrl ? 'Update' : 'Generate' }}
+    </button>
+
+    <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
+      ⬇️ PNG
+    </button>
+
+    <button class="btn ghost" type="button" (click)="copyValue()" [disabled]="!qrValue()">
+      📋 Copy
+    </button>
+  </div>
+
+  <div class="mobilePreviewSheetBackdrop" *ngIf="mobilePreviewSheetOpen" (click)="closeMobilePreviewSheet()">
+    <div class="mobilePreviewSheet" (click)="$event.stopPropagation()">
+      <div class="mobilePreviewSheetHead">
+        <div>
+          <div class="panelTitle">Phone preview</div>
+          <div class="microHint">See how your QR looks in a polished mobile-style preview.</div>
+        </div>
+
+        <button class="btn ghost sm" type="button" (click)="closeMobilePreviewSheet()">
+          ✕ Close
+        </button>
+      </div>
+
+      <div class="previewBox iphonePreviewBox mobilePreviewSheetBox">
+        <div class="iphoneShell previewSheetPhone">
+          <div class="iphoneFrame">
+            <div class="iphoneSide iphoneSideLeft"></div>
+            <div class="iphoneSide iphoneSideRight"></div>
+
+            <div class="iphoneScreen">
+              <div class="iphoneIsland"></div>
+
+              <div class="iphoneStatusBar">
+                <span>9:41</span>
+                <div class="iphoneStatusIcons">
+                  <span>📶</span>
+                  <span>📡</span>
+                  <span>🔋</span>
+                </div>
+              </div>
+
+              <div class="iphoneScreenInner">
+                <img class="sheetQrImg" [src]="qrPngUrl || ''" alt="Full mobile QR preview" />
+
+                <div
+                  class="phoneScreenLabel"
+                  *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()"
+                >
+                  {{ design.labelText }}
+                </div>
+
+                <div
+                  class="phoneScreenCaption"
+                  *ngIf="design?.captionText?.trim()"
+                >
+                  {{ design.captionText }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mobilePreviewSheetActions">
+        <button class="btn primary" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
+          ⬇️ Download PNG
+        </button>
+        <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
+          ⬇️ SVG
+        </button>
+      </div>
+    </div>
+  </div>
 </div>

@@ -70,6 +70,7 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
   advanced = false;
 
   showDesign = false;
+  mobilePreviewSheetOpen = false;
   private readonly previewSample = "https://example.com";
 
   qrPngUrl: string | null = null;
@@ -83,6 +84,8 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
 
   @ViewChild("qrCanvas", { read: ElementRef }) qrCanvas?: ElementRef<HTMLElement>;
   @ViewChild("qrCanvasMobile", { read: ElementRef }) qrCanvasMobile?: ElementRef<HTMLElement>;
+  @ViewChild("editorSection", { read: ElementRef }) editorSection?: ElementRef<HTMLElement>;
+  @ViewChild("mobilePreviewSection", { read: ElementRef }) mobilePreviewSection?: ElementRef<HTMLElement>;
   @ViewChild("composeStage", { static: false }) composeStage?: ElementRef<HTMLDivElement>;
   @ViewChild("composeQr", { static: false }) composeQr?: ElementRef<HTMLDivElement>;
   @ViewChild("composeCanvas", { static: false }) composeCanvas?: ElementRef<HTMLCanvasElement>;
@@ -320,6 +323,10 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
 
   selectedTemplateId = "clean";
 
+  get selectedTemplateName(): string {
+    return this.qrTemplates.find((t) => t.id === this.selectedTemplateId)?.name || this.selectedTemplateId;
+  }
+
   steps = [
     { id: 1, title: "Type", hint: "Pick QR type" },
     { id: 2, title: "Details", hint: "Fill content" },
@@ -434,6 +441,7 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
         this.updateLeftNav(seg);
 
         this.safeClearCanvas();
+    this.closeMobilePreviewSheet(true);
 
        queueMicrotask(() => {
         this.syncCurrentStep();
@@ -468,6 +476,7 @@ ngAfterViewInit(): void {
     this.sub.unsubscribe();
     this.revokePngUrl();
     this.trustHero.clear();
+    this.closeMobilePreviewSheet(true);
 
     if (this._map) {
       this._map.remove();
@@ -1078,6 +1087,43 @@ ngAfterViewInit(): void {
     return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   }
 
+  private isMobileViewport(): boolean {
+    return typeof window !== "undefined" && window.matchMedia("(max-width: 980px)").matches;
+  }
+
+  private scrollToSection(el?: ElementRef<HTMLElement> | null) {
+    if (!el?.nativeElement) return;
+
+    requestAnimationFrame(() => {
+      el.nativeElement.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+        inline: "nearest",
+      });
+    });
+  }
+
+  private scrollToPreviewSection() {
+    if (!this.isMobileViewport()) return;
+    this.scrollToSection(this.mobilePreviewSection);
+  }
+
+  scrollToEditSection() {
+    this.closeMobilePreviewSheet(true);
+
+    if (!this.isMobileViewport()) return;
+    this.scrollToSection(this.editorSection);
+  }
+
+  onMobilePrimaryAction() {
+    if (this.qrPngUrl) {
+      this.scrollToEditSection();
+      return;
+    }
+
+    this.generate();
+  }
+
   async generate() {
     this.error = "";
     this.toast = "";
@@ -1107,6 +1153,7 @@ ngAfterViewInit(): void {
       this.toastMsg("QR generated ✅");
       this.currentStep = 5;
       this.syncCurrentStep();
+      this.scrollToPreviewSection();
     } catch (e: any) {
       this.error = e?.message ? String(e.message) : "Failed to generate QR.";
       this.qrPngUrl = null;
@@ -2286,6 +2333,27 @@ endStudioTouch() {
   this.studio.dragging = false;
   this.studio.resizing = false;
 }
+openMobilePreviewSheet() {
+  if (!this.qrPngUrl) return;
+  this.mobilePreviewSheetOpen = true;
+  document.body.classList.add("qr-mobile-preview-open");
+}
+
+closeMobilePreviewSheet(silent = false) {
+  this.mobilePreviewSheetOpen = false;
+  document.body.classList.remove("qr-mobile-preview-open");
+  if (!silent) {
+    this.syncCurrentStep();
+  }
+}
+
+@HostListener("document:keydown.escape")
+onPreviewEscape() {
+  if (this.mobilePreviewSheetOpen) {
+    this.closeMobilePreviewSheet();
+  }
+}
+
 onDesignToggle(checked: boolean) {
   this.showDesign = !!checked;
 

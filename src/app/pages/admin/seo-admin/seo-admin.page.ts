@@ -22,6 +22,9 @@ import {
 } from '../../../shared/models/seo.model';
 
 type AdminTab = 'basic' | 'social' | 'jsonld' | 'preview';
+type SeoSourceFilter = 'all' | 'api' | 'registry' | 'default';
+type SeoIndexedFilter = 'all' | 'active' | 'hidden';
+type SeoSortOption = 'module' | 'route-asc' | 'route-desc' | 'title-asc' | 'title-desc' | 'status';
 
 const BLANK_RECORD: Omit<SeoRecord, 'id' | 'createdAt' | 'updatedAt'> = {
   routePath: '',
@@ -52,8 +55,6 @@ export class SeoAdminPage implements OnInit {
   private readonly adminAuth = inject(AdminAuthService);
   private readonly router    = inject(Router);
 
-  // ─── State signals ──────────────────────────────────────────────────
-
   readonly apiConnected = this.seoApi.isConnected;
   readonly apiLoaded    = this.seoApi.isLoaded;
 
@@ -61,9 +62,15 @@ export class SeoAdminPage implements OnInit {
   readonly saving   = signal(false);
   readonly seeding  = signal(false);
 
-  readonly searchQuery  = signal('');
-  readonly filterModule = signal<SeoModule | 'all'>('all');
-  readonly filterStatus = signal<SeoStatus | 'all'>('all');
+  readonly searchQuery   = signal('');
+  readonly filterModule  = signal<SeoModule | 'all'>('all');
+  readonly filterStatus  = signal<SeoStatus | 'all'>('all');
+  readonly filterSource  = signal<SeoSourceFilter>('all');
+  readonly filterIndexed = signal<SeoIndexedFilter>('all');
+  readonly sortBy        = signal<SeoSortOption>('module');
+  readonly pageSize      = signal(20);
+  readonly currentPage   = signal(1);
+
   readonly activeTab    = signal<AdminTab>('basic');
   readonly editingEntry = signal<SeoPageEntry | null>(null);
   readonly panelOpen    = signal(false);
@@ -71,54 +78,103 @@ export class SeoAdminPage implements OnInit {
   readonly toastMsg     = signal('');
   readonly jsonLdError  = signal('');
 
-  // Sitemap preview modal
   readonly sitemapXml   = signal('');
   readonly sitemapOpen  = signal(false);
   readonly sitemapCount = signal(0);
 
-  // ─── Edit form (two-way bound in template) ──────────────────────────
-
   form: Omit<SeoRecord, 'id' | 'createdAt' | 'updatedAt'> = { ...BLANK_RECORD };
   jsonLdRaw = '';
-
-  // ─── Page groups (computed from catalogue + API cache) ──────────────
 
   readonly pageGroups = signal<SeoPageGroup[]>([]);
 
   readonly filteredGroups = computed(() => {
-    const q    = this.searchQuery().toLowerCase();
-    const mod  = this.filterModule();
-    const stat = this.filterStatus();
+    const q        = this.searchQuery().trim().toLowerCase();
+    const mod      = this.filterModule();
+    const stat     = this.filterStatus();
+    const source   = this.filterSource();
+    const indexed  = this.filterIndexed();
+    const sortBy   = this.sortBy();
 
-    return this.pageGroups().map((g) => ({
-      ...g,
-      pages: g.pages.filter((p) => {
-        if (mod  !== 'all' && p.module !== mod)  return false;
-        if (stat !== 'all' && p.status !== stat) return false;
-        if (q && !p.routePath.includes(q) && !p.defaultTitle.toLowerCase().includes(q)) return false;
-        return true;
-      }),
-    })).filter((g) => g.pages.length > 0);
+    return this.pageGroups()
+      .map((group) => {
+        const pages = group.pages
+          .filter((page) => this.matchesFilters(page, { q, mod, stat, source, indexed }))
+          .sort((a, b) => this.comparePages(a, b, sortBy));
+
+        return { ...group, pages };
+      })
+      .filter((group) => group.pages.length > 0);
+  });
+
+  readonly filteredCount = computed(() =>
+    this.filteredGroups().reduce((total, group) => total + group.pages.length, 0)
+  );
+
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredCount() / this.pageSize()))
+  );
+
+  readonly safeCurrentPage = computed(() =>
+    Math.min(Math.max(this.currentPage(), 1), this.totalPages())
+  );
+
+  readonly paginatedGroups = computed(() => {
+    const start = (this.safeCurrentPage() - 1) * this.pageSize();
+    const end   = start + this.pageSize();
+    const pageItems = this.filteredGroups().flatMap((group) => group.pages).slice(start, end);
+
+    const grouped = new Map<SeoModule, SeoPageEntry[]>();
+    for (const page of pageItems) {
+      if (!grouped.has(page.module)) grouped.set(page.module, []);
+      grouped.get(page.module)!.push(page);
+    }
+
+    return Array.from(grouped.entries()).map(([module, pages]) => ({
+      module,
+      ...MODULE_META[module],
+      pages,
+    }));
+  });
+
+  readonly pageStart = computed(() =>
+    this.filteredCount() === 0 ? 0 : (this.safeCurrentPage() - 1) * this.pageSize() + 1
+  );
+
+  readonly pageEnd = computed(() =>
+    this.filteredCount() === 0
+      ? 0
+      : Math.min(this.safeCurrentPage() * this.pageSize(), this.filteredCount())
+  );
+
+  readonly pageNumbers = computed(() => {
+    const total = this.totalPages();
+    const current = this.safeCurrentPage();
+    const spread = 2;
+    const start = Math.max(1, current - spread);
+    const end = Math.min(total, current + spread);
+    const pages: number[] = [];
+
+    for (let page = start; page <= end; page += 1) {
+      pages.push(page);
+    }
+
+    return pages;
   });
 
   readonly stats = computed(() => {
-    const all = this.pageGroups().flatMap((g) => g.pages);
+    const all = this.pageGroups().flatMap((group) => group.pages);
     return {
       total:    all.length,
-      complete: all.filter((p) => p.status === 'complete').length,
-      partial:  all.filter((p) => p.status === 'partial').length,
-      missing:  all.filter((p) => p.status === 'missing').length,
+      complete: all.filter((page) => page.status === 'complete').length,
+      partial:  all.filter((page) => page.status === 'partial').length,
+      missing:  all.filter((page) => page.status === 'missing').length,
     };
   });
-
-  // ─── Length helpers ─────────────────────────────────────────────────
 
   get titleLen() { return this.form.title?.length ?? 0; }
   get descLen()  { return this.form.description?.length ?? 0; }
   get titleOk()  { return this.titleLen >= 40 && this.titleLen <= 65; }
   get descOk()   { return this.descLen  >= 120 && this.descLen  <= 160; }
-
-  // ─── SERP preview helpers ────────────────────────────────────────────
 
   get previewTitle()      { return this.form.title || 'Page Title'; }
   get previewDesc()       { return this.form.description || 'Page description will appear here.'; }
@@ -128,14 +184,28 @@ export class SeoAdminPage implements OnInit {
     return ['smartutilitiesai.com', ...parts].join(' › ');
   }
 
-  // ─── Module filter options ───────────────────────────────────────────
-
   readonly moduleOptions = Object.entries(MODULE_META).map(([key, meta]) => ({
     value: key as SeoModule,
     label: `${meta.icon} ${meta.label}`,
   }));
 
-  // ─── Lifecycle ──────────────────────────────────────────────────────
+  readonly sourceOptions: Array<{ value: SeoSourceFilter; label: string }> = [
+    { value: 'all', label: 'All sources' },
+    { value: 'api', label: 'API only' },
+    { value: 'registry', label: 'Registry only' },
+    { value: 'default', label: 'Default only' },
+  ];
+
+  readonly sortOptions: Array<{ value: SeoSortOption; label: string }> = [
+    { value: 'module', label: 'Module order' },
+    { value: 'route-asc', label: 'Route A → Z' },
+    { value: 'route-desc', label: 'Route Z → A' },
+    { value: 'title-asc', label: 'Title A → Z' },
+    { value: 'title-desc', label: 'Title Z → A' },
+    { value: 'status', label: 'Status priority' },
+  ];
+
+  readonly pageSizeOptions = [20, 50, 100];
 
   ngOnInit(): void { this.loadAll(); }
 
@@ -189,10 +259,10 @@ export class SeoAdminPage implements OnInit {
     for (const [mod, pages] of groups) {
       result.push({ module: mod, ...MODULE_META[mod], pages });
     }
-    this.pageGroups.set(result);
-  }
 
-  // ─── Edit panel ──────────────────────────────────────────────────────
+    this.pageGroups.set(result);
+    this.goToPage(1);
+  }
 
   openEdit(entry: SeoPageEntry): void {
     this.isNewEntry.set(false);
@@ -283,8 +353,6 @@ export class SeoAdminPage implements OnInit {
     });
   }
 
-  // ─── Seed ────────────────────────────────────────────────────────────
-
   get cacheDate() { return this.seoApi.cacheDate(); }
 
   clearBrowserCache(): void {
@@ -295,7 +363,6 @@ export class SeoAdminPage implements OnInit {
   refreshCache(): void {
     this.loading.set(true);
     this.seoApi.forceRefresh();
-    // forceRefresh triggers fetchAndPersist which sets isLoaded; watch for it
     const poll = setInterval(() => {
       if (this.seoApi.isLoaded()) {
         clearInterval(poll);
@@ -319,8 +386,6 @@ export class SeoAdminPage implements OnInit {
         this.loadAll();
       });
   }
-
-  // ─── Sitemap ──────────────────────────────────────────────────────────
 
   regenerateSitemap(): void {
     this.seoApi.regenerateSitemap().subscribe((res: any) => {
@@ -350,8 +415,6 @@ export class SeoAdminPage implements OnInit {
   }
 
   closeSitemap(): void { this.sitemapOpen.set(false); }
-
-  // ─── Import / Export ──────────────────────────────────────────────────
 
   triggerImport(): void {
     (document.getElementById('seoImportInput') as HTMLInputElement)?.click();
@@ -397,8 +460,6 @@ export class SeoAdminPage implements OnInit {
     URL.revokeObjectURL(url);
     this.toast(`Exported ${records.length} records`);
   }
-
-  // ─── JSON-LD helpers ─────────────────────────────────────────────────
 
   onJsonLdChange(): void { this.validateJsonLd(); }
 
@@ -459,7 +520,60 @@ export class SeoAdminPage implements OnInit {
     this.validateJsonLd();
   }
 
-  // ─── Utilities ───────────────────────────────────────────────────────
+  updateSearchQuery(value: string): void {
+    this.searchQuery.set(value);
+    this.goToPage(1);
+  }
+
+  updateFilterModule(value: SeoModule | 'all'): void {
+    this.filterModule.set(value);
+    this.goToPage(1);
+  }
+
+  updateFilterStatus(value: SeoStatus | 'all'): void {
+    this.filterStatus.set(value);
+    this.goToPage(1);
+  }
+
+  updateFilterSource(value: SeoSourceFilter): void {
+    this.filterSource.set(value);
+    this.goToPage(1);
+  }
+
+  updateFilterIndexed(value: SeoIndexedFilter): void {
+    this.filterIndexed.set(value);
+    this.goToPage(1);
+  }
+
+  updateSortBy(value: SeoSortOption): void {
+    this.sortBy.set(value);
+    this.goToPage(1);
+  }
+
+  updatePageSize(value: number | string): void {
+    const size = Number(value) || 20;
+    this.pageSize.set(size);
+    this.goToPage(1);
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.filterModule.set('all');
+    this.filterStatus.set('all');
+    this.filterSource.set('all');
+    this.filterIndexed.set('all');
+    this.sortBy.set('module');
+    this.pageSize.set(20);
+    this.goToPage(1);
+  }
+
+  goToPage(page: number): void {
+    const total = this.totalPages();
+    this.currentPage.set(Math.min(Math.max(page, 1), total));
+  }
+
+  prevPage(): void { this.goToPage(this.safeCurrentPage() - 1); }
+  nextPage(): void { this.goToPage(this.safeCurrentPage() + 1); }
 
   setTab(tab: AdminTab): void { this.activeTab.set(tab); }
 
@@ -477,6 +591,65 @@ export class SeoAdminPage implements OnInit {
 
   trackGroup(_: number, g: SeoPageGroup) { return g.module; }
   trackPage (_: number, p: SeoPageEntry) { return p.routePath; }
+
+  private matchesFilters(
+    page: SeoPageEntry,
+    filters: {
+      q: string;
+      mod: SeoModule | 'all';
+      stat: SeoStatus | 'all';
+      source: SeoSourceFilter;
+      indexed: SeoIndexedFilter;
+    }
+  ): boolean {
+    const title = (page.record?.title || page.defaultTitle || '').toLowerCase();
+    const description = (page.record?.description || '').toLowerCase();
+    const route = page.routePath.toLowerCase();
+    const isActive = page.record?.isActive ?? true;
+
+    if (filters.mod !== 'all' && page.module !== filters.mod) return false;
+    if (filters.stat !== 'all' && page.status !== filters.stat) return false;
+    if (filters.source !== 'all' && page.source !== filters.source) return false;
+    if (filters.indexed === 'active' && !isActive) return false;
+    if (filters.indexed === 'hidden' && isActive) return false;
+
+    if (
+      filters.q &&
+      !route.includes(filters.q) &&
+      !title.includes(filters.q) &&
+      !description.includes(filters.q)
+    ) {
+      return false;
+    }
+
+    return true;
+  }
+
+  private comparePages(a: SeoPageEntry, b: SeoPageEntry, sortBy: SeoSortOption): number {
+    const titleA = (a.record?.title || a.defaultTitle || '').toLowerCase();
+    const titleB = (b.record?.title || b.defaultTitle || '').toLowerCase();
+    const routeA = a.routePath.toLowerCase();
+    const routeB = b.routePath.toLowerCase();
+    const statusRank: Record<SeoStatus, number> = { complete: 0, partial: 1, missing: 2 };
+
+    switch (sortBy) {
+      case 'route-desc':
+        return routeB.localeCompare(routeA);
+      case 'route-asc':
+      case 'module':
+        return routeA.localeCompare(routeB);
+      case 'title-asc':
+        return titleA.localeCompare(titleB);
+      case 'title-desc':
+        return titleB.localeCompare(titleA);
+      case 'status': {
+        const diff = statusRank[a.status] - statusRank[b.status];
+        return diff !== 0 ? diff : routeA.localeCompare(routeB);
+      }
+      default:
+        return routeA.localeCompare(routeB);
+    }
+  }
 
   private registryAsRecord(entry: SeoPageEntry): SeoRecord {
     const reg = SEO_REGISTRY[entry.routePath];
