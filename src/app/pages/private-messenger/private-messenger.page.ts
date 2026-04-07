@@ -66,9 +66,14 @@ type ChannelEnvelope =
 
 type SignalEnvelope =
   | { type: "join"; roomId: string; role: ShareRole }
-  | { type: "offer"; roomId: string; payload: string }
-  | { type: "answer"; roomId: string; payload: string }
-  | { type: "status"; message: string };
+  | { type: "offer"; roomId: string; payload: string; from?: ShareRole }
+  | { type: "answer"; roomId: string; payload: string; from?: ShareRole }
+  | { type: "status"; message: string }
+  | { type: "joined"; roomId: string; role: ShareRole; participants?: number; message?: string }
+  | { type: "peer-joined"; roomId: string; role: ShareRole }
+  | { type: "peer-left"; roomId: string; role?: ShareRole }
+  | { type: "error"; message: string }
+  | { type: "pong" };
 
 type TransferHistoryItem = {
   direction: "sent" | "received";
@@ -100,6 +105,7 @@ type ChatBubble = {
 export class PrivateMessengerPage implements OnInit, OnDestroy {
   @ViewChild("filePicker") filePicker?: ElementRef<HTMLInputElement>;
   @ViewChild("chatScroller") chatScroller?: ElementRef<HTMLDivElement>;
+  @ViewChild("chatShellRef") chatShellRef?: ElementRef<HTMLElement>;
   @ViewChild("localMediaRef") localMediaRef?: ElementRef<HTMLVideoElement>;
   @ViewChild("remoteMediaRef") remoteMediaRef?: ElementRef<HTMLVideoElement>;
 
@@ -128,6 +134,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   pairQrDataUrl = "";
   qrError = "";
   pairStarted = false;
+  manualRoomCode = "";
+  showProfileEditor = false;
 
   senderOfferText = "";
   receiverOfferText = "";
@@ -240,20 +248,15 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
     this.restoreFromQuery();
     await this.initializeLocalProfile();
-    await this.refreshPairLink();
 
-    this.addSystemMessage(
-      this.role() === "receiver"
-        ? "Invite opened. Set your vibe, then join the room when you're ready."
-        : "Pick your vibe and create a private room to start chatting."
-    );
-
-    if (this.role() === "receiver") {
-      this.pairStarted = false;
-      this.wizardStep.set(1);
-      this.transferStatus =
-        "You opened an invite. Choose your name and avatar, then join the room.";
+    if (this.role() === "receiver" && this.roomId) {
+      this.transferStatus = "Opening your chat…";
+      await this.startReceiverFlow();
+      return;
     }
+
+    this.transferStatus = "Preparing your QR…";
+    await this.startSenderFlow();
   }
 
   ngOnDestroy(): void {
@@ -288,26 +291,31 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.role.set("sender");
     this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
     this.pairStarted = true;
+    this.showProfileEditor = false;
     this.wizardStep.set(1);
-    this.transferStatus =
-      "Room is live. Share the QR so the other person can link up.";
+    this.transferStatus = "Room ready. Show the QR or share the room code.";
     await this.refreshPairLink();
     await this.connectSignaling("sender");
     this.addSystemMessage(
-      `${this.localDeviceLabel} created the room. Share the QR or invite link to link up.`
+      `${this.localDeviceLabel} created a room and is ready to chat.`
     );
   }
 
   protected async startReceiverFlow(): Promise<void> {
     this.role.set("receiver");
     this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
+    const manualCode = this.cleanRoomCode(this.manualRoomCode);
+    if (manualCode) {
+      this.roomId = manualCode;
+      this.manualRoomCode = manualCode;
+    }
     this.pairStarted = true;
+    this.showProfileEditor = false;
     this.wizardStep.set(2);
-    this.transferStatus =
-      "You joined the room. Waiting for the host to open the secure chat.";
+    this.transferStatus = "Joining the room. Your chat will open automatically.";
     await this.connectSignaling("receiver");
     this.addSystemMessage(
-      `${this.localDeviceLabel} joined from the invite and is waiting for the secure chat.`
+      `${this.localDeviceLabel} joined the room and is waiting for the chat to open.`
     );
   }
 
@@ -317,6 +325,26 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   protected receiverView(): boolean {
     return this.role() === "receiver";
+  }
+
+  protected setRoleView(role: ShareRole): void {
+    this.role.set(role);
+    if (role === "sender") {
+      this.manualRoomCode = "";
+      if (!this.pairStarted) {
+        this.roomId = this.createRoomId();
+      }
+      return;
+    }
+
+    this.roomId = this.cleanRoomCode(this.manualRoomCode) || this.roomId;
+  }
+
+  protected onManualRoomCodeChange(value: string): void {
+    this.manualRoomCode = this.cleanRoomCode(value);
+    if (this.manualRoomCode) {
+      this.roomId = this.manualRoomCode;
+    }
   }
 
   protected channelReady(): boolean {
@@ -388,6 +416,37 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     if (this.signalState === "connected") return "Linked";
     if (this.signalState === "connecting") return "Linking…";
     return "Waiting";
+  }
+
+  protected chatHeaderText(): string {
+    if (this.channelReady()) return "Say hi and start chatting";
+    if (!this.pairStarted) return "Create a room or join with a room code";
+    return this.senderView()
+      ? "Waiting for the other person to join"
+      : "Opening your chat";
+  }
+
+  protected receiverWaitingText(): string {
+    return this.roomId
+      ? "Opening your chat. Keep this page open for a moment."
+      : "Paste the room code to join the chat.";
+  }
+
+  protected toggleProfileEditor(): void {
+    this.showProfileEditor = !this.showProfileEditor;
+  }
+
+  protected applyLiveProfile(): void {
+    this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
+    if (this.channelReady()) {
+      this.sendProfile();
+    }
+  }
+
+  protected scrollToChatShell(): void {
+    const el = this.chatShellRef?.nativeElement;
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   protected requestPairLabel(): string {
@@ -649,6 +708,87 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
   }
 
+  private scheduleSenderAutoConnect(reason = "The other browser is ready. Opening the secure chat…"): void {
+    if (this.role() !== "sender" || !this.pairStarted) return;
+    if (this.dataChannelState === "open" || this.dataChannelState === "opening" || this.makingOffer) return;
+
+    this.transferStatus = reason;
+
+    if (this.autoConnectTimer !== null) {
+      window.clearTimeout(this.autoConnectTimer);
+    }
+
+    this.autoConnectTimer = window.setTimeout(() => {
+      if (this.role() !== "sender") return;
+      if (this.dataChannelState === "open" || this.dataChannelState === "opening" || this.makingOffer) return;
+      void this.createOffer("chat");
+    }, 450);
+  }
+
+  private handleSignalPresence(payload: Extract<SignalEnvelope, { type: "joined" | "peer-joined" | "peer-left" }>): void {
+    if (payload.type === "joined") {
+      if (payload.message) {
+        this.pushLog(payload.message);
+      }
+
+      if (this.senderView()) {
+        this.transferStatus = this.pairStarted
+          ? "Room linked. Share the QR — secure chat opens when the other browser joins."
+          : "Host connected.";
+
+        if ((payload.participants || 0) > 1) {
+          if (this.peerDeviceLabel === "No one joined yet") {
+            this.peerDeviceLabel = "Guest browser";
+            this.peerDeviceMeta = "Joined the room. Opening secure chat…";
+          }
+          this.scheduleSenderAutoConnect("Guest joined. Opening the secure chat…");
+        }
+      } else {
+        this.transferStatus = (payload.participants || 0) > 1
+          ? "You joined the room. Host detected — waiting for the secure chat to open."
+          : "You joined the room. Waiting for the host to connect.";
+      }
+      return;
+    }
+
+    if (payload.type === "peer-joined") {
+      if (payload.role === "receiver") {
+        this.peerDeviceLabel = this.peerDeviceLabel === "No one joined yet" ? "Guest browser" : this.peerDeviceLabel;
+        this.peerDeviceMeta = "Joined the room. Opening secure chat…";
+        this.pushLog("Receiver joined the room.");
+        this.scheduleSenderAutoConnect("Guest joined. Opening the secure chat…");
+        return;
+      }
+
+      if (payload.role === "sender") {
+        this.peerDeviceLabel = this.peerDeviceLabel === "No one joined yet" ? "Host browser" : this.peerDeviceLabel;
+        this.peerDeviceMeta = "Host is in the room and will open the secure chat shortly.";
+        this.transferStatus = "Host detected. Waiting for the secure chat to open.";
+        this.pushLog("Sender joined the room.");
+      }
+      return;
+    }
+
+    if (payload.type === "peer-left") {
+      if (this.autoConnectTimer !== null) {
+        window.clearTimeout(this.autoConnectTimer);
+        this.autoConnectTimer = null;
+      }
+
+      this.pushLog("The other browser left the room.");
+      this.transferStatus = this.senderView()
+        ? "The other browser left. Share the QR again when they return."
+        : "The host left the room. Wait for a fresh invite or reconnect.";
+
+      if (this.dataChannelState !== "open") {
+        this.peerDeviceLabel = "No one joined yet";
+        this.peerAvatar = "🫥";
+        this.peerDeviceMeta = "Waiting for another browser";
+        this.peerDeviceIp = "Not connected yet";
+      }
+    }
+  }
+
   protected onFilePicked(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     const file = input?.files?.[0] ?? null;
@@ -727,13 +867,24 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         await this.zone.run(async () => {
           if (!payload) return;
 
+          if (payload.type === "error") {
+            this.transferStatus = payload.message || "Signaling error.";
+            this.pushLog(`Signaling error: ${payload.message || "Unknown error"}`);
+            return;
+          }
+
+          if (payload.type === "joined" || payload.type === "peer-joined" || payload.type === "peer-left") {
+            this.handleSignalPresence(payload);
+            return;
+          }
+
           if (payload.type === "status") {
             this.pushLog(payload.message);
-            // Auto-initiate WebRTC when the receiver joins (sender side only)
             if (
               this.role() === "sender" &&
               this.pairStarted &&
               this.dataChannelState !== "open" &&
+              this.dataChannelState !== "opening" &&
               !this.makingOffer
             ) {
               const msg = payload.message.toLowerCase();
@@ -744,12 +895,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
                 msg.includes("guest") ||
                 msg.includes("full");
               if (receiverJoined) {
-                if (this.autoConnectTimer !== null) window.clearTimeout(this.autoConnectTimer);
-                this.autoConnectTimer = window.setTimeout(() => {
-                  if (this.dataChannelState !== "open" && !this.makingOffer) {
-                    void this.createOffer("chat");
-                  }
-                }, 600);
+                this.scheduleSenderAutoConnect("Guest joined. Opening the secure chat…");
               }
             }
             return;
@@ -1230,7 +1376,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.iceState = "new";
     this.signalState = "disconnected";
     this.dataChannelState = "closed";
-    this.transferStatus = "Start sender mode to generate a QR for the receiver.";
+    this.transferStatus = "Preparing a new room…";
     this.peerSaveStatus = "Waiting for receiver action.";
 
     this.clearSelectedFile();
@@ -1283,9 +1429,10 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.peerDeviceIp = "Not connected yet";
     this.chatMessages = [];
     this.addSystemMessage(
-      "Private session reset. Start a new room to chat again."
+      "Private session reset. Starting a fresh room…"
     );
     this.pushLog("Session reset.");
+    void this.startSenderFlow();
   }
 
   private async initializeLocalProfile(): Promise<void> {
@@ -1356,12 +1503,14 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.zone.run(() => {
         this.dataChannelState = "open";
         this.wizardStep.set(3);
-        this.transferStatus = `Connected to ${this.peerDeviceLabel}. Chat, audio, and video are ready.`;
+        this.transferStatus = `You're connected with ${this.peerDeviceLabel}. Start chatting.`;
         this.sendProfile();
-        this.addSystemMessage(`Secure direct chat is now connected with ${this.peerDeviceLabel}.`);
+        this.addSystemMessage(`Chat is now connected with ${this.peerDeviceLabel}.`);
         this.pushLog("Secure direct channel is ready.");
         this.syncMediaElements();
         this.scheduleScrollToBottom();
+        this.scrollToChatShell();
+        this.showProfileEditor = false;
       });
     };
 
@@ -2065,7 +2214,10 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     const signal = url.searchParams.get("signal");
     const role = url.searchParams.get("role");
 
-    if (room) this.roomId = room;
+    if (room) {
+      this.roomId = this.cleanRoomCode(room);
+      this.manualRoomCode = this.roomId;
+    }
     if (signal) this.signalingUrl = signal;
     if (role === "receiver") {
       this.role.set("receiver");
@@ -2087,6 +2239,13 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     return this.prodSignalUrl;
   }
 
+  private cleanRoomCode(value: string): string {
+    return String(value || "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, "")
+      .slice(0, 12);
+  }
+
   private createRoomId(): string {
     return Math.random().toString(36).slice(2, 8).toUpperCase();
   }
@@ -2097,6 +2256,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   protected selectAvatar(emoji: string): void {
     this.localAvatar = emoji;
+    if (this.channelReady()) {
+      this.sendProfile();
+    }
   }
 
   protected randomizeProfile(): void {

@@ -8,32 +8,18 @@
 
     <!-- ═══ HERO ═══ -->
     <header class="heroCard cardGlass">
-      <div class="heroTop">
+      <div class="heroTop simpleHeroTop">
         <div class="heroCopy">
           <div class="miniPills">
             <span class="miniPill">🔒 Private by default</span>
-            <span class="miniPill">📡 Peer-to-peer</span>
             <span class="miniPill">⚡ No sign-up</span>
+            <span class="miniPill">📱 Scan & chat</span>
           </div>
           <h1>Private Messenger</h1>
           <p class="heroSub">
-            Browser-to-browser encrypted chat. Pick a name, share the QR, start talking.
-            Nothing is stored on any server.
+            Pick your name, share the QR or room code, and start chatting instantly.
+            The page stays simple so users only see what they need.
           </p>
-        </div>
-        <div class="heroStats">
-          <div class="statCard">
-            <span>Status</span>
-            <strong>{{ connectionBadge() }}</strong>
-          </div>
-          <div class="statCard">
-            <span>Transport</span>
-            <strong>WebRTC P2P</strong>
-          </div>
-          <div class="statCard">
-            <span>Room</span>
-            <strong>{{ roomId || '—' }}</strong>
-          </div>
         </div>
       </div>
     </header>
@@ -65,8 +51,90 @@
       </div>
     </nav>
 
+    <!-- ═══ MOBILE QUICK STAGE ═══ -->
+    <section class="mobileStageCard cardGlass" *ngIf="pairStarted && !channelReady()">
+      <div class="mobileStageHead simpleMobileStageHead">
+        <div>
+          <span class="sectionEyebrow">{{ channelReady() ? 'Chat ready' : (senderView() ? 'Scan to join' : 'Joining chat') }}</span>
+          <h2>{{ channelReady() ? 'Start the conversation' : (senderView() ? 'Show this QR to the other person' : 'Opening your chat') }}</h2>
+          <p>{{ channelReady() ? 'You can now message, share files, or update your avatar.' : (senderView() ? 'The person who scans this QR or enters the room code will join this chat.' : 'Please stay on this page. The chat will appear automatically as soon as the room is ready.') }}</p>
+        </div>
+      </div>
+
+      <ng-container *ngIf="senderView() && !channelReady()">
+        <div class="mobileStageBody">
+          <div class="qrBox compact" [class.hasQr]="!!pairQrDataUrl">
+            <img *ngIf="pairQrDataUrl" [src]="pairQrDataUrl" alt="Room invite QR code" />
+            <div class="qrFallback" *ngIf="!pairQrDataUrl">
+              <div class="qrFallbackIcon">QR</div>
+              <strong>{{ qrError ? 'QR unavailable' : 'Generating QR…' }}</strong>
+              <small>{{ qrError || 'Getting the invite ready.' }}</small>
+            </div>
+          </div>
+
+          <div class="pairMetaRow compact">
+            <span>Room code</span>
+            <strong>{{ roomId }}</strong>
+            <small>{{ transferStatus }}</small>
+          </div>
+
+          <div class="mobileStageActions">
+            <button type="button" class="actionChip copy" (click)="copyPairLink()" aria-label="Copy invite link">
+              <span class="chipIcon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="10" height="10" rx="2" stroke="currentColor" stroke-width="2"/><rect x="5" y="5" width="10" height="10" rx="2" stroke="currentColor" stroke-width="2"/></svg>
+              </span>
+              <span class="chipCopy"><strong>Copy invite</strong><small>Share the link</small></span>
+            </button>
+            <button type="button" class="actionChip share" (click)="sharePairLink()" aria-label="Share invite">
+              <span class="chipIcon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M14 5h5v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 14 19 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 13v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </span>
+              <span class="chipCopy"><strong>Share</strong><small>Native share</small></span>
+            </button>
+            <button type="button" class="actionChip whatsapp" (click)="sharePairLinkOnWhatsApp()" aria-label="Share on WhatsApp">
+              <span class="chipIcon waIcon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 4a8 8 0 0 0-6.86 12.12L4 20l4-.98A8 8 0 1 0 12 4Z" stroke="currentColor" stroke-width="1.8"/></svg>
+              </span>
+              <span class="chipCopy"><strong>WhatsApp</strong><small>Quick share</small></span>
+            </button>
+            <button
+              type="button"
+              class="actionChip refresh"
+              (click)="createOffer()"
+              [disabled]="signalState !== 'connected' || dataChannelState === 'open' || dataChannelState === 'opening'"
+              aria-label="Open secure chat manually"
+            >
+              <span class="chipIcon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M20 6v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 11a8 8 0 1 0 2.12 5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </span>
+              <span class="chipCopy"><strong>{{ dataChannelState === 'opening' ? 'Opening…' : 'Start chat' }}</strong><small>Use if needed</small></span>
+            </button>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="receiverView() && !channelReady()">
+        <div class="mobileStageBody">
+          <div class="mobileIdentityStrip">
+            <div class="identityAvatar">{{ localAvatar }}</div>
+            <div class="mobileIdentityCopy">
+              <strong>{{ localDeviceLabel }}</strong>
+              <small>{{ receiverWaitingText() }}</small>
+            </div>
+          </div>
+
+          <div class="pairMetaRow compact" *ngIf="roomId">
+            <span>Room code</span>
+            <strong>{{ roomId }}</strong>
+            <small>Use this only if the QR is not available.</small>
+          </div>
+        </div>
+      </ng-container>
+
+    </section>
+
     <!-- ═══ MAIN LAYOUT ═══ -->
-    <div class="messengerLayout">
+    <div class="messengerLayout" [class.preConnect]="!channelReady()">
 
       <!-- ─── SIDE COLUMN ─── -->
       <aside class="sideColumn">
@@ -81,13 +149,40 @@
               : 'This invite is ready. Customise your look, then join.' }}</p>
           </div>
 
+          <div class="modeSwitch" role="tablist" aria-label="Chat mode">
+            <button
+              type="button"
+              class="modeChip"
+              [class.active]="senderView()"
+              (click)="setRoleView('sender')"
+            >Create room</button>
+            <button
+              type="button"
+              class="modeChip"
+              [class.active]="receiverView()"
+              (click)="setRoleView('receiver')"
+            >Join with code</button>
+          </div>
+
           <div class="identityPreview">
             <div class="identityAvatar">{{ localAvatar }}</div>
             <div class="identityPreviewCopy">
               <strong>{{ localDeviceLabel || 'Your display name' }}</strong>
-              <small>{{ localDeviceMeta }}</small>
+              <small>{{ senderView() ? 'Create a room and show the QR.' : 'Paste a room code and join the chat.' }}</small>
             </div>
           </div>
+
+          <label class="profileField" *ngIf="receiverView()">
+            <span class="profileLabel">Room code</span>
+            <input
+              type="text"
+              class="profileInput codeInput"
+              maxlength="12"
+              [(ngModel)]="manualRoomCode"
+              (ngModelChange)="onManualRoomCodeChange($event)"
+              placeholder="Paste room code"
+            />
+          </label>
 
           <label class="profileField">
             <span class="profileLabel">Display name</span>
@@ -127,20 +222,20 @@
 
           <div class="identityActions">
             <button type="button" class="btn btnPrimary heroActionBtn" *ngIf="senderView()" (click)="startSenderFlow()">
-              Create my room
+              Show QR
             </button>
-            <button type="button" class="btn btnPrimary heroActionBtn" *ngIf="receiverView()" (click)="startReceiverFlow()">
-              Join this room
+            <button type="button" class="btn btnPrimary heroActionBtn" *ngIf="receiverView()" (click)="startReceiverFlow()" [disabled]="!roomId?.trim()">
+              Join chat
             </button>
           </div>
         </article>
 
         <!-- QR LINK-UP (sender, pre-channel) -->
-        <article class="cardGlass panelCard" *ngIf="senderView() && pairStarted && !channelReady()">
+        <article class="cardGlass panelCard inviteStagePanel" *ngIf="senderView() && pairStarted && !channelReady()">
           <div class="sectionHead">
             <span class="sectionEyebrow">Share your room</span>
-            <h2>Scan to link up</h2>
-            <p>Share the QR or invite link. The secure chat opens automatically once both sides are in the room.</p>
+            <h2>Scan to join chat</h2>
+            <p>Show this QR to the other person, or share the room code. The chat opens automatically.</p>
           </div>
 
           <div class="identityMini">
@@ -151,12 +246,21 @@
             </div>
           </div>
 
-          <div class="qrBox" [class.hasQr]="!!pairQrDataUrl">
-            <img *ngIf="pairQrDataUrl" [src]="pairQrDataUrl" alt="Room invite QR code" />
-            <div class="qrFallback" *ngIf="!pairQrDataUrl">
-              <div class="qrFallbackIcon">QR</div>
-              <strong>{{ qrError ? 'QR unavailable' : 'Generating QR…' }}</strong>
-              <small>{{ qrError || 'Getting the invite ready.' }}</small>
+          <div class="invitePhoneShell">
+            <div class="invitePhoneFrame">
+              <div class="invitePhoneIsland"></div>
+              <div class="invitePhoneScreen">
+                <div class="invitePhoneTop">{{ localAvatar }} {{ localDeviceLabel }}</div>
+                <div class="qrBox invitePhoneQr" [class.hasQr]="!!pairQrDataUrl">
+                  <img *ngIf="pairQrDataUrl" [src]="pairQrDataUrl" alt="Room invite QR code" />
+                  <div class="qrFallback" *ngIf="!pairQrDataUrl">
+                    <div class="qrFallbackIcon">QR</div>
+                    <strong>{{ qrError ? 'QR unavailable' : 'Generating QR…' }}</strong>
+                    <small>{{ qrError || 'Getting the invite ready.' }}</small>
+                  </div>
+                </div>
+                <div class="invitePhoneHint">Scan or enter the room code</div>
+              </div>
             </div>
           </div>
 
@@ -164,7 +268,7 @@
             <div class="pairMetaRow">
               <span>Room code</span>
               <strong>{{ roomId }}</strong>
-              <small>{{ signalState === 'connected' ? 'Room is live — waiting for the other side' : 'Connecting to room…' }}</small>
+              <small>Share this code if the other person wants to join manually.</small>
             </div>
 
             <div class="compactActions">
@@ -193,85 +297,28 @@
                 <span class="chipCopy"><strong>New QR</strong><small>Refresh code</small></span>
               </button>
             </div>
-
-            <!-- Manual fallback if auto-connect didn't fire -->
-            <button
-              type="button"
-              class="btn btnGhostSm fullBtn"
-              (click)="createOffer()"
-              [disabled]="signalState !== 'connected' || dataChannelState === 'open' || dataChannelState === 'opening'"
-            >
-              {{ dataChannelState === 'opening' ? 'Connecting…' : dataChannelState === 'open' ? '✓ Secure chat ready' : 'Open secure chat manually' }}
-            </button>
           </div>
         </article>
 
-        <!-- RECEIVER WAITING -->
-        <article class="cardGlass panelCard" *ngIf="receiverView() && pairStarted && !channelReady()">
+        <article class="cardGlass panelCard receiverWaitPanel" *ngIf="receiverView() && pairStarted && !channelReady()">
           <div class="sectionHead">
-            <span class="sectionEyebrow">Almost there</span>
-            <h2>You're in</h2>
-            <p>Stay on this page. The secure chat will connect automatically once the host is ready.</p>
+            <span class="sectionEyebrow">Opening chat</span>
+            <h2>Connecting you now</h2>
+            <p>Keep this page open for a moment. The chat will appear automatically as soon as the connection is ready.</p>
           </div>
-          <div class="waitingCard">
+
+          <div class="identityMini">
             <div class="identityAvatar small">{{ localAvatar }}</div>
             <div>
               <strong>{{ localDeviceLabel }}</strong>
-              <small>{{ transferStatus }}</small>
-            </div>
-          </div>
-        </article>
-
-        <!-- SESSION STATUS (always visible once pair started) -->
-        <article class="cardGlass panelCard statusPanel" *ngIf="pairStarted">
-          <div class="sectionHead">
-            <span class="sectionEyebrow">Session</span>
-            <h2>Room details</h2>
-          </div>
-
-          <div class="deviceStack">
-            <div class="deviceCard you-card">
-              <div class="cardBg"></div>
-              <div class="cardContent">
-                <div class="largeAvatar">{{ localAvatar }}</div>
-                <div class="cardInfo">
-                  <strong>{{ localDeviceLabel }}</strong>
-                  <small>{{ localDeviceMeta }}</small>
-                </div>
-              </div>
-              <div class="statusBadge connected">You</div>
-            </div>
-            <div class="deviceCard peer-card">
-              <div class="cardBg"></div>
-              <div class="cardContent">
-                <div class="largeAvatar">{{ peerAvatar }}</div>
-                <div class="cardInfo">
-                  <strong>{{ peerDeviceLabel }}</strong>
-                  <small>{{ peerDeviceMeta }}</small>
-                </div>
-              </div>
-              <div class="statusBadge" [class.connected]="dataChannelState === 'open'">
-                {{ dataChannelState === 'open' ? 'Live' : 'Waiting' }}
-              </div>
+              <small>{{ receiverWaitingText() }}</small>
             </div>
           </div>
 
-          <div class="statusGrid">
-            <div class="statusPill"><span>Signal</span><strong>{{ signalState }}</strong></div>
-            <div class="statusPill"><span>Channel</span><strong>{{ dataChannelState }}</strong></div>
-            <div class="statusPill"><span>ICE</span><strong>{{ iceState }}</strong></div>
-            <div class="statusPill"><span>Role</span><strong>{{ role() }}</strong></div>
-          </div>
-
-          <div class="sessionBanner">
-            <strong>{{ sessionPrimaryText() }}</strong>
-            <small>{{ transferStatus }}</small>
-          </div>
-
-          <div class="compactActions roomQuickGrid">
-            <button type="button" class="miniActionChip" (click)="copyRoomCode()">Copy room ID</button>
-            <button type="button" class="miniActionChip" (click)="copyPairLink()" [disabled]="!pairLink">Copy invite</button>
-            <button type="button" class="miniActionChip danger" (click)="resetAll()">Reset</button>
+          <div class="pairMetaRow" *ngIf="roomId">
+            <span>Room code</span>
+            <strong>{{ roomId }}</strong>
+            <small>Use this only if you need to join again on another browser.</small>
           </div>
         </article>
 
@@ -323,10 +370,10 @@
       </aside>
 
       <!-- ─── MAIN COLUMN ─── -->
-      <section class="mainColumn">
+      <section class="mainColumn" *ngIf="channelReady()">
 
         <!-- CHAT SHELL -->
-        <article class="cardGlass chatShell">
+        <article class="cardGlass chatShell iphoneChatShell" #chatShellRef *ngIf="channelReady()">
 
           <!-- Chat header -->
           <div class="chatHead">
@@ -334,16 +381,18 @@
               <div class="identityAvatar head">{{ peerAvatar }}</div>
               <div class="chatHeadCopy">
                 <strong>{{ peerDeviceLabel }}</strong>
-                <small>
-                  {{ channelReady()
-                    ? (peerTyping ? peerDeviceLabel + ' is typing…' : 'Secure direct chat — live')
-                    : 'Waiting for secure connection' }}
-                </small>
+                <small>{{ channelReady() ? (peerTyping ? peerDeviceLabel + ' is typing…' : 'Say hi and start chatting') : chatHeaderText() }}</small>
               </div>
             </div>
 
             <div class="chatHeadActions">
-              <span class="headBadge" [class.live]="dataChannelState === 'open'">{{ connectionBadge() }}</span>
+              <button
+                type="button"
+                class="profileToggleBtn"
+                (click)="toggleProfileEditor()"
+                aria-label="Edit your profile"
+                *ngIf="pairStarted"
+              >{{ localAvatar }}</button>
               <button
                 type="button"
                 class="callBtn audio"
@@ -367,9 +416,44 @@
             </div>
           </div>
 
-          <!-- Security strip -->
-          <div class="securityStrip">
-            🔒 End-to-end · No server storage · Live session only
+          <div class="chatWelcomeStrip" *ngIf="!channelReady() && pairStarted">
+            {{ senderView() ? 'Keep this page open while the other person joins.' : 'Hold on a moment. Your chat will appear automatically.' }}
+          </div>
+
+          <div class="profileEditorCard" *ngIf="pairStarted && showProfileEditor">
+            <div class="profileEditorHead">
+              <div>
+                <span class="sectionEyebrow">Your profile</span>
+                <h3>Choose your look</h3>
+              </div>
+              <button type="button" class="miniActionChip" *ngIf="pairStarted" (click)="toggleProfileEditor()">{{ showProfileEditor ? 'Hide' : 'Edit' }}</button>
+            </div>
+
+            <label class="profileField compactField">
+              <span class="profileLabel">Display name</span>
+              <input
+                type="text"
+                class="profileInput"
+                maxlength="28"
+                [(ngModel)]="localDeviceLabel"
+                (blur)="applyLiveProfile()"
+                placeholder="Your display name"
+              />
+            </label>
+
+            <div class="compactAvatarRail">
+              <button
+                type="button"
+                class="avatarOption compact"
+                *ngFor="let av of avatarOptions"
+                [class.active]="localAvatar === av.emoji"
+                (click)="selectAvatar(av.emoji)"
+                [attr.aria-label]="av.label"
+                [title]="av.label"
+              >
+                <span class="avatarEmoji">{{ av.emoji }}</span>
+              </button>
+            </div>
           </div>
 
           <!-- ── CALL PANEL ── -->
@@ -509,11 +593,9 @@
             <ng-template #emptyChatState>
               <div class="emptyChatState">
                 <div class="emptyChatIcon">💬</div>
-                <strong>{{ channelReady() ? 'Say something' : 'Connect to start chatting' }}</strong>
+                <strong>{{ channelReady() ? 'Say something' : 'Waiting for the chat to open' }}</strong>
                 <small>
-                  {{ channelReady()
-                    ? 'Messages go directly between the two browsers — no server in the middle.'
-                    : (pairStarted ? 'Waiting for the secure channel to open automatically…' : 'Create or join a room from the panel.') }}
+                  {{ channelReady() ? 'Send your first message here.' : (pairStarted ? 'This chat will open automatically in a moment.' : 'Create a room or join with a room code.') }}
                 </small>
               </div>
             </ng-template>
@@ -598,20 +680,6 @@
               </div>
             </div>
           </div>
-        </article>
-
-        <!-- ACTIVITY LOG (collapsible feel) -->
-        <article class="cardGlass logCard">
-          <details class="logDetails">
-            <summary class="logSummary">
-              <span class="sectionEyebrow">Debug</span>
-              <strong>Session activity</strong>
-              <small>{{ logs().length }} events</small>
-            </summary>
-            <div class="logList">
-              <div class="logItem" *ngFor="let item of logs()">{{ item }}</div>
-            </div>
-          </details>
         </article>
 
       </section>

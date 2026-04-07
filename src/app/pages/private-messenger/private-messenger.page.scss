@@ -246,6 +246,20 @@ h3 { font-size: clamp(16px, 1.6vw, 22px); }
   gap: 16px;
 }
 
+.messengerLayout.preConnect {
+  grid-template-columns: minmax(0, 620px);
+  justify-content: center;
+}
+
+.messengerLayout.preConnect .sideColumn {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.receiverWaitPanel {
+  text-align: left;
+}
+
 // ─── Panel card ─────────────────────────────
 .panelCard {
   padding: clamp(16px, 2vw, 24px);
@@ -1129,6 +1143,131 @@ h3 { font-size: clamp(16px, 1.6vw, 22px); }
 .seoFaqItem h3 { font-size: 15px; }
 .seoFaqItem p { font-size: 14px; }
 
+// ─── Mobile quick stage ─────────────────────
+.mobileStageCard {
+  display: none;
+  margin-top: 16px;
+  padding: 16px;
+  gap: 14px;
+}
+
+.mobileStageHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mobileStageHead p {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted, #a8b6d6);
+}
+
+.mobileStageBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.mobileStageBadge.live {
+  background: rgba(56,208,171,0.14);
+  border-color: rgba(56,208,171,0.35);
+  color: #38d0ab;
+}
+
+.mobileStageBody {
+  display: grid;
+  gap: 12px;
+}
+
+.mobileStageActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mobileStageActions.compactSingle {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mobileStageActions .actionChip,
+.mobileStageActions .miniActionChip {
+  width: 100%;
+}
+
+.mobileIdentityStrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+}
+
+.mobileIdentityStrip.live {
+  background: linear-gradient(135deg, rgba(91,138,255,0.14), rgba(56,208,171,0.10));
+  border-color: rgba(91,138,255,0.22);
+}
+
+.mobileIdentityCopy strong {
+  display: block;
+  font-size: 14px;
+}
+
+.mobileIdentityCopy small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted, #a8b6d6);
+  line-height: 1.5;
+}
+
+.pairMetaRow.compact {
+  padding: 12px 14px;
+}
+
+.qrBox.compact {
+  min-height: unset;
+  padding: 14px;
+}
+
+.qrBox.compact img {
+  max-width: 190px;
+  padding: 8px;
+  border-radius: 16px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.14);
+}
+
+.mobileStatusGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:host-context(.theme-light) .mobileStageHead p,
+:host-context(.theme-light) .mobileIdentityCopy small {
+  color: var(--muted, #5a6880);
+}
+
+:host-context(.theme-light) .mobileStageBadge {
+  background: rgba(22,42,78,0.06);
+  border-color: rgba(22,42,78,0.12);
+  color: var(--text, #142033);
+}
+
+:host-context(.theme-light) .mobileIdentityStrip {
+  border-color: rgba(22,42,78,0.08);
+  background: rgba(16,34,68,0.03);
+}
+
 // ═══════════════════════════════════════════
 //  RESPONSIVE
 // ═══════════════════════════════════════════
@@ -1141,22 +1280,45 @@ h3 { font-size: clamp(16px, 1.6vw, 22px); }
   .sideColumn { order: 2; }
   .mainColumn { order: 1; }
   .chatShell { height: clamp(480px, 60vh, 720px); }
+
+  .mobileStageCard { display: grid; }
+  .inviteStagePanel,
+  .receiverWaitPanel { display: none; }
 }
+
 
 // ─── Mobile (≤ 640px) ───────────────────────
 @media (max-width: 640px) {
   .pageWrap { padding: 10px; }
 
-  .heroCard { padding: 16px; }
-  .heroStats { grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .statCard { padding: 10px 12px; }
-  .statCard strong { font-size: 12px; }
+  .heroCard { padding: 14px; border-radius: 20px; }
+  .heroSub { margin-top: 8px; font-size: 13px; max-width: none; }
+  .heroStats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .statCard { padding: 10px 10px; border-radius: 16px; }
+  .statCard strong { font-size: 12px; word-break: break-word; }
 
-  .stepRail { padding: 10px 12px; gap: 4px; }
-  .stepChip { padding: 8px 10px; min-width: auto; }
+  .stepRail {
+    padding: 10px 12px;
+    gap: 8px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .stepRail::-webkit-scrollbar { display: none; }
+  .stepChip { flex: 0 0 auto; padding: 8px 10px; min-width: 138px; }
   .stepCopy strong { font-size: 12px; }
   .stepCopy small { font-size: 10px; }
-  .stepArrow { font-size: 16px; }
+  .stepArrow { flex: 0 0 auto; font-size: 16px; }
+
+  .mobileStageCard { padding: 14px; border-radius: 20px; }
+  .mobileStageHead { align-items: flex-start; }
+  .mobileStageHead h2 { font-size: 18px; }
+  .mobileStageHead p { font-size: 12px; }
+  .mobileStageBadge { min-height: 32px; padding: 0 10px; font-size: 11px; }
+  .mobileStageActions { grid-template-columns: 1fr 1fr; }
+  .mobileStageActions.compactSingle { grid-template-columns: 1fr 1fr 1fr; }
+  .qrBox.compact img { max-width: 160px; }
 
   .panelCard { padding: 14px; }
 
@@ -1167,10 +1329,12 @@ h3 { font-size: clamp(16px, 1.6vw, 22px); }
   .compactActions { grid-template-columns: 1fr 1fr; gap: 6px; }
 
   .messengerLayout { gap: 12px; }
-  .chatShell { height: 70vh; min-height: 440px; border-radius: 18px; }
+  .chatShell { height: 68vh; min-height: 440px; border-radius: 18px; }
 
   .chatHead { padding: 12px 14px; gap: 8px; }
   .chatHeadCopy strong { font-size: 14px; }
+  .chatHeadCopy small { font-size: 11px; }
+  .headBadge { display: none; }
   .callBtn { width: 36px; height: 36px; svg { width: 16px; height: 16px; } }
 
   .callPanel { padding: 10px 14px; }
@@ -1204,11 +1368,266 @@ h3 { font-size: clamp(16px, 1.6vw, 22px); }
   .logList { margin: 0 10px 10px; }
 }
 
+
 // ─── Small mobile (≤ 400px) ─────────────────
 @media (max-width: 400px) {
   .heroStats { grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
   .statCard { padding: 8px 10px; }
   .mediaGrid { grid-template-columns: 1fr; }
   .compactActions { grid-template-columns: 1fr 1fr; }
+  .mobileStageActions { grid-template-columns: 1fr; }
+  .mobileStageActions.compactSingle { grid-template-columns: 1fr; }
   .composerBtns .composerBtn.emoji { display: none; }
+}
+
+
+// ─── Simplified user-facing UX overrides ─────────────────
+.simpleHeroTop {
+  grid-template-columns: 1fr;
+}
+
+.modeSwitch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.modeChip {
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.04);
+  color: var(--text, #ecf2ff);
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.modeChip.active {
+  background: linear-gradient(135deg, rgba(91,138,255,0.22), rgba(56,208,171,0.14));
+  border-color: rgba(91,138,255,0.35);
+  box-shadow: 0 10px 22px rgba(91,138,255,0.14);
+}
+:host-context(.theme-light) .modeChip {
+  background: rgba(22,42,78,0.04);
+  border-color: rgba(22,42,78,0.12);
+  color: var(--text, #142033);
+}
+
+.codeInput {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.simpleMobileStageHead {
+  justify-content: flex-start;
+}
+
+.invitePhoneShell {
+  display: grid;
+  place-items: center;
+}
+
+.invitePhoneFrame {
+  width: min(100%, 290px);
+  padding: 14px;
+  border-radius: 34px;
+  background: linear-gradient(180deg, #0f172a, #111827);
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.26), inset 0 1px 0 rgba(255,255,255,0.08);
+  position: relative;
+}
+.invitePhoneIsland {
+  width: 108px;
+  height: 22px;
+  border-radius: 999px;
+  background: #020617;
+  margin: 0 auto 10px;
+}
+.invitePhoneScreen {
+  border-radius: 26px;
+  padding: 16px 14px 18px;
+  background: linear-gradient(180deg, rgba(247,248,255,0.98), rgba(238,241,255,0.98));
+}
+.invitePhoneTop {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e293b;
+  margin-bottom: 12px;
+}
+.invitePhoneQr {
+  min-height: unset;
+  padding: 14px;
+  background: rgba(255,255,255,0.82);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+.invitePhoneQr img {
+  max-width: 190px;
+}
+.invitePhoneHint {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.iphoneChatShell {
+  position: relative;
+}
+
+.profileToggleBtn {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.08);
+  color: var(--text, #ecf2ff);
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.profileToggleBtn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(91,138,255,0.35);
+  background: rgba(91,138,255,0.14);
+}
+:host-context(.theme-light) .profileToggleBtn {
+  border-color: rgba(22,42,78,0.12);
+  background: rgba(22,42,78,0.05);
+  color: var(--text, #142033);
+}
+
+.chatWelcomeStrip {
+  padding: 10px 18px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted, #a8b6d6);
+  background: rgba(91,138,255,0.08);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+:host-context(.theme-light) .chatWelcomeStrip {
+  color: var(--muted, #5a6880);
+  background: rgba(87,124,214,0.08);
+  border-color: rgba(22,42,78,0.06);
+}
+
+.profileEditorCard {
+  margin: 12px 16px 0;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+  display: grid;
+  gap: 12px;
+}
+:host-context(.theme-light) .profileEditorCard {
+  border-color: rgba(22,42,78,0.08);
+  background: rgba(16,34,68,0.03);
+}
+.profileEditorHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.compactField { gap: 6px; }
+.compactAvatarRail {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+}
+.avatarOption.compact {
+  min-height: 42px;
+  padding: 8px 4px;
+}
+.avatarOption.compact .avatarEmoji {
+  font-size: 20px;
+}
+
+// Keep the chat in a phone-like shell on desktop browser
+@media (min-width: 961px) {
+  .iphoneChatShell {
+    max-width: 470px;
+    margin: 0 auto;
+    border-radius: 36px;
+    overflow: hidden;
+    box-shadow: 0 28px 80px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .iphoneChatShell::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 116px;
+    height: 24px;
+    border-radius: 999px;
+    background: #020617;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .iphoneChatShell .chatHead {
+    padding-top: 46px;
+  }
+}
+
+@media (max-width: 960px) {
+  .invitePhoneShell {
+    display: none;
+  }
+  .simpleHeroTop {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .miniPills {
+    margin-bottom: 10px;
+  }
+  .miniPill {
+    font-size: 10px;
+    padding: 5px 10px;
+  }
+  .modeSwitch {
+    width: 100%;
+  }
+  .mobileStageCard {
+    padding: 14px;
+  }
+  .simpleMobileStageHead h2 {
+    font-size: 18px;
+  }
+  .mobileStageBody {
+    justify-items: center;
+  }
+  .pairMetaRow.compact,
+  .mobileIdentityStrip,
+  .mobileStageActions {
+    width: 100%;
+  }
+  .profileEditorCard {
+    margin: 10px 10px 0;
+    padding: 12px;
+  }
+  .compactAvatarRail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .iphoneChatShell {
+    border-radius: 22px;
+    max-width: none;
+  }
+  .iphoneChatShell::before {
+    display: none;
+  }
+  .chatHead {
+    padding-top: 14px;
+  }
+}
+
+@media (max-width: 400px) {
+  .compactAvatarRail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
