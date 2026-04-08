@@ -232,6 +232,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   private makingOffer = false;
   private receivingTimeoutId: number | null = null;
   private autoConnectTimer: number | null = null;
+  private chatOpenWatchdogId: number | null = null;
+  private chatOfferRetryCount = 0;
 
   private readonly rtcConfig: RTCConfiguration = {
     iceServers: [
@@ -306,6 +308,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.cleanupRealtime();
     if (this.receivingTimeoutId !== null) { window.clearTimeout(this.receivingTimeoutId); }
     if (this.autoConnectTimer !== null) { window.clearTimeout(this.autoConnectTimer); }
+    this.clearChatOpenWatchdog();
 
     if (this.remoteDownloadUrl) {
       URL.revokeObjectURL(this.remoteDownloadUrl);
@@ -687,6 +690,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.stopValidityTicker();
     this.stopTypingNow();
     this.stopVoiceInput(true);
+    this.clearChatOpenWatchdog();
     this.peerTyping = false;
     this.modalOpen = false;
     this.modalMode = null;
@@ -958,7 +962,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   private scheduleSenderAutoConnect(reason = "The other browser is ready. Opening the secure chat…"): void {
     if (this.role() !== "sender" || !this.pairStarted) return;
-    if (this.dataChannelState === "open" || this.dataChannelState === "opening" || this.makingOffer) return;
+    if (this.dataChannelState === "open" || this.makingOffer) return;
 
     this.transferStatus = reason;
 
@@ -968,9 +972,59 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
     this.autoConnectTimer = window.setTimeout(() => {
       if (this.role() !== "sender") return;
-      if (this.dataChannelState === "open" || this.dataChannelState === "opening" || this.makingOffer) return;
+      if (this.dataChannelState === "open" || this.makingOffer) return;
       void this.createOffer("chat");
+      this.armChatOpenWatchdog();
     }, 150);
+  }
+
+  private clearChatOpenWatchdog(): void {
+    if (this.chatOpenWatchdogId !== null) {
+      window.clearTimeout(this.chatOpenWatchdogId);
+      this.chatOpenWatchdogId = null;
+    }
+  }
+
+  private armChatOpenWatchdog(): void {
+    this.clearChatOpenWatchdog();
+
+    if (this.role() !== "sender" || !this.pairStarted) return;
+    if (this.dataChannelState === "open") {
+      this.chatOfferRetryCount = 0;
+      return;
+    }
+
+    this.chatOpenWatchdogId = window.setTimeout(() => {
+      if (this.role() !== "sender" || !this.pairStarted || this.dataChannelState === "open") return;
+
+      if (this.chatOfferRetryCount >= 3) {
+        this.transferStatus = "Still trying to open the secure chat. Ask the other browser to stay open, then try scanning again if needed.";
+        this.pushLog("Auto-open watchdog stopped after multiple retries.");
+        return;
+      }
+
+      this.chatOfferRetryCount += 1;
+      this.transferStatus = "Connection is taking longer than expected. Retrying secure chat…";
+      this.pushLog(`Secure chat retry ${this.chatOfferRetryCount} started.`);
+      this.resetPeerConnectionOnly();
+      void this.createOffer("chat");
+    }, 7000);
+  }
+
+  private resetPeerConnectionOnly(): void {
+    if (this.dataChannel) {
+      try { this.dataChannel.close(); } catch {}
+      this.dataChannel = null;
+    }
+
+    if (this.pc) {
+      try { this.pc.close(); } catch {}
+      this.pc = null;
+    }
+
+    this.connectionState = "idle";
+    this.iceState = "new";
+    this.dataChannelState = "closed";
   }
 
   private handleSignalPresence(payload: Extract<SignalEnvelope, { type: "joined" | "peer-joined" | "peer-left" }>): void {
@@ -1005,11 +1059,6 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         this.peerDeviceMeta = "Joined the room. Opening secure chat…";
         this.pushLog("Receiver joined the room.");
         this.scheduleSenderAutoConnect("Guest joined. Opening the secure chat…");
-        queueMicrotask(() => {
-          if (this.role() !== "sender") return;
-          if (this.dataChannelState === "open" || this.dataChannelState === "opening" || this.makingOffer) return;
-          void this.createOffer("chat");
-        });
         return;
       }
 
@@ -1027,6 +1076,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         window.clearTimeout(this.autoConnectTimer);
         this.autoConnectTimer = null;
       }
+      this.clearChatOpenWatchdog();
+      this.chatOfferRetryCount = 0;
 
       this.pushLog("The other browser left the room.");
       this.transferStatus = this.senderView()
@@ -1221,6 +1272,15 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   protected async createOffer(reason: "chat" | "call" = "chat"): Promise<void> {
     await this.reconnectSignalingIfNeeded();
+
+    if (reason === "chat" && this.pc) {
+      const staleState = ["closed", "failed", "disconnected"].includes(this.pc.connectionState);
+      const unstableSignal = this.pc.signalingState !== "stable" && this.pc.signalingState !== "have-local-offer";
+      if (staleState || unstableSignal) {
+        this.resetPeerConnectionOnly();
+      }
+    }
+
     await this.ensurePeer("sender");
     if (!this.pc) return;
 
@@ -1251,6 +1311,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
           roomId: this.roomId.trim(),
           payload: this.senderOfferText,
         });
+        if (reason === "chat") {
+          this.armChatOpenWatchdog();
+        }
         this.pushLog("Offer sent to signaling server.");
       }
     } catch (error) {
@@ -1345,6 +1408,10 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
       if (this.callState === "connecting" && this.activeCallMode) {
         this.outgoingCallMode = null;
+      }
+
+      if (this.callState !== "connecting") {
+        this.armChatOpenWatchdog();
       }
 
       this.pushLog(auto ? "Answer applied automatically." : "Answer applied.");
@@ -1777,6 +1844,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
     channel.onopen = () => {
       this.zone.run(() => {
+        this.clearChatOpenWatchdog();
+        this.chatOfferRetryCount = 0;
         this.dataChannelState = "open";
         this.wizardStep.set(3);
         this.transferStatus = `You're connected with ${this.peerDeviceLabel}. Start chatting.`;
@@ -1792,6 +1861,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
     channel.onclose = () => {
       this.zone.run(() => {
+        this.clearChatOpenWatchdog();
         this.dataChannelState = "closed";
         this.stopSendMetrics();
         this.stopReceiveMetrics();
@@ -2464,6 +2534,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   }
 
   private cleanupRealtime(): void {
+    this.clearChatOpenWatchdog();
+    this.chatOfferRetryCount = 0;
     this.closeSocket();
 
     if (this.dataChannel) {
@@ -2617,7 +2689,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       setTimeout(() => {
         pc.removeEventListener("icegatheringstatechange", checkState);
         resolve();
-      }, 3000);
+      }, 8000);
     });
   }
 
