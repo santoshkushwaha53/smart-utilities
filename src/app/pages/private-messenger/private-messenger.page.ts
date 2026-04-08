@@ -524,7 +524,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.speechSupported = !!api;
   }
 
-  private startVoiceInput(): void {
+  protected startVoiceInput(): void {
     if (!this.channelReady()) return;
 
     const SpeechApi =
@@ -598,10 +598,17 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     };
 
     this.speechRecognition = recognition;
-    recognition.start();
+
+    try {
+      recognition.start();
+    } catch {
+      this.speechListening = false;
+      this.speechRecognition = null;
+      this.transferStatus = "Microphone input could not be started. Please allow mic access and try again.";
+    }
   }
 
-  private stopVoiceInput(force = false): void {
+  protected stopVoiceInput(force = false): void {
     const recognition = this.speechRecognition;
     if (!recognition) {
       this.speechListening = false;
@@ -963,7 +970,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       if (this.role() !== "sender") return;
       if (this.dataChannelState === "open" || this.dataChannelState === "opening" || this.makingOffer) return;
       void this.createOffer("chat");
-    }, 450);
+    }, 150);
   }
 
   private handleSignalPresence(payload: Extract<SignalEnvelope, { type: "joined" | "peer-joined" | "peer-left" }>): void {
@@ -998,6 +1005,11 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         this.peerDeviceMeta = "Joined the room. Opening secure chat…";
         this.pushLog("Receiver joined the room.");
         this.scheduleSenderAutoConnect("Guest joined. Opening the secure chat…");
+        queueMicrotask(() => {
+          if (this.role() !== "sender") return;
+          if (this.dataChannelState === "open" || this.dataChannelState === "opening" || this.makingOffer) return;
+          void this.createOffer("chat");
+        });
         return;
       }
 

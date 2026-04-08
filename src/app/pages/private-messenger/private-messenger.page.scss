@@ -247,13 +247,13 @@ h3 { font-size: clamp(16px, 1.6vw, 22px); }
 }
 
 .messengerLayout.preConnect {
-  grid-template-columns: minmax(0, 620px);
-  justify-content: center;
+  grid-template-columns: 360px minmax(0, 1fr);
+  justify-content: stretch;
 }
 
 .messengerLayout.preConnect .sideColumn {
-  max-width: 620px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 
 .receiverWaitPanel {
@@ -1578,6 +1578,90 @@ h3 { font-size: clamp(16px, 1.6vw, 22px); }
 }
 .avatarOption.compact .avatarEmoji {
   font-size: 20px;
+}
+
+.chatShellPlaceholder {
+  position: relative;
+}
+
+.placeholderChatBody {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-height: 520px;
+  padding: 22px 18px 18px;
+}
+
+.placeholderBubble {
+  max-width: 72%;
+  padding: 12px 14px;
+  border-radius: 18px;
+  font-size: 13px;
+  line-height: 1.45;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+.placeholderBubble.peer {
+  justify-self: start;
+  background: rgba(255,255,255,0.06);
+}
+
+.placeholderBubble.me {
+  justify-self: end;
+  background: linear-gradient(135deg, rgba(91,138,255,0.24), rgba(56,208,171,0.18));
+}
+
+.placeholderCenter {
+  margin: auto 0;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  padding: 18px 14px;
+  border-radius: 22px;
+  border: 1px dashed rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.04);
+}
+
+.placeholderCenter strong {
+  font-size: 16px;
+}
+
+.placeholderCenter small {
+  color: var(--muted, #a8b6d6);
+  line-height: 1.5;
+  max-width: 280px;
+}
+
+.placeholderPhoneIcon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: rgba(91,138,255,0.16);
+  border: 1px solid rgba(91,138,255,0.24);
+  font-size: 24px;
+}
+
+.placeholderComposer .composerTextarea {
+  opacity: 0.7;
+}
+
+@media (max-width: 960px) {
+  .messengerLayout.preConnect {
+    grid-template-columns: minmax(0, 620px);
+    justify-content: center;
+  }
+
+  .messengerLayout.preConnect .sideColumn {
+    max-width: 620px;
+    margin: 0 auto;
+  }
+
+  .desktopChatColumn {
+    display: none;
+  }
 }
 
 // Keep the chat in a phone-like shell on desktop browser
