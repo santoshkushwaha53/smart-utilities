@@ -117,6 +117,35 @@
       </div>
     </section>
 
+    <!-- USAGE GUIDE -->
+    <section class="usageGuide">
+      <div class="ugTitle">How many pictures do you need?</div>
+      <div class="ugCards">
+        <div class="ugCard ugMin">
+          <div class="ugNum">3–4</div>
+          <div class="ugLabel">Minimum</div>
+          <div class="ugDesc">Short reel or story. Intro + 2 content scenes + CTA ending.</div>
+        </div>
+        <div class="ugCard ugRec">
+          <div class="ugNum">5–8</div>
+          <div class="ugLabel">Recommended</div>
+          <div class="ugDesc">Social-ready reel with variety, motion and a strong outro scene.</div>
+        </div>
+        <div class="ugCard ugPro">
+          <div class="ugNum">10+</div>
+          <div class="ugLabel">Pro video</div>
+          <div class="ugDesc">Full YouTube short, branded content or storytelling video.</div>
+        </div>
+      </div>
+      <div class="ugTips">
+        <span class="ugTip">Add <strong>audio</strong> for 3× more engagement</span>
+        <span class="ugTip">Use <strong>slide-in / zoom-burst</strong> transitions for viral feel</span>
+        <span class="ugTip">Set <strong>sparkles or confetti</strong> on CTA ending scenes</span>
+        <span class="ugTip">Keep each scene <strong>3–5 seconds</strong> for social videos</span>
+        <span class="ugTip">Drag the canvas to <strong>reposition your image</strong></span>
+      </div>
+    </section>
+
     <section class="studioGrid">
       <div class="leftCol">
         <!-- STARTER TEMPLATES -->
@@ -261,9 +290,18 @@
             <canvas
               #previewCanvas
               class="previewCanvas"
+              [class.canvasDragging]="isDraggingCanvas"
+              [class.canvasDraggable]="selectedScene && selectedScene.type !== 'color'"
               [width]="editorWidth"
               [height]="editorHeight"
+              (pointerdown)="onCanvasPointerDown($event)"
+              (pointermove)="onCanvasPointerMove($event)"
+              (pointerup)="onCanvasPointerUp()"
+              (pointerleave)="onCanvasPointerUp()"
             ></canvas>
+            @if (selectedScene && selectedScene.type !== 'color' && !previewing) {
+              <div class="canvasDragHint">Drag canvas to reposition image</div>
+            }
           </div>
 
           <div class="transportBar">
@@ -448,6 +486,11 @@
                 <option value="pan-left">Pan Left</option>
                 <option value="pan-right">Pan Right</option>
                 <option value="float">Float</option>
+                <option value="shake">Shake</option>
+                <option value="bounce">Bounce</option>
+                <option value="slide-in-left">Slide In Left</option>
+                <option value="slide-in-right">Slide In Right</option>
+                <option value="rotate-slow">Rotate Slow</option>
               </select>
             </label>
 
@@ -469,7 +512,37 @@
                 (ngModelChange)="setSceneProp(scene, 'transition', $event, 'Transition updated')"
               >
                 <option value="fade">Fade</option>
+                <option value="slide-left">Slide Left</option>
+                <option value="slide-right">Slide Right</option>
+                <option value="zoom-burst">Zoom Burst</option>
                 <option value="none">None</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Text animation</span>
+              <select
+                [ngModel]="scene.textAnim"
+                (ngModelChange)="setSceneProp(scene, 'textAnim', $event, 'Text animation updated')"
+              >
+                <option value="fade">Fade</option>
+                <option value="slide-up">Slide Up</option>
+                <option value="typewriter">Typewriter</option>
+                <option value="bounce">Bounce</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Particle overlay</span>
+              <select
+                [ngModel]="scene.particleOverlay"
+                (ngModelChange)="setSceneProp(scene, 'particleOverlay', $event, 'Particle overlay updated')"
+              >
+                <option value="none">None</option>
+                <option value="sparkles">Sparkles</option>
+                <option value="confetti">Confetti</option>
+                <option value="glitter">Glitter</option>
+                <option value="light-leak">Light Leak</option>
               </select>
             </label>
 
@@ -496,6 +569,32 @@
                 (ngModelChange)="setSceneProp(scene, 'overlay', +$event, 'Overlay updated')"
               />
             </label>
+
+            @if (scene.type !== 'color') {
+              <label class="field">
+                <span>Position X <small>{{ (scene.offsetX * 100 | number:'1.0-0') }}%</small></span>
+                <input
+                  type="range"
+                  min="-0.45"
+                  max="0.45"
+                  step="0.01"
+                  [ngModel]="scene.offsetX"
+                  (ngModelChange)="setSceneProp(scene, 'offsetX', +$event, 'Position updated')"
+                />
+              </label>
+
+              <label class="field">
+                <span>Position Y <small>{{ (scene.offsetY * 100 | number:'1.0-0') }}%</small></span>
+                <input
+                  type="range"
+                  min="-0.45"
+                  max="0.45"
+                  step="0.01"
+                  [ngModel]="scene.offsetY"
+                  (ngModelChange)="setSceneProp(scene, 'offsetY', +$event, 'Position updated')"
+                />
+              </label>
+            }
 
             <label class="field full">
               <span>Background color</span>

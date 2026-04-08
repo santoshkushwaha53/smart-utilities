@@ -530,6 +530,7 @@
    PREVIEW
    ========================================================= */
 .canvasWrap {
+  position: relative;
   border-radius: 24px;
   overflow: hidden;
   border: 1px solid var(--avs-border);
@@ -542,6 +543,31 @@
   height: auto;
   max-height: 72vh;
   background: #000;
+  touch-action: none; /* required for pointer events on mobile */
+}
+
+.previewCanvas.canvasDraggable {
+  cursor: grab;
+}
+
+.previewCanvas.canvasDragging {
+  cursor: grabbing;
+}
+
+.canvasDragHint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
 }
 
 .transportBar {
@@ -1021,6 +1047,93 @@
 }
 
 /* =========================================================
+   USAGE GUIDE
+   ========================================================= */
+.usageGuide {
+  margin-bottom: 22px;
+  padding: 20px 20px 16px;
+  border-radius: var(--radiusLg);
+  border: 1px solid var(--avs-border);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.07), rgba(20, 184, 166, 0.06));
+  backdrop-filter: blur(10px);
+}
+
+.ugTitle {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--avs-text);
+  margin-bottom: 14px;
+  letter-spacing: 0.01em;
+}
+
+.ugCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ugCard {
+  padding: 14px 16px;
+  border-radius: var(--radiusMd);
+  border: 1px solid var(--avs-border);
+  background: var(--avs-card-soft);
+  transition: transform 0.2s ease;
+}
+
+.ugCard:hover {
+  transform: translateY(-2px);
+}
+
+.ugMin { border-left: 3px solid #f59e0b; }
+.ugRec { border-left: 3px solid #22c55e; }
+.ugPro { border-left: 3px solid #8b5cf6; }
+
+.ugNum {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--avs-text);
+}
+
+.ugLabel {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 4px 0 6px;
+  color: var(--avs-text-soft);
+}
+
+.ugDesc {
+  font-size: 13px;
+  color: var(--avs-text-soft);
+  line-height: 1.5;
+}
+
+.ugTips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ugTip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--avs-border);
+  background: var(--avs-card);
+  font-size: 12px;
+  color: var(--avs-text-soft);
+  gap: 4px;
+}
+
+.ugTip strong {
+  color: var(--avs-text);
+}
+
+/* =========================================================
    ANIMATION
    ========================================================= */
 @keyframes avsFloat {
@@ -1029,5 +1142,116 @@
   }
   50% {
     transform: translate3d(0, -16px, 0) scale(1.03);
+  }
+}
+
+/* =========================================================
+   MOBILE — full responsive overrides
+   ========================================================= */
+@media (max-width: 700px) {
+  .hubHero {
+    grid-template-columns: 1fr;
+  }
+
+  .stepsStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stepsStrip .step:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .studioGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .rightCol {
+    order: -1;
+  }
+
+  .ugCards {
+    grid-template-columns: 1fr;
+  }
+
+  .ugTips {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sceneItem {
+    grid-template-columns: 80px 1fr auto;
+  }
+
+  .templateGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .transportActions {
+    flex-wrap: wrap;
+  }
+
+  .timelineSeek {
+    grid-template-columns: 50px 1fr 50px;
+    font-size: 12px;
+  }
+
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .field.full,
+  .field {
+    grid-column: span 1;
+  }
+
+  .heroStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .topMini {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .previewCanvas {
+    max-height: 56vw;
+    min-height: unset;
+  }
+
+  .canvasDragHint {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+
+  .cardHead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .cardHead--space {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .toolbar {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .projectInput {
+    min-width: unset;
+    width: 100%;
+  }
+
+  .heroActions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .heroActions .btn {
+    text-align: center;
+    justify-content: center;
   }
 }

@@ -16,10 +16,17 @@ type MotionPreset =
   | "zoom-out"
   | "pan-left"
   | "pan-right"
-  | "float";
+  | "float"
+  | "shake"
+  | "bounce"
+  | "slide-in-left"
+  | "slide-in-right"
+  | "rotate-slow";
 type FitMode = "cover" | "contain";
 type TextPos = "top" | "center" | "bottom";
-type TransitionStyle = "none" | "fade";
+type TextAnim = "fade" | "slide-up" | "typewriter" | "bounce";
+type ParticleStyle = "none" | "sparkles" | "confetti" | "glitter" | "light-leak";
+type TransitionStyle = "none" | "fade" | "slide-left" | "slide-right" | "zoom-burst";
 
 interface SceneModel {
   id: string;
@@ -37,6 +44,10 @@ interface SceneModel {
   zoom: number;
   textPos: TextPos;
   transition: TransitionStyle;
+  offsetX: number;
+  offsetY: number;
+  textAnim: TextAnim;
+  particleOverlay: ParticleStyle;
   templateTag?: string;
   imageEl?: HTMLImageElement;
   videoEl?: HTMLVideoElement;
@@ -428,6 +439,13 @@ setSceneProp(
 
   private previewAudioEls: HTMLAudioElement[] = [];
   private previewAudioTimers: number[] = [];
+
+  // Canvas drag-to-reposition
+  isDraggingCanvas = false;
+  private dragStartClientX = 0;
+  private dragStartClientY = 0;
+  private dragStartOffsetX = 0;
+  private dragStartOffsetY = 0;
 ngAfterViewInit(): void {
   this.applyPreset(this.selectedPresetKey, true);
   this.addStarterScenes();
@@ -567,6 +585,10 @@ ngAfterViewInit(): void {
           zoom: 0.08,
           textPos: "bottom",
           transition: "fade",
+          offsetX: 0,
+          offsetY: 0,
+          textAnim: "slide-up",
+          particleOverlay: "none",
           imageEl: img,
           naturalWidth: img.naturalWidth,
           naturalHeight: img.naturalHeight,
@@ -594,6 +616,10 @@ ngAfterViewInit(): void {
           zoom: 0.03,
           textPos: "bottom",
           transition: "fade",
+          offsetX: 0,
+          offsetY: 0,
+          textAnim: "fade",
+          particleOverlay: "none",
           videoEl: video,
           naturalWidth: video.videoWidth,
           naturalHeight: video.videoHeight,
@@ -694,6 +720,10 @@ ngAfterViewInit(): void {
           zoom: item.zoom,
           textPos: item.textPos,
           transition: item.transition,
+          offsetX: 0,
+          offsetY: 0,
+          textAnim: "slide-up",
+          particleOverlay: "none",
           templateTag: item.templateTag,
           imageEl: img,
           naturalWidth: img.naturalWidth,
@@ -717,6 +747,10 @@ ngAfterViewInit(): void {
           zoom: item.zoom,
           textPos: item.textPos,
           transition: item.transition,
+          offsetX: 0,
+          offsetY: 0,
+          textAnim: "fade",
+          particleOverlay: "none",
           templateTag: item.templateTag,
           videoEl: video,
           naturalWidth: video.videoWidth,
@@ -739,6 +773,10 @@ ngAfterViewInit(): void {
           zoom: item.zoom,
           textPos: item.textPos,
           transition: item.transition,
+          offsetX: 0,
+          offsetY: 0,
+          textAnim: "fade",
+          particleOverlay: "none",
           templateTag: item.templateTag,
         });
       }
@@ -920,6 +958,45 @@ stopAndReset(): void {
     this.pauseAllSceneVideos();
   }
 
+  onCanvasPointerDown(event: PointerEvent): void {
+    const scene = this.selectedScene;
+    if (!scene || scene.type === "color") return;
+
+    this.isDraggingCanvas = true;
+    this.dragStartClientX = event.clientX;
+    this.dragStartClientY = event.clientY;
+    this.dragStartOffsetX = scene.offsetX || 0;
+    this.dragStartOffsetY = scene.offsetY || 0;
+    (event.target as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  onCanvasPointerMove(event: PointerEvent): void {
+    if (!this.isDraggingCanvas) return;
+    const scene = this.selectedScene;
+    if (!scene) return;
+
+    const canvas = this.previewCanvasRef?.nativeElement;
+    if (!canvas) return;
+
+    // Scale factor: canvas logical size vs displayed CSS size
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = this.editorWidth / rect.width;
+    const scaleY = this.editorHeight / rect.height;
+
+    const dx = (event.clientX - this.dragStartClientX) * scaleX / this.editorWidth;
+    const dy = (event.clientY - this.dragStartClientY) * scaleY / this.editorHeight;
+
+    scene.offsetX = this.clamp(this.dragStartOffsetX + dx, -0.45, 0.45);
+    scene.offsetY = this.clamp(this.dragStartOffsetY + dy, -0.45, 0.45);
+    this.redraw();
+  }
+
+  onCanvasPointerUp(): void {
+    if (!this.isDraggingCanvas) return;
+    this.isDraggingCanvas = false;
+    this.markEditorChange("Position updated");
+  }
+
   seekTo(value: number | string): void {
     const seconds = Number(value || 0);
     this.currentTime = this.clamp(seconds, 0, this.totalDuration || 0);
@@ -952,37 +1029,42 @@ stopAndReset(): void {
     if (!located) return;
 
     const { scene, localTime, progress, index } = located;
-    const fadeDuration = Math.min(0.5, Math.max(0.25, scene.duration * 0.18));
-    const shouldFadeIn =
-      scene.transition === "fade" && localTime < fadeDuration && index > 0;
+    const transitionDur = Math.min(0.5, Math.max(0.25, scene.duration * 0.18));
+    const isInTransition = localTime < transitionDur && index > 0;
 
-    if (shouldFadeIn) {
+    if (isInTransition) {
+      const t = this.clamp(localTime / transitionDur, 0, 1);
+      const eased = this.easeOutCubic(t);
       const prevScene = this.scenes[index - 1];
-      this.renderSceneLayer(
-        ctx,
-        prevScene,
-        prevScene.duration,
-        1,
-        false,
-        1
-      );
-      this.renderSceneLayer(
-        ctx,
-        scene,
-        localTime,
-        progress,
-        autoplaySceneVideos,
-        this.clamp(localTime / fadeDuration, 0, 1)
-      );
+
+      switch (scene.transition) {
+        case "fade":
+          this.renderSceneLayer(ctx, prevScene, prevScene.duration, 1, false, 1, 0, 0, 1);
+          this.renderSceneLayer(ctx, scene, localTime, progress, autoplaySceneVideos, t, 0, 0, 1);
+          break;
+
+        case "slide-left":
+          this.renderSceneLayer(ctx, prevScene, prevScene.duration, 1, false, 1, -this.editorWidth * eased, 0, 1);
+          this.renderSceneLayer(ctx, scene, localTime, progress, autoplaySceneVideos, 1, this.editorWidth * (1 - eased), 0, 1);
+          break;
+
+        case "slide-right":
+          this.renderSceneLayer(ctx, prevScene, prevScene.duration, 1, false, 1, this.editorWidth * eased, 0, 1);
+          this.renderSceneLayer(ctx, scene, localTime, progress, autoplaySceneVideos, 1, -this.editorWidth * (1 - eased), 0, 1);
+          break;
+
+        case "zoom-burst": {
+          const scaleIn = 1 + (1 - eased) * 0.35;
+          this.renderSceneLayer(ctx, prevScene, prevScene.duration, 1, false, 1 - eased, 0, 0, 1 + eased * 0.35);
+          this.renderSceneLayer(ctx, scene, localTime, progress, autoplaySceneVideos, eased, 0, 0, scaleIn);
+          break;
+        }
+
+        default:
+          this.renderSceneLayer(ctx, scene, localTime, progress, autoplaySceneVideos, 1, 0, 0, 1);
+      }
     } else {
-      this.renderSceneLayer(
-        ctx,
-        scene,
-        localTime,
-        progress,
-        autoplaySceneVideos,
-        1
-      );
+      this.renderSceneLayer(ctx, scene, localTime, progress, autoplaySceneVideos, 1, 0, 0, 1);
     }
 
     this.drawSafeFrame(ctx);
@@ -994,10 +1076,19 @@ stopAndReset(): void {
     localTime: number,
     progress: number,
     autoplaySceneVideos: boolean,
-    alpha: number
+    alpha: number,
+    translateX = 0,
+    translateY = 0,
+    scaleOverride = 1
   ): void {
     ctx.save();
     ctx.globalAlpha = alpha;
+
+    if (translateX !== 0 || translateY !== 0 || scaleOverride !== 1) {
+      ctx.translate(translateX + this.editorWidth / 2, translateY + this.editorHeight / 2);
+      ctx.scale(scaleOverride, scaleOverride);
+      ctx.translate(-this.editorWidth / 2, -this.editorHeight / 2);
+    }
 
     ctx.fillStyle = scene.bgColor || "#08101e";
     ctx.fillRect(0, 0, this.editorWidth, this.editorHeight);
@@ -1032,6 +1123,7 @@ stopAndReset(): void {
     }
 
     this.drawSceneOverlay(ctx, scene);
+    this.drawParticleOverlay(ctx, scene, progress);
     this.drawSceneText(ctx, scene, progress, alpha);
     this.drawTemplateBadge(ctx, scene);
     ctx.restore();
@@ -1112,6 +1204,7 @@ stopAndReset(): void {
         : Math.min(canvasW / sourceW, canvasH / sourceH);
 
     let scale = baseScale;
+    let extraRotation = 0;
 
     switch (scene.motion) {
       case "zoom-in":
@@ -1119,6 +1212,10 @@ stopAndReset(): void {
         break;
       case "zoom-out":
         scale = baseScale * (1 + scene.zoom * (1 - progress));
+        break;
+      case "rotate-slow":
+        scale = baseScale * (1 + scene.zoom * 0.3);
+        extraRotation = progress * Math.PI * 0.12;
         break;
       default:
         scale = baseScale * (1 + scene.zoom * 0.25);
@@ -1128,25 +1225,63 @@ stopAndReset(): void {
     const drawW = sourceW * scale;
     const drawH = sourceH * scale;
 
-    let x = (canvasW - drawW) / 2;
-    let y = (canvasH - drawH) / 2;
+    // apply user-set offset (range -0.5 to 0.5 of canvas size)
+    const userOffsetX = (scene.offsetX || 0) * canvasW;
+    const userOffsetY = (scene.offsetY || 0) * canvasH;
+
+    let x = (canvasW - drawW) / 2 + userOffsetX;
+    let y = (canvasH - drawH) / 2 + userOffsetY;
 
     const overflowX = Math.max(0, drawW - canvasW);
 
-    if (scene.motion === "pan-left") {
-      x = -overflowX * progress;
+    switch (scene.motion) {
+      case "pan-left":
+        x = -overflowX * progress + userOffsetX;
+        break;
+      case "pan-right":
+        x = -(overflowX * (1 - progress)) + userOffsetX;
+        break;
+      case "float":
+        x += Math.sin(progress * Math.PI * 2) * 10;
+        y += Math.cos(progress * Math.PI * 2) * 8;
+        break;
+      case "shake": {
+        const shakeAmt = 6 * (1 - progress);
+        const seed = Math.floor(progress * 60);
+        x += Math.sin(seed * 7.3) * shakeAmt;
+        y += Math.cos(seed * 5.9) * shakeAmt * 0.7;
+        break;
+      }
+      case "bounce": {
+        const bounceY = Math.abs(Math.sin(progress * Math.PI * 3)) * canvasH * 0.04;
+        y -= bounceY;
+        break;
+      }
+      case "slide-in-left": {
+        const eased = this.easeOutCubic(Math.min(1, progress * 4));
+        x = (canvasW - drawW) / 2 + userOffsetX - canvasW * (1 - eased);
+        break;
+      }
+      case "slide-in-right": {
+        const eased = this.easeOutCubic(Math.min(1, progress * 4));
+        x = (canvasW - drawW) / 2 + userOffsetX + canvasW * (1 - eased);
+        break;
+      }
     }
 
-    if (scene.motion === "pan-right") {
-      x = -(overflowX * (1 - progress));
+    if (extraRotation) {
+      ctx.save();
+      ctx.translate(canvasW / 2, canvasH / 2);
+      ctx.rotate(extraRotation);
+      ctx.drawImage(source, x - canvasW / 2, y - canvasH / 2, drawW, drawH);
+      ctx.restore();
+    } else {
+      ctx.drawImage(source, x, y, drawW, drawH);
     }
+  }
 
-    if (scene.motion === "float") {
-      x += Math.sin(progress * Math.PI * 2) * 10;
-      y += Math.cos(progress * Math.PI * 2) * 8;
-    }
-
-    ctx.drawImage(source, x, y, drawW, drawH);
+  private easeOutCubic(t: number): number {
+    return 1 - Math.pow(1 - t, 3);
   }
 
   private drawSceneOverlay(ctx: CanvasRenderingContext2D, scene: SceneModel): void {
@@ -1185,10 +1320,37 @@ stopAndReset(): void {
     if (scene.textPos === "top") baseY = this.editorHeight * 0.18;
     if (scene.textPos === "center") baseY = this.editorHeight * 0.53;
 
-    const drift = (1 - combinedAlpha) * 22;
+    const textAnim = scene.textAnim || "fade";
+
+    // Compute animation-specific offset/alpha modifier
+    let animOffsetY = 0;
+    let animAlpha = combinedAlpha;
+
+    switch (textAnim) {
+      case "slide-up": {
+        const slideEase = this.easeOutCubic(Math.min(1, progress / 0.2));
+        animOffsetY = (1 - slideEase) * 38;
+        animAlpha = combinedAlpha * Math.min(1, progress / 0.18);
+        break;
+      }
+      case "bounce": {
+        const bounceEase = Math.min(1, progress / 0.22);
+        const overshoot = bounceEase < 1 ? Math.sin(bounceEase * Math.PI) * 18 * (1 - bounceEase) : 0;
+        animOffsetY = -overshoot;
+        animAlpha = combinedAlpha * Math.min(1, progress / 0.1);
+        break;
+      }
+      case "typewriter":
+      case "fade":
+      default: {
+        const drift = (1 - combinedAlpha) * 22;
+        animOffsetY = drift;
+        break;
+      }
+    }
 
     ctx.save();
-    ctx.globalAlpha = combinedAlpha;
+    ctx.globalAlpha = animAlpha;
     ctx.textAlign = "center";
     ctx.shadowColor = "rgba(0,0,0,0.38)";
     ctx.shadowBlur = 18;
@@ -1198,15 +1360,21 @@ stopAndReset(): void {
       ctx.fillStyle = "#ffffff";
       const titleLines = this.wrapText(ctx, title, maxWidth);
       const startY =
-        baseY - ((titleLines.length - 1) * (titleSize + lineGap)) / 2 - drift;
+        baseY - ((titleLines.length - 1) * (titleSize + lineGap)) / 2 + animOffsetY;
 
-      titleLines.forEach((line, i) => {
-        ctx.fillText(
-          line,
-          this.editorWidth / 2,
-          startY + i * (titleSize + lineGap)
-        );
-      });
+      if (textAnim === "typewriter") {
+        const fullText = titleLines.join(" ");
+        const visibleChars = Math.floor(fullText.length * Math.min(1, progress / 0.6));
+        const visibleText = fullText.slice(0, visibleChars);
+        const wrappedVisible = this.wrapText(ctx, visibleText, maxWidth);
+        wrappedVisible.forEach((line, i) => {
+          ctx.fillText(line, this.editorWidth / 2, startY + i * (titleSize + lineGap));
+        });
+      } else {
+        titleLines.forEach((line, i) => {
+          ctx.fillText(line, this.editorWidth / 2, startY + i * (titleSize + lineGap));
+        });
+      }
 
       if (subtitle) {
         ctx.font = `600 ${subSize}px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif`;
@@ -1218,11 +1386,7 @@ stopAndReset(): void {
           Math.max(12, subSize * 0.85);
 
         subtitleLines.forEach((line, i) => {
-          ctx.fillText(
-            line,
-            this.editorWidth / 2,
-            subtitleY + i * (subSize + 8)
-          );
+          ctx.fillText(line, this.editorWidth / 2, subtitleY + i * (subSize + 8));
         });
       }
     } else if (subtitle) {
@@ -1230,8 +1394,110 @@ stopAndReset(): void {
       ctx.fillStyle = "#ffffff";
       const lines = this.wrapText(ctx, subtitle, maxWidth);
       lines.forEach((line, i) => {
-        ctx.fillText(line, this.editorWidth / 2, baseY + i * (subSize + 8));
+        ctx.fillText(line, this.editorWidth / 2, baseY + animOffsetY + i * (subSize + 8));
       });
+    }
+
+    ctx.restore();
+  }
+
+  private drawParticleOverlay(
+    ctx: CanvasRenderingContext2D,
+    scene: SceneModel,
+    progress: number
+  ): void {
+    const style = scene.particleOverlay || "none";
+    if (style === "none") return;
+
+    const W = this.editorWidth;
+    const H = this.editorHeight;
+    const seed = (n: number) => Math.abs(Math.sin(n * 127.1 + 311.7));
+
+    ctx.save();
+
+    switch (style) {
+      case "sparkles": {
+        const count = 28;
+        for (let i = 0; i < count; i++) {
+          const bx = seed(i * 3) * W;
+          const by = seed(i * 3 + 1) * H;
+          const phase = (seed(i * 3 + 2) + progress * 2) % 1;
+          const a = Math.sin(phase * Math.PI) * 0.9;
+          const r = 2 + seed(i * 7) * 3;
+          ctx.globalAlpha = a;
+          ctx.fillStyle = `hsl(${(i * 47 + 180) % 360}, 100%, 90%)`;
+          ctx.beginPath();
+          ctx.arc(bx, by, r, 0, Math.PI * 2);
+          ctx.fill();
+          // cross sparkle
+          ctx.globalAlpha = a * 0.6;
+          ctx.strokeStyle = `hsl(${(i * 47 + 180) % 360}, 100%, 95%)`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(bx - r * 2.5, by);
+          ctx.lineTo(bx + r * 2.5, by);
+          ctx.moveTo(bx, by - r * 2.5);
+          ctx.lineTo(bx, by + r * 2.5);
+          ctx.stroke();
+        }
+        break;
+      }
+
+      case "confetti": {
+        const count = 40;
+        for (let i = 0; i < count; i++) {
+          const xBase = seed(i * 5) * W;
+          const fallSpeed = 0.18 + seed(i * 5 + 1) * 0.3;
+          const y = ((progress * fallSpeed + seed(i * 5 + 2)) % 1) * (H + 30) - 15;
+          const rot = progress * Math.PI * 4 * seed(i * 2);
+          const w = 7 + seed(i * 3) * 6;
+          const h = 4 + seed(i * 3 + 1) * 3;
+          ctx.globalAlpha = 0.75;
+          ctx.fillStyle = `hsl(${(i * 37) % 360}, 90%, 65%)`;
+          ctx.save();
+          ctx.translate(xBase, y);
+          ctx.rotate(rot);
+          ctx.fillRect(-w / 2, -h / 2, w, h);
+          ctx.restore();
+        }
+        break;
+      }
+
+      case "glitter": {
+        const count = 60;
+        for (let i = 0; i < count; i++) {
+          const bx = seed(i * 11) * W;
+          const by = seed(i * 11 + 1) * H;
+          const phase = (seed(i * 11 + 2) + progress * 3.5) % 1;
+          const a = Math.pow(Math.sin(phase * Math.PI), 2) * 0.85;
+          const r = 1 + seed(i * 13) * 2.5;
+          ctx.globalAlpha = a;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(bx, by, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+
+      case "light-leak": {
+        const grad1 = ctx.createRadialGradient(W * 0.1, H * 0.1, 0, W * 0.1, H * 0.1, W * 0.7);
+        const a1 = 0.08 + Math.sin(progress * Math.PI) * 0.06;
+        grad1.addColorStop(0, `rgba(255,200,120,${a1})`);
+        grad1.addColorStop(0.5, `rgba(255,160,60,${a1 * 0.4})`);
+        grad1.addColorStop(1, "rgba(255,100,30,0)");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = grad1;
+        ctx.fillRect(0, 0, W, H);
+
+        const grad2 = ctx.createLinearGradient(0, 0, W * 0.6, H * 0.6);
+        const a2 = 0.06 + Math.cos(progress * Math.PI * 1.3) * 0.04;
+        grad2.addColorStop(0, `rgba(180,120,255,${a2})`);
+        grad2.addColorStop(1, "rgba(60,80,255,0)");
+        ctx.fillStyle = grad2;
+        ctx.fillRect(0, 0, W, H);
+        break;
+      }
     }
 
     ctx.restore();
@@ -1571,6 +1837,10 @@ stopAndReset(): void {
       zoom: input.zoom,
       textPos: input.textPos,
       transition: input.transition,
+      offsetX: 0,
+      offsetY: 0,
+      textAnim: "fade",
+      particleOverlay: "none",
       templateTag: input.templateTag,
     };
   }

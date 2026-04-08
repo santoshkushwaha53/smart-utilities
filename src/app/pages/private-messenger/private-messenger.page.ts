@@ -483,14 +483,14 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   }
 
   protected closeChatAndReset(): void {
-    const leave = window.confirm("Close this chat and create a fresh QR room?");
+    const leave = window.confirm("Close this session and return to the start screen?");
     if (!leave) return;
 
     if (this.channelReady()) {
       this.sendDataMessage({ type: "sender-reset" });
     }
 
-    this.resetAll();
+    this.resetToDefaultScreen();
   }
 
   protected toggleVoiceInput(): void {
@@ -1613,6 +1613,14 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   }
 
   protected resetAll(): void {
+    this.runResetState(true);
+  }
+
+  private resetToDefaultScreen(): void {
+    this.runResetState(false);
+  }
+
+  private runResetState(autoStartFreshRoom: boolean): void {
     this.stopActiveMedia(true);
     this.cleanupRealtime();
     this.stopSendMetrics();
@@ -1630,7 +1638,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.iceState = "new";
     this.signalState = "disconnected";
     this.dataChannelState = "closed";
-    this.transferStatus = "Preparing a new room…";
+    this.transferStatus = autoStartFreshRoom
+      ? "Preparing a new room…"
+      : "Choose a name and create or join a room.";
     this.peerSaveStatus = "Waiting for receiver action.";
 
     this.clearSelectedFile();
@@ -1664,6 +1674,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.peerTyping = false;
     this.messageDraft = "";
     this.showEmojiPicker = false;
+    this.showProfileEditor = false;
     this.callState = "idle";
     this.activeCallMode = null;
     this.incomingCallMode = null;
@@ -1671,6 +1682,11 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.localMicEnabled = true;
     this.localCamEnabled = true;
     this.callDurationSec = 0;
+    this.roomId = this.createRoomId();
+    this.manualRoomCode = "";
+    this.pairLink = "";
+    this.pairQrDataUrl = "";
+    this.qrError = "";
 
     if (this.remoteDownloadUrl) {
       URL.revokeObjectURL(this.remoteDownloadUrl);
@@ -1682,11 +1698,17 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.peerDeviceMeta = "Waiting for another browser";
     this.peerDeviceIp = "Not connected yet";
     this.chatMessages = [];
-    this.addSystemMessage(
-      "Private session reset. Starting a fresh room…"
-    );
-    this.pushLog("Session reset.");
-    void this.startSenderFlow();
+
+    if (autoStartFreshRoom) {
+      this.addSystemMessage(
+        "Private session reset. Starting a fresh room…"
+      );
+      this.pushLog("Session reset.");
+      void this.startSenderFlow();
+      return;
+    }
+
+    this.pushLog("Session closed. Returned to the start screen.");
   }
 
   private async initializeLocalProfile(): Promise<void> {
