@@ -1046,6 +1046,17 @@ h3 { font-size: clamp(16px, 1.6vw, 22px); }
   }
   &.fileSend { background: rgba(255,190,50,0.14); border-color: rgba(255,190,50,0.3); color: #ffd060; }
   &.emoji { font-size: 20px; }
+  &.voice.listening {
+    background: rgba(239,68,68,0.18);
+    border-color: rgba(239,68,68,0.45);
+    color: #fecaca;
+    box-shadow: 0 0 0 4px rgba(239,68,68,0.12);
+    animation: voicePulse 1.05s ease-in-out infinite;
+  }
+}
+@keyframes voicePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
 }
 :host-context(.theme-light) .composerBtn {
   background: rgba(22,42,78,0.06); border-color: rgba(22,42,78,0.1); color: var(--text,#142033);
@@ -1498,6 +1509,21 @@ h3 { font-size: clamp(16px, 1.6vw, 22px); }
   color: var(--text, #142033);
 }
 
+.closeChatBtn {
+  color: #ef4444;
+  border-color: rgba(239,68,68,0.24);
+  background: rgba(239,68,68,0.08);
+}
+.closeChatBtn:hover:not(:disabled) {
+  background: rgba(239,68,68,0.16);
+  border-color: rgba(239,68,68,0.4);
+}
+:host-context(.theme-light) .closeChatBtn {
+  color: #dc2626;
+  background: rgba(220,38,38,0.06);
+  border-color: rgba(220,38,38,0.18);
+}
+
 .chatWelcomeStrip {
   padding: 10px 18px;
   font-size: 12px;
@@ -1530,6 +1556,15 @@ h3 { font-size: clamp(16px, 1.6vw, 22px); }
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+.profileEditorNote {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted, #a8b6d6);
+  line-height: 1.45;
+}
+:host-context(.theme-light) .profileEditorNote {
+  color: var(--muted, #5a6880);
 }
 .compactField { gap: 6px; }
 .compactAvatarRail {

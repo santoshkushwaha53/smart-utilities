@@ -136,6 +136,13 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   pairStarted = false;
   manualRoomCode = "";
   showProfileEditor = false;
+  protected speechSupported = false;
+  protected speechListening = false;
+  private speechRecognition: any = null;
+  private readonly messageRetentionMs = 10 * 60 * 1000;
+  private pruneTimer: number | null = null;
+  private leaveGuardArmed = false;
+  private ignoreLeavePrompt = false;
 
   senderOfferText = "";
   receiverOfferText = "";
@@ -243,11 +250,38 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     iceCandidatePoolSize: 10,
   };
 
+  private readonly handleBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (this.ignoreLeavePrompt || !this.shouldPromptBeforeLeave()) return;
+    event.preventDefault();
+    event.returnValue = "";
+  };
+
+  private readonly handlePopState = () => {
+    if (this.ignoreLeavePrompt || !this.shouldPromptBeforeLeave()) return;
+
+    const leave = window.confirm(
+      "Leave this chat page? Your current conversation will close."
+    );
+
+    if (leave) {
+      this.ignoreLeavePrompt = true;
+      window.removeEventListener("beforeunload", this.handleBeforeUnload);
+      window.removeEventListener("popstate", this.handlePopState);
+      window.history.back();
+      return;
+    }
+
+    window.history.pushState({ privateMessengerGuard: true }, "", window.location.href);
+  };
+
   constructor(private readonly zone: NgZone) {}
 
   async ngOnInit(): Promise<void> {
     this.restoreFromQuery();
     await this.initializeLocalProfile();
+    this.setupLeaveGuard();
+    this.initSpeechSupport();
+    this.startMessagePruner();
 
     if (this.role() === "receiver" && this.roomId) {
       this.transferStatus = "Opening your chat…";
@@ -265,6 +299,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.stopReceiveMetrics();
     this.stopValidityTicker();
     this.stopTypingNow();
+    this.stopVoiceInput(true);
+    this.stopMessagePruner();
+    this.teardownLeaveGuard();
     this.stopActiveMedia(true);
     this.cleanupRealtime();
     if (this.receivingTimeoutId !== null) { window.clearTimeout(this.receivingTimeoutId); }
@@ -288,6 +325,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   }
 
   protected async startSenderFlow(): Promise<void> {
+    this.ignoreLeavePrompt = false;
     this.role.set("sender");
     this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
     this.pairStarted = true;
@@ -302,6 +340,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   }
 
   protected async startReceiverFlow(): Promise<void> {
+    this.ignoreLeavePrompt = false;
     this.role.set("receiver");
     this.localDeviceLabel = this.normalizeDisplayName(this.localDeviceLabel);
     const manualCode = this.cleanRoomCode(this.manualRoomCode);
@@ -443,6 +482,26 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
   }
 
+  protected closeChatAndReset(): void {
+    const leave = window.confirm("Close this chat and create a fresh QR room?");
+    if (!leave) return;
+
+    if (this.channelReady()) {
+      this.sendDataMessage({ type: "sender-reset" });
+    }
+
+    this.resetAll();
+  }
+
+  protected toggleVoiceInput(): void {
+    if (this.speechListening) {
+      this.stopVoiceInput();
+      return;
+    }
+
+    this.startVoiceInput();
+  }
+
   protected scrollToChatShell(): void {
     const el = this.chatShellRef?.nativeElement;
     if (!el) return;
@@ -457,6 +516,188 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   protected peerInitial(): string {
     const base = (this.peerDeviceLabel || "P").trim();
     return base.charAt(0).toUpperCase() || "P";
+  }
+
+  private initSpeechSupport(): void {
+    const api =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    this.speechSupported = !!api;
+  }
+
+  private startVoiceInput(): void {
+    if (!this.channelReady()) return;
+
+    const SpeechApi =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechApi) {
+      this.speechSupported = false;
+      this.transferStatus = "Voice input is not supported on this browser.";
+      return;
+    }
+
+    this.stopVoiceInput(true);
+
+    const recognition = new SpeechApi();
+    const baseDraft = this.messageDraft.trim();
+    const prefix = baseDraft ? `${baseDraft} ` : "";
+    let finalTranscript = "";
+
+    recognition.lang = navigator.language || "en-US";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      this.zone.run(() => {
+        this.speechListening = true;
+        this.transferStatus = "Listening… speak your message.";
+      });
+    };
+
+    recognition.onresult = (event: any) => {
+      let spoken = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        const chunk = event.results[i]?.[0]?.transcript || "";
+        spoken += chunk;
+        if (event.results[i]?.isFinal) {
+          finalTranscript += `${chunk} `;
+        }
+      }
+
+      this.zone.run(() => {
+        this.messageDraft = `${prefix}${spoken}`.trim();
+        this.onComposerInput();
+      });
+    };
+
+    recognition.onerror = () => {
+      this.zone.run(() => {
+        this.speechListening = false;
+        this.transferStatus = "Microphone input could not be started.";
+      });
+    };
+
+    recognition.onend = () => {
+      this.zone.run(() => {
+        this.speechListening = false;
+        this.speechRecognition = null;
+        const finalText = `${prefix}${finalTranscript}`.trim();
+        if (finalText) {
+          this.messageDraft = finalText;
+          if (this.channelReady()) {
+            this.sendMessage();
+          }
+          return;
+        }
+
+        if (!this.messageDraft.trim()) {
+          this.transferStatus = "No speech detected. Tap the mic and try again.";
+        }
+      });
+    };
+
+    this.speechRecognition = recognition;
+    recognition.start();
+  }
+
+  private stopVoiceInput(force = false): void {
+    const recognition = this.speechRecognition;
+    if (!recognition) {
+      this.speechListening = false;
+      return;
+    }
+
+    try {
+      if (force && typeof recognition.abort === "function") {
+        recognition.abort();
+      } else if (typeof recognition.stop === "function") {
+        recognition.stop();
+      }
+    } catch {
+      // ignore browser-specific speech shutdown issues
+    }
+
+    this.speechRecognition = null;
+    this.speechListening = false;
+  }
+
+  private startMessagePruner(): void {
+    this.stopMessagePruner();
+    this.pruneExpiredMessages();
+    this.pruneTimer = window.setInterval(() => {
+      this.pruneExpiredMessages();
+    }, 30000);
+  }
+
+  private stopMessagePruner(): void {
+    if (this.pruneTimer !== null) {
+      window.clearInterval(this.pruneTimer);
+      this.pruneTimer = null;
+    }
+  }
+
+  private pruneExpiredMessages(): void {
+    const cutoff = Date.now() - this.messageRetentionMs;
+    const expired = this.chatMessages.filter((msg) => msg.createdAt < cutoff);
+
+    if (!expired.length) return;
+
+    for (const msg of expired) {
+      if (msg.fileUrl) {
+        URL.revokeObjectURL(msg.fileUrl);
+      }
+    }
+
+    this.chatMessages = this.chatMessages.filter((msg) => msg.createdAt >= cutoff);
+  }
+
+  private shouldPromptBeforeLeave(): boolean {
+    return this.pairStarted || this.channelReady() || this.chatMessages.length > 0;
+  }
+
+  private setupLeaveGuard(): void {
+    if (this.leaveGuardArmed) return;
+    this.leaveGuardArmed = true;
+    this.ignoreLeavePrompt = false;
+    window.history.pushState({ privateMessengerGuard: true }, "", window.location.href);
+    window.addEventListener("beforeunload", this.handleBeforeUnload);
+    window.addEventListener("popstate", this.handlePopState);
+  }
+
+  private teardownLeaveGuard(): void {
+    if (!this.leaveGuardArmed) return;
+    this.leaveGuardArmed = false;
+    window.removeEventListener("beforeunload", this.handleBeforeUnload);
+    window.removeEventListener("popstate", this.handlePopState);
+  }
+
+  private handlePeerClosedChat(): void {
+    this.stopActiveMedia(true);
+    this.cleanupRealtime();
+    this.stopSendMetrics();
+    this.stopReceiveMetrics();
+    this.stopValidityTicker();
+    this.stopTypingNow();
+    this.stopVoiceInput(true);
+    this.peerTyping = false;
+    this.modalOpen = false;
+    this.modalMode = null;
+    this.pendingIncomingMeta = null;
+    this.pendingOutgoingMeta = null;
+    this.remoteReady = false;
+    this.requestExpiresAt = 0;
+    this.dataChannelState = "closed";
+    this.signalState = "disconnected";
+    this.connectionState = "closed";
+    this.transferStatus = "The other person closed the chat. Scan a new QR to connect again.";
+    this.showProfileEditor = false;
+    this.messageDraft = "";
+    this.showEmojiPicker = false;
+    this.selectedFile = null;
+    this.fileName = "";
+    this.fileSizeLabel = "";
+    this.chatMessages = [];
   }
 
   protected async refreshPairLink(): Promise<void> {
@@ -1366,6 +1607,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.stopReceiveMetrics();
     this.stopValidityTicker();
     this.stopTypingNow();
+    this.stopVoiceInput(true);
     this.stopCallTimer();
 
     this.senderOfferText = "";
@@ -1510,7 +1752,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         this.syncMediaElements();
         this.scheduleScrollToBottom();
         this.scrollToChatShell();
-        this.showProfileEditor = false;
+        this.showProfileEditor = true;
       });
     };
 
@@ -1675,14 +1917,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
               return;
 
             case "sender-reset":
-              this.modalOpen = false;
-              this.modalMode = null;
-              this.pendingIncomingMeta = null;
-              this.remoteReady = false;
-              this.requestExpiresAt = 0;
-              this.stopValidityTicker();
-              this.transferStatus = "Sender ended the session. Waiting for a new connection.";
-              this.addSystemMessage("The sender ended the private session.");
+              this.handlePeerClosedChat();
               return;
 
             case "meta":
