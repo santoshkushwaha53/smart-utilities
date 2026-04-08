@@ -130,7 +130,7 @@
             <div class="identityAvatar">{{ localAvatar }}</div>
             <div class="mobileIdentityCopy">
               <strong>{{ localDeviceLabel }}</strong>
-              <small>{{ receiverWaitingText() }}</small>
+              <small>{{ channelReady() ? 'Connected and ready to chat.' : receiverWaitingText() }}</small>
             </div>
           </div>
 
@@ -242,12 +242,12 @@
         </article>
 
         <!-- QR LINK-UP (sender, pre-channel) -->
-        <article class="cardGlass panelCard inviteStagePanel" *ngIf="senderView() && pairStarted && !channelReady()">
+        <article class="cardGlass panelCard inviteStagePanel" *ngIf="senderView() && pairStarted">
           <div class="desktopPairHeader">
             <div class="sectionHead">
               <span class="sectionEyebrow">Share your room</span>
-              <h2>Scan to join chat</h2>
-              <p>Keep the QR on the left. The phone-style chat on the right opens automatically after scan.</p>
+              <h2>{{ channelReady() ? 'Chat is live' : 'Scan to join chat' }}</h2>
+              <p>{{ channelReady() ? 'Keep this left panel visible while the live chat stays inside the iPhone screen on the right.' : 'Keep the QR on the left. The phone-style chat on the right opens automatically after scan.' }}</p>
             </div>
 
             <button
@@ -285,11 +285,34 @@
                 <div class="pairMetaRow">
                   <span>Room code</span>
                   <strong>{{ roomId }}</strong>
-                  <small>Share this code if the other person wants to join manually.</small>
+                  <small>{{ channelReady() ? 'The room stays visible here while your live chat continues on the right.' : 'Share this code if the other person wants to join manually.' }}</small>
+                </div>
+
+                <div class="manualConnectCard">
+                  <span class="manualConnectLabel">Manual connect</span>
+                  <div class="manualConnectRow">
+                    <input
+                      type="text"
+                      class="profileInput codeInput manualConnectInput"
+                      maxlength="12"
+                      [(ngModel)]="manualRoomCode"
+                      (ngModelChange)="onManualRoomCodeChange($event)"
+                      placeholder="Enter room code"
+                    />
+                    <button
+                      type="button"
+                      class="btn btnPrimary manualConnectBtn"
+                      (click)="joinWithManualCode()"
+                      [disabled]="!manualRoomCode?.trim()"
+                    >Join</button>
+                  </div>
+                  <small>Use this on another browser if scanning the QR is not convenient.</small>
                 </div>
 
                 <div class="desktopQrHint">
-                  The second browser can scan the QR or enter the room code. Chat moves to the phone screen on the right as soon as the connection is ready.
+                  {{ channelReady()
+                    ? 'The left panel stays pinned with your QR and room code. The iPhone screen on the right is now the live chat.'
+                    : 'The second browser can scan the QR or enter the room code. Chat moves to the phone screen on the right as soon as the connection is ready.' }}
                 </div>
               </div>
 
@@ -323,12 +346,12 @@
           </div>
         </article>
 
-        <article class="cardGlass panelCard receiverWaitPanel" *ngIf="receiverView() && pairStarted && !channelReady()">
+        <article class="cardGlass panelCard receiverWaitPanel" *ngIf="receiverView() && pairStarted">
           <div class="desktopPairHeader">
             <div class="sectionHead">
               <span class="sectionEyebrow">Opening chat</span>
-              <h2>Connecting you now</h2>
-              <p>Keep this page open for a moment. The chat will appear automatically as soon as the connection is ready.</p>
+              <h2>{{ channelReady() ? 'Chat connected' : 'Connecting you now' }}</h2>
+              <p>{{ channelReady() ? 'The secure chat is live in the iPhone screen on the right. This left panel stays pinned for quick room info.' : 'Keep this page open for a moment. The chat will appear automatically as soon as the connection is ready.' }}</p>
             </div>
 
             <button
@@ -354,7 +377,7 @@
           <div class="pairMetaRow" *ngIf="roomId">
             <span>Room code</span>
             <strong>{{ roomId }}</strong>
-            <small>Use this only if you need to join again on another browser.</small>
+            <small>{{ channelReady() ? 'Connected with this room code. Keep it if you want to reconnect later.' : 'Use this only if you need to join again on another browser.' }}</small>
           </div>
         </article>
 

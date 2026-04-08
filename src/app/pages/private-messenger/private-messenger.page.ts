@@ -395,6 +395,12 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
   }
 
+  protected joinWithManualCode(): void {
+    if (!this.manualRoomCode?.trim()) return;
+    this.setRoleView("receiver");
+    void this.startReceiverFlow();
+  }
+
   protected channelReady(): boolean {
     return this.dataChannelState === "open";
   }
