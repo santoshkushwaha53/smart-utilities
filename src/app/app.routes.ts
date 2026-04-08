@@ -1856,6 +1856,13 @@ export const routes: Routes = [
     )
 },
 {
+  path: 'tools/security/password-generator',
+  loadComponent: () =>
+    import('./pages/tools/security/password-generator/password-generator.page').then(
+      (m) => m.PasswordGeneratorPage
+    )
+},
+{
   path: "tools/web-trust/device-security-check",
   title: "Device Security & Browser Risk Check | SmartUtilitiesAI",
   loadComponent: () =>

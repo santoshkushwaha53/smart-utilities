@@ -44,7 +44,7 @@ export class SecurityToolsHomePage {
       accent: 'green'
     },
     {
-      id: 'coming-soon-2',
+      id: 'password-generator',
       title: 'Password Generator',
       description:
         'Generate strong, memorable passwords locally in the browser with length and character controls.',
