@@ -395,12 +395,6 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
   }
 
-  protected joinWithManualCode(): void {
-    if (!this.manualRoomCode?.trim()) return;
-    this.setRoleView("receiver");
-    void this.startReceiverFlow();
-  }
-
   protected channelReady(): boolean {
     return this.dataChannelState === "open";
   }
@@ -2831,4 +2825,16 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       return "Hidden by browser";
     }
   }
+  protected async joinWithManualCode(): Promise<void> {
+  const code = this.cleanRoomCode(this.manualRoomCode || this.roomId);
+  if (!code) {
+    this.transferStatus = "Enter a room code to join the chat.";
+    return;
+  }
+
+  this.manualRoomCode = code;
+  this.roomId = code;
+  this.role.set("receiver");
+  await this.startReceiverFlow();
+}
 }
