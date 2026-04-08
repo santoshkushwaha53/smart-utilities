@@ -234,6 +234,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   private autoConnectTimer: number | null = null;
   private chatOpenWatchdogId: number | null = null;
   private chatOfferRetryCount = 0;
+  private senderOfferLoopId: number | null = null;
+  private lastChatOfferAt = 0;
 
   private readonly rtcConfig: RTCConfiguration = {
     iceServers: [
@@ -305,9 +307,11 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.stopMessagePruner();
     this.teardownLeaveGuard();
     this.stopActiveMedia(true);
+    this.stopSenderOfferLoop();
     this.cleanupRealtime();
     if (this.receivingTimeoutId !== null) { window.clearTimeout(this.receivingTimeoutId); }
     if (this.autoConnectTimer !== null) { window.clearTimeout(this.autoConnectTimer); }
+    this.stopSenderOfferLoop();
     this.clearChatOpenWatchdog();
 
     if (this.remoteDownloadUrl) {
@@ -337,6 +341,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.transferStatus = "Room ready. Show the QR or share the room code.";
     await this.refreshPairLink();
     await this.connectSignaling("sender");
+    this.startSenderOfferLoop(1200);
     this.addSystemMessage(
       `${this.localDeviceLabel} created a room and is ready to chat.`
     );
@@ -356,6 +361,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.wizardStep.set(2);
     this.transferStatus = "Joining the room. Your chat will open automatically.";
     await this.connectSignaling("receiver");
+    this.stopSenderOfferLoop();
     this.addSystemMessage(
       `${this.localDeviceLabel} joined the room and is waiting for the chat to open.`
     );
@@ -975,6 +981,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       if (this.dataChannelState === "open" || this.makingOffer) return;
       void this.createOffer("chat");
       this.armChatOpenWatchdog();
+      this.startSenderOfferLoop(2500);
     }, 150);
   }
 
@@ -1027,6 +1034,46 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.dataChannelState = "closed";
   }
 
+  private stopSenderOfferLoop(): void {
+    if (this.senderOfferLoopId !== null) {
+      window.clearTimeout(this.senderOfferLoopId);
+      this.senderOfferLoopId = null;
+    }
+  }
+
+  private startSenderOfferLoop(delay = 2500): void {
+    this.stopSenderOfferLoop();
+
+    if (this.role() !== "sender" || !this.pairStarted || this.dataChannelState === "open") {
+      return;
+    }
+
+    this.senderOfferLoopId = window.setTimeout(async () => {
+      if (this.role() !== "sender" || !this.pairStarted || this.dataChannelState === "open") {
+        this.stopSenderOfferLoop();
+        return;
+      }
+
+      const staleOpening =
+        this.dataChannelState === "opening" &&
+        this.lastChatOfferAt > 0 &&
+        Date.now() - this.lastChatOfferAt > 5000;
+
+      if (!this.makingOffer && (this.dataChannelState !== "opening" || staleOpening)) {
+        if (staleOpening) {
+          this.pushLog("Offer looked stuck. Resetting and trying again.");
+          this.resetPeerConnectionOnly();
+        }
+
+        await this.createOffer("chat");
+      }
+
+      if (this.dataChannelState !== "open") {
+        this.startSenderOfferLoop(2500);
+      }
+    }, delay);
+  }
+
   private handleSignalPresence(payload: Extract<SignalEnvelope, { type: "joined" | "peer-joined" | "peer-left" }>): void {
     if (payload.type === "joined") {
       if (payload.message) {
@@ -1077,6 +1124,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         this.autoConnectTimer = null;
       }
       this.clearChatOpenWatchdog();
+      this.stopSenderOfferLoop();
       this.chatOfferRetryCount = 0;
 
       this.pushLog("The other browser left the room.");
@@ -1200,6 +1248,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
                 msg.includes("full");
               if (receiverJoined) {
                 this.scheduleSenderAutoConnect("Guest joined. Opening the secure chat…");
+                this.startSenderOfferLoop(800);
               }
             }
             return;
@@ -1294,6 +1343,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
       this.makingOffer = true;
       const offer = await this.pc.createOffer();
+      if (reason === "chat") {
+        this.lastChatOfferAt = Date.now();
+      }
       this.dataChannelState = this.dataChannel?.readyState === "open" ? "open" : "opening";
       await this.pc.setLocalDescription(offer);
       await this.waitForIceGathering();
@@ -1313,8 +1365,12 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         });
         if (reason === "chat") {
           this.armChatOpenWatchdog();
+          this.startSenderOfferLoop(2500);
         }
         this.pushLog("Offer sent to signaling server.");
+      } else if (reason === "chat") {
+        this.pushLog("Offer created, but signaling socket was not open. Will retry automatically.");
+        this.startSenderOfferLoop(1200);
       }
     } catch (error) {
       this.transferStatus =
@@ -1689,6 +1745,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   private runResetState(autoStartFreshRoom: boolean): void {
     this.stopActiveMedia(true);
+    this.stopSenderOfferLoop();
     this.cleanupRealtime();
     this.stopSendMetrics();
     this.stopReceiveMetrics();
@@ -1845,6 +1902,7 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     channel.onopen = () => {
       this.zone.run(() => {
         this.clearChatOpenWatchdog();
+        this.stopSenderOfferLoop();
         this.chatOfferRetryCount = 0;
         this.dataChannelState = "open";
         this.wizardStep.set(3);
@@ -1863,6 +1921,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.zone.run(() => {
         this.clearChatOpenWatchdog();
         this.dataChannelState = "closed";
+        if (this.role() === "sender" && this.pairStarted) {
+          this.startSenderOfferLoop(1200);
+        }
         this.stopSendMetrics();
         this.stopReceiveMetrics();
         this.stopValidityTicker();
@@ -1878,6 +1939,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
       this.zone.run(() => {
         this.dataChannelState = "error";
         this.transferStatus = "Data channel error.";
+        if (this.role() === "sender" && this.pairStarted) {
+          this.startSenderOfferLoop(1200);
+        }
         this.pushLog("Data channel error.");
       });
     };
