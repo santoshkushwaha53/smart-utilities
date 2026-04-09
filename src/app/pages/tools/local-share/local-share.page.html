@@ -130,51 +130,80 @@
           </div>
 
           <div class="pairMeta">
-            <div class="pairMetaRow" *ngIf="!isCompactMobile">
-              <span>Sender device</span>
-              <strong>{{ localDeviceLabel }}</strong>
-              <small>{{ localDeviceIp }}</small>
-            </div>
+  <div class="pairMetaRow" *ngIf="!isCompactMobile">
+    <span>Sender device</span>
+    <strong>{{ localDeviceLabel }}</strong>
+    <small>{{ localDeviceIp }}</small>
+  </div>
 
-            <div class="pairCallout">
-              <strong>Share options</strong>
-              <small>{{ isCompactMobile ? 'QR stays at the top. Share the link in one tap.' : 'Use QR, share the link, or send the pairing link on WhatsApp.' }}</small>
-            </div>
+  <div class="pairCallout">
+    <strong>Share options</strong>
+    <small>{{ isCompactMobile ? 'QR stays at the top. Share the link in one tap.' : 'Use QR, share the link, or send the pairing link on WhatsApp.' }}</small>
+  </div>
 
-            <div class="mobileReadyCard" *ngIf="isCompactMobile">
-              <strong>{{ mobilePairStatusTitle() }}</strong>
-              <small>{{ transferStatus }}</small>
-            </div>
+  <!-- NEW: sender code visible on desktop + mobile -->
+  <div class="receiveCodeCard senderCodeCard">
+    <label class="receiveCodeLabel" for="senderRoomCode">Sender room code</label>
+    <div class="senderCodeValueWrap">
+      <input
+        id="senderRoomCode"
+        type="text"
+        class="receiveCodeInput"
+        [value]="roomId"
+        readonly
+        spellcheck="false"
+      />
+      <button
+        type="button"
+        class="btn btnGhost"
+        (click)="copy(roomId)"
+        *ngIf="!isCompactMobile"
+      >
+        Copy code
+      </button>
+    </div>
+    <small class="receiveCodeHint">
+      Receiver can enter this short code on the receive screen instead of scanning the QR.
+    </small>
+  </div>
 
-            <div class="shareIconActions" *ngIf="isCompactMobile">
-              <button type="button" class="iconActionBtn" (click)="copyPairLink()" title="Copy link" aria-label="Copy link">
-                <span>📋</span><small>Copy</small>
-              </button>
-              <button type="button" class="iconActionBtn" (click)="sharePairLink()" title="Share link" aria-label="Share link">
-                <span>📤</span><small>Share</small>
-              </button>
-              <button type="button" class="iconActionBtn" (click)="sharePairLinkOnWhatsApp()" title="Share on WhatsApp" aria-label="Share on WhatsApp">
-                <span>💬</span><small>WhatsApp</small>
-              </button>
-              <button type="button" class="iconActionBtn" (click)="refreshPairLink()" title="Refresh QR" aria-label="Refresh QR">
-                <span>🔄</span><small>Refresh</small>
-              </button>
-            </div>
+  <div class="mobileReadyCard" *ngIf="isCompactMobile">
+    <strong>{{ mobilePairStatusTitle() }}</strong>
+    <small>{{ transferStatus }}</small>
+  </div>
 
-            <div class="inlineActions" *ngIf="!isCompactMobile">
-              <button type="button" class="btn btnGhost" (click)="copyPairLink()">Copy link</button>
-              <button type="button" class="btn btnGhost" (click)="sharePairLink()">Share link</button>
-              <button type="button" class="btn btnGhost" (click)="sharePairLinkOnWhatsApp()">WhatsApp</button>
-              <button type="button" class="btn btnSubtle" (click)="refreshPairLink()">Refresh QR</button>
-              <button type="button" class="btn btnPrimary" (click)="continueToSetup()">Continue</button>
-            </div>
+  <div class="shareIconActions" *ngIf="isCompactMobile">
+    <button type="button" class="iconActionBtn" (click)="copy(roomId)" title="Copy code" aria-label="Copy code">
+      <span>🔑</span><small>Code</small>
+    </button>
+    <button type="button" class="iconActionBtn" (click)="copyPairLink()" title="Copy link" aria-label="Copy link">
+      <span>📋</span><small>Copy</small>
+    </button>
+    <button type="button" class="iconActionBtn" (click)="sharePairLink()" title="Share link" aria-label="Share link">
+      <span>📤</span><small>Share</small>
+    </button>
+    <button type="button" class="iconActionBtn" (click)="sharePairLinkOnWhatsApp()" title="Share on WhatsApp" aria-label="Share on WhatsApp">
+      <span>💬</span><small>WhatsApp</small>
+    </button>
+    <button type="button" class="iconActionBtn" (click)="refreshPairLink()" title="Refresh QR" aria-label="Refresh QR">
+      <span>🔄</span><small>Refresh</small>
+    </button>
+  </div>
 
-            <div class="heroActionWrap mobileContinueWrap" *ngIf="isCompactMobile">
-              <button type="button" class="btn btnPrimary heroActionBtn" (click)="continueToSetup()">
-                ✅ Continue
-              </button>
-            </div>
-          </div>
+  <div class="inlineActions" *ngIf="!isCompactMobile">
+    <button type="button" class="btn btnGhost" (click)="copyPairLink()">Copy link</button>
+    <button type="button" class="btn btnGhost" (click)="sharePairLink()">Share link</button>
+    <button type="button" class="btn btnGhost" (click)="sharePairLinkOnWhatsApp()">WhatsApp</button>
+    <button type="button" class="btn btnSubtle" (click)="refreshPairLink()">Refresh QR</button>
+    <button type="button" class="btn btnPrimary" (click)="continueToSetup()">Continue</button>
+  </div>
+
+  <div class="heroActionWrap mobileContinueWrap" *ngIf="isCompactMobile">
+    <button type="button" class="btn btnPrimary heroActionBtn" (click)="continueToSetup()">
+      ✅ Continue
+    </button>
+  </div>
+</div>
         </div>
       </article>
 
