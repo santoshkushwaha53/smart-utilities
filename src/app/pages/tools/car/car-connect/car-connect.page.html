@@ -316,7 +316,7 @@
             <h3>{{ activeVisitorOwner()?.contactMode === 'direct' ? 'Contact Driver' : 'SmartUtilitiesAI Signal' }}</h3>
             <p>Vehicle: {{ activeVisitorOwner()?.vehicleNumber }}</p>
             <p class="contact-extra" *ngIf="activeVisitorOwner()?.contactMode === 'direct' && activeVisitorOwner()?.phone">
-              Driver mobile: <strong>{{ activeVisitorOwner()?.phone }}</strong>
+              Driver mobile: <strong>{{ maskedVisitorPhone() }}</strong>
             </p>
             <p class="contact-extra private-mode" *ngIf="activeVisitorOwner()?.contactMode === 'private'">
               Private mode only — connect through SmartUtilitiesAI.
@@ -326,6 +326,14 @@
 
         <div class="owner-note">
           {{ activeVisitorOwner()?.note || 'Please contact only if needed.' }}
+        </div>
+
+        <div class="owner-note" *ngIf="activeVisitorOwner()?.contactMode === 'direct' && directFlowStatus()">
+          <strong>{{ directFlowTimedOut() ? 'Not reachable right now' : 'Urgent contact flow' }}</strong>
+          <div>{{ directFlowStatus() }}</div>
+          <div *ngIf="!directFlowTimedOut() && directFallbackSeconds() > 0">
+            Fallback message available in {{ directFallbackSeconds() }}s.
+          </div>
         </div>
 
         <div class="visitor-primary-actions" *ngIf="activeVisitorOwner()?.contactMode === 'direct'; else privateActionsBlock">
@@ -341,6 +349,13 @@
             *ngIf="hasPhone() && activeVisitorOwner()?.allowWhatsapp"
             (click)="whatsappOwner()">
             💬 WhatsApp
+          </button>
+
+          <button
+            class="secondary-btn action-btn-large"
+            *ngIf="hasPhone()"
+            (click)="smsOwner()">
+            ✉️ SMS
           </button>
         </div>
 
@@ -420,6 +435,13 @@
         *ngIf="activeVisitorOwner()?.contactMode === 'direct' && hasPhone() && activeVisitorOwner()?.allowWhatsapp"
         (click)="whatsappOwner()">
         💬 WhatsApp
+      </button>
+
+      <button
+        class="sticky-btn"
+        *ngIf="activeVisitorOwner()?.contactMode === 'direct' && hasPhone()"
+        (click)="smsOwner()">
+        ✉️ SMS
       </button>
 
       <button

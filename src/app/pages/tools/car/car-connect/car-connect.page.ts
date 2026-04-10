@@ -4,6 +4,7 @@ import {
   Inject,
   PLATFORM_ID,
   OnInit,
+  OnDestroy,
   computed,
   signal
 } from '@angular/core';
@@ -54,7 +55,7 @@ interface VisitorAlert {
   templateUrl: './car-connect.page.html',
   styleUrl: './car-connect.page.scss'
 })
-export class CarConnectPage implements OnInit {
+export class CarConnectPage implements OnInit, OnDestroy {
   private readonly storageKey = 'smartutilitiesai_car_connect_profile_v4';
   private readonly alertsKey = 'smartutilitiesai_car_connect_alerts_v4';
   private readonly signalServerUrl = 'wss://smartutilitiesai-signal-server.onrender.com';
@@ -76,6 +77,9 @@ export class CarConnectPage implements OnInit {
   liveMessage = signal('');
   signalConnected = signal(false);
   signalConnecting = signal(false);
+  directFlowStatus = signal('');
+  directFallbackSeconds = signal(60);
+  directFlowTimedOut = signal(false);
 
   ownerName = '';
   vehicleNumber = '';
@@ -143,8 +147,17 @@ export class CarConnectPage implements OnInit {
     const owner = this.activeVisitorOwner();
     return !!owner?.phone?.trim();
   });
+  readonly maskedVisitorPhone = computed(() => {
+    const owner = this.activeVisitorOwner();
+    const digits = String(owner?.phone || '').replace(/\D+/g, '');
+    if (!digits) return '';
+    if (digits.length <= 4) return digits;
+    return `${digits.slice(0, 2)}${'•'.repeat(Math.max(digits.length - 4, 2))}${digits.slice(-2)}`;
+  });
 
   readonly stickyBarVisible = computed(() => this.isVisitorView());
+  private autoCallTimer: number | null = null;
+  private directFallbackTimer: number | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -171,6 +184,10 @@ export class CarConnectPage implements OnInit {
     }
 
     this.loading.set(false);
+  }
+
+  ngOnDestroy(): void {
+    this.clearDirectContactTimers();
   }
 
   async saveOwnerProfile(): Promise<void> {
@@ -265,10 +282,12 @@ export class CarConnectPage implements OnInit {
     if (saved && saved.code === code) {
       this.activeVisitorOwner.set(saved);
       this.ownerFound.set(true);
+      this.startDirectContactAssist(saved);
 
       return;
     }
 
+    this.clearDirectContactTimers();
     this.activeVisitorOwner.set(null);
     this.ownerFound.set(false);
   }
@@ -540,20 +559,21 @@ export class CarConnectPage implements OnInit {
     window.print();
   }
 
-  callOwner(): void {
+  callOwner(auto = false): void {
     const owner = this.activeVisitorOwner();
     if (!owner?.phone || !owner.allowCall) {
-      this.showToast('Call not available');
+      if (!auto) this.showToast('Call not available');
       return;
     }
 
     const digits = String(owner.phone).replace(/\D+/g, '');
     if (!digits) {
-      this.showToast('Valid phone number required for direct call');
+      if (!auto) this.showToast('Valid phone number required for direct call');
       return;
     }
 
     if (!isPlatformBrowser(this.platformId)) return;
+    this.directFlowStatus.set('Opening direct cellular call…');
     window.location.href = `tel:${digits}`;
   }
 
@@ -572,6 +592,36 @@ export class CarConnectPage implements OnInit {
 
     const text = encodeURIComponent('Your car is blocking me. Please call or move your car.');
     window.location.href = `https://wa.me/${digits}?text=${text}`;
+  }
+
+  async smsOwner(): Promise<void> {
+    const owner = this.activeVisitorOwner();
+    if (!owner?.phone) {
+      this.showToast('SMS not available');
+      return;
+    }
+
+    const digits = String(owner.phone).replace(/\D+/g, '');
+    if (!digits) {
+      this.showToast('Valid phone number required for SMS');
+      return;
+    }
+
+    const message = this.getBlockingMessage();
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    if (isIos && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(message);
+        this.showToast('Blocking message copied. Paste it in Messages.');
+      } catch {
+        this.showToast('Open Messages and send: Your car is blocking me.');
+      }
+      window.location.href = `sms:${digits}`;
+      return;
+    }
+
+    window.location.href = `sms:${digits}?body=${encodeURIComponent(message)}`;
   }
 
   formatTime(ts: number): string {
@@ -657,5 +707,58 @@ export class CarConnectPage implements OnInit {
         this.toast.set('');
       }
     }, 2200);
+  }
+
+  private startDirectContactAssist(owner: CarOwnerProfile): void {
+    this.clearDirectContactTimers();
+    this.directFlowTimedOut.set(false);
+    this.directFallbackSeconds.set(60);
+
+    if (owner.contactMode !== 'direct' || !owner.phone?.trim()) {
+      this.directFlowStatus.set('');
+      return;
+    }
+
+    this.directFlowStatus.set('Trying direct cellular call first. If the driver is not reachable, send a blocking message after 1 minute.');
+
+    if (owner.allowCall) {
+      this.autoCallTimer = window.setTimeout(() => this.callOwner(true), 450);
+    }
+
+    this.directFallbackTimer = window.setInterval(() => {
+      const next = this.directFallbackSeconds() - 1;
+      if (next <= 0) {
+        this.directFlowTimedOut.set(true);
+        this.directFallbackSeconds.set(0);
+        this.directFlowStatus.set('Driver is currently not reachable. Please send a blocking message or try the call again.');
+        this.clearDirectContactTimers(false);
+        return;
+      }
+
+      this.directFallbackSeconds.set(next);
+    }, 1000);
+  }
+
+  private clearDirectContactTimers(resetState = true): void {
+    if (this.autoCallTimer !== null) {
+      window.clearTimeout(this.autoCallTimer);
+      this.autoCallTimer = null;
+    }
+
+    if (this.directFallbackTimer !== null) {
+      window.clearInterval(this.directFallbackTimer);
+      this.directFallbackTimer = null;
+    }
+
+    if (resetState) {
+      this.directFlowStatus.set('');
+      this.directFallbackSeconds.set(60);
+      this.directFlowTimedOut.set(false);
+    }
+  }
+
+  private getBlockingMessage(): string {
+    const vehicle = this.activeVisitorOwner()?.vehicleNumber || 'your car';
+    return `Your car (${vehicle}) is blocking me. Please call or move your car.`;
   }
 }
