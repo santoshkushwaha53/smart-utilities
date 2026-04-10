@@ -1,0 +1,371 @@
+<div class="theme parking-page">
+  <div class="bg-orb orb-one"></div>
+  <div class="bg-orb orb-two"></div>
+  <div class="bg-grid"></div>
+
+  <div class="page-shell">
+    <section class="hero-section">
+      <div class="hero-copy glass-card">
+        <div class="eyebrow">Parking Assistant</div>
+        <h1>Find Your Parked Car</h1>
+        <p>
+          Save your parking spot, add level or zone, and get back to your car faster.
+        </p>
+
+        <div class="hero-actions">
+          <button class="btn btn-primary" (click)="saveParkingSpot()" [disabled]="isSaving">
+            <span *ngIf="!isSaving">📍 Save Parking Spot</span>
+            <span *ngIf="isSaving">Saving...</span>
+          </button>
+
+          <a class="btn btn-secondary" href="#parking-form">✏️ Edit Details</a>
+        </div>
+
+        <div class="trust-chips">
+          <span class="chip">🔒 Privacy-first</span>
+          <span class="chip">💾 Auto-save</span>
+          <span class="chip">📴 Offline-ready</span>
+          <span class="chip">📱 Mobile-friendly</span>
+        </div>
+      </div>
+
+      <div class="hero-preview glass-card">
+        <div class="phone-shell">
+          <div class="phone-topbar">
+            <span class="dot"></span>
+            <span class="status-text">SmartUtilitiesAI</span>
+            <span class="mini-badge" *ngIf="hasSavedSpot()">Saved</span>
+            <span class="mini-badge muted" *ngIf="!hasSavedSpot()">Ready</span>
+          </div>
+
+          <div class="phone-body">
+            <div class="preview-status">
+              <div class="car-icon">🚗</div>
+              <div>
+                <h3>Parking Snapshot</h3>
+                <p *ngIf="hasSavedSpot()">Saved and ready</p>
+                <p *ngIf="!hasSavedSpot()">Save once and return anytime</p>
+              </div>
+            </div>
+
+            <div class="snapshot-card" *ngIf="savedSpot; else phoneEmptyState">
+              <div class="snapshot-mini-grid">
+                <div class="mini-stat">
+                  <span>Distance</span>
+                  <strong>{{ distanceLabel }}</strong>
+                </div>
+                <div class="mini-stat">
+                  <span>Status</span>
+                  <strong>{{ timerStatusLabel }}</strong>
+                </div>
+              </div>
+
+              <div class="badge-row">
+                <span class="soft-badge" *ngIf="savedSpot.level">🅿️ {{ savedSpot.level }}</span>
+                <span class="soft-badge" *ngIf="savedSpot.zone">📌 {{ savedSpot.zone }}</span>
+                <span class="soft-badge" *ngIf="savedSpot.pillar">🏷️ {{ savedSpot.pillar }}</span>
+              </div>
+
+              <button class="btn btn-primary full" (click)="navigateBack()">
+                🧭 Navigate Back
+              </button>
+            </div>
+
+            <ng-template #phoneEmptyState>
+              <div class="empty-card">
+                <div class="empty-emoji">🅿️</div>
+                <h4>No parking spot saved yet</h4>
+                <p>Tap save when you park.</p>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="banner warning-banner glass-card" *ngIf="oldSpotDetected">
+      <div>
+        <strong>Old parking spot detected.</strong>
+        <span>This saved spot looks old. Replace it if needed.</span>
+      </div>
+
+      <div class="banner-actions">
+        <button class="btn btn-secondary small" (click)="keepExistingSpot()">Keep</button>
+        <button class="btn btn-primary small" (click)="replaceSpot()">Replace</button>
+        <button class="btn btn-secondary small" (click)="dismissOldSpotWarning()">Dismiss</button>
+      </div>
+    </section>
+
+    <section class="app-section">
+      <div class="app-form glass-card" id="parking-form">
+        <div class="section-head">
+          <div>
+            <div class="mini-label">Edit Details</div>
+            <h2>Parking details</h2>
+          </div>
+          <span class="status-pill success" *ngIf="saveSuccess">Saved</span>
+        </div>
+
+        <div class="location-state">
+          <div class="location-chip" [class.warn]="!geolocationSupported">
+            <span class="pulse-dot"></span>
+            <span *ngIf="geolocationSupported">Location ready</span>
+            <span *ngIf="!geolocationSupported">Location unavailable</span>
+          </div>
+
+          <button
+            class="btn btn-secondary small"
+            (click)="refreshCurrentLocation()"
+            [disabled]="isGettingLocation"
+          >
+            <span *ngIf="!isGettingLocation">📡 Refresh</span>
+            <span *ngIf="isGettingLocation">Refreshing...</span>
+          </button>
+        </div>
+
+        <div class="automation-tip glass-subtle" *ngIf="savedSpot">
+          ✨ Changes are saved automatically.
+        </div>
+
+        <form [formGroup]="parkingForm" class="parking-form-grid">
+          <div class="field">
+            <label for="level">Level</label>
+            <input id="level" type="text" formControlName="level" placeholder="e.g. B2" />
+          </div>
+
+          <div class="field">
+            <label for="zone">Zone / Row</label>
+            <input id="zone" type="text" formControlName="zone" placeholder="e.g. A12" />
+          </div>
+
+          <div class="field">
+            <label for="pillar">Pillar</label>
+            <input id="pillar" type="text" formControlName="pillar" placeholder="e.g. 27" />
+          </div>
+
+          <div class="field">
+            <label for="landmark">Landmark</label>
+            <input id="landmark" type="text" formControlName="landmark" placeholder="Lift, exit, shop..." />
+          </div>
+
+          <div class="field full-span">
+            <label for="note">Note</label>
+            <textarea
+              id="note"
+              rows="3"
+              formControlName="note"
+              placeholder="Anything that helps you find the car faster..."
+            ></textarea>
+          </div>
+
+          <div class="field full-span">
+            <label>Parking Timer</label>
+            <div class="timer-preset-row">
+              <button type="button" class="pill-btn" (click)="setTimerPreset(30)">⏱ 30m</button>
+              <button type="button" class="pill-btn" (click)="setTimerPreset(60)">⏱ 1h</button>
+              <button type="button" class="pill-btn" (click)="setTimerPreset(120)">⏱ 2h</button>
+              <button type="button" class="pill-btn" (click)="setTimerPreset(180)">⏱ 3h</button>
+              <button type="button" class="pill-btn danger-soft" (click)="clearTimer()">✖ Clear</button>
+            </div>
+
+            <input type="number" formControlName="timerMinutes" placeholder="Custom timer in minutes" />
+          </div>
+
+          <div class="field full-span">
+            <label for="photo">Reference Photo</label>
+            <div class="upload-box">
+              <input id="photo" type="file" accept="image/*" (change)="onPhotoSelected($event)" />
+              <span>📷 Add pillar, sign, or parking photo</span>
+            </div>
+
+            <div class="inline-photo-preview" *ngIf="hasPhotoPreview()">
+              <img [src]="previewImage!" alt="Preview" />
+              <button type="button" class="btn btn-secondary small" (click)="removePhoto()">🗑 Remove Photo</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="main-actions">
+          <button class="btn btn-primary" (click)="saveParkingSpot()" [disabled]="isSaving">
+            <span *ngIf="!savedSpot && !isSaving">📍 Save Parking Spot</span>
+            <span *ngIf="savedSpot && !isSaving">🔄 Update Spot</span>
+            <span *ngIf="isSaving">Saving...</span>
+          </button>
+
+          <button class="btn btn-secondary" (click)="replaceSpot()" [disabled]="isSaving || !savedSpot">
+            📍 Update Parking Spot
+          </button>
+
+          <button class="btn btn-danger" (click)="clearSavedSpot()" [disabled]="!savedSpot">
+            🗑 Clear Spot
+          </button>
+        </div>
+
+        <div class="quick-share-actions" *ngIf="savedSpot">
+          <button class="icon-action" (click)="shareSpot()">📤 Share</button>
+          <button class="icon-action" (click)="copyParkingSummary()">📝 Copy Summary</button>
+        </div>
+      </div>
+
+      <div class="app-preview">
+        <div class="preview-panel glass-card">
+          <div class="section-head">
+            <div>
+              <div class="mini-label">Snapshot</div>
+              <h2>Parking snapshot</h2>
+            </div>
+            <span class="status-pill" [class.success]="savedSpot">
+              {{ savedSpot ? 'Active' : 'Empty' }}
+            </span>
+          </div>
+
+          <div *ngIf="savedSpot; else emptyState">
+            <div class="snapshot-top-actions">
+              <button class="quick-action-btn primary" (click)="navigateBack()">
+                <span class="emoji">🧭</span>
+                <span>Navigate</span>
+              </button>
+
+              <button
+                class="quick-action-btn"
+                (click)="refreshCurrentLocation()"
+                [disabled]="isGettingLocation"
+              >
+                <span class="emoji">📡</span>
+                <span *ngIf="!isGettingLocation">Refresh</span>
+                <span *ngIf="isGettingLocation">Refreshing...</span>
+              </button>
+
+              <button
+                class="quick-action-btn"
+                (click)="replaceSpot()"
+                [disabled]="isSaving"
+              >
+                <span class="emoji">📍</span>
+                <span>Update Spot</span>
+              </button>
+            </div>
+
+            <div class="saved-card">
+              <div class="saved-head">
+                <div class="saved-icon">🚘</div>
+                <div>
+                  <h3>Parking spot saved</h3>
+                  <p>{{ parkedAgoText }}</p>
+                </div>
+              </div>
+
+              <div class="saved-location">
+                <div class="location-title">Saved coordinates</div>
+                <div class="location-value">{{ savedSpot.locationLabel }}</div>
+              </div>
+
+              <div class="meta-grid">
+                <div class="meta-item">
+                  <span>Distance</span>
+                  <strong>{{ distanceLabel }}</strong>
+                </div>
+
+                <div class="meta-item">
+                  <span>Status</span>
+                  <strong>{{ timerStatusLabel }}</strong>
+                </div>
+
+                <div class="meta-item" *ngIf="savedSpot.updatedAt">
+                  <span>Updated</span>
+                  <strong>{{ updatedTimeLabel }}</strong>
+                </div>
+              </div>
+
+              <div class="badge-row compact-badges">
+                <span class="soft-badge" *ngIf="savedSpot.level">🅿️ {{ savedSpot.level }}</span>
+                <span class="soft-badge" *ngIf="savedSpot.zone">📌 {{ savedSpot.zone }}</span>
+                <span class="soft-badge" *ngIf="savedSpot.pillar">🏷️ {{ savedSpot.pillar }}</span>
+              </div>
+
+              <div class="info-list">
+                <div class="info-item" *ngIf="savedSpot.landmark">
+                  <span>Landmark</span>
+                  <strong>{{ savedSpot.landmark }}</strong>
+                </div>
+
+                <div class="info-item" *ngIf="savedSpot.note">
+                  <span>Note</span>
+                  <strong>{{ savedSpot.note }}</strong>
+                </div>
+
+                <div class="info-item" *ngIf="savedSpot.expiryAt">
+                  <span>Time left</span>
+                  <strong class="timer-text" [ngClass]="timerState">{{ countdownText }}</strong>
+                </div>
+              </div>
+
+              <img
+                *ngIf="savedSpot.photoDataUrl"
+                [src]="savedSpot.photoDataUrl"
+                alt="Parking reference image"
+                class="saved-image"
+              />
+            </div>
+          </div>
+
+          <ng-template #emptyState>
+            <div class="empty-state-card">
+              <div class="empty-icon">🅿️</div>
+              <h3>No parking spot saved yet</h3>
+              <p>Tap save when you park your car.</p>
+              <button class="btn btn-primary" (click)="saveParkingSpot()">📍 Save My Spot</button>
+            </div>
+          </ng-template>
+        </div>
+
+        <div class="preview-panel glass-card timer-card">
+          <div class="section-head">
+            <div>
+              <div class="mini-label">Timer</div>
+              <h2>Parking timer</h2>
+            </div>
+            <span class="status-pill"
+              [class.success]="timerState === 'normal'"
+              [class.warning]="timerState === 'warning'"
+              [class.danger]="timerState === 'expired'">
+              {{ timerStatusLabel }}
+            </span>
+          </div>
+
+          <div class="countdown-box" *ngIf="savedSpot?.expiryAt; else noTimer" [ngClass]="timerState">
+            <span class="countdown-label">Time left</span>
+            <div class="countdown-value">{{ countdownText }}</div>
+          </div>
+
+          <ng-template #noTimer>
+            <div class="empty-mini">
+              No active timer yet.
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom-help-grid">
+      <div class="glass-card help-card">
+        <div class="mini-label">About</div>
+        <h3>What this page does</h3>
+        <p>
+          This tool helps you save your parked car location, add useful notes like level or zone,
+          attach a quick photo, and return faster later.
+        </p>
+      </div>
+
+      <div class="glass-card help-card">
+        <div class="mini-label">How to use</div>
+        <h3>Use it in 3 easy steps</h3>
+        <div class="how-list">
+          <div class="how-item">📍 Save your parking spot when you park</div>
+          <div class="how-item">📝 Add level, pillar, or a short note</div>
+          <div class="how-item">🧭 Open the snapshot later and navigate back</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

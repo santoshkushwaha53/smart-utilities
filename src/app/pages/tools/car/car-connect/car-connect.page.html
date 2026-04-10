@@ -1,0 +1,424 @@
+<div class="car-connect-page theme carTheme">
+  <div class="bg-blur bg-1"></div>
+  <div class="bg-blur bg-2"></div>
+
+  <section class="hero-card" [class.hero-card--compact]="isVisitorView()">
+    <div class="hero-copy">
+      <div class="eyebrow">🚗 SmartUtilitiesAI • Parking Help</div>
+
+      <h1>{{ isVisitorView() ? 'Contact Driver' : 'Instant Car Connect' }}</h1>
+
+      <p *ngIf="isOwnerView()">
+        Let anyone contact you quickly if your car blocks theirs. Privacy-first,
+        mobile-friendly, and easy to place on your dashboard.
+      </p>
+
+      <div class="chip-row hero-chip-row" *ngIf="isOwnerView()">
+        <span class="status-chip">🔒 Privacy-first</span>
+        <span class="status-chip">📱 No app needed</span>
+        <span class="status-chip">⚡ Fast contact</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" *ngIf="toast()">{{ toast() }}</div>
+
+  <ng-container *ngIf="!loading(); else loadingTpl">
+
+    <section *ngIf="isOwnerView()" class="owner-grid">
+      <div class="glass-card setup-card" *ngIf="showOwnerForm(); else ownerDashboard">
+        <div class="section-head">
+          <div class="eyebrow">🚘 Owner Setup</div>
+          <h2>Create your parking contact card</h2>
+          <p>
+            Choose direct phone contact or private SmartUtilitiesAI Signal mode.
+          </p>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Owner name <small>(optional)</small></span>
+            <input [(ngModel)]="ownerName" type="text" placeholder="Santosh" />
+          </label>
+
+          <label class="field">
+            <span>Vehicle number</span>
+            <input [(ngModel)]="vehicleNumber" type="text" placeholder="ABC1234" />
+          </label>
+
+          <label class="field full">
+            <span>Permanent sticker code <small>(optional)</small></span>
+            <input [(ngModel)]="preferredCode" type="text" placeholder="MYCAR123" />
+          </label>
+
+          <label class="field full">
+            <span>Sticker message</span>
+            <textarea
+              [(ngModel)]="stickerMessage"
+              rows="2"
+              placeholder="Please call me if I am blocking your car"></textarea>
+          </label>
+
+          <div class="field full">
+            <span>Sticker template</span>
+
+            <div class="template-slider">
+              <button
+                type="button"
+                class="template-card"
+                [attr.data-template]="template.key"
+                *ngFor="let template of templateOptions"
+                [class.active]="stickerTemplate === template.key"
+                (click)="selectTemplate(template.key)">
+                <div class="template-preview" [attr.data-template]="template.key">
+                  <div class="template-preview__brand">SUAI</div>
+                  <div class="template-preview__message">Call me if blocked</div>
+                  <div class="template-preview__qr"></div>
+                </div>
+                <strong>{{ template.label }}</strong>
+                <span>{{ template.preview }}</span>
+              </button>
+            </div>
+            <p class="template-note">Pick a creative sticker style, then print or download only the sticker.</p>
+          </div>
+
+          <div class="toggle-row full contact-mode-row">
+            <label class="mode-pill-radio" [class.active]="contactMode === 'direct'">
+              <input type="radio" name="contactMode" [(ngModel)]="contactMode" value="direct" />
+              <div>
+                <strong>📞 Direct contact</strong>
+                <span>Scanner gets Direct Call and WhatsApp options</span>
+              </div>
+            </label>
+
+            <label class="mode-pill-radio" [class.active]="contactMode === 'private'">
+              <input type="radio" name="contactMode" [(ngModel)]="contactMode" value="private" />
+              <div>
+                <strong>🔒 SmartUtilitiesAI Signal</strong>
+                <span>Hide phone and connect using alert/chat</span>
+              </div>
+            </label>
+          </div>
+
+          <label class="field full" *ngIf="contactMode === 'direct'">
+            <span>Phone number</span>
+            <input [(ngModel)]="phone" type="tel" placeholder="+60..." />
+          </label>
+
+          <div class="toggle-row full" *ngIf="contactMode === 'direct'">
+            <label class="check-pill">
+              <input [(ngModel)]="allowCall" type="checkbox" />
+              <span>📞 Allow calls</span>
+            </label>
+
+            <label class="check-pill">
+              <input [(ngModel)]="allowWhatsapp" type="checkbox" />
+              <span>💬 Allow WhatsApp</span>
+            </label>
+          </div>
+
+          <div class="toggle-row full" *ngIf="contactMode === 'private'">
+            <label class="check-pill">
+              <input [(ngModel)]="signalEnabled" type="checkbox" />
+              <span>💬 Enable SmartUtilitiesAI Signal</span>
+            </label>
+          </div>
+
+          <label class="field full">
+            <span>Note for others</span>
+            <textarea
+              [(ngModel)]="note"
+              rows="3"
+              placeholder="Call only if urgent. I will come shortly."></textarea>
+          </label>
+        </div>
+
+        <div class="action-row">
+          <button class="primary-btn" (click)="saveOwnerProfile()" [disabled]="saving()">
+            {{ saving() ? 'Saving...' : 'Generate My Sticker' }}
+          </button>
+        </div>
+      </div>
+
+      <ng-template #ownerDashboard>
+        <div class="glass-card dashboard-card">
+          <div class="section-head with-action">
+            <div>
+              <div class="eyebrow">🪪 Printable Sticker</div>
+              <h2>Dashboard QR contact sticker</h2>
+              <p>One permanent code for your car. Print once and use forever.</p>
+            </div>
+            <button class="ghost-btn" type="button" (click)="editProfile()">✏️ Edit</button>
+          </div>
+
+          <div class="dashboard-main">
+            <div class="qr-card">
+              <div
+                class="sticker-card"
+                *ngIf="qrDataUrl()"
+                id="printableSticker"
+                [attr.data-template]="currentProfile()?.stickerTemplate || 'clean'">
+
+                <div class="sticker-mini-brand">SMARTUTILITIESAI</div>
+
+                <div class="sticker-title">
+                  {{ currentProfile()?.stickerMessage || 'Please call me if I am blocking your car' }}
+                </div>
+
+                <div class="qr-wrap">
+                  <img [src]="qrDataUrl()" alt="Car connect QR" />
+                </div>
+
+                <div class="sticker-footer">
+                  <strong>{{ currentProfile()?.vehicleNumber }}</strong>
+                  <span class="preview-code">Scan QR to contact driver</span>
+                  <span class="preview-code">Code: {{ currentProfile()?.code }}</span>
+                </div>
+              </div>
+
+              <div class="code-pill">
+                Code: <strong>&nbsp;{{ currentProfile()?.code }}</strong>
+              </div>
+
+              <div class="vehicle-pill">
+                🚗 {{ currentProfile()?.vehicleNumber }}
+              </div>
+
+              <p class="mini-note">
+                <ng-container *ngIf="currentProfile()?.contactMode === 'direct'; else privateModeNote">
+                  Scan to choose Direct Call or WhatsApp.
+                </ng-container>
+                <ng-template #privateModeNote>
+                  Scan to send a private alert or start secure SmartUtilitiesAI Signal chat.
+                </ng-template>
+              </p>
+            </div>
+
+            <div class="owner-summary">
+              <div class="summary-item">
+                <span class="label">Owner</span>
+                <strong>{{ currentProfile()?.ownerName || 'Private Owner' }}</strong>
+              </div>
+
+              <div class="summary-item">
+                <span class="label">Mode</span>
+                <strong>{{ currentProfile()?.contactMode === 'direct' ? 'Direct contact' : 'SmartUtilitiesAI Signal' }}</strong>
+              </div>
+
+              <div class="summary-item">
+                <span class="label">Contact</span>
+                <strong>
+                  {{
+                    currentProfile()?.contactMode === 'direct'
+                      ? 'Direct call / WhatsApp enabled'
+                      : 'Phone hidden, SmartUtilitiesAI Signal mode'
+                  }}
+                </strong>
+              </div>
+
+              <div class="summary-item">
+                <span class="label">Note</span>
+                <strong>{{ currentProfile()?.note || 'No note added' }}</strong>
+              </div>
+
+              <div class="chip-row">
+                <span class="status-chip" [class.active]="availabilityStatus() === 'Available now' || availabilityStatus() === 'Signal room ready'">
+                  {{ availabilityStatus() }}
+                </span>
+                <span class="status-chip" *ngIf="currentProfile()?.contactMode === 'direct' && currentProfile()?.allowCall">📞 Call</span>
+                <span class="status-chip" *ngIf="currentProfile()?.contactMode === 'direct' && currentProfile()?.allowWhatsapp">💬 WhatsApp</span>
+                <span class="status-chip" *ngIf="currentProfile()?.contactMode === 'private'">💬 Signal chat</span>
+                <span class="status-chip">🔒 Privacy-first</span>
+              </div>
+
+              <div class="action-grid">
+                <button class="primary-btn" (click)="printCard()">🖨 Print Sticker Only</button>
+                <button class="secondary-btn" (click)="downloadStickerAsPdf()">📄 Download PDF</button>
+                <button class="secondary-btn" (click)="downloadStickerAsImage()">🖼 Download PNG</button>
+                <button class="secondary-btn" (click)="shareWhatsAppSticker()">💬 Share WhatsApp</button>
+                <button class="secondary-btn" (click)="copyLink()">📋 Copy Link</button>
+                <button class="secondary-btn" (click)="shareLink()">🔗 Share</button>
+                <button
+                  class="secondary-btn"
+                  *ngIf="currentProfile()?.contactMode === 'private'"
+                  (click)="openOwnerSignalRoom()">
+                  📞 Open Signal Room
+                </button>
+                <button
+                  class="secondary-btn"
+                  *ngIf="currentProfile()?.contactMode === 'private'"
+                  (click)="copySignalRoomLink()">
+                  📋 Copy Signal Room
+                </button>
+                <button class="secondary-btn" (click)="editProfile()">✏️ Edit</button>
+                <button class="secondary-btn" (click)="regenerateCard()">🔄 New Code</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card alerts-card">
+          <div class="section-head with-action">
+            <div>
+              <div class="eyebrow">🔔 Alerts</div>
+              <h2>Recent contact requests</h2>
+              <p>Latest notifications people sent about your car.</p>
+            </div>
+
+            <button class="ghost-btn" (click)="clearAlerts()">Clear</button>
+          </div>
+
+          <div class="empty-state" *ngIf="ownerAlerts().length === 0">
+            No alerts yet. Once someone scans your QR and sends a request, it will appear here.
+          </div>
+
+          <div class="alert-list" *ngIf="ownerAlerts().length > 0">
+            <div class="alert-item" *ngFor="let alert of ownerAlerts()">
+              <div class="alert-icon">🚨</div>
+              <div class="alert-content">
+                <strong>{{ alert.message }}</strong>
+                <p *ngIf="alert.senderNote">{{ alert.senderNote }}</p>
+                <span>{{ formatTime(alert.createdAt) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-template>
+    </section>
+
+    <section *ngIf="isVisitorView()" class="visitor-grid">
+      <div class="glass-card contact-card">
+        <div class="contact-top">
+          <div class="avatar">🚘</div>
+          <div>
+            <h3>{{ activeVisitorOwner()?.contactMode === 'direct' ? 'Contact Driver' : 'SmartUtilitiesAI Signal' }}</h3>
+            <p>Vehicle: {{ activeVisitorOwner()?.vehicleNumber }}</p>
+            <p class="contact-extra" *ngIf="activeVisitorOwner()?.contactMode === 'direct' && activeVisitorOwner()?.phone">
+              Driver mobile: <strong>{{ activeVisitorOwner()?.phone }}</strong>
+            </p>
+            <p class="contact-extra private-mode" *ngIf="activeVisitorOwner()?.contactMode === 'private'">
+              Private mode only — connect through SmartUtilitiesAI.
+            </p>
+          </div>
+        </div>
+
+        <div class="owner-note">
+          {{ activeVisitorOwner()?.note || 'Please contact only if needed.' }}
+        </div>
+
+        <div class="visitor-primary-actions" *ngIf="activeVisitorOwner()?.contactMode === 'direct'; else privateActionsBlock">
+          <button
+            class="primary-btn action-btn-large"
+            *ngIf="hasPhone() && activeVisitorOwner()?.allowCall"
+            (click)="callOwner()">
+            📞 Direct Call
+          </button>
+
+          <button
+            class="secondary-btn action-btn-large"
+            *ngIf="hasPhone() && activeVisitorOwner()?.allowWhatsapp"
+            (click)="whatsappOwner()">
+            💬 WhatsApp
+          </button>
+        </div>
+
+        <ng-template #privateActionsBlock>
+          <div class="visitor-primary-actions">
+            <button class="primary-btn action-btn-large" (click)="sendPreset('🚗 Please move your car')">
+              🔔 Send Quick Alert
+            </button>
+
+            <button class="secondary-btn action-btn-large" type="button" (click)="openChat()">
+              📞 Open Signal Call
+            </button>
+          </div>
+        </ng-template>
+
+        <div class="quick-grid" *ngIf="activeVisitorOwner()?.contactMode === 'private'">
+          <button class="quick-btn" (click)="sendPreset('🚗 Please move your car')">🚗 Move your car</button>
+          <button class="quick-btn" (click)="sendPreset('⏳ Urgent, I am blocked')">⏳ Urgent</button>
+          <button class="quick-btn" (click)="sendPreset('📢 Your car is blocking exit')">📢 Blocking exit</button>
+          <button class="quick-btn" (click)="sendPreset('🙏 Kindly contact me')">🙏 Contact me</button>
+        </div>
+
+        <details class="custom-message-box" *ngIf="activeVisitorOwner()?.contactMode === 'private'">
+          <summary>✍️ Custom message</summary>
+
+          <label class="field">
+            <span>Message</span>
+            <textarea
+              [ngModel]="senderNote()"
+              (ngModelChange)="senderNote.set($event)"
+              rows="3"
+              placeholder="Example: I am parked behind you near lift B."></textarea>
+          </label>
+
+          <div class="action-grid visitor-actions">
+            <button class="primary-btn" (click)="sendCustomAlert()">Send Message</button>
+          </div>
+        </details>
+
+        <div class="chat-panel glass-card" *ngIf="activeVisitorOwner()?.contactMode === 'private'">
+          <div class="chat-header">
+            <div>
+              <span class="eyebrow">📞 SmartUtilitiesAI Signal</span>
+              <h3>Open secure call and chat</h3>
+            </div>
+          </div>
+
+          <p>
+            This opens a dedicated private room with WebRTC chat and audio/video calling.
+            The owner should keep their Signal room open on their phone for live contact.
+          </p>
+
+          <div class="action-row">
+            <button class="primary-btn" type="button" (click)="openChat()">Open Signal Room</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="glass-card info-strip" *ngIf="isOwnerView()">
+      <div class="info-item">🔒 Privacy-first</div>
+      <div class="info-item">📱 No app needed</div>
+      <div class="info-item">🖨 Printable sticker</div>
+      <div class="info-item">{{ online() ? '🌐 Online ready' : '📴 Offline mode' }}</div>
+    </section>
+
+    <div class="sticky-mobile-bar" *ngIf="stickyBarVisible()">
+      <button
+        class="sticky-btn sticky-btn--primary"
+        *ngIf="activeVisitorOwner()?.contactMode === 'direct' && hasPhone() && activeVisitorOwner()?.allowCall"
+        (click)="callOwner()">
+        📞 Call
+      </button>
+
+      <button
+        class="sticky-btn"
+        *ngIf="activeVisitorOwner()?.contactMode === 'direct' && hasPhone() && activeVisitorOwner()?.allowWhatsapp"
+        (click)="whatsappOwner()">
+        💬 WhatsApp
+      </button>
+
+      <button
+        class="sticky-btn sticky-btn--primary"
+        *ngIf="activeVisitorOwner()?.contactMode === 'private'"
+        (click)="sendPreset('🚗 Please move your car')">
+        🔔 Alert
+      </button>
+
+      <button
+        class="sticky-btn"
+        *ngIf="activeVisitorOwner()?.contactMode === 'private'"
+        (click)="openChat()">
+        💬 Chat
+      </button>
+    </div>
+  </ng-container>
+
+  <ng-template #loadingTpl>
+    <section class="glass-card loading-card">
+      Loading Car Connect...
+    </section>
+  </ng-template>
+</div>

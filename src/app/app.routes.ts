@@ -1778,6 +1778,48 @@ export const routes: Routes = [
   },
 },
 {
+  path: 'tools/car',
+  redirectTo: '/tools/car/car-connect',
+  pathMatch: 'full'
+},
+{
+  path: 'tools/car/find-my-parked-car',
+  loadComponent: () =>
+    import('./pages/tools/car/find-my-parked-car/find-my-parked-car.page').then(
+      m => m.FindMyParkedCarPage
+    )
+},
+{
+  path: 'tools/car/car-connect',
+  loadComponent: () =>
+    import('./pages/tools/car/car-connect/car-connect.page').then(
+      m => m.CarConnectPage
+    )
+},
+{
+  path: 'tools/car/car-connect/signal',
+  title: 'Car Connect Signal | SmartUtilitiesAI',
+  loadComponent: () =>
+    import('./pages/tools/car/car-connect/car-connect-signal.page').then(
+      m => m.CarConnectSignalPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: 'Car Connect Signal',
+      subtitle:
+        'Open a dedicated SmartUtilitiesAI WebRTC room for private car-owner contact with secure chat plus audio or video calling.',
+    },
+  },
+},
+// {
+//   path: 'tools/car/fuel-cost-calculator',
+//   loadComponent: () =>
+//     import('./pages/tools/car/fuel-cost-calculator/fuel-cost-calculator.page').then(
+//       m => m.FuelCostCalculatorPage
+//     )
+// },
+{
   path: "tools/audio-video-studio/creative-video-maker",
   loadComponent: () =>
     import("./pages/tools/audio-video-studio/creative-video-maker/creative-video-maker.page").then(
