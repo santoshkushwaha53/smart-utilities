@@ -253,9 +253,53 @@ self.addEventListener('message', event => {
         event.ports[0]?.postMessage({ type: 'cleared' });
       });
       break;
+
+    case 'show-notification': {
+      const payload = event.data.payload || {};
+      const title = payload.title || 'SmartUtilitiesAI';
+      const options = {
+        body: payload.body || '',
+        icon: payload.icon || '/assets/favicon/android-chrome-192x192.png',
+        badge: payload.badge || '/assets/favicon/favicon-32x32.png',
+        tag: payload.tag || 'suai-alert',
+        renotify: payload.renotify !== false,
+        requireInteraction: !!payload.requireInteraction,
+        data: payload.data || {},
+      };
+
+      event.waitUntil(self.registration.showNotification(title, options));
+      break;
+    }
   }
 });
 
 // ─── Push (stub — wire up when server infra is ready) ────────────────────────
 // self.addEventListener('push', event => { ... });
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+
+  const targetUrl = event.notification.data?.url || '/';
+
+  event.waitUntil((async () => {
+    const allClients = await self.clients.matchAll({
+      type: 'window',
+      includeUncontrolled: true,
+    });
+
+    for (const client of allClients) {
+      const clientUrl = new URL(client.url);
+      const target = new URL(targetUrl, self.location.origin);
+      if (clientUrl.origin === target.origin) {
+        await client.focus();
+        if ('navigate' in client) {
+          await client.navigate(target.href);
+        }
+        return;
+      }
+    }
+
+    await self.clients.openWindow(targetUrl);
+  })());
+});
 // self.addEventListener('notificationclick', event => { ... });

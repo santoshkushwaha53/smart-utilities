@@ -236,6 +236,11 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
   private chatOfferRetryCount = 0;
   private senderOfferLoopId: number | null = null;
   private lastChatOfferAt = 0;
+  private notificationPermissionRequested = false;
+  protected sourceContext: "default" | "car-connect" = "default";
+  protected autoStartCallMode: CallMode | null = null;
+  private autoCarCallStarted = false;
+  private carCallConnectedNoticeSent = false;
 
   private readonly rtcConfig: RTCConfiguration = {
     iceServers: [
@@ -338,7 +343,10 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.pairStarted = true;
     this.showProfileEditor = false;
     this.wizardStep.set(1);
-    this.transferStatus = "Room ready. Show the QR or share the room code.";
+    this.transferStatus = this.isCarConnectMode()
+      ? "Car contact room ready. Keep this page open and the visitor call will connect automatically."
+      : "Room ready. Show the QR or share the room code.";
+    void this.ensureNotificationsReady();
     await this.refreshPairLink();
     await this.connectSignaling("sender");
     this.startSenderOfferLoop(1200);
@@ -359,7 +367,10 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.pairStarted = true;
     this.showProfileEditor = false;
     this.wizardStep.set(2);
-    this.transferStatus = "Joining the room. Your chat will open automatically.";
+    this.transferStatus = this.isCarConnectMode()
+      ? "Joining the car contact room. We will connect your call automatically."
+      : "Joining the room. Your chat will open automatically.";
+    void this.ensureNotificationsReady();
     await this.connectSignaling("receiver");
     this.stopSenderOfferLoop();
     this.addSystemMessage(
@@ -405,6 +416,24 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   protected canStartCall(): boolean {
     return this.channelReady() && this.callState === "idle";
+  }
+
+  protected isCarConnectMode(): boolean {
+    return this.sourceContext === "car-connect";
+  }
+
+  protected showFileTools(): boolean {
+    return !this.isCarConnectMode();
+  }
+
+  protected heroTitle(): string {
+    return this.isCarConnectMode() ? "Car Connect Call" : "Private Messenger";
+  }
+
+  protected heroSubtitle(): string {
+    return this.isCarConnectMode()
+      ? "Scan the dashboard QR, reach the driver quickly, and move into a smooth private audio call."
+      : "Pick your name, share the QR or room code, and start chatting instantly. The page stays simple so users only see what they need.";
   }
 
   protected showCallPanel(): boolean {
@@ -1105,6 +1134,11 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         this.peerDeviceLabel = this.peerDeviceLabel === "No one joined yet" ? "Guest browser" : this.peerDeviceLabel;
         this.peerDeviceMeta = "Joined the room. Opening secure chat…";
         this.pushLog("Receiver joined the room.");
+        void this.showIncomingAlert(
+          "Someone opened your SmartUtilitiesAI QR",
+          "A visitor joined your private contact room. Open the app to respond.",
+          "suai-peer-joined"
+        );
         this.scheduleSenderAutoConnect("Guest joined. Opening the secure chat…");
         return;
       }
@@ -1799,6 +1833,8 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     this.messageDraft = "";
     this.showEmojiPicker = false;
     this.showProfileEditor = false;
+    this.autoCarCallStarted = false;
+    this.carCallConnectedNoticeSent = false;
     this.callState = "idle";
     this.activeCallMode = null;
     this.incomingCallMode = null;
@@ -1880,6 +1916,13 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         if (this.activeCallMode) {
           this.callState = "active";
           this.startCallTimer();
+          if (this.isCarConnectMode() && !this.carCallConnectedNoticeSent) {
+            this.carCallConnectedNoticeSent = true;
+            this.transferStatus = this.senderView()
+              ? `Connected with ${this.peerDeviceLabel}. You can talk now.`
+              : `Connected with ${this.peerDeviceLabel}. Your call is live now.`;
+            this.addSystemMessage(this.transferStatus);
+          }
         }
         this.syncMediaElements();
       });
@@ -1907,6 +1950,11 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         this.dataChannelState = "open";
         this.wizardStep.set(3);
         this.transferStatus = `You're connected with ${this.peerDeviceLabel}. Start chatting.`;
+        if (this.isCarConnectMode()) {
+          this.transferStatus = this.receiverView()
+            ? `Connected with ${this.peerDeviceLabel}. Starting your secure call…`
+            : `${this.peerDeviceLabel} is connected. Preparing the car contact call…`;
+        }
         this.sendProfile();
         this.addSystemMessage(`Chat is now connected with ${this.peerDeviceLabel}.`);
         this.pushLog("Secure direct channel is ready.");
@@ -1914,6 +1962,9 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
         this.scheduleScrollToBottom();
         this.scrollToChatShell();
         this.showProfileEditor = true;
+        if (this.isCarConnectMode()) {
+          void this.handleAutoCarConnectReady();
+        }
       });
     };
 
@@ -2004,6 +2055,15 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
               this.callState = "incoming";
               this.activeCallMode = parsed.mode;
               this.addSystemMessage(`${this.peerDeviceLabel} is asking for a ${parsed.mode} call.`);
+              void this.showIncomingAlert(
+                `Incoming ${parsed.mode} call`,
+                `${this.peerDeviceLabel} is reaching you on SmartUtilitiesAI.`,
+                `suai-call-${parsed.mode}`,
+                true
+              );
+              if (this.isCarConnectMode()) {
+                void this.autoAcceptIncomingCarCall();
+              }
               return;
 
             case "call-accepted":
@@ -2613,17 +2673,80 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
     }
   }
 
+  private async ensureNotificationsReady(): Promise<void> {
+    if (typeof window === "undefined" || typeof Notification === "undefined") return;
+    if (Notification.permission !== "default") return;
+    if (this.notificationPermissionRequested) return;
+
+    this.notificationPermissionRequested = true;
+
+    try {
+      await Notification.requestPermission();
+    } catch {
+      // Ignore browsers that reject background permission requests.
+    }
+  }
+
+  private async showIncomingAlert(
+    title: string,
+    body: string,
+    tag: string,
+    requireInteraction = false
+  ): Promise<void> {
+    if (typeof window === "undefined" || typeof Notification === "undefined") return;
+    if (Notification.permission !== "granted") return;
+    if (document.visibilityState === "visible" && document.hasFocus()) return;
+
+    const targetUrl = new URL(window.location.href);
+    const payload = {
+      title,
+      body,
+      tag,
+      requireInteraction,
+      icon: "/assets/favicon/android-chrome-192x192.png",
+      badge: "/assets/favicon/favicon-32x32.png",
+      data: { url: targetUrl.toString() },
+    };
+
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration();
+      if (registration) {
+        registration.active?.postMessage({
+          type: "show-notification",
+          payload,
+        });
+        return;
+      }
+    } catch {
+      // Fall back to window notifications below.
+    }
+
+    try {
+      new Notification(title, payload);
+    } catch {
+      // ignore unsupported fallback failures
+    }
+  }
+
   private restoreFromQuery(): void {
     const url = new URL(window.location.href);
     const room = url.searchParams.get("room");
     const signal = url.searchParams.get("signal");
     const role = url.searchParams.get("role");
+    const source = url.searchParams.get("source");
+    const autoCall = url.searchParams.get("autoCall");
 
     if (room) {
       this.roomId = this.cleanRoomCode(room);
       this.manualRoomCode = this.roomId;
     }
     if (signal) this.signalingUrl = signal;
+    if (source === "car-connect") {
+      this.sourceContext = "car-connect";
+    }
+    if (autoCall === "audio" || autoCall === "video") {
+      this.autoStartCallMode = autoCall;
+    }
     if (role === "receiver") {
       this.role.set("receiver");
       this.wizardStep.set(1);
@@ -2657,6 +2780,51 @@ export class PrivateMessengerPage implements OnInit, OnDestroy {
 
   private createMessageId(): string {
     return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  private async handleAutoCarConnectReady(): Promise<void> {
+    if (!this.isCarConnectMode() || !this.autoStartCallMode) return;
+    if (!this.receiverView() || this.autoCarCallStarted) return;
+
+    this.autoCarCallStarted = true;
+    this.transferStatus = "Connected with the driver. Sending your intro and starting the call…";
+
+    const introMessage: ChatTextMessage = {
+      type: "chat",
+      id: this.createMessageId(),
+      text: "Hi, your car may be blocking me. Please connect.",
+      sentAt: Date.now(),
+      fromLabel: this.localDeviceLabel,
+    };
+
+    if (this.sendDataMessage(introMessage)) {
+      this.chatMessages = [
+        ...this.chatMessages,
+        {
+          id: introMessage.id,
+          kind: "text",
+          direction: "me",
+          text: introMessage.text,
+          createdAt: introMessage.sentAt,
+          status: "sent",
+        },
+      ];
+      this.scheduleScrollToBottom();
+    }
+
+    await this.requestCall(this.autoStartCallMode);
+  }
+
+  private async autoAcceptIncomingCarCall(): Promise<void> {
+    if (!this.isCarConnectMode()) return;
+    if (!this.incomingCallMode) return;
+
+    this.transferStatus = `${this.peerDeviceLabel} is connecting. Preparing your car contact call…`;
+    try {
+      await this.acceptIncomingCall();
+    } catch {
+      // Keep normal incoming state if auto-accept cannot complete.
+    }
   }
 
   protected selectAvatar(emoji: string): void {

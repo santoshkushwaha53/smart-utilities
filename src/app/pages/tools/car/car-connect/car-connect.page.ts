@@ -669,6 +669,8 @@ export class CarConnectPage implements OnInit, OnDestroy {
     const url = new URL('/tools/car/car-connect/signal', window.location.origin);
     url.searchParams.set('room', room);
     url.searchParams.set('signal', this.signalServerUrl);
+    url.searchParams.set('source', 'car-connect');
+    url.searchParams.set('autoCall', 'audio');
 
     if (role === 'receiver') {
       url.searchParams.set('role', 'receiver');
