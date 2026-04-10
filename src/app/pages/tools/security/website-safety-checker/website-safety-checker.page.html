@@ -1,0 +1,346 @@
+<!-- THEME WRAPPER -->
+<div class="theme">
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="safety-checker-container">
+    <div class="header">
+      <a routerLink="/tools/security/security-tools-home" class="back-button">← Back to Security Tools</a>
+      <h1>🛡️ Website Safety Checker</h1>
+      <p class="subtitle">Comprehensive security analysis to detect malware, phishing, and other web threats.</p>
+    </div>
+
+  <div class="main-content">
+    <!-- Input Section -->
+    <div class="input-section card">
+      <h2>Analyze Website Safety</h2>
+
+      <div class="form-group">
+        <label for="url-input">Website URL</label>
+        <div class="input-group">
+          <input
+            id="url-input"
+            type="text"
+            [value]="url()"
+            (input)="url.set($event.target.value)"
+            placeholder="https://example.com"
+            class="url-input"
+            (keyup.enter)="analyzeSafety()"
+          />
+          <button
+            (click)="analyzeSafety()"
+            [disabled]="isAnalyzing() || !url().trim()"
+            class="btn btn-primary"
+          >
+            <span *ngIf="!isAnalyzing()">🔍 Check Safety</span>
+            <span *ngIf="isAnalyzing()">⏳ Analyzing...</span>
+          </button>
+        </div>
+        <small class="help-text">Enter full URL including https:// for best results</small>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div *ngIf="result() as res" class="results-section card">
+      <h2>🔍 Safety Analysis Results</h2>
+
+      <!-- Overall Score -->
+      <div class="score-section">
+        <div class="score-display">
+          <div class="score-circle" [style.border-color]="getGradeColor(res.grade)">
+            <div class="score-number">{{ res.overallScore }}</div>
+            <div class="score-label">Safety Score</div>
+          </div>
+          <div class="grade-info">
+            <div class="grade-letter" [style.color]="getGradeColor(res.grade)">
+              {{ res.grade }}
+            </div>
+            <div class="grade-description">
+              {{ res.grade === 'A' ? 'Very Safe' :
+                 res.grade === 'B' ? 'Safe' :
+                 res.grade === 'C' ? 'Caution Advised' :
+                 res.grade === 'D' ? 'Potentially Unsafe' : 'High Risk' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="response-info">
+          <div class="info-item">
+            <span class="info-label">URL:</span>
+            <span class="info-value">{{ res.url }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Status:</span>
+            <span class="info-value">{{ res.statusCode }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Response Time:</span>
+            <span class="info-value">{{ res.responseTime }}ms</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Message -->
+      <div *ngIf="res.error" class="error-message">
+        <strong>⚠️ Analysis Error:</strong> {{ res.error }}
+      </div>
+
+      <!-- Safety Checks -->
+      <div class="safety-analysis">
+        <h3>🛡️ Security Checks</h3>
+
+        <div class="safety-grid">
+          <div
+            *ngFor="let check of res.safetyChecks"
+            class="check-item"
+            [ngClass]="'status-' + check.status"
+          >
+            <div class="check-header">
+              <div class="check-name">{{ check.name }}</div>
+              <div class="check-status" [style.color]="getStatusColor(check.status)">
+                {{ getStatusIcon(check.status) }}
+              </div>
+            </div>
+
+            <div class="check-description">{{ check.description }}</div>
+
+            <div class="check-details">
+              {{ check.details }}
+            </div>
+
+            <div class="check-recommendation">
+              {{ check.recommendation }}
+            </div>
+
+            <div class="check-severity" [ngClass]="'severity-' + check.severity">
+              {{ check.severity.toUpperCase() }} Priority
+            </div>
+
+            <div class="check-score">
+              Score: {{ check.score }}%
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="summary-section">
+        <h3>📊 Summary</h3>
+        <div class="summary-stats">
+          <div class="stat-item">
+            <span class="stat-number">{{ safeCount() }}</span>
+            <span class="stat-label">Safe</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number">{{ warningCount() }}</span>
+            <span class="stat-label">Warnings</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number">{{ dangerCount() }}</span>
+            <span class="stat-label">Danger</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number">{{ unknownCount() }}</span>
+            <span class="stat-label">Unknown</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommendations -->
+      <div *ngIf="res.recommendations.length > 0" class="recommendations-section">
+        <h3>💡 Safety Recommendations</h3>
+        <ul class="recommendations-list">
+          <li *ngFor="let rec of res.recommendations">{{ rec }}</li>
+        </ul>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button (click)="copyResults(res)" class="btn btn-secondary">
+          📋 Copy Results
+        </button>
+      </div>
+    </div>
+
+    <!-- History Section -->
+    <div *ngIf="analysisHistory().length > 0" class="history-section card">
+      <div class="history-header">
+        <h2>📚 Analysis History</h2>
+        <button (click)="clearHistory()" class="btn btn-sm btn-outline">
+          Clear History
+        </button>
+      </div>
+
+      <div class="history-list">
+        <div
+          *ngFor="let item of analysisHistory()"
+          class="history-item"
+          (click)="result.set(item)"
+        >
+          <div class="history-url">{{ item.url }}</div>
+          <div class="history-score">
+            <span class="grade" [style.color]="getGradeColor(item.grade)">{{ item.grade }}</span>
+            <span class="score">{{ item.overallScore }}%</span>
+          </div>
+          <div class="history-time">{{ item.responseTime }}ms</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Section -->
+    <div class="info-section card">
+      <h2>ℹ️ About Website Safety</h2>
+
+      <div class="info-content">
+        <h3>Why Website Safety Matters</h3>
+        <p>Every day, millions of websites are compromised or created with malicious intent. Our safety checker analyzes multiple security aspects to help you identify potential threats before they can harm you or your data.</p>
+
+        <h3>Security Checks Performed</h3>
+
+        <div class="checks-explanations">
+          <div class="check-explanation">
+            <h4>🔒 HTTPS Encryption</h4>
+            <p>Verifies that the website uses secure HTTPS protocol instead of insecure HTTP.</p>
+          </div>
+
+          <div class="check-explanation">
+            <h4>📜 SSL Certificate</h4>
+            <p>Validates the SSL certificate's authenticity, expiration, and trustworthiness.</p>
+          </div>
+
+          <div class="check-explanation">
+            <h4>📅 Domain Age</h4>
+            <p>Checks how long the domain has been registered. New domains may be riskier.</p>
+          </div>
+
+          <div class="check-explanation">
+            <h4>🦠 Malware Detection</h4>
+            <p>Scans for known malware signatures and malicious code patterns.</p>
+          </div>
+
+          <div class="check-explanation">
+            <h4>🎣 Phishing Detection</h4>
+            <p>Looks for indicators that the site might be attempting to steal personal information.</p>
+          </div>
+
+          <div class="check-explanation">
+            <h4>🔗 Suspicious Links</h4>
+            <p>Analyzes outbound links for connections to known malicious websites.</p>
+          </div>
+
+          <div class="check-explanation">
+            <h4>🛡️ Security Headers</h4>
+            <p>Checks for HTTP security headers that protect against common attacks.</p>
+          </div>
+
+          <div class="check-explanation">
+            <h4>📄 Content Safety</h4>
+            <p>Analyzes website content for potentially harmful or suspicious elements.</p>
+          </div>
+        </div>
+
+        <h3>Understanding Safety Scores</h3>
+
+        <div class="score-explanations">
+          <div class="score-explanation">
+            <div class="score-grade">A (90-100%)</div>
+            <div class="score-description">Very Safe - Website appears legitimate and secure</div>
+          </div>
+
+          <div class="score-explanation">
+            <div class="score-grade">B (80-89%)</div>
+            <div class="score-description">Safe - Minor issues but generally trustworthy</div>
+          </div>
+
+          <div class="score-explanation">
+            <div class="score-grade">C (70-79%)</div>
+            <div class="score-description">Caution Advised - Some security concerns present</div>
+          </div>
+
+          <div class="score-explanation">
+            <div class="score-grade">D (60-69%)</div>
+            <div class="score-description">Potentially Unsafe - Significant security issues</div>
+          </div>
+
+          <div class="score-explanation">
+            <div class="score-grade">F (0-59%)</div>
+            <div class="score-description">High Risk - Strong indicators of malicious activity</div>
+          </div>
+        </div>
+
+        <h3>Common Web Threats</h3>
+
+        <div class="threats-grid">
+          <div class="threat-item">
+            <h4>🎣 Phishing Sites</h4>
+            <p>Fake websites that mimic legitimate ones to steal login credentials and personal information.</p>
+          </div>
+
+          <div class="threat-item">
+            <h4>🦠 Malware Distribution</h4>
+            <p>Sites that host or distribute viruses, ransomware, and other malicious software.</p>
+          </div>
+
+          <div class="threat-item">
+            <h4>💰 Tech Support Scams</h4>
+            <p>Fraudulent sites claiming to provide technical support while actually stealing money.</p>
+          </div>
+
+          <div class="threat-item">
+            <h4>📧 Email Harvesting</h4>
+            <p>Sites designed to collect email addresses for spam and malicious purposes.</p>
+          </div>
+
+          <div class="threat-item">
+            <h4>🔓 Unsecured Connections</h4>
+            <p>HTTP websites that don't encrypt data transmission, allowing interception.</p>
+          </div>
+
+          <div class="threat-item">
+            <h4>🎭 Fake Shopping Sites</h4>
+            <p>Counterfeit e-commerce sites that steal payment information and never deliver goods.</p>
+          </div>
+        </div>
+
+        <h3>Safety Best Practices</h3>
+        <ul>
+          <li><strong>Verify URLs:</strong> Always check the URL before entering sensitive information</li>
+          <li><strong>Use HTTPS:</strong> Only enter data on websites with the secure lock icon</li>
+          <li><strong>Check Certificates:</strong> Click the lock icon to verify SSL certificate details</li>
+          <li><strong>Be Skeptical:</strong> If something seems too good to be true, it probably is</li>
+          <li><strong>Use Security Software:</strong> Keep antivirus and anti-malware software updated</li>
+          <li><strong>Enable 2FA:</strong> Use two-factor authentication whenever possible</li>
+          <li><strong>Regular Updates:</strong> Keep your browser and operating system updated</li>
+          <li><strong>Educate Yourself:</strong> Learn to recognize common scam patterns</li>
+        </ul>
+
+        <h3>What to Do If You Find a Suspicious Site</h3>
+        <ul>
+          <li><strong>Don't Click:</strong> Avoid clicking any links or downloading files</li>
+          <li><strong>Don't Enter Data:</strong> Never enter personal information or credentials</li>
+          <li><strong>Report It:</strong> Use browser reporting tools or security websites</li>
+          <li><strong>Scan Your Device:</strong> Run a full antivirus scan after visiting suspicious sites</li>
+          <li><strong>Change Passwords:</strong> If you entered credentials, change them immediately</li>
+          <li><strong>Monitor Accounts:</strong> Watch for unusual activity in your accounts</li>
+        </ul>
+
+        <h3>Professional Security Tools</h3>
+        <p>For comprehensive security analysis, consider using professional tools:</p>
+        <ul>
+          <li><strong>VirusTotal:</strong> Multi-engine malware scanning</li>
+          <li><strong>Google Safe Browsing:</strong> Google's threat intelligence</li>
+          <li><strong>PhishTank:</strong> Community-driven phishing site database</li>
+          <li><strong>Malwarebytes:</strong> Advanced malware detection</li>
+          <li><strong>URLVoid:</strong> Website reputation checking</li>
+          <li><strong>Sucuri SiteCheck:</strong> Website malware scanning</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</div>

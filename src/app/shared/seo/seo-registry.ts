@@ -1515,6 +1515,21 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     jsonLd: undefined,
   },
 
+  "/tools/office-tools/clean-bank-statement": {
+    title: "Clean Bank Statement Excel Online — SmartUtilitiesAI",
+    description:
+      "Clean bank statement Excel files with debit/credit detection, date normalization, duplicate removal and expense categorization — browser-based and private.",
+    canonicalPath: "/tools/office-tools/clean-bank-statement",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://smartutilitiesai.com/assets/og/tools-office-tools-clean-bank-statement.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
   "/tools/office-tools/json-to-csv": {
     title: "JSON to CSV Converter Online Free — SmartUtilitiesAI",
     description:

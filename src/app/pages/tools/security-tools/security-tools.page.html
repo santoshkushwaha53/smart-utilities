@@ -1,0 +1,89 @@
+<!-- THEME WRAPPER -->
+<div class="theme">
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="security-tools-container">
+    <div class="header">
+      <h1>🔒 Security Tools</h1>
+      <p class="subtitle">Privacy-first tools for developers. Test your security, validate keys, analyze headers — all locally in your browser.</p>
+      <div class="highlight-box">
+        <strong>✅ 100% Private:</strong> All processing runs locally. Your data never leaves your browser.
+      </div>
+    </div>
+
+  <div class="content">
+    <!-- Tools Grid by Category -->
+    <div *ngFor="let category of categories" class="category-section">
+      <h2 class="category-title" [style.color]="getCategoryColor(category.id)">
+        {{ getCategoryLabel(category.id) }}
+      </h2>
+
+      <div class="tools-grid">
+        <a
+          *ngFor="let tool of getCategoryTools(category.id)"
+          [routerLink]="tool.path"
+          class="tool-card"
+          [ngClass]="'category-' + tool.category"
+        >
+          <div class="tool-icon">{{ tool.icon }}</div>
+          <div class="tool-content">
+            <h3 class="tool-name">{{ tool.name }}</h3>
+            <p class="tool-description">{{ tool.description }}</p>
+            <div class="tool-tags">
+              <span *ngFor="let tag of tool.tags" class="tag">{{ tag }}</span>
+            </div>
+          </div>
+          <div class="tool-arrow">→</div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Info Section -->
+    <div class="info-section">
+      <h2>ℹ️ About These Tools</h2>
+
+      <div class="info-grid">
+        <div class="info-card">
+          <h3>🔍 Analysis Tools</h3>
+          <p>Analyze security headers, SSL certificates, and identify potential vulnerabilities in your infrastructure.</p>
+        </div>
+
+        <div class="info-card">
+          <h3>🔐 Encryption Tools</h3>
+          <p>Encrypt and decrypt sensitive data locally. Support for AES, RSA, and other modern cryptographic algorithms.</p>
+        </div>
+
+        <div class="info-card">
+          <h3>✓ Validation Tools</h3>
+          <p>Validate passwords, API keys, JWT tokens, and CORS configurations. Get detailed feedback on security issues.</p>
+        </div>
+
+        <div class="info-card">
+          <h3>🧪 Testing Tools</h3>
+          <p>Test your security configurations. Check if hashes can be cracked and identify weak credentials.</p>
+        </div>
+      </div>
+
+      <div class="best-practices">
+        <h3>🛡️ Security Best Practices</h3>
+        <ul>
+          <li><strong>Use HTTPS Always:</strong> Ensure all connections use TLS encryption</li>
+          <li><strong>Strong Passwords:</strong> 12+ characters with mixed case, numbers, and symbols</li>
+          <li><strong>Validate Input:</strong> Always validate and sanitize user input</li>
+          <li><strong>CORS Carefully:</strong> Don't expose sensitive APIs to all origins</li>
+          <li><strong>Security Headers:</strong> Implement CSP, HSTS, X-Frame-Options, etc.</li>
+          <li><strong>API Keys:</strong> Rotate regularly, never commit to version control</li>
+          <li><strong>JWT Tokens:</strong> Validate signatures and check expiration times</li>
+          <li><strong>Regular Audits:</strong> Periodically test your security configuration</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</div>

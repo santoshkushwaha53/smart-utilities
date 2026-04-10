@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>Offline — SmartUtilitiesAI</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #141e30;
+      --border: #1e2d45;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-dim: rgba(99,102,241,.15);
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      padding: 1.5rem;
+      gap: 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2.5rem 2rem;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+    }
+    .icon {
+      width: 72px;
+      height: 72px;
+      background: var(--accent-dim);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
+    h1 { font-size: 1.35rem; font-weight: 700; }
+    p { color: var(--muted); font-size: 0.925rem; line-height: 1.6; }
+    .retry-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.7rem 1.75rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s;
+      width: 100%;
+      max-width: 220px;
+    }
+    .retry-btn:hover { opacity: .85; }
+    .retry-btn:active { opacity: .7; }
+    .status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 1.2em;
+      transition: color .3s;
+    }
+    .status.checking { color: var(--accent); }
+    .tips {
+      background: var(--accent-dim);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      width: 100%;
+      text-align: left;
+    }
+    .tips p { font-size: 0.82rem; color: var(--muted); margin-bottom: .3rem; }
+    .tips ul { padding-left: 1rem; }
+    .tips li { font-size: 0.82rem; color: var(--muted); margin-bottom: .2rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">📡</div>
+    <h1>You're offline</h1>
+    <p>SmartUtilitiesAI requires an internet connection for most tools. Check your network and try again.</p>
+
+    <button class="retry-btn" id="retryBtn" onclick="retry()">Try again</button>
+    <div class="status" id="status"></div>
+
+    <div class="tips">
+      <p><strong>While you wait:</strong></p>
+      <ul>
+        <li>Check your Wi-Fi or mobile data</li>
+        <li>Pages you visited recently may still load</li>
+        <li>Your actions will sync when you're back online</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    let checking = false;
+
+    async function retry() {
+      if (checking) return;
+      checking = true;
+
+      const status = document.getElementById('status');
+      const btn    = document.getElementById('retryBtn');
+
+      status.textContent = 'Checking connection…';
+      status.className   = 'status checking';
+      btn.disabled       = true;
+
+      try {
+        const res = await fetch('/favicon.ico?_=' + Date.now(), {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(5000)
+        });
+        if (res.ok || res.status === 304) {
+          status.textContent = 'Connected! Redirecting…';
+          setTimeout(() => window.location.reload(), 400);
+          return;
+        }
+      } catch {}
+
+      status.textContent = 'Still offline. Try again shortly.';
+      status.className   = 'status';
+      btn.disabled       = false;
+      checking           = false;
+    }
+
+    // Auto-retry when browser fires online event
+    window.addEventListener('online', () => retry());
+  </script>
+</body>
+</html>

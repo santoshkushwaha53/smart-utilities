@@ -22,26 +22,54 @@ type SecurityToolCard = {
 export class SecurityToolsHomePage {
   readonly tools: SecurityToolCard[] = [
     {
+      id: 'ssl-checker',
+      title: 'SSL Certificate Checker',
+      description:
+        'Analyze SSL certificates for validity, expiration dates, issuer information, and security recommendations.',
+      path: '/tools/security/ssl-checker',
+      icon: '🔒',
+      badge: 'Popular',
+      accent: 'blue'
+    },
+    {
+      id: 'headers-analyzer',
+      title: 'Security Headers Analyzer',
+      description:
+        'Check HTTP security headers like CSP, HSTS, X-Frame-Options, and get detailed security recommendations.',
+      path: '/tools/security/headers-analyzer',
+      icon: '🛡️',
+      badge: 'Essential',
+      accent: 'green'
+    },
+    {
+      id: 'cors-validator',
+      title: 'CORS Validator',
+      description:
+        'Analyze Cross-Origin Resource Sharing (CORS) configuration and validate preflight requests.',
+      path: '/tools/security/cors-validator',
+      icon: '🌐',
+      badge: 'Advanced',
+      accent: 'purple'
+    },
+    {
+      id: 'website-safety-checker',
+      title: 'Website Safety Checker',
+      description:
+        'Comprehensive security analysis to detect malware, phishing, and other web threats.',
+      path: '/tools/security/website-safety-checker',
+      icon: '🔍',
+      badge: 'Comprehensive',
+      accent: 'orange'
+    },
+    {
       id: 'password-safety-lab',
       title: 'Password Safety Lab',
       description:
         'Learn how weak password lookup sites work with a safe browser-only educational demo.',
       path: '/tools/security/password-safety-lab',
       icon: '🔐',
-      badge: 'Browser-only',
+      badge: 'Educational',
       accent: 'blue'
-    },
-
-    // Add more security pages here later
-    {
-      id: 'coming-soon-1',
-      title: 'Website Safety Checker',
-      description:
-        'Check trust signals, HTTPS, redirects, and policy pages to help users judge whether a site looks trustworthy.',
-      path: '/tools/web-trust/website-safety-checker',
-      icon: '🛡️',
-      badge: 'Popular',
-      accent: 'green'
     },
     {
       id: 'password-generator',
@@ -50,18 +78,8 @@ export class SecurityToolsHomePage {
         'Generate strong, memorable passwords locally in the browser with length and character controls.',
       path: '/tools/security/password-generator',
       icon: '🔑',
-      badge: 'Coming soon',
-      accent: 'purple'
-    },
-    {
-      id: 'coming-soon-3',
-      title: 'Hash Explorer',
-      description:
-        'Understand hash formats and compare safe educational examples without exposing private account data.',
-      path: '/tools/security/hash-explorer',
-      icon: '#️⃣',
-      badge: 'Learning',
-      accent: 'orange'
+      badge: 'Utility',
+      accent: 'green'
     }
   ];
 

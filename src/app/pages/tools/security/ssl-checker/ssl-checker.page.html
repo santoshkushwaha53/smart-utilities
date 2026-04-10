@@ -1,0 +1,250 @@
+<!-- THEME WRAPPER -->
+<div class="theme">
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="ssl-checker-container">
+    <div class="header">
+      <a routerLink="/tools/security/security-tools-home" class="back-button">← Back to Security Tools</a>
+      <h1>🔒 SSL/TLS Certificate Checker</h1>
+      <p class="subtitle">Verify SSL certificates, check expiration dates, and analyze certificate details for any domain.</p>
+    </div>
+
+  <div class="main-content">
+    <!-- Input Section -->
+    <div class="input-section card">
+      <h2>Check SSL Certificate</h2>
+
+      <div class="form-group">
+        <label for="domain-input">Domain Name</label>
+        <div class="input-group">
+          <input
+            id="domain-input"
+            type="text"
+            [value]="domain()"
+            (input)="domain.set($event.target.value)"
+            placeholder="example.com"
+            class="domain-input"
+            (keyup.enter)="checkSSL()"
+          />
+          <button
+            (click)="checkSSL()"
+            [disabled]="isChecking() || !domain().trim()"
+            class="btn btn-primary"
+          >
+            <span *ngIf="!isChecking()">🔍 Check SSL</span>
+            <span *ngIf="isChecking()">⏳ Checking...</span>
+          </button>
+        </div>
+        <small class="help-text">Enter domain name without https:// (e.g., google.com)</small>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div *ngIf="result() as res" class="results-section card" [ngClass]="{ 'has-ssl': res.hasSSL, 'no-ssl': !res.hasSSL }">
+      <h2>SSL Certificate Results</h2>
+
+      <!-- Status Overview -->
+      <div class="status-overview">
+        <div class="status-item">
+          <span class="status-label">Domain:</span>
+          <span class="status-value">{{ res.domain }}</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">SSL Status:</span>
+          <span class="status-value" [style.color]="res.hasSSL ? '#4caf50' : '#f44336'">
+            {{ res.hasSSL ? '✅ SSL Enabled' : '❌ No SSL' }}
+          </span>
+        </div>
+        <div class="status-item" *ngIf="res.responseTime">
+          <span class="status-label">Response Time:</span>
+          <span class="status-value">{{ res.responseTime }}ms</span>
+        </div>
+      </div>
+
+      <!-- Error Message -->
+      <div *ngIf="res.error" class="error-message">
+        <strong>⚠️ Issue Found:</strong> {{ res.error }}
+      </div>
+
+      <!-- Certificate Details -->
+      <div *ngIf="res.certificate" class="certificate-details">
+        <h3>📜 Certificate Information</h3>
+
+        <div class="cert-grid">
+          <div class="cert-item">
+            <span class="cert-label">Status:</span>
+            <span class="cert-value" [style.color]="getStatusColor(res.certificate.status)">
+              {{ getStatusIcon(res.certificate.status) }} {{ res.certificate.status.replace('-', ' ').toUpperCase() }}
+            </span>
+          </div>
+
+          <div class="cert-item">
+            <span class="cert-label">Subject:</span>
+            <span class="cert-value">{{ res.certificate.subject }}</span>
+          </div>
+
+          <div class="cert-item">
+            <span class="cert-label">Issuer:</span>
+            <span class="cert-value">{{ res.certificate.issuer }}</span>
+          </div>
+
+          <div class="cert-item">
+            <span class="cert-label">Valid From:</span>
+            <span class="cert-value">{{ formatDate(res.certificate.validFrom) }}</span>
+          </div>
+
+          <div class="cert-item">
+            <span class="cert-label">Valid Until:</span>
+            <span class="cert-value" [style.color]="res.certificate.daysUntilExpiry < 30 ? '#ff9800' : 'inherit'">
+              {{ formatDate(res.certificate.validTo) }}
+              <span class="expiry-info">({{ res.certificate.daysUntilExpiry }} days)</span>
+            </span>
+          </div>
+
+          <div class="cert-item">
+            <span class="cert-label">Serial Number:</span>
+            <span class="cert-value font-mono">{{ res.certificate.serialNumber }}</span>
+          </div>
+
+          <div class="cert-item">
+            <span class="cert-label">Version:</span>
+            <span class="cert-value">{{ res.certificate.version }}</span>
+          </div>
+
+          <div class="cert-item">
+            <span class="cert-label">Signature Algorithm:</span>
+            <span class="cert-value">{{ res.certificate.signatureAlgorithm }}</span>
+          </div>
+
+          <div class="cert-item">
+            <span class="cert-label">Public Key:</span>
+            <span class="cert-value">{{ res.certificate.publicKeyAlgorithm }} {{ res.certificate.keySize }} bits</span>
+          </div>
+
+          <div class="cert-item full-width">
+            <span class="cert-label">Subject Alternative Names:</span>
+            <span class="cert-value">
+              <span *ngFor="let name of res.certificate.subjectAltNames; let isLast = last">
+                {{ name }}{{ !isLast ? ', ' : '' }}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Security Recommendations -->
+        <div class="security-recommendations" *ngIf="res.certificate">
+          <h4>🛡️ Security Recommendations</h4>
+          <ul>
+            <li *ngIf="res.certificate.daysUntilExpiry < 30" class="warning">
+              ⚠️ Certificate expires soon. Renew before expiration.
+            </li>
+            <li *ngIf="res.certificate.keySize < 2048" class="warning">
+              ⚠️ Key size is less than 2048 bits. Consider upgrading to stronger encryption.
+            </li>
+            <li *ngIf="!res.certificate.subjectAltNames.includes('www.' + res.domain)" class="info">
+              ℹ️ Consider adding www subdomain to certificate for better coverage.
+            </li>
+            <li class="success">
+              ✅ Certificate uses modern signature algorithm ({{ res.certificate.signatureAlgorithm }})
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Connection Details -->
+      <div *ngIf="res.protocol || res.cipher" class="connection-details">
+        <h3>🔗 Connection Details</h3>
+        <div class="connection-grid">
+          <div class="connection-item" *ngIf="res.protocol">
+            <span class="connection-label">Protocol:</span>
+            <span class="connection-value">{{ res.protocol }}</span>
+          </div>
+          <div class="connection-item" *ngIf="res.cipher">
+            <span class="connection-label">Cipher:</span>
+            <span class="connection-value">{{ res.cipher }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button (click)="copyResult(res)" class="btn btn-secondary">
+          📋 Copy Results
+        </button>
+      </div>
+    </div>
+
+    <!-- History Section -->
+    <div *ngIf="checkHistory().length > 0" class="history-section card">
+      <div class="history-header">
+        <h2>📚 Check History</h2>
+        <button (click)="clearHistory()" class="btn btn-sm btn-outline">
+          Clear History
+        </button>
+      </div>
+
+      <div class="history-list">
+        <div
+          *ngFor="let item of checkHistory()"
+          class="history-item"
+          [ngClass]="{ 'has-ssl': item.hasSSL, 'no-ssl': !item.hasSSL }"
+        >
+          <div class="history-domain">{{ item.domain }}</div>
+          <div class="history-status">
+            {{ item.hasSSL ? '✅ SSL' : '❌ No SSL' }}
+            <span *ngIf="item.certificate" class="history-expiry">
+              ({{ item.certificate.daysUntilExpiry }} days)
+            </span>
+          </div>
+          <button (click)="copyResult(item)" class="btn btn-xs">
+            Copy
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Section -->
+    <div class="info-section card">
+      <h2>ℹ️ About SSL/TLS Certificates</h2>
+
+      <div class="info-content">
+        <h3>What is SSL/TLS?</h3>
+        <p>SSL (Secure Sockets Layer) and its successor TLS (Transport Layer Security) are cryptographic protocols that provide secure communication over the internet. They encrypt data transmitted between a client and server, ensuring privacy and data integrity.</p>
+
+        <h3>Why SSL Matters</h3>
+        <ul>
+          <li><strong>🔒 Data Encryption:</strong> Protects sensitive information from eavesdropping</li>
+          <li><strong>✅ Authentication:</strong> Verifies the identity of the website</li>
+          <li><strong>🛡️ Integrity:</strong> Ensures data hasn't been tampered with</li>
+          <li><strong>🚀 SEO Benefits:</strong> Search engines favor HTTPS websites</li>
+          <li><strong>📊 Trust:</strong> Builds user confidence with security indicators</li>
+        </ul>
+
+        <h3>Certificate Types</h3>
+        <ul>
+          <li><strong>DV (Domain Validated):</strong> Basic validation, shows domain ownership</li>
+          <li><strong>OV (Organization Validated):</strong> Includes organization details</li>
+          <li><strong>EV (Extended Validation):</strong> Highest level, shows company name in address bar</li>
+          <li><strong>Wildcard:</strong> Covers domain and all subdomains</li>
+          <li><strong>Multi-domain:</strong> Covers multiple different domains</li>
+        </ul>
+
+        <h3>Best Practices</h3>
+        <ul>
+          <li>Always use HTTPS (redirect HTTP to HTTPS)</li>
+          <li>Keep certificates renewed (avoid expiration)</li>
+          <li>Use strong cipher suites (TLS 1.2+)</li>
+          <li>Implement HSTS headers</li>
+          <li>Regular security audits and monitoring</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</div>

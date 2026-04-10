@@ -1,0 +1,255 @@
+<!-- THEME WRAPPER -->
+<div class="theme">
+  <!-- PREMIUM BACKDROP -->
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="headers-analyzer-container">
+    <div class="header">
+      <a routerLink="/tools/security/security-tools-home" class="back-button">← Back to Security Tools</a>
+      <h1>🛡️ Security Headers Analyzer</h1>
+      <p class="subtitle">Analyze HTTP security headers for any website and get detailed security recommendations.</p>
+    </div>
+
+  <div class="main-content">
+    <!-- Input Section -->
+    <div class="input-section card">
+      <h2>Analyze Website Headers</h2>
+
+      <div class="form-group">
+        <label for="url-input">Website URL</label>
+        <div class="input-group">
+          <input
+            id="url-input"
+            type="text"
+            [value]="url()"
+            (input)="url.set($event.target.value)"
+            placeholder="https://example.com"
+            class="url-input"
+            (keyup.enter)="analyzeHeaders()"
+          />
+          <button
+            (click)="analyzeHeaders()"
+            [disabled]="isAnalyzing() || !url().trim()"
+            class="btn btn-primary"
+          >
+            <span *ngIf="!isAnalyzing()">🔍 Analyze Headers</span>
+            <span *ngIf="isAnalyzing()">⏳ Analyzing...</span>
+          </button>
+        </div>
+        <small class="help-text">Enter full URL including https:// (e.g., https://google.com)</small>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div *ngIf="result() as res" class="results-section card">
+      <h2>Security Analysis Results</h2>
+
+      <!-- Overall Score -->
+      <div class="score-section">
+        <div class="score-display">
+          <div class="score-circle" [style.border-color]="getGradeColor(res.grade)">
+            <div class="score-number">{{ res.overallScore }}</div>
+            <div class="score-label">Score</div>
+          </div>
+          <div class="grade-info">
+            <div class="grade-letter" [style.color]="getGradeColor(res.grade)">
+              {{ res.grade }}
+            </div>
+            <div class="grade-description">
+              {{ res.grade === 'A' ? 'Excellent Security' :
+                 res.grade === 'B' ? 'Good Security' :
+                 res.grade === 'C' ? 'Fair Security' :
+                 res.grade === 'D' ? 'Poor Security' : 'Critical Security Issues' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="response-info">
+          <div class="info-item">
+            <span class="info-label">URL:</span>
+            <span class="info-value">{{ res.url }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Status:</span>
+            <span class="info-value">{{ res.statusCode }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Response Time:</span>
+            <span class="info-value">{{ res.responseTime }}ms</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Message -->
+      <div *ngIf="res.error" class="error-message">
+        <strong>⚠️ Analysis Error:</strong> {{ res.error }}
+      </div>
+
+      <!-- Headers Analysis -->
+      <div class="headers-analysis">
+        <h3>🔍 Security Headers Analysis</h3>
+
+        <div class="headers-grid">
+          <div
+            *ngFor="let header of res.headers"
+            class="header-item"
+            [ngClass]="'status-' + header.status"
+          >
+            <div class="header-header">
+              <div class="header-name">{{ header.name }}</div>
+              <div class="header-status" [style.color]="getStatusColor(header.status)">
+                {{ getStatusIcon(header.status) }}
+              </div>
+            </div>
+
+            <div class="header-description">{{ header.description }}</div>
+
+            <div class="header-value" *ngIf="header.value">
+              <code>{{ header.value }}</code>
+            </div>
+            <div class="header-missing" *ngIf="!header.value">
+              <em>Not present</em>
+            </div>
+
+            <div class="header-recommendation">
+              {{ header.recommendation }}
+            </div>
+
+            <div class="header-severity" [ngClass]="'severity-' + header.severity">
+              {{ header.severity.toUpperCase() }} Priority
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="summary-section">
+        <h3>📊 Summary</h3>
+        <div class="summary-stats">
+          <div class="stat-item">
+            <span class="stat-number">{{ goodCount() }}</span>
+            <span class="stat-label">Good</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number">{{ warningCount() }}</span>
+            <span class="stat-label">Warnings</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number">{{ badCount() }}</span>
+            <span class="stat-label">Bad</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number">{{ missingCount() }}</span>
+            <span class="stat-label">Missing</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button (click)="copyResults(res)" class="btn btn-secondary">
+          📋 Copy Results
+        </button>
+      </div>
+    </div>
+
+    <!-- History Section -->
+    <div *ngIf="analysisHistory().length > 0" class="history-section card">
+      <div class="history-header">
+        <h2>📚 Analysis History</h2>
+        <button (click)="clearHistory()" class="btn btn-sm btn-outline">
+          Clear History
+        </button>
+      </div>
+
+      <div class="history-list">
+        <div
+          *ngFor="let item of analysisHistory()"
+          class="history-item"
+          (click)="result.set(item)"
+        >
+          <div class="history-url">{{ item.url }}</div>
+          <div class="history-score">
+            <span class="grade" [style.color]="getGradeColor(item.grade)">{{ item.grade }}</span>
+            <span class="score">{{ item.overallScore }}%</span>
+          </div>
+          <div class="history-time">{{ item.responseTime }}ms</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Section -->
+    <div class="info-section card">
+      <h2>ℹ️ About Security Headers</h2>
+
+      <div class="info-content">
+        <h3>Why Security Headers Matter</h3>
+        <p>HTTP security headers help protect your website from common attacks like XSS, clickjacking, code injection, and other vulnerabilities. They provide an additional layer of security beyond just HTTPS.</p>
+
+        <h3>Essential Security Headers</h3>
+
+        <div class="header-explanations">
+          <div class="header-explanation">
+            <h4>🔒 Strict-Transport-Security (HSTS)</h4>
+            <p>Forces browsers to use HTTPS only. Prevents protocol downgrade attacks.</p>
+            <code>Example: max-age=31536000; includeSubDomains; preload</code>
+          </div>
+
+          <div class="header-explanation">
+            <h4>🛡️ Content-Security-Policy (CSP)</h4>
+            <p>Controls which resources can be loaded. Prevents XSS and code injection attacks.</p>
+            <code>Example: default-src 'self'; script-src 'self' cdn.example.com</code>
+          </div>
+
+          <div class="header-explanation">
+            <h4>🚫 X-Frame-Options</h4>
+            <p>Prevents your site from being embedded in frames. Protects against clickjacking.</p>
+            <code>Example: SAMEORIGIN</code>
+          </div>
+
+          <div class="header-explanation">
+            <h4>📋 X-Content-Type-Options</h4>
+            <p>Prevents MIME type sniffing. Ensures browsers respect declared content types.</p>
+            <code>Example: nosniff</code>
+          </div>
+
+          <div class="header-explanation">
+            <h4>🔗 Referrer-Policy</h4>
+            <p>Controls how much referrer information is sent with requests.</p>
+            <code>Example: strict-origin-when-cross-origin</code>
+          </div>
+
+          <div class="header-explanation">
+            <h4>⚡ Permissions-Policy</h4>
+            <p>Controls which browser features and APIs can be used. Replaces Feature-Policy.</p>
+            <code>Example: camera=(), microphone=(), geolocation=()</code>
+          </div>
+        </div>
+
+        <h3>Implementation Tips</h3>
+        <ul>
+          <li><strong>Test Thoroughly:</strong> Security headers can break functionality if misconfigured</li>
+          <li><strong>Start with Content-Security-Policy-Report-Only:</strong> Test CSP without blocking</li>
+          <li><strong>Use Subdomain Policies:</strong> Different policies for different subdomains</li>
+          <li><strong>Regular Audits:</strong> Re-check headers after deployments</li>
+          <li><strong>Tools:</strong> Use browser dev tools and online scanners to validate</li>
+        </ul>
+
+        <h3>Security Header Scanners</h3>
+        <p>Various online tools can help you check your security headers:</p>
+        <ul>
+          <li>securityheaders.com</li>
+          <li>observatory.mozilla.org</li>
+          <li>scotthelme.co.uk</li>
+          <li>report-uri.com</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</div>

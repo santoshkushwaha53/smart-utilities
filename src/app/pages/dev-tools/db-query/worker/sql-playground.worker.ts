@@ -33,8 +33,12 @@ let db: any  = null;
 
 async function ensureInit() {
   if (!SQL) {
+    // Construct the WASM file path relative to the worker script location
+    // This ensures the path works correctly in dev and production builds
+    const wasmDir = new URL('../../../../assets/sql-wasm', import.meta.url).href;
+    
     SQL = await initSqlJs({
-      locateFile: (file: string) => `/assets/sql-wasm/${file}`,
+      locateFile: (file: string) => `${wasmDir}/${file}`,
     });
   }
   if (!db) {

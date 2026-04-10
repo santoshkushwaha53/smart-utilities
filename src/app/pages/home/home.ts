@@ -1,8 +1,9 @@
-import { Component, computed } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { Router, RouterLink } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { ThemeService } from "../../core/theme.service";
+import { PwaService } from "../../core/pwa/pwa.service";
 
 type Accent = "blue" | "pink" | "orange" | "cyan" | "purple" | "green" |"yellow";
 
@@ -47,6 +48,9 @@ type Sug = Card & { score: number };
 export class HomeComponent {
   theme: "dark" | "light" = "light";
   q = "";
+  private installHintTimer: number | null = null;
+  readonly pwa = inject(PwaService);
+  readonly installHint = signal("");
 
   // ✅ Typeahead state
   suggestOpen = false;
@@ -55,6 +59,32 @@ export class HomeComponent {
 
   constructor(private themeService: ThemeService, private router: Router) {
     this.theme = this.themeService.current;
+  }
+
+  async installApp(): Promise<void> {
+    if (this.pwa.isInstalled()) {
+      this.showInstallHint("SmartUtilitiesAI is already installed on this device.");
+      return;
+    }
+
+    const result = await this.pwa.promptInstall();
+
+    if (result === "accepted") {
+      this.showInstallHint("Install started. Open SmartUtilitiesAI like an app for faster incoming calls.");
+      return;
+    }
+
+    if (result === "dismissed") {
+      this.showInstallHint("Install was dismissed. You can try the install button again anytime.");
+      return;
+    }
+
+    if (this.pwa.platform() === "ios") {
+      this.showInstallHint("On iPhone or iPad, tap Share and choose Add to Home Screen to install SmartUtilitiesAI.");
+      return;
+    }
+
+    this.showInstallHint("Install becomes available when your browser exposes the SmartUtilitiesAI app prompt.");
   }
 
   clearSearch() {
@@ -133,6 +163,17 @@ export class HomeComponent {
 
   trackBySug = (_: number, s: Sug) => s.path;
 
+  private showInstallHint(message: string): void {
+    this.installHint.set(message);
+    if (this.installHintTimer !== null) {
+      window.clearTimeout(this.installHintTimer);
+    }
+    this.installHintTimer = window.setTimeout(() => {
+      this.installHint.set("");
+      this.installHintTimer = null;
+    }, 5000);
+  }
+
   // ✅ premium scoring: title > keywords > desc
   private scoreCard(c: Card, tokens: string[]): number {
     const title = (c.title || "").toLowerCase();
@@ -152,7 +193,7 @@ export class HomeComponent {
   }
 
   // ✅ icon glyphs for dropdown
-  glyph(icon: Icon): string {
+glyph(icon: Icon): string {
   switch (icon) {
     case "pdf": return "📄";
     case "lock": return "🔒";
@@ -168,7 +209,8 @@ export class HomeComponent {
     case "camera": return "🎬";
     case "shield": return "🛡️";
     case "graduation-cap": return "🎓";
-    case"secruity":return "🔐"
+    case "secruity": return "🔐";
+    case "monitor": return "🅿️";
     default: return "✨";
   }
 }
@@ -186,13 +228,13 @@ export class HomeComponent {
     keywords: "pdf merge split compress pdf to word word to pdf image to pdf excel to pdf scan to pdf add page numbers repair pdf compare pdf crop pdf reorganize pdf redact pdf watermark rotate unlock protect",
   },
   {
-    title: "Security & Hash Tools",
-    desc: "Generate MD5, SHA, HMAC, and other secure hashes instantly.",
-    cta: "Try Hash Tools",
-    path: "/tools/hash-generator",
+    title: "Security Tools",
+    desc: "Test hashes, check certificates, validate headers, and analyze security.",
+    cta: "Open Security Tools",
+    path: "/tools/security",
     accent: "blue",
-    icon: "lock",
-    keywords: "hash sha256 sha512 md5 hmac bcrypt security",
+    icon: "shield",
+    keywords: "hash cracker ssl certificate cors validator security headers jwt debugger api key validator encryption",
   },
   {
     title: "Image Tools Studio",
@@ -267,6 +309,15 @@ export class HomeComponent {
     icon: "office",
     keywords: "office excel csv json markdown table",
   },
+  {
+    title: "Excel Tools Home",
+    desc: "Access dedicated Excel workflows for cleaning, conversion, and merging.",
+    cta: "Open Excel Tools",
+    path: "/tools/office-tools/excel-tools",
+    accent: "cyan",
+    icon: "office",
+    keywords: "excel clean duplicate trim headers merge",
+  },
   // {
   //   title: "AI Tools Hub",
   //   desc: "Generate smart writing, resume help, SEO text, and business copy.",
@@ -329,17 +380,6 @@ export class HomeComponent {
     "live camera monitor phone as cctv webcam monitor browser camera webrtc private live stream qr connect remote viewer secure camera smartutilitiesai",
 },
 {
-  title: "Password Safety Lab",
-  desc: "Use a browser-only password safety tool to test password strength locally, understand weak password lookups, and learn why common passwords can be found without true decryption.",
-  cta: "Open Password Safety Lab",
-  path: "/tools/security/security-tools-home",
-  accent: "cyan",
-  icon: "shield",
-  badge: "New",
-  keywords:
-    "password safety lab password checker password strength weak password lookup hash demo browser only local secure privacy md5 sha256 password education smartutilitiesai",
-},
-{
   title: "Screen Share",
   desc: "Share your full screen, browser tab, or app window directly from the browser, connect with QR or session code, and let another user watch securely in real time without uploads.",
   cta: "Open Screen Share",
@@ -372,6 +412,17 @@ export class HomeComponent {
   keywords:
     "gold rate silver rate live gold price live silver price precious metals gram rate ounce rate gold silver ratio market price xau xag gold calculator silver calculator",
 },
+{
+  title: "Car Parking & Info Helper",
+  desc: "Save your parking spot, add floor or pillar notes, keep a parking contact for urgent issues, track parked time, and quickly calculate walking or driving distance back to your car.",
+  cta: "Open Car Helper",
+  path: "/tools/car",
+  accent: "cyan",
+  icon: "calc",
+  badge: "Useful",
+  keywords:
+    "car parking helper parked car locator parking contact emergency car contact save parking spot floor zone pillar basement mall airport timer parked duration walking distance calculator driving distance return to car vehicle info helper"
+}
   // {
   //   title: "Student Exam Helper",
   //   desc: "Prepare photos, signatures, PDFs, and documents for form uploads.",

@@ -23,12 +23,34 @@
 </div>
 
 <p class="sub">
-  Private, browser-based tools that help you work faster — with no app install
-  and no uploads for most tools.
+  Private, browser-based tools that help you work faster. Install SmartUtilitiesAI as an app for easier incoming calls, quicker launch, and private browser-to-browser communication.
 </p>
       <div class="ctaRow">
         <a class="btn primary" routerLink="/tools">Explore Tools</a>
+        <button class="btn installBtn" type="button" (click)="installApp()">
+          {{ pwa.isInstalled() ? "App Installed" : "Install App" }}
+        </button>
         <a class="btn ghost" routerLink="/learn-more">Learn More</a>
+      </div>
+
+      <div class="installNote" *ngIf="installHint()">
+        <strong>Install SmartUtilitiesAI</strong>
+        <span>{{ installHint() }}</span>
+      </div>
+
+      <div class="installFeatures" aria-label="App install features">
+        <div class="installFeature">
+          <div class="installFeatureTitle">Incoming-call ready</div>
+          <div class="installFeatureDesc">Install the PWA so SmartUtilitiesAI private call links feel more like a real app.</div>
+        </div>
+        <div class="installFeature">
+          <div class="installFeatureTitle">100% private calling</div>
+          <div class="installFeatureDesc">Signal rooms connect people directly for private messaging, audio, and video calls.</div>
+        </div>
+        <div class="installFeature">
+          <div class="installFeatureTitle">Open instantly</div>
+          <div class="installFeatureDesc">Launch from your home screen and jump straight into car contact, parking, and utility tools.</div>
+        </div>
       </div>
 
       <!-- TRUST CARDS -->

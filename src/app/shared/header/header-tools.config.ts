@@ -115,6 +115,8 @@ export const HEADER_TOOLS_CONFIG: HeaderToolNode[] = [
     children: [
       { id: "csv-to-excel", title: "CSV to Excel", desc: "Convert CSV files to Excel format.", path: "/tools/office-tools/csv-to-excel", icon: "📊" },
       { id: "excel-to-csv", title: "Excel to CSV", desc: "Convert Excel files to CSV.", path: "/tools/office-tools/excel-to-csv", icon: "📉" },
+      { id: "excel-tools", title: "Excel Tools Hub", desc: "Open the Excel tools hub for cleaning, converting, and merging spreadsheets.", path: "/tools/office-tools/excel-tools", icon: "🧩" },
+      { id: "clean-bank-statement", title: "Clean Bank Statement Excel", desc: "Auto format bank statements and categorize expenses in Excel.", path: "/tools/office-tools/clean-bank-statement", icon: "🏦" },
       { id: "json-to-csv", title: "JSON to CSV", desc: "Convert JSON data to CSV.", path: "/tools/office-tools/json-to-csv", icon: "🔄" },
       { id: "csv-to-json", title: "CSV to JSON", desc: "Convert CSV files to JSON.", path: "/tools/office-tools/csv-to-json", icon: "🔁" },
       { id: "xml-to-json", title: "XML to JSON", desc: "Convert XML content to JSON.", path: "/tools/office-tools/xml-to-json", icon: "🧱" },

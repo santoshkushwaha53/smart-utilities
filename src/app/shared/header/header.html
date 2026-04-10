@@ -369,6 +369,16 @@
 </nav>
 
     <div class="actions">
+      <button
+        class="installBtn"
+        type="button"
+        (click)="installApp()"
+        [attr.aria-label]="pwa.isInstalled() ? 'SmartUtilitiesAI is installed' : 'Install SmartUtilitiesAI app'"
+      >
+        <span class="installIcon" aria-hidden="true">+</span>
+        <span class="installText">{{ pwa.isInstalled() ? 'Installed' : 'Install App' }}</span>
+      </button>
+
       <button class="themeBtn" type="button" (click)="theme.toggle()" aria-label="Toggle theme">
         <span class="themeDot" aria-hidden="true"></span>
         <span class="themeText">{{ (theme$ | async) === 'dark' ? 'Light' : 'Dark' }}</span>
@@ -377,6 +387,13 @@
       <button class="burger" type="button" (click)="openMenu()" aria-label="Open menu">
         <span></span><span></span><span></span>
       </button>
+    </div>
+  </div>
+
+  <div class="installBanner" *ngIf="installHint()">
+    <div class="installBannerInner">
+      <strong>Install SmartUtilitiesAI</strong>
+      <span>{{ installHint() }}</span>
     </div>
   </div>
 </header>

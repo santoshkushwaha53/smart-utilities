@@ -356,6 +356,7 @@ const AV_CARDS: readonly SubhomeLink[] = [
 const OFFICE_CARDS: readonly SubhomeLink[] = [
   { title: "CSV → Excel", desc: "Convert CSV to XLSX with proper sheets.", path: "/tools/office-tools/csv-to-excel", accent: "green", icon: "repeat", badge: "Most used" },
   { title: "Excel → CSV", desc: "Export Excel sheet into clean CSV.", path: "/tools/office-tools/excel-to-csv", accent: "blue", icon: "repeat", badge: "Most used" },
+  { title: "Excel Tools Hub", desc: "Open dedicated Excel workflows for cleaning, converting, and merging.", path: "/tools/office-tools/excel-tools", accent: "green", icon: "repeat", badge: "Hub" },
   { title: "JSON → CSV", desc: "Flatten JSON into table columns.", path: "/tools/office-tools/json-to-csv", accent: "cyan", icon: "code" },
   { title: "CSV → JSON", desc: "Convert CSV rows into JSON objects.", path: "/tools/office-tools/csv-to-json", accent: "cyan", icon: "code" },
   { title: "XML → JSON", desc: "Convert XML for modern integrations.", path: "/tools/office-tools/xml-to-json", accent: "purple", icon: "code" },

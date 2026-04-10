@@ -1,0 +1,201 @@
+<div class="segPage bankStatementPage">
+  <header class="hero">
+    <div class="pill"><span>Bank Statement Cleaner</span></div>
+    <h1>Clean Bank Statement Excel — Auto Format, Categorize & Export</h1>
+    <p class="sub">
+      Upload a bank statement spreadsheet or PDF. The tool can unlock password-protected PDFs, extract transaction tables, standardize dates, detect debit/credit flow, and export a clean XLSX ledger.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/office-tools">← Back to Office Tools</a>
+      <button class="btn primary" type="button" (click)="downloadCleanedFile()" [disabled]="!canDownload()">
+        Download cleaned statement
+      </button>
+      <button class="btn ghost" type="button" (click)="reset()" [disabled]="!fileName()">
+        Clear
+      </button>
+    </div>
+  </header>
+
+  <section class="grid">
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Upload statement</div>
+        <div class="miniTag">Private & local</div>
+      </div>
+
+      <div class="drop dropLarge" [class.drop--drag]="isDragging()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)">
+        <div class="dropInner">
+          <div class="dropIcon" aria-hidden="true">🏦</div>
+          <div class="dropText">
+            <b>Drag & drop</b> your bank statement PDF or Excel file here<br>
+            <span class="muted">or browse to upload and preview before downloading.</span>
+          </div>
+
+          <label class="fileBtn">
+            Browse file
+            <input type="file" accept=".pdf,.xlsx,.xls,.xlsm,.xlsb" (change)="onPickFile($event)" />
+          </label>
+
+          <div class="fileMeta" *ngIf="fileName()">
+            <div class="fmRow"><span class="fmKey">File</span><span class="fmVal">{{ fileName() }}</span></div>
+            <div class="fmRow"><span class="fmKey">Size</span><span class="fmVal">{{ prettySize() }}</span></div>
+          </div>
+          <div class="largeFileWarning" *ngIf="fileSize() > warningFileSize">
+            Large bank statements may take longer to parse. Please stay on the page until processing completes.
+          </div>
+        </div>
+      </div>
+
+      <div class="err" *ngIf="lastError()">
+        <span class="errDot" aria-hidden="true"></span>
+        <span>{{ lastError() }}</span>
+      </div>
+
+      <div class="sectionTitle">Cleanup options</div>
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [ngModel]="removeDuplicates()" (ngModelChange)="removeDuplicates.set($event); onOptionChange()" />
+          <span>Remove duplicate transactions</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="standardizeDates()" (ngModelChange)="standardizeDates.set($event); onOptionChange()" />
+          <span>Standardize date format</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="cleanNarration()" (ngModelChange)="cleanNarration.set($event); onOptionChange()" />
+          <span>Clean narration text</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="categorizeExpenses()" (ngModelChange)="categorizeExpenses.set($event); onOptionChange()" />
+          <span>Auto categorize expenses</span>
+        </label>
+      </div>
+
+      <div class="field" *ngIf="fileType() === 'pdf'">
+        <label class="lbl">PDF password (if required)</label>
+        <input class="input" type="password" [ngModel]="pdfPassword()" (ngModelChange)="pdfPassword.set($event)" placeholder="Enter PDF password" />
+        <div class="fieldActions">
+          <button class="btn secondary" type="button" (click)="unlockPdf()" [disabled]="!pdfPassword()">Unlock PDF</button>
+        </div>
+        <div class="hint">Provide the password only if the PDF is encrypted.</div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Output file name</label>
+        <input class="input" [disabled]="!fileName()" [ngModel]="outputName()" (ngModelChange)="outputName.set($event)" placeholder="bank-statement-cleaned" />
+        <div class="hint">Downloads as <b>{{ (outputName() || 'bank-statement-cleaned') }}.xlsx</b></div>
+      </div>
+
+      <div class="note">
+        <div class="noteTop"><span class="spark" aria-hidden="true"></span><b>{{ privacyLine }}</b></div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Preview & insights</div>
+        <div class="miniTag">Ready-to-use</div>
+      </div>
+
+      <div class="previewStatus" *ngIf="!originalTable().length">
+        <div class="peIcon" aria-hidden="true">📄</div>
+        <div class="peTitle">Upload a bank statement to parse transactions.</div>
+        <div class="peText">The tool will detect debit/credit rows, standardize dates, classify payments, and prepare an exportable ledger.</div>
+      </div>
+
+      <div *ngIf="originalTable().length">
+        <div class="summaryRow">
+          <div class="summaryChip">Original rows: <b>{{ originalTable().length - 1 }}</b></div>
+          <div class="summaryChip">Clean rows: <b>{{ cleanedTable().length - 1 }}</b></div>
+          <div class="summaryChip">Sheet: <b>{{ activeSheet() || '—' }}</b></div>
+        </div>
+
+        <div class="previewPair">
+          <div class="previewBlock">
+            <div class="previewHead">Original statement</div>
+            <div class="tableWrap">
+              <table class="previewTable">
+                <tr *ngFor="let row of originalPreview(); let rowIndex = index">
+                  <th *ngFor="let cell of row" [class.previewHeader]="rowIndex === 0">{{ cell }}</th>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="previewBlock">
+            <div class="previewHead">Cleaned statement</div>
+            <div class="tableWrap">
+              <table class="previewTable">
+                <tr *ngFor="let row of cleanedPreview(); let rowIndex = index">
+                  <th *ngFor="let cell of row" [class.previewHeader]="rowIndex === 0">{{ cell }}</th>
+                </tr>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="issueList">
+          <div *ngFor="let issue of issueSummary()" class="issueItem" [class.issueWarning]="issue.type==='warning'">
+            <span class="issueLabel">{{ issue.label }}</span>
+            <span class="issueValue">{{ issue.value }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="contentBlock">
+        <h2 class="cbTitle">Why this tool</h2>
+        <ul class="seoBullets">
+          <li>Auto-detect debit vs credit and normalize amounts for accounting.</li>
+          <li>Standardize dates to ISO format for spreadsheets and analysis.</li>
+          <li>Clean narration text and automatically categorize common expenses.</li>
+          <li>Exports a polished XLSX file for reporting, bookkeeping, or tax prep.</li>
+        </ul>
+      </div>
+    </section>
+  </section>
+
+  <div class="modalOverlay" *ngIf="pdfPasswordModalOpen()">
+    <div class="modalDialog">
+      <div class="modalHeader">
+        <div>
+          <div class="modalTitle">PDF Password Required</div>
+          <div class="modalNote">This file appears to be password protected. Enter the password to unlock and parse the statement.</div>
+        </div>
+        <button class="modalClose" type="button" (click)="pdfPasswordModalOpen.set(false)" aria-label="Close">×</button>
+      </div>
+
+      <p class="modalText" *ngIf="lastError()">{{ lastError() }}</p>
+      <div class="field">
+        <label class="lbl">Password</label>
+        <input class="input" type="password" [ngModel]="pdfPassword()" (ngModelChange)="pdfPassword.set($event)" placeholder="Enter PDF password" />
+      </div>
+      <div class="modalFooter">
+        <button class="btn primary" type="button" (click)="unlockPdf()" [disabled]="!pdfPassword()">Unlock PDF</button>
+        <button class="btn ghost" type="button" (click)="pdfPasswordModalOpen.set(false)">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modalOverlay" *ngIf="downloadModalOpen()">
+    <div class="modalDialog">
+      <div class="modalHeader">
+        <div>
+          <div class="modalTitle">Preparing your download</div>
+          <div class="modalNote">Your cleaned statement is being generated locally in the browser.</div>
+        </div>
+        <button class="modalClose" type="button" (click)="closeDownloadModal()" aria-label="Close">×</button>
+      </div>
+
+      <p class="modalText">{{ downloadMessage() }}</p>
+      <div class="progressTrack">
+        <div class="progressFill" [style.width.%]="downloadProgress()"></div>
+      </div>
+      <div class="progressLabel">{{ downloadProgress() }}%</div>
+      <div class="modalFooter">
+        <button class="btn ghost" type="button" (click)="closeDownloadModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,164 @@
+<div class="hash-cracker-container">
+  <div class="header">
+    <h1>Hash Cracker — Check Key Strength</h1>
+    <p class="subtitle">Test if your hashes or encrypted keys can be cracked. Runs 100% locally in your browser — no uploads.</p>
+  </div>
+
+  <div class="main-content">
+    <!-- Input Section -->
+    <div class="input-section card">
+      <h2>Enter Hash to Test</h2>
+
+      <div class="form-group">
+        <label for="hash-input">Hash/Encrypted Key</label>
+        <textarea
+          id="hash-input"
+          [value]="hashInput()"
+          (input)="onHashInput($event)"
+          placeholder="Paste your MD5, SHA1, SHA256, or SHA512 hash here..."
+          rows="4"
+          class="input-field"
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="hash-type">Hash Type</label>
+        <select
+          id="hash-type"
+          [value]="hashType()"
+          (change)="onHashTypeChange($event)"
+          class="select-field"
+        >
+          <option value="md5">MD5 (legacy)</option>
+          <option value="sha1">SHA-1</option>
+          <option value="sha256">SHA-256 (common)</option>
+          <option value="sha512">SHA-512</option>
+          <option value="bcrypt">BCrypt (very strong)</option>
+        </select>
+      </div>
+
+      <div class="button-group">
+        <button
+          (click)="checkHash()"
+          [disabled]="isChecking() || !hashInput().trim()"
+          class="btn btn-primary"
+        >
+          <span *ngIf="!isChecking()">🔍 Test Hash (10 sec timeout)</span>
+          <span *ngIf="isChecking()">⏳ Checking...</span>
+        </button>
+        <button
+          (click)="clear()"
+          [disabled]="!hashInput().trim()"
+          class="btn btn-secondary"
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <!-- Result Section -->
+    <div *ngIf="result() as res" class="result-section card" [ngClass]="{ cracked: res.cracked, safe: !res.cracked }">
+      <h2>Results</h2>
+
+      <div *ngIf="res.cracked" class="result-cracked">
+        <div class="warning-box">
+          ⚠️ <strong>Warning: Hash was cracked!</strong>
+          <p class="warning-text">This key uses a weak password and can be decrypted. Consider using a stronger password with:</p>
+          <ul class="weak-password-tips">
+            <li>At least 12 characters</li>
+            <li>Mix of uppercase, lowercase, numbers, and symbols</li>
+            <li>Avoid common words or patterns</li>
+            <li>Use a passphrase instead of a single word</li>
+          </ul>
+        </div>
+
+        <div class="plaintext-box">
+          <strong>Plaintext Found:</strong>
+          <div class="plaintext-display">
+            <code>{{ res.plaintext }}</code>
+            <button (click)="copy(res.plaintext!)" class="btn btn-sm btn-copy">📋 Copy</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">Strength:</span>
+            <span class="stat-value" [ngClass]="'strength-' + res.strength">
+              {{ res.strength === 'very-weak' ? '🔴 Very Weak' : 
+                 res.strength === 'weak' ? '🟠 Weak' : 
+                 res.strength === 'moderate' ? '🟡 Moderate' : 
+                 '🟢 Strong' }}
+            </span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Attempts:</span>
+            <span class="stat-value">{{ res.attempts?.toLocaleString() || 0 }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Time:</span>
+            <span class="stat-value">{{ res.timeMs?.toLocaleString() || 0 }}ms</span>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!res.cracked" class="result-safe">
+        <div class="success-box">
+          ✅ <strong>Hash Appears Secure</strong>
+          <p class="success-text">No common weak passwords matched this hash. Your key appears to be reasonably strong for now.</p>
+          <p class="success-note">Note: Continued security depends on the complexity of your actual password.</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">Attempts:</span>
+            <span class="stat-value">{{ res.attempts?.toLocaleString() || 0 }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Time:</span>
+            <span class="stat-value">{{ res.timeMs?.toLocaleString() || 0 }}ms</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Status:</span>
+            <span class="stat-value">✓ Safe (at 10s timeout)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Section -->
+    <div class="info-section card">
+      <h2>ℹ️ Understanding Hash Strength</h2>
+      <div class="info-content">
+        <h3>What This Tool Does</h3>
+        <ul>
+          <li><strong>Tests Common Passwords:</strong> Tries the 10,000 most common weak passwords</li>
+          <li><strong>10-Second Timeout:</strong> More sophisticated attacks would take much longer</li>
+          <li><strong>Local Processing:</strong> Your hash never leaves your browser</li>
+          <li><strong>Password Assessment:</strong> Evaluates the cracked password's strength</li>
+        </ul>
+
+        <h3>Hash Types Explained</h3>
+        <ul>
+          <li><strong>MD5:</strong> Legacy, widely broken — don't use for new projects</li>
+          <li><strong>SHA-1:</strong> Deprecated for cryptographic use — avoid</li>
+          <li><strong>SHA-256:</strong> Modern, secure for hashing — recommended</li>
+          <li><strong>SHA-512:</strong> Extra security margin — good for sensitive data</li>
+          <li><strong>BCrypt:</strong> Adaptive hashing with salt — excellent for passwords</li>
+        </ul>
+
+        <h3>Best Practices for Strong Keys</h3>
+        <ul>
+          <li>Use <strong>at least 12-16 characters</strong></li>
+          <li>Mix <strong>uppercase, lowercase, numbers, and symbols</strong></li>
+          <li>Avoid <strong>dictionary words or common patterns</strong></li>
+          <li>Consider <strong>passphrases</strong> (e.g., "BlueSky@Pizza#2024")</li>
+          <li>Use <strong>unique passwords</strong> for each service</li>
+          <li>For storage, use <strong>BCrypt or Argon2</strong>, not plain hashing</li>
+        </ul>
+
+        <h3>Security Note</h3>
+        <p>This tool only tests common weak passwords (first 10k attempts). Real attackers with GPUs can test billions of passwords per second. Always use strong, unique passwords and enable 2FA where available.</p>
+      </div>
+    </div>
+  </div>
+</div>

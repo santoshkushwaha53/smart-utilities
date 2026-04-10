@@ -85,6 +85,24 @@ export const routes: Routes = [
   },
 },
 
+      // ✅ Security Tools
+      {
+        path: "tools/security",
+        title: "Security Tools — Test Hashes, SSL, CORS, Headers & More | SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/security-tools/security-tools.page").then(
+            (m) => m.SecurityToolsPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Security Tools",
+            subtitle:
+              "Privacy-first tools for developers. Test hashes, validate certificates, analyze headers — all locally in your browser.",
+          },
+        },
+      },
+
       // ✅ Dev Tools
       {
         path: "dev-tools",
@@ -232,6 +250,22 @@ export const routes: Routes = [
       title: "Validation & Lint Tools",
       subtitle:
         "Validate, lint, and clean code locally in your browser — private, fast, and work-ready.",
+    },
+  },
+},
+{
+  path: "dev-tools/hash-cracker",
+  title: "Hash Cracker — Test Key Strength & Security | SmartUtilities",
+  loadComponent: () =>
+    import("./pages/dev-tools/hash-cracker/hash-cracker.page").then(
+      (m) => m.HashCrackerPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Hash Cracker — Check Key Strength",
+      subtitle:
+        "Test if your hashes or encrypted keys can be cracked. Privacy-first tool that runs locally in your browser.",
     },
   },
 },
@@ -1289,70 +1323,118 @@ export const routes: Routes = [
             },
           },
           {
-  path: "csv-to-json",
-  loadComponent: () =>
-    import("./pages/tools/office-tools/csv-to-json/csv-to-json.page").then(m => m.CsvToJsonPage),
-  data: {
-    trustHero: {
-      enabled: true,
-      title: "CSV to JSON Converter",
-      subtitle: "Convert CSV to JSON locally — auto delimiter, headers, type inference, and NDJSON export.",
-      showFeatures: true,
-    },
-  },
-}
-,{
-  path: "html-to-pdf",
-  loadComponent: () => import("./pages/tools/office-tools/html-to-pdf/html-to-pdf.page")
-    .then(m => m.HtmlToPdfPage),
-  data: {
-    trustHero: {
-      enabled: true,
-      title: "HTML to PDF — Print-ready in your browser",
-      subtitle: "Convert HTML to PDF locally (no uploads). Choose page size, margins, and scale.",
-      showFeatures: true,
-    },
-  },
-},
-{
-  path: "xml-to-json",
-  loadComponent: () =>
-    import("./pages/tools/office-tools/xml-to-json/xml-to-json.page").then(m => m.XmlToJsonPage),
-  data: {
-    trustHero: {
-      enabled: true,
-      title: "XML to JSON — Converter",
-      subtitle: "Convert XML to JSON locally in your browser — no uploads.",
-      showFeatures: true,
-    },
-  },
-},
-{
-  path: "markdown-to-html",
-  loadComponent: () => import("./pages/tools/office-tools/markdown-to-html/markdown-to-html.page")
-    .then(m => m.MarkdownToHtmlPage),
-  data: {
-    trustHero: {
-      enabled: true,
-      title: "Markdown to HTML — Clean, local conversion",
-      subtitle: "Convert Markdown to HTML locally in your browser (no uploads).",
-      showFeatures: true,
-    },
-  },
-},
-{
-  path: "json-to-xml",
-  loadComponent: () =>
-    import("./pages/tools/office-tools/json-to-xml/json-to-xml.page").then(m => m.JsonToXmlPage),
-  data: {
-    trustHero: {
-      enabled: true,
-      title: "JSON to XML — Converter",
-      subtitle: "Convert JSON to XML locally in your browser — no uploads.",
-      showFeatures: true,
-    },
-  },
-},
+            path: "excel-tools",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/excel-tools/excel-tools.page").then(
+                (m) => m.ExcelToolsPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Excel Tools Hub",
+                subtitle:
+                  "Manage Excel workflows with clean, convert, and merge tools — private and local.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "clean-excel",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/clean-excel/clean-excel.page").then(
+                (m) => m.CleanExcelPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Clean My Excel Sheet Online",
+                subtitle:
+                  "Remove duplicates, fix headers, trim spaces and clean your Excel sheet locally — private and fast.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "clean-bank-statement",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/clean-bank-statement/clean-bank-statement.page").then(
+                (m) => m.CleanBankStatementPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Clean Bank Statement Excel",
+                subtitle:
+                  "Auto-format bank statement dates, detect debit/credit entries, remove duplicates and categorize expenses locally.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "csv-to-json",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/csv-to-json/csv-to-json.page").then(m => m.CsvToJsonPage),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "CSV to JSON Converter",
+                subtitle: "Convert CSV to JSON locally — auto delimiter, headers, type inference, and NDJSON export.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "html-to-pdf",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/html-to-pdf/html-to-pdf.page").then(m => m.HtmlToPdfPage),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "HTML to PDF — Print-ready in your browser",
+                subtitle: "Convert HTML to PDF locally (no uploads). Choose page size, margins, and scale.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "xml-to-json",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/xml-to-json/xml-to-json.page").then(m => m.XmlToJsonPage),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "XML to JSON — Converter",
+                subtitle: "Convert XML to JSON locally in your browser — no uploads.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "markdown-to-html",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/markdown-to-html/markdown-to-html.page").then(m => m.MarkdownToHtmlPage),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Markdown to HTML — Clean, local conversion",
+                subtitle: "Convert Markdown to HTML locally in your browser (no uploads).",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "json-to-xml",
+            loadComponent: () =>
+              import("./pages/tools/office-tools/json-to-xml/json-to-xml.page").then(m => m.JsonToXmlPage),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "JSON to XML — Converter",
+                subtitle: "Convert JSON to XML locally in your browser — no uploads.",
+                showFeatures: true,
+              },
+            },
+          },
 {
   path: "file-renaming",
   loadComponent: () =>
@@ -1889,17 +1971,13 @@ export const routes: Routes = [
 },
 {
   path: 'tools/security/security-tools-home',
-  loadComponent: () =>
-    import('./pages/tools/security/security-tools-home/security-tools-home').then(
-      (m) => m.SecurityToolsHomePage
-    )
+  redirectTo: '/tools/security',
+  pathMatch: 'full'
 },
 {
   path: 'tools/security/',
-  loadComponent: () =>
-    import('./pages/tools/security/security-tools-home/security-tools-home').then(
-      (m) => m.SecurityToolsHomePage
-    )
+  redirectTo: '/tools/security',
+  pathMatch: 'full'
 },
 {
   path: 'tools/security/password-safety-lab',
@@ -1913,6 +1991,34 @@ export const routes: Routes = [
   loadComponent: () =>
     import('./pages/tools/security/password-generator/password-generator.page').then(
       (m) => m.PasswordGeneratorPage
+    )
+},
+{
+  path: 'tools/security/ssl-checker',
+  loadComponent: () =>
+    import('./pages/tools/security/ssl-checker/ssl-checker.page').then(
+      (m) => m.SSLCheckerPage
+    )
+},
+{
+  path: 'tools/security/headers-analyzer',
+  loadComponent: () =>
+    import('./pages/tools/security/headers-analyzer/headers-analyzer.page').then(
+      (m) => m.SecurityHeadersPage
+    )
+},
+{
+  path: 'tools/security/cors-validator',
+  loadComponent: () =>
+    import('./pages/tools/security/cors-validator/cors-validator.page').then(
+      (m) => m.CorsValidatorPageComponent
+    )
+},
+{
+  path: 'tools/security/website-safety-checker',
+  loadComponent: () =>
+    import('./pages/tools/security/website-safety-checker/website-safety-checker.page').then(
+      (m) => m.WebsiteSafetyCheckerPageComponent
     )
 },
 {

@@ -1,0 +1,196 @@
+<div class="segPage cleanExcelPage">
+  <header class="hero">
+    <div class="pill">
+      <span>Free & Private</span>
+    </div>
+    <h1>Instant Excel Cleaner — Remove Duplicates, Fix Headers & Export XLSX Locally</h1>
+    <p class="sub">
+      Clean messy spreadsheets in seconds with a browser-based Excel cleaner. Trim spaces, normalize headers, drop blanks and preview your workbook before downloading a polished XLSX file privately.
+    </p>
+
+    <div class="ctaRow">
+      <a class="btn ghost" routerLink="/tools/office-tools">← Back to Office Tools</a>
+      <button class="btn primary" type="button" (click)="downloadCleanedFile()" [disabled]="!canClean() || showProgressModal()">
+        ✅ Convert & Download
+      </button>
+      <button class="btn ghost" type="button" (click)="reset()" [disabled]="!fileName() || showProgressModal()">
+        Clear
+      </button>
+    </div>
+  </header>
+
+  <section class="grid">
+    <aside class="card leftCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Upload Excel</div>
+        <div class="miniTag">Private, local</div>
+      </div>
+
+      <div class="drop dropLarge"
+           [class.drop--drag]="isDragging()"
+           (drop)="onDrop($event)"
+           (dragover)="onDragOver($event)"
+           (dragleave)="onDragLeave($event)">
+        <div class="dropInner">
+          <div class="dropIcon" aria-hidden="true">📄</div>
+          <div class="dropText">
+            <b>Drag & drop</b> your Excel file anywhere inside this box<br>
+            <span class="muted">or choose a file to preview before converting</span>
+          </div>
+
+          <label class="fileBtn">
+            Browse Excel
+            <input type="file" accept=".xlsx,.xls,.xlsm,.xlsb" (change)="onPickFile($event)" />
+          </label>
+
+          <div class="fileMeta" *ngIf="fileName()">
+            <div class="fmRow"><span class="fmKey">File</span><span class="fmVal">{{ fileName() }}</span></div>
+            <div class="fmRow"><span class="fmKey">Size</span><span class="fmVal">{{ prettySize() }}</span></div>
+          </div>
+          <div class="largeFileNote" *ngIf="useWorker()">
+            This large workbook is being processed in the background. Please stay on the page until it finishes.
+          </div>
+          <div class="largeFileWarning" *ngIf="isFileLarge() && !useWorker()">
+            Large workbooks may take longer to open or clean. Try a smaller file if you need a faster result.
+          </div>
+          <div class="largeFileWarning" *ngIf="isFileTooLarge()">
+            Extra-large files may take more time to process. Please stay on the page while it runs.
+          </div>
+        </div>
+      </div>
+
+      <div class="err" *ngIf="lastError()">
+        <span class="errDot" aria-hidden="true"></span>
+        <span>{{ lastError() }}</span>
+        <button class="btn ghost btnError" type="button" (click)="downloadErrorLog()">Download error log</button>
+      </div>
+
+      <div class="sectionTitle">Cleanup Options</div>
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" [ngModel]="removeDuplicates()" (ngModelChange)="removeDuplicates.set($event); onOptionChange()" />
+          <span>Remove duplicates</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="trimSpaces()" (ngModelChange)="trimSpaces.set($event); onOptionChange()" />
+          <span>Trim spaces</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="fixHeaders()" (ngModelChange)="fixHeaders.set($event); onOptionChange()" />
+          <span>Header formatter</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="removeEmptyRows()" (ngModelChange)="removeEmptyRows.set($event); onOptionChange()" />
+          <span>Remove empty rows</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="removeEmptyCols()" (ngModelChange)="removeEmptyCols.set($event); onOptionChange()" />
+          <span>Remove empty columns</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" [ngModel]="autoFormatTable()" (ngModelChange)="autoFormatTable.set($event); onOptionChange()" />
+          <span>Beautify table</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Output file name</label>
+        <input class="input" [disabled]="!fileName()" [ngModel]="outputName()" (ngModelChange)="outputName.set($event)" placeholder="cleaned-sheet" />
+        <div class="hint">Will download as <b>{{ (outputName() || 'cleaned-excel') }}.xlsx</b></div>
+      </div>
+
+      <div class="note">
+        <div class="noteTop"><span class="spark" aria-hidden="true"></span><b>{{ privacyLine }}</b></div>
+        <div class="noteSub">{{ adsenseSafeNote }}</div>
+      </div>
+    </aside>
+
+    <section class="card rightCard">
+      <div class="cardTitleRow">
+        <div class="cardTitle">Preview + Issues</div>
+        <div class="miniTag">Before / after</div>
+      </div>
+
+      <div class="previewStatus" *ngIf="!originalTable().length">
+        <div class="peIcon" aria-hidden="true">🧾</div>
+        <div class="peTitle">Upload an Excel file to inspect and clean it.</div>
+        <div class="peText">The tool will identify duplicates, blank rows, blank columns, and header issues before download.</div>
+      </div>
+
+      <div *ngIf="originalTable().length">
+        <div class="summaryRow">
+          <div class="summaryChip">Original rows: <b>{{ originalTable().length }}</b></div>
+          <div class="summaryChip">Clean rows: <b>{{ cleanedSummary().rows }}</b></div>
+          <div class="summaryChip">Clean columns: <b>{{ cleanedSummary().cols }}</b></div>
+        </div>
+
+        <div class="previewPair">
+          <div class="previewBlock">
+            <div class="previewHead">Original sheet</div>
+            <div class="tableWrap">
+              <table class="previewTable">
+                <tr *ngFor="let row of originalPreview(); let rowIndex = index">
+                  <th *ngFor="let cell of row" [class.previewHeader]="rowIndex === 0">{{ cell }}</th>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="previewBlock">
+            <div class="previewHead">Cleaned sheet</div>
+            <div class="tableWrap">
+              <table class="previewTable">
+                <tr *ngFor="let row of cleanedPreview(); let rowIndex = index">
+                  <th *ngFor="let cell of row" [class.previewHeader]="rowIndex === 0">{{ cell }}</th>
+                </tr>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="issueList">
+          <div *ngFor="let issue of issueSummary()" class="issueItem" [class.issueWarning]="issue.type==='warning'">
+            <span class="issueLabel">{{ issue.label }}</span>
+            <span class="issueValue">{{ issue.value }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="contentBlock">
+        <h2 class="cbTitle">How it works</h2>
+        <ul class="seoBullets">
+          <li>Loads your Excel sheet locally in the browser.</li>
+          <li>Detects duplicate rows, blank fields, header problems, and layout issues.</li>
+          <li>Produces a polished XLSX file ready for reporting, sharing, or imports.</li>
+          <li>No uploads, no servers — your spreadsheet stays private.</li>
+        </ul>
+      </div>
+    </section>
+  </section>
+
+  <div class="modalOverlay" *ngIf="showProgressModal()">
+    <div class="modalDialog">
+      <div class="modalHeader">
+        <div>
+          <div class="modalTitle">Cleaning your Excel file</div>
+          <div class="modalNote">This happens locally in your browser.</div>
+        </div>
+        <button class="modalClose" type="button" (click)="showProgressModal.set(false)" [disabled]="processingProgress() < 100">&times;</button>
+      </div>
+
+      <p class="modalText">{{ processingMessage() }}</p>
+      <div class="progressTrack">
+        <div class="progressFill" [style.width.%]="processingProgress()"></div>
+      </div>
+      <div class="progressLabel">{{ processingProgress() }}%</div>
+      <div class="modalFooter">
+        <button class="btn primary" type="button" (click)="confirmDownload()" [disabled]="!showDownloadReady()" *ngIf="showDownloadReady()">
+          Download file
+        </button>
+        <button class="btn ghost" type="button" (click)="showProgressModal.set(false)" [disabled]="!showDownloadReady()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

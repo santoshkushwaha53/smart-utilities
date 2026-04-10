@@ -18,6 +18,7 @@ import {
 import { filter, Subscription } from "rxjs";
 
 import { ThemeService } from "../../core/theme.service";
+import { PwaService } from "../../core/pwa/pwa.service";
 
 import {
   SOCIAL_TOOLS,
@@ -284,10 +285,12 @@ const AV_ITEMS: readonly MenuItem[] = AUDIO_VIDEO_TOOLS.map((tool) => ({
 })
 export class HeaderComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
+  private installHintTimer: number | null = null;
 
   showSocialFloat = true;
 
   theme = inject(ThemeService);
+  pwa = inject(PwaService);
   theme$ = this.theme.theme$;
 
   private router = inject(Router);
@@ -313,8 +316,35 @@ export class HeaderComponent implements OnInit, OnDestroy {
   });
 
   private currentUrl = signal<string>(this.router.url);
+  installHint = signal("");
 
   constructor(private ar: ActivatedRoute) {}
+
+  async installApp(): Promise<void> {
+    if (this.pwa.isInstalled()) {
+      this.showInstallHint("SmartUtilitiesAI is already installed on this device.");
+      return;
+    }
+
+    const result = await this.pwa.promptInstall();
+
+    if (result === "accepted") {
+      this.showInstallHint("Install started. Open SmartUtilitiesAI like an app for faster incoming calls.");
+      return;
+    }
+
+    if (result === "dismissed") {
+      this.showInstallHint("Install was dismissed. You can tap Install App again anytime.");
+      return;
+    }
+
+    if (this.pwa.platform() === "ios") {
+      this.showInstallHint("On iPhone or iPad, tap Share and choose Add to Home Screen to install the app.");
+      return;
+    }
+
+    this.showInstallHint("Install App becomes available when your browser supports the SmartUtilitiesAI PWA prompt.");
+  }
 
   pages: readonly MenuItem[] = [
     { title: "Home", path: "/", accent: "purple", iconKey: "star", desc: "Start here" },
@@ -1045,6 +1075,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
     this.unlockBodyScroll();
+    if (this.installHintTimer !== null) {
+      window.clearTimeout(this.installHintTimer);
+    }
   }
 
   openMenu(): void {
@@ -1084,6 +1117,17 @@ export class HeaderComponent implements OnInit, OnDestroy {
     const next = !this.aiMenuOpen;
     this.closeAllMegaMenus();
     this.aiMenuOpen = next;
+  }
+
+  private showInstallHint(message: string): void {
+    this.installHint.set(message);
+    if (this.installHintTimer !== null) {
+      window.clearTimeout(this.installHintTimer);
+    }
+    this.installHintTimer = window.setTimeout(() => {
+      this.installHint.set("");
+      this.installHintTimer = null;
+    }, 5000);
   }
 
   toggleImageMenu(event: MouseEvent): void {

@@ -101,6 +101,22 @@ export class OfficeToolsPage {
       tags: ['Excel', 'CSV'],
     },
     {
+      title: 'Clean My Excel Sheet',
+      desc: 'Remove duplicates, fix headers, trim whitespace, and clean blank rows or columns.',
+      href: '/tools/office-tools/clean-excel',
+      badge: 'New',
+      icon: 'excel',
+      tags: ['Excel', 'Clean', 'Duplicates'],
+    },
+    {
+      title: 'Clean Bank Statement Excel',
+      desc: 'Standardize dates, detect debit/credit, categorize expenses, and export a polished bank ledger.',
+      href: '/tools/office-tools/clean-bank-statement',
+      badge: 'Finance',
+      icon: 'excel',
+      tags: ['Bank', 'Excel', 'Finance', 'Accounting'],
+    },
+    {
       title: 'JSON → CSV',
       desc: 'Flatten JSON arrays/objects into table columns for Excel and BI tools.',
       href: '/tools/office-tools/json-to-csv',
