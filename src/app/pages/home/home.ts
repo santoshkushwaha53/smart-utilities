@@ -80,7 +80,7 @@ export class HomeComponent {
     }
 
     if (this.pwa.platform() === "ios") {
-      this.showInstallHint("On iPhone or iPad, tap Share and choose Add to Home Screen to install SmartUtilitiesAI.");
+      this.showInstallHint("On iPhone or iPad, open this site in Safari, tap Share, then choose Add to Home Screen.");
       return;
     }
 

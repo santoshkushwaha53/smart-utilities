@@ -44,6 +44,35 @@ export class PwaService implements OnDestroy {
     return 'other';
   });
 
+  /** True when the current device can either install directly or needs guided iOS steps. */
+  readonly canOfferInstall = computed(() => {
+    return this.isInstalled() || this.canInstall() || this.platform() === 'ios';
+  });
+
+  /** User-facing CTA label that matches the current platform. */
+  readonly installButtonLabel = computed(() => {
+    if (this.isInstalled()) return 'Installed';
+    if (this.platform() === 'ios') return 'Add to Home Screen';
+    return 'Install App';
+  });
+
+  /** Short helper text that explains the install path on this platform. */
+  readonly installHelperText = computed(() => {
+    if (this.isInstalled()) {
+      return 'SmartUtilitiesAI is already installed and ready for faster private-call access.';
+    }
+
+    if (this.platform() === 'ios') {
+      return 'On iPhone and iPad, tap Share in Safari, then choose Add to Home Screen.';
+    }
+
+    if (this.canInstall()) {
+      return 'Tap Install App to open the native browser install prompt.';
+    }
+
+    return 'Install becomes available when the browser marks this site as PWA-installable.';
+  });
+
   /** True when running as an installed PWA (standalone mode). */
   readonly isInstalled = computed(() => {
     if (!isPlatformBrowser(this.platformId)) return false;

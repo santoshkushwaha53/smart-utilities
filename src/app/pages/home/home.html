@@ -28,7 +28,7 @@
       <div class="ctaRow">
         <a class="btn primary" routerLink="/tools">Explore Tools</a>
         <button class="btn installBtn" type="button" (click)="installApp()">
-          {{ pwa.isInstalled() ? "App Installed" : "Install App" }}
+          {{ pwa.installButtonLabel() }}
         </button>
         <a class="btn ghost" routerLink="/learn-more">Learn More</a>
       </div>
@@ -36,6 +36,11 @@
       <div class="installNote" *ngIf="installHint()">
         <strong>Install SmartUtilitiesAI</strong>
         <span>{{ installHint() }}</span>
+      </div>
+
+      <div class="installNote" *ngIf="!installHint() && pwa.canOfferInstall() && !pwa.isInstalled()">
+        <strong>{{ pwa.platform() === "ios" ? "iPhone and iPad" : "Install Help" }}</strong>
+        <span>{{ pwa.installHelperText() }}</span>
       </div>
 
       <div class="installFeatures" aria-label="App install features">

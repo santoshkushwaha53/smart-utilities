@@ -373,10 +373,10 @@
         class="installBtn"
         type="button"
         (click)="installApp()"
-        [attr.aria-label]="pwa.isInstalled() ? 'SmartUtilitiesAI is installed' : 'Install SmartUtilitiesAI app'"
+        [attr.aria-label]="pwa.isInstalled() ? 'SmartUtilitiesAI is installed' : pwa.installButtonLabel()"
       >
         <span class="installIcon" aria-hidden="true">+</span>
-        <span class="installText">{{ pwa.isInstalled() ? 'Installed' : 'Install App' }}</span>
+        <span class="installText">{{ pwa.installButtonLabel() }}</span>
       </button>
 
       <button class="themeBtn" type="button" (click)="theme.toggle()" aria-label="Toggle theme">
@@ -394,6 +394,13 @@
     <div class="installBannerInner">
       <strong>Install SmartUtilitiesAI</strong>
       <span>{{ installHint() }}</span>
+    </div>
+  </div>
+
+  <div class="installBanner installBanner--helper" *ngIf="!installHint() && pwa.canOfferInstall() && !pwa.isInstalled()">
+    <div class="installBannerInner">
+      <strong>{{ pwa.platform() === 'ios' ? 'iPhone and iPad' : 'Install Help' }}</strong>
+      <span>{{ pwa.installHelperText() }}</span>
     </div>
   </div>
 </header>
