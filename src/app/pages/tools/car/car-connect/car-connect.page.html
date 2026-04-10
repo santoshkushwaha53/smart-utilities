@@ -171,7 +171,13 @@
 
                 <div class="sticker-footer">
                   <strong>{{ currentProfile()?.vehicleNumber }}</strong>
-                  <span class="preview-code">Scan QR to contact driver</span>
+                  <span class="preview-code">
+                    {{
+                      currentProfile()?.contactMode === 'direct'
+                        ? 'Scan QR to contact driver'
+                        : 'Scan QR to open Signal call or message'
+                    }}
+                  </span>
                   <span class="preview-code">Code: {{ currentProfile()?.code }}</span>
                 </div>
               </div>
@@ -189,7 +195,7 @@
                   Scan to choose Direct Call or WhatsApp.
                 </ng-container>
                 <ng-template #privateModeNote>
-                  Scan to send a private alert or start secure SmartUtilitiesAI Signal chat.
+                  Scan to open the full SmartUtilitiesAI Signal room for secure message, audio call, or video call.
                 </ng-template>
               </p>
             </div>
@@ -248,7 +254,7 @@
                   class="secondary-btn"
                   *ngIf="currentProfile()?.contactMode === 'private'"
                   (click)="copySignalRoomLink()">
-                  📋 Copy Signal Room
+                  📋 Copy Visitor Signal Link
                 </button>
                 <button class="secondary-btn" (click)="editProfile()">✏️ Edit</button>
                 <button class="secondary-btn" (click)="regenerateCard()">🔄 New Code</button>

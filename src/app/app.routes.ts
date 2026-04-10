@@ -1779,8 +1779,19 @@ export const routes: Routes = [
 },
 {
   path: 'tools/car',
-  redirectTo: '/tools/car/car-connect',
-  pathMatch: 'full'
+  title: 'Car Tools | SmartUtilitiesAI',
+  loadComponent: () =>
+    import('./pages/tools/car/car-tools-home.page').then(
+      m => m.CarToolsHomePage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: 'Car Tools',
+      subtitle:
+        'Open SmartUtilitiesAI car tools for parking help, private car contact stickers, and everyday driving support.',
+    },
+  },
 },
 {
   path: 'tools/car/find-my-parked-car',

@@ -12,6 +12,7 @@ interface CarToolCard {
   icon: string;
   badge: string;
   keywords: string;
+  highlight: string;
 }
 
 @Component({
@@ -33,30 +34,21 @@ export class CarToolsHomePage {
       accent: 'cyan',
       icon: '🅿️',
       badge: 'Popular',
+      highlight: 'Parking memory + timer',
       keywords:
         'find my parked car parking spot locator save parking location floor zone pillar basement mall airport parking timer parking notes car finder navigate back vehicle location'
     },
     {
-      title: 'Car Emergency Contact Card',
-      desc: 'Create a quick emergency contact card for your car with owner details, alternate number, and important information for urgent parking or vehicle issues.',
-      cta: 'Open Contact Card',
+      title: 'Car Connect',
+      desc: 'Create a printable car contact sticker with direct call mode or private SmartUtilitiesAI Signal mode for urgent parking situations.',
+      cta: 'Open Car Connect',
       path: '/tools/car/car-connect',
       accent: 'pink',
       icon: '📞',
       badge: 'Useful',
+      highlight: 'Printable sticker + Signal room',
       keywords:
-        'car emergency contact card car owner contact parking issue vehicle issue urgent contact alternate phone driver contact emergency info printable contact card'
-    },
-    {
-      title: 'Car Fuel Cost Calculator',
-      desc: 'Calculate fuel cost based on distance, mileage, and fuel price to estimate trip cost, daily commute expense, or long-drive budget.',
-      cta: 'Open Fuel Calculator',
-      path: '/tools/car/fuel-cost-calculator',
-      accent: 'orange',
-      icon: '⛽',
-      badge: 'Essential',
-      keywords:
-        'car fuel cost calculator petrol diesel trip cost mileage calculator car fuel expense driving cost daily commute fuel budget long drive fuel estimate'
+        'car emergency contact card car connect parking issue vehicle issue urgent contact alternate phone driver contact emergency info printable contact sticker private signal call qr contact'
     }
   ];
 

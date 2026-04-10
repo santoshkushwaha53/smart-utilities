@@ -127,6 +127,12 @@ export class CarConnectPage implements OnInit {
     return this.buildSignalUrl(profile.code, 'sender');
   });
 
+  readonly scannerSignalUrl = computed(() => {
+    const profile = this.currentProfile();
+    if (!profile || !isPlatformBrowser(this.platformId)) return '';
+    return this.buildSignalUrl(profile.code, 'receiver');
+  });
+
   readonly visitorSignalUrl = computed(() => {
     const owner = this.activeVisitorOwner();
     if (!owner || !isPlatformBrowser(this.platformId)) return '';
@@ -403,7 +409,7 @@ export class CarConnectPage implements OnInit {
       const digits = profile.phone.replace(/\D+/g, '');
       qrContent = `tel:${digits}`;
     } else {
-      qrContent = this.dashboardUrl();
+      qrContent = this.scannerSignalUrl();
     }
 
     if (!qrContent) return;
@@ -420,7 +426,7 @@ export class CarConnectPage implements OnInit {
   }
 
   async copyLink(): Promise<void> {
-    const url = this.dashboardUrl();
+    const url = this.getShareUrl();
     if (!url || !navigator.clipboard) return;
 
     try {
@@ -434,11 +440,13 @@ export class CarConnectPage implements OnInit {
   }
 
   async shareLink(): Promise<void> {
-    const url = this.dashboardUrl();
+    const url = this.getShareUrl();
     const profile = this.currentProfile();
     if (!url || !profile) return;
 
-    const text = `Contact me if my car is blocking yours.\nCode: ${profile.code}\nVehicle: ${profile.vehicleNumber}`;
+    const text = profile.contactMode === 'direct'
+      ? `Contact me if my car is blocking yours.\nCode: ${profile.code}\nVehicle: ${profile.vehicleNumber}`
+      : `Scan to open my private SmartUtilitiesAI Signal room for message or call.\nCode: ${profile.code}\nVehicle: ${profile.vehicleNumber}`;
 
     const nav = navigator as Navigator & {
       share?: (data: { title?: string; text?: string; url?: string }) => Promise<void>;
@@ -459,16 +467,16 @@ export class CarConnectPage implements OnInit {
   }
 
   async shareWhatsAppSticker(): Promise<void> {
-    const url = this.dashboardUrl();
+    const url = this.getShareUrl();
     const profile = this.currentProfile();
     if (!url || !profile) {
       this.showToast('Sticker not ready');
       return;
     }
 
-    const text = encodeURIComponent(
-      `Contact me if my car is blocking yours.\nCode: ${profile.code}\nVehicle: ${profile.vehicleNumber}\n${url}`
-    );
+    const text = encodeURIComponent(profile.contactMode === 'direct'
+      ? `Contact me if my car is blocking yours.\nCode: ${profile.code}\nVehicle: ${profile.vehicleNumber}\n${url}`
+      : `Open my private SmartUtilitiesAI Signal room for urgent parking contact.\nCode: ${profile.code}\nVehicle: ${profile.vehicleNumber}\n${url}`);
     window.location.href = `https://wa.me/?text=${text}`;
   }
 
@@ -586,7 +594,7 @@ export class CarConnectPage implements OnInit {
   }
 
   async copySignalRoomLink(): Promise<void> {
-    const url = this.ownerSignalUrl();
+    const url = this.scannerSignalUrl();
     if (!url || !navigator.clipboard) {
       this.showToast('Signal link unavailable');
       return;
@@ -594,10 +602,16 @@ export class CarConnectPage implements OnInit {
 
     try {
       await navigator.clipboard.writeText(url);
-      this.showToast('Signal room link copied');
+      this.showToast('Signal visitor link copied');
     } catch {
       this.showToast('Copy failed');
     }
+  }
+
+  private getShareUrl(): string {
+    const profile = this.currentProfile();
+    if (!profile) return '';
+    return profile.contactMode === 'private' ? this.scannerSignalUrl() : this.dashboardUrl();
   }
 
   private buildSignalUrl(ownerCode: string, role: 'sender' | 'receiver'): string {
