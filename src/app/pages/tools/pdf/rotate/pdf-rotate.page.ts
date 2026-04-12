@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, signal, computed, ViewChild, ElementRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PDFJS_LEGACY_WORKER_SRC } from '../../../../core/pdf/pdfjs-worker';
 
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { PDFDocument, degrees } from 'pdf-lib';
@@ -8,11 +9,7 @@ import { PDFDocument, degrees } from 'pdf-lib';
 type ToastKind = 'ok' | 'bad';
 type Toast = { kind: ToastKind; msg: string };
 
-// pdfjs worker
-(pdfjsLib as any).GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
-  import.meta.url
-).toString();
+(pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_LEGACY_WORKER_SRC;
 
 @Component({
   standalone: true,

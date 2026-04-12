@@ -1,0 +1,348 @@
+<div class="excel-page">
+  <div class="bg-fx" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+    <span class="grid-glow"></span>
+  </div>
+
+  <section class="hero">
+    <div class="hero-surface">
+      <div class="hero-pill">
+        <span class="hero-pill-dot"></span>
+        SmartUtilitiesAI Excel Tools
+      </div>
+
+      <div class="hero-copy">
+        <h1>✨ Excel Beautifier Online</h1>
+        <p>
+          Upload a messy Excel or CSV file and turn it into a clean, professional-looking spreadsheet
+          with better headers, alignment, borders, zebra rows, smart formatting, and downloadable output.
+        </p>
+      </div>
+
+      <div class="trust-row">
+        <div class="trust-chip">🔒 Privacy-first</div>
+        <div class="trust-chip">⚡ Browser-based</div>
+        <div class="trust-chip">📊 1-click cleanup</div>
+      </div>
+
+      <div class="hero-cta">
+        <label class="primary-btn file-btn">
+          <input type="file" accept=".xlsx,.xls,.csv" (change)="onFileChange($event)" hidden />
+          📁 Upload Excel
+        </label>
+
+        <button type="button" class="secondary-btn" (click)="loadDemo()">🎯 Try Demo File</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool-grid">
+    <div class="left-col">
+      <div
+        class="panel upload-panel"
+        [class.is-dragging]="dragActive"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <div class="panel-head">
+          <h2>Upload spreadsheet</h2>
+          <span class="panel-badge">.xlsx .xls .csv</span>
+        </div>
+
+        <div class="dropzone">
+          <div class="dropzone-icon">📥</div>
+          <h3>Drag & drop your Excel file here</h3>
+          <p>
+            Or click the upload button above. Your file is processed in your browser.
+          </p>
+          <div class="selected-file" *ngIf="fileName">
+            <span>Selected:</span>
+            <strong>{{ fileName }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>🎨 Theme presets</h2>
+          <span class="panel-badge">Killer feature</span>
+        </div>
+
+        <div class="theme-grid">
+          <button
+            type="button"
+            class="theme-card"
+            *ngFor="let theme of themes; trackBy: trackByTheme"
+            [class.active]="selectedTheme === theme.id"
+            (click)="chooseTheme(theme.id)"
+          >
+            <div class="theme-top">
+              <span class="theme-emoji">{{ theme.emoji }}</span>
+              <span class="theme-name">{{ theme.name }}</span>
+            </div>
+
+            <div class="mini-sheet" [attr.data-theme]="theme.id">
+              <span class="mini-head"></span>
+              <span class="mini-row"></span>
+              <span class="mini-row"></span>
+              <span class="mini-row"></span>
+            </div>
+
+            <p>{{ theme.description }}</p>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>⚙️ Quick settings</h2>
+          <span class="panel-badge">Simple & fast</span>
+        </div>
+
+        <div class="settings-grid">
+          <label class="setting-item">
+            <input type="checkbox" [(ngModel)]="settings.removeEmptyRowsCols" />
+            <span>Remove empty rows / columns</span>
+          </label>
+
+          <label class="setting-item">
+            <input type="checkbox" [(ngModel)]="settings.trimSpaces" />
+            <span>Trim spaces</span>
+          </label>
+
+          <label class="setting-item">
+            <input type="checkbox" [(ngModel)]="settings.fixHeaders" />
+            <span>Fix messy header names</span>
+          </label>
+
+          <label class="setting-item">
+            <input type="checkbox" [(ngModel)]="settings.removeDuplicates" />
+            <span>Remove duplicates</span>
+          </label>
+
+          <label class="setting-item">
+            <input type="checkbox" [(ngModel)]="settings.smartAlignment" />
+            <span>Smart alignment</span>
+          </label>
+
+          <label class="setting-item">
+            <input type="checkbox" [(ngModel)]="settings.smartFormatting" />
+            <span>Smart date / currency / number formatting</span>
+          </label>
+
+          <label class="setting-item">
+            <input type="checkbox" [(ngModel)]="settings.highlightDuplicates" />
+            <span>Highlight duplicates</span>
+          </label>
+
+          <label class="setting-item">
+            <input type="checkbox" [(ngModel)]="settings.highlightMissing" />
+            <span>Highlight missing data</span>
+          </label>
+
+          <label class="setting-item">
+            <input type="checkbox" [(ngModel)]="settings.highlightTopValues" />
+            <span>Highlight top values</span>
+          </label>
+        </div>
+
+        <div class="action-wrap">
+          <button type="button" class="beautify-btn" [disabled]="processing" (click)="beautifyExcel()">
+            <span *ngIf="!processing">🚀 Beautify Excel</span>
+            <span *ngIf="processing">✨ Beautifying...</span>
+          </button>
+
+          <p class="help-text">
+            Upload → choose theme → click Beautify → preview → download
+          </p>
+        </div>
+
+        <div class="error-box" *ngIf="errorMessage">{{ errorMessage }}</div>
+      </div>
+
+      <div class="panel" *ngIf="improvementSummary.length">
+        <div class="panel-head">
+          <h2>📊 Improvements summary</h2>
+          <span class="panel-badge">{{ improvementSummary.length }} updates</span>
+        </div>
+
+        <div class="summary-list">
+          <div class="summary-item" *ngFor="let item of improvementSummary">
+            <span class="summary-icon">✅</span>
+            <span>{{ item }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel export-panel" *ngIf="beautified">
+        <div class="panel-head">
+          <h2>📥 Export</h2>
+          <span class="panel-badge">Ready</span>
+        </div>
+
+        <div class="export-actions">
+          <button type="button" class="primary-btn" (click)="downloadXlsx()">Download .xlsx</button>
+          <button type="button" class="secondary-btn" (click)="downloadCsv()">Download .csv</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="panel preview-panel">
+        <div class="panel-head">
+          <h2>👀 Before vs After preview</h2>
+          <span class="panel-badge">See improvement instantly</span>
+        </div>
+
+        <div class="preview-grid" *ngIf="hasPreview; else emptyPreview">
+          <div class="preview-card before">
+            <div class="preview-card-head">
+              <h3>Before</h3>
+              <span>Messy</span>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th *ngFor="let head of beforeHeaders">{{ head }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of beforePreview">
+                    <td *ngFor="let head of beforeHeaders">{{ row[head] }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="preview-card after" *ngIf="hasAfterPreview; else waitingAfter">
+            <div class="preview-card-head">
+              <h3>After</h3>
+              <span>Beautified</span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="styled-table" [attr.data-theme]="selectedTheme">
+                <thead>
+                  <tr>
+                    <th *ngFor="let head of afterHeaders">{{ head }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of afterPreview; let i = index">
+                    <td *ngFor="let head of afterHeaders">{{ row[head] }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <ng-template #waitingAfter>
+            <div class="preview-card after waiting-card">
+              <div class="waiting-state">
+                <div class="waiting-icon">✨</div>
+                <h3>Beautified preview will appear here</h3>
+                <p>Choose your options and click Beautify Excel.</p>
+              </div>
+            </div>
+          </ng-template>
+        </div>
+
+        <ng-template #emptyPreview>
+          <div class="empty-preview">
+            <div class="empty-icon">📄</div>
+            <h3>No spreadsheet loaded yet</h3>
+            <p>Upload a file or try the demo sheet to see the before vs after preview.</p>
+          </div>
+        </ng-template>
+      </div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-icon">📏</div>
+          <h3>Auto Fit & Alignment</h3>
+          <p>Cleaner column widths, better row readability, wrapped text, and smarter alignment.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🎨</div>
+          <h3>Table Styling</h3>
+          <p>Bold headers, zebra rows, cleaner fonts, and more professional spreadsheet appearance.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🧱</div>
+          <h3>Borders & Structure</h3>
+          <p>Outer border, inner borders, and a more polished tabular layout.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🧹</div>
+          <h3>Cleanup First</h3>
+          <p>Trim spaces, remove empty rows, improve headers, and optionally remove duplicates.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🧠</div>
+          <h3>Smart Detection</h3>
+          <p>Detect date, currency, text, and number columns for more consistent formatting.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">📊</div>
+          <h3>Data Highlighting</h3>
+          <p>Highlight duplicates, missing values, and top values for better scanning.</p>
+        </div>
+      </div>
+
+      <div class="panel info-panel">
+        <div class="panel-head">
+          <h2>💼 Best use cases</h2>
+        </div>
+
+        <div class="pill-list">
+          <span>Bank statements</span>
+          <span>Expense sheets</span>
+          <span>Sales reports</span>
+          <span>Contact lists</span>
+          <span>Inventory exports</span>
+          <span>Office spreadsheets</span>
+        </div>
+      </div>
+
+      <div class="panel faq-panel">
+        <div class="panel-head">
+          <h2>❓ FAQ</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3>Does this upload my spreadsheet to a server?</h3>
+            <p>No. This page is designed for browser-side processing.</p>
+          </div>
+
+          <div class="faq-item">
+            <h3>What file types are supported?</h3>
+            <p>XLSX, XLS, and CSV.</p>
+          </div>
+
+          <div class="faq-item">
+            <h3>Can I format financial sheets and statements?</h3>
+            <p>Yes. The smart formatting and themes are especially useful for reports and statements.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="privacy-strip">
+        <span>🔒 Privacy-first</span>
+        <span>⚡ Fast in browser</span>
+        <span>🧾 Clean export</span>
+      </div>
+    </div>
+  </section>
+</div>

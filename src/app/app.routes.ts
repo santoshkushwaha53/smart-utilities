@@ -1281,18 +1281,36 @@ export const routes: Routes = [
           {
             path: "csv-to-excel",
             loadComponent: () =>
-              import("./pages/tools/office-tools/csv-to-excel/csv-to-excel.page").then(
+              import("./pages/tools/excel-tools/csv-to-excel/csv-to-excel.page").then(
                 (m) => m.CsvToExcelPage
               ),
             data: {
               trustHero: {
                 enabled: true,
-                title: "CSV to Excel",
+                title: "CSV to Excel Converter",
                 subtitle:
-                  "Convert CSV to XLSX locally — fast conversion, no uploads, privacy-first.",
+                  "Convert CSV files into clean XLSX spreadsheets locally in your browser.",
+                showFeatures: true,
               },
             },
           },
+          {
+            path: "excel-to-csv",
+            loadComponent: () =>
+              import("./pages/tools/excel-tools/excel-to-csv/excel-to-csv.page").then(
+                (m) => m.ExcelToCsvPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Excel to CSV Converter",
+                subtitle:
+                  "Export Excel sheets to CSV locally with clean rows and simple options.",
+                showFeatures: true,
+              },
+            },
+          },
+          
           {
   path: "json-to-csv",
   loadComponent: () =>
@@ -1307,25 +1325,11 @@ export const routes: Routes = [
   },
 }
 ,
-          {
-            path: "excel-to-csv",
-            loadComponent: () =>
-              import("./pages/tools/office-tools/excel-to-csv/excel-to-csv.page").then(
-                (m) => m.ExcelToCsvPage
-              ),
-            data: {
-              trustHero: {
-                enabled: true,
-                title: "Excel to CSV",
-                subtitle:
-                  "Export XLSX to CSV locally — quick, private, and office-ready.",
-              },
-            },
-          },
+        
           {
             path: "excel-tools",
             loadComponent: () =>
-              import("./pages/tools/office-tools/excel-tools/excel-tools.page").then(
+              import("./pages/tools/excel-tools/excel-tools.page").then(
                 (m) => m.ExcelToolsPage
               ),
             data: {
@@ -1341,7 +1345,7 @@ export const routes: Routes = [
           {
             path: "clean-excel",
             loadComponent: () =>
-              import("./pages/tools/office-tools/clean-excel/clean-excel.page").then(
+              import("./pages/tools/excel-tools/clean-excel/clean-excel.page").then(
                 (m) => m.CleanExcelPage
               ),
             data: {
@@ -1357,7 +1361,7 @@ export const routes: Routes = [
           {
             path: "clean-bank-statement",
             loadComponent: () =>
-              import("./pages/tools/office-tools/clean-bank-statement/clean-bank-statement.page").then(
+              import("./pages/tools/excel-tools/clean-bank-statement/clean-bank-statement.page").then(
                 (m) => m.CleanBankStatementPage
               ),
             data: {
@@ -1370,7 +1374,22 @@ export const routes: Routes = [
               },
             },
           },
-          {
+         {
+  path: "excel-beautifier",
+  loadComponent: () =>
+    import("./pages/tools/excel-tools/excel-beautifier/excel-beautifier.page").then(
+      (m) => m.ExcelBeautifierPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Excel Beautifier Online",
+      subtitle:
+        "Make messy spreadsheets clean, polished, and professional with smart formatting, table styling, borders, theme presets, and before-after preview locally in your browser.",
+      showFeatures: true,
+    },
+  },
+},      {
             path: "csv-to-json",
             loadComponent: () =>
               import("./pages/tools/office-tools/csv-to-json/csv-to-json.page").then(m => m.CsvToJsonPage),
@@ -1463,8 +1482,7 @@ export const routes: Routes = [
     },
   },
 },
-
-            
+        
     
       {
   path: "email-text-utils",
@@ -1483,7 +1501,7 @@ export const routes: Routes = [
 
    {
   path: "excel-append",
-  loadComponent: () => import("./pages/tools/office-tools/excel-append/excel-append.page").then(m => m.ExcelAppendPage),
+  loadComponent: () => import("./pages/tools/excel-tools/excel-append/excel-append.page").then(m => m.ExcelAppendPage),
   data: {
     trustHero: {
       enabled: true,
@@ -1494,6 +1512,133 @@ export const routes: Routes = [
   },
 }
 ,       { path: "**", redirectTo: "" },
+        ],
+      },
+      {
+        path: "tools/excel-tools",
+        title: "Excel Tools — SmartUtilitiesAI",
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Excel Tools",
+            subtitle:
+              "Clean, convert, beautify, and merge spreadsheets locally in your browser.",
+          },
+        },
+        children: [
+          {
+            path: "",
+            loadComponent: () =>
+              import("./pages/tools/excel-tools/excel-tools.page").then(
+                (m) => m.ExcelToolsPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Excel Tools Hub",
+                subtitle:
+                  "Open every Excel workflow tool from one focused, mobile-friendly hub.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "csv-to-excel",
+            loadComponent: () =>
+              import("./pages/tools/excel-tools/csv-to-excel/csv-to-excel.page").then(
+                (m) => m.CsvToExcelPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "CSV to Excel Converter",
+                subtitle:
+                  "Convert CSV files into clean XLSX spreadsheets locally in your browser.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "excel-to-csv",
+            loadComponent: () =>
+              import("./pages/tools/excel-tools/excel-to-csv/excel-to-csv.page").then(
+                (m) => m.ExcelToCsvPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Excel to CSV Converter",
+                subtitle:
+                  "Export Excel sheets to CSV locally with clean rows and simple options.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "clean-excel",
+            loadComponent: () =>
+              import("./pages/tools/excel-tools/clean-excel/clean-excel.page").then(
+                (m) => m.CleanExcelPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Clean My Excel Sheet Online",
+                subtitle:
+                  "Remove duplicates, fix headers, trim spaces and clean your Excel sheet locally — private and fast.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "clean-bank-statement",
+            loadComponent: () =>
+              import("./pages/tools/excel-tools/clean-bank-statement/clean-bank-statement.page").then(
+                (m) => m.CleanBankStatementPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Statement to Excel",
+                subtitle:
+                  "Extract bank, credit card, and debit card statements into a review-ready Excel workbook locally.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "excel-beautifier",
+            loadComponent: () =>
+              import("./pages/tools/excel-tools/excel-beautifier/excel-beautifier.page").then(
+                (m) => m.ExcelBeautifierPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Excel Beautifier Online",
+                subtitle:
+                  "Make messy spreadsheets clean, polished, and professional with smart formatting and preview.",
+                showFeatures: true,
+              },
+            },
+          },
+          {
+            path: "excel-append",
+            loadComponent: () =>
+              import("./pages/tools/excel-tools/excel-append/excel-append.page").then(
+                (m) => m.ExcelAppendPage
+              ),
+            data: {
+              trustHero: {
+                enabled: true,
+                title: "Excel Sheet Appending",
+                subtitle:
+                  "Append multiple Excel files into one combined sheet — runs locally with no uploads.",
+                showFeatures: true,
+              },
+            },
+          },
+          { path: "**", redirectTo: "" },
         ],
       },
 {
@@ -2239,6 +2384,27 @@ export const routes: Routes = [
       },
     },
   },
+  {
+  path: 'barcode',
+  pathMatch: 'full',
+  redirectTo: 'barcode/code128'
+},
+  {
+  path: 'barcode/:type',
+  title: 'Barcode Generator — SmartUtilitiesAI',
+  loadComponent: () =>
+    import('./pages/barcode/barcode-generator-page.component').then(
+      m => m.BarcodeGeneratorPageComponent
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: 'Barcode Generator',
+      subtitle: 'Create Code 128, EAN, UPC, Code 39, and other print-ready barcodes with live preview and exports.',
+      showFeatures: true,
+    },
+  },
+},
       { path: "**", redirectTo: "" },
     ],
   },

@@ -87,7 +87,7 @@ export class OfficeToolsPage {
     {
       title: 'CSV → Excel',
       desc: 'Convert CSV to XLSX with headers and clean sheets — ideal for sharing and reporting.',
-      href: '/tools/office-tools/csv-to-excel',
+      href: '/tools/excel-tools/csv-to-excel',
       badge: 'Most used',
       icon: 'excel',
       tags: ['CSV', 'Excel', 'XLSX'],
@@ -95,7 +95,7 @@ export class OfficeToolsPage {
     {
       title: 'Excel → CSV',
       desc: 'Export XLSX sheet to CSV (comma/semicolon), ready for uploads and pipelines.',
-      href: '/tools/office-tools/excel-to-csv',
+      href: '/tools/excel-tools/excel-to-csv',
       badge: 'Most used',
       icon: 'csv',
       tags: ['Excel', 'CSV'],
@@ -103,7 +103,7 @@ export class OfficeToolsPage {
     {
       title: 'Clean My Excel Sheet',
       desc: 'Remove duplicates, fix headers, trim whitespace, and clean blank rows or columns.',
-      href: '/tools/office-tools/clean-excel',
+      href: '/tools/excel-tools/clean-excel',
       badge: 'New',
       icon: 'excel',
       tags: ['Excel', 'Clean', 'Duplicates'],
@@ -111,7 +111,7 @@ export class OfficeToolsPage {
     {
       title: 'Clean Bank Statement Excel',
       desc: 'Standardize dates, detect debit/credit, categorize expenses, and export a polished bank ledger.',
-      href: '/tools/office-tools/clean-bank-statement',
+      href: '/tools/excel-tools/clean-bank-statement',
       badge: 'Finance',
       icon: 'excel',
       tags: ['Bank', 'Excel', 'Finance', 'Accounting'],
@@ -191,7 +191,7 @@ export class OfficeToolsPage {
     {
       title: 'Excel Sheet Appending',
       desc: 'Append or merge multiple Excel files into one combined sheet — runs locally.',
-      href: '/tools/office-tools/excel-append',
+      href: '/tools/excel-tools/excel-append',
       badge: 'Office',
       icon: 'excel',
       tags: ['Excel', 'Merge', 'Append', 'Office'],

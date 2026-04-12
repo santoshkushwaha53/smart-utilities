@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, Inject, OnDestroy, OnInit, PLATFORM_ID, Renderer2, ViewChild, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PDFJS_WORKER_SRC } from '../../../core/pdf/pdfjs-worker';
 
 interface BrowserSourceItem {
   id: string;
@@ -609,10 +610,7 @@ export class FileSeekerProPageComponent implements OnInit, OnDestroy {
       const anyPdfjs: any = pdfjs as any;
       try {
         if (anyPdfjs.GlobalWorkerOptions && !anyPdfjs.GlobalWorkerOptions.workerSrc) {
-          anyPdfjs.GlobalWorkerOptions.workerSrc = new URL(
-            'pdfjs-dist/build/pdf.worker.min.mjs',
-            import.meta.url
-          ).toString();
+          anyPdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
         }
       } catch {
         // best effort

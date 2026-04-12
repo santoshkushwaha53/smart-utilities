@@ -9,6 +9,7 @@ import {
   OnDestroy,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import { PDFJS_LEGACY_WORKER_SRC } from "../../../../core/pdf/pdfjs-worker";
 
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import { PDFDocument, rgb, StandardFonts, degrees } from "pdf-lib";
@@ -42,10 +43,7 @@ type PenStroke = {
 
 type Mark = BoxHighlight | PenStroke;
 
-(pdfjsLib as any).GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
-  import.meta.url
-).toString();
+(pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_LEGACY_WORKER_SRC;
 
 @Component({
   standalone: true,

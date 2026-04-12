@@ -1,16 +1,18 @@
 <div class="bankStatementStudio">
   <section class="heroShell">
     <div class="heroCopy">
-      <div class="eyebrow">SmartUtilitiesAI Statement to Excel</div>
-      <h1>Convert bank, credit card, and debit card statements into a review-ready Excel workbook.</h1>
+      <div class="topBar">
+        <div class="eyebrow">SmartUtilitiesAI Statement to Excel</div>
+        <a class="miniBackLink" routerLink="/tools/excel-tools">All Excel tools</a>
+      </div>
+      <h1>Statement to Excel</h1>
       <p class="heroText">
-        Upload PDF, scanned PDF, JPG, PNG, or Excel. We read native PDF text first, fall back to OCR only when needed,
-        preserve row order, keep multi-line descriptions intact, and mark uncertain rows as <b>Needs Review</b> instead
-        of guessing values.
+        Upload PDF, scanned PDF, JPG, PNG, or Excel. Native PDF text is used first, OCR only when needed, and unclear
+        rows are marked <b>Needs Review</b> instead of guessed.
       </p>
 
       <div class="heroActions">
-        <a class="btn ghost" routerLink="/tools/office-tools">Back to Office Tools</a>
+        <a class="btn ghost" routerLink="/tools/excel-tools">Back to Excel Tools</a>
         <button class="btn primary" type="button" (click)="downloadCleanedFile()" [disabled]="!canDownload()">
           Export Excel workbook
         </button>
@@ -278,10 +280,14 @@
     <div class="modalCard">
       <div class="modalHead">
         <div>
-          <div class="modalEyebrow">Password needed</div>
-          <h3>Unlock this PDF to continue processing.</h3>
+          <div class="modalEyebrow">{{ pdfPasswordPromptMode() === 'required' ? 'Password needed' : 'Optional password' }}</div>
+          <h3>{{ pdfPasswordPromptMode() === 'required' ? 'Unlock this PDF to continue processing.' : 'Does this statement have a PDF password?' }}</h3>
           <p>
-            Your selected file is still loaded. Enter the password and continue without re-uploading the statement.
+            {{
+              pdfPasswordPromptMode() === 'required'
+                ? 'Your selected file is still loaded. Enter the password and continue without re-uploading the statement.'
+                : 'Most bank statements are protected. If yours has a password, enter it now. If not, skip and we will try to read the same file directly.'
+            }}
           </p>
         </div>
         <button class="iconBtn" type="button" (click)="closePdfPasswordModal()" aria-label="Close password dialog">×</button>
@@ -306,6 +312,9 @@
 
       <div class="modalFooter">
         <button class="btn primary" type="button" (click)="continueWithPdfPassword()">Continue</button>
+        <button class="btn ghost" type="button" (click)="skipPdfPassword()">
+          {{ pdfPasswordPromptMode() === 'required' ? 'Try without password' : 'Skip for now' }}
+        </button>
         <button class="btn ghost" type="button" (click)="closePdfPasswordModal()">Cancel</button>
       </div>
     </div>

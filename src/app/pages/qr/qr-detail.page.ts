@@ -35,12 +35,21 @@ import { NgZone } from "@angular/core";
 import QRCodeStyling from "qr-code-styling";
 import { ShareWidgetComponent, SharePayload } from "../../shared/share-widget.component";
 import { TrustHeroService } from "../../shared/trust-hero/trust-hero.service";
+import { PDFJS_WORKER_SRC } from "../../core/pdf/pdfjs-worker";
 
-(pdfjsLib as any).GlobalWorkerOptions.workerSrc =
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+(pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
 
 type WorkerFriendly = string;
 type PlacePreset = "top-left" | "top-right" | "center" | "bottom-left" | "bottom-right";
+type StudioMockupId =
+  | "cup"
+  | "car"
+  | "tv"
+  | "placard"
+  | "hoarding"
+  | "shirt"
+  | "shopping-bag"
+  | "table-tent";
 
 @Component({
   standalone: true,
@@ -84,6 +93,7 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
 
   @ViewChild("qrCanvas", { read: ElementRef }) qrCanvas?: ElementRef<HTMLElement>;
   @ViewChild("qrCanvasMobile", { read: ElementRef }) qrCanvasMobile?: ElementRef<HTMLElement>;
+  @ViewChild("templateSlider", { read: ElementRef }) templateSlider?: ElementRef<HTMLDivElement>;
   @ViewChild("editorSection", { read: ElementRef }) editorSection?: ElementRef<HTMLElement>;
   @ViewChild("mobilePreviewSection", { read: ElementRef }) mobilePreviewSection?: ElementRef<HTMLElement>;
   @ViewChild("composeStage", { static: false }) composeStage?: ElementRef<HTMLDivElement>;
@@ -109,11 +119,13 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
     logoSize: 22,
     logoMargin: 4,
     labelText: "Scan me",
-    labelPos: "below" as "below" | "none",
+    labelPos: "up" as "up" | "down",
     captionText: "",
   };
 
   qrShareFile: File | null = null;
+  private liveSyncTimer: number | null = null;
+  private liveSyncSeq = 0;
 
   sharePayload: SharePayload = {
     title: "QR Code",
@@ -253,6 +265,8 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
       id: "clean",
       name: "Clean",
       desc: "Minimal black & white",
+      category: "minimal",
+      previewMode: "card",
       thumbLabel: "⬛",
       needsLogo: false,
       fg: "#111827",
@@ -267,6 +281,8 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
       id: "brand",
       name: "Brand Card",
       desc: "Soft card with label",
+      category: "business",
+      previewMode: "card",
       thumbLabel: "🏷️",
       needsLogo: false,
       fg: "#1d4ed8",
@@ -281,6 +297,8 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
       id: "glow",
       name: "Glow Pro",
       desc: "Premium dark glowing style",
+      category: "cute",
+      previewMode: "sticker",
       thumbLabel: "✨",
       needsLogo: false,
       fg: "#e5e7eb",
@@ -295,6 +313,8 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
       id: "poster",
       name: "Poster Style",
       desc: "Marketing style with caption",
+      category: "business",
+      previewMode: "card",
       thumbLabel: "📣",
       needsLogo: false,
       fg: "#7c3aed",
@@ -309,6 +329,8 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
       id: "logo",
       name: "Logo Center",
       desc: "Best for brand identity",
+      category: "business",
+      previewMode: "card",
       thumbLabel: "🖼️",
       needsLogo: true,
       fg: "#111827",
@@ -319,12 +341,308 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
       frame: "soft",
       label: "Scan with logo",
     },
+    {
+      id: "wedding",
+      name: "Wedding Invite",
+      desc: "Romantic invitation card frame",
+      category: "romantic",
+      previewMode: "portrait",
+      thumbLabel: "💍",
+      needsLogo: false,
+      fg: "#7c2d12",
+      bg: "#fffaf5",
+      dots: "classy-rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+      label: "Scan for RSVP",
+      caption: "With love, from our family to yours",
+      labelPos: "up",
+    },
+    {
+      id: "shop-pay",
+      name: "Shop Payment",
+      desc: "Counter-ready payment stand",
+      category: "business",
+      previewMode: "card",
+      thumbLabel: "💳",
+      needsLogo: false,
+      fg: "#0f172a",
+      bg: "#ffffff",
+      dots: "rounded",
+      cornerSquare: "square",
+      cornerDot: "dot",
+      frame: "bold",
+      label: "Pay here",
+      caption: "Fast checkout for in-store customers",
+      labelPos: "down",
+    },
+    {
+      id: "cute-sticker",
+      name: "Cute Sticker",
+      desc: "Playful sticker with a friendly feel",
+      category: "cute",
+      previewMode: "sticker",
+      thumbLabel: "🌟",
+      needsLogo: false,
+      fg: "#111827",
+      bg: "#fffef7",
+      dots: "rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "glow",
+      label: "Scan me!",
+      caption: "Tap in for the good stuff",
+      labelPos: "up",
+    },
+    {
+      id: "menu-card",
+      name: "Menu Card",
+      desc: "Elegant restaurant table card",
+      category: "business",
+      previewMode: "playing-card",
+      thumbLabel: "🍽️",
+      needsLogo: false,
+      fg: "#111827",
+      bg: "#ffffff",
+      dots: "classy-rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+      label: "Scan for menu",
+      caption: "For dine-in customers only",
+      labelPos: "up",
+    },
+    {
+      id: "gift-tag",
+      name: "Gift Tag",
+      desc: "Ribbon-style premium print sticker",
+      category: "gift-card",
+      previewMode: "sticker",
+      thumbLabel: "🎁",
+      needsLogo: false,
+      fg: "#111827",
+      bg: "#fffdfa",
+      dots: "classy-rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+      label: "A surprise inside",
+      caption: "Scan to open your gift message",
+      labelPos: "down",
+    },
+    {
+      id: "coffee-pass",
+      name: "Coffee Cup",
+      desc: "Cafe-ready takeaway order frame",
+      category: "mug-cup",
+      previewMode: "mug",
+      thumbLabel: "☕",
+      needsLogo: false,
+      fg: "#2b2118",
+      bg: "#fffaf2",
+      dots: "rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+      label: "Scan for order",
+      caption: "Hot deals and cafe rewards",
+      labelPos: "down",
+    },
+    {
+      id: "ticket-stub",
+      name: "Ticket Stub",
+      desc: "Event ticket frame made for print",
+      category: "festival",
+      previewMode: "playing-card",
+      thumbLabel: "🎟️",
+      needsLogo: false,
+      fg: "#111827",
+      bg: "#ffffff",
+      dots: "rounded",
+      cornerSquare: "square",
+      cornerDot: "dot",
+      frame: "bold",
+      label: "Scan for entry",
+      caption: "Present this pass at the gate",
+      labelPos: "up",
+    },
+    {
+      id: "portrait-heart",
+      name: "Portrait Heart",
+      desc: "Soft heart portrait composition for greeting cards",
+      category: "portrait",
+      previewMode: "portrait",
+      thumbLabel: "💗",
+      needsLogo: false,
+      fg: "#1f2937",
+      bg: "#fff7fb",
+      dots: "classy-rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+      label: "Scan this from my heart",
+      caption: "A little moment made just for you",
+      labelPos: "down",
+    },
+    {
+      id: "playing-card",
+      name: "Playing Card",
+      desc: "Collector-style reveal card with a bold center QR",
+      category: "playing-card",
+      previewMode: "playing-card",
+      thumbLabel: "🂡",
+      needsLogo: false,
+      fg: "#111827",
+      bg: "#fffdf8",
+      dots: "rounded",
+      cornerSquare: "square",
+      cornerDot: "dot",
+      frame: "bold",
+      label: "Open the card",
+      caption: "Scan for your reveal",
+      labelPos: "up",
+    },
+    {
+      id: "polaroid",
+      name: "Polaroid Note",
+      desc: "Tape, shadow, and handwritten-style mini memory card",
+      category: "cute",
+      previewMode: "card",
+      thumbLabel: "📷",
+      needsLogo: false,
+      fg: "#334155",
+      bg: "#ffffff",
+      dots: "rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+      label: "A tiny memory",
+      caption: "Scan for the full story",
+      labelPos: "down",
+    },
+    {
+      id: "sticker-sheet",
+      name: "Sticker Sheet",
+      desc: "Print-friendly repeated mini stickers on one page",
+      category: "sticker-sheet",
+      previewMode: "sticker-sheet",
+      thumbLabel: "🧷",
+      needsLogo: false,
+      fg: "#111827",
+      bg: "#ffffff",
+      dots: "rounded",
+      cornerSquare: "extra-rounded",
+      cornerDot: "dot",
+      frame: "soft",
+      label: "Scan me",
+      caption: "Peel, stick, share",
+      labelPos: "down",
+    },
   ];
 
   selectedTemplateId = "clean";
+  selectedTemplateCategory = "all";
+  previewMode: "phone" | "card" | "sticker" | "portrait" | "mug" | "playing-card" | "sticker-sheet" = "phone";
+  printConfig = {
+    mode: "single" as "single" | "multiple" | "sticker-sheet" | "a4" | "postcard" | "card",
+    copies: 1,
+    orientation: "portrait" as "portrait" | "landscape",
+    margin: 12,
+    padding: 16,
+    printSafeBackground: true,
+    hideUiForPrint: true,
+  };
+  designerMeta = {
+    title: "",
+    subtitle: "",
+    cta: "Scan me",
+    emoji: "✨",
+    icon: "heart",
+    handwrite: false,
+  };
+  templateCategories = [
+    { id: "all", label: "All Studio" },
+    { id: "romantic", label: "Romantic" },
+    { id: "cute", label: "Cute" },
+    { id: "minimal", label: "Minimal" },
+    { id: "gift-card", label: "Gift Card" },
+    { id: "portrait", label: "Portrait QR" },
+    { id: "mug-cup", label: "Mug / Cup QR" },
+    { id: "playing-card", label: "Playing Card" },
+    { id: "sticker-sheet", label: "Sticker Sheet" },
+    { id: "festival", label: "Festival / Greeting" },
+    { id: "business", label: "Business Elegant" },
+  ];
+  previewModes = [
+    { id: "phone", label: "Phone" },
+    { id: "card", label: "Card" },
+    { id: "sticker", label: "Sticker" },
+    { id: "portrait", label: "Portrait Art" },
+    { id: "mug", label: "Mug" },
+    { id: "playing-card", label: "Playing Card" },
+    { id: "sticker-sheet", label: "Sticker Sheet" },
+  ] as const;
+  trustChips = [
+    "Privacy-first QR design",
+    "Print-ready, stylish, instant",
+    "Runs in your browser",
+    "Fast, creative, shareable",
+  ];
+  studioStoryCards = [
+    {
+      title: "Romantic QR Cards",
+      body: "Turn a simple link into a keepsake card with soft messages, elegant frames, and greeting-card energy.",
+    },
+    {
+      title: "Gift & Surprise Moments",
+      body: "Design QR tags for flowers, parcels, return gifts, and reveals people will actually want to keep.",
+    },
+    {
+      title: "Cafe, Menu & Table Print",
+      body: "Create cup mockups, menu cards, and elegant table-tent layouts that feel ready for real spaces.",
+    },
+  ];
 
   get selectedTemplateName(): string {
     return this.qrTemplates.find((t) => t.id === this.selectedTemplateId)?.name || this.selectedTemplateId;
+  }
+
+  get filteredTemplates() {
+    if (this.selectedTemplateCategory === "all") return this.qrTemplates;
+    return this.qrTemplates.filter((t: any) => t.category === this.selectedTemplateCategory);
+  }
+
+  get activeTemplate(): any {
+    return this.qrTemplates.find((t: any) => t.id === this.selectedTemplateId) || this.qrTemplates[0];
+  }
+
+  get previewTitle(): string {
+    return this.designerMeta.title.trim() || this.activeTemplate?.name || this.item?.title || "QR Story";
+  }
+
+  get previewSubtitle(): string {
+    return this.designerMeta.subtitle.trim() || this.activeTemplate?.caption || "Create beautiful scannable moments";
+  }
+
+  get previewCta(): string {
+    return this.designerMeta.cta.trim() || this.design.labelText.trim() || "Scan me";
+  }
+
+  get decorativeGlyph(): string {
+    const map: Record<string, string> = {
+      heart: "♥",
+      spark: "✦",
+      flower: "✿",
+      gift: "🎁",
+      cup: "☕",
+      card: "♠",
+    };
+    return map[this.designerMeta.icon] || "✦";
+  }
+
+  get sheetCopies() {
+    return Array.from({ length: Math.max(1, Math.min(12, this.printConfig.copies)) }, (_, index) => index);
   }
 
   steps = [
@@ -356,6 +674,17 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
   studioBgUrl: string | null = null;
   studioPreviewUrl: string | null = null;
   studioSourceFile: File | null = null;
+  studioMockupId: StudioMockupId | null = null;
+  studioMockups = [
+    { id: "cup", name: "Cup", icon: "☕" },
+    { id: "car", name: "Car", icon: "🚗" },
+    { id: "tv", name: "TV", icon: "📺" },
+    { id: "placard", name: "Placard", icon: "🪧" },
+    { id: "hoarding", name: "Hoarding", icon: "🏙️" },
+    { id: "shirt", name: "T-Shirt", icon: "👕" },
+    { id: "shopping-bag", name: "Bag", icon: "🛍️" },
+    { id: "table-tent", name: "Table Tent", icon: "🍽️" },
+  ] as const;
 
   studio = {
     x: 40,
@@ -474,6 +803,10 @@ ngAfterViewInit(): void {
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
+    if (this.liveSyncTimer !== null) {
+      window.clearTimeout(this.liveSyncTimer);
+      this.liveSyncTimer = null;
+    }
     this.revokePngUrl();
     this.trustHero.clear();
     this.closeMobilePreviewSheet(true);
@@ -535,7 +868,7 @@ ngAfterViewInit(): void {
     this.design.cornerSquare = p.cornerSquare;
     this.design.cornerDot = p.cornerDot;
     this.design.frame = p.frame;
-    this.refreshStyledQr(true);
+    this.onDesignChange();
   }
 
   goStep(step: number) {
@@ -568,6 +901,7 @@ ngAfterViewInit(): void {
   applyQrTemplate(t: any) {
   this.selectedTemplateId = t.id;
   this.showDesign = true;
+  this.previewMode = t.previewMode || "card";
 
   this.design.fg = t.fg;
   this.design.bg = t.bg;
@@ -576,7 +910,14 @@ ngAfterViewInit(): void {
   this.design.cornerDot = t.cornerDot as any;
   this.design.frame = t.frame as any;
   this.design.labelText = t.label || "Scan me";
-  this.design.labelPos = "below";
+  this.design.labelPos = t.labelPos || "up";
+  this.design.captionText = t.caption || this.design.captionText || "";
+  this.designerMeta.title = t.title || t.name || "";
+  this.designerMeta.subtitle = t.subtitle || t.caption || "";
+  this.designerMeta.cta = t.label || this.designerMeta.cta || "Scan me";
+  this.designerMeta.emoji = t.emoji || this.designerMeta.emoji || "✨";
+  this.designerMeta.icon = t.icon || this.designerMeta.icon || "heart";
+  this.designerMeta.handwrite = !!t.handwrite;
   this.design.ecc = t.needsLogo ? "H" : "Q";
 
   if (!t.needsLogo && this.item?.slug !== "upi") {
@@ -589,7 +930,8 @@ ngAfterViewInit(): void {
   // wait for DOM to render preview host, then draw QR
   queueMicrotask(() => {
     requestAnimationFrame(() => {
-      this.refreshStyledQr(true);
+      this.onDesignChange();
+      this.keepActiveTemplateVisible();
     });
   });
 }
@@ -598,7 +940,61 @@ ngAfterViewInit(): void {
     return {
       "--tp-fg": t.fg,
       "--tp-bg": t.bg,
+      "--tp-accent": t.accent || t.fg,
     };
+  }
+
+  getActiveTemplateClass(): string {
+    return this.selectedTemplateId || "clean";
+  }
+
+  selectTemplateCategory(categoryId: string) {
+    this.selectedTemplateCategory = categoryId;
+    if (!this.filteredTemplates.some((t: any) => t.id === this.selectedTemplateId)) {
+      this.applyQrTemplate(this.filteredTemplates[0] || this.qrTemplates[0]);
+      return;
+    }
+    queueMicrotask(() => this.keepActiveTemplateVisible());
+  }
+
+  setPreviewMode(mode: typeof this.previewMode) {
+    this.previewMode = mode;
+  }
+
+  adjustCopies(delta: number) {
+    const next = Math.max(1, Math.min(24, this.printConfig.copies + delta));
+    this.printConfig.copies = next;
+  }
+
+  selectPreviousTemplate() {
+    const list = this.filteredTemplates.length ? this.filteredTemplates : this.qrTemplates;
+    const currentIndex = list.findIndex((t: any) => t.id === this.selectedTemplateId);
+    const nextIndex = currentIndex <= 0 ? list.length - 1 : currentIndex - 1;
+    this.applyQrTemplate(list[nextIndex]);
+  }
+
+  selectNextTemplate() {
+    const list = this.filteredTemplates.length ? this.filteredTemplates : this.qrTemplates;
+    const currentIndex = list.findIndex((t: any) => t.id === this.selectedTemplateId);
+    const nextIndex = currentIndex >= list.length - 1 ? 0 : currentIndex + 1;
+    this.applyQrTemplate(list[nextIndex]);
+  }
+
+  scrollTemplateSlider(direction: "prev" | "next") {
+    const host = this.templateSlider?.nativeElement;
+    if (!host) return;
+    const amount = Math.max(220, Math.round(host.clientWidth * 0.72));
+    host.scrollBy({
+      left: direction === "next" ? amount : -amount,
+      behavior: "smooth",
+    });
+  }
+
+  private keepActiveTemplateVisible() {
+    const host = this.templateSlider?.nativeElement;
+    if (!host) return;
+    const active = host.querySelector(".templateCard.active") as HTMLElement | null;
+    active?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   }
 
   onLogoPick(ev: Event) {
@@ -611,7 +1007,7 @@ ngAfterViewInit(): void {
       this.design.logoDataUrl = String(reader.result || "");
       this.design.ecc = "H";
       this.currentStep = 5;
-      this.refreshStyledQr(true);
+      this.onDesignChange();
       this.syncCurrentStep();
     };
     reader.readAsDataURL(file);
@@ -717,16 +1113,17 @@ ngAfterViewInit(): void {
     try {
       const res = await fetch(this.qrPngUrl);
       const blob = await res.blob();
+      const stickerBlob = await this.buildPosterPng(blob);
 
       const slug = this.item?.slug || "qr";
       const safeSlug = String(slug).replace(/[^a-z0-9\-]/gi, "-").toLowerCase();
-      const filename = `smartutilities-${safeSlug}-qr.png`;
+      const filename = `smartutilities-${safeSlug}-sticker.png`;
 
-      this.qrShareFile = new File([blob], filename, { type: "image/png" });
+      this.qrShareFile = new File([stickerBlob], filename, { type: "image/png" });
 
       this.sharePayload = {
         title: this.item?.title || "QR Code",
-        text: `QR ready: ${this.item?.title || "QR Code"}`,
+        text: `Sticker ready: ${this.item?.title || "QR Code"}`,
         url: location.href,
         file: this.qrShareFile,
       };
@@ -817,13 +1214,12 @@ ngAfterViewInit(): void {
       this.updateUpiProviderFromId(this.m.upi);
       this.applyDefaultLogoIfNeeded();
     }
-
-    if (this.hasGenerated) {
-      this.clearOutput();
-      this.toastMsg("Edited — generate again ✅");
-    }
-
+    this.scheduleLiveQrSync();
     this.syncCurrentStep();
+  }
+
+  onDesignChange() {
+    this.scheduleLiveQrSync(true);
   }
 
   canGenerate(): boolean {
@@ -1171,7 +1567,8 @@ ngAfterViewInit(): void {
     const pngBlob = await this.toBrowserBlob(rawPng, "image/png");
 
     if (pngBlob) {
-      const file = new File([pngBlob], `qr-${this.item?.slug || "code"}.png`, {
+      const stickerBlob = await this.buildPosterPng(pngBlob);
+      const file = new File([stickerBlob], `smartutilities-${this.item?.slug || "code"}-sticker.png`, {
         type: "image/png",
       });
 
@@ -1180,7 +1577,7 @@ ngAfterViewInit(): void {
       this.sharePayload = {
         title: `${this.item?.title || "QR Code"} • SmartUtilitiesAI`,
         text:
-          `✅ Your QR code is ready!\n` +
+          `✅ Your QR sticker is ready!\n` +
           `Type: ${this.item?.title || "QR Code"}`,
         url: pageUrl,
         file,
@@ -1225,13 +1622,107 @@ ngAfterViewInit(): void {
     return new Blob([u8], { type: mime });
   }
 
-  downloadPng() {
+  async downloadPng() {
     if (!this.qrPngUrl) return;
-    const a = document.createElement("a");
-    a.href = this.qrPngUrl;
-    a.download = `qr-${this.item?.slug || "code"}.png`;
-    a.click();
-    this.toastMsg("PNG downloaded ✅");
+
+    try {
+      const res = await fetch(this.qrPngUrl);
+      const blob = await res.blob();
+      const stickerBlob = await this.buildPosterPng(blob);
+      const url = URL.createObjectURL(stickerBlob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `smartutilities-${this.item?.slug || "code"}-sticker.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      this.toastMsg("Sticker PNG downloaded ✅");
+    } catch {
+      this.error = "Could not export the full sticker image. Please try again.";
+    }
+  }
+
+  async printSticker() {
+    if (!this.qrPngUrl) return;
+
+    try {
+      const res = await fetch(this.qrPngUrl);
+      const blob = await res.blob();
+      const stickerBlob = await this.buildPosterPng(blob);
+      const url = URL.createObjectURL(stickerBlob);
+      const win = window.open("", "_blank", "noopener,noreferrer,width=900,height=1200");
+
+      if (!win) {
+        this.toastMsg("Popup blocked. Please allow popups to print.");
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      const markup = this.buildPrintMarkup(url);
+
+      win.document.write(`<!doctype html>
+<html>
+  <head>
+    <title>Print Sticker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      html,body{margin:0;padding:0;background:#fff;font-family:Arial,sans-serif}
+      body{padding:${this.printConfig.margin}mm}
+      .printGrid{display:grid;grid-template-columns:${this.getPrintGridColumns()};gap:${this.printConfig.padding}px;align-items:start}
+      .printCard{break-inside:avoid;page-break-inside:avoid}
+      .printCard img{width:100%;height:auto;display:block}
+      @page{size:A4 ${this.printConfig.orientation};margin:${this.printConfig.margin}mm}
+      @media print{body{padding:0}}
+    </style>
+  </head>
+  <body>
+    ${markup}
+    <script>
+      window.addEventListener('load', function () {
+        setTimeout(function () { window.print(); }, 120);
+      });
+      window.addEventListener('afterprint', function () { window.close(); });
+    <\/script>
+  </body>
+</html>`);
+      win.document.close();
+      this.toastMsg("Print preview opened ✅");
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      this.error = "Could not open the print-ready sticker preview.";
+    }
+  }
+
+  async exportDesignPdf() {
+    if (!this.qrPngUrl) return;
+
+    try {
+      const res = await fetch(this.qrPngUrl);
+      const blob = await res.blob();
+      const stickerBlob = await this.buildPosterPng(blob);
+      const bytes = await stickerBlob.arrayBuffer();
+      const pdf = await PDFDocument.create();
+      const png = await pdf.embedPng(bytes);
+      const page = pdf.addPage(
+        this.printConfig.orientation === "landscape" ? [842, 595] : [595, 842]
+      );
+      const placements = this.getPrintPlacements(page.getWidth(), page.getHeight(), png.width, png.height);
+
+      placements.forEach((placement) => {
+        page.drawImage(png, placement);
+      });
+
+      const out = await pdf.save();
+      const url = URL.createObjectURL(new Blob([out], { type: "application/pdf" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `smartutilities-${this.item?.slug || "qr"}-design.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      this.toastMsg("Design PDF downloaded ✅");
+    } catch {
+      this.error = "Could not export the design PDF.";
+    }
   }
 
   downloadSvg() {
@@ -1271,6 +1762,10 @@ ngAfterViewInit(): void {
   }
 
   private clearOutput() {
+    if (this.liveSyncTimer !== null) {
+      window.clearTimeout(this.liveSyncTimer);
+      this.liveSyncTimer = null;
+    }
     this.revokePngUrl();
     this.qrPngUrl = null;
     this.qrSvg = null;
@@ -1288,6 +1783,7 @@ ngAfterViewInit(): void {
     this.studioFileName = "";
     this.studioFileType = "none";
     this.studioSourceFile = null;
+    this.studioMockupId = null;
 
     if (this.studioBgUrl) {
       URL.revokeObjectURL(this.studioBgUrl);
@@ -1306,6 +1802,56 @@ ngAfterViewInit(): void {
     });
 
     this.currentStep = this.canGenerate() ? 2 : 1;
+  }
+
+  private scheduleLiveQrSync(forcePreview = false) {
+    if (this.liveSyncTimer !== null) {
+      window.clearTimeout(this.liveSyncTimer);
+    }
+
+    const seq = ++this.liveSyncSeq;
+    this.liveSyncTimer = window.setTimeout(async () => {
+      this.liveSyncTimer = null;
+
+      if (!this.viewReady) return;
+
+      if (!this.canGenerate()) {
+        this.revokePngUrl();
+        this.qrPngUrl = null;
+        this.qrSvg = null;
+        this._qrValue.set("");
+        this.hasGenerated = false;
+        this.qrShareFile = null;
+        this.sharePayload = {
+          title: this.item?.title || "QR Code",
+          text: "Generated QR from SmartUtilities.",
+          url: location.href,
+          file: null,
+        };
+        this.syncCurrentStep();
+        await this.refreshStyledQr(forcePreview);
+        return;
+      }
+
+      try {
+        const value = this.buildValue();
+        if (!String(value || "").trim()) return;
+
+        this._qrValue.set(value);
+        this.applyDefaultLogoIfNeeded();
+        await this.ensureQrRendered();
+
+        if (seq !== this.liveSyncSeq) return;
+
+        await this.buildExportsForDownloadAndShare();
+        if (seq !== this.liveSyncSeq) return;
+
+        this.hasGenerated = true;
+        this.syncCurrentStep();
+      } catch {
+        // Live sync should stay non-blocking while the user edits.
+      }
+    }, 120);
   }
 
   private safeClearCanvas() {
@@ -1420,37 +1966,181 @@ ngAfterViewInit(): void {
     ctx.closePath();
   }
 
+  private getLabelPosition(): "up" | "down" {
+    return this.design?.labelPos === "down" ? "down" : "up";
+  }
+
+  private getStickerTopText(): string {
+    const customTitle = String(this.designerMeta?.title || "").trim();
+    if (customTitle) return customTitle;
+    const label = String(this.design?.labelText || "").trim();
+    return label && this.getLabelPosition() === "up" ? label : "";
+  }
+
+  private getStickerBottomText(): string {
+    const parts: string[] = [];
+    const customSubtitle = String(this.designerMeta?.subtitle || "").trim();
+    const customCta = String(this.designerMeta?.cta || "").trim();
+    const label = String(this.design?.labelText || "").trim();
+    const caption = String(this.design?.captionText || "").trim();
+
+    if (customSubtitle) {
+      parts.push(customSubtitle);
+    } else if (caption) {
+      parts.push(caption);
+    }
+
+    if (customCta) {
+      parts.push(customCta);
+    } else if (label && this.getLabelPosition() === "down") {
+      parts.push(label);
+    }
+
+    return parts.join("\n").trim();
+  }
+
+  private getPrintGridColumns(): string {
+    switch (this.printConfig.mode) {
+      case "sticker-sheet":
+        return "repeat(3, minmax(0, 1fr))";
+      case "multiple":
+      case "a4":
+        return "repeat(2, minmax(0, 1fr))";
+      default:
+        return "minmax(0, 1fr)";
+    }
+  }
+
+  private buildPrintMarkup(url: string): string {
+    const copies = Math.max(1, this.printConfig.mode === "single" ? 1 : this.printConfig.copies);
+    const cards = Array.from({ length: copies }, () => {
+      const style =
+        this.printConfig.mode === "postcard"
+          ? 'style="max-width:420px;margin:0 auto"'
+          : this.printConfig.mode === "card"
+          ? 'style="max-width:360px;margin:0 auto"'
+          : "";
+      return `<div class="printCard" ${style}><img src="${url}" alt="QR Sticker" /></div>`;
+    }).join("");
+    return `<div class="printGrid">${cards}</div>`;
+  }
+
+  private getPrintPlacements(pageW: number, pageH: number, imgW: number, imgH: number) {
+    const margin = this.printConfig.margin * 2.835;
+    const gap = this.printConfig.padding;
+    const copies = Math.max(1, this.printConfig.mode === "single" ? 1 : this.printConfig.copies);
+    const cols = this.printConfig.mode === "sticker-sheet" ? 3 : this.printConfig.mode === "multiple" || this.printConfig.mode === "a4" ? 2 : 1;
+    const rows = Math.max(1, Math.ceil(copies / cols));
+    const cellW = (pageW - margin * 2 - gap * (cols - 1)) / cols;
+    const cellH = (pageH - margin * 2 - gap * (rows - 1)) / rows;
+    const scale = Math.min(cellW / imgW, cellH / imgH, this.printConfig.mode === "card" ? 0.62 : this.printConfig.mode === "postcard" ? 0.78 : 1);
+
+    return Array.from({ length: copies }, (_, index) => {
+      const col = index % cols;
+      const row = Math.floor(index / cols);
+      const width = imgW * scale;
+      const height = imgH * scale;
+      const x = margin + col * (cellW + gap) + (cellW - width) / 2;
+      const y = margin + row * (cellH + gap) + (cellH - height) / 2;
+      return { x, y, width, height };
+    });
+  }
+
+  private wrapCanvasText(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    maxWidth: number
+  ): string[] {
+    const normalized = String(text || "")
+      .replace(/\r/g, "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    const lines: string[] = [];
+
+    for (const paragraph of normalized) {
+      const words = paragraph.split(/\s+/).filter(Boolean);
+      let current = "";
+
+      for (const word of words) {
+        const next = current ? `${current} ${word}` : word;
+        if (!current || ctx.measureText(next).width <= maxWidth) {
+          current = next;
+        } else {
+          lines.push(current);
+          current = word;
+        }
+      }
+
+      if (current) lines.push(current);
+    }
+
+    return lines.length ? lines : [""];
+  }
+
+  private drawWrappedCenterText(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    maxWidth: number,
+    lineHeight: number
+  ): number {
+    const lines = this.wrapCanvasText(ctx, text, maxWidth);
+    lines.forEach((line, index) => {
+      ctx.fillText(line, x, y + lineHeight * index);
+    });
+    return lines.length * lineHeight;
+  }
+
   private async buildPosterPng(qrPngBlob: Blob): Promise<Blob> {
-    const label = (this.design?.labelPos === "below" ? this.design?.labelText || "" : "").trim();
-    const caption = (this.design?.captionText || "").trim();
+    const topText = this.getStickerTopText();
+    const bottomText = this.getStickerBottomText();
+    const templateId = this.selectedTemplateId || "clean";
 
     const qrBmp = await this.blobToImageBitmap(qrPngBlob);
 
-    const pad = 24;
-    const cardPad = 18;
-    const gap = 10;
+    const pad = 26;
+    const cardPadX = 24;
+    const cardPadY = 22;
+    const gap = 14;
 
     const qrW = qrBmp.width;
     const qrH = qrBmp.height;
-
-    const labelH = label ? 22 : 0;
-    const captionH = caption ? 22 : 0;
-
-    const cardW = Math.max(qrW + cardPad * 2, 360);
-    const cardH = cardPad * 2 + qrH + (labelH ? gap + labelH : 0) + (captionH ? 6 + captionH : 0);
-
-    const outW = cardW + pad * 2;
-    const outH = cardH + pad * 2;
+    const contentW = Math.max(qrW + cardPadX * 2, 420);
+    const contentMaxTextW = contentW - 64;
 
     const canvas = document.createElement("canvas");
-    canvas.width = outW;
-    canvas.height = outH;
-
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas not supported");
 
-    ctx.fillStyle = "#0B1220";
-    ctx.fillRect(0, 0, outW, outH);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+
+    ctx.font = "900 30px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    const topLines = topText ? this.wrapCanvasText(ctx, topText, contentMaxTextW) : [];
+    const topTextH = topLines.length ? topLines.length * 36 : 0;
+
+    ctx.font = "700 20px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    const bottomLines = bottomText ? this.wrapCanvasText(ctx, bottomText, contentMaxTextW) : [];
+    const bottomTextH = bottomLines.length ? bottomLines.length * 26 : 0;
+
+    const cardW = contentW;
+    const cardH =
+      cardPadY * 2 +
+      (topTextH ? topTextH + gap : 0) +
+      qrH +
+      (bottomTextH ? gap + bottomTextH : 0);
+
+    const footerH = 34;
+    const outW = cardW + pad * 2;
+    const outH = cardH + pad * 2 + footerH + 10;
+
+    canvas.width = outW;
+    canvas.height = outH;
+
+    this.paintStickerBackground(ctx, templateId, outW, outH);
 
     const cardX = pad;
     const cardY = pad;
@@ -1465,6 +2155,7 @@ ngAfterViewInit(): void {
     ctx.font = "700 14px system-ui, -apple-system, Segoe UI, Roboto, Arial";
     ctx.fillStyle = "rgba(148,163,184,.9)";
     ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.fillText(typeLabel, outW / 2, 18);
 
     ctx.shadowColor = "rgba(0,0,0,.35)";
@@ -1479,29 +2170,30 @@ ngAfterViewInit(): void {
     ctx.fillStyle = this.design?.bg || "#ffffff";
     this.roundRect(ctx, cardX + 10, cardY + 10, cardW - 20, cardH - 20, 14);
     ctx.fill();
+    this.paintStickerCardDecor(ctx, templateId, cardX + 10, cardY + 10, cardW - 20, cardH - 20);
 
     const qrX = cardX + (cardW - qrW) / 2;
-    let y = cardY + 10 + cardPad;
+    let y = cardY + 10 + cardPadY;
 
-    ctx.drawImage(qrBmp, qrX, y);
-    y += qrH + gap;
-
+    ctx.textBaseline = "top";
     ctx.fillStyle = this.design?.fg || "#111827";
     ctx.textAlign = "center";
 
-    if (label) {
-      ctx.font = "700 16px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-      ctx.fillText(label, cardX + cardW / 2, y + 16);
-      y += labelH;
+    if (topText) {
+      ctx.font = "900 30px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      y += this.drawWrappedCenterText(ctx, topText, cardX + cardW / 2, y, contentMaxTextW, 36);
+      y += gap;
     }
 
-    if (caption) {
-      ctx.font = "600 13px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-      ctx.fillStyle = "rgba(71,85,105,.95)";
-      ctx.fillText(caption, cardX + cardW / 2, y + 14);
-    }
+    ctx.drawImage(qrBmp, qrX, y);
+    y += qrH;
 
-    const footerH = 34;
+    if (bottomText) {
+      y += gap;
+      ctx.font = "700 20px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillStyle = "rgba(51,65,85,.98)";
+      this.drawWrappedCenterText(ctx, bottomText, cardX + cardW / 2, y, contentMaxTextW, 26);
+    }
 
     ctx.save();
     ctx.globalAlpha = 0.9;
@@ -1531,6 +2223,217 @@ ngAfterViewInit(): void {
     });
 
     return outBlob;
+  }
+
+  private paintStickerBackground(
+    ctx: CanvasRenderingContext2D,
+    templateId: string,
+    outW: number,
+    outH: number
+  ) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, outH);
+
+    switch (templateId) {
+      case "wedding":
+        gradient.addColorStop(0, "#fff8f2");
+        gradient.addColorStop(1, "#f6e7df");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, outW, outH);
+        ctx.fillStyle = "rgba(190, 24, 93, 0.06)";
+        for (let i = 0; i < 8; i++) {
+          ctx.beginPath();
+          ctx.arc(60 + i * 52, 48 + (i % 2) * 10, 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      case "shop-pay":
+        gradient.addColorStop(0, "#0f172a");
+        gradient.addColorStop(1, "#1e293b");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, outW, outH);
+        ctx.fillStyle = "rgba(255,255,255,0.04)";
+        for (let y = 0; y < outH; y += 28) {
+          ctx.fillRect(0, y, outW, 1);
+        }
+        break;
+      case "cute-sticker":
+        gradient.addColorStop(0, "#fffdf3");
+        gradient.addColorStop(1, "#fef3c7");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, outW, outH);
+        break;
+      case "menu-card":
+        gradient.addColorStop(0, "#fffdf8");
+        gradient.addColorStop(1, "#f7f1e8");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, outW, outH);
+        break;
+      case "gift-tag":
+        gradient.addColorStop(0, "#fffdfa");
+        gradient.addColorStop(1, "#f5efe6");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, outW, outH);
+        break;
+      case "coffee-pass":
+        gradient.addColorStop(0, "#fffaf2");
+        gradient.addColorStop(1, "#ead8c0");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, outW, outH);
+        break;
+      case "ticket-stub":
+        gradient.addColorStop(0, "#f8fafc");
+        gradient.addColorStop(1, "#dbeafe");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, outW, outH);
+        break;
+      default:
+        ctx.fillStyle = "#0B1220";
+        ctx.fillRect(0, 0, outW, outH);
+    }
+  }
+
+  private paintStickerCardDecor(
+    ctx: CanvasRenderingContext2D,
+    templateId: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number
+  ) {
+    switch (templateId) {
+      case "wedding":
+        ctx.save();
+        ctx.strokeStyle = "#d4a373";
+        ctx.lineWidth = 2;
+        this.roundRect(ctx, x + 10, y + 10, w - 20, h - 20, 18);
+        ctx.stroke();
+        ctx.fillStyle = "#be185d";
+        this.drawHeart(ctx, x + 28, y + 28, 10);
+        this.drawHeart(ctx, x + w - 28, y + 28, 10);
+        this.drawHeart(ctx, x + 28, y + h - 28, 10);
+        this.drawHeart(ctx, x + w - 28, y + h - 28, 10);
+        ctx.restore();
+        break;
+      case "shop-pay":
+        ctx.save();
+        ctx.fillStyle = "#0f172a";
+        this.roundRect(ctx, x + 14, y + h - 84, w - 28, 60, 14);
+        ctx.fill();
+        ctx.fillStyle = "#22c55e";
+        this.roundRect(ctx, x + w - 132, y + 18, 102, 34, 10);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 14px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("ACCEPTED", x + w - 81, y + 35);
+        ctx.restore();
+        break;
+      case "cute-sticker":
+        ctx.save();
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 4;
+        this.drawStickerCutout(ctx, x + 6, y + 6, w - 12, h - 12, 18);
+        ctx.stroke();
+        ctx.restore();
+        break;
+      case "menu-card":
+        ctx.save();
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 2;
+        this.roundRect(ctx, x + 14, y + 14, w - 28, h - 28, 10);
+        ctx.stroke();
+        ctx.fillStyle = "#111827";
+        this.roundRect(ctx, x + 26, y + 18, 120, 26, 8);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 14px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("TABLE MENU", x + 86, y + 31);
+        ctx.restore();
+        break;
+      case "gift-tag":
+        ctx.save();
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 2;
+        this.roundRect(ctx, x + 18, y + 18, w - 36, h - 36, 18);
+        ctx.stroke();
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(x + w / 2 - 8, y + 18, 16, h - 36);
+        ctx.fillRect(x + 18, y + h / 2 - 8, w - 36, 16);
+        ctx.restore();
+        break;
+      case "coffee-pass":
+        ctx.save();
+        ctx.fillStyle = "#2b2118";
+        this.roundRect(ctx, x + 20, y + h - 88, w - 40, 64, 16);
+        ctx.fill();
+        ctx.strokeStyle = "#6b4f36";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.35, y + 20);
+        ctx.bezierCurveTo(x + w * 0.33, y + 2, x + w * 0.24, y + 2, x + w * 0.22, y + 32);
+        ctx.stroke();
+        ctx.restore();
+        break;
+      case "ticket-stub":
+        ctx.save();
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 2;
+        this.roundRect(ctx, x + 18, y + 18, w - 36, h - 36, 12);
+        ctx.stroke();
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(x + 18, y + h - 76);
+        ctx.lineTo(x + w - 18, y + h - 76);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+        break;
+      default:
+        break;
+    }
+  }
+
+  private drawHeart(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + size / 2);
+    ctx.bezierCurveTo(cx + size, cy - size / 2, cx + size * 1.6, cy + size * 0.9, cx, cy + size * 1.8);
+    ctx.bezierCurveTo(cx - size * 1.6, cy + size * 0.9, cx - size, cy - size / 2, cx, cy + size / 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private drawStickerCutout(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number
+  ) {
+    const radius = Math.min(r, w / 8, h / 8);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+
+    const notches = [
+      [x + w / 2, y],
+      [x + w, y + h / 2],
+      [x + w / 2, y + h],
+      [x, y + h / 2],
+    ] as const;
+
+    for (const [nx, ny] of notches) {
+      ctx.moveTo(nx + 10, ny);
+      ctx.arc(nx, ny, 10, 0, Math.PI * 2);
+    }
   }
 
   private initLocationMapIfNeeded(force = false) {
@@ -1946,6 +2849,7 @@ ngAfterViewInit(): void {
 
     this.studioFileName = file.name;
     this.studioSourceFile = file;
+    this.studioMockupId = null;
 
     if (this.studioBgUrl) {
       URL.revokeObjectURL(this.studioBgUrl);
@@ -1988,6 +2892,145 @@ ngAfterViewInit(): void {
 
     this.studioFileType = "none";
     this.toastMsg("Please upload an image or PDF file.");
+  }
+
+  applyStudioMockup(id: StudioMockupId) {
+    const mockup = this.studioMockups.find((x) => x.id === id);
+    if (!mockup) return;
+
+    if (this.studioBgUrl) {
+      URL.revokeObjectURL(this.studioBgUrl);
+      this.studioBgUrl = null;
+    }
+
+    if (this.studioPreviewUrl && this.studioPreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(this.studioPreviewUrl);
+    }
+
+    this.studioSourceFile = null;
+    this.studioFileType = "image";
+    this.studioMockupId = id;
+    this.studioFileName = `${mockup.name} mockup`;
+    this.studioPreviewUrl = this.buildStudioMockupDataUrl(id);
+
+    setTimeout(() => {
+      this.fitQrInsideStage();
+      this.placeQrPreset("center");
+      if (id === "cup" || id === "shopping-bag" || id === "table-tent") {
+        this.setStudioQrSize(150);
+      }
+      if (id === "car" || id === "hoarding") {
+        this.setStudioQrSize(170);
+      }
+    }, 60);
+
+    this.currentStep = 6;
+    this.syncCurrentStep();
+    this.toastMsg(`${mockup.name} mockup ready ✅`);
+  }
+
+  async selectStudioMockup(id: StudioMockupId) {
+    if (!this.qrPngUrl) {
+      if (this.canGenerate()) {
+        await this.generate();
+      } else {
+        this.toastMsg("Add your QR content first to preview it on objects.");
+        return;
+      }
+    }
+
+    if (!this.qrPngUrl) {
+      this.toastMsg("Generate the QR first to use object mockups.");
+      return;
+    }
+
+    this.applyStudioMockup(id);
+  }
+
+  private buildStudioMockupDataUrl(id: StudioMockupId): string {
+    const svg = this.buildStudioMockupSvg(id);
+    return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+  }
+
+  private buildStudioMockupSvg(id: StudioMockupId): string {
+    const templates: Record<StudioMockupId, string> = {
+      cup: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <rect width="1200" height="800" fill="#f6f0e8"/>
+          <ellipse cx="600" cy="710" rx="260" ry="40" fill="#d6c6b5"/>
+          <rect x="430" y="180" width="340" height="420" rx="42" fill="#fffdf9" stroke="#2b2118" stroke-width="12"/>
+          <path d="M770 270c70 0 110 46 110 102s-40 102-110 102" fill="none" stroke="#2b2118" stroke-width="18"/>
+          <rect x="500" y="255" width="200" height="210" rx="22" fill="#ece8e2" stroke="#cabfae" stroke-width="6"/>
+          <text x="600" y="130" font-family="Arial, sans-serif" font-size="48" font-weight="700" text-anchor="middle" fill="#2b2118">Print on Cup</text>
+        </svg>`,
+      car: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <rect width="1200" height="800" fill="#dde7f2"/>
+          <rect y="580" width="1200" height="220" fill="#bcccdc"/>
+          <path d="M220 520h760l-40-110-120-70H420l-110 64z" fill="#d62839" stroke="#7f1d1d" stroke-width="12"/>
+          <rect x="410" y="360" width="170" height="120" rx="18" fill="#b7d8f6"/>
+          <rect x="600" y="360" width="180" height="120" rx="18" fill="#b7d8f6"/>
+          <circle cx="380" cy="540" r="62" fill="#111827"/><circle cx="830" cy="540" r="62" fill="#111827"/>
+          <circle cx="380" cy="540" r="28" fill="#cbd5e1"/><circle cx="830" cy="540" r="28" fill="#cbd5e1"/>
+          <rect x="645" y="392" width="120" height="120" rx="18" fill="#f8fafc" stroke="#0f172a" stroke-width="6"/>
+          <text x="600" y="122" font-family="Arial, sans-serif" font-size="48" font-weight="700" text-anchor="middle" fill="#0f172a">Print on Car Door</text>
+        </svg>`,
+      tv: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <rect width="1200" height="800" fill="#e5ecf4"/>
+          <rect x="180" y="150" width="840" height="470" rx="28" fill="#111827"/>
+          <rect x="220" y="190" width="760" height="390" rx="14" fill="#c5d7eb"/>
+          <rect x="490" y="625" width="220" height="22" rx="10" fill="#334155"/>
+          <path d="M520 647l-42 62h244l-42-62" fill="#475569"/>
+          <rect x="520" y="260" width="160" height="160" rx="20" fill="#f8fafc" stroke="#111827" stroke-width="7"/>
+          <text x="600" y="108" font-family="Arial, sans-serif" font-size="48" font-weight="700" text-anchor="middle" fill="#0f172a">Print on TV Screen</text>
+        </svg>`,
+      placard: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <rect width="1200" height="800" fill="#f2efe9"/>
+          <rect x="360" y="130" width="480" height="420" rx="18" fill="#fffdf9" stroke="#111827" stroke-width="10"/>
+          <rect x="560" y="550" width="80" height="170" rx="10" fill="#8b5e3c"/>
+          <rect x="470" y="240" width="260" height="220" rx="18" fill="#eceff5" stroke="#94a3b8" stroke-width="6"/>
+          <text x="600" y="112" font-family="Arial, sans-serif" font-size="48" font-weight="700" text-anchor="middle" fill="#111827">Print on Placard</text>
+        </svg>`,
+      hoarding: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <rect width="1200" height="800" fill="#d9ebff"/>
+          <rect y="610" width="1200" height="190" fill="#d1d5db"/>
+          <rect x="180" y="120" width="840" height="360" rx="12" fill="#0f172a"/>
+          <rect x="220" y="160" width="760" height="280" rx="8" fill="#f8fafc"/>
+          <rect x="310" y="420" width="36" height="240" fill="#6b7280"/>
+          <rect x="854" y="420" width="36" height="240" fill="#6b7280"/>
+          <rect x="520" y="190" width="160" height="160" rx="18" fill="#eceff5" stroke="#0f172a" stroke-width="7"/>
+          <text x="600" y="120" font-family="Arial, sans-serif" font-size="46" font-weight="700" text-anchor="middle" fill="#0f172a">Print on Hoarding</text>
+        </svg>`,
+      shirt: `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <rect width="1200" height="800" fill="#eef2f7"/>
+          <path d="M410 160l88 76h204l88-76 124 92-92 138-62-48v284H440V342l-62 48-92-138z" fill="#f8fafc" stroke="#334155" stroke-width="10"/>
+          <circle cx="600" cy="236" r="54" fill="#e5e7eb"/>
+          <rect x="520" y="320" width="160" height="160" rx="18" fill="#eceff5" stroke="#64748b" stroke-width="6"/>
+          <text x="600" y="114" font-family="Arial, sans-serif" font-size="48" font-weight="700" text-anchor="middle" fill="#0f172a">Print on T-Shirt</text>
+        </svg>`,
+      "shopping-bag": `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <rect width="1200" height="800" fill="#efe8e1"/>
+          <path d="M380 220h440l-42 420H422z" fill="#fffdf9" stroke="#4b5563" stroke-width="10"/>
+          <path d="M500 258c0-62 32-94 100-94s100 32 100 94" fill="none" stroke="#6b7280" stroke-width="12"/>
+          <rect x="500" y="320" width="200" height="200" rx="22" fill="#eceff5" stroke="#cbd5e1" stroke-width="6"/>
+          <text x="600" y="126" font-family="Arial, sans-serif" font-size="48" font-weight="700" text-anchor="middle" fill="#111827">Print on Shopping Bag</text>
+        </svg>`,
+      "table-tent": `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <rect width="1200" height="800" fill="#f5f1ea"/>
+          <path d="M390 620l210-420 210 420z" fill="#fffdf9" stroke="#111827" stroke-width="10"/>
+          <path d="M480 620l120-250 120 250" fill="none" stroke="#d1d5db" stroke-width="8"/>
+          <rect x="500" y="320" width="200" height="180" rx="18" fill="#eceff5" stroke="#94a3b8" stroke-width="6"/>
+          <text x="600" y="114" font-family="Arial, sans-serif" font-size="48" font-weight="700" text-anchor="middle" fill="#111827">Print on Table Tent</text>
+        </svg>`,
+    };
+
+    return templates[id];
   }
 
   private async renderPdfFirstPage(file: File) {
@@ -2045,8 +3088,8 @@ ngAfterViewInit(): void {
   }
 
   async downloadPlacedFile() {
-    if (!this.studioSourceFile || !this.qrPngUrl) {
-      this.toastMsg("Upload a file and generate QR first.");
+    if (!this.studioPreviewUrl || !this.qrPngUrl) {
+      this.toastMsg("Choose a mockup or upload a file first.");
       return;
     }
 
@@ -2060,7 +3103,7 @@ ngAfterViewInit(): void {
       return;
     }
 
-    this.toastMsg("Unsupported file type.");
+    this.toastMsg("This mockup can be downloaded as image only.");
   }
 
   private async downloadPlacedImageFile() {

@@ -8,14 +8,12 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
+import { PDFJS_WORKER_SRC } from "../../../../core/pdf/pdfjs-worker";
 
 import { PDFDocument, rgb, PDFName, PDFArray, PDFDict, PDFHexString, PDFString } from "pdf-lib";
 import * as pdfjsLib from "pdfjs-dist";
 
-(pdfjsLib as any).GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url
-).toString();
+(pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
 
 type ApplyTo = "all" | "range";
 type AreaPos =

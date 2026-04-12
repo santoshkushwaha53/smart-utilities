@@ -4,10 +4,10 @@ import { CommonModule } from '@angular/common';
 import { Component, ElementRef, ViewChild, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { PDFJS_WORKER_SRC } from '../../../../core/pdf/pdfjs-worker';
 import * as pdfjsLib from 'pdfjs-dist';
 import { PDFDocument } from 'pdf-lib';
 
-const PDFJS_WORKER_SRC = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
 
 interface CropRect { x: number; y: number; w: number; h: number; }

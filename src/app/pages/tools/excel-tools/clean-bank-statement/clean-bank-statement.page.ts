@@ -2,11 +2,11 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { PDFJS_WORKER_SRC } from '../../../../core/pdf/pdfjs-worker';
 import * as pdfjsLib from 'pdfjs-dist';
 import { createWorker } from 'tesseract.js';
 import * as XLSX from 'xlsx';
 
-const PDFJS_WORKER_SRC = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
 
 type Issue = { label: string; value: string; type: 'warning' | 'info' };
@@ -59,6 +59,8 @@ type SummaryCard = {
   value: string;
   tone: 'accent' | 'muted' | 'warn';
 };
+
+type PdfPasswordPromptMode = 'optional' | 'required';
 
 const CATEGORY_RULES: readonly CategoryRule[] = [
   { label: 'Groceries', terms: ['grocery', 'supermarket', 'market', 'food', 'cafe', 'bakery', 'mart'] },
@@ -115,6 +117,7 @@ export class CleanBankStatementPage implements OnDestroy {
   pdfPasswordModalOpen = signal(false);
   pdfPasswordVisible = signal(false);
   pdfPasswordError = signal('');
+  pdfPasswordPromptMode = signal<PdfPasswordPromptMode>('optional');
 
   downloadModalOpen = signal(false);
   downloadProgress = signal(0);
@@ -221,6 +224,7 @@ export class CleanBankStatementPage implements OnDestroy {
     this.pdfPasswordModalOpen.set(false);
     this.pdfPasswordVisible.set(false);
     this.pdfPasswordError.set('');
+    this.pdfPasswordPromptMode.set('optional');
     this.downloadModalOpen.set(false);
     this.downloadProgress.set(0);
     this.downloadMessage.set('');
@@ -243,11 +247,18 @@ export class CleanBankStatementPage implements OnDestroy {
   async continueWithPdfPassword() {
     const file = this.currentFile();
     if (!file) return;
-    if (!this.currentPasswordAttempt().trim()) {
+    if (this.pdfPasswordPromptMode() === 'required' && !this.currentPasswordAttempt().trim()) {
       this.pdfPasswordError.set('Enter the PDF password to continue.');
       return;
     }
     await this.loadPdfFile(file, this.currentPasswordAttempt().trim());
+  }
+
+  async skipPdfPassword() {
+    const file = this.currentFile();
+    if (!file) return;
+    this.currentPasswordAttempt.set('');
+    await this.loadPdfFile(file);
   }
 
   async onSheetChange(sheetName: string) {
@@ -367,6 +378,7 @@ export class CleanBankStatementPage implements OnDestroy {
     this.pdfPasswordVisible.set(false);
     this.pdfNeedsPassword.set(false);
     this.pdfPasswordModalOpen.set(false);
+    this.pdfPasswordPromptMode.set('optional');
     this.clearExtractionState();
 
     if (file.size > this.maxFileSize) {
@@ -376,7 +388,9 @@ export class CleanBankStatementPage implements OnDestroy {
     const name = file.name.toLowerCase();
     if (name.endsWith('.pdf')) {
       this.fileType.set('pdf');
-      await this.loadPdfFile(file);
+      this.pdfPasswordModalOpen.set(true);
+      this.pdfPasswordPromptMode.set('optional');
+      this.processingMessage.set('Enter the PDF password if your statement has one, or skip to continue.');
       return;
     }
 
@@ -486,12 +500,13 @@ export class CleanBankStatementPage implements OnDestroy {
       const buffer = await file.arrayBuffer();
       const loadingTask = this.createPdfLoadingTask(buffer, password);
       const pdf = await loadingTask.promise;
-      const rawRows: RawExtractRow[] = [];
+      let rawRows: RawExtractRow[] = [];
       let usedNative = false;
       let usedOcr = false;
 
       this.pdfNeedsPassword.set(false);
       this.pdfPasswordModalOpen.set(false);
+      this.pdfPasswordPromptMode.set('optional');
 
       for (let pageIndex = 1; pageIndex <= pdf.numPages; pageIndex++) {
         this.processingMessage.set(`Extracting page ${pageIndex} of ${pdf.numPages}...`);
@@ -534,14 +549,42 @@ export class CleanBankStatementPage implements OnDestroy {
         return;
       }
 
-      const mode: ExtractionMode =
+      let mode: ExtractionMode =
         usedNative && usedOcr ? 'hybrid' : usedOcr ? 'ocr-only' : 'native-pdf';
 
-      const notes = [
+      let notes = [
         usedNative ? 'Used selectable PDF text where available.' : 'No usable native PDF text found.',
         usedOcr ? 'OCR was used on scanned pages only.' : 'OCR was not needed for this file.',
         'Unclear rows remain marked as Needs Review instead of being guessed.',
       ];
+
+      const firstPassTransactions = this.buildTransactionSet(rawRows);
+      if (this.needsPdfOcrRetry(firstPassTransactions)) {
+        this.processingMessage.set('PDF opened, but transaction rows look weak. Retrying with stronger OCR...');
+        const ocrRows: RawExtractRow[] = [];
+        for (let pageIndex = 1; pageIndex <= pdf.numPages; pageIndex++) {
+          const page = await pdf.getPage(pageIndex);
+          const rows = await this.ocrPdfPage(page, pageIndex);
+          ocrRows.push(
+            ...rows.map((row, index) => ({
+              ...row,
+              order: ocrRows.length + index + 1,
+            })),
+          );
+        }
+
+        const ocrTransactions = this.buildTransactionSet(ocrRows);
+        if (ocrTransactions.length > firstPassTransactions.length) {
+          rawRows = ocrRows;
+          usedOcr = true;
+          mode = usedNative ? 'hybrid' : 'ocr-only';
+          notes = [
+            'The PDF opened successfully, but native extraction looked too weak for transaction rows.',
+            'A full OCR retry was used to recover statement lines from all pages.',
+            'Unclear rows remain marked as Needs Review instead of being guessed.',
+          ];
+        }
+      }
 
       this.processRawRows(rawRows, mode, notes);
     } catch (err: any) {
@@ -549,6 +592,7 @@ export class CleanBankStatementPage implements OnDestroy {
       if (/Password/i.test(message) || err?.name === 'PasswordException') {
         this.pdfNeedsPassword.set(true);
         this.pdfPasswordModalOpen.set(true);
+        this.pdfPasswordPromptMode.set('required');
         this.pdfPasswordError.set(password ? 'That password was not accepted. Please try again.' : '');
         this.lastError.set(password ? '' : 'This PDF is password-protected. Enter the password to continue.');
         this.isProcessing.set(false);
@@ -597,8 +641,7 @@ export class CleanBankStatementPage implements OnDestroy {
     if (notes) this.extractionNotes.set(notes);
 
     this.processingMessage.set('Mapping extracted lines into transactions...');
-    const transactions = this.parseTransactions(cleanedRows);
-    const deduped = this.removeDuplicates() ? this.dropDuplicateRows(transactions) : transactions;
+    const deduped = this.buildTransactionSet(cleanedRows);
     this.transactions.set(deduped);
     this.issueSummary.set(this.scanIssues(deduped));
     this.processingMessage.set(
@@ -607,6 +650,17 @@ export class CleanBankStatementPage implements OnDestroy {
         : 'No transaction rows were confidently extracted yet.',
     );
     this.isProcessing.set(false);
+  }
+
+  private buildTransactionSet(rows: RawExtractRow[]) {
+    const transactions = this.parseTransactions(rows);
+    return this.removeDuplicates() ? this.dropDuplicateRows(transactions) : transactions;
+  }
+
+  private needsPdfOcrRetry(rows: TransactionRecord[]) {
+    if (!rows.length) return true;
+    const confidentRows = rows.filter((row) => !!row.date && (!!row.amount || !!row.debit || !!row.credit));
+    return confidentRows.length < Math.min(3, rows.length);
   }
 
   private parseTransactions(rows: RawExtractRow[]): TransactionRecord[] {

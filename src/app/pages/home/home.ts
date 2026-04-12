@@ -256,6 +256,17 @@ glyph(icon: Icon): string {
     keywords: "qr wifi upi vcard url text whatsapp",
   },
   {
+  title: "Barcode Generator",
+  desc: "Create Code 128, EAN, UPC, Code 39, and other print-ready barcodes instantly with live preview and downloads.",
+  cta: "Open Barcode Generator",
+  path: "/barcode",
+  accent: "cyan",
+  icon: "qr",
+  badge: "New",
+  keywords:
+    "barcode generator code128 code39 ean13 ean8 upc barcode label inventory retail shipping svg png pdf"
+},
+  {
     title: "File Compare Tools",
     desc: "Compare text and JSON files side by side with clear differences.",
     cta: "Compare Files",

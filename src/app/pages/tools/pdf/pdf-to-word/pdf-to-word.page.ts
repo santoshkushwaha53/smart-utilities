@@ -7,17 +7,12 @@ import { CommonModule } from "@angular/common";
 import { Component, computed, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
+import { PDFJS_WORKER_SRC } from "../../../../core/pdf/pdfjs-worker";
 
 import JSZip from "jszip";
 
 // pdf.js
 import * as pdfjsLib from "pdfjs-dist";
-
-// ✅ worker URL (Angular-friendly — no ?url default export)
-const PDFJS_WORKER_SRC = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url
-).toString();
 
 // ✅ set once globally at module level
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;

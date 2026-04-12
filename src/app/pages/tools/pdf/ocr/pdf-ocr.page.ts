@@ -4,6 +4,7 @@ import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, computed, inject, signal } from "@angular/core";
 import { DomSanitizer, SafeHtml, SafeResourceUrl } from "@angular/platform-browser";
 import { RouterModule } from "@angular/router";
+import { PDFJS_WORKER_SRC } from "../../../../core/pdf/pdfjs-worker";
 import { createWorker, PSM } from "tesseract.js";
 import * as pdfjsLib from "pdfjs-dist";
 
@@ -133,8 +134,7 @@ export class PdfOcrPage implements OnDestroy {
   });
 
   constructor() {
-    (pdfjsLib as any).GlobalWorkerOptions.workerSrc =
-      "/assets/pdf.worker.min.mjs?v=5.5.207";
+    (pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
   }
 
   ngOnDestroy() {

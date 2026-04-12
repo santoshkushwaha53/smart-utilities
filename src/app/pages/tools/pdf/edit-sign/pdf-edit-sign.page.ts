@@ -5,12 +5,10 @@ import {
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { PDFJS_WORKER_SRC } from '../../../../core/pdf/pdfjs-worker';
 import { PDFDocument, rgb, StandardFonts, degrees } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 
-const PDFJS_WORKER_SRC = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url
-).toString();
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
 
 export type Tool = 'select' | 'text' | 'highlight' | 'draw' | 'rect' | 'sign' | 'erase';

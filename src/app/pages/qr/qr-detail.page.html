@@ -3,7 +3,7 @@
      (FULL REPLACE)
      ========================================================= -->
 
-<div class="qrDetailPage">
+<div class="qrDetailPage" [class.printUiHidden]="printConfig.hideUiForPrint">
   <!-- HERO -->
   <header class="hero">
     <div class="bgFx" aria-hidden="true">
@@ -11,6 +11,19 @@
       <span class="blob b2"></span>
       <span class="blob b3"></span>
       <span class="gridGlow"></span>
+    </div>
+
+    <div class="heroContent">
+      <div class="heroEyebrow">SmartUtilitiesAI QR Design Studio</div>
+      <h1 class="heroTitle">Create QR designs people will actually love to scan</h1>
+      <p class="heroSubtitle">
+        From romantic cards to tea cups, portrait gifts, stickers, and printable mini art,
+        design beautiful QR experiences in seconds.
+      </p>
+
+      <div class="heroTrustChips" aria-label="Studio trust highlights">
+        <span class="trustChip" *ngFor="let chip of trustChips">{{ chip }}</span>
+      </div>
     </div>
 
     <div class="heroActions">
@@ -24,10 +37,10 @@
   <section class="card">
     <div class="cardHead">
       <div>
-        <div class="title">Generate {{ item?.title || "QR Code" }}</div>
+        <div class="title">Design {{ item?.title || "QR Code" }} Like a Studio Piece</div>
         <div class="hint">
-          Fill the details, choose your QR layout, preview it, then download, share, or place it on an image or PDF.
-          Everything runs locally (privacy-first).
+          This is not a plain QR generator. It is a creative design studio for cards, stickers, cups,
+          invites, portrait moments, and print-ready mini art that still scans beautifully.
         </div>
       </div>
 
@@ -78,6 +91,30 @@
       </div>
     </div>
 
+    <div class="studioStepCards" aria-label="Studio flow">
+      <div class="studioStepCard" [class.active]="currentStep <= 2">
+        <span class="studioStepNo">1</span>
+        <div>
+          <div class="studioStepTitle">Choose Content</div>
+          <div class="studioStepText">Pick QR type and add the data.</div>
+        </div>
+      </div>
+      <div class="studioStepCard" [class.active]="currentStep >= 2 && currentStep <= 4">
+        <span class="studioStepNo">2</span>
+        <div>
+          <div class="studioStepTitle">Style & Preview</div>
+          <div class="studioStepText">Select template, preview mode, and object.</div>
+        </div>
+      </div>
+      <div class="studioStepCard" [class.active]="currentStep >= 5">
+        <span class="studioStepNo">3</span>
+        <div>
+          <div class="studioStepTitle">Print & Export</div>
+          <div class="studioStepText">Download PNG, PDF, or print the final design.</div>
+        </div>
+      </div>
+    </div>
+
     <!-- MAIN GRID -->
     <div class="grid">
       <!-- LEFT -->
@@ -117,21 +154,51 @@
         <div class="proSection">
           <div class="formTop">
             <div>
-              <div class="panelTitle">Choose QR layout</div>
-              <div class="microHint">Pick a ready QR layout first. Advanced styling is optional.</div>
+              <div class="panelTitle">Choose a Story-Driven QR Layout</div>
+              <div class="microHint">Pick a mood, then style your QR like a keepsake, sticker, card, portrait, or print object.</div>
             </div>
             <div class="stepBadge">Step 2</div>
           </div>
 
-          <div class="templateGrid">
+          <div class="templateCategoryBar" aria-label="Template categories">
+            <button
+              type="button"
+              class="templateCategoryChip"
+              *ngFor="let cat of templateCategories"
+              [class.active]="selectedTemplateCategory === cat.id"
+              (click)="selectTemplateCategory(cat.id)"
+            >
+              {{ cat.label }}
+            </button>
+          </div>
+
+          <div class="templateSliderHead">
+            <button class="btn ghost sm templateNavBtn" type="button" (click)="selectPreviousTemplate(); scrollTemplateSlider('prev')">
+              ← Previous
+            </button>
+            <div class="templateSliderMeta">
+              <span class="templateSliderKicker">Frame Slider</span>
+              <span class="templateSliderValue">{{ selectedTemplateName }}</span>
+            </div>
+            <button class="btn ghost sm templateNavBtn" type="button" (click)="selectNextTemplate(); scrollTemplateSlider('next')">
+              Next →
+            </button>
+          </div>
+
+          <div class="templateGrid" #templateSlider>
             <button
               type="button"
               class="templateCard"
-              *ngFor="let t of qrTemplates"
+              *ngFor="let t of filteredTemplates"
               [class.active]="selectedTemplateId === t.id"
               (click)="applyQrTemplate(t)"
             >
-              <div class="templateThumb" [ngStyle]="getTemplatePreviewStyle(t)">
+              <div
+                class="templateThumb"
+                [attr.data-template]="t.id"
+                [ngStyle]="getTemplatePreviewStyle(t)"
+              >
+                <div class="templateThumbDeco" aria-hidden="true"></div>
                 <div class="miniQr">
                   <span></span><span></span><span></span><span></span>
                   <div class="miniEye e1"></div>
@@ -534,16 +601,187 @@
             class="input"
             placeholder="e.g., Scan to open menu / Pay via UPI / Follow us"
             [(ngModel)]="design.captionText"
-            (ngModelChange)="refreshStyledQr(true)"
+            (ngModelChange)="onDesignChange()"
           />
           <div class="microHint">Shown under preview when added.</div>
+        </div>
+
+        <div class="studioSection">
+          <div class="formTop">
+            <div>
+              <div class="panelTitle">Template Editor</div>
+              <div class="microHint">Shape the emotional tone with title, subtitle, CTA, and decorative accents.</div>
+            </div>
+          </div>
+
+          <div class="fields">
+            <div class="row2">
+              <div>
+                <label class="lbl">Custom title</label>
+                <input class="input" placeholder="A surprise inside" [(ngModel)]="designerMeta.title" (ngModelChange)="onDesignChange()" />
+              </div>
+              <div>
+                <label class="lbl">Subtitle</label>
+                <input class="input" placeholder="Scan to open your gift message" [(ngModel)]="designerMeta.subtitle" (ngModelChange)="onDesignChange()" />
+              </div>
+            </div>
+
+            <div class="row2">
+              <div>
+                <label class="lbl">CTA text</label>
+                <input class="input" placeholder="Scan me / Open surprise / Message me" [(ngModel)]="designerMeta.cta" (ngModelChange)="onDesignChange()" />
+              </div>
+              <div>
+                <label class="lbl">Emoji accent</label>
+                <input class="input" placeholder="✨ / 💗 / ☕ / 🎁" [(ngModel)]="designerMeta.emoji" (ngModelChange)="onDesignChange()" />
+              </div>
+            </div>
+
+            <div class="row2">
+              <div>
+                <label class="lbl">Decor icon</label>
+                <select class="select" [(ngModel)]="designerMeta.icon" (ngModelChange)="onDesignChange()">
+                  <option [ngValue]="'heart'">Heart</option>
+                  <option [ngValue]="'spark'">Spark</option>
+                  <option [ngValue]="'flower'">Flower</option>
+                  <option [ngValue]="'gift'">Gift</option>
+                  <option [ngValue]="'cup'">Cup</option>
+                  <option [ngValue]="'card'">Card</option>
+                </select>
+              </div>
+              <label class="toggle handwriteToggle">
+                <input type="checkbox" [(ngModel)]="designerMeta.handwrite" (ngModelChange)="onDesignChange()" />
+                <span>Handwritten heading feel</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="studioSection">
+          <div class="formTop">
+            <div>
+              <div class="panelTitle">Live Preview Config</div>
+              <div class="microHint">Switch between card, sticker, portrait art, mug, or playing-card visual previews.</div>
+            </div>
+            <div class="stepBadge">Step 3</div>
+          </div>
+
+          <div class="modeSwitches" aria-label="Preview modes">
+            <button
+              type="button"
+              class="modeChip"
+              *ngFor="let mode of previewModes"
+              [class.active]="previewMode === mode.id"
+              (click)="setPreviewMode(mode.id)"
+            >
+              {{ mode.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="studioSection">
+          <div class="formTop">
+            <div>
+              <div class="panelTitle">Object Mockup Selection</div>
+              <div class="microHint">Choose the object right after preview, then continue to print or fine-tune placement below. If your QR is not generated yet, we will generate it first.</div>
+            </div>
+            <div class="stepBadge">Step 4</div>
+          </div>
+
+          <div class="mockupGrid" aria-label="QR object mockups">
+            <button
+              type="button"
+              class="mockupCard"
+              *ngFor="let mockup of studioMockups"
+              [class.active]="studioMockupId === mockup.id"
+              (click)="selectStudioMockup(mockup.id)"
+            >
+              <span class="mockupIcon">{{ mockup.icon }}</span>
+              <span class="mockupName">{{ mockup.name }}</span>
+            </button>
+          </div>
+
+          <div class="microHint" *ngIf="!qrPngUrl">
+            Object mockups will render as soon as your QR is generated.
+          </div>
+        </div>
+
+        <div class="studioSection">
+          <div class="formTop">
+            <div>
+              <div class="panelTitle">Print & Export Controls</div>
+              <div class="microHint">Make it ready for single prints, sticker sheets, postcards, cards, or multiple copies.</div>
+            </div>
+            <div class="stepBadge">Step 5</div>
+          </div>
+
+          <div class="fields">
+            <div class="row2">
+              <div>
+                <label class="lbl">Print mode</label>
+                <select class="select" [(ngModel)]="printConfig.mode">
+                  <option [ngValue]="'single'">Print single</option>
+                  <option [ngValue]="'multiple'">Print multiple copies</option>
+                  <option [ngValue]="'sticker-sheet'">Sticker sheet mode</option>
+                  <option [ngValue]="'a4'">A4 print mode</option>
+                  <option [ngValue]="'postcard'">Postcard mode</option>
+                  <option [ngValue]="'card'">Card mode</option>
+                </select>
+              </div>
+              <div>
+                <label class="lbl">Orientation</label>
+                <select class="select" [(ngModel)]="printConfig.orientation">
+                  <option [ngValue]="'portrait'">Portrait</option>
+                  <option [ngValue]="'landscape'">Landscape</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="copyStepper">
+              <label class="lbl">Copies</label>
+              <div class="copyStepperBox">
+                <button class="btn ghost sm" type="button" (click)="adjustCopies(-1)">−</button>
+                <div class="copyValue">{{ printConfig.copies }}</div>
+                <button class="btn ghost sm" type="button" (click)="adjustCopies(1)">+</button>
+              </div>
+            </div>
+
+            <div class="row2">
+              <div>
+                <label class="lbl">Margin (mm)</label>
+                <input class="input" type="number" min="6" max="24" [(ngModel)]="printConfig.margin" />
+              </div>
+              <div>
+                <label class="lbl">Padding / gap</label>
+                <input class="input" type="number" min="8" max="36" [(ngModel)]="printConfig.padding" />
+              </div>
+            </div>
+
+            <div class="toggleStack">
+              <label class="toggle">
+                <input type="checkbox" [(ngModel)]="printConfig.printSafeBackground" />
+                <span>Print-safe background</span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" [(ngModel)]="printConfig.hideUiForPrint" />
+                <span>Hide UI for print mode</span>
+              </label>
+            </div>
+
+            <div class="sheetPreviewStrip" *ngIf="previewMode === 'sticker-sheet' || printConfig.mode === 'sticker-sheet'">
+              <div class="sheetMini" *ngFor="let _ of sheetCopies">
+                <img *ngIf="qrPngUrl" [src]="qrPngUrl" alt="Sticker sheet preview item" />
+                <div *ngIf="!qrPngUrl" class="sheetMiniPlaceholder">{{ previewCta }}</div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- CUSTOMIZE -->
         <div class="formTop" style="margin-top: 14px">
           <div class="panelTitle">Customize design</div>
           <label class="toggle">
-            <input type="checkbox" [(ngModel)]="showDesign" (ngModelChange)="refreshStyledQr(true)" />
+            <input type="checkbox" [(ngModel)]="showDesign" (ngModelChange)="onDesignChange()" />
             <span>Show advanced design settings</span>
           </label>
         </div>
@@ -573,7 +811,7 @@
             <div class="row2">
               <div>
                 <label class="lbl">Frame style</label>
-                <select class="select" [(ngModel)]="design.frame" (ngModelChange)="refreshStyledQr(true)">
+                <select class="select" [(ngModel)]="design.frame" (ngModelChange)="onDesignChange()">
                   <option [ngValue]="'none'">None</option>
                   <option [ngValue]="'soft'">Soft card</option>
                   <option [ngValue]="'glow'">Glow</option>
@@ -582,7 +820,7 @@
               </div>
               <div>
                 <label class="lbl">Padding</label>
-                <input class="input" type="number" min="0" max="40" [(ngModel)]="design.framePad" (ngModelChange)="refreshStyledQr(true)" />
+                <input class="input" type="number" min="0" max="40" [(ngModel)]="design.framePad" (ngModelChange)="onDesignChange()" />
               </div>
             </div>
           </div>
@@ -601,7 +839,7 @@
             <div class="row2">
               <div>
                 <label class="lbl">Dots style</label>
-                <select class="select" [(ngModel)]="design.dots" (ngModelChange)="refreshStyledQr(true)">
+                <select class="select" [(ngModel)]="design.dots" (ngModelChange)="onDesignChange()">
                   <option [ngValue]="'square'">Square</option>
                   <option [ngValue]="'dots'">Dots</option>
                   <option [ngValue]="'rounded'">Rounded</option>
@@ -613,7 +851,7 @@
 
               <div>
                 <label class="lbl">Error correction</label>
-                <select class="select" [(ngModel)]="design.ecc" (ngModelChange)="refreshStyledQr(true)">
+                <select class="select" [(ngModel)]="design.ecc" (ngModelChange)="onDesignChange()">
                   <option [ngValue]="'L'">L</option>
                   <option [ngValue]="'M'">M</option>
                   <option [ngValue]="'Q'">Q</option>
@@ -625,11 +863,11 @@
             <div class="row2">
               <div>
                 <label class="lbl">QR color</label>
-                <input class="input color" type="color" [(ngModel)]="design.fg" (ngModelChange)="refreshStyledQr(true)" />
+                <input class="input color" type="color" [(ngModel)]="design.fg" (ngModelChange)="onDesignChange()" />
               </div>
               <div>
                 <label class="lbl">Background</label>
-                <input class="input color" type="color" [(ngModel)]="design.bg" (ngModelChange)="refreshStyledQr(true)" />
+                <input class="input color" type="color" [(ngModel)]="design.bg" (ngModelChange)="onDesignChange()" />
               </div>
             </div>
           </div>
@@ -648,7 +886,7 @@
             <div class="row2">
               <div>
                 <label class="lbl">Corner square</label>
-                <select class="select" [(ngModel)]="design.cornerSquare" (ngModelChange)="refreshStyledQr(true)">
+                <select class="select" [(ngModel)]="design.cornerSquare" (ngModelChange)="onDesignChange()">
                   <option [ngValue]="'square'">Square</option>
                   <option [ngValue]="'extra-rounded'">Extra Rounded</option>
                   <option [ngValue]="'dot'">Dot</option>
@@ -656,7 +894,7 @@
               </div>
               <div>
                 <label class="lbl">Corner dot</label>
-                <select class="select" [(ngModel)]="design.cornerDot" (ngModelChange)="refreshStyledQr(true)">
+                <select class="select" [(ngModel)]="design.cornerDot" (ngModelChange)="onDesignChange()">
                   <option [ngValue]="'square'">Square</option>
                   <option [ngValue]="'dot'">Dot</option>
                 </select>
@@ -689,11 +927,11 @@
             <div class="row2" style="margin-top: 10px">
               <div>
                 <label class="lbl">Logo size (%)</label>
-                <input class="input" type="number" min="10" max="40" [(ngModel)]="design.logoSize" (ngModelChange)="refreshStyledQr(true)" />
+                <input class="input" type="number" min="10" max="40" [(ngModel)]="design.logoSize" (ngModelChange)="onDesignChange()" />
               </div>
               <div>
                 <label class="lbl">Logo margin</label>
-                <input class="input" type="number" min="0" max="12" [(ngModel)]="design.logoMargin" (ngModelChange)="refreshStyledQr(true)" />
+                <input class="input" type="number" min="0" max="12" [(ngModel)]="design.logoMargin" (ngModelChange)="onDesignChange()" />
               </div>
             </div>
           </div>
@@ -703,13 +941,13 @@
           <div class="row2">
             <div>
               <label class="lbl">Label text</label>
-              <input class="input" placeholder="Scan me" [(ngModel)]="design.labelText" (ngModelChange)="refreshStyledQr(true)" />
+              <input class="input" placeholder="Scan me" [(ngModel)]="design.labelText" (ngModelChange)="onDesignChange()" />
             </div>
             <div>
               <label class="lbl">Label position</label>
-              <select class="select" [(ngModel)]="design.labelPos" (ngModelChange)="refreshStyledQr(true)">
-                <option [ngValue]="'below'">Below QR</option>
-                <option [ngValue]="'none'">None</option>
+              <select class="select" [(ngModel)]="design.labelPos" (ngModelChange)="onDesignChange()">
+                <option [ngValue]="'up'">Top</option>
+                <option [ngValue]="'down'">Bottom</option>
               </select>
             </div>
           </div>
@@ -726,11 +964,15 @@
           </button>
 
           <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
-            ⬇️ PNG
+            ⬇️ Sticker PNG
           </button>
 
           <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
             ⬇️ SVG
+          </button>
+
+          <button class="btn ghost" type="button" (click)="exportDesignPdf()" [disabled]="busy || !qrPngUrl">
+            ⬇️ PDF
           </button>
 
           <app-share-widget
@@ -779,7 +1021,19 @@
           >
             <ng-container *ngIf="qrValue() || showDesign; else emptyMobNormal">
               <div class="compactPreviewStage">
+                <div
+                  class="compactTemplateSkin"
+                  [attr.data-template]="getActiveTemplateClass()"
+                  aria-hidden="true"
+                ></div>
                 <div class="compactPreviewGlow" aria-hidden="true"></div>
+
+                <div
+                  class="qrLabel compactPreviewLabel compactPreviewLabelTop"
+                  *ngIf="design?.labelPos === 'up' && design?.labelText?.trim()"
+                >
+                  {{ design.labelText }}
+                </div>
 
                 <div class="compactPreviewCanvasWrap">
                   <div class="qrCanvasMobile compactPreviewCanvas" #qrCanvasMobile></div>
@@ -787,7 +1041,7 @@
 
                 <div
                   class="qrLabel compactPreviewLabel"
-                  *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()"
+                  *ngIf="design?.labelPos === 'down' && design?.labelText?.trim()"
                 >
                   {{ design.labelText }}
                 </div>
@@ -962,7 +1216,7 @@
               <div class="finalIcon">⬇️</div>
               <div class="finalText">
                 <b>Download</b>
-                <span>Export PNG or SVG</span>
+                <span>Export sticker PNG or raw SVG</span>
               </div>
             </div>
 
@@ -983,10 +1237,23 @@
 
       <!-- RIGHT PREVIEW -->
       <aside class="preview">
-        <div class="panelTitle">Preview</div>
+        <div class="previewTop">
+          <div>
+            <div class="panelTitle">Live Visual Preview</div>
+            <div class="microHint">Switch between digital, print, sticker sheet, portrait, mug, and card-style views.</div>
+          </div>
+          <div class="previewModePill">{{ previewMode }}</div>
+        </div>
+
+        <div class="previewBadgeRow">
+          <span class="previewBadge">{{ activeTemplate?.name }}</span>
+          <span class="previewBadge">{{ printConfig.mode }}</span>
+          <span class="previewBadge">{{ printConfig.copies }} copies</span>
+        </div>
 
         <div
   class="previewBox iphonePreviewBox"
+  [attr.data-preview-mode]="previewMode"
   [class.empty]="!qrValue() && !showDesign"
   [class.frameSoft]="design?.frame === 'soft'"
   [class.frameGlow]="design?.frame === 'glow'"
@@ -994,6 +1261,15 @@
   [class.frameNone]="design?.frame === 'none'"
 >
   <ng-container *ngIf="qrValue() || showDesign; else emptyPv2">
+    <div class="studioPreviewCard" *ngIf="previewMode !== 'phone'">
+      <div class="studioPreviewTitle" [class.handwrite]="designerMeta.handwrite">
+        <span class="studioPreviewEmoji">{{ designerMeta.emoji || '✨' }}</span>
+        {{ previewTitle }}
+      </div>
+      <div class="studioPreviewSub">{{ previewSubtitle }}</div>
+    </div>
+
+    <div class="phonePreviewWrap" *ngIf="previewMode === 'phone'">
     <div class="iphoneShell">
       <div class="iphoneFrame">
         <div class="iphoneSide iphoneSideLeft"></div>
@@ -1011,12 +1287,19 @@
             </div>
           </div>
 
-          <div class="iphoneScreenInner">
+          <div class="iphoneScreenInner" [attr.data-template]="getActiveTemplateClass()">
+            <div
+              class="phoneScreenLabel phoneScreenLabelTop"
+              *ngIf="design?.labelPos === 'up' && design?.labelText?.trim()"
+            >
+              {{ design.labelText }}
+            </div>
+
             <div class="qrCanvas" #qrCanvas></div>
 
             <div
               class="phoneScreenLabel"
-              *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()"
+              *ngIf="design?.labelPos === 'down' && design?.labelText?.trim()"
             >
               {{ design.labelText }}
             </div>
@@ -1029,6 +1312,76 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+    </div>
+
+    <div class="altPreviewStage" *ngIf="previewMode !== 'phone'">
+      <ng-container [ngSwitch]="previewMode">
+        <div class="previewCardShell portraitShell" *ngSwitchCase="'portrait'">
+          <div class="portraitAura"></div>
+          <div class="portraitFigure left"></div>
+          <div class="portraitHeartWrap">
+            <img class="altPreviewQr" *ngIf="qrPngUrl; else liveCanvasPreview" [src]="qrPngUrl" alt="Portrait QR preview" />
+            <ng-template #liveCanvasPreview>
+              <div class="qrCanvas altQrCanvas" #qrCanvas></div>
+            </ng-template>
+          </div>
+        </div>
+
+        <div class="previewCardShell mugShell" *ngSwitchCase="'mug'">
+          <div class="mugHandle"></div>
+          <div class="mugSteam"></div>
+          <div class="mugLabel">
+            <img class="altPreviewQr" *ngIf="qrPngUrl; else liveCanvasMug" [src]="qrPngUrl" alt="Mug QR preview" />
+            <ng-template #liveCanvasMug>
+              <div class="qrCanvas altQrCanvas" #qrCanvas></div>
+            </ng-template>
+          </div>
+        </div>
+
+        <div class="previewCardShell playingCardShell" *ngSwitchCase="'playing-card'">
+          <div class="playingCorner tl">{{ decorativeGlyph }}</div>
+          <div class="playingCorner br">{{ decorativeGlyph }}</div>
+          <img class="altPreviewQr" *ngIf="qrPngUrl; else liveCanvasCard" [src]="qrPngUrl" alt="Playing card QR preview" />
+          <ng-template #liveCanvasCard>
+            <div class="qrCanvas altQrCanvas" #qrCanvas></div>
+          </ng-template>
+        </div>
+
+        <div class="previewCardShell stickerSheetShell" *ngSwitchCase="'sticker-sheet'">
+          <div class="stickerSheetGrid">
+            <div class="sheetStickerCard" *ngFor="let _ of sheetCopies">
+              <img *ngIf="qrPngUrl; else liveCanvasSheet" [src]="qrPngUrl" alt="Sticker sheet QR preview" />
+            </div>
+          </div>
+          <ng-template #liveCanvasSheet>
+            <div class="sheetStickerCard">
+              <div class="qrCanvas altQrCanvas" #qrCanvas></div>
+            </div>
+          </ng-template>
+        </div>
+
+        <div class="previewCardShell stickerShell" *ngSwitchCase="'sticker'">
+          <div class="stickerOutline"></div>
+          <img class="altPreviewQr" *ngIf="qrPngUrl; else liveCanvasSticker" [src]="qrPngUrl" alt="Sticker QR preview" />
+          <ng-template #liveCanvasSticker>
+            <div class="qrCanvas altQrCanvas" #qrCanvas></div>
+          </ng-template>
+        </div>
+
+        <div class="previewCardShell cardShell" *ngSwitchDefault>
+          <div class="cardTopMeta">{{ decorativeGlyph }} • {{ previewCta }}</div>
+          <img class="altPreviewQr" *ngIf="qrPngUrl; else liveCanvasDefault" [src]="qrPngUrl" alt="Card QR preview" />
+          <ng-template #liveCanvasDefault>
+            <div class="qrCanvas altQrCanvas" #qrCanvas></div>
+          </ng-template>
+        </div>
+      </ng-container>
+
+      <div class="previewCardFooter">
+        <div class="previewCardCta">{{ previewCta }}</div>
+        <div class="previewCardSmall">Print-ready, stylish, instant</div>
       </div>
     </div>
   </ng-container>
@@ -1073,11 +1426,19 @@
           </button>
 
           <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
-            ⬇️ PNG
+            ⬇️ Sticker PNG
           </button>
 
           <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
             ⬇️ SVG
+          </button>
+
+          <button class="btn ghost" type="button" (click)="exportDesignPdf()" [disabled]="busy || !qrPngUrl">
+            ⬇️ PDF
+          </button>
+
+          <button class="btn ghost" type="button" (click)="printSticker()" [disabled]="busy || !qrPngUrl">
+            🖨️ Print Design
           </button>
 
           <app-share-widget
@@ -1105,13 +1466,30 @@
     </div>
   </section>
 
+  <section class="studioStory">
+    <div class="storyHead">
+      <div>
+        <div class="storyEyebrow">Use Cases</div>
+        <h2 class="storyTitle">Design QR cards people actually want to keep</h2>
+      </div>
+      <div class="storyHint">Privacy-first, emotional, print-ready design flows for gifts, hospitality, events, and smart sharing.</div>
+    </div>
+
+    <div class="storyGrid">
+      <article class="storyCard" *ngFor="let card of studioStoryCards">
+        <div class="storyCardTitle">{{ card.title }}</div>
+        <p class="storyCardBody">{{ card.body }}</p>
+      </article>
+    </div>
+  </section>
+
   <div class="mobileActionDock" aria-label="Mobile quick actions">
     <button class="btn primary" type="button" (click)="onMobilePrimaryAction()" [disabled]="busy || !canGenerate()">
       {{ qrPngUrl ? 'Update' : 'Generate' }}
     </button>
 
     <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
-      ⬇️ PNG
+      ⬇️ Sticker PNG
     </button>
 
     <button class="btn ghost" type="button" (click)="copyValue()" [disabled]="!qrValue()">
@@ -1150,12 +1528,19 @@
                 </div>
               </div>
 
-              <div class="iphoneScreenInner">
+              <div class="iphoneScreenInner" [attr.data-template]="getActiveTemplateClass()">
+                <div
+                  class="phoneScreenLabel phoneScreenLabelTop"
+                  *ngIf="design?.labelPos === 'up' && design?.labelText?.trim()"
+                >
+                  {{ design.labelText }}
+                </div>
+
                 <img class="sheetQrImg" [src]="qrPngUrl || ''" alt="Full mobile QR preview" />
 
                 <div
                   class="phoneScreenLabel"
-                  *ngIf="design?.labelPos === 'below' && design?.labelText?.trim()"
+                  *ngIf="design?.labelPos === 'down' && design?.labelText?.trim()"
                 >
                   {{ design.labelText }}
                 </div>
@@ -1174,10 +1559,10 @@
 
       <div class="mobilePreviewSheetActions">
         <button class="btn primary" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
-          ⬇️ Download PNG
+          ⬇️ Download Sticker PNG
         </button>
-        <button class="btn ghost" type="button" (click)="downloadSvg()" [disabled]="busy || !qrSvg">
-          ⬇️ SVG
+        <button class="btn ghost" type="button" (click)="exportDesignPdf()" [disabled]="busy || !qrPngUrl">
+          ⬇️ PDF
         </button>
       </div>
     </div>

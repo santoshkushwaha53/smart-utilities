@@ -157,6 +157,7 @@
 
 .heroActions,
 .trustChips,
+.heroMetaCards,
 .presetRow,
 .plannerActions,
 .selectionBar,
@@ -169,6 +170,52 @@
 .heroActions,
 .trustChips {
   margin-top: 14px;
+}
+
+.heroMetaCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.heroMetaCard,
+.routeContextCard,
+.chartPanel,
+.microSummary {
+  border-radius: 20px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--borderSoft);
+  box-shadow: var(--shadow);
+}
+
+.heroMetaCard span,
+.microSummary span,
+.contextLine span,
+.chartHead span {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted2);
+}
+
+.heroMetaCard strong,
+.microSummary strong,
+.contextLine strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.heroMetaCard small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted2);
+  line-height: 1.55;
 }
 
 .btn {
@@ -247,6 +294,17 @@
 
 .selectionPill.muted {
   color: var(--muted2);
+}
+
+.routeContextCard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.contextLine.wide {
+  grid-column: 1 / -1;
 }
 
 .statusPill.success {
@@ -506,6 +564,65 @@
   background: linear-gradient(135deg, rgba(16,185,129,.18), rgba(59,130,246,.14));
 }
 
+.chartPanel {
+  margin-top: 14px;
+}
+
+.chartHead {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.chartHead h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.barChart {
+  display: grid;
+  gap: 12px;
+}
+
+.barRow {
+  display: grid;
+  gap: 8px;
+}
+
+.barMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.barMeta strong,
+.barMeta span {
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.barTrack {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: inherit;
+}
+
+.barFill.fuel { background: linear-gradient(135deg, #22c55e, #14b8a6); }
+.barFill.toll { background: linear-gradient(135deg, #f59e0b, #f97316); }
+.barFill.maint { background: linear-gradient(135deg, #60a5fa, #2563eb); }
+.barFill.oil { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
+.barFill.park { background: linear-gradient(135deg, #fb7185, #ec4899); }
+
 .emptyPanel {
   text-align: center;
 }
@@ -577,6 +694,13 @@
   margin: 8px 0 0;
 }
 
+.microSummary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
 .priceBadge {
   padding: 8px 12px;
   border-radius: 999px;
@@ -633,7 +757,10 @@
 
   .fieldGrid.threeCol,
   .fieldGrid.fourCol,
-  .breakdownGrid {
+  .breakdownGrid,
+  .heroMetaCards,
+  .routeContextCard,
+  .microSummary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -662,7 +789,10 @@
   .fieldGrid.fourCol,
   .breakdownGrid,
   .miniGrid,
-  .mapMeta {
+  .mapMeta,
+  .heroMetaCards,
+  .routeContextCard,
+  .microSummary {
     grid-template-columns: 1fr;
   }
 
@@ -673,6 +803,12 @@
 
   .summaryTop {
     flex-direction: column;
+  }
+
+  .chartHead,
+  .barMeta {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .mapHost {

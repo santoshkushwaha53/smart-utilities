@@ -2,13 +2,11 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { PDFJS_WORKER_SRC } from '../../../../core/pdf/pdfjs-worker';
 import * as pdfjsLib from 'pdfjs-dist';
 import * as XLSX from 'xlsx';
 import { createWorker } from 'tesseract.js';
 
-const PDFJS_WORKER_SRC = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url
-).toString();
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
 
 type ItemState = 'queued' | 'processing' | 'done' | 'error';

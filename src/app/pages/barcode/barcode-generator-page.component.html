@@ -1,0 +1,481 @@
+<div class="theme barcodePage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <section class="hero compactHero">
+    <div class="heroInner">
+      <div class="heroSurface">
+        <div class="pill">
+          <span class="dot"></span>
+          SmartUtilitiesAI Barcode Label Studio
+        </div>
+
+        <div class="heroTitleWrap">
+          <h1 class="heroTitle">
+            <span class="brandLine">Create barcodes, sticker sheets, and bulk exports</span>
+          </h1>
+        </div>
+
+        <p class="sub compactSub">
+          Barcode labels for retail, inventory, shelf tags, shipping, and bulk CSV workflows.
+        </p>
+
+        <div class="quickChips">
+          <span class="qChip qChip--cyan">🔒 Browser Based</span>
+          <span class="qChip qChip--blue">⚡ Live Preview</span>
+          <span class="qChip qChip--green">🖨️ A4 Ready</span>
+        </div>
+
+        <div class="heroMetrics" aria-label="Barcode studio highlights">
+          <article class="metricCard">
+            <strong>7 formats</strong>
+            <span>Retail, warehouse, shipping, and legacy scanner support</span>
+          </article>
+          <article class="metricCard">
+            <strong>Print-safe exports</strong>
+            <span>PNG, PDF, sticker sheet, and direct print from one workflow</span>
+          </article>
+          <article class="metricCard">
+            <strong>Bulk friendly</strong>
+            <span>CSV rows, repeated copies, and shelf-ready labels in minutes</span>
+          </article>
+        </div>
+
+        <div class="seoTypeLinks" aria-label="Barcode type links">
+          <a
+            *ngFor="let option of seoTypeLinks"
+            class="seoTypeLink"
+            [class.active]="form.format === option.value"
+            [routerLink]="['/barcode', option.slug]"
+            (click)="openFormatLink(option); $event.preventDefault()"
+          >
+            {{ option.label }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio">
+    <div class="studioSteps" aria-label="Barcode workflow">
+      <article class="stepCard" *ngFor="let step of studioSteps">
+        <span class="stepNo">{{ step.no }}</span>
+        <div>
+          <strong>{{ step.title }}</strong>
+          <p>{{ step.text }}</p>
+        </div>
+      </article>
+    </div>
+
+    <div class="studioGrid">
+      <main class="builderPanel">
+        <section class="panel sectionCard actionFirstCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Quick Actions</div>
+              <h2>Generate, print, and export in one place</h2>
+              <p class="lead">Keep the label flow simple: preview once, then download or print the exact version you need.</p>
+            </div>
+          </div>
+
+            <div class="downloadFeedback" *ngIf="downloadState">
+            <span class="downloadFeedbackBadge" [class.success]="downloadState === 'done'">
+              {{ downloadState === 'working' ? 'Preparing export…' : 'Ready' }}
+            </span>
+            <p>{{ downloadState === 'working' ? 'Your export is being prepared.' : 'Export started successfully.' }}</p>
+          </div>
+
+          <div class="actionGrid actionGridTop">
+            <button type="button" class="actionBtn primary" (click)="downloadPng()" [disabled]="!status.valid || isBusy">
+              {{ isBusy && busyAction === 'png' ? 'Preparing PNG…' : 'Download PNG' }}
+            </button>
+
+            <button type="button" class="actionBtn" (click)="downloadPdf()" [disabled]="!status.valid || isBusy">
+              {{ isBusy && busyAction === 'pdf' ? 'Preparing PDF…' : 'Download PDF' }}
+            </button>
+
+            <button type="button" class="actionBtn" (click)="printBarcode()" [disabled]="!status.valid || isBusy">
+              Print Label
+            </button>
+
+            <button type="button" class="actionBtn accent" (click)="downloadStickerSheetPdf()" [disabled]="!status.valid || isBusy">
+              A4 Sticker PDF
+            </button>
+
+            <button type="button" class="actionBtn" (click)="printStickerSheet()" [disabled]="!status.valid || isBusy">
+              Print A4 Sheet
+            </button>
+
+            <button type="button" class="actionBtn accent" (click)="downloadExcelCompatibleCsv()" [disabled]="!canExportExcel || isBusy">
+              Export Excel File
+            </button>
+          </div>
+
+          <div class="actionQuickInfo">
+            <div class="actionQuickPill">Type: {{ currentFormatLabel }}</div>
+            <div class="actionQuickPill">Sheet: {{ selectedSheetLabel }}</div>
+            <div class="actionQuickPill">Copies: {{ form.copies }}</div>
+            <div class="actionQuickPill">Use: {{ currentSampleUses[0] }}</div>
+          </div>
+        </section>
+
+        <section class="panel sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Barcode Builder</div>
+              <h2>Create your barcode label</h2>
+              <p class="lead">
+                Fill product details, sheet style, copies, and barcode settings in one place.
+              </p>
+            </div>
+          </div>
+
+          <div class="fieldGrid twoCol">
+            <label class="field">
+              <span>Barcode type</span>
+              <select [(ngModel)]="form.format" (change)="onManualFormatChange()">
+                <option *ngFor="let option of formatOptions" [value]="option.value">{{ option.label }}</option>
+              </select>
+              <small>{{ formatHint }}</small>
+            </label>
+
+            <label class="field">
+              <span>Barcode value</span>
+              <input
+                type="text"
+                [(ngModel)]="form.value"
+                [placeholder]="placeholder"
+                (input)="onValueInput()"
+              />
+              <small>{{ status.suggestion }}</small>
+            </label>
+          </div>
+
+          <div class="builderInsightRow">
+            <article class="builderInsightCard">
+              <strong>Best for</strong>
+              <p>{{ currentBestFor }}</p>
+            </article>
+            <article class="builderInsightCard">
+              <strong>Works well for</strong>
+              <div class="builderUseChips">
+                <span class="builderUseChip" *ngFor="let use of currentSampleUses">{{ use }}</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="fieldGrid threeCol">
+            <label class="field">
+              <span>Product name</span>
+              <input
+                type="text"
+                [(ngModel)]="form.productName"
+                placeholder="Example: Smart Bottle 500ml"
+                (input)="onFieldChange()"
+              />
+            </label>
+
+            <label class="field">
+              <span>SKU</span>
+              <input
+                type="text"
+                [(ngModel)]="form.sku"
+                placeholder="Example: SKU-2048"
+                (input)="onFieldChange()"
+              />
+            </label>
+
+            <label class="field">
+              <span>Category</span>
+              <input
+                type="text"
+                [(ngModel)]="form.category"
+                placeholder="Example: Retail"
+                (input)="onFieldChange()"
+              />
+            </label>
+          </div>
+
+          <div class="fieldGrid threeCol">
+            <label class="field">
+              <span>Price</span>
+              <input
+                type="text"
+                [(ngModel)]="form.price"
+                placeholder="Example: $24.99"
+                (input)="onFieldChange()"
+              />
+            </label>
+
+            <label class="field">
+              <span>Copies</span>
+              <input
+                type="number"
+                min="1"
+                max="500"
+                [(ngModel)]="form.copies"
+                (input)="sanitizeCopies()"
+              />
+              <small>Repeat same barcode multiple times.</small>
+            </label>
+
+            <label class="field">
+              <span>Sheet style</span>
+              <select [(ngModel)]="form.sheetType" (change)="onFieldChange()">
+                <option *ngFor="let sheet of sheetOptions" [value]="sheet.value">{{ sheet.label }}</option>
+              </select>
+              <small>{{ currentSheetHint }}</small>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Label headline</span>
+            <input
+              type="text"
+              [(ngModel)]="form.label"
+              placeholder="Example: SmartUtilitiesAI Product Label"
+              (input)="onFieldChange()"
+            />
+          </label>
+
+          <div class="fieldGrid fourCol">
+            <label class="field">
+              <span>Bar width</span>
+              <input type="range" min="1" max="4" step="0.5" [(ngModel)]="form.width" (input)="onFieldChange()" />
+              <small>{{ form.width }}</small>
+            </label>
+
+            <label class="field">
+              <span>Height</span>
+              <input type="range" min="60" max="180" step="4" [(ngModel)]="form.height" (input)="onFieldChange()" />
+              <small>{{ form.height }} px</small>
+            </label>
+
+            <label class="field">
+              <span>Margin</span>
+              <input type="range" min="0" max="32" step="2" [(ngModel)]="form.margin" (input)="onFieldChange()" />
+              <small>{{ form.margin }} px</small>
+            </label>
+
+            <label class="field toggleField">
+              <span>Readable text</span>
+              <button type="button" class="toggleBtn" [class.active]="form.displayValue" (click)="toggleReadableValue()">
+                {{ form.displayValue ? 'Shown' : 'Hidden' }}
+              </button>
+              <small>Show barcode value below the bars.</small>
+            </label>
+          </div>
+
+          <div class="fieldGrid twoCol colorsRow">
+            <label class="field colorField">
+              <span>Bar color</span>
+              <input type="color" [(ngModel)]="form.lineColor" (input)="onFieldChange()" />
+            </label>
+
+            <label class="field colorField">
+              <span>Background</span>
+              <input type="color" [(ngModel)]="form.background" (input)="onFieldChange()" />
+            </label>
+          </div>
+
+          <div class="statusBox" [class.invalid]="!status.valid">
+            <div class="statusTop">
+              <span class="statusBadge">{{ status.valid ? 'Ready' : 'Needs attention' }}</span>
+              <span class="scanBadge">{{ status.scanHint }}</span>
+            </div>
+            <p>{{ status.message }}</p>
+            <small class="statusSub">{{ status.autoHint }}</small>
+          </div>
+        </section>
+
+        <section class="panel sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Templates</div>
+              <h2>Quick barcode templates</h2>
+              <p class="lead">Tap a template to load product-style sample data instantly.</p>
+            </div>
+          </div>
+
+          <div class="templateGrid">
+            <button type="button" class="templateCard" *ngFor="let preset of presets" (click)="applyPreset(preset)">
+              <strong>{{ preset.title }}</strong>
+              <p>{{ preset.subtitle }}</p>
+              <span>{{ preset.format }} · {{ preset.productName }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Bulk CSV Upload</div>
+              <h2>Convert CSV rows into barcodes</h2>
+              <p class="lead">
+                Upload rows using productName, barcodeValue, sku, price, category, and copies.
+              </p>
+            </div>
+          </div>
+
+          <div class="bulkToolbar">
+            <label class="uploadBtn">
+              <input type="file" accept=".csv,text/csv" (change)="onCsvSelected($event)" hidden />
+              <span>Upload CSV</span>
+            </label>
+
+            <button type="button" class="secondaryBtn" (click)="loadSampleCsvRows()">Load sample rows</button>
+            <button type="button" class="secondaryBtn" (click)="clearBulkRows()" [disabled]="!bulkRows.length">Clear rows</button>
+          </div>
+
+          <div class="csvHint">
+            Suggested columns: <code>productName</code>, <code>barcodeValue</code>, <code>sku</code>, <code>price</code>, <code>category</code>, <code>copies</code>
+          </div>
+
+          <div class="bulkSummary" *ngIf="bulkRows.length">
+            <span class="summaryPill">{{ bulkRows.length }} rows loaded</span>
+            <span class="summaryPill">Total labels: {{ totalBulkCopies }}</span>
+          </div>
+
+          <div class="tableWrap" *ngIf="bulkRows.length; else emptyBulkState">
+            <table class="bulkTable">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Barcode</th>
+                  <th>SKU</th>
+                  <th>Price</th>
+                  <th>Category</th>
+                  <th>Copies</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of bulkRows; let i = index">
+                  <td>{{ row.productName }}</td>
+                  <td>{{ row.value }}</td>
+                  <td>{{ row.sku }}</td>
+                  <td>{{ row.price }}</td>
+                  <td>{{ row.category }}</td>
+                  <td>{{ row.copies }}</td>
+                  <td>
+                    <button type="button" class="miniAction" (click)="useBulkRow(row)">Use</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <ng-template #emptyBulkState>
+            <div class="emptyBulkState">
+              <div class="emptyIcon">📄</div>
+              <strong>No CSV rows yet</strong>
+              <p>Upload a CSV or load sample rows to preview bulk barcode generation.</p>
+            </div>
+          </ng-template>
+        </section>
+      </main>
+
+      <aside class="previewRail">
+        <div class="previewInfoBar">
+          <span class="previewInfoChip">{{ currentFormatLabel }}</span>
+          <span class="previewInfoChip">{{ selectedSheetLabel }}</span>
+          <span class="previewInfoChip">×{{ form.copies }}</span>
+          <span class="previewInfoChip" [class.warn]="previewTone !== 'Print-ready'">{{ previewTone }}</span>
+        </div>
+
+        <div class="previewActionCard">
+          <div>
+            <div class="previewActionEyebrow">Preview Actions</div>
+            <h3>Print-ready barcode card</h3>
+            <p>Use the live label view as your final checkpoint before sending it to paper, PDF, or PNG.</p>
+          </div>
+
+          <div class="previewActionGrid">
+            <button type="button" class="actionBtn primary" (click)="downloadPng()" [disabled]="!status.valid || isBusy">
+              PNG
+            </button>
+            <button type="button" class="actionBtn" (click)="printBarcode()" [disabled]="!status.valid || isBusy">
+              Print
+            </button>
+          </div>
+        </div>
+
+        <div class="phoneShell premiumPhone">
+          <div class="phoneTop">
+            <span></span>
+          </div>
+
+          <div class="phoneScreen">
+            <div class="phoneHeader minimal">
+              <div class="phoneBadge">Live Preview</div>
+              <div class="phoneTitle">Premium label preview</div>
+              <p class="phoneSub">See the exact barcode card customers, staff, or scanners will interact with.</p>
+            </div>
+
+            <div class="phoneLabelCard minimalCard">
+              <div class="phoneLabelTop minimalTop">
+                <div class="mockProduct compactProduct">{{ form.productName || 'Product Name' }}</div>
+                <span class="mockBadge">{{ form.price || '$0.00' }}</span>
+              </div>
+
+              <div class="mockMetaLine compactMeta">
+                <span class="categoryBadge">{{ form.category || 'General' }}</span>
+                <span class="categoryBadge">×{{ form.copies || 1 }}</span>
+              </div>
+
+              <div class="previewQrWrap">
+                <div class="previewQrBox" [style.background]="form.background">
+                  <svg #barcodeSvg aria-label="Generated barcode"></svg>
+                </div>
+              </div>
+
+              <div class="phoneFooter minimalFooter">
+                <span class="previewPill">{{ form.format }}</span>
+                <span class="previewPill muted">{{ form.sku || 'SKU-0001' }}</span>
+              </div>
+
+              <div class="essentialMsg">
+                {{ form.label || 'Barcode Label' }}
+              </div>
+            </div>
+
+            <div class="phoneMiniCards compactMiniCards">
+              <div class="miniCard">
+                <strong>Sheet</strong>
+                <span>{{ selectedSheetLabel }}</span>
+              </div>
+              <div class="miniCard">
+                <strong>Format</strong>
+                <span>{{ currentFormatLabel }}</span>
+              </div>
+              <div class="miniCard">
+                <strong>Rows</strong>
+                <span>{{ bulkRows.length }}</span>
+              </div>
+              <div class="miniCard">
+                <strong>Best For</strong>
+                <span>{{ currentSampleUses[0] }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="previewNotesCard">
+          <strong>Pro tip</strong>
+          <p>{{ status.scanHint }}</p>
+          <small>{{ currentBestFor }}</small>
+        </div>
+      </aside>
+    </div>
+
+    <div class="mobileStickyBar">
+      <button type="button" class="stickyBtn primary" (click)="downloadPng()" [disabled]="!status.valid || isBusy">PNG</button>
+      <button type="button" class="stickyBtn" (click)="printBarcode()" [disabled]="!status.valid || isBusy">Print</button>
+      <button type="button" class="stickyBtn" (click)="downloadStickerSheetPdf()" [disabled]="!status.valid || isBusy">A4 PDF</button>
+    </div>
+  </section>
+</div>

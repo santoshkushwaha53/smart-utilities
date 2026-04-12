@@ -17,6 +17,8 @@ interface PlaceSuggestion {
   displayName: string;
   lat: number;
   lon: number;
+  countryCode?: string;
+  countryName?: string;
 }
 
 interface RouteMetrics {
@@ -34,6 +36,127 @@ interface RouteMetrics {
   costPerKm: number;
   costPerPassenger: number;
 }
+
+interface RouteSnapshot {
+  baseDistanceKm: number;
+  baseDurationMinutes: number;
+  coordinates: [number, number][];
+}
+
+interface RegionalDefaults {
+  currency: string;
+  locale: string;
+  fuelPricePerLiter: number;
+  tollRatePerKm: number;
+  maintenanceCostPerKm: number;
+  oilServiceCost: number;
+  oilChangeIntervalKm: number;
+  parkingFee: number;
+  label: string;
+}
+
+const DEFAULT_REGION: RegionalDefaults = {
+  currency: 'USD',
+  locale: 'en-US',
+  fuelPricePerLiter: 1.05,
+  tollRatePerKm: 0.06,
+  maintenanceCostPerKm: 0.16,
+  oilServiceCost: 75,
+  oilChangeIntervalKm: 9000,
+  parkingFee: 5,
+  label: 'Global default'
+};
+
+const REGIONAL_DEFAULTS: Record<string, RegionalDefaults> = {
+  MY: {
+    currency: 'MYR',
+    locale: 'en-MY',
+    fuelPricePerLiter: 2.05,
+    tollRatePerKm: 0.09,
+    maintenanceCostPerKm: 0.18,
+    oilServiceCost: 320,
+    oilChangeIntervalKm: 9000,
+    parkingFee: 4,
+    label: 'Malaysia driving profile'
+  },
+  SG: {
+    currency: 'SGD',
+    locale: 'en-SG',
+    fuelPricePerLiter: 2.95,
+    tollRatePerKm: 0.12,
+    maintenanceCostPerKm: 0.23,
+    oilServiceCost: 140,
+    oilChangeIntervalKm: 10000,
+    parkingFee: 5,
+    label: 'Singapore driving profile'
+  },
+  IN: {
+    currency: 'INR',
+    locale: 'en-IN',
+    fuelPricePerLiter: 105,
+    tollRatePerKm: 2.8,
+    maintenanceCostPerKm: 3.5,
+    oilServiceCost: 4200,
+    oilChangeIntervalKm: 10000,
+    parkingFee: 80,
+    label: 'India driving profile'
+  },
+  US: {
+    currency: 'USD',
+    locale: 'en-US',
+    fuelPricePerLiter: 1.05,
+    tollRatePerKm: 0.05,
+    maintenanceCostPerKm: 0.14,
+    oilServiceCost: 85,
+    oilChangeIntervalKm: 10000,
+    parkingFee: 8,
+    label: 'United States driving profile'
+  },
+  GB: {
+    currency: 'GBP',
+    locale: 'en-GB',
+    fuelPricePerLiter: 1.55,
+    tollRatePerKm: 0.09,
+    maintenanceCostPerKm: 0.17,
+    oilServiceCost: 95,
+    oilChangeIntervalKm: 10000,
+    parkingFee: 6,
+    label: 'United Kingdom driving profile'
+  },
+  AU: {
+    currency: 'AUD',
+    locale: 'en-AU',
+    fuelPricePerLiter: 2.05,
+    tollRatePerKm: 0.08,
+    maintenanceCostPerKm: 0.17,
+    oilServiceCost: 130,
+    oilChangeIntervalKm: 10000,
+    parkingFee: 7,
+    label: 'Australia driving profile'
+  },
+  AE: {
+    currency: 'AED',
+    locale: 'en-AE',
+    fuelPricePerLiter: 2.8,
+    tollRatePerKm: 0.16,
+    maintenanceCostPerKm: 0.22,
+    oilServiceCost: 280,
+    oilChangeIntervalKm: 10000,
+    parkingFee: 10,
+    label: 'UAE driving profile'
+  },
+  EU: {
+    currency: 'EUR',
+    locale: 'de-DE',
+    fuelPricePerLiter: 1.85,
+    tollRatePerKm: 0.1,
+    maintenanceCostPerKm: 0.19,
+    oilServiceCost: 110,
+    oilChangeIntervalKm: 12000,
+    parkingFee: 7,
+    label: 'Europe driving profile'
+  }
+};
 
 @Component({
   selector: 'app-car-fuel-calculator',
@@ -68,6 +191,13 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
 
   routeFound = false;
   routeMetrics: RouteMetrics | null = null;
+  currentCurrencyCode = DEFAULT_REGION.currency;
+  currentLocale = DEFAULT_REGION.locale;
+  currentRegionLabel = DEFAULT_REGION.label;
+  currentSourceLabel = 'Not selected';
+  currentDestinationLabel = 'Not selected';
+  autoPricingNote = 'Local driving defaults will appear after we detect your location or route region.';
+  isDetectingLocation = false;
 
   form = {
     fuelEfficiencyKmPerLiter: 14,
@@ -107,10 +237,12 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
   private fromMarker: L.Marker | null = null;
   private toMarker: L.Marker | null = null;
   private searchTimer: number | null = null;
+  private routeSnapshot: RouteSnapshot | null = null;
 
   ngAfterViewInit(): void {
     if (!isPlatformBrowser(this.platformId)) return;
     this.initMap();
+    this.detectDeviceDefaults();
   }
 
   ngOnDestroy(): void {
@@ -136,6 +268,34 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
     if (this.form.fuelEfficiencyKmPerLiter < 8) return 'Heavy fuel use. Double-check if this is a city-only value.';
     if (this.form.fuelEfficiencyKmPerLiter > 30) return 'Very high efficiency. Confirm this is correct for your vehicle.';
     return 'Balanced value for most petrol and diesel car trip estimates.';
+  }
+
+  get localeCurrencyLabel(): string {
+    return `${this.currentCurrencyCode} · ${this.currentRegionLabel}`;
+  }
+
+  get autoSourceSummary(): string {
+    if (this.isDetectingLocation) return 'Reading your device location…';
+    if (this.selectedFrom?.countryName) return `${this.selectedFrom.countryName} detected for start point`;
+    return 'We can auto-fill the start point from your device location.';
+  }
+
+  get costBars(): Array<{ label: string; value: number; width: number; tone: string }> {
+    if (!this.routeMetrics || !this.routeMetrics.totalCost) return [];
+
+    const items = [
+      { label: 'Fuel', value: this.routeMetrics.fuelCost, tone: 'fuel' },
+      { label: 'Toll', value: this.routeMetrics.tollCost, tone: 'toll' },
+      { label: 'Maintenance', value: this.routeMetrics.maintenanceCost, tone: 'maint' },
+      { label: 'Oil', value: this.routeMetrics.oilCost, tone: 'oil' },
+      { label: 'Parking', value: this.routeMetrics.parkingCost, tone: 'park' }
+    ].filter((item) => item.value > 0);
+
+    const max = Math.max(...items.map((item) => item.value), 1);
+    return items.map((item) => ({
+      ...item,
+      width: Math.max(8, (item.value / max) * 100)
+    }));
   }
 
   onSearchInput(type: 'from' | 'to'): void {
@@ -177,7 +337,12 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
     }
 
     this.routeError = '';
+    this.applyRegionalDefaults();
     this.renderMarkersOnly();
+
+    if (this.hasSelectedRoute) {
+      this.calculateJourney();
+    }
   }
 
   clearPlace(type: 'from' | 'to'): void {
@@ -195,7 +360,9 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
 
     this.routeFound = false;
     this.routeMetrics = null;
+    this.routeSnapshot = null;
     this.routeError = '';
+    this.applyRegionalDefaults();
     this.renderMarkersOnly();
   }
 
@@ -214,7 +381,9 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
     this.toResults = [];
     this.routeFound = false;
     this.routeMetrics = null;
+    this.routeSnapshot = null;
     this.routeError = '';
+    this.applyRegionalDefaults();
     this.renderMarkersOnly();
   }
 
@@ -249,81 +418,77 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
           return;
         }
 
-        const baseDistanceKm = Number(route.distance || 0) / 1000;
-        const baseDurationMinutes = Number(route.duration || 0) / 60;
-        const extraDistanceFactor = 1 + Math.max(0, Number(this.form.extraDistancePercent) || 0) / 100;
-        const roundTripFactor = this.form.roundTrip ? 2 : 1;
-        const adjustedDistanceKm = baseDistanceKm * extraDistanceFactor * roundTripFactor;
-        const adjustedDurationMinutes = baseDurationMinutes * extraDistanceFactor * roundTripFactor;
-
-        const fuelLiters = adjustedDistanceKm / Math.max(1, Number(this.form.fuelEfficiencyKmPerLiter) || 1);
-        const fuelCost = fuelLiters * Math.max(0, Number(this.form.fuelPricePerLiter) || 0);
-        const oilCost =
-          adjustedDistanceKm *
-          (Math.max(0, Number(this.form.oilServiceCost) || 0) / Math.max(1, Number(this.form.oilChangeIntervalKm) || 1));
-        const maintenanceCost =
-          adjustedDistanceKm * Math.max(0, Number(this.form.maintenanceCostPerKm) || 0);
-        const tollCost =
-          adjustedDistanceKm * Math.max(0, Number(this.form.tollRatePerKm) || 0) +
-          Math.max(0, Number(this.form.fixedTollFee) || 0);
-        const parkingCost = Math.max(0, Number(this.form.parkingFee) || 0);
-        const totalCost = fuelCost + oilCost + maintenanceCost + tollCost + parkingCost;
-
-        this.routeMetrics = {
-          baseDistanceKm,
-          adjustedDistanceKm,
-          baseDurationMinutes,
-          adjustedDurationMinutes,
-          fuelLiters,
-          fuelCost,
-          oilCost,
-          maintenanceCost,
-          tollCost,
-          parkingCost,
-          totalCost,
-          costPerKm: adjustedDistanceKm > 0 ? totalCost / adjustedDistanceKm : 0,
-          costPerPassenger: totalCost / this.selectedPassengers
+        this.routeSnapshot = {
+          baseDistanceKm: Number(route.distance || 0) / 1000,
+          baseDurationMinutes: Number(route.duration || 0) / 60,
+          coordinates: coordinates.map((coord: [number, number]) => [coord[1], coord[0]] as [number, number])
         };
 
+        this.recalculateMetrics();
+
         this.routeFound = true;
-        this.drawRoute(
-          coordinates.map((coord: [number, number]) => [coord[1], coord[0]] as [number, number])
-        );
+        this.drawRoute(this.routeSnapshot.coordinates);
         this.isPlanningRoute = false;
       },
       error: () => {
         this.routeFound = false;
         this.routeMetrics = null;
+        this.routeSnapshot = null;
         this.routeError = 'The route service is temporarily unavailable. Try again in a moment.';
         this.isPlanningRoute = false;
       }
     });
   }
 
-  useMyLocationAsStart(): void {
+  useMyLocationAsStart(silent = false): void {
     if (!isPlatformBrowser(this.platformId) || !('geolocation' in navigator)) {
       this.fromSearchError = 'Live location is not available in this browser.';
       return;
     }
 
     this.isSearchingFrom = true;
+    this.isDetectingLocation = true;
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const place: PlaceSuggestion = {
-          displayName: `Current location (${position.coords.latitude.toFixed(5)}, ${position.coords.longitude.toFixed(5)})`,
-          lat: position.coords.latitude,
-          lon: position.coords.longitude
-        };
+        this.reverseGeocode(position.coords.latitude, position.coords.longitude).subscribe({
+          next: (response) => {
+            const place: PlaceSuggestion = {
+              displayName:
+                response?.display_name ||
+                `Current location (${position.coords.latitude.toFixed(5)}, ${position.coords.longitude.toFixed(5)})`,
+              lat: position.coords.latitude,
+              lon: position.coords.longitude,
+              countryCode: String(response?.address?.country_code || '').toUpperCase() || undefined,
+              countryName: response?.address?.country || undefined
+            };
+            this.zone.run(() => {
+              this.selectPlace('from', place);
+              this.isSearchingFrom = false;
+              this.isDetectingLocation = false;
+            });
+          },
+          error: () => {
+            const place: PlaceSuggestion = {
+              displayName: `Current location (${position.coords.latitude.toFixed(5)}, ${position.coords.longitude.toFixed(5)})`,
+              lat: position.coords.latitude,
+              lon: position.coords.longitude
+            };
 
-        this.zone.run(() => {
-          this.selectPlace('from', place);
-          this.isSearchingFrom = false;
+            this.zone.run(() => {
+              this.selectPlace('from', place);
+              this.isSearchingFrom = false;
+              this.isDetectingLocation = false;
+            });
+          }
         });
       },
       () => {
         this.zone.run(() => {
-          this.fromSearchError = 'Could not read your current location.';
+          if (!silent) {
+            this.fromSearchError = 'Could not read your current location.';
+          }
           this.isSearchingFrom = false;
+          this.isDetectingLocation = false;
         });
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
@@ -332,17 +497,21 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
 
   preset(values: Partial<typeof this.form>): void {
     this.form = { ...this.form, ...values };
-    if (this.routeFound) {
-      this.calculateJourney();
-    }
+    this.onCostInputsChanged();
   }
 
   formatCurrency(value: number): string {
-    return new Intl.NumberFormat('en-MY', {
+    return new Intl.NumberFormat(this.currentLocale || 'en-US', {
       style: 'currency',
-      currency: 'MYR',
+      currency: this.currentCurrencyCode || 'USD',
       maximumFractionDigits: 2
     }).format(value || 0);
+  }
+
+  onCostInputsChanged(): void {
+    if (this.routeSnapshot) {
+      this.recalculateMetrics();
+    }
   }
 
   formatDistance(value: number): string {
@@ -364,7 +533,7 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
       .set('format', 'jsonv2')
       .set('q', query)
       .set('limit', '6')
-      .set('addressdetails', '0');
+      .set('addressdetails', '1');
 
     if (type === 'from') {
       this.isSearchingFrom = true;
@@ -382,7 +551,9 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
           const mapped = (results || []).map((item) => ({
             displayName: item.display_name,
             lat: Number(item.lat),
-            lon: Number(item.lon)
+            lon: Number(item.lon),
+            countryCode: String(item.address?.country_code || '').toUpperCase() || undefined,
+            countryName: item.address?.country || undefined
           }));
 
           if (type === 'from') {
@@ -423,6 +594,128 @@ export class CarFuelCalculatorPage implements AfterViewInit, OnDestroy {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors'
     }).addTo(this.map);
+  }
+
+  private detectDeviceDefaults(): void {
+    const locale = Intl.DateTimeFormat().resolvedOptions().locale || 'en-US';
+    const regionCode = (locale.split('-')[1] || '').toUpperCase();
+    const fallbackProfile = this.getRegionalProfile(regionCode);
+    this.applyRegionProfile(fallbackProfile, 'Device locale default');
+    this.useMyLocationAsStart(true);
+  }
+
+  private reverseGeocode(lat: number, lon: number) {
+    const params = new HttpParams()
+      .set('format', 'jsonv2')
+      .set('lat', String(lat))
+      .set('lon', String(lon))
+      .set('addressdetails', '1');
+
+    return this.http.get<any>('https://nominatim.openstreetmap.org/reverse', {
+      params,
+      headers: { Accept: 'application/json' }
+    });
+  }
+
+  private recalculateMetrics(): void {
+    if (!this.routeSnapshot) return;
+
+    const baseDistanceKm = this.routeSnapshot.baseDistanceKm;
+    const baseDurationMinutes = this.routeSnapshot.baseDurationMinutes;
+    const extraDistanceFactor = 1 + Math.max(0, Number(this.form.extraDistancePercent) || 0) / 100;
+    const roundTripFactor = this.form.roundTrip ? 2 : 1;
+    const adjustedDistanceKm = baseDistanceKm * extraDistanceFactor * roundTripFactor;
+    const adjustedDurationMinutes = baseDurationMinutes * extraDistanceFactor * roundTripFactor;
+
+    const fuelLiters = adjustedDistanceKm / Math.max(1, Number(this.form.fuelEfficiencyKmPerLiter) || 1);
+    const fuelCost = fuelLiters * Math.max(0, Number(this.form.fuelPricePerLiter) || 0);
+    const oilCost =
+      adjustedDistanceKm *
+      (Math.max(0, Number(this.form.oilServiceCost) || 0) / Math.max(1, Number(this.form.oilChangeIntervalKm) || 1));
+    const maintenanceCost =
+      adjustedDistanceKm * Math.max(0, Number(this.form.maintenanceCostPerKm) || 0);
+    const tollCost =
+      adjustedDistanceKm * Math.max(0, Number(this.form.tollRatePerKm) || 0) +
+      Math.max(0, Number(this.form.fixedTollFee) || 0);
+    const parkingCost = Math.max(0, Number(this.form.parkingFee) || 0);
+    const totalCost = fuelCost + oilCost + maintenanceCost + tollCost + parkingCost;
+
+    this.routeMetrics = {
+      baseDistanceKm,
+      adjustedDistanceKm,
+      baseDurationMinutes,
+      adjustedDurationMinutes,
+      fuelLiters,
+      fuelCost,
+      oilCost,
+      maintenanceCost,
+      tollCost,
+      parkingCost,
+      totalCost,
+      costPerKm: adjustedDistanceKm > 0 ? totalCost / adjustedDistanceKm : 0,
+      costPerPassenger: totalCost / this.selectedPassengers
+    };
+  }
+
+  private applyRegionalDefaults(): void {
+    const fromCountry = this.selectedFrom?.countryCode || '';
+    const toCountry = this.selectedTo?.countryCode || '';
+
+    this.currentSourceLabel = this.selectedFrom?.countryName || 'Not selected';
+    this.currentDestinationLabel = this.selectedTo?.countryName || 'Not selected';
+
+    let profile = this.getRegionalProfile(fromCountry);
+    let note = `${profile.label} applied from your starting point.`;
+
+    if (fromCountry && toCountry && fromCountry !== toCountry) {
+      const fromProfile = this.getRegionalProfile(fromCountry);
+      const toProfile = this.getRegionalProfile(toCountry);
+      profile = {
+        currency: fromProfile.currency,
+        locale: fromProfile.locale,
+        fuelPricePerLiter: Number(((fromProfile.fuelPricePerLiter + toProfile.fuelPricePerLiter) / 2).toFixed(2)),
+        tollRatePerKm: Number(((fromProfile.tollRatePerKm + toProfile.tollRatePerKm) / 2).toFixed(2)),
+        maintenanceCostPerKm: Number(((fromProfile.maintenanceCostPerKm + toProfile.maintenanceCostPerKm) / 2).toFixed(2)),
+        oilServiceCost: Number(((fromProfile.oilServiceCost + toProfile.oilServiceCost) / 2).toFixed(0)),
+        oilChangeIntervalKm: Math.round((fromProfile.oilChangeIntervalKm + toProfile.oilChangeIntervalKm) / 2),
+        parkingFee: Number(((fromProfile.parkingFee + toProfile.parkingFee) / 2).toFixed(2)),
+        label: `${this.selectedFrom?.countryName || fromCountry} to ${this.selectedTo?.countryName || toCountry}`
+      };
+      note = 'Cross-border route defaults blended from the source and destination countries.';
+    } else if (!fromCountry && toCountry) {
+      profile = this.getRegionalProfile(toCountry);
+      note = `${profile.label} applied from your destination region.`;
+    }
+
+    this.applyRegionProfile(profile, note);
+  }
+
+  private applyRegionProfile(profile: RegionalDefaults, note: string): void {
+    this.currentCurrencyCode = profile.currency;
+    this.currentLocale = profile.locale;
+    this.currentRegionLabel = profile.label;
+    this.autoPricingNote = note;
+
+    this.form = {
+      ...this.form,
+      fuelPricePerLiter: profile.fuelPricePerLiter,
+      tollRatePerKm: profile.tollRatePerKm,
+      maintenanceCostPerKm: profile.maintenanceCostPerKm,
+      oilServiceCost: profile.oilServiceCost,
+      oilChangeIntervalKm: profile.oilChangeIntervalKm,
+      parkingFee: this.form.parkingFee > 0 ? this.form.parkingFee : profile.parkingFee
+    };
+
+    this.onCostInputsChanged();
+  }
+
+  private getRegionalProfile(countryCode: string): RegionalDefaults {
+    if (!countryCode) return DEFAULT_REGION;
+    if (REGIONAL_DEFAULTS[countryCode]) return REGIONAL_DEFAULTS[countryCode];
+    if (['DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'AT', 'PT', 'IE'].includes(countryCode)) {
+      return REGIONAL_DEFAULTS['EU'];
+    }
+    return DEFAULT_REGION;
   }
 
   private renderMarkersOnly(): void {
