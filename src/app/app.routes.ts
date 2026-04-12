@@ -1905,13 +1905,22 @@ export const routes: Routes = [
     },
   },
 },
-// {
-//   path: 'tools/car/fuel-cost-calculator',
-//   loadComponent: () =>
-//     import('./pages/tools/car/fuel-cost-calculator/fuel-cost-calculator.page').then(
-//       m => m.FuelCostCalculatorPage
-//     )
-// },
+{
+  path: 'tools/car/car-fuel-calculator',
+  title: 'Car Fuel & Journey Cost Calculator | SmartUtilitiesAI',
+  loadComponent: () =>
+    import('./pages/tools/car/car-fuel-calculator/car-fuel-calculator.page').then(
+      m => m.CarFuelCalculatorPage
+    ),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: 'Car Fuel & Journey Cost Calculator',
+      subtitle:
+        'Estimate route distance, fuel consumption, tolls, oil allocation, maintenance spend, and total trip cost with OpenStreetMap route planning.',
+    },
+  },
+},
 {
   path: "tools/audio-video-studio/creative-video-maker",
   loadComponent: () =>

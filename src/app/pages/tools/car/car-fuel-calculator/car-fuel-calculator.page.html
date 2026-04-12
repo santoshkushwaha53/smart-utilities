@@ -1,0 +1,394 @@
+<div class="theme trip-page">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageShell">
+    <section class="heroSection">
+      <div class="heroCopy glassCard">
+        <div class="eyebrow">SmartUtilitiesAI Car Help</div>
+        <h1>Car Fuel & Journey Cost Calculator</h1>
+        <p>
+          Plan a real trip with OpenStreetMap route distance, fuel usage, toll estimate,
+          oil allocation, maintenance cost, and total driving budget in one screen.
+        </p>
+
+        <div class="heroActions">
+          <button class="btn btnPrimary" (click)="calculateJourney()" [disabled]="!hasSelectedRoute || isPlanningRoute">
+            <span *ngIf="!isPlanningRoute">Estimate Journey</span>
+            <span *ngIf="isPlanningRoute">Estimating...</span>
+          </button>
+          <a class="btn btnSecondary" href="#trip-planner">Open Planner</a>
+        </div>
+
+        <div class="trustChips">
+          <span class="chip">🗺️ OpenStreetMap search</span>
+          <span class="chip">⛽ Fuel estimate</span>
+          <span class="chip">🧾 Cost breakdown</span>
+          <span class="chip">📱 Mobile-first</span>
+        </div>
+      </div>
+
+      <div class="heroPreview glassCard">
+        <div class="phoneShell">
+          <div class="phoneTopbar">
+            <span class="dot"></span>
+            <span class="statusText">Trip Snapshot</span>
+            <span class="miniBadge" *ngIf="routeFound">Ready</span>
+            <span class="miniBadge muted" *ngIf="!routeFound">Waiting</span>
+          </div>
+
+          <div class="phoneBody">
+            <div class="summaryCard">
+              <div class="summaryTop">
+                <div>
+                  <strong>{{ routeFound ? 'Journey estimated' : 'Plan your next drive' }}</strong>
+                  <p *ngIf="routeMetrics; else noJourneyCopy">
+                    {{ formatDistance(routeMetrics.adjustedDistanceKm) }} · {{ formatDuration(routeMetrics.adjustedDurationMinutes) }}
+                  </p>
+                  <ng-template #noJourneyCopy>
+                    <p>Pick start and destination to preview the total trip cost.</p>
+                  </ng-template>
+                </div>
+                <span class="priceBadge" *ngIf="routeMetrics">{{ formatCurrency(routeMetrics.totalCost) }}</span>
+              </div>
+
+              <div class="miniGrid">
+                <div class="miniStat">
+                  <span>Fuel</span>
+                  <strong>{{ routeMetrics ? (routeMetrics.fuelLiters | number:'1.1-1') + ' L' : '--' }}</strong>
+                </div>
+                <div class="miniStat">
+                  <span>Toll</span>
+                  <strong>{{ routeMetrics ? formatCurrency(routeMetrics.tollCost) : '--' }}</strong>
+                </div>
+                <div class="miniStat">
+                  <span>Oil</span>
+                  <strong>{{ routeMetrics ? formatCurrency(routeMetrics.oilCost) : '--' }}</strong>
+                </div>
+                <div class="miniStat">
+                  <span>Per km</span>
+                  <strong>{{ routeMetrics ? formatCurrency(routeMetrics.costPerKm) : '--' }}</strong>
+                </div>
+              </div>
+
+              <div class="routePills">
+                <span class="softBadge">{{ selectedFrom?.displayName ? 'From ready' : 'Pick start' }}</span>
+                <span class="softBadge">{{ selectedTo?.displayName ? 'Destination ready' : 'Pick destination' }}</span>
+                <span class="softBadge">{{ form.roundTrip ? 'Round trip' : 'One way' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stepsRow">
+      <article class="stepCard glassCard" *ngFor="let step of studioSteps">
+        <span class="stepNo">{{ step.no }}</span>
+        <div>
+          <strong>{{ step.title }}</strong>
+          <p>{{ step.text }}</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="plannerGrid" id="trip-planner">
+      <main class="plannerMain">
+        <section class="glassCard panel">
+          <div class="sectionHead">
+            <div>
+              <div class="miniLabel">Route Search</div>
+              <h2>Pick your route</h2>
+              <p class="lead">Search locations with OpenStreetMap, then estimate the driving cost in one tap.</p>
+            </div>
+          </div>
+
+          <div class="routeInputs">
+            <div class="fieldGroup">
+              <label for="fromQuery">From</label>
+              <div class="inputShell">
+                <input
+                  id="fromQuery"
+                  type="text"
+                  [(ngModel)]="fromQuery"
+                  (input)="onSearchInput('from')"
+                  placeholder="Search start point, city, mall, office..."
+                />
+                <button class="iconBtn" type="button" (click)="useMyLocationAsStart()">📍</button>
+                <button class="iconBtn" type="button" (click)="clearPlace('from')" *ngIf="fromQuery">✕</button>
+              </div>
+              <small *ngIf="!fromSearchError">Use current location or search any place.</small>
+              <small class="errorText" *ngIf="fromSearchError">{{ fromSearchError }}</small>
+
+              <div class="resultList" *ngIf="fromResults.length">
+                <button type="button" class="resultItem" *ngFor="let item of fromResults" (click)="selectPlace('from', item)">
+                  <strong>{{ item.displayName }}</strong>
+                </button>
+              </div>
+            </div>
+
+            <div class="swapWrap">
+              <button type="button" class="swapBtn" (click)="swapLocations()">⇅ Swap</button>
+            </div>
+
+            <div class="fieldGroup">
+              <label for="toQuery">To</label>
+              <div class="inputShell">
+                <input
+                  id="toQuery"
+                  type="text"
+                  [(ngModel)]="toQuery"
+                  (input)="onSearchInput('to')"
+                  placeholder="Search destination, airport, hotel..."
+                />
+                <button class="iconBtn" type="button" (click)="clearPlace('to')" *ngIf="toQuery">✕</button>
+              </div>
+              <small *ngIf="!toSearchError">Search by place, address, landmark, or city.</small>
+              <small class="errorText" *ngIf="toSearchError">{{ toSearchError }}</small>
+
+              <div class="resultList" *ngIf="toResults.length">
+                <button type="button" class="resultItem" *ngFor="let item of toResults" (click)="selectPlace('to', item)">
+                  <strong>{{ item.displayName }}</strong>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="selectionBar">
+            <span class="selectionPill" *ngIf="selectedFrom">Start set</span>
+            <span class="selectionPill" *ngIf="selectedTo">Destination set</span>
+            <span class="selectionPill muted" *ngIf="!selectedFrom || !selectedTo">Choose both points to continue</span>
+          </div>
+        </section>
+
+        <section class="glassCard panel">
+          <div class="sectionHead">
+            <div>
+              <div class="miniLabel">Vehicle Assumptions</div>
+              <h2>Enter your car costs</h2>
+              <p class="lead">Use your real mileage and cost numbers for a better trip estimate.</p>
+            </div>
+          </div>
+
+          <div class="presetRow">
+            <button class="pillBtn" type="button" (click)="preset({ fuelEfficiencyKmPerLiter: 11, maintenanceCostPerKm: 0.22, tollRatePerKm: 0.11 })">
+              City sedan
+            </button>
+            <button class="pillBtn" type="button" (click)="preset({ fuelEfficiencyKmPerLiter: 15, maintenanceCostPerKm: 0.16, tollRatePerKm: 0.08 })">
+              Highway petrol
+            </button>
+            <button class="pillBtn" type="button" (click)="preset({ fuelEfficiencyKmPerLiter: 19, maintenanceCostPerKm: 0.14, tollRatePerKm: 0.07 })">
+              Hybrid
+            </button>
+          </div>
+
+          <div class="fieldGrid threeCol">
+            <label class="field">
+              <span>Fuel efficiency</span>
+              <input type="number" min="1" step="0.1" [(ngModel)]="form.fuelEfficiencyKmPerLiter" />
+              <small>{{ fuelEfficiencyWarning }}</small>
+            </label>
+
+            <label class="field">
+              <span>Fuel price / liter</span>
+              <input type="number" min="0" step="0.01" [(ngModel)]="form.fuelPricePerLiter" />
+              <small>Use your local petrol or diesel price.</small>
+            </label>
+
+            <label class="field">
+              <span>Passengers</span>
+              <input type="number" min="1" step="1" [(ngModel)]="form.passengers" />
+              <small>Used for cost per passenger.</small>
+            </label>
+          </div>
+
+          <div class="fieldGrid fourCol">
+            <label class="field">
+              <span>Oil service cost</span>
+              <input type="number" min="0" step="0.01" [(ngModel)]="form.oilServiceCost" />
+              <small>Example: engine oil + filter cost.</small>
+            </label>
+
+            <label class="field">
+              <span>Oil change interval (km)</span>
+              <input type="number" min="1" step="100" [(ngModel)]="form.oilChangeIntervalKm" />
+              <small>Used to allocate oil cost fairly.</small>
+            </label>
+
+            <label class="field">
+              <span>Maintenance / km</span>
+              <input type="number" min="0" step="0.01" [(ngModel)]="form.maintenanceCostPerKm" />
+              <small>Tyres, wear, servicing, general upkeep.</small>
+            </label>
+
+            <label class="field">
+              <span>Toll / km estimate</span>
+              <input type="number" min="0" step="0.01" [(ngModel)]="form.tollRatePerKm" />
+              <small>Best for planning before you drive.</small>
+            </label>
+          </div>
+
+          <div class="fieldGrid fourCol">
+            <label class="field">
+              <span>Fixed toll fee</span>
+              <input type="number" min="0" step="0.01" [(ngModel)]="form.fixedTollFee" />
+              <small>Add any known highway or city toll.</small>
+            </label>
+
+            <label class="field">
+              <span>Parking fee</span>
+              <input type="number" min="0" step="0.01" [(ngModel)]="form.parkingFee" />
+              <small>Optional for city trips or airports.</small>
+            </label>
+
+            <label class="field">
+              <span>Extra distance buffer %</span>
+              <input type="number" min="0" step="1" [(ngModel)]="form.extraDistancePercent" />
+              <small>Add a safety margin for diversions and parking loops.</small>
+            </label>
+
+            <label class="field toggleField">
+              <span>Trip mode</span>
+              <button type="button" class="toggleBtn" [class.active]="form.roundTrip" (click)="form.roundTrip = !form.roundTrip">
+                {{ form.roundTrip ? 'Round trip' : 'One way' }}
+              </button>
+              <small>Round trip doubles route distance and time.</small>
+            </label>
+          </div>
+
+          <div class="plannerActions">
+            <button class="btn btnPrimary" (click)="calculateJourney()" [disabled]="!hasSelectedRoute || isPlanningRoute">
+              <span *ngIf="!isPlanningRoute">Estimate Fuel & Cost</span>
+              <span *ngIf="isPlanningRoute">Estimating...</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="glassCard panel" *ngIf="routeMetrics; else emptyEstimate">
+          <div class="sectionHead">
+            <div>
+              <div class="miniLabel">Journey Estimate</div>
+              <h2>Complete cost breakdown</h2>
+              <p class="lead">A practical estimate for one driver before starting the trip.</p>
+            </div>
+            <span class="statusPill success">Ready</span>
+          </div>
+
+          <div class="metricGrid">
+            <div class="metricCard">
+              <span>Route distance</span>
+              <strong>{{ formatDistance(routeMetrics.adjustedDistanceKm) }}</strong>
+              <small>Base route {{ formatDistance(routeMetrics.baseDistanceKm) }}</small>
+            </div>
+
+            <div class="metricCard">
+              <span>Drive time</span>
+              <strong>{{ formatDuration(routeMetrics.adjustedDurationMinutes) }}</strong>
+              <small>Base time {{ formatDuration(routeMetrics.baseDurationMinutes) }}</small>
+            </div>
+
+            <div class="metricCard">
+              <span>Fuel needed</span>
+              <strong>{{ routeMetrics.fuelLiters | number:'1.1-2' }} L</strong>
+              <small>{{ formatCurrency(routeMetrics.fuelCost) }} fuel spend</small>
+            </div>
+
+            <div class="metricCard totalCard">
+              <span>Total estimate</span>
+              <strong>{{ formatCurrency(routeMetrics.totalCost) }}</strong>
+              <small>{{ formatCurrency(routeMetrics.costPerKm) }} / km</small>
+            </div>
+          </div>
+
+          <div class="breakdownGrid">
+            <div class="costLine">
+              <span>Fuel cost</span>
+              <strong>{{ formatCurrency(routeMetrics.fuelCost) }}</strong>
+            </div>
+            <div class="costLine">
+              <span>Oil allocation</span>
+              <strong>{{ formatCurrency(routeMetrics.oilCost) }}</strong>
+            </div>
+            <div class="costLine">
+              <span>Maintenance allocation</span>
+              <strong>{{ formatCurrency(routeMetrics.maintenanceCost) }}</strong>
+            </div>
+            <div class="costLine">
+              <span>Toll estimate</span>
+              <strong>{{ formatCurrency(routeMetrics.tollCost) }}</strong>
+            </div>
+            <div class="costLine" *ngIf="routeMetrics.parkingCost > 0">
+              <span>Parking</span>
+              <strong>{{ formatCurrency(routeMetrics.parkingCost) }}</strong>
+            </div>
+            <div class="costLine emphasis">
+              <span>Cost per passenger</span>
+              <strong>{{ formatCurrency(routeMetrics.costPerPassenger) }}</strong>
+            </div>
+          </div>
+
+          <div class="noteBox">
+            Estimates are based on OpenStreetMap route distance and your own car-cost inputs. Toll and maintenance values are planning estimates, not live operator billing.
+          </div>
+        </section>
+
+        <ng-template #emptyEstimate>
+          <section class="glassCard panel emptyPanel">
+            <div class="emptyIcon">🚗</div>
+            <h2>No journey estimate yet</h2>
+            <p>Search both locations, enter your car cost assumptions, and estimate the route.</p>
+            <div class="emptyMiniRow">
+              <span class="chip">Distance</span>
+              <span class="chip">Fuel</span>
+              <span class="chip">Oil</span>
+              <span class="chip">Toll</span>
+              <span class="chip">Total</span>
+            </div>
+          </section>
+        </ng-template>
+      </main>
+
+      <aside class="previewRail">
+        <section class="glassCard mapPanel">
+          <div class="sectionHead compact">
+            <div>
+              <div class="miniLabel">Live Map</div>
+              <h2>Route preview</h2>
+            </div>
+            <span class="statusPill" [class.success]="routeFound">{{ routeFound ? 'Mapped' : 'Waiting' }}</span>
+          </div>
+
+          <div #mapHost class="mapHost" aria-label="Route map"></div>
+
+          <div class="mapMeta">
+            <div class="mapMetaItem">
+              <span>Start</span>
+              <strong>{{ selectedFrom ? 'Selected' : 'Not set' }}</strong>
+            </div>
+            <div class="mapMetaItem">
+              <span>Destination</span>
+              <strong>{{ selectedTo ? 'Selected' : 'Not set' }}</strong>
+            </div>
+          </div>
+
+          <div class="errorBanner" *ngIf="routeError">{{ routeError }}</div>
+        </section>
+
+        <section class="glassCard tipsPanel">
+          <div class="miniLabel">Driver Tips</div>
+          <h2>Plan smarter</h2>
+          <ul class="tipsList">
+            <li>Use real mileage for city versus highway trips.</li>
+            <li>Add a small distance buffer for parking loops and diversions.</li>
+            <li>Keep toll as an estimate unless you know the exact fee.</li>
+            <li>Round trip mode is useful for office commutes and airport runs.</li>
+          </ul>
+        </section>
+      </aside>
+    </section>
+  </div>
+</div>

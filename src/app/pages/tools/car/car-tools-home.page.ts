@@ -49,6 +49,18 @@ export class CarToolsHomePage {
       highlight: 'Printable sticker + Signal room',
       keywords:
         'car emergency contact card car connect parking issue vehicle issue urgent contact alternate phone driver contact emergency info printable contact sticker private signal call qr contact'
+    },
+    {
+      title: 'Car Fuel Calculator',
+      desc: 'Estimate your journey with route distance, fuel liters, tolls, oil cost, maintenance cost, and total driving budget using map-based search.',
+      cta: 'Open Journey Estimator',
+      path: '/tools/car/car-fuel-calculator',
+      accent: 'green',
+      icon: '⛽',
+      badge: 'New',
+      highlight: 'Route + fuel + toll + maintenance',
+      keywords:
+        'car fuel calculator journey planner route cost toll fee fuel consumption distance map estimator trip budget petrol diesel maintenance oil driving cost highway city travel'
     }
   ];
 
