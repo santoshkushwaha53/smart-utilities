@@ -693,16 +693,26 @@
               type="button"
               class="mockupCard"
               *ngFor="let mockup of studioMockups"
-              [class.active]="studioMockupId === mockup.id"
+              [class.active]="activeMockupPreview === mockup.id"
               (click)="selectStudioMockup(mockup.id)"
             >
               <span class="mockupIcon">{{ mockup.icon }}</span>
-              <span class="mockupName">{{ mockup.name }}</span>
+              <span class="mockupLabel">{{ mockup.label }}</span>
+              <span class="mockupDesc">{{ mockup.desc }}</span>
+            </button>
+          </div>
+
+          <div class="mockupActions" *ngIf="activeMockupPreview">
+            <button class="btn primary sm" type="button" (click)="downloadMockupStickerPng()" [disabled]="busy || !qrPngUrl">
+              ⬇️ Download mockup sticker
+            </button>
+            <button class="btn ghost sm" type="button" (click)="shareToWhatsApp()">
+              💬 Share to WhatsApp
             </button>
           </div>
 
           <div class="microHint" *ngIf="!qrPngUrl">
-            Object mockups will render as soon as your QR is generated.
+            Tap a mockup to preview your QR inside it. Generate first for best results.
           </div>
         </div>
 
@@ -975,6 +985,10 @@
             ⬇️ PDF
           </button>
 
+          <button class="btn waBtn" type="button" (click)="shareToWhatsApp()">
+            💬 WhatsApp
+          </button>
+
           <app-share-widget
             [compact]="true"
             [enabled]="!!qrShareFile"
@@ -1242,13 +1256,105 @@
             <div class="panelTitle">Live Visual Preview</div>
             <div class="microHint">Switch between digital, print, sticker sheet, portrait, mug, and card-style views.</div>
           </div>
-          <div class="previewModePill">{{ previewMode }}</div>
+          <div class="previewModePill">{{ activeMockupPreview || previewMode }}</div>
         </div>
 
         <div class="previewBadgeRow">
           <span class="previewBadge">{{ activeTemplate?.name }}</span>
           <span class="previewBadge">{{ printConfig.mode }}</span>
           <span class="previewBadge">{{ printConfig.copies }} copies</span>
+        </div>
+
+        <!-- MOCKUP LIVE PREVIEW — shown when a mockup is selected -->
+        <div class="mockupLivePreview" *ngIf="activeMockupPreview" [attr.data-mockup]="activeMockupPreview">
+          <!-- Phone mockup -->
+          <ng-container *ngIf="activeMockupPreview === 'tv'">
+            <div class="mockupShell tvShell">
+              <div class="tvBody">
+                <div class="tvScreen">
+                  <div class="tvScanLabel">Scan on screen</div>
+                  <img class="mockupQrImg" *ngIf="qrPngUrl" [src]="qrPngUrl" alt="QR on TV" />
+                  <div class="mockupPlaceholder" *ngIf="!qrPngUrl">Generate QR</div>
+                </div>
+              </div>
+              <div class="tvStand"></div>
+            </div>
+          </ng-container>
+          <!-- Cup mockup -->
+          <ng-container *ngIf="activeMockupPreview === 'cup'">
+            <div class="mockupShell cupShell">
+              <div class="cupBody">
+                <div class="cupLabel">
+                  <img class="mockupQrImg" *ngIf="qrPngUrl" [src]="qrPngUrl" alt="QR on cup" />
+                  <div class="mockupPlaceholder" *ngIf="!qrPngUrl">Generate QR</div>
+                </div>
+              </div>
+              <div class="cupHandle"></div>
+              <div class="cupBase"></div>
+              <div class="cupSteam s1"></div>
+              <div class="cupSteam s2"></div>
+            </div>
+          </ng-container>
+          <!-- T-shirt mockup -->
+          <ng-container *ngIf="activeMockupPreview === 'shirt'">
+            <div class="mockupShell shirtShell">
+              <div class="shirtBody">
+                <div class="shirtPrint">
+                  <img class="mockupQrImg" *ngIf="qrPngUrl" [src]="qrPngUrl" alt="QR on shirt" />
+                  <div class="mockupPlaceholder" *ngIf="!qrPngUrl">Generate QR</div>
+                </div>
+              </div>
+              <div class="shirtCollar"></div>
+              <div class="shirtSleeveL"></div>
+              <div class="shirtSleeveR"></div>
+            </div>
+          </ng-container>
+          <!-- Placard/Table Tent mockup -->
+          <ng-container *ngIf="activeMockupPreview === 'placard' || activeMockupPreview === 'table-tent'">
+            <div class="mockupShell placardShell">
+              <div class="placardCard">
+                <div class="placardTop">{{ item?.title || 'Scan Me' }}</div>
+                <img class="mockupQrImg" *ngIf="qrPngUrl" [src]="qrPngUrl" alt="QR on placard" />
+                <div class="mockupPlaceholder" *ngIf="!qrPngUrl">Generate QR</div>
+                <div class="placardBottom">{{ design.captionText || design.labelText || 'Scan for info' }}</div>
+              </div>
+              <div class="placardStand"></div>
+            </div>
+          </ng-container>
+          <!-- Shopping bag mockup -->
+          <ng-container *ngIf="activeMockupPreview === 'shopping-bag'">
+            <div class="mockupShell bagShell">
+              <div class="bagHandle lh"></div>
+              <div class="bagHandle rh"></div>
+              <div class="bagBody">
+                <img class="mockupQrImg" *ngIf="qrPngUrl" [src]="qrPngUrl" alt="QR on bag" />
+                <div class="mockupPlaceholder" *ngIf="!qrPngUrl">Generate QR</div>
+              </div>
+            </div>
+          </ng-container>
+          <!-- Hoarding / Car / default object — use SVG background -->
+          <ng-container *ngIf="activeMockupPreview === 'hoarding' || activeMockupPreview === 'car'">
+            <div class="mockupShell genericMockupShell">
+              <div class="genericMockupLabel">{{ activeMockupPreview === 'car' ? '🚗 Car Door' : '🏙️ Billboard' }}</div>
+              <div class="genericMockupQrWrap">
+                <img class="mockupQrImg" *ngIf="qrPngUrl" [src]="qrPngUrl" alt="QR mockup" />
+                <div class="mockupPlaceholder" *ngIf="!qrPngUrl">Generate QR</div>
+              </div>
+              <div class="genericMockupHint">Place on {{ activeMockupPreview === 'car' ? 'vehicle door or windshield' : 'outdoor billboard' }}</div>
+            </div>
+          </ng-container>
+
+          <div class="mockupPreviewActions">
+            <button class="btn primary sm" type="button" (click)="downloadMockupStickerPng()" [disabled]="busy || !qrPngUrl">
+              ⬇️ Sticker
+            </button>
+            <button class="btn ghost sm" type="button" (click)="shareToWhatsApp()">
+              💬 WhatsApp
+            </button>
+            <button class="btn ghost sm" type="button" (click)="previewMockup(null)">
+              ✕ Close
+            </button>
+          </div>
         </div>
 
         <div
@@ -1441,6 +1547,10 @@
             🖨️ Print Design
           </button>
 
+          <button class="btn waBtn" type="button" (click)="shareToWhatsApp()">
+            💬 WhatsApp
+          </button>
+
           <app-share-widget
             [compact]="true"
             [enabled]="!!qrShareFile"
@@ -1485,11 +1595,15 @@
 
   <div class="mobileActionDock" aria-label="Mobile quick actions">
     <button class="btn primary" type="button" (click)="onMobilePrimaryAction()" [disabled]="busy || !canGenerate()">
-      {{ qrPngUrl ? 'Update' : 'Generate' }}
+      {{ qrPngUrl ? '🔄 Update' : '⚡ Generate' }}
     </button>
 
     <button class="btn ghost" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
-      ⬇️ Sticker PNG
+      ⬇️ Sticker
+    </button>
+
+    <button class="btn waBtn" type="button" (click)="shareToWhatsApp()">
+      💬 WA
     </button>
 
     <button class="btn ghost" type="button" (click)="copyValue()" [disabled]="!qrValue()">
@@ -1560,6 +1674,9 @@
       <div class="mobilePreviewSheetActions">
         <button class="btn primary" type="button" (click)="downloadPng()" [disabled]="busy || !qrPngUrl">
           ⬇️ Download Sticker PNG
+        </button>
+        <button class="btn waBtn" type="button" (click)="shareToWhatsApp()">
+          💬 Share to WhatsApp
         </button>
         <button class="btn ghost" type="button" (click)="exportDesignPdf()" [disabled]="busy || !qrPngUrl">
           ⬇️ PDF

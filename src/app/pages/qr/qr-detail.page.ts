@@ -675,15 +675,19 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
   studioPreviewUrl: string | null = null;
   studioSourceFile: File | null = null;
   studioMockupId: StudioMockupId | null = null;
+
+  /** Which mockup is shown in the live right-panel preview */
+  activeMockupPreview: StudioMockupId | null = null;
+
   studioMockups = [
-    { id: "cup", name: "Cup", icon: "☕" },
-    { id: "car", name: "Car", icon: "🚗" },
-    { id: "tv", name: "TV", icon: "📺" },
-    { id: "placard", name: "Placard", icon: "🪧" },
-    { id: "hoarding", name: "Hoarding", icon: "🏙️" },
-    { id: "shirt", name: "T-Shirt", icon: "👕" },
-    { id: "shopping-bag", name: "Bag", icon: "🛍️" },
-    { id: "table-tent", name: "Table Tent", icon: "🍽️" },
+    { id: "cup",          name: "Cup",        icon: "☕",  label: "Coffee Cup",    desc: "Café ready" },
+    { id: "car",          name: "Car",         icon: "🚗",  label: "Car Door",      desc: "Vehicle branding" },
+    { id: "tv",           name: "TV",          icon: "📺",  label: "TV Screen",     desc: "Display/signage" },
+    { id: "placard",      name: "Placard",     icon: "🪧",  label: "Placard",       desc: "Table/counter" },
+    { id: "hoarding",     name: "Hoarding",    icon: "🏙️", label: "Billboard",     desc: "Outdoor media" },
+    { id: "shirt",        name: "T-Shirt",     icon: "👕",  label: "T-Shirt",      desc: "Merchandise" },
+    { id: "shopping-bag", name: "Bag",         icon: "🛍️", label: "Shopping Bag",  desc: "Retail" },
+    { id: "table-tent",   name: "Table Tent",  icon: "🍽️", label: "Table Tent",   desc: "Restaurant" },
   ] as const;
 
   studio = {
@@ -1737,6 +1741,98 @@ ngAfterViewInit(): void {
     this.toastMsg("SVG downloaded ✅");
   }
 
+  /** Share QR content + page URL to WhatsApp */
+  shareToWhatsApp() {
+    const qrContent = this.qrValue();
+    const title = this.item?.title || "QR Code";
+    const text = qrContent
+      ? `Check out my ${title} QR: ${qrContent}\n\nGenerated at: ${location.href}`
+      : `Check out this ${title} QR generator: ${location.href}`;
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  }
+
+  /** Download the active CSS mockup + QR as a sticker PNG via canvas */
+  async downloadMockupStickerPng() {
+    if (!this.qrPngUrl) {
+      this.toastMsg("Generate your QR first ✨");
+      return;
+    }
+
+    const mockupId = this.activeMockupPreview || this.studioMockupId;
+    if (!mockupId) {
+      // Fall back to regular sticker download
+      await this.downloadPng();
+      return;
+    }
+
+    try {
+      const res = await fetch(this.qrPngUrl);
+      const blob = await res.blob();
+      const qrBmp = await this.blobToImageBitmap(blob);
+
+      const W = 600, H = 700;
+      const canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d")!;
+
+      // Draw mockup background using the SVG
+      const svgStr = this.buildStudioMockupSvg(mockupId);
+      const svgBlob = new Blob([svgStr], { type: "image/svg+xml" });
+      const svgUrl = URL.createObjectURL(svgBlob);
+      const bg = new Image();
+      bg.crossOrigin = "anonymous";
+      bg.src = svgUrl;
+      await new Promise<void>((res, rej) => { bg.onload = () => res(); bg.onerror = () => rej(); });
+      URL.revokeObjectURL(svgUrl);
+
+      ctx.drawImage(bg, 0, 0, W, H);
+
+      // Centre the QR code
+      const qrSize = Math.min(W, H) * 0.32;
+      const qrX = (W - qrSize) / 2;
+      const qrY = (H - qrSize) / 2;
+      ctx.save();
+      ctx.beginPath();
+      this.roundRect(ctx, qrX - 4, qrY - 4, qrSize + 8, qrSize + 8, 16);
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(0,0,0,.22)";
+      ctx.shadowBlur = 18;
+      ctx.fill();
+      ctx.restore();
+      ctx.drawImage(qrBmp, qrX, qrY, qrSize, qrSize);
+
+      // Footer label
+      ctx.save();
+      ctx.font = "600 15px system-ui, sans-serif";
+      ctx.fillStyle = "rgba(15,23,42,.7)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("smartutilities.ai", W / 2, H - 8);
+      ctx.restore();
+
+      const finalBlob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((b) => b ? resolve(b) : reject(new Error("canvas toBlob failed")), "image/png");
+      });
+
+      const dlUrl = URL.createObjectURL(finalBlob);
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = `smartutilities-${mockupId}-qr-sticker.png`;
+      a.click();
+      URL.revokeObjectURL(dlUrl);
+      this.toastMsg(`${mockupId} sticker downloaded ✅`);
+    } catch {
+      this.error = "Could not render the mockup sticker. Try the regular PNG download.";
+    }
+  }
+
+  /** Preview the mockup in the right panel */
+  previewMockup(id: StudioMockupId | null) {
+    this.activeMockupPreview = id;
+  }
+
   async copyValue() {
     const v = this.qrValue();
     if (!v) return;
@@ -1784,6 +1880,7 @@ ngAfterViewInit(): void {
     this.studioFileType = "none";
     this.studioSourceFile = null;
     this.studioMockupId = null;
+    this.activeMockupPreview = null;
 
     if (this.studioBgUrl) {
       URL.revokeObjectURL(this.studioBgUrl);
@@ -2930,6 +3027,16 @@ ngAfterViewInit(): void {
   }
 
   async selectStudioMockup(id: StudioMockupId) {
+    // Toggle off if clicking the already-active mockup
+    if (this.activeMockupPreview === id) {
+      this.activeMockupPreview = null;
+      this.studioMockupId = null;
+      return;
+    }
+
+    // Always show in live preview first (no QR required for preview)
+    this.activeMockupPreview = id;
+
     if (!this.qrPngUrl) {
       if (this.canGenerate()) {
         await this.generate();
