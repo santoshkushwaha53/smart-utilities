@@ -167,6 +167,11 @@ export class LocalSharePage implements OnInit, OnDestroy {
   /** Stored only for potential manual inspection; validation result is in checksumValid. */
   private _receivedChecksum = "";
 
+  /** Batch transfer tracking */
+  batchIndex = 0;
+  batchTotal = 0;
+  private allSentFileNames: string[] = [];
+
   modalOpen = false;
   modalMode: ModalMode = null;
   validityNow = Date.now();
@@ -689,6 +694,9 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.selectedFile = file;
     this.fileQueue = files.slice(1);
     this.batchSendActive = files.length > 1;
+    this.batchTotal = files.length;
+    this.batchIndex = files.length > 0 ? 1 : 0;
+    this.allSentFileNames = [];
     this.fileName = file?.name ?? "";
     this.fileSizeLabel = file ? this.formatBytes(file.size) : "";
     this.transferPercent = 0;
@@ -1157,6 +1165,10 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.cancelRequested = false;
 
     if (this.fileQueue.length > 0) {
+      if (this.selectedFile) {
+        this.allSentFileNames.push(this.selectedFile.name);
+      }
+      this.batchIndex++;
       const next = this.fileQueue.shift()!;
       this.selectedFile = next;
       this.fileName = next.name;
@@ -1166,6 +1178,9 @@ export class LocalSharePage implements OnInit, OnDestroy {
     }
 
     this.batchSendActive = false;
+    this.allSentFileNames = [];
+    this.batchIndex = 0;
+    this.batchTotal = 0;
     this.selectedFile = null;
     this.fileName = "";
     this.fileSizeLabel = "";
@@ -1296,6 +1311,9 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.fileName = "";
     this.fileSizeLabel = "";
     this.fileQueue = [];
+    this.batchIndex = 0;
+    this.batchTotal = 0;
+    this.allSentFileNames = [];
     this.creatingOffer = false;
     this.autoSendAfterChannelReady = false;
     this.batchSendActive = false;
@@ -1341,6 +1359,52 @@ export class LocalSharePage implements OnInit, OnDestroy {
     this.peerDeviceLabel = "Waiting for other device";
     this.peerDeviceIp = "Not connected yet";
     this.pushLog("Session reset.");
+  }
+
+  // ─── batch + network helpers ──────────────────────────────────────────────
+
+  protected getFileExt(name: string): string {
+    const ext = (name.split('.').pop() || '').toLowerCase();
+    return ext.length > 5 ? ext.slice(0, 4) : ext || '?';
+  }
+
+  protected networkTypeLabel(): string {
+    if (this.badgeState === 'Local Direct') return 'Local';
+    if (this.badgeState === 'Internet Direct') return 'Internet';
+    if (this.badgeState === 'Relay Fallback') return 'Relay';
+    return '';
+  }
+
+  protected networkTypeCss(): string {
+    if (this.badgeState === 'Local Direct') return 'net-local';
+    if (this.badgeState === 'Internet Direct') return 'net-internet';
+    if (this.badgeState === 'Relay Fallback') return 'net-relay';
+    return '';
+  }
+
+  protected batchProgressLabel(): string {
+    if (this.batchTotal <= 1) return '';
+    return `${this.batchIndex} of ${this.batchTotal} files`;
+  }
+
+  protected overallBatchPercent(): number {
+    if (!this.batchTotal || this.batchTotal <= 1) return this.transferPercent;
+    const done = Math.max(0, this.batchIndex - 1);
+    return Math.round(((done + this.transferPercent / 100) / this.batchTotal) * 100);
+  }
+
+  protected displayFileList(): Array<{ name: string; size: number; state: 'sent' | 'active' | 'queued' }> {
+    const list: Array<{ name: string; size: number; state: 'sent' | 'active' | 'queued' }> = [];
+    for (const name of this.allSentFileNames) {
+      list.push({ name, size: 0, state: 'sent' });
+    }
+    if (this.selectedFile) {
+      list.push({ name: this.selectedFile.name, size: this.selectedFile.size, state: 'active' });
+    }
+    for (const f of this.fileQueue) {
+      list.push({ name: f.name, size: f.size, state: 'queued' });
+    }
+    return list;
   }
 
   // ─── private: peer connection ───────────────────────────────────────────────
@@ -1686,8 +1750,10 @@ export class LocalSharePage implements OnInit, OnDestroy {
       : Promise.resolve("");
 
     try {
-      const chunkSize = 256 * 1024; // 256 KB — larger chunks reduce overhead for big files
-      this.dataChannel.bufferedAmountLowThreshold = 1 * 1024 * 1024; // 1 MB
+      // Adaptive chunk & buffer: 1 MB / 4 MB on local LAN, 256 KB / 1 MB over internet
+      const isLocal = this.badgeState === 'Local Direct';
+      const chunkSize = isLocal ? 1024 * 1024 : 256 * 1024;
+      this.dataChannel.bufferedAmountLowThreshold = isLocal ? 4 * 1024 * 1024 : 1 * 1024 * 1024;
 
       let offset = 0;
       while (offset < this.selectedFile.size && !this.destroyed && !this.cancelRequested) {
@@ -1967,7 +2033,8 @@ export class LocalSharePage implements OnInit, OnDestroy {
   private async waitForChannelDrain(): Promise<void> {
     const channel = this.dataChannel;
     if (!channel) return;
-    if (channel.bufferedAmount < 4 * 1024 * 1024) return;
+    const drainAt = this.badgeState === 'Local Direct' ? 8 * 1024 * 1024 : 4 * 1024 * 1024;
+    if (channel.bufferedAmount < drainAt) return;
     await new Promise<void>((resolve) => {
       let resolved = false;
       const finish = () => {

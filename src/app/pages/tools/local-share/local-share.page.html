@@ -12,24 +12,26 @@
         <div>
           <div class="miniPills">
             <span class="miniPill">Privacy-first</span>
-            <span class="miniPill">Direct device-to-device</span>
-            <span class="miniPill">No server file storage</span>
+            <span class="miniPill">Device-to-device</span>
+            <span class="miniPill">No cloud storage</span>
+            <span class="miniPill">Up to 30 files</span>
           </div>
-          <h1>Direct Device Share</h1>
+          <h1>Local Share</h1>
           <p class="heroSub">
-            Start on the sender device, show the QR code, let the receiver scan,
-            and transfer files over a secure WebRTC channel inside the browser.
+            Scan the QR on the second device. Files travel peer-to-peer over WebRTC — local network when both are on the same Wi-Fi, internet otherwise.
           </p>
         </div>
-
         <div class="heroStats">
           <div class="statCard">
-            <span>Flow</span>
-            <strong>Send → Scan → Transfer</strong>
+            <span>Network</span>
+            <strong>
+              <span *ngIf="networkTypeLabel()" [class]="'netPill ' + networkTypeCss()">{{ networkTypeLabel() }}</span>
+              <span *ngIf="!networkTypeLabel()">Detecting…</span>
+            </strong>
           </div>
           <div class="statCard">
             <span>Transport</span>
-            <strong>WebRTC DataChannel</strong>
+            <strong>WebRTC P2P</strong>
           </div>
           <div class="statCard">
             <span>Status</span>
@@ -39,32 +41,17 @@
       </div>
     </section>
 
-    <!-- ── Mobile hero ── -->
-    <section class="mobileHero cardGlass" *ngIf="isCompactMobile">
-      <div class="mobileHeroTop">
-        <div>
-          <small class="mobileEyebrow">📲 Direct local transfer</small>
-          <h1>Local Share</h1>
-          <p class="heroSub">Send, scan, and transfer with fewer taps on mobile.</p>
-        </div>
-        <div class="mobileStatusBadge">
-          <span>State</span>
-          <strong [class]="'connBadge ' + badgeCssClass()">{{ connectionBadge() }}</strong>
-        </div>
+    <!-- ── Mobile header (compact, AirDrop-style) ── -->
+    <header class="mobileAppHeader" *ngIf="isCompactMobile">
+      <div class="mobileHeaderLeft">
+        <span class="mobileAppIcon">📡</span>
+        <h1>Local Share</h1>
       </div>
-    </section>
-
-    <!-- ── Mobile wizard nav ── -->
-    <section class="mobileWizardNav cardGlass" *ngIf="isCompactMobile">
-      <button type="button" class="mobileWizardBtn" [class.active]="mobileWizardStep() === 1" (click)="goToMobileStep(1)">
-        <span>1</span>
-        <div><strong>Connect</strong><small>QR / share</small></div>
-      </button>
-      <button type="button" class="mobileWizardBtn" [class.active]="mobileWizardStep() === 2" (click)="goToMobileStep(2)">
-        <span>2</span>
-        <div><strong>Send</strong><small>File / transfer</small></div>
-      </button>
-    </section>
+      <div class="mobileHeaderRight">
+        <span *ngIf="networkTypeLabel()" [class]="'netPill ' + networkTypeCss()">{{ networkTypeLabel() }}</span>
+        <span [class]="'connBadge ' + badgeCssClass()">{{ connectionBadge() }}</span>
+      </div>
+    </header>
 
     <!-- ── Desktop wizard nav ── -->
     <section class="wizardNav cardGlass" *ngIf="!isCompactMobile">
@@ -74,7 +61,7 @@
       </button>
       <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 2" (click)="goToStep(2)">
         <span>2</span>
-        <div><strong>Ready</strong><small>Prepare the device and file</small></div>
+        <div><strong>Ready</strong><small>Choose files to send</small></div>
       </button>
       <button type="button" class="wizardNavItem" [class.active]="wizardStep() === 3" (click)="goToStep(3)">
         <span>3</span>
@@ -82,230 +69,257 @@
       </button>
     </section>
 
+    <!-- ── Mobile stepper (subtle, only when session active) ── -->
+    <div class="mobileStepper" *ngIf="isCompactMobile && (pairStarted || receiveJoinReady())">
+      <div [class]="'mStep' + (wizardStep() >= 1 ? ' mStepActive' : '')">Pair</div>
+      <div class="mStepLine" [class.mStepLineDone]="wizardStep() >= 2"></div>
+      <div [class]="'mStep' + (wizardStep() >= 2 ? ' mStepActive' : '')">Files</div>
+      <div class="mStepLine" [class.mStepLineDone]="wizardStep() >= 3"></div>
+      <div [class]="'mStep' + (wizardStep() >= 3 ? ' mStepActive' : '')">Send</div>
+    </div>
+
     <!-- ════════════════════════════════════════════
          STEP 1 — PAIR
     ════════════════════════════════════════════ -->
     <section class="wizardScreen" *ngIf="wizardStep() === 1">
 
-      <!-- Sender: not yet started -->
+      <!-- ── Role selection (sender, not started) ── -->
       <article class="cardGlass pairOnlyCard" *ngIf="senderView() && !pairStarted">
         <div class="sectionHead">
-          <h2>{{ isCompactMobile ? 'Start sharing' : 'Step 1 — Start from the sender device' }}</h2>
-          <p>
-            {{ isCompactMobile
-              ? 'Tap send, show the QR, and let the other phone join.'
-              : 'Tap the send button first. Then the QR code will appear so the other device can scan it and automatically join as the receiver.' }}
-          </p>
+          <h2>{{ isCompactMobile ? 'Share files instantly' : 'Step 1 — Start from the sender device' }}</h2>
+          <p>{{ isCompactMobile
+            ? 'Direct device-to-device. No cloud.'
+            : 'Tap Send on this device to generate a QR code. The other device scans it to join as the receiver.' }}</p>
         </div>
-        <div class="heroActionWrap dualHeroActions">
+
+        <!-- Mobile: AirDrop-style big role buttons -->
+        <div class="roleGrid" *ngIf="isCompactMobile">
+          <button type="button" class="roleCardBtn roleCardSend" (click)="startSenderFlow()">
+            <div class="roleCardIcon">📤</div>
+            <strong>Send</strong>
+            <small>Share files to another device</small>
+          </button>
+          <button type="button" class="roleCardBtn roleCardReceive" (click)="startReceiverFlow()">
+            <div class="roleCardIcon">⬇️</div>
+            <strong>Receive</strong>
+            <small>Accept files from another device</small>
+          </button>
+        </div>
+
+        <!-- Desktop: original buttons -->
+        <div class="heroActionWrap dualHeroActions" *ngIf="!isCompactMobile">
           <button type="button" class="btn btnPrimary heroActionBtn" (click)="startSenderFlow()">
-            {{ isCompactMobile ? '📤 Send' : 'Send from this device' }}
+            Send from this device
           </button>
           <button type="button" class="btn btnGhost heroActionBtn" (click)="startReceiverFlow()">
-            {{ isCompactMobile ? '⬇️ Receive' : 'Receive on this device' }}
+            Receive on this device
           </button>
         </div>
       </article>
 
-      <!-- Sender: QR shown -->
+      <!-- ── Sender: QR shown ── -->
       <article class="cardGlass pairOnlyCard" *ngIf="senderView() && pairStarted">
-        <div class="sectionHead">
-          <h2>{{ isCompactMobile ? 'Scan this QR on the other phone' : 'Step 1 — Show this QR to the receiver' }}</h2>
-          <p>
-            {{ isCompactMobile
-              ? 'Receiver can scan the QR or open the shared link.'
-              : 'The other device will join automatically as the receiver after it scans this code or opens the shared link.' }}
-          </p>
-        </div>
 
-        <div class="pairWrap">
-          <div class="qrBox" [class.hasQr]="!!pairQrDataUrl">
-            <img *ngIf="pairQrDataUrl" [src]="pairQrDataUrl" alt="Pairing QR code" />
-            <div class="qrFallback" *ngIf="!pairQrDataUrl">
+        <!-- MOBILE QR layout: full-width, AirDrop-style -->
+        <div *ngIf="isCompactMobile">
+          <div class="sectionHead">
+            <h2>Scan QR on the other phone</h2>
+          </div>
+
+          <div class="mobileQrArea">
+            <img *ngIf="pairQrDataUrl" [src]="pairQrDataUrl" alt="Pairing QR" class="mobileQrImg" />
+            <div class="mobileQrPlaceholder" *ngIf="!pairQrDataUrl">
               <div class="qrFallbackIcon">QR</div>
-              <strong>{{ qrError ? 'QR unavailable' : 'Generating QR…' }}</strong>
-              <small>{{ qrError || 'Preparing the pairing code for the receiver device.' }}</small>
+              <small>{{ qrError || 'Generating…' }}</small>
             </div>
-            <small class="qrHint">Scan this on the receiver device.</small>
           </div>
 
-          <div class="pairMeta">
-  <div class="pairMetaRow" *ngIf="!isCompactMobile">
-    <span>Sender device</span>
-    <strong>{{ localDeviceLabel }}</strong>
-    <small>{{ localDeviceIp }}</small>
-  </div>
+          <div class="roomCodeStrip">
+            <span>Code: <strong class="roomCodeVal">{{ roomId }}</strong></span>
+            <button type="button" class="chipBtn" (click)="copy(roomId)">Copy</button>
+          </div>
 
-  <div class="pairCallout">
-    <strong>Share options</strong>
-    <small>{{ isCompactMobile ? 'QR stays at the top. Share the link in one tap.' : 'Use QR, share the link, or send the pairing link on WhatsApp.' }}</small>
-  </div>
+          <div class="shareChipRow">
+            <button type="button" class="shareChip" (click)="sharePairLink()">📤 Share</button>
+            <button type="button" class="shareChip" (click)="sharePairLinkOnWhatsApp()">💬 WhatsApp</button>
+            <button type="button" class="shareChip" (click)="copyPairLink()">📋 Copy link</button>
+            <button type="button" class="shareChip" (click)="refreshPairLink()">🔄 Refresh</button>
+          </div>
 
-  <!-- NEW: sender code visible on desktop + mobile -->
-  <div class="receiveCodeCard senderCodeCard">
-    <label class="receiveCodeLabel" for="senderRoomCode">Sender room code</label>
-    <div class="senderCodeValueWrap">
-      <input
-        id="senderRoomCode"
-        type="text"
-        class="receiveCodeInput"
-        [value]="roomId"
-        readonly
-        spellcheck="false"
-      />
-      <button
-        type="button"
-        class="btn btnGhost"
-        (click)="copy(roomId)"
-        *ngIf="!isCompactMobile"
-      >
-        Copy code
-      </button>
-    </div>
-    <small class="receiveCodeHint">
-      Receiver can enter this short code on the receive screen instead of scanning the QR.
-    </small>
-  </div>
+          <div class="connReadyBanner" *ngIf="channelReady()">
+            ✅ Receiver connected — ready to send files
+          </div>
 
-  <div class="mobileReadyCard" *ngIf="isCompactMobile">
-    <strong>{{ mobilePairStatusTitle() }}</strong>
-    <small>{{ transferStatus }}</small>
-  </div>
+          <button type="button" class="mobileFullBtn btnPrimary" (click)="continueToSetup()">
+            {{ channelReady() ? '📁 Choose files to send' : 'Continue →' }}
+          </button>
+        </div>
 
-  <div class="shareIconActions" *ngIf="isCompactMobile">
-    <button type="button" class="iconActionBtn" (click)="copy(roomId)" title="Copy code" aria-label="Copy code">
-      <span>🔑</span><small>Code</small>
-    </button>
-    <button type="button" class="iconActionBtn" (click)="copyPairLink()" title="Copy link" aria-label="Copy link">
-      <span>📋</span><small>Copy</small>
-    </button>
-    <button type="button" class="iconActionBtn" (click)="sharePairLink()" title="Share link" aria-label="Share link">
-      <span>📤</span><small>Share</small>
-    </button>
-    <button type="button" class="iconActionBtn" (click)="sharePairLinkOnWhatsApp()" title="Share on WhatsApp" aria-label="Share on WhatsApp">
-      <span>💬</span><small>WhatsApp</small>
-    </button>
-    <button type="button" class="iconActionBtn" (click)="refreshPairLink()" title="Refresh QR" aria-label="Refresh QR">
-      <span>🔄</span><small>Refresh</small>
-    </button>
-  </div>
+        <!-- DESKTOP QR layout: two-column -->
+        <div *ngIf="!isCompactMobile">
+          <div class="sectionHead">
+            <h2>Step 1 — Show this QR to the receiver</h2>
+            <p>The other device scans this code or opens the shared link to join as the receiver.</p>
+          </div>
 
-  <div class="inlineActions" *ngIf="!isCompactMobile">
-    <button type="button" class="btn btnGhost" (click)="copyPairLink()">Copy link</button>
-    <button type="button" class="btn btnGhost" (click)="sharePairLink()">Share link</button>
-    <button type="button" class="btn btnGhost" (click)="sharePairLinkOnWhatsApp()">WhatsApp</button>
-    <button type="button" class="btn btnSubtle" (click)="refreshPairLink()">Refresh QR</button>
-    <button type="button" class="btn btnPrimary" (click)="continueToSetup()">Continue</button>
-  </div>
+          <div class="pairWrap">
+            <div class="qrBox" [class.hasQr]="!!pairQrDataUrl">
+              <img *ngIf="pairQrDataUrl" [src]="pairQrDataUrl" alt="Pairing QR code" />
+              <div class="qrFallback" *ngIf="!pairQrDataUrl">
+                <div class="qrFallbackIcon">QR</div>
+                <strong>{{ qrError ? 'QR unavailable' : 'Generating QR…' }}</strong>
+                <small>{{ qrError || 'Preparing the pairing code.' }}</small>
+              </div>
+              <small class="qrHint">Scan on the receiver device.</small>
+            </div>
 
-  <div class="heroActionWrap mobileContinueWrap" *ngIf="isCompactMobile">
-    <button type="button" class="btn btnPrimary heroActionBtn" (click)="continueToSetup()">
-      ✅ Continue
-    </button>
-  </div>
-</div>
+            <div class="pairMeta">
+              <div class="pairMetaRow">
+                <span>Sender device</span>
+                <strong>{{ localDeviceLabel }}</strong>
+                <small>{{ localDeviceIp }}</small>
+              </div>
+
+              <div class="pairCallout">
+                <strong>Share options</strong>
+                <small>QR, link, or WhatsApp to invite the receiver.</small>
+              </div>
+
+              <div class="receiveCodeCard senderCodeCard">
+                <label class="receiveCodeLabel" for="senderRoomCode">Room code</label>
+                <div class="senderCodeValueWrap">
+                  <input id="senderRoomCode" type="text" class="receiveCodeInput"
+                    [value]="roomId" readonly spellcheck="false" />
+                  <button type="button" class="btn btnGhost" (click)="copy(roomId)">Copy code</button>
+                </div>
+                <small class="receiveCodeHint">Receiver can type this on the receive screen instead of scanning.</small>
+              </div>
+
+              <div class="inlineActions">
+                <button type="button" class="btn btnGhost" (click)="copyPairLink()">Copy link</button>
+                <button type="button" class="btn btnGhost" (click)="sharePairLink()">Share link</button>
+                <button type="button" class="btn btnGhost" (click)="sharePairLinkOnWhatsApp()">WhatsApp</button>
+                <button type="button" class="btn btnSubtle" (click)="refreshPairLink()">Refresh QR</button>
+                <button type="button" class="btn btnPrimary" (click)="continueToSetup()">Continue</button>
+              </div>
+            </div>
+          </div>
         </div>
       </article>
 
-      <!-- Receiver: choose scan or code -->
+      <!-- ── Receiver: choose scan or code ── -->
       <article class="cardGlass pairOnlyCard" *ngIf="receiverView() && !receiveJoinReady()">
-        <div class="sectionHead">
-          <h2>{{ isCompactMobile ? 'Receive on this device' : 'Step 1 — Receive on this device' }}</h2>
-          <p>
-            {{ isCompactMobile
-              ? 'Scan the sender QR or enter the code to join.'
-              : 'Use the camera to scan the sender QR code, or type the room code to receive files on this device.' }}
-          </p>
-        </div>
 
-        <div class="pairWrap receivePairWrap">
-          <div class="qrBox" [class.hasQr]="scanningQr">
-            <video
-              #scannerVideo
-              *ngIf="scanningQr"
-              class="scannerVideo"
-              autoplay
-              muted
-              playsinline
-            ></video>
-            <div class="qrFallback" *ngIf="!scanningQr">
-              <div class="qrFallbackIcon">⬇</div>
-              <strong>{{ scanSupported() ? 'Scan the sender QR' : 'Enter code to receive' }}</strong>
-              <small>
-                {{ scanSupported()
-                  ? 'Use camera scanning or enter the room code below.'
-                  : 'Camera scanning is not available here. Enter the room code or paste the receive link.' }}
-              </small>
-            </div>
-            <small class="qrHint">{{ scanningQr ? 'Point the camera at the sender QR code.' : 'Paste full link or enter the short room code.' }}</small>
+        <!-- MOBILE: Clean scan UI -->
+        <div *ngIf="isCompactMobile">
+          <div class="sectionHead">
+            <h2>Receive files</h2>
+            <p>Scan the sender's QR or enter the room code.</p>
           </div>
 
-          <div class="pairMeta">
-            <div class="pairCallout">
-              <strong>Receive options</strong>
-              <small>Choose the easiest way to join without changing the current send flow.</small>
+          <div class="mobileScanBox" [class.isScanning]="scanningQr">
+            <video #scannerVideo *ngIf="scanningQr" class="mobileScanVideo" autoplay muted playsinline></video>
+            <div class="mobileScanPlaceholder" *ngIf="!scanningQr">
+              <div class="scanIconLarge">📷</div>
+              <small>Point camera at sender QR</small>
+            </div>
+          </div>
+
+          <div class="mobileFullBtn-wrap">
+            <button type="button" class="mobileFullBtn btnPrimary" *ngIf="!scanningQr && scanSupported()" (click)="startQrScanner()">
+              📷 Scan QR Code
+            </button>
+            <button type="button" class="mobileFullBtn btnGhost" *ngIf="scanningQr" (click)="stopQrScanner()">
+              Stop scanning
+            </button>
+          </div>
+
+          <div class="codeEntryCard">
+            <label class="receiveCodeLabel" for="mobileReceiveCode">Or enter room code</label>
+            <div class="codeRowMobile">
+              <input id="mobileReceiveCode" type="text" [(ngModel)]="receiveCodeInput"
+                class="receiveCodeInput" placeholder="Enter code or paste link"
+                autocapitalize="characters" autocomplete="off" spellcheck="false" />
+              <button type="button" class="joinBtn btnPrimary" (click)="joinWithReceiveCode()">Join</button>
+            </div>
+          </div>
+
+          <div class="errorBanner" *ngIf="scanError">
+            <small>{{ scanError }}</small>
+          </div>
+
+          <div class="roleSwitch">
+            <button type="button" class="ghostLink" (click)="startSenderFlow()">Switch to Send mode</button>
+          </div>
+        </div>
+
+        <!-- DESKTOP: original layout -->
+        <div *ngIf="!isCompactMobile">
+          <div class="sectionHead">
+            <h2>Step 1 — Receive on this device</h2>
+            <p>Scan the sender QR code, or type the room code to receive files.</p>
+          </div>
+
+          <div class="pairWrap receivePairWrap">
+            <div class="qrBox" [class.hasQr]="scanningQr">
+              <video #scannerVideo *ngIf="scanningQr" class="scannerVideo" autoplay muted playsinline></video>
+              <div class="qrFallback" *ngIf="!scanningQr">
+                <div class="qrFallbackIcon">⬇</div>
+                <strong>{{ scanSupported() ? 'Scan the sender QR' : 'Enter code to receive' }}</strong>
+                <small>{{ scanSupported()
+                  ? 'Use camera or enter the room code below.'
+                  : 'Camera not available. Enter the code.' }}</small>
+              </div>
+              <small class="qrHint">{{ scanningQr ? 'Point camera at the sender QR.' : 'Paste link or enter short code.' }}</small>
             </div>
 
-            <div class="inlineActions" *ngIf="!isCompactMobile">
-              <button type="button" class="btn btnPrimary" (click)="startQrScanner()" *ngIf="!scanningQr">Scan QR</button>
-              <button type="button" class="btn btnSubtle" (click)="stopQrScanner()" *ngIf="scanningQr">Stop scan</button>
-            </div>
+            <div class="pairMeta">
+              <div class="pairCallout">
+                <strong>Receive options</strong>
+                <small>Scan the QR or enter the room code to join the session.</small>
+              </div>
 
-            <div class="shareIconActions" *ngIf="isCompactMobile">
-              <button type="button" class="iconActionBtn" (click)="startQrScanner()" *ngIf="!scanningQr">
-                <span>📷</span><small>Scan</small>
-              </button>
-              <button type="button" class="iconActionBtn" (click)="stopQrScanner()" *ngIf="scanningQr">
-                <span>⏹️</span><small>Stop</small>
-              </button>
-            </div>
+              <div class="inlineActions">
+                <button type="button" class="btn btnPrimary" *ngIf="!scanningQr" (click)="startQrScanner()">Scan QR</button>
+                <button type="button" class="btn btnSubtle" *ngIf="scanningQr" (click)="stopQrScanner()">Stop scan</button>
+              </div>
 
-            <div class="receiveCodeCard">
-              <label class="receiveCodeLabel" for="receiveCodeInput">Room code or receive link</label>
-              <input
-                id="receiveCodeInput"
-                type="text"
-                class="receiveCodeInput"
-                [(ngModel)]="receiveCodeInput"
-                placeholder="Enter code or paste link"
-                autocapitalize="characters"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              <small class="receiveCodeHint">You can enter the short code from the sender screen or paste the full receive link.</small>
-            </div>
+              <div class="receiveCodeCard">
+                <label class="receiveCodeLabel" for="receiveCodeInput">Room code or receive link</label>
+                <input id="receiveCodeInput" type="text" class="receiveCodeInput"
+                  [(ngModel)]="receiveCodeInput" placeholder="Enter code or paste link"
+                  autocapitalize="characters" autocomplete="off" spellcheck="false" />
+                <small class="receiveCodeHint">Short room code from the sender screen, or paste the full link.</small>
+              </div>
 
-            <div class="inlineActions">
-              <button type="button" class="btn btnPrimary" (click)="joinWithReceiveCode()">Receive</button>
-            </div>
+              <div class="inlineActions">
+                <button type="button" class="btn btnPrimary" (click)="joinWithReceiveCode()">Receive</button>
+              </div>
 
-            <div class="transferBanner compact" *ngIf="scanError">
-              <strong>Could not start receive flow</strong>
-              <small>{{ scanError }}</small>
+              <div class="transferBanner compact" *ngIf="scanError">
+                <strong>Could not start</strong>
+                <small>{{ scanError }}</small>
+              </div>
             </div>
           </div>
         </div>
       </article>
 
-      <!-- Receiver: QR was scanned -->
+      <!-- ── Receiver: joined / waiting ── -->
       <article class="cardGlass pairOnlyCard" *ngIf="receiveJoinReady()">
         <div class="sectionHead">
           <h2>{{ signalState === 'connected' || dataChannelState === 'open'
-              ? (isCompactMobile ? 'Receiver ready' : 'Receiver is ready')
-              : (isCompactMobile ? 'Connecting...' : 'Connecting receiver') }}</h2>
-          <p>
-            {{ signalState === 'connected' || dataChannelState === 'open'
-              ? (isCompactMobile
-                ? 'Stay here. The sender can now choose files and transfer them.'
-                : 'This device is ready to receive. Stay on this page and wait for the sender to prepare and send the files.')
-              : 'Joining the receive session...' }}
-          </p>
+            ? (isCompactMobile ? 'Ready to receive' : 'Receiver is ready')
+            : (isCompactMobile ? 'Connecting…' : 'Connecting receiver') }}</h2>
+          <p>{{ signalState === 'connected' || dataChannelState === 'open'
+            ? 'Keep this screen open. The sender will start the transfer shortly.'
+            : 'Joining the session…' }}</p>
         </div>
 
         <div class="standbyCard receiverJoinCard">
           <div class="standbyIcon">⬇</div>
           <div class="standbyText">
-            <strong>{{ signalState === 'connected' || dataChannelState === 'open' ? 'Receiver ready' : 'Connecting...' }}</strong>
+            <strong>{{ signalState === 'connected' || dataChannelState === 'open' ? 'Receiver ready' : 'Connecting…' }}</strong>
             <small>{{ transferStatus }}</small>
           </div>
         </div>
@@ -322,17 +336,17 @@
          STEP 2 — READY / SETUP
     ════════════════════════════════════════════ -->
     <section class="wizardScreen setupScreen" *ngIf="wizardStep() === 2">
-      <article class="cardGlass configCard">
+
+      <!-- ── DESKTOP sender config card ── -->
+      <article class="cardGlass configCard" *ngIf="!isCompactMobile">
         <div class="sectionHead">
-          <h2>Step 2 — {{ senderView() ? 'Prepare sender device' : 'Receiver waiting mode' }}</h2>
-          <p>
-            {{ senderView()
-              ? 'Choose your files and tap Send. The connection will be handled automatically.'
-              : 'The receiver side is ready. It will wait here until the sender starts the transfer.' }}
-          </p>
+          <h2>Step 2 — {{ senderView() ? 'Prepare sender' : 'Receiver waiting' }}</h2>
+          <p>{{ senderView()
+            ? 'Choose your files and tap Send. The connection is handled automatically.'
+            : 'This device waits here until the sender starts the transfer.' }}</p>
         </div>
 
-        <div class="deviceGrid" *ngIf="!isCompactMobile">
+        <div class="deviceGrid">
           <div class="deviceCard">
             <span>This device</span>
             <strong>{{ localDeviceLabel }}</strong>
@@ -345,7 +359,7 @@
           </div>
         </div>
 
-        <div class="statusGrid compactGrid" *ngIf="!isCompactMobile && senderView()">
+        <div class="statusGrid compactGrid" *ngIf="senderView()">
           <div class="statusPill">
             <span>Files</span>
             <strong>{{ selectedFilesLabel() }}</strong>
@@ -360,7 +374,7 @@
           </div>
         </div>
 
-        <div class="statusGrid compactGrid" *ngIf="!isCompactMobile && receiverView()">
+        <div class="statusGrid compactGrid" *ngIf="receiverView()">
           <div class="statusPill">
             <span>Mode</span>
             <strong>Waiting for sender</strong>
@@ -375,18 +389,12 @@
           </div>
         </div>
 
-        <div class="transferBanner compact" *ngIf="!isCompactMobile">
+        <div class="transferBanner compact">
           <strong>{{ senderView() ? senderPrimaryText() : receiverPrimaryText() }}</strong>
           <small>{{ transferStatus }}</small>
         </div>
 
-        <div class="mobileReadyCard" *ngIf="isCompactMobile">
-          <strong>{{ mobileTransferStatusTitle() }}</strong>
-          <small>{{ senderView() ? senderPrimaryText() : receiverPrimaryText() }}</small>
-        </div>
-
-        <!-- Desktop sender actions -->
-        <div class="inlineActions" *ngIf="senderView() && !isCompactMobile">
+        <div class="inlineActions" *ngIf="senderView()">
           <button type="button" class="btn btnGhost" (click)="goToStep(1)">Back to QR</button>
           <button type="button" class="btn btnPrimary" (click)="triggerFilePicker()">Browse files</button>
           <button type="button" class="btn btnPrimary" (click)="startSecureSendFlow()"
@@ -396,54 +404,27 @@
           <button type="button" class="btn btnSubtle" (click)="resetAll()">Reset</button>
         </div>
 
-        <!-- Desktop receiver actions -->
-        <div class="inlineActions" *ngIf="receiverView() && !isCompactMobile">
+        <div class="inlineActions" *ngIf="receiverView()">
           <button type="button" class="btn btnGhost" (click)="goToStep(1)">Back</button>
           <button type="button" class="btn btnSubtle" (click)="resetAll()">Reset</button>
         </div>
-
-        <!-- Mobile sender quick actions -->
-        <div class="quickIconActions" *ngIf="senderView() && isCompactMobile">
-          <button type="button" class="iconActionBtn wide" (click)="goToStep(1)">
-            <span>🔙</span><small>Back</small>
-          </button>
-          <button type="button" class="iconActionBtn wide" (click)="triggerFilePicker()">
-            <span>📁</span><small>Files</small>
-          </button>
-          <button type="button" class="iconActionBtn wide primary"
-            (click)="sendNowFromMobile()"
-            [disabled]="!canTapMobileSend()">
-            <span>🚀</span><small>Send</small>
-          </button>
-        </div>
-
-        <!-- Mobile receiver quick actions -->
-        <div class="quickIconActions" *ngIf="receiverView() && isCompactMobile">
-          <button type="button" class="iconActionBtn wide" (click)="goToStep(1)">
-            <span>🔙</span><small>Back</small>
-          </button>
-          <button type="button" class="iconActionBtn wide" (click)="resetAll()">
-            <span>♻️</span><small>Reset</small>
-          </button>
-        </div>
       </article>
 
-      <!-- Desktop sender file card -->
+      <!-- ── DESKTOP sender file card ── -->
       <article class="cardGlass prepCard" *ngIf="senderView() && !isCompactMobile">
         <div class="sectionHead">
           <h2>Sender file</h2>
-          <p>Select up to 30 files. Tap Send once, and the transfer will start automatically when the connection is ready.</p>
+          <p>Select up to 30 files. Transfer starts automatically when the connection is ready.</p>
         </div>
 
         <div class="uploadBox" (click)="triggerFilePicker()">
           <div class="uploadIcon">⇪</div>
           <div class="uploadText">
             <strong>{{ fileName || 'Choose file, photo, video, or document' }}</strong>
-            <small>{{ fileSizeLabel || 'The file goes directly to the receiver device' }}</small>
+            <small>{{ fileSizeLabel || 'Direct device-to-device — no server storage' }}</small>
           </div>
         </div>
 
-        <!-- Multi-file queue indicator -->
         <div class="queueRow" *ngIf="fileQueue.length > 0">
           <span class="queueBadge">+{{ fileQueue.length }} queued</span>
           <small>{{ fileQueue[0].name }}{{ fileQueue.length > 1 ? ' and more…' : '' }}</small>
@@ -456,26 +437,27 @@
           </div>
           <div class="checkItem" [class.done]="creatingOffer || signalState === 'connecting' || pendingOutgoingMeta || sending">
             <span>{{ creatingOffer || signalState === 'connecting' || pendingOutgoingMeta || sending ? '✓' : '•' }}</span>
-            <strong>Connecting...</strong>
+            <strong>Connecting…</strong>
           </div>
           <div class="checkItem" [class.done]="sending || transferPercent >= 100 || remoteReady">
             <span>{{ sending || transferPercent >= 100 ? '✓' : '•' }}</span>
-            <strong>{{ sending ? 'Sending...' : (transferPercent >= 100 ? 'Transfer complete' : 'Ready to send') }}</strong>
+            <strong>{{ sending ? 'Sending…' : (transferPercent >= 100 ? 'Transfer complete' : 'Ready to send') }}</strong>
           </div>
         </div>
 
         <div class="inlineActions">
-          <button type="button" class="btn btnPrimary" (click)="startSecureSendFlow()" [disabled]="!selectedFile || sending || !!pendingOutgoingMeta">
+          <button type="button" class="btn btnPrimary" (click)="startSecureSendFlow()"
+            [disabled]="!selectedFile || sending || !!pendingOutgoingMeta">
             {{ secureSendButtonText() }}
           </button>
         </div>
       </article>
 
-      <!-- Desktop receiver waiting card -->
+      <!-- ── DESKTOP receiver waiting card ── -->
       <article class="cardGlass prepCard" *ngIf="receiverView() && !isCompactMobile">
         <div class="sectionHead">
-          <h2>Receiver waiting status</h2>
-          <p>This device will stay ready for the sender. When a file offer arrives, you will get a popup immediately.</p>
+          <h2>Receiver waiting</h2>
+          <p>This device is ready to receive. A popup will appear when a file offer arrives.</p>
         </div>
 
         <div class="standbyCard">
@@ -493,49 +475,80 @@
             <small>{{ localDeviceIp }}</small>
           </div>
           <div class="deviceCard peerCard">
-            <span>Sender side</span>
+            <span>Sender</span>
             <strong>{{ peerDeviceLabel }}</strong>
             <small>{{ peerDeviceIp }}</small>
           </div>
         </div>
       </article>
 
-      <!-- Mobile sender file card -->
-      <article class="cardGlass prepCard mobilePrepCard" *ngIf="senderView() && isCompactMobile">
+      <!-- ── MOBILE sender file picker ── -->
+      <article class="cardGlass mobilePrepCard" *ngIf="senderView() && isCompactMobile">
         <div class="sectionHead">
-          <h2>Send file</h2>
-          <p>Select up to 30 files, then tap 🚀 Send. The connection and transfer start automatically.</p>
+          <h2>Send files</h2>
         </div>
 
-        <div class="uploadBox" (click)="triggerFilePicker()">
-          <div class="uploadIcon">📁</div>
-          <div class="uploadText">
-            <strong>{{ fileName || 'Choose file, photo, video, or document' }}</strong>
-            <small>{{ fileSizeLabel || 'Direct device-to-device transfer' }}</small>
+        <!-- No files chosen yet -->
+        <div class="mobileDropZone" *ngIf="!selectedFile" (click)="triggerFilePicker()">
+          <div class="mobileDropIcon">📁</div>
+          <strong>Tap to choose files</strong>
+          <small>Up to 30 files · Any type</small>
+        </div>
+
+        <!-- Files chosen: show list -->
+        <div *ngIf="selectedFile">
+          <div class="mobileFileListHeader">
+            <strong>{{ selectedFilesLabel() }}</strong>
+            <button type="button" class="chipBtn" (click)="triggerFilePicker()">Change</button>
+          </div>
+
+          <div class="mobileFileList">
+            <!-- Primary file -->
+            <div class="mobileFileItem fileActive">
+              <span class="mobileFileExt">{{ getFileExt(selectedFile.name) }}</span>
+              <div class="mobileFileMeta">
+                <strong>{{ selectedFile.name }}</strong>
+                <small>{{ humanBytes(selectedFile.size) }}</small>
+              </div>
+            </div>
+            <!-- Queued files (show first 6) -->
+            <div class="mobileFileItem fileQueued" *ngFor="let f of fileQueue.slice(0, 6)">
+              <span class="mobileFileExt">{{ getFileExt(f.name) }}</span>
+              <div class="mobileFileMeta">
+                <strong>{{ f.name }}</strong>
+                <small>{{ humanBytes(f.size) }}</small>
+              </div>
+              <span class="fileQueuedIcon">⏱</span>
+            </div>
+            <div class="mobileMoreFiles" *ngIf="fileQueue.length > 6">
+              +{{ fileQueue.length - 6 }} more files
+            </div>
+          </div>
+
+          <button type="button" class="mobileFullBtn btnPrimary" (click)="startSecureSendFlow()"
+            [disabled]="sending || !!pendingOutgoingMeta">
+            {{ secureSendButtonText() }}
+          </button>
+
+          <div class="sendConnNote" *ngIf="!channelReady()">
+            ⏳ Will auto-connect when receiver joins
           </div>
         </div>
 
-        <div class="miniStateRow">
-          <div class="miniStatePill" [class.ready]="!!selectedFile">
-            <span>{{ selectedFile ? '✅' : '1' }}</span>
-            <strong>File</strong>
-          </div>
-          <div class="miniStatePill" [class.ready]="channelReady()">
-            <span>{{ channelReady() ? '✅' : '2' }}</span>
-            <strong>Ready</strong>
-          </div>
+        <div class="mobileBackRow">
+          <button type="button" class="ghostLink" (click)="goToStep(1)">← Back to QR</button>
         </div>
       </article>
 
-      <!-- Mobile receiver waiting card -->
-      <article class="cardGlass prepCard mobilePrepCard" *ngIf="receiverView() && isCompactMobile">
-        <div class="sectionHead">
-          <h2>Waiting for file</h2>
-          <p>The sender can now choose a file and send it.</p>
-        </div>
-        <div class="mobileReadyCard">
-          <strong>⬇️ Receiver is ready</strong>
-          <small>{{ receiverPrimaryText() }}</small>
+      <!-- ── MOBILE receiver waiting ── -->
+      <article class="cardGlass mobilePrepCard" *ngIf="receiverView() && isCompactMobile">
+        <div class="waitingArea">
+          <div class="waitingPulseIcon">⬇️</div>
+          <h2>Ready to receive</h2>
+          <p>{{ receiverPrimaryText() }}</p>
+          <div class="deviceChip">
+            <span>Sender: {{ peerDeviceLabel }}</span>
+          </div>
         </div>
       </article>
     </section>
@@ -544,14 +557,12 @@
          STEP 3 — TRANSFER
     ════════════════════════════════════════════ -->
     <section class="wizardScreen transferScreen" *ngIf="wizardStep() === 3">
-      <article class="cardGlass transferHero">
+
+      <!-- ── DESKTOP transfer hero ── -->
+      <article class="cardGlass transferHero" *ngIf="!isCompactMobile">
         <div class="sectionHead">
-          <h2>{{ isCompactMobile ? 'Transfer progress' : 'Step 3 — Transfer progress' }}</h2>
-          <p>
-            {{ isCompactMobile
-              ? 'Watch the transfer live on both devices.'
-              : 'The sender sees live progress while sending. The receiver gets a popup, confirms the transfer, and then sees receive progress until the file is saved.' }}
-          </p>
+          <h2>Step 3 — Transfer progress</h2>
+          <p>Sender sees live progress. Receiver gets a popup, confirms, and saves.</p>
         </div>
 
         <div class="transferBanner">
@@ -559,7 +570,7 @@
           <small>{{ transferStatus }}</small>
         </div>
 
-        <div class="deviceGrid compactDeviceGrid" *ngIf="!isCompactMobile">
+        <div class="deviceGrid compactDeviceGrid">
           <div class="deviceCard">
             <span>This device</span>
             <strong>{{ localDeviceLabel }}</strong>
@@ -572,64 +583,61 @@
           </div>
         </div>
 
-        <div class="transferSummary" [class.compactTransferSummary]="isCompactMobile">
+        <div class="transferSummary compactTransferSummary">
           <div class="statusPill">
             <span>Connection</span>
-            <strong [class]="'connBadge ' + badgeCssClass()">{{ connectionBadge() }}</strong>
+            <strong>
+              <span [class]="'connBadge ' + badgeCssClass()">{{ connectionBadge() }}</span>
+              <span *ngIf="networkTypeLabel()" [class]="'netPill ' + networkTypeCss() + ' netPillInline'">{{ networkTypeLabel() }}</span>
+            </strong>
           </div>
           <div class="statusPill">
-            <span>{{ senderView() ? 'Selected file' : 'Incoming file' }}</span>
-            <strong>{{ senderView() ? (fileName || 'No file selected') : (remoteFileName || pendingIncomingMeta?.name || 'Waiting') }}</strong>
+            <span>{{ senderView() ? 'File' : 'Incoming' }}</span>
+            <strong>{{ senderView() ? (fileName || 'No file') : (remoteFileName || pendingIncomingMeta?.name || 'Waiting') }}</strong>
           </div>
           <div class="statusPill">
-            <span>{{ senderView() ? 'Size' : 'Incoming size' }}</span>
-            <strong>{{ senderView() ? (fileSizeLabel || '—') : (remoteFileSize ? humanBytes(remoteFileSize) : (pendingIncomingMeta ? humanBytes(pendingIncomingMeta.size) : 'Waiting')) }}</strong>
+            <span>Size</span>
+            <strong>{{ senderView() ? (fileSizeLabel || '—') : (remoteFileSize ? humanBytes(remoteFileSize) : '—') }}</strong>
           </div>
-          <div class="statusPill">
-            <span>Status</span>
-            <strong>{{ senderView() ? peerSaveStatus : receiverDownloadStatus }}</strong>
+          <div class="statusPill" *ngIf="batchTotal > 1">
+            <span>Batch</span>
+            <strong>{{ batchProgressLabel() }}</strong>
           </div>
         </div>
 
-        <!-- Sender transfer controls -->
-        <div class="inlineActions" *ngIf="senderView() && !isCompactMobile">
-          <button type="button" class="btn btnGhost" (click)="goToStep(2)">Back to setup</button>
-          <button type="button" class="btn btnPrimary" (click)="startSecureSendFlow()" [disabled]="!selectedFile || sending || !!pendingOutgoingMeta">
+        <!-- Desktop sender controls -->
+        <div class="inlineActions" *ngIf="senderView()">
+          <button type="button" class="btn btnGhost" (click)="goToStep(2)">Back</button>
+          <button type="button" class="btn btnPrimary" (click)="startSecureSendFlow()"
+            [disabled]="!selectedFile || sending || !!pendingOutgoingMeta">
             {{ secureSendButtonText() }}
           </button>
-          <button type="button" class="btn btnSubtle" (click)="triggerFilePicker()">Change file</button>
+          <button type="button" class="btn btnSubtle" (click)="triggerFilePicker()">Change files</button>
           <button type="button" class="btn btnWarn" *ngIf="sending && !paused" (click)="pauseTransfer()">Pause</button>
           <button type="button" class="btn btnPrimary" *ngIf="sending && paused" (click)="resumeTransfer()">Resume</button>
           <button type="button" class="btn btnDanger" *ngIf="sending" (click)="cancelTransfer()">Cancel</button>
         </div>
-
-        <!-- Mobile sender transfer controls -->
-        <div class="quickIconActions" *ngIf="senderView() && isCompactMobile">
-          <button type="button" class="iconActionBtn wide primary"
-            (click)="startSecureSendFlow()" [disabled]="!selectedFile || sending || !!pendingOutgoingMeta">
-            <span>🚀</span><small>Send</small>
-          </button>
-          <button type="button" class="iconActionBtn wide" *ngIf="sending && !paused" (click)="pauseTransfer()">
-            <span>⏸</span><small>Pause</small>
-          </button>
-          <button type="button" class="iconActionBtn wide primary" *ngIf="sending && paused" (click)="resumeTransfer()">
-            <span>▶️</span><small>Resume</small>
-          </button>
-          <button type="button" class="iconActionBtn wide danger" *ngIf="sending" (click)="cancelTransfer()">
-            <span>✖</span><small>Cancel</small>
-          </button>
-        </div>
       </article>
 
-      <!-- Progress metrics -->
-      <div class="transferGrid" [class.mobileTransferGrid]="isCompactMobile">
+      <!-- ── DESKTOP progress cards ── -->
+      <div class="transferGrid" *ngIf="!isCompactMobile">
         <article class="cardGlass metricCard">
           <div class="progressHead">
-            <strong>Sending progress</strong>
+            <strong>
+              Send progress
+              <span *ngIf="batchTotal > 1" class="batchLabel">{{ batchProgressLabel() }}</span>
+            </strong>
             <span>{{ transferPercent }}%</span>
           </div>
           <div class="progressBar">
             <div class="progressFill" [style.width.%]="transferPercent"></div>
+          </div>
+          <!-- Batch overall bar -->
+          <div class="batchOverallWrap" *ngIf="batchTotal > 1">
+            <small class="batchOverallLabel">Overall {{ overallBatchPercent() }}%</small>
+            <div class="progressBar batchOverallBar">
+              <div class="progressFill batchFill" [style.width.%]="overallBatchPercent()"></div>
+            </div>
           </div>
           <div class="metricRows">
             <div class="metricRow"><span>Sent</span><strong>{{ humanBytes(bytesSent) }}</strong></div>
@@ -637,11 +645,19 @@
             <div class="metricRow"><span>Elapsed</span><strong>{{ sendElapsedLabel() }}</strong></div>
             <div class="metricRow"><span>ETA</span><strong>{{ sendEtaLabel() }}</strong></div>
           </div>
+          <!-- Desktop file list -->
+          <div class="desktopFileList" *ngIf="displayFileList().length > 1">
+            <div *ngFor="let f of displayFileList().slice(0, 8)" [class]="'dFileItem ' + f.state">
+              <span class="dFileExt">{{ getFileExt(f.name) }}</span>
+              <span class="dFileName">{{ f.name }}</span>
+              <span class="dFileState">{{ f.state === 'sent' ? '✓' : f.state === 'active' ? '⬆' : '○' }}</span>
+            </div>
+          </div>
         </article>
 
         <article class="cardGlass metricCard">
           <div class="progressHead">
-            <strong>Receiving progress</strong>
+            <strong>Receive progress</strong>
             <span>{{ receivingPercent }}%</span>
           </div>
           <div class="progressBar">
@@ -653,7 +669,6 @@
             <div class="metricRow"><span>Elapsed</span><strong>{{ receiveElapsedLabel() }}</strong></div>
             <div class="metricRow"><span>ETA</span><strong>{{ receiveEtaLabel() }}</strong></div>
           </div>
-          <!-- Checksum result -->
           <div class="checksumRow" *ngIf="checksumValid !== null">
             <span class="checksumBadge" [class.valid]="checksumValid" [class.invalid]="!checksumValid">
               {{ checksumValid ? '✅ Checksum verified' : '⚠️ Checksum mismatch' }}
@@ -661,13 +676,160 @@
           </div>
         </article>
       </div>
+
+      <!-- ── MOBILE inline transfer card (no modal needed) ── -->
+      <article class="cardGlass mobileTxCard" *ngIf="isCompactMobile">
+
+        <!-- SENDER view -->
+        <div *ngIf="senderView()">
+          <div class="txHeader">
+            <h2>{{ batchProgressLabel() || (sending ? 'Sending…' : 'Transfer') }}</h2>
+            <span *ngIf="networkTypeLabel()" [class]="'netPill ' + networkTypeCss()">{{ networkTypeLabel() }}</span>
+          </div>
+
+          <!-- Connection/status banner when not yet sending -->
+          <div class="txStatusBanner" *ngIf="!sending && !pendingOutgoingMeta && transferPercent < 100">
+            <span [class]="'connBadge ' + badgeCssClass()">{{ connectionBadge() }}</span>
+            <small>{{ senderPrimaryText() }}</small>
+          </div>
+
+          <!-- Main file progress -->
+          <div class="bigProgressArea" *ngIf="sending || pendingOutgoingMeta || transferPercent > 0">
+            <div class="bigProgressRing">
+              <svg viewBox="0 0 80 80" class="ringsvg">
+                <circle cx="40" cy="40" r="34" class="ringBg"/>
+                <circle cx="40" cy="40" r="34" class="ringFill"
+                  [style.stroke-dasharray]="213.6"
+                  [style.stroke-dashoffset]="213.6 - (213.6 * transferPercent / 100)"/>
+              </svg>
+              <span class="ringPercent">{{ transferPercent }}%</span>
+            </div>
+
+            <div class="bigProgressMeta">
+              <strong class="bigProgressFile">{{ fileName }}</strong>
+              <div class="bigProgressStats">
+                <span class="speedChip">{{ sendSpeedLabel() }}</span>
+                <span *ngIf="!paused" class="etaChip">ETA {{ sendEtaLabel() }}</span>
+                <span *ngIf="paused" class="pausedChip">⏸ Paused</span>
+              </div>
+              <div class="bigProgressBar">
+                <div class="bigProgressFill" [style.width.%]="transferPercent"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Batch overall bar -->
+          <div class="batchOverallSection" *ngIf="batchTotal > 1">
+            <div class="batchOverallRow">
+              <small>All files</small>
+              <small>{{ overallBatchPercent() }}%</small>
+            </div>
+            <div class="batchBarWrap">
+              <div class="batchBarFill" [style.width.%]="overallBatchPercent()"></div>
+            </div>
+          </div>
+
+          <!-- File list (up to 8 items) -->
+          <div class="mobileFileList txFileList" *ngIf="displayFileList().length > 0">
+            <div *ngFor="let f of displayFileList().slice(0, 8)" [class]="'mobileFileItem ' + f.state">
+              <span class="mobileFileExt">{{ getFileExt(f.name) }}</span>
+              <div class="mobileFileMeta">
+                <strong>{{ f.name }}</strong>
+                <small *ngIf="f.size > 0">{{ humanBytes(f.size) }}</small>
+              </div>
+              <span class="txStateIcon">{{ f.state === 'sent' ? '✓' : f.state === 'active' ? '⬆' : '○' }}</span>
+            </div>
+            <div class="mobileMoreFiles" *ngIf="displayFileList().length > 8">
+              +{{ displayFileList().length - 8 }} more
+            </div>
+          </div>
+
+          <!-- Transfer controls -->
+          <div class="txControls">
+            <button type="button" class="ctrlBtn warnBtn" *ngIf="sending && !paused" (click)="pauseTransfer()">⏸ Pause</button>
+            <button type="button" class="ctrlBtn primaryBtn" *ngIf="sending && paused" (click)="resumeTransfer()">▶ Resume</button>
+            <button type="button" class="ctrlBtn dangerBtn" *ngIf="sending" (click)="cancelTransfer()">✕ Cancel</button>
+
+            <button type="button" class="mobileFullBtn btnPrimary"
+              *ngIf="!sending && selectedFile && !pendingOutgoingMeta"
+              (click)="startSecureSendFlow()">
+              {{ secureSendButtonText() }}
+            </button>
+
+            <button type="button" class="mobileFullBtn btnGhost"
+              *ngIf="!sending && !selectedFile"
+              (click)="triggerFilePicker()">
+              📁 Choose files
+            </button>
+
+            <button type="button" class="chipBtn small" *ngIf="!sending" (click)="triggerFilePicker()">
+              📁 Change files
+            </button>
+          </div>
+        </div>
+
+        <!-- RECEIVER view -->
+        <div *ngIf="receiverView()">
+          <div class="txHeader">
+            <h2>{{ remoteReady ? 'File ready' : (receivingPercent > 0 ? 'Receiving…' : 'Waiting for files') }}</h2>
+          </div>
+
+          <!-- Waiting state (no file yet) -->
+          <div class="waitingArea" *ngIf="receivingPercent === 0 && !remoteReady">
+            <div class="waitingPulseIcon">⬇️</div>
+            <p>Connected to <strong>{{ peerDeviceLabel }}</strong></p>
+            <small>Keep this screen open. Files will appear here automatically.</small>
+          </div>
+
+          <!-- Receive progress ring -->
+          <div class="bigProgressArea" *ngIf="receivingPercent > 0 || remoteReady">
+            <div class="bigProgressRing">
+              <svg viewBox="0 0 80 80" class="ringSvg">
+                <circle cx="40" cy="40" r="34" class="ringBg"/>
+                <circle cx="40" cy="40" r="34" class="ringFill recv"
+                  [style.stroke-dasharray]="213.6"
+                  [style.stroke-dashoffset]="213.6 - (213.6 * receivingPercent / 100)"/>
+              </svg>
+              <span class="ringPercent">{{ receivingPercent }}%</span>
+            </div>
+
+            <div class="bigProgressMeta">
+              <strong class="bigProgressFile">{{ remoteFileName }}</strong>
+              <div class="bigProgressStats" *ngIf="!remoteReady">
+                <span class="speedChip">{{ receiveSpeedLabel() }}</span>
+                <span class="etaChip">{{ humanBytes(bytesReceived) }} / {{ humanBytes(remoteFileSize) }}</span>
+              </div>
+              <div class="bigProgressBar">
+                <div class="bigProgressFill recv" [style.width.%]="receivingPercent"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Checksum -->
+          <div class="checksumResult" *ngIf="checksumValid !== null">
+            <span [class]="checksumValid ? 'checksumOk' : 'checksumBad'">
+              {{ checksumValid ? '✅ File verified' : '⚠️ Checksum mismatch' }}
+            </span>
+          </div>
+
+          <!-- Save button -->
+          <div class="saveArea" *ngIf="remoteReady">
+            <button type="button" class="mobileFullBtn btnPrimary savePrimary" (click)="downloadReceivedFile()">
+              ⬇️ {{ receiverDownloaded ? 'Download again' : 'Save file' }}
+            </button>
+            <button type="button" class="ghostLink" *ngIf="receiverDownloaded" (click)="finishReceiverTransfer()">
+              Done, wait for next file
+            </button>
+          </div>
+        </div>
+      </article>
     </section>
 
-    <!-- ── Recent files ── -->
+    <!-- ── Recent files (desktop only) ── -->
     <section class="recentSection" *ngIf="transferHistory.length && !isCompactMobile">
       <div class="sectionHead recentHead">
         <h2>Recent files</h2>
-        <p>Finished transfers stay visible here so the user can preview what was sent or received.</p>
+        <p>Finished transfers stay visible so you can re-download if needed.</p>
       </div>
       <div class="recentGrid">
         <article class="cardGlass recentCard" *ngFor="let item of transferHistory">
@@ -684,29 +846,29 @@
       </div>
     </section>
 
-    <!-- ── Info + log ── -->
+    <!-- ── Info (desktop only) ── -->
     <section class="bottomGrid" *ngIf="!isCompactMobile">
       <article class="cardGlass infoCard">
         <div class="sectionHead">
-          <h2>Why this flow works</h2>
-          <p>Designed for real users who want a simple direct-transfer experience.</p>
+          <h2>How it works</h2>
+          <p>Designed for fast, private file sharing between nearby devices.</p>
         </div>
         <ul class="featureList">
-          <li>The sender begins first and gets a QR instantly.</li>
-          <li>The second device becomes the receiver automatically after scanning.</li>
-          <li>The receiver gets a popup immediately when a file offer arrives.</li>
-          <li>Both sides see progress, speed, elapsed time, and ETA during transfer.</li>
-          <li>SHA-256 checksum is validated automatically after every transfer.</li>
-          <li>Sender can pause, resume, or cancel any transfer mid-flight.</li>
+          <li>Sender generates a QR code — receiver scans and joins automatically.</li>
+          <li>Detects local Wi-Fi: uses 1 MB chunks on LAN, 256 KB over the internet.</li>
+          <li>Up to 30 files sent in a batch with per-file and overall progress.</li>
+          <li>SHA-256 checksum verified after every file transfer.</li>
+          <li>Files never touch the server — purely peer-to-peer WebRTC.</li>
+          <li>Pause, resume, or cancel mid-transfer at any time.</li>
         </ul>
       </article>
     </section>
   </div>
 
   <!-- ════════════════════════════════════════════
-       MODAL
+       MODAL (desktop only — mobile shows inline)
   ════════════════════════════════════════════ -->
-  <div class="modalBackdrop" *ngIf="modalOpen">
+  <div class="modalBackdrop" *ngIf="modalOpen && !isCompactMobile">
     <div class="modalCard cardGlass">
       <button type="button" class="modalClose" (click)="dismissModal()">×</button>
 
@@ -737,7 +899,6 @@
         </div>
       </div>
 
-      <!-- Progress bar inside modal (receiving / sending) -->
       <div class="progressShell" *ngIf="modalMode === 'receiving' || modalMode === 'sender-waiting'">
         <div class="progressHead modalProgressHead">
           <strong>{{ modalMode === 'receiving' ? 'Receive progress' : 'Send progress' }}</strong>
@@ -766,13 +927,11 @@
         </div>
       </div>
 
-      <!-- ★ Incoming request: Accept / Decline -->
       <div class="inlineActions modalActions" *ngIf="modalMode === 'incoming-request'">
         <button type="button" class="btn btnPrimary" (click)="acceptIncomingTransfer()">Receive</button>
         <button type="button" class="btn btnGhost" (click)="declineIncomingTransfer()">Decline</button>
       </div>
 
-      <!-- ★ Sender waiting / sending: Pause, Resume, Cancel, Background -->
       <div class="inlineActions modalActions" *ngIf="modalMode === 'sender-waiting'">
         <ng-container *ngIf="sending">
           <button type="button" class="btn btnWarn"   *ngIf="!paused" (click)="pauseTransfer()">Pause</button>
@@ -782,7 +941,6 @@
         <button type="button" class="btn btnGhost" *ngIf="!sending" (click)="dismissModal()">Keep in background</button>
       </div>
 
-      <!-- ★ Receiver complete: Download THEN Finish -->
       <div class="inlineActions modalActions" *ngIf="modalMode === 'receiver-complete'">
         <button type="button" class="btn btnPrimary" (click)="downloadReceivedFile()">
           {{ receiverDownloaded ? 'Download again' : '⬇ Save / Download' }}
@@ -790,7 +948,6 @@
         <button type="button" class="btn btnGhost" (click)="finishReceiverTransfer()">Finish</button>
       </div>
 
-      <!-- ★ Sender complete: next file or done -->
       <div class="inlineActions modalActions" *ngIf="modalMode === 'sender-complete'">
         <button type="button" class="btn btnPrimary" (click)="chooseNextFile()">Send next file</button>
         <button type="button" class="btn btnGhost" (click)="completeSenderSession()">Complete</button>
