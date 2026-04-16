@@ -495,8 +495,17 @@
           <small>Up to 30 files · Any type</small>
         </div>
 
-        <!-- Files chosen: show list -->
+        <!-- Files chosen: show list + auto-connecting banner -->
         <div *ngIf="selectedFile">
+          <!-- Connecting / queuing feedback -->
+          <div class="queuingBanner" *ngIf="!channelReady() && (creatingOffer || signalState === 'connecting' || autoSendAfterChannelReady)">
+            <span class="queuingSpinner"></span>
+            <span>Connecting… {{ selectedFilesLabel() }} queued</span>
+          </div>
+          <div class="connectedBanner" *ngIf="channelReady() && !sending">
+            ✅ Connected — starting transfer…
+          </div>
+
           <div class="mobileFileListHeader">
             <strong>{{ selectedFilesLabel() }}</strong>
             <button type="button" class="chipBtn" (click)="triggerFilePicker()">Change</button>
@@ -812,14 +821,19 @@
             </span>
           </div>
 
-          <!-- Save button -->
-          <div class="saveArea" *ngIf="remoteReady">
-            <button type="button" class="mobileFullBtn btnPrimary savePrimary" (click)="downloadReceivedFile()">
-              ⬇️ {{ receiverDownloaded ? 'Download again' : 'Save file' }}
-            </button>
-            <button type="button" class="ghostLink" *ngIf="receiverDownloaded" (click)="finishReceiverTransfer()">
-              Done, wait for next file
-            </button>
+          <!-- Auto-save status (replaces manual save button) -->
+          <div class="autoSaveStatus" *ngIf="remoteReady">
+            <span class="autoSaveIcon">⬇️</span>
+            <div>
+              <strong>Saving to your device…</strong>
+              <small>File is downloading automatically</small>
+            </div>
+          </div>
+
+          <!-- Session counter -->
+          <div class="sessionCounter" *ngIf="totalReceivedInSession > 0 && !remoteReady">
+            <span class="counterBadge">✓ {{ totalReceivedInSession }} file{{ totalReceivedInSession > 1 ? 's' : '' }} saved</span>
+            <small *ngIf="remoteBatchTotal > 1"> of {{ remoteBatchTotal }}</small>
           </div>
         </div>
       </article>
@@ -863,6 +877,15 @@
         </ul>
       </article>
     </section>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       TOAST NOTIFICATIONS (all platforms)
+  ════════════════════════════════════════════ -->
+  <div class="toastStack" *ngIf="toasts.length > 0">
+    <div *ngFor="let t of toasts" [class]="'toast toast-' + t.type">
+      {{ t.message }}
+    </div>
   </div>
 
   <!-- ════════════════════════════════════════════
@@ -942,10 +965,9 @@
       </div>
 
       <div class="inlineActions modalActions" *ngIf="modalMode === 'receiver-complete'">
-        <button type="button" class="btn btnPrimary" (click)="downloadReceivedFile()">
-          {{ receiverDownloaded ? 'Download again' : '⬇ Save / Download' }}
-        </button>
-        <button type="button" class="btn btnGhost" (click)="finishReceiverTransfer()">Finish</button>
+        <!-- File is already auto-downloaded; offer manual re-download and finish -->
+        <button type="button" class="btn btnGhost" (click)="downloadReceivedFile()">Download again</button>
+        <button type="button" class="btn btnPrimary" (click)="finishReceiverTransfer()">✅ Done</button>
       </div>
 
       <div class="inlineActions modalActions" *ngIf="modalMode === 'sender-complete'">

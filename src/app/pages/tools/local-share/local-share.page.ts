@@ -44,7 +44,9 @@ type TransferMeta = {
   expiresAt: number;
   fromLabel: string;
   fromIp: string;
-  checksum?: string; // SHA-256 hex, sent ahead if quick to compute
+  checksum?: string;     // SHA-256 hex, sent ahead if quick to compute
+  batchIndex?: number;   // 1-based position in batch
+  batchTotal?: number;   // total files in this batch
 };
 
 type TransferDone = {
@@ -167,10 +169,19 @@ export class LocalSharePage implements OnInit, OnDestroy {
   /** Stored only for potential manual inspection; validation result is in checksumValid. */
   private _receivedChecksum = "";
 
-  /** Batch transfer tracking */
+  /** Batch transfer tracking (sender) */
   batchIndex = 0;
   batchTotal = 0;
   private allSentFileNames: string[] = [];
+
+  /** Toast notifications */
+  toasts: Array<{ id: number; message: string; type: 'success' | 'info' | 'warn' }> = [];
+  private toastIdCounter = 0;
+
+  /** Receiver-side batch tracking */
+  remoteBatchTotal = 0;
+  remoteBatchIndex = 0;
+  totalReceivedInSession = 0;
 
   modalOpen = false;
   modalMode: ModalMode = null;
@@ -200,7 +211,7 @@ export class LocalSharePage implements OnInit, OnDestroy {
   private expectedIncomingBytes = 0;
   protected sending = false;
   protected creatingOffer = false;
-  private autoSendAfterChannelReady = false;
+  autoSendAfterChannelReady = false;
   private batchSendActive = false;
   private destroyed = false;
   protected pendingOutgoingMeta: TransferMeta | null = null;
@@ -723,8 +734,11 @@ export class LocalSharePage implements OnInit, OnDestroy {
       this.pushLog(`Selected file: ${file.name} (${this.formatBytes(file.size)})`);
     }
 
-    if (this.senderView() && this.isCompactMobile) {
-      this.wizardStep.set(2);
+    // Auto-start the send flow immediately — no separate "Send" tap needed.
+    // startSecureSendFlow handles both "already connected → send now" and
+    // "not connected yet → connect then auto-send when ready".
+    if (this.senderView()) {
+      void this.startSecureSendFlow();
     }
   }
 
@@ -1030,6 +1044,8 @@ export class LocalSharePage implements OnInit, OnDestroy {
       expiresAt: Date.now() + 10 * 60 * 1000,
       fromLabel: this.localDeviceLabel,
       fromIp: this.localDeviceIp,
+      batchIndex: this.batchIndex,
+      batchTotal: this.batchTotal,
     };
 
     this.pendingOutgoingMeta = meta;
@@ -1358,7 +1374,21 @@ export class LocalSharePage implements OnInit, OnDestroy {
 
     this.peerDeviceLabel = "Waiting for other device";
     this.peerDeviceIp = "Not connected yet";
+    this.remoteBatchTotal = 0;
+    this.remoteBatchIndex = 0;
+    this.totalReceivedInSession = 0;
+    this.toasts = [];
     this.pushLog("Session reset.");
+  }
+
+  // ─── toast notifications ──────────────────────────────────────────────────
+
+  protected pushToast(message: string, type: 'success' | 'info' | 'warn' = 'success'): void {
+    const id = ++this.toastIdCounter;
+    this.toasts = [...this.toasts, { id, message, type }];
+    window.setTimeout(() => {
+      this.toasts = this.toasts.filter(t => t.id !== id);
+    }, 4000);
   }
 
   // ─── batch + network helpers ──────────────────────────────────────────────
@@ -1599,6 +1629,14 @@ export class LocalSharePage implements OnInit, OnDestroy {
           this.remoteReady = false;
           this.requestExpiresAt = 0;
           this.stopValidityTicker();
+          if (this.totalReceivedInSession > 0) {
+            this.pushToast(
+              `✅ Session complete — ${this.totalReceivedInSession} file${this.totalReceivedInSession > 1 ? 's' : ''} saved`,
+              'success'
+            );
+          }
+          this.totalReceivedInSession = 0;
+          this.remoteBatchTotal = 0;
           this.transferStatus = "Waiting for sender...";
           this.wizardStep.set(2);
           return;
@@ -1637,25 +1675,21 @@ export class LocalSharePage implements OnInit, OnDestroy {
           this.remoteFileName = parsed.name;
           this.remoteFileSize = parsed.size;
           this.remoteFileMime = parsed.mime;
+          // Capture batch info from sender
+          if (parsed.batchTotal) {
+            this.remoteBatchTotal = parsed.batchTotal;
+            this.remoteBatchIndex = parsed.batchIndex ?? 1;
+          }
           this.wizardStep.set(3);
 
-          if (this.receiverView() && this.isCompactMobile) {
-            this.transferStatus = "Receiving...";
-            this.pushLog(`Incoming file on mobile: ${parsed.name}. Auto-accepting.`);
-            window.setTimeout(() => {
-              if (
-                this.pendingIncomingMeta?.name === parsed.name &&
-                !this.remoteReady
-              ) {
-                this.acceptIncomingTransfer();
-              }
-            }, 120);
-          } else {
-            this.modalMode = "incoming-request";
-            this.modalOpen = true;
-            this.transferStatus = "Waiting for your approval."; 
-            this.pushLog(`Incoming file request received: ${parsed.name}.`);
-          }
+          // Auto-accept on ALL platforms — receiver intentionally joined this session
+          this.transferStatus = `Receiving ${parsed.name}…`;
+          this.pushLog(`Incoming file: ${parsed.name}. Auto-accepting.`);
+          window.setTimeout(() => {
+            if (this.pendingIncomingMeta?.name === parsed.name && !this.remoteReady) {
+              this.acceptIncomingTransfer();
+            }
+          }, 80);
           return;
         }
 
@@ -1666,26 +1700,27 @@ export class LocalSharePage implements OnInit, OnDestroy {
           this.receivedBlob = blob;
 
           this.stopReceiveMetrics();
-          this.receivingPercent = 100;
-          this.receiveEtaSec    = 0;
-          this.remoteReady      = true;
+          this.receivingPercent   = 100;
+          this.receiveEtaSec      = 0;
+          this.remoteReady        = true;
           this.receiverDownloaded = false;
-          this.badgeState = "Receiving"; // stays until finish
+          this.badgeState         = "Complete";
 
           if (this.remoteDownloadUrl) URL.revokeObjectURL(this.remoteDownloadUrl);
           this.remoteDownloadUrl = URL.createObjectURL(blob);
 
-          // ★ checksum validation
+          // Checksum validation (non-blocking)
           if (parsed.checksum) {
             this._receivedChecksum = parsed.checksum;
             void this.validateChecksum(blob, parsed.checksum);
           }
 
-          this.receiverDownloadStatus = "Ready to download.";
-          this.transferStatus = "Transfer complete";
-          this.modalMode = "receiver-complete";
-          this.modalOpen = true;
-          this.pushLog(`Received ${this.remoteFileName}. Download ready.`);
+          this.receiverDownloadStatus = "Saving…";
+          this.transferStatus         = "Saving file…";
+          this.pushLog(`Received ${this.remoteFileName}. Auto-saving to downloads.`);
+
+          // Auto-save — no user tap needed
+          void this.triggerAutoSave(blob, this.remoteFileName);
           return;
         }
 
@@ -1808,6 +1843,71 @@ export class LocalSharePage implements OnInit, OnDestroy {
       this.paused          = false;
       this.cancelRequested = false;
     }
+  }
+
+  // ─── auto-save (receiver, no user gesture required) ───────────────────────
+
+  private async triggerAutoSave(blob: Blob, name: string): Promise<void> {
+    const objectUrl = this.ensureRemoteDownloadUrl(blob);
+
+    try {
+      if (this.isIosLike()) {
+        // iOS Safari: opening in a new tab is the closest we get to silent save
+        window.open(objectUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = name;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    } catch (e) {
+      window.open(objectUrl, '_blank', 'noopener,noreferrer');
+      this.pushLog(`Auto-save fallback: ${this.errorMessage(e)}`);
+    }
+
+    this.totalReceivedInSession++;
+    this.markReceiverDownloadComplete(`${name} auto-saved.`);
+
+    // Per-file toast
+    const batchSuffix = this.remoteBatchTotal > 1
+      ? ` (${this.totalReceivedInSession}/${this.remoteBatchTotal})`
+      : '';
+    this.pushToast(`✅ ${name} saved${batchSuffix}`, 'success');
+
+    // All-done toast when batch is complete
+    if (this.remoteBatchTotal > 0 && this.totalReceivedInSession >= this.remoteBatchTotal) {
+      window.setTimeout(() => {
+        this.pushToast(`🎉 All ${this.remoteBatchTotal} file${this.remoteBatchTotal > 1 ? 's' : ''} saved!`, 'success');
+      }, 600);
+    }
+
+    // Reset receive state so receiver is ready for the next file in batch
+    window.setTimeout(() => { this.autoResetForNextFile(); }, 1000);
+  }
+
+  /** Reset receive-side state without navigating away (stays on step 3 for batch). */
+  private autoResetForNextFile(): void {
+    if (this.receivingPercent > 0 && this.receivingPercent < 100) return; // mid-receive — leave alone
+    this.pendingIncomingMeta = null;
+    this.requestExpiresAt = 0;
+    this.stopValidityTicker();
+    this.remoteReady = false;
+    this.receiverDownloaded = false;
+    this.receivedBlob = null;
+    this.checksumValid = null;
+    this.receivingPercent = 0;
+    this.bytesReceived = 0;
+    this.receiveElapsedSec = 0;
+    this.receiveEtaSec = 0;
+    this.receiveSpeedBps = 0;
+    this.remoteBatchIndex = 0;
+    this.receiverDownloadStatus = 'Waiting for next file…';
+    this.transferStatus = this.dataChannelState === 'open'
+      ? 'Waiting for sender…'
+      : 'Waiting for sender…';
   }
 
   // ─── download ──────────────────────────────────────────────────────────────
