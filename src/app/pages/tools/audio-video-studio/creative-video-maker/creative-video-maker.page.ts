@@ -25,6 +25,8 @@ type MotionPreset =
   | "pan-right"
   | "pan-up"
   | "pan-down"
+  | "push-in-focus"
+  | "dolly-out"
   | "drift-left"
   | "drift-right"
   | "float"
@@ -44,11 +46,16 @@ type PublishTargetId =
   | "facebook-story";
 type MotionPackId = "template" | "smooth" | "live" | "cinematic" | "calm";
 type AliveMotionPresetId =
-  | "cinematic-float"
-  | "depth-drama"
-  | "dreamy-petals"
-  | "snow-glass"
-  | "beat-pop";
+  | "cinematic-alive"
+  | "divine-glow"
+  | "dreamy-motion"
+  | "viral-fast-cut"
+  | "emotional-story"
+  | "luxury-gold"
+  | "temple-aura"
+  | "nature-flow"
+  | "kids-fun-pop"
+  | "epic-trailer";
 type TimingMode = "best-auto" | "target-total";
 type ExportSpeedPreset = "fast" | "balanced" | "quality";
 type LiveEffectStyle = "natural" | "cinematic" | "dreamy";
@@ -193,6 +200,11 @@ interface AliveMotionPreset {
   defaultSlideDuration: number;
   captionsEnabled: boolean;
   captionLayout: CaptionLayout;
+  beatReactive: boolean;
+  microShake: number;
+  focusShift: number;
+  lightLeak: number;
+  lensFlare: number;
 }
 
 interface ScheduledAudioNode {
@@ -267,6 +279,7 @@ type ExportFileFormat = "mp4" | "webm";
 type AtmosphereEffectStyle =
   | "none"
   | "divine-glow"
+  | "diya-glow"
   | "glowing-dust"
   | "light-particles"
   | "gold-rain"
@@ -339,7 +352,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected selectedAudioPresetId = "";
   protected selectedPublishTargetId: PublishTargetId = "instagram-reel";
   protected selectedMotionPackId: MotionPackId = "smooth";
-  protected selectedAliveMotionPresetId: AliveMotionPresetId = "cinematic-float";
+  protected selectedAliveMotionPresetId: AliveMotionPresetId = "cinematic-alive";
   protected timingMode: TimingMode = "best-auto";
 
   // ── AI Shorts Studio ──────────────────────────────────────────
@@ -567,6 +580,11 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       helper: "Soft sacred glow with elegant floating light for premium spiritual and emotional videos.",
     },
     {
+      value: "diya-glow",
+      label: "Diya flicker",
+      helper: "Warm lamp glow, temple flicker, and sacred ember shimmer for bhakti and festival scenes.",
+    },
+    {
       value: "glowing-dust",
       label: "Glowing dust",
       helper: "Tiny drifting dust particles that make still photos feel more alive without looking noisy.",
@@ -654,6 +672,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     { value: "pan-right", label: "Pan right" },
     { value: "pan-up", label: "Pan up" },
     { value: "pan-down", label: "Pan down" },
+    { value: "push-in-focus", label: "Push-in focus" },
+    { value: "dolly-out", label: "Dolly out" },
     { value: "drift-left", label: "Drift left" },
     { value: "drift-right", label: "Drift right" },
     { value: "float", label: "Float" },
@@ -756,42 +776,42 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       label: "Smooth",
       emoji: "🌊",
       description: "Gentle moves for family, devotional, and memory videos.",
-      motions: ["zoom-in", "float", "zoom-out", "pan-right", "pan-left"],
+      motions: ["zoom-in", "float", "zoom-out", "pan-right", "push-in-focus"],
     },
     {
       id: "live",
       label: "Live feel",
       emoji: "⚡",
       description: "More energetic movement for reels, promos, and shorts.",
-      motions: ["ken-burns", "drift-left", "drift-right", "pulse", "pan-up", "pan-down"],
+      motions: ["ken-burns", "drift-left", "drift-right", "pulse", "pan-up", "push-in-focus"],
     },
     {
       id: "cinematic",
       label: "Cinematic",
       emoji: "🎥",
       description: "Classic dramatic camera motion for premium storytelling.",
-      motions: ["zoom-in", "ken-burns", "pan-left", "zoom-out", "pan-right"],
+      motions: ["zoom-in", "push-in-focus", "pan-left", "dolly-out", "pan-right"],
     },
     {
       id: "calm",
       label: "Calm",
       emoji: "🫧",
       description: "Slow subtle movement for meditation and peaceful slideshows.",
-      motions: ["float", "zoom-in", "none", "pan-up", "zoom-out"],
+      motions: ["float", "zoom-in", "none", "pan-up", "dolly-out"],
     },
   ];
 
   protected readonly aliveMotionPresets: AliveMotionPreset[] = [
     {
-      id: "cinematic-float",
-      label: "Cinematic Float",
+      id: "cinematic-alive",
+      label: "Cinematic Alive",
       emoji: "🎞️",
-      description: "Soft cinematic zoom, premium glow, and steady elegant motion for memory videos.",
-      mood: "Smooth depth and refined light",
+      description: "Premium slow zoom, push-in focus, light leaks, and refined cinematic motion for emotional scenes.",
+      mood: "Elegant camera motion with film glow",
       motionPackId: "cinematic",
       parallaxEnabled: true,
       liveEffectStyle: "cinematic",
-      liveEffectStrength: 0.72,
+      liveEffectStrength: 0.74,
       videoEffectStyle: "cinematic-grade",
       videoEffectStrength: 0.22,
       atmosphereEffectsEnabled: true,
@@ -801,43 +821,53 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       transitionDuration: 0.46,
       sceneChangeSpeed: 0.94,
       defaultSlideDuration: 3.3,
-      captionsEnabled: false,
-      captionLayout: "bottom-center",
-    },
-    {
-      id: "depth-drama",
-      label: "Depth Drama",
-      emoji: "🌀",
-      description: "Bolder parallax, film-grade contrast, and stronger transitions for premium storytelling.",
-      mood: "3D presence with dramatic camera energy",
-      motionPackId: "live",
-      parallaxEnabled: true,
-      liveEffectStyle: "cinematic",
-      liveEffectStrength: 0.82,
-      videoEffectStyle: "cinematic-grade",
-      videoEffectStrength: 0.28,
-      atmosphereEffectsEnabled: true,
-      atmosphereEffectStyle: "light-streaks",
-      atmosphereEffectStrength: 0.56,
-      transition: "cross-zoom",
-      transitionDuration: 0.52,
-      sceneChangeSpeed: 1.14,
-      defaultSlideDuration: 2.7,
       captionsEnabled: true,
-      captionLayout: "center",
+      captionLayout: "bottom-center",
+      beatReactive: false,
+      microShake: 0.12,
+      focusShift: 0.6,
+      lightLeak: 0.85,
+      lensFlare: 0.35,
     },
     {
-      id: "dreamy-petals",
-      label: "Dreamy Petals",
-      emoji: "🌸",
-      description: "Romantic glow, drifting petals, and gentle animated captions for emotional moments.",
-      mood: "Soft romance with floating atmosphere",
+      id: "divine-glow",
+      label: "Divine Glow",
+      emoji: "✨",
+      description: "Aura pulse, golden particles, lens warmth, and gentle parallax for sacred or uplifting moments.",
+      mood: "Spiritual shine with floating light",
       motionPackId: "smooth",
       parallaxEnabled: true,
       liveEffectStyle: "dreamy",
-      liveEffectStrength: 0.86,
+      liveEffectStrength: 0.82,
       videoEffectStyle: "warm",
       videoEffectStrength: 0.2,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "divine-glow",
+      atmosphereEffectStrength: 0.66,
+      transition: "fade",
+      transitionDuration: 0.42,
+      sceneChangeSpeed: 0.9,
+      defaultSlideDuration: 3.5,
+      captionsEnabled: true,
+      captionLayout: "center",
+      beatReactive: false,
+      microShake: 0.06,
+      focusShift: 0.4,
+      lightLeak: 0.62,
+      lensFlare: 0.6,
+    },
+    {
+      id: "dreamy-motion",
+      label: "Dreamy Motion",
+      emoji: "🌸",
+      description: "Soft blur shift, warm glow, floating petals, and gentle reveals for love and memory videos.",
+      mood: "Romantic softness with alive depth",
+      motionPackId: "smooth",
+      parallaxEnabled: true,
+      liveEffectStyle: "dreamy",
+      liveEffectStrength: 0.88,
+      videoEffectStyle: "warm",
+      videoEffectStrength: 0.22,
       atmosphereEffectsEnabled: true,
       atmosphereEffectStyle: "petals",
       atmosphereEffectStrength: 0.64,
@@ -847,50 +877,200 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       defaultSlideDuration: 3.4,
       captionsEnabled: true,
       captionLayout: "lyric",
+      beatReactive: false,
+      microShake: 0.08,
+      focusShift: 0.72,
+      lightLeak: 0.78,
+      lensFlare: 0.28,
     },
     {
-      id: "snow-glass",
-      label: "Snow Glass",
-      emoji: "❄️",
-      description: "Cool layered depth, snow particles, and polished glassy motion for winter or serene scenes.",
-      mood: "Calm premium atmosphere with airy motion",
-      motionPackId: "calm",
-      parallaxEnabled: true,
-      liveEffectStyle: "natural",
-      liveEffectStrength: 0.68,
-      videoEffectStyle: "cool",
-      videoEffectStrength: 0.18,
-      atmosphereEffectsEnabled: true,
-      atmosphereEffectStyle: "snow",
-      atmosphereEffectStrength: 0.62,
-      transition: "fade",
-      transitionDuration: 0.44,
-      sceneChangeSpeed: 0.88,
-      defaultSlideDuration: 3.6,
-      captionsEnabled: false,
-      captionLayout: "top-center",
-    },
-    {
-      id: "beat-pop",
-      label: "Beat Pop",
+      id: "viral-fast-cut",
+      label: "Viral Fast Cut",
       emoji: "🥁",
-      description: "Sharper cuts, energetic motion, and kinetic captions designed for music-driven social edits.",
-      mood: "Fast creator energy with sync-ready pacing",
+      description: "Beat sync zoom hits, motion blur transitions, and energetic kinetic text for reels and promos.",
+      mood: "Fast punchy creator energy",
       motionPackId: "live",
       parallaxEnabled: true,
       liveEffectStyle: "cinematic",
-      liveEffectStrength: 0.78,
+      liveEffectStrength: 0.8,
       videoEffectStyle: "vivid",
-      videoEffectStrength: 0.24,
+      videoEffectStrength: 0.26,
       atmosphereEffectsEnabled: true,
       atmosphereEffectStyle: "cinematic-sparkles",
-      atmosphereEffectStrength: 0.46,
+      atmosphereEffectStrength: 0.44,
       transition: "cross-zoom",
-      transitionDuration: 0.3,
-      sceneChangeSpeed: 1.28,
-      defaultSlideDuration: 2.2,
+      transitionDuration: 0.28,
+      sceneChangeSpeed: 1.32,
+      defaultSlideDuration: 2.15,
       captionsEnabled: true,
       captionLayout: "kinetic",
+      beatReactive: true,
+      microShake: 0.24,
+      focusShift: 0.36,
+      lightLeak: 0.56,
+      lensFlare: 0.22,
+    },
+    {
+      id: "emotional-story",
+      label: "Emotional Story",
+      emoji: "💛",
+      description: "Slow zoom, dolly-out reveal, soft particles, and warm ending energy for story-driven edits.",
+      mood: "Gentle emotion with cinematic breathing",
+      motionPackId: "cinematic",
+      parallaxEnabled: true,
+      liveEffectStyle: "dreamy",
+      liveEffectStrength: 0.76,
+      videoEffectStyle: "warm",
+      videoEffectStrength: 0.18,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "light-particles",
+      atmosphereEffectStrength: 0.46,
+      transition: "cross-zoom",
+      transitionDuration: 0.44,
+      sceneChangeSpeed: 0.92,
+      defaultSlideDuration: 3.5,
+      captionsEnabled: true,
+      captionLayout: "bottom-center",
+      beatReactive: false,
+      microShake: 0.1,
+      focusShift: 0.68,
+      lightLeak: 0.74,
+      lensFlare: 0.2,
+    },
+    {
+      id: "luxury-gold",
+      label: "Luxury Gold",
+      emoji: "👑",
+      description: "Gold rain, polished lens flare, clean push-in, and upscale premium contrast for luxury visuals.",
+      mood: "Golden prestige and smooth reveal",
+      motionPackId: "cinematic",
+      parallaxEnabled: true,
+      liveEffectStyle: "cinematic",
+      liveEffectStrength: 0.78,
+      videoEffectStyle: "vintage",
+      videoEffectStrength: 0.18,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "gold-rain",
+      atmosphereEffectStrength: 0.58,
+      transition: "cross-zoom",
+      transitionDuration: 0.4,
+      sceneChangeSpeed: 0.98,
+      defaultSlideDuration: 3,
+      captionsEnabled: true,
+      captionLayout: "top-center",
+      beatReactive: false,
+      microShake: 0.08,
+      focusShift: 0.52,
+      lightLeak: 0.84,
+      lensFlare: 0.72,
+    },
+    {
+      id: "temple-aura",
+      label: "Temple Aura",
+      emoji: "🪔",
+      description: "Diya flicker, petals, aura pulse, and peaceful camera motion made for bhakti and temple videos.",
+      mood: "Sacred warmth with devotional movement",
+      motionPackId: "calm",
+      parallaxEnabled: true,
+      liveEffectStyle: "dreamy",
+      liveEffectStrength: 0.84,
+      videoEffectStyle: "warm",
+      videoEffectStrength: 0.22,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "diya-glow",
+      atmosphereEffectStrength: 0.7,
+      transition: "fade",
+      transitionDuration: 0.42,
+      sceneChangeSpeed: 0.84,
+      defaultSlideDuration: 3.8,
+      captionsEnabled: true,
+      captionLayout: "lyric",
+      beatReactive: false,
+      microShake: 0.05,
+      focusShift: 0.5,
+      lightLeak: 0.66,
+      lensFlare: 0.44,
+    },
+    {
+      id: "nature-flow",
+      label: "Nature Flow",
+      emoji: "🌿",
+      description: "Parallax travel depth, lens flare, mist drift, and smooth pan motion for landscapes and nature.",
+      mood: "Open-air cinematic movement",
+      motionPackId: "smooth",
+      parallaxEnabled: true,
+      liveEffectStyle: "natural",
+      liveEffectStrength: 0.72,
+      videoEffectStyle: "cool",
+      videoEffectStrength: 0.16,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "fog",
+      atmosphereEffectStrength: 0.52,
+      transition: "cross-zoom",
+      transitionDuration: 0.4,
+      sceneChangeSpeed: 0.96,
+      defaultSlideDuration: 3.2,
+      captionsEnabled: false,
+      captionLayout: "top-center",
+      beatReactive: false,
+      microShake: 0.09,
+      focusShift: 0.44,
+      lightLeak: 0.46,
+      lensFlare: 0.68,
+    },
+    {
+      id: "kids-fun-pop",
+      label: "Kids Fun Pop",
+      emoji: "🎈",
+      description: "Brighter text pop, playful punch-ins, and cheerful sparkle motion for kids and learning shorts.",
+      mood: "Bouncy energy with readable motion",
+      motionPackId: "live",
+      parallaxEnabled: true,
+      liveEffectStyle: "natural",
+      liveEffectStrength: 0.74,
+      videoEffectStyle: "vivid",
+      videoEffectStrength: 0.22,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "light-particles",
+      atmosphereEffectStrength: 0.42,
+      transition: "fade",
+      transitionDuration: 0.32,
+      sceneChangeSpeed: 1.18,
+      defaultSlideDuration: 2.35,
+      captionsEnabled: true,
+      captionLayout: "kinetic",
+      beatReactive: true,
+      microShake: 0.18,
+      focusShift: 0.3,
+      lightLeak: 0.38,
+      lensFlare: 0.14,
+    },
+    {
+      id: "epic-trailer",
+      label: "Epic Trailer",
+      emoji: "⚡",
+      description: "Dramatic dolly-out, fog, sparks, and strong motion blur cuts for cinematic trailer-style edits.",
+      mood: "High-impact depth and dramatic reveal",
+      motionPackId: "live",
+      parallaxEnabled: true,
+      liveEffectStyle: "cinematic",
+      liveEffectStrength: 0.86,
+      videoEffectStyle: "cinematic-grade",
+      videoEffectStrength: 0.28,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "soft-embers",
+      atmosphereEffectStrength: 0.58,
+      transition: "cross-zoom",
+      transitionDuration: 0.34,
+      sceneChangeSpeed: 1.18,
+      defaultSlideDuration: 2.55,
+      captionsEnabled: true,
+      captionLayout: "center",
+      beatReactive: true,
+      microShake: 0.22,
+      focusShift: 0.58,
+      lightLeak: 0.52,
+      lensFlare: 0.34,
     },
   ];
 
@@ -2167,7 +2347,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       this.onPreviewSettingsChange();
     }
 
-    const beatHint = preset.id === "beat-pop" && this.audioUrl
+    const beatHint = preset.beatReactive && this.audioUrl
       ? " Load music and tap Beat sync for rhythm-aware cuts."
       : "";
     this.statusText = `${preset.label} preset applied — ${preset.mood}.${beatHint}`;
@@ -2229,7 +2409,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected applyBestDefaults(): void {
     this.selectedPublishTargetId = "custom";
     this.selectedMotionPackId = "cinematic";
-    this.selectedAliveMotionPresetId = "cinematic-float";
+    this.selectedAliveMotionPresetId = "cinematic-alive";
     this.timingMode = "best-auto";
     this.exportSpeedPreset = "balanced";
     this.audioLoopEnabled = true;
@@ -2277,7 +2457,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.applyTemplate(this.selectedTemplateId, false);
     this.applyPublishTarget("instagram-reel");
     this.applyMotionPack("cinematic", false);
-    this.applyAliveMotionPreset("cinematic-float", false);
+    this.applyAliveMotionPreset("cinematic-alive", false);
 
     if (this.slides.length) {
       const motions = this.getMotionSequenceForPack(this.selectedMotionPackId, this.activeTemplate);
@@ -3459,6 +3639,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         ? this.clamp(1 - timeLeft / transitionDuration, 0, 1)
         : 0;
     const blend = this.easeInOutCubic(rawBlend);
+    const beatPulse = this.getBeatPulse(timeSeconds);
 
     if (blend > 0 && hasNext) {
       const nextLocated = this.locateSlide(Math.min(end + 0.001, Math.max(slidesDuration - 0.0005, 0)));
@@ -3469,21 +3650,22 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         : blend;
 
       if (this.transition === "cross-zoom") {
-        this.drawSlide(ctx, cw, ch, slide, localProgress, 1 - blend * 0.18, blend * 0.035);
-        this.drawSlide(ctx, cw, ch, nextSlide, nextProgress, blend, 0.09 - blend * 0.02);
+        this.drawSlide(ctx, cw, ch, slide, localProgress, 1 - blend * 0.18, blend * 0.035, timeSeconds, beatPulse);
+        this.drawSlide(ctx, cw, ch, nextSlide, nextProgress, blend, 0.09 - blend * 0.02, timeSeconds, beatPulse);
+        this.drawMotionBlurTransitionOverlay(ctx, cw, ch, blend, timeSeconds);
       } else {
-        this.drawSlide(ctx, cw, ch, slide, localProgress, 1 - blend, 0);
-        this.drawSlide(ctx, cw, ch, nextSlide, nextProgress, blend, 0);
+        this.drawSlide(ctx, cw, ch, slide, localProgress, 1 - blend, 0, timeSeconds, beatPulse);
+        this.drawSlide(ctx, cw, ch, nextSlide, nextProgress, blend, 0, timeSeconds, beatPulse);
       }
     } else {
-      this.drawSlide(ctx, cw, ch, slide, localProgress, 1, 0);
+      this.drawSlide(ctx, cw, ch, slide, localProgress, 1, 0, timeSeconds, beatPulse);
     }
 
     this.drawAtmosphereEffectOverlay(ctx, cw, ch, timeSeconds, localProgress);
     this.drawCreatorOverlay(ctx, cw, ch, timeSeconds);
 
     if (this.captionsEnabled && slide.caption?.trim()) {
-      this.drawCaption(ctx, cw, ch, slide.caption.trim(), localProgress, timeSeconds);
+      this.drawCaption(ctx, cw, ch, slide.caption.trim(), localProgress, timeSeconds, beatPulse);
     }
 
     this.drawBrandOverlay(ctx, cw, ch);
@@ -4733,7 +4915,9 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   slide: SlideAsset,
   progress: number,
   alpha: number,
-  extraZoom: number
+  extraZoom: number,
+  timeSeconds: number,
+  beatPulse: number
 ): void {
   const isVideo = slide.mediaType === "video" && !!slide.video;
   const mediaSource: CanvasImageSource | null =
@@ -4761,6 +4945,10 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   const motionScale = isVideo ? 0.5 : 1;
   const depthBias = this.parallaxEnabled && !isContain ? 1 : 0;
   const easedProgress = this.easeInOutSine(progress);
+  const activePreset = this.activeAliveMotionPreset;
+  const reactiveBeat = activePreset.beatReactive ? beatPulse : beatPulse * 0.4;
+  const focusShift = this.clamp(activePreset.focusShift, 0, 1);
+  const microShake = this.clamp(activePreset.microShake, 0, 1);
 
   let scale = isContain ? 1 : 1.06 + extraZoom;
 
@@ -4776,6 +4964,12 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     case "pan-up":
     case "pan-down":
       scale = 1.12 + extraZoom;
+      break;
+    case "push-in-focus":
+      scale = 1.05 + easedProgress * 0.18 * motionScale + extraZoom + focusShift * 0.014;
+      break;
+    case "dolly-out":
+      scale = 1.17 - easedProgress * 0.13 * motionScale + extraZoom + focusShift * 0.006;
       break;
     case "drift-left":
     case "drift-right":
@@ -4796,6 +4990,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       break;
   }
 
+  scale += reactiveBeat * 0.018;
+
   const drawWidth = nativeW * fit * scale;
   const drawHeight = nativeH * fit * scale;
 
@@ -4806,6 +5002,12 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   const overflowY = Math.max(0, drawHeight - ch);
   const ambientDriftX = depthBias ? Math.sin(progress * Math.PI * 2) * overflowX * 0.018 : 0;
   const ambientDriftY = depthBias ? Math.cos(progress * Math.PI * 1.5) * overflowY * 0.018 : 0;
+  const shakeX = microShake > 0
+    ? Math.sin(timeSeconds * 18.2 + progress * 7) * (1.2 + reactiveBeat * 4.5) * microShake
+    : 0;
+  const shakeY = microShake > 0
+    ? Math.cos(timeSeconds * 15.7 + progress * 5) * (1 + reactiveBeat * 3.8) * microShake
+    : 0;
 
   switch (motionForDraw) {
     case "pan-left":
@@ -4820,6 +5022,14 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     case "pan-down":
       y = -overflowY * (1 - easedProgress);
       break;
+    case "push-in-focus":
+      x = (cw - drawWidth) / 2 - overflowX * 0.16 * easedProgress;
+      y = (ch - drawHeight) / 2 - overflowY * 0.09 * easedProgress;
+      break;
+    case "dolly-out":
+      x = (cw - drawWidth) / 2 + overflowX * 0.06 * (1 - easedProgress);
+      y = (ch - drawHeight) / 2 + overflowY * 0.04 * (1 - easedProgress);
+      break;
     case "drift-left":
       x = (cw - drawWidth) / 2 - overflowX * 0.22 - overflowX * easedProgress * 0.32;
       y = (ch - drawHeight) / 2 - overflowY * 0.06 * Math.sin(easedProgress * Math.PI);
@@ -4830,10 +5040,22 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       break;
   }
 
-  x += ambientDriftX;
-  y += ambientDriftY;
+  x += ambientDriftX + shakeX;
+  y += ambientDriftY + shakeY;
 
   ctx.save();
+  if (focusShift > 0 && !isContain) {
+    const blurScale = 1.01 + focusShift * 0.018;
+    const bgW = drawWidth * blurScale;
+    const bgH = drawHeight * blurScale;
+    const bgX = x - (bgW - drawWidth) / 2;
+    const bgY = y - (bgH - drawHeight) / 2;
+    ctx.save();
+    ctx.globalAlpha = alpha * (0.18 + focusShift * 0.12);
+    ctx.filter = `blur(${3 + focusShift * 6}px)`;
+    ctx.drawImage(mediaSource, bgX, bgY, bgW, bgH);
+    ctx.restore();
+  }
   ctx.globalAlpha = alpha;
   ctx.shadowColor = "rgba(15, 23, 42, 0.18)";
   ctx.shadowBlur = this.parallaxEnabled && !isContain ? 26 : 14;
@@ -4864,10 +5086,10 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     ctx.filter = "none";
 
     const lightLeak = ctx.createLinearGradient(0, 0, drawWidth, drawHeight);
-    lightLeak.addColorStop(0, "rgba(255,255,255,0.18)");
-    lightLeak.addColorStop(0.42, "rgba(255,255,255,0.04)");
+    lightLeak.addColorStop(0, `rgba(255,255,255,${0.1 + activePreset.lightLeak * 0.14})`);
+    lightLeak.addColorStop(0.42, `rgba(255,255,255,${0.03 + activePreset.lightLeak * 0.04})`);
     lightLeak.addColorStop(1, "rgba(255,220,180,0)");
-    ctx.globalAlpha = alpha * (0.12 + this.liveEffectStrength * 0.08);
+    ctx.globalAlpha = alpha * (0.08 + activePreset.lightLeak * 0.14 + reactiveBeat * 0.08);
     ctx.globalCompositeOperation = "screen";
     ctx.fillStyle = lightLeak;
     ctx.fillRect(x, y, drawWidth, drawHeight);
@@ -5111,6 +5333,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     progress: number
   ): void {
     const intensity = this.clamp(this.liveEffectStrength, 0, 1);
+    const preset = this.activeAliveMotionPreset;
     const sweepX = cw * (0.18 + progress * 0.64);
     const sweepY = ch * (0.24 + Math.sin(progress * Math.PI * 2) * 0.05);
     const sweep = ctx.createRadialGradient(sweepX, sweepY, 10, sweepX, sweepY, cw * 0.36);
@@ -5128,6 +5351,27 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     ctx.fillStyle = sweep;
     ctx.fillRect(0, 0, cw, ch);
+
+    if (preset.lightLeak > 0.01) {
+      const leakX = cw * (0.08 + progress * 0.84);
+      const leak = ctx.createLinearGradient(leakX - cw * 0.2, 0, leakX + cw * 0.12, ch);
+      leak.addColorStop(0, "rgba(255,240,220,0)");
+      leak.addColorStop(0.5, `rgba(255,220,180,${0.04 + preset.lightLeak * 0.12})`);
+      leak.addColorStop(1, "rgba(255,180,120,0)");
+      ctx.fillStyle = leak;
+      ctx.fillRect(0, 0, cw, ch);
+    }
+
+    if (preset.lensFlare > 0.01) {
+      const flareX = cw * (0.12 + progress * 0.7);
+      const flareY = ch * (0.18 + Math.sin(progress * Math.PI * 2) * 0.04);
+      const flare = ctx.createRadialGradient(flareX, flareY, 4, flareX, flareY, Math.max(cw, ch) * 0.18);
+      flare.addColorStop(0, `rgba(255,245,214,${0.08 + preset.lensFlare * 0.16})`);
+      flare.addColorStop(0.4, `rgba(255,215,168,${0.03 + preset.lensFlare * 0.08})`);
+      flare.addColorStop(1, "rgba(255,220,180,0)");
+      ctx.fillStyle = flare;
+      ctx.fillRect(0, 0, cw, ch);
+    }
 
     const particleCount = this.liveEffectStyle === "cinematic" ? 5 : 7;
     ctx.fillStyle = this.liveEffectStyle === "dreamy" ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.11)";
@@ -5149,24 +5393,25 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     ch: number,
     text: string,
     progress: number,
-    timeSeconds: number
+    timeSeconds: number,
+    beatPulse: number
   ): void {
     const layout = this.captionLayout;
     const reveal = this.clamp(progress * 2.2, 0, 1);
 
     switch (layout) {
-      case "top-center":    return this.drawCaptionTopCenter(ctx, cw, ch, text, reveal);
-      case "center":        return this.drawCaptionCenter(ctx, cw, ch, text, reveal);
-      case "lyric":         return this.drawCaptionLyric(ctx, cw, ch, text, reveal, progress);
-      case "kinetic":       return this.drawCaptionKinetic(ctx, cw, ch, text, progress, timeSeconds);
+      case "top-center":    return this.drawCaptionTopCenter(ctx, cw, ch, text, reveal, beatPulse);
+      case "center":        return this.drawCaptionCenter(ctx, cw, ch, text, reveal, beatPulse);
+      case "lyric":         return this.drawCaptionLyric(ctx, cw, ch, text, reveal, progress, beatPulse);
+      case "kinetic":       return this.drawCaptionKinetic(ctx, cw, ch, text, progress, timeSeconds, beatPulse);
       case "ticker":        return this.drawCaptionTicker(ctx, cw, ch, text, timeSeconds);
-      default:              return this.drawCaptionBottomCenter(ctx, cw, ch, text, reveal, progress);
+      default:              return this.drawCaptionBottomCenter(ctx, cw, ch, text, reveal, progress, beatPulse);
     }
   }
 
   private drawCaptionBottomCenter(
     ctx: CanvasRenderingContext2D, cw: number, ch: number,
-    text: string, reveal: number, _progress: number
+    text: string, reveal: number, _progress: number, beatPulse: number
   ): void {
     const boxWidth = cw * 0.82;
     const x = (cw - boxWidth) / 2;
@@ -5179,6 +5424,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     ctx.save();
     ctx.globalAlpha *= (0.65 + reveal * 0.35);
+    ctx.translate(0, -beatPulse * 6);
     this.fillRoundRect(ctx, x, y, boxWidth, boxHeight, 28, "rgba(5,10,24,0.72)");
     this.strokeRoundRect(ctx, x, y, boxWidth, boxHeight, 28, "rgba(255,255,255,0.14)");
 
@@ -5200,7 +5446,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   private drawCaptionTopCenter(
     ctx: CanvasRenderingContext2D, cw: number, ch: number,
-    text: string, reveal: number
+    text: string, reveal: number, beatPulse: number
   ): void {
     const boxWidth = cw * 0.82;
     const x = (cw - boxWidth) / 2;
@@ -5212,6 +5458,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     ctx.save();
     ctx.globalAlpha *= (0.65 + reveal * 0.35);
+    ctx.translate(0, -beatPulse * 4);
     this.fillRoundRect(ctx, x, y, boxWidth, boxHeight, 24, "rgba(5,10,24,0.72)");
     this.strokeRoundRect(ctx, x, y, boxWidth, boxHeight, 24, "rgba(255,255,255,0.14)");
     ctx.fillStyle = "rgba(255,255,255,0.97)";
@@ -5224,7 +5471,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   private drawCaptionCenter(
     ctx: CanvasRenderingContext2D, cw: number, ch: number,
-    text: string, reveal: number
+    text: string, reveal: number, beatPulse: number
   ): void {
     const fontSize = Math.max(28, Math.floor(cw * 0.036));
     const boxWidth = cw * 0.78;
@@ -5236,6 +5483,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     ctx.save();
     ctx.globalAlpha *= (0.6 + reveal * 0.4);
+    ctx.translate(0, -beatPulse * 8);
+    ctx.scale(1 + beatPulse * 0.018, 1 + beatPulse * 0.018);
 
     // Centered glow backdrop
     const glow = ctx.createRadialGradient(cw / 2, ch / 2, 20, cw / 2, ch / 2, boxWidth * 0.72);
@@ -5259,7 +5508,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   private drawCaptionLyric(
     ctx: CanvasRenderingContext2D, cw: number, ch: number,
-    text: string, reveal: number, progress: number
+    text: string, reveal: number, progress: number, beatPulse: number
   ): void {
     // Bhajan/lyric style — large glowing text at lower third with gold accent line
     const fontSize = Math.max(30, Math.floor(cw * 0.038));
@@ -5273,6 +5522,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     ctx.save();
     ctx.globalAlpha *= (0.55 + reveal * 0.45);
+    ctx.translate(0, -beatPulse * 5);
 
     // Gold gradient bar at top
     const barGrad = ctx.createLinearGradient(x, y, x + boxWidth, y);
@@ -5303,7 +5553,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   private drawCaptionKinetic(
     ctx: CanvasRenderingContext2D, cw: number, ch: number,
-    text: string, progress: number, _timeSeconds: number
+    text: string, progress: number, _timeSeconds: number, beatPulse: number
   ): void {
     // Reveal words one by one as progress advances
     const words = text.split(/\s+/).filter(Boolean);
@@ -5325,6 +5575,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     const lastAlpha = 0.4 + wordProgress * 0.6;
 
     ctx.save();
+    ctx.translate(0, -beatPulse * 10);
+    ctx.scale(1 + beatPulse * 0.024, 1 + beatPulse * 0.024);
     this.fillRoundRect(ctx, x, y, boxWidth, boxHeight, 22, "rgba(4,8,20,0.70)");
 
     ctx.textAlign = "center";
@@ -6125,6 +6377,60 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     return -(Math.cos(Math.PI * t) - 1) / 2;
   }
 
+  private getBeatPulse(timeSeconds: number): number {
+    if (!this.beatMarkers.length || !this.activeAliveMotionPreset.beatReactive) {
+      return 0;
+    }
+
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const marker of this.beatMarkers) {
+      const delta = Math.abs(marker.time - timeSeconds);
+      if (delta < nearest) nearest = delta;
+      if (nearest < 0.001) break;
+    }
+
+    const windowSeconds = 0.16;
+    if (!Number.isFinite(nearest) || nearest > windowSeconds) {
+      return 0;
+    }
+
+    return Math.pow(1 - nearest / windowSeconds, 1.6);
+  }
+
+  private drawMotionBlurTransitionOverlay(
+    ctx: CanvasRenderingContext2D,
+    cw: number,
+    ch: number,
+    blend: number,
+    timeSeconds: number
+  ): void {
+    if (blend <= 0.01) return;
+
+    const activePreset = this.activeAliveMotionPreset;
+    const intensity = this.clamp(blend * (0.35 + activePreset.microShake * 0.7), 0, 1);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = intensity * 0.32;
+
+    for (let i = 0; i < 5; i += 1) {
+      const y = ch * (0.18 + i * 0.14) + Math.sin(timeSeconds * 4 + i) * 16;
+      const startX = -cw * 0.12 + i * 80;
+      const grad = ctx.createLinearGradient(startX, y, startX + cw * 0.88, y);
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(0.5, `rgba(255,255,255,${0.14 + intensity * 0.22})`);
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 4 + i * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(startX, y);
+      ctx.lineTo(startX + cw * 0.88, y + Math.sin(i + blend * Math.PI) * 8);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
   private drawAtmosphereEffectOverlay(
     ctx: CanvasRenderingContext2D,
     cw: number,
@@ -6163,6 +6469,41 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
           const x = ((cw * 0.14) + i * (cw * 0.08) + t * 9 * (i % 2 === 0 ? 1 : -1)) % (cw + 120) - 60;
           const y = ch * (0.16 + ((i * 0.09) % 0.58)) + Math.sin(t * 0.8 + i) * 18;
           drawGlowParticle(x, y, 10 + (i % 3) * 5, "#ffe6b8", 0.20 + strength * 0.16);
+        }
+        break;
+      }
+      case "diya-glow": {
+        const aura = ctx.createRadialGradient(cw * 0.5, ch * 0.7, 20, cw * 0.5, ch * 0.7, Math.max(cw, ch) * 0.52);
+        aura.addColorStop(0, `rgba(255,200,100,${0.12 + strength * 0.16})`);
+        aura.addColorStop(0.42, `rgba(255,150,70,${0.08 + strength * 0.08})`);
+        aura.addColorStop(1, "rgba(255,120,20,0)");
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, cw, ch);
+
+        for (let i = 0; i < 5; i += 1) {
+          const flameX = cw * (0.22 + i * 0.14) + Math.sin(t * 1.8 + i) * 12;
+          const flameY = ch * (0.8 + (i % 2) * 0.03);
+          const flameH = 34 + (i % 3) * 10 + Math.sin(t * 4 + i) * 5;
+          const flameW = 10 + (i % 3) * 3;
+          const glow = ctx.createRadialGradient(flameX, flameY - flameH * 0.6, 0, flameX, flameY - flameH * 0.55, flameH);
+          glow.addColorStop(0, `rgba(255,245,200,${0.24 + strength * 0.24})`);
+          glow.addColorStop(0.35, `rgba(255,180,80,${0.14 + strength * 0.18})`);
+          glow.addColorStop(1, "rgba(255,120,40,0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(flameX, flameY - flameH * 0.55, flameH, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "rgba(255,196,78,0.92)";
+          ctx.beginPath();
+          ctx.ellipse(flameX, flameY - flameH * 0.45, flameW, flameH * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = 0; i < 16; i += 1) {
+          const x = ((cw * 0.1) + i * (cw * 0.055) + Math.sin(t * 0.9 + i) * 14) % (cw + 40);
+          const y = ch * (0.25 + ((i * 0.06) % 0.55)) + Math.cos(t * 0.8 + i) * 22;
+          drawGlowParticle(x, y, 5 + (i % 3) * 3, i % 2 === 0 ? "#ffd699" : "#fbbf24", 0.14 + strength * 0.16);
         }
         break;
       }
