@@ -354,6 +354,40 @@
       </div>
     </section>
 
+    <section class="glassCard sectionCard alivePresetSection">
+      <div class="cardHead">
+        <div>
+          <h2>Alive motion presets</h2>
+          <p>One tap looks for depth, particles, captions, and cinematic motion that stay fast in preview and export.</p>
+        </div>
+        <span class="headBadge">{{ aliveMotionPresetLabel }}</span>
+      </div>
+
+      <div class="alivePresetGrid">
+        <button
+          class="alivePresetCard"
+          type="button"
+          *ngFor="let preset of aliveMotionPresets"
+          [class.active]="isAliveMotionPresetActive(preset.id)"
+          (click)="applyAliveMotionPreset(preset.id)"
+        >
+          <div class="alivePresetTop">
+            <span class="alivePresetEmoji">{{ preset.emoji }}</span>
+            <div>
+              <strong>{{ preset.label }}</strong>
+              <span>{{ preset.mood }}</span>
+            </div>
+          </div>
+          <p>{{ preset.description }}</p>
+          <div class="alivePresetMeta">
+            <span>{{ preset.transition === 'cross-zoom' ? 'Smart cross zoom' : 'Soft fade' }}</span>
+            <span>{{ preset.captionsEnabled ? 'Animated captions' : 'Clean scene' }}</span>
+            <span>{{ preset.parallaxEnabled ? '3D parallax' : 'Flat motion' }}</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
     <section class="workspaceGrid">
       <aside class="leftRail">
         <article class="glassCard sectionCard">
@@ -714,6 +748,11 @@
             </div>
 
             <div class="settingsSummaryChip">
+              <span>Alive motion</span>
+              <strong>{{ activeAliveMotionPreset.label }}</strong>
+            </div>
+
+            <div class="settingsSummaryChip">
               <span>Scene speed</span>
               <strong>{{ sceneSpeedStatusLabel }}</strong>
             </div>
@@ -997,6 +1036,23 @@
                 <p>No captions or SmartUtilitiesAI branding are added unless the user turns them on. Live photo effects stay on to make uploaded pictures feel more alive.</p>
               </div>
 
+              <div class="fieldCard fieldCardWide alivePresetField">
+                <span class="fieldLabel">Alive motion engine</span>
+                <p class="alivePresetFieldCopy">Choose a premium motion mood first, then fine tune below only if you want more control.</p>
+                <div class="alivePresetMiniGrid">
+                  <button
+                    type="button"
+                    class="alivePresetMini"
+                    *ngFor="let preset of aliveMotionPresets"
+                    [class.active]="isAliveMotionPresetActive(preset.id)"
+                    (click)="applyAliveMotionPreset(preset.id)"
+                  >
+                    <span>{{ preset.emoji }} {{ preset.label }}</span>
+                    <small>{{ preset.mood }}</small>
+                  </button>
+                </div>
+              </div>
+
               <label class="fieldCard">
                 <span class="fieldLabel">Aspect preset</span>
                 <div class="segmented">
@@ -1170,6 +1226,19 @@
                   <option [ngValue]="true">On when text is added</option>
                 </select>
                 <small class="fieldHint">Keep the video clean by default, or switch captions on for animated text overlays.</small>
+              </label>
+
+              <label class="fieldCard" [class.isDisabled]="!captionsEnabled">
+                <span class="fieldLabel">Caption layout &amp; style</span>
+                <select [(ngModel)]="captionLayout" [disabled]="!captionsEnabled" (ngModelChange)="onPreviewSettingsChange()">
+                  <option value="bottom-center">Bottom center — classic</option>
+                  <option value="top-center">Top center — headline</option>
+                  <option value="center">Center glow — dramatic</option>
+                  <option value="lyric">Lyric / Bhajan — gold glow</option>
+                  <option value="kinetic">Kinetic reveal — word by word</option>
+                  <option value="ticker">Scrolling ticker — news style</option>
+                </select>
+                <small class="fieldHint">Lyric style has a gold bar and warm glow — ideal for bhajan and devotional videos. Kinetic reveals words progressively across each slide.</small>
               </label>
 
               <label class="fieldCard">

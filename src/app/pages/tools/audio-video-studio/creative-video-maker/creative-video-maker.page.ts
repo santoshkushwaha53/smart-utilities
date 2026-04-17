@@ -43,6 +43,12 @@ type PublishTargetId =
   | "facebook-reel"
   | "facebook-story";
 type MotionPackId = "template" | "smooth" | "live" | "cinematic" | "calm";
+type AliveMotionPresetId =
+  | "cinematic-float"
+  | "depth-drama"
+  | "dreamy-petals"
+  | "snow-glass"
+  | "beat-pop";
 type TimingMode = "best-auto" | "target-total";
 type ExportSpeedPreset = "fast" | "balanced" | "quality";
 type LiveEffectStyle = "natural" | "cinematic" | "dreamy";
@@ -166,6 +172,29 @@ interface MotionPackPreset {
   motions: MotionPreset[];
 }
 
+interface AliveMotionPreset {
+  id: AliveMotionPresetId;
+  label: string;
+  emoji: string;
+  description: string;
+  mood: string;
+  motionPackId: MotionPackId;
+  parallaxEnabled: boolean;
+  liveEffectStyle: LiveEffectStyle;
+  liveEffectStrength: number;
+  videoEffectStyle: VideoEffectStyle;
+  videoEffectStrength: number;
+  atmosphereEffectsEnabled: boolean;
+  atmosphereEffectStyle: AtmosphereEffectStyle;
+  atmosphereEffectStrength: number;
+  transition: TransitionPreset;
+  transitionDuration: number;
+  sceneChangeSpeed: number;
+  defaultSlideDuration: number;
+  captionsEnabled: boolean;
+  captionLayout: CaptionLayout;
+}
+
 interface ScheduledAudioNode {
   source: AudioBufferSourceNode;
   gain: GainNode;
@@ -243,7 +272,16 @@ type AtmosphereEffectStyle =
   | "gold-rain"
   | "cinematic-sparkles"
   | "soft-embers"
-  | "light-streaks";
+  | "light-streaks"
+  | "rain"
+  | "heavy-rain"
+  | "fog"
+  | "wind"
+  | "snow"
+  | "petals"
+  | "fireflies";
+
+type CaptionLayout = "bottom-center" | "top-center" | "center" | "lyric" | "kinetic" | "ticker";
 
 interface ExportFormatOption {
   value: ExportFileFormat;
@@ -301,6 +339,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected selectedAudioPresetId = "";
   protected selectedPublishTargetId: PublishTargetId = "instagram-reel";
   protected selectedMotionPackId: MotionPackId = "smooth";
+  protected selectedAliveMotionPresetId: AliveMotionPresetId = "cinematic-float";
   protected timingMode: TimingMode = "best-auto";
 
   // ── AI Shorts Studio ──────────────────────────────────────────
@@ -322,6 +361,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected beatSyncApplied = false;
 
   protected parallaxEnabled = false;
+  protected captionLayout: CaptionLayout = "bottom-center";
   protected targetVideoMinutes = 1;
   protected targetVideoSeconds = 0;
   protected readonly browserVideoLimitMinutes = 21;
@@ -557,6 +597,41 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       helper: "Slow elegant streaks that add motion energy to creative reels and promos.",
     },
     {
+      value: "rain",
+      label: "Rain",
+      helper: "Realistic falling raindrops with depth — great for emotional and monsoon scenes.",
+    },
+    {
+      value: "heavy-rain",
+      label: "Heavy Rain",
+      helper: "Dense storm rain with strong motion blur and atmospheric intensity.",
+    },
+    {
+      value: "fog",
+      label: "Fog / Mist",
+      helper: "Rolling layered fog planes that drift across the frame for a mysterious mood.",
+    },
+    {
+      value: "wind",
+      label: "Wind",
+      helper: "Horizontal wind streaks and dust that make the air feel alive and cinematic.",
+    },
+    {
+      value: "snow",
+      label: "Snow",
+      helper: "Gently falling snowflakes with size variation — peaceful winter and devotional scenes.",
+    },
+    {
+      value: "petals",
+      label: "Falling Petals",
+      helper: "Pink and white flower petals drifting down — perfect for bhajan, temple, and wedding videos.",
+    },
+    {
+      value: "fireflies",
+      label: "Fireflies",
+      helper: "Softly pulsing glowing orbs that drift in the dark — magical and spiritual atmosphere.",
+    },
+    {
       value: "none",
       label: "Clean frame",
       helper: "No overlay particles. Keeps the frame fully clean.",
@@ -703,6 +778,119 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       emoji: "🫧",
       description: "Slow subtle movement for meditation and peaceful slideshows.",
       motions: ["float", "zoom-in", "none", "pan-up", "zoom-out"],
+    },
+  ];
+
+  protected readonly aliveMotionPresets: AliveMotionPreset[] = [
+    {
+      id: "cinematic-float",
+      label: "Cinematic Float",
+      emoji: "🎞️",
+      description: "Soft cinematic zoom, premium glow, and steady elegant motion for memory videos.",
+      mood: "Smooth depth and refined light",
+      motionPackId: "cinematic",
+      parallaxEnabled: true,
+      liveEffectStyle: "cinematic",
+      liveEffectStrength: 0.72,
+      videoEffectStyle: "cinematic-grade",
+      videoEffectStrength: 0.22,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "glowing-dust",
+      atmosphereEffectStrength: 0.48,
+      transition: "cross-zoom",
+      transitionDuration: 0.46,
+      sceneChangeSpeed: 0.94,
+      defaultSlideDuration: 3.3,
+      captionsEnabled: false,
+      captionLayout: "bottom-center",
+    },
+    {
+      id: "depth-drama",
+      label: "Depth Drama",
+      emoji: "🌀",
+      description: "Bolder parallax, film-grade contrast, and stronger transitions for premium storytelling.",
+      mood: "3D presence with dramatic camera energy",
+      motionPackId: "live",
+      parallaxEnabled: true,
+      liveEffectStyle: "cinematic",
+      liveEffectStrength: 0.82,
+      videoEffectStyle: "cinematic-grade",
+      videoEffectStrength: 0.28,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "light-streaks",
+      atmosphereEffectStrength: 0.56,
+      transition: "cross-zoom",
+      transitionDuration: 0.52,
+      sceneChangeSpeed: 1.14,
+      defaultSlideDuration: 2.7,
+      captionsEnabled: true,
+      captionLayout: "center",
+    },
+    {
+      id: "dreamy-petals",
+      label: "Dreamy Petals",
+      emoji: "🌸",
+      description: "Romantic glow, drifting petals, and gentle animated captions for emotional moments.",
+      mood: "Soft romance with floating atmosphere",
+      motionPackId: "smooth",
+      parallaxEnabled: true,
+      liveEffectStyle: "dreamy",
+      liveEffectStrength: 0.86,
+      videoEffectStyle: "warm",
+      videoEffectStrength: 0.2,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "petals",
+      atmosphereEffectStrength: 0.64,
+      transition: "fade",
+      transitionDuration: 0.4,
+      sceneChangeSpeed: 0.9,
+      defaultSlideDuration: 3.4,
+      captionsEnabled: true,
+      captionLayout: "lyric",
+    },
+    {
+      id: "snow-glass",
+      label: "Snow Glass",
+      emoji: "❄️",
+      description: "Cool layered depth, snow particles, and polished glassy motion for winter or serene scenes.",
+      mood: "Calm premium atmosphere with airy motion",
+      motionPackId: "calm",
+      parallaxEnabled: true,
+      liveEffectStyle: "natural",
+      liveEffectStrength: 0.68,
+      videoEffectStyle: "cool",
+      videoEffectStrength: 0.18,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "snow",
+      atmosphereEffectStrength: 0.62,
+      transition: "fade",
+      transitionDuration: 0.44,
+      sceneChangeSpeed: 0.88,
+      defaultSlideDuration: 3.6,
+      captionsEnabled: false,
+      captionLayout: "top-center",
+    },
+    {
+      id: "beat-pop",
+      label: "Beat Pop",
+      emoji: "🥁",
+      description: "Sharper cuts, energetic motion, and kinetic captions designed for music-driven social edits.",
+      mood: "Fast creator energy with sync-ready pacing",
+      motionPackId: "live",
+      parallaxEnabled: true,
+      liveEffectStyle: "cinematic",
+      liveEffectStrength: 0.78,
+      videoEffectStyle: "vivid",
+      videoEffectStrength: 0.24,
+      atmosphereEffectsEnabled: true,
+      atmosphereEffectStyle: "cinematic-sparkles",
+      atmosphereEffectStrength: 0.46,
+      transition: "cross-zoom",
+      transitionDuration: 0.3,
+      sceneChangeSpeed: 1.28,
+      defaultSlideDuration: 2.2,
+      captionsEnabled: true,
+      captionLayout: "kinetic",
     },
   ];
 
@@ -1484,6 +1672,17 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     return this.liveEffectOptions.find((item) => item.value === this.liveEffectStyle)?.label ?? "Natural live";
   }
 
+  protected get activeAliveMotionPreset(): AliveMotionPreset {
+    return (
+      this.aliveMotionPresets.find((item) => item.id === this.selectedAliveMotionPresetId) ??
+      this.aliveMotionPresets[0]
+    );
+  }
+
+  protected get aliveMotionPresetLabel(): string {
+    return `${this.activeAliveMotionPreset.emoji} ${this.activeAliveMotionPreset.label}`;
+  }
+
   protected get liveEffectHelper(): string {
     return this.liveEffectOptions.find((item) => item.value === this.liveEffectStyle)?.helper ?? "Clean realistic depth, soft light movement, and subtle polish.";
   }
@@ -1930,6 +2129,51 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.repaintPreview();
   }
 
+  protected isAliveMotionPresetActive(id: AliveMotionPresetId): boolean {
+    return this.selectedAliveMotionPresetId === id;
+  }
+
+  protected applyAliveMotionPreset(presetId: AliveMotionPresetId, updateSlides = true): void {
+    const preset = this.aliveMotionPresets.find((item) => item.id === presetId);
+    if (!preset) return;
+
+    this.selectedAliveMotionPresetId = preset.id;
+    this.selectedMotionPackId = preset.motionPackId;
+    this.parallaxEnabled = preset.parallaxEnabled;
+    this.livePhotoEffectsEnabled = true;
+    this.liveEffectStyle = preset.liveEffectStyle;
+    this.liveEffectStrength = preset.liveEffectStrength;
+    this.videoEffectStyle = preset.videoEffectStyle;
+    this.videoEffectStrength = preset.videoEffectStrength;
+    this.atmosphereEffectsEnabled = preset.atmosphereEffectsEnabled;
+    this.atmosphereEffectStyle = preset.atmosphereEffectStyle;
+    this.atmosphereEffectStrength = preset.atmosphereEffectStrength;
+    this.transition = preset.transition;
+    this.transitionDuration = preset.transitionDuration;
+    this.sceneChangeSpeed = preset.sceneChangeSpeed;
+    this.defaultSlideDuration = preset.defaultSlideDuration;
+    this.captionsEnabled = preset.captionsEnabled;
+    this.captionLayout = preset.captionLayout;
+
+    const motionSequence = this.getMotionSequenceForPack(preset.motionPackId, this.activeTemplate);
+    if (updateSlides && this.slides.length) {
+      this.slides = this.slides.map((slide, index) => ({
+        ...slide,
+        duration: preset.defaultSlideDuration,
+        motion: motionSequence[index % motionSequence.length],
+      }));
+      this.applySmartTiming();
+    } else {
+      this.onPreviewSettingsChange();
+    }
+
+    const beatHint = preset.id === "beat-pop" && this.audioUrl
+      ? " Load music and tap Beat sync for rhythm-aware cuts."
+      : "";
+    this.statusText = `${preset.label} preset applied — ${preset.mood}.${beatHint}`;
+    this.repaintPreview();
+  }
+
   protected onPreviewSettingsChange(): void {
     this.defaultSlideDuration = this.safeDuration(this.defaultSlideDuration);
     this.outroDuration = this.safeDuration(this.outroDuration);
@@ -1984,7 +2228,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   protected applyBestDefaults(): void {
     this.selectedPublishTargetId = "custom";
-    this.selectedMotionPackId = "smooth";
+    this.selectedMotionPackId = "cinematic";
+    this.selectedAliveMotionPresetId = "cinematic-float";
     this.timingMode = "best-auto";
     this.exportSpeedPreset = "balanced";
     this.audioLoopEnabled = true;
@@ -1994,16 +2239,16 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.captionsEnabled = false;
     this.brandingEnabled = false;
     this.livePhotoEffectsEnabled = true;
-    this.liveEffectStyle = "natural";
-    this.liveEffectStrength = 0.64;
+    this.liveEffectStyle = "cinematic";
+    this.liveEffectStrength = 0.72;
     this.videoEffectStyle = "cinematic-grade";
-    this.videoEffectStrength = 0.18;
-    this.sceneChangeSpeed = 1;
+    this.videoEffectStrength = 0.22;
+    this.sceneChangeSpeed = 0.94;
     this.loopImagesToFillDuration = true;
     this.exportFileFormat = "mp4";
     this.atmosphereEffectsEnabled = true;
-    this.atmosphereEffectStyle = "divine-glow";
-    this.atmosphereEffectStrength = 0.52;
+    this.atmosphereEffectStyle = "glowing-dust";
+    this.atmosphereEffectStrength = 0.48;
     this.logoEnabled = !!this.logoImage;
     this.logoPosition = "bottom-right";
     this.logoScale = 0.11;
@@ -2031,7 +2276,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     this.applyTemplate(this.selectedTemplateId, false);
     this.applyPublishTarget("instagram-reel");
-    this.applyMotionPack("smooth", false);
+    this.applyMotionPack("cinematic", false);
+    this.applyAliveMotionPreset("cinematic-float", false);
 
     if (this.slides.length) {
       const motions = this.getMotionSequenceForPack(this.selectedMotionPackId, this.activeTemplate);
@@ -3208,10 +3454,11 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     const transitionDuration = this.getEffectiveTransitionDuration();
     const hasNext = end < slidesDuration - 0.0005;
     const timeLeft = end - timeSeconds;
-    const blend =
+    const rawBlend =
       hasNext && timeLeft < transitionDuration
         ? this.clamp(1 - timeLeft / transitionDuration, 0, 1)
         : 0;
+    const blend = this.easeInOutCubic(rawBlend);
 
     if (blend > 0 && hasNext) {
       const nextLocated = this.locateSlide(Math.min(end + 0.001, Math.max(slidesDuration - 0.0005, 0)));
@@ -3222,8 +3469,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
         : blend;
 
       if (this.transition === "cross-zoom") {
-        this.drawSlide(ctx, cw, ch, slide, localProgress, 1, 0);
-        this.drawSlide(ctx, cw, ch, nextSlide, nextProgress, blend, 0.08);
+        this.drawSlide(ctx, cw, ch, slide, localProgress, 1 - blend * 0.18, blend * 0.035);
+        this.drawSlide(ctx, cw, ch, nextSlide, nextProgress, blend, 0.09 - blend * 0.02);
       } else {
         this.drawSlide(ctx, cw, ch, slide, localProgress, 1 - blend, 0);
         this.drawSlide(ctx, cw, ch, nextSlide, nextProgress, blend, 0);
@@ -3234,6 +3481,11 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     this.drawAtmosphereEffectOverlay(ctx, cw, ch, timeSeconds, localProgress);
     this.drawCreatorOverlay(ctx, cw, ch, timeSeconds);
+
+    if (this.captionsEnabled && slide.caption?.trim()) {
+      this.drawCaption(ctx, cw, ch, slide.caption.trim(), localProgress, timeSeconds);
+    }
+
     this.drawBrandOverlay(ctx, cw, ch);
 
     if (includeHud) {
@@ -4507,15 +4759,17 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   // When using contain, do not auto-zoom or pan.
   const motionForDraw: MotionPreset = isContain ? "none" : slide.motion;
   const motionScale = isVideo ? 0.5 : 1;
+  const depthBias = this.parallaxEnabled && !isContain ? 1 : 0;
+  const easedProgress = this.easeInOutSine(progress);
 
   let scale = isContain ? 1 : 1.06 + extraZoom;
 
   switch (motionForDraw) {
     case "zoom-in":
-      scale = 1.02 + progress * 0.16 * motionScale + extraZoom;
+      scale = 1.02 + easedProgress * 0.16 * motionScale + extraZoom + depthBias * 0.008;
       break;
     case "zoom-out":
-      scale = 1.18 - progress * 0.14 * motionScale + extraZoom;
+      scale = 1.18 - easedProgress * 0.14 * motionScale + extraZoom + depthBias * 0.006;
       break;
     case "pan-left":
     case "pan-right":
@@ -4525,16 +4779,16 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       break;
     case "drift-left":
     case "drift-right":
-      scale = 1.08 + progress * 0.05 * motionScale + extraZoom;
+      scale = 1.08 + easedProgress * 0.05 * motionScale + extraZoom + depthBias * 0.006;
       break;
     case "float":
-      scale = 1.06 + Math.sin(progress * Math.PI) * 0.03 * motionScale + extraZoom;
+      scale = 1.06 + Math.sin(easedProgress * Math.PI) * 0.03 * motionScale + extraZoom + depthBias * 0.01;
       break;
     case "pulse":
-      scale = 1.05 + Math.sin(progress * Math.PI * 2.4) * 0.035 * motionScale + extraZoom;
+      scale = 1.05 + Math.sin(easedProgress * Math.PI * 2.4) * 0.035 * motionScale + extraZoom + depthBias * 0.004;
       break;
     case "ken-burns":
-      scale = 1.08 + progress * 0.12 * motionScale + extraZoom;
+      scale = 1.08 + easedProgress * 0.12 * motionScale + extraZoom + depthBias * 0.014;
       break;
     case "none":
     default:
@@ -4550,46 +4804,73 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   const overflowX = Math.max(0, drawWidth - cw);
   const overflowY = Math.max(0, drawHeight - ch);
+  const ambientDriftX = depthBias ? Math.sin(progress * Math.PI * 2) * overflowX * 0.018 : 0;
+  const ambientDriftY = depthBias ? Math.cos(progress * Math.PI * 1.5) * overflowY * 0.018 : 0;
 
   switch (motionForDraw) {
     case "pan-left":
-      x = -overflowX * progress;
+      x = -overflowX * easedProgress;
       break;
     case "pan-right":
-      x = -overflowX * (1 - progress);
+      x = -overflowX * (1 - easedProgress);
       break;
     case "pan-up":
-      y = -overflowY * progress;
+      y = -overflowY * easedProgress;
       break;
     case "pan-down":
-      y = -overflowY * (1 - progress);
+      y = -overflowY * (1 - easedProgress);
       break;
     case "drift-left":
-      x = (cw - drawWidth) / 2 - overflowX * 0.22 - overflowX * progress * 0.32;
-      y = (ch - drawHeight) / 2 - overflowY * 0.06 * Math.sin(progress * Math.PI);
+      x = (cw - drawWidth) / 2 - overflowX * 0.22 - overflowX * easedProgress * 0.32;
+      y = (ch - drawHeight) / 2 - overflowY * 0.06 * Math.sin(easedProgress * Math.PI);
       break;
     case "drift-right":
-      x = (cw - drawWidth) / 2 - overflowX * 0.46 + overflowX * progress * 0.32;
-      y = (ch - drawHeight) / 2 + overflowY * 0.05 * Math.sin(progress * Math.PI);
+      x = (cw - drawWidth) / 2 - overflowX * 0.46 + overflowX * easedProgress * 0.32;
+      y = (ch - drawHeight) / 2 + overflowY * 0.05 * Math.sin(easedProgress * Math.PI);
       break;
   }
 
+  x += ambientDriftX;
+  y += ambientDriftY;
+
   ctx.save();
   ctx.globalAlpha = alpha;
+  ctx.shadowColor = "rgba(15, 23, 42, 0.18)";
+  ctx.shadowBlur = this.parallaxEnabled && !isContain ? 26 : 14;
+  ctx.shadowOffsetY = this.parallaxEnabled && !isContain ? 10 : 6;
   ctx.drawImage(mediaSource, x, y, drawWidth, drawHeight);
+  ctx.shadowColor = "transparent";
 
   // Parallax depth layer — subtle secondary draw at slightly different scale/offset
   if (this.parallaxEnabled && !isContain && alpha > 0.5) {
-    const depthScale = 1 + Math.sin(progress * Math.PI) * 0.022;
+    const floatWave = Math.sin(progress * Math.PI * 1.6);
+    const depthScale = 1.012 + Math.sin(progress * Math.PI) * 0.022;
+    const depthOffsetX = overflowX * 0.05 * floatWave;
+    const depthOffsetY = overflowY * 0.035 * Math.cos(progress * Math.PI * 1.2);
+
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = alpha * 0.1;
+    ctx.filter = "blur(14px)";
+    ctx.drawImage(mediaSource, x + depthOffsetX * 0.4, y + depthOffsetY * 0.9, drawWidth, drawHeight);
+
     const dw2 = drawWidth * depthScale;
     const dh2 = drawHeight * depthScale;
-    const dx2 = x - (dw2 - drawWidth) / 2;
-    const dy2 = y - (dh2 - drawHeight) / 2;
-    ctx.globalAlpha = alpha * 0.18;
+    const dx2 = x - (dw2 - drawWidth) / 2 - depthOffsetX;
+    const dy2 = y - (dh2 - drawHeight) / 2 - depthOffsetY;
+    ctx.globalAlpha = alpha * 0.2;
     ctx.globalCompositeOperation = "screen";
-    ctx.filter = "blur(6px)";
+    ctx.filter = "blur(7px)";
     ctx.drawImage(mediaSource, dx2, dy2, dw2, dh2);
     ctx.filter = "none";
+
+    const lightLeak = ctx.createLinearGradient(0, 0, drawWidth, drawHeight);
+    lightLeak.addColorStop(0, "rgba(255,255,255,0.18)");
+    lightLeak.addColorStop(0.42, "rgba(255,255,255,0.04)");
+    lightLeak.addColorStop(1, "rgba(255,220,180,0)");
+    ctx.globalAlpha = alpha * (0.12 + this.liveEffectStrength * 0.08);
+    ctx.globalCompositeOperation = "screen";
+    ctx.fillStyle = lightLeak;
+    ctx.fillRect(x, y, drawWidth, drawHeight);
     ctx.globalCompositeOperation = "source-over";
   }
 
@@ -4867,43 +5148,223 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     cw: number,
     ch: number,
     text: string,
-    progress: number
+    progress: number,
+    timeSeconds: number
   ): void {
-    const boxWidth = cw * 0.8;
-    const x = (cw - boxWidth) / 2;
-    const lift = (1 - this.clamp(progress * 1.8, 0, 1)) * 22;
-    const y = ch * 0.72 + lift;
+    const layout = this.captionLayout;
+    const reveal = this.clamp(progress * 2.2, 0, 1);
 
-    const fontSize = Math.max(24, Math.floor(cw * 0.03));
-    const lines = this.wrapText(ctx, text, boxWidth - 64, 2, fontSize);
-    const lineHeight = Math.max(38, cw * 0.028);
-    const boxHeight = lines.length * lineHeight + 42;
-    const reveal = 0.68 + this.clamp(progress * 1.8, 0, 1) * 0.32;
+    switch (layout) {
+      case "top-center":    return this.drawCaptionTopCenter(ctx, cw, ch, text, reveal);
+      case "center":        return this.drawCaptionCenter(ctx, cw, ch, text, reveal);
+      case "lyric":         return this.drawCaptionLyric(ctx, cw, ch, text, reveal, progress);
+      case "kinetic":       return this.drawCaptionKinetic(ctx, cw, ch, text, progress, timeSeconds);
+      case "ticker":        return this.drawCaptionTicker(ctx, cw, ch, text, timeSeconds);
+      default:              return this.drawCaptionBottomCenter(ctx, cw, ch, text, reveal, progress);
+    }
+  }
+
+  private drawCaptionBottomCenter(
+    ctx: CanvasRenderingContext2D, cw: number, ch: number,
+    text: string, reveal: number, _progress: number
+  ): void {
+    const boxWidth = cw * 0.82;
+    const x = (cw - boxWidth) / 2;
+    const lift = (1 - reveal) * 22;
+    const fontSize = Math.max(24, Math.floor(cw * 0.031));
+    const lines = this.wrapText(ctx, text, boxWidth - 64, 3, fontSize);
+    const lineHeight = Math.max(38, cw * 0.030);
+    const boxHeight = lines.length * lineHeight + 44;
+    const y = ch * 0.71 + lift;
 
     ctx.save();
-    ctx.globalAlpha *= reveal;
-
-    this.fillRoundRect(ctx, x, y, boxWidth, boxHeight, 28, "rgba(7, 12, 28, 0.68)");
+    ctx.globalAlpha *= (0.65 + reveal * 0.35);
+    this.fillRoundRect(ctx, x, y, boxWidth, boxHeight, 28, "rgba(5,10,24,0.72)");
     this.strokeRoundRect(ctx, x, y, boxWidth, boxHeight, 28, "rgba(255,255,255,0.14)");
 
     const accent = ctx.createLinearGradient(x, y, x + boxWidth, y);
-    accent.addColorStop(0, "rgba(255,255,255,0.08)");
-    accent.addColorStop(0.5, "rgba(255,255,255,0.24)");
-    accent.addColorStop(1, "rgba(255,255,255,0.08)");
+    accent.addColorStop(0, "rgba(255,255,255,0.06)");
+    accent.addColorStop(0.5, "rgba(255,255,255,0.22)");
+    accent.addColorStop(1, "rgba(255,255,255,0.06)");
     ctx.fillStyle = accent;
-    ctx.beginPath();
-    this.roundRectPath(ctx, x + 20, y + 14, boxWidth - 40, 6, 999);
+    this.roundRectPath(ctx, x + 20, y + 13, boxWidth - 40, 5, 999);
     ctx.fill();
 
     ctx.fillStyle = "rgba(255,255,255,0.97)";
     ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    lines.forEach((line, i) => ctx.fillText(line, cw / 2, y + 28 + lineHeight / 2 + i * lineHeight));
+    ctx.restore();
+  }
 
-    lines.forEach((line, index) => {
-      ctx.fillText(line, cw / 2, y + 28 + lineHeight / 2 + index * lineHeight);
+  private drawCaptionTopCenter(
+    ctx: CanvasRenderingContext2D, cw: number, ch: number,
+    text: string, reveal: number
+  ): void {
+    const boxWidth = cw * 0.82;
+    const x = (cw - boxWidth) / 2;
+    const fontSize = Math.max(22, Math.floor(cw * 0.028));
+    const lines = this.wrapText(ctx, text, boxWidth - 64, 3, fontSize);
+    const lineHeight = Math.max(34, cw * 0.028);
+    const boxHeight = lines.length * lineHeight + 40;
+    const y = ch * 0.08 + (1 - reveal) * 18;
+
+    ctx.save();
+    ctx.globalAlpha *= (0.65 + reveal * 0.35);
+    this.fillRoundRect(ctx, x, y, boxWidth, boxHeight, 24, "rgba(5,10,24,0.72)");
+    this.strokeRoundRect(ctx, x, y, boxWidth, boxHeight, 24, "rgba(255,255,255,0.14)");
+    ctx.fillStyle = "rgba(255,255,255,0.97)";
+    ctx.font = `700 ${fontSize}px Inter, Arial, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    lines.forEach((line, i) => ctx.fillText(line, cw / 2, y + 24 + lineHeight / 2 + i * lineHeight));
+    ctx.restore();
+  }
+
+  private drawCaptionCenter(
+    ctx: CanvasRenderingContext2D, cw: number, ch: number,
+    text: string, reveal: number
+  ): void {
+    const fontSize = Math.max(28, Math.floor(cw * 0.036));
+    const boxWidth = cw * 0.78;
+    const lines = this.wrapText(ctx, text, boxWidth - 40, 3, fontSize);
+    const lineHeight = Math.max(44, fontSize * 1.4);
+    const boxHeight = lines.length * lineHeight + 52;
+    const x = (cw - boxWidth) / 2;
+    const y = ch / 2 - boxHeight / 2 + (1 - reveal) * 28;
+
+    ctx.save();
+    ctx.globalAlpha *= (0.6 + reveal * 0.4);
+
+    // Centered glow backdrop
+    const glow = ctx.createRadialGradient(cw / 2, ch / 2, 20, cw / 2, ch / 2, boxWidth * 0.72);
+    glow.addColorStop(0, "rgba(139,92,246,0.28)");
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, cw, ch);
+
+    this.fillRoundRect(ctx, x, y, boxWidth, boxHeight, 32, "rgba(5,8,22,0.78)");
+    this.strokeRoundRect(ctx, x, y, boxWidth, boxHeight, 32, "rgba(139,92,246,0.36)");
+
+    ctx.fillStyle = "rgba(255,255,255,0.98)";
+    ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(139,92,246,0.6)";
+    ctx.shadowBlur = 18;
+    lines.forEach((line, i) => ctx.fillText(line, cw / 2, y + 30 + lineHeight / 2 + i * lineHeight));
+    ctx.restore();
+  }
+
+  private drawCaptionLyric(
+    ctx: CanvasRenderingContext2D, cw: number, ch: number,
+    text: string, reveal: number, progress: number
+  ): void {
+    // Bhajan/lyric style — large glowing text at lower third with gold accent line
+    const fontSize = Math.max(30, Math.floor(cw * 0.038));
+    const boxWidth = cw * 0.88;
+    const x = (cw - boxWidth) / 2;
+    const lines = this.wrapText(ctx, text, boxWidth - 32, 3, fontSize);
+    const lineHeight = Math.max(46, fontSize * 1.42);
+    const boxHeight = lines.length * lineHeight + 48;
+    const lift = (1 - reveal) * 30;
+    const y = ch * 0.68 + lift;
+
+    ctx.save();
+    ctx.globalAlpha *= (0.55 + reveal * 0.45);
+
+    // Gold gradient bar at top
+    const barGrad = ctx.createLinearGradient(x, y, x + boxWidth, y);
+    barGrad.addColorStop(0, "rgba(255,198,80,0)");
+    barGrad.addColorStop(0.3, "rgba(255,198,80,0.9)");
+    barGrad.addColorStop(0.7, "rgba(255,198,80,0.9)");
+    barGrad.addColorStop(1, "rgba(255,198,80,0)");
+    ctx.fillStyle = barGrad;
+    ctx.fillRect(x + 20, y, boxWidth - 40, 3);
+
+    // Semi-transparent dark background
+    this.fillRoundRect(ctx, x, y + 4, boxWidth, boxHeight, 18, "rgba(4,8,20,0.76)");
+
+    // Text with gold glow
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
+    ctx.shadowColor = "rgba(255,180,60,0.55)";
+    ctx.shadowBlur = 22;
+    const pulse = 0.9 + Math.sin(progress * Math.PI * 2) * 0.1;
+    lines.forEach((line, i) => {
+      const opacity = Math.min(1, pulse * (0.88 + i * 0.04));
+      ctx.fillStyle = `rgba(255,240,180,${opacity})`;
+      ctx.fillText(line, cw / 2, y + 16 + lineHeight / 2 + i * lineHeight);
     });
+    ctx.restore();
+  }
 
+  private drawCaptionKinetic(
+    ctx: CanvasRenderingContext2D, cw: number, ch: number,
+    text: string, progress: number, _timeSeconds: number
+  ): void {
+    // Reveal words one by one as progress advances
+    const words = text.split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+
+    const visibleCount = Math.max(1, Math.round(progress * words.length));
+    const visibleText = words.slice(0, visibleCount).join(" ");
+
+    const fontSize = Math.max(32, Math.floor(cw * 0.042));
+    const boxWidth = cw * 0.84;
+    const x = (cw - boxWidth) / 2;
+    const lines = this.wrapText(ctx, visibleText, boxWidth - 40, 4, fontSize);
+    const lineHeight = Math.max(50, fontSize * 1.38);
+    const boxHeight = lines.length * lineHeight + 40;
+    const y = ch * 0.65 - boxHeight / 2;
+
+    // Word reveal alpha: last word fades in
+    const wordProgress = (progress * words.length) % 1;
+    const lastAlpha = 0.4 + wordProgress * 0.6;
+
+    ctx.save();
+    this.fillRoundRect(ctx, x, y, boxWidth, boxHeight, 22, "rgba(4,8,20,0.70)");
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    lines.forEach((line, i) => {
+      const isLast = i === lines.length - 1;
+      ctx.globalAlpha = isLast ? lastAlpha : 1;
+      ctx.font = `900 ${fontSize}px Inter, Arial, sans-serif`;
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(255,255,255,0.5)";
+      ctx.shadowBlur = 12;
+      ctx.fillText(line, cw / 2, y + 22 + lineHeight / 2 + i * lineHeight);
+    });
+    ctx.restore();
+  }
+
+  private drawCaptionTicker(
+    ctx: CanvasRenderingContext2D, cw: number, ch: number,
+    text: string, timeSeconds: number
+  ): void {
+    // Scrolling ticker at bottom
+    const h = Math.max(44, Math.floor(ch * 0.055));
+    const y = ch - h - Math.floor(ch * 0.04);
+    const fontSize = Math.max(20, Math.floor(h * 0.48));
+    const speed = cw * 0.12; // px/sec
+    const fullText = `  ${text}  •  ${text}  `;
+
+    ctx.save();
+    ctx.font = `700 ${fontSize}px Inter, Arial, sans-serif`;
+    const textW = ctx.measureText(fullText).width;
+    const offset = (timeSeconds * speed) % Math.max(1, textW);
+
+    this.fillRoundRect(ctx, 0, y, cw, h, 0, "rgba(4,8,20,0.82)");
+
+    // Draw scrolling text twice for seamless loop
+    ctx.fillStyle = "rgba(255,220,100,0.96)";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText(fullText, -offset, y + h / 2);
+    ctx.fillText(fullText, textW - offset, y + h / 2);
     ctx.restore();
   }
 
@@ -5654,6 +6115,16 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     return this.clamp(base / Math.max(0.72, Math.sqrt(speed)), 0.18, 1.4);
   }
 
+  private easeInOutCubic(value: number): number {
+    const t = this.clamp(value, 0, 1);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  private easeInOutSine(value: number): number {
+    const t = this.clamp(value, 0, 1);
+    return -(Math.cos(Math.PI * t) - 1) / 2;
+  }
+
   private drawAtmosphereEffectOverlay(
     ctx: CanvasRenderingContext2D,
     cw: number,
@@ -5766,6 +6237,188 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
           ctx.moveTo(startX, y);
           ctx.lineTo(startX + 180, y + Math.sin(t + i) * 8);
           ctx.stroke();
+        }
+        break;
+      }
+
+      case "rain":
+      case "heavy-rain": {
+        const isHeavy = this.atmosphereEffectStyle === "heavy-rain";
+        const count = isHeavy ? 140 : 70;
+        const speed = isHeavy ? 520 : 320;
+        const angle = isHeavy ? 0.22 : 0.12; // lean in radians
+        const dropAlpha = (isHeavy ? 0.55 : 0.38) + strength * 0.22;
+        const dropLen = isHeavy ? 28 : 18;
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(180,210,255,${dropAlpha})`;
+        ctx.lineWidth = isHeavy ? 1.2 : 0.9;
+        ctx.lineCap = "round";
+
+        for (let i = 0; i < count; i++) {
+          // Deterministic but varied per-drop using index as seed
+          const seedX = (i * 137.508 + 23) % 1;
+          const seedY = (i * 241.312 + 7) % 1;
+          const seedSpeed = 0.7 + (i * 0.031 % 0.6);
+
+          const x = (seedX * cw + t * speed * seedSpeed * angle) % (cw + 80) - 40;
+          const y = (seedY * ch + t * speed * seedSpeed) % (ch + dropLen);
+
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - dropLen * angle * 1.5, y - dropLen);
+          ctx.stroke();
+        }
+
+        // Puddle ripple at bottom for heavy rain
+        if (isHeavy) {
+          for (let i = 0; i < 6; i++) {
+            const rx = ((i * 173 + t * 80) % cw);
+            const ry = ch * (0.88 + (i % 3) * 0.04);
+            const rPhase = (t * 2.4 + i * 1.7) % 1;
+            const rr = rPhase * 22 * (1 + i % 2);
+            ctx.save();
+            ctx.globalAlpha = (1 - rPhase) * dropAlpha * 0.6;
+            ctx.strokeStyle = `rgba(180,210,255,0.7)`;
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, rr * 2.2, rr * 0.6, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+        break;
+      }
+
+      case "fog": {
+        // Three layered fog planes drifting at different speeds
+        const fogAlpha = 0.18 + strength * 0.28;
+        for (let layer = 0; layer < 3; layer++) {
+          const layerSpeed = 22 + layer * 14;
+          const offsetX = (t * layerSpeed * (layer % 2 === 0 ? 1 : -1)) % cw;
+          const layerY = ch * (0.2 + layer * 0.28);
+          const layerH = ch * (0.22 + layer * 0.08);
+
+          for (let pass = -1; pass <= 1; pass++) {
+            const fx = offsetX + pass * cw;
+            const fogGrad = ctx.createLinearGradient(fx, layerY, fx, layerY + layerH);
+            fogGrad.addColorStop(0, "rgba(200,215,240,0)");
+            fogGrad.addColorStop(0.4, `rgba(200,215,240,${fogAlpha * (1 - layer * 0.2)})`);
+            fogGrad.addColorStop(0.6, `rgba(200,215,240,${fogAlpha * (1 - layer * 0.2)})`);
+            fogGrad.addColorStop(1, "rgba(200,215,240,0)");
+            ctx.fillStyle = fogGrad;
+            ctx.fillRect(fx, layerY, cw, layerH);
+          }
+        }
+        break;
+      }
+
+      case "wind": {
+        // Horizontal dust streaks + small particles
+        ctx.lineCap = "round";
+        const windAlpha = 0.18 + strength * 0.22;
+        for (let i = 0; i < 22; i++) {
+          const seedY = (i * 167.3 + 11) % 1;
+          const seedLen = 60 + (i * 37 % 120);
+          const wx = ((t * (150 + i * 12)) + i * cw / 22) % (cw + seedLen) - seedLen;
+          const wy = ch * (0.08 + seedY * 0.84) + Math.sin(t * 1.2 + i) * 8;
+          const wGrad = ctx.createLinearGradient(wx, wy, wx + seedLen, wy);
+          wGrad.addColorStop(0, "rgba(220,210,190,0)");
+          wGrad.addColorStop(0.5, `rgba(220,210,190,${windAlpha})`);
+          wGrad.addColorStop(1, "rgba(220,210,190,0)");
+          ctx.strokeStyle = wGrad;
+          ctx.lineWidth = 1 + (i % 2);
+          ctx.beginPath();
+          ctx.moveTo(wx, wy);
+          ctx.quadraticCurveTo(wx + seedLen * 0.5, wy + Math.sin(i) * 6, wx + seedLen, wy);
+          ctx.stroke();
+        }
+        break;
+      }
+
+      case "snow": {
+        const flakeAlpha = 0.55 + strength * 0.30;
+        const flakeCount = 55;
+        for (let i = 0; i < flakeCount; i++) {
+          const seedX = (i * 131.1 + 17) % 1;
+          const seedSpeed = 0.5 + (i * 0.027 % 0.7);
+          const seedSize = 2 + (i % 4);
+          const sway = Math.sin(t * 0.9 + i * 1.3) * 14;
+          const fx = (seedX * cw + sway) % (cw + 40) - 20;
+          const fy = ((i * (ch / flakeCount) + t * 60 * seedSpeed) % (ch + seedSize * 2)) - seedSize;
+          ctx.save();
+          ctx.globalAlpha = flakeAlpha * (0.5 + (i % 3) * 0.25);
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(fx, fy, seedSize, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        break;
+      }
+
+      case "petals": {
+        // Pink/white falling flower petals — perfect for bhajan and temple videos
+        const petalCount = 22;
+        const colors = ["rgba(255,182,193,", "rgba(255,220,230,", "rgba(255,240,245,", "rgba(255,160,180,"];
+        for (let i = 0; i < petalCount; i++) {
+          const seedX = (i * 149.7 + 5) % 1;
+          const seedSpeed = 0.35 + (i * 0.031 % 0.55);
+          const seedSway = 22 + (i % 3) * 14;
+          const seedRot = t * (0.4 + i * 0.07);
+          const petalW = 8 + (i % 5) * 4;
+          const petalH = petalW * 0.5;
+          const fx = (seedX * cw + Math.sin(t * 0.6 + i) * seedSway) % (cw + 40);
+          const fy = ((i * (ch / petalCount) + t * 55 * seedSpeed) % (ch + 30)) - 15;
+          const col = colors[i % colors.length];
+
+          ctx.save();
+          ctx.globalAlpha = 0.55 + strength * 0.28;
+          ctx.translate(fx, fy);
+          ctx.rotate(seedRot);
+          // Petal shape: ellipse
+          ctx.fillStyle = `${col}0.85)`;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, petalW, petalH, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Highlight
+          ctx.fillStyle = "rgba(255,255,255,0.35)";
+          ctx.beginPath();
+          ctx.ellipse(-petalW * 0.2, -petalH * 0.2, petalW * 0.35, petalH * 0.28, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        break;
+      }
+
+      case "fireflies": {
+        const ffCount = 18;
+        for (let i = 0; i < ffCount; i++) {
+          const seedX = (i * 157.3 + 3) % 1;
+          const seedY = (i * 231.7 + 9) % 1;
+          const pulse = 0.4 + 0.6 * Math.abs(Math.sin(t * (0.8 + i * 0.11) + i * 2.1));
+          const wx = seedX * cw + Math.sin(t * 0.3 + i) * 28;
+          const wy = seedY * ch + Math.cos(t * 0.25 + i * 1.4) * 22;
+          const r = 3 + (i % 3) * 2;
+
+          ctx.save();
+          ctx.globalAlpha = pulse * (0.55 + strength * 0.30);
+
+          const ffGlow = ctx.createRadialGradient(wx, wy, 0, wx, wy, r * 5);
+          ffGlow.addColorStop(0, "rgba(180,255,120,0.9)");
+          ffGlow.addColorStop(0.4, "rgba(140,220,80,0.4)");
+          ffGlow.addColorStop(1, "rgba(100,200,60,0)");
+          ctx.fillStyle = ffGlow;
+          ctx.beginPath();
+          ctx.arc(wx, wy, r * 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = `rgba(220,255,180,${0.8 + pulse * 0.2})`;
+          ctx.beginPath();
+          ctx.arc(wx, wy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
         break;
       }
