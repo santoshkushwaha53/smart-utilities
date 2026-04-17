@@ -1,0 +1,189 @@
+<!-- ============================================================
+     FILE: student-tools-hub.page.html
+     ============================================================ -->
+<div class="stHub">
+
+  <!-- TRUST CHIPS -->
+  <div class="trustStrip" aria-label="Trust highlights">
+    <span class="trustChip" *ngFor="let c of trustChips">{{ c }}</span>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="searchWrap">
+    <label class="searchBox" for="stSearch">
+      <span class="searchIcon" aria-hidden="true">🔍</span>
+      <input
+        id="stSearch"
+        class="searchInput"
+        type="search"
+        placeholder="Search tools, sections…"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="onSearch($event)"
+        autocomplete="off"
+      />
+      <button
+        class="searchClear"
+        *ngIf="searchQuery()"
+        type="button"
+        (click)="onSearch('')"
+        aria-label="Clear search"
+      >✕</button>
+    </label>
+  </div>
+
+  <!-- SEARCH RESULTS -->
+  <ng-container *ngIf="hasSearchResults()">
+    <div class="searchResults" *ngIf="filteredTools().length || filteredSections().length; else noResults">
+      <div class="sectionLabel">Search results</div>
+      <div class="toolGrid">
+        <ng-container *ngFor="let t of filteredTools(); trackBy: trackByRoute">
+          <a class="toolCard tone-{{ t.tone }}" [routerLink]="t.route">
+            <span class="toolIcon">{{ t.icon }}</span>
+            <div class="toolBody">
+              <div class="toolTitle">{{ t.title }}</div>
+              <div class="toolDesc">{{ t.desc }}</div>
+            </div>
+            <span class="toolArrow" aria-hidden="true">›</span>
+          </a>
+        </ng-container>
+        <ng-container *ngFor="let s of filteredSections(); trackBy: trackByRoute">
+          <a class="toolCard tone-{{ s.tone }}" [routerLink]="s.route">
+            <span class="toolIcon">{{ s.icon }}</span>
+            <div class="toolBody">
+              <div class="toolTitle">{{ s.title }}</div>
+              <div class="toolDesc">{{ s.desc }}</div>
+            </div>
+            <span class="toolArrow" aria-hidden="true">›</span>
+          </a>
+        </ng-container>
+      </div>
+    </div>
+    <ng-template #noResults>
+      <div class="noResults">No tools found for "{{ searchQuery() }}" — try a different keyword.</div>
+    </ng-template>
+  </ng-container>
+
+  <!-- MOST USEFUL STRIP -->
+  <section class="mostUseful" aria-label="Most useful for students" *ngIf="!hasSearchResults()">
+    <div class="sectionLabel">⭐ Most useful for students</div>
+    <div class="muScroll">
+      <a
+        class="muCard tone-{{ t.tone }}"
+        *ngFor="let t of mostUseful; trackBy: trackByRoute"
+        [routerLink]="t.route"
+      >
+        <div class="muTop">
+          <span class="muIcon">{{ t.icon }}</span>
+          <span class="muBadge" *ngIf="t.badge">{{ t.badge }}</span>
+        </div>
+        <div class="muTitle">{{ t.title }}</div>
+        <div class="muDesc">{{ t.desc }}</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- SECTION GRID -->
+  <section class="sectionsArea" aria-label="Student toolkit sections" *ngIf="!hasSearchResults()">
+    <div class="sectionLabel">🗂️ Browse by need</div>
+    <div class="sectGrid">
+      <a
+        class="sectCard tone-{{ s.tone }}"
+        *ngFor="let s of sections; trackBy: trackByRoute"
+        [routerLink]="s.route"
+      >
+        <div class="sectLeft">
+          <span class="sectIcon">{{ s.icon }}</span>
+          <div>
+            <div class="sectTitle">{{ s.title }}</div>
+            <div class="sectDesc">{{ s.desc }}</div>
+          </div>
+        </div>
+        <div class="sectRight">
+          <span class="sectCount">{{ s.toolCount }} tools</span>
+          <span class="sectArrow" aria-hidden="true">›</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- MAPPING TABLE -->
+  <section class="mapSection" *ngIf="!hasSearchResults()">
+    <div class="sectionLabel">📋 What tool for what need?</div>
+    <div class="mapTable">
+      <div class="mapRow mapHead">
+        <span>Student need</span>
+        <span>Tool to use</span>
+        <span>Go</span>
+      </div>
+      <div class="mapRow">
+        <span>Submit PDF under 2MB</span>
+        <span>Compress PDF</span>
+        <a class="mapLink" routerLink="/tools/pdf/compress">Open →</a>
+      </div>
+      <div class="mapRow">
+        <span>Combine certificates</span>
+        <span>Merge PDFs</span>
+        <a class="mapLink" routerLink="/tools/pdf/merge">Open →</a>
+      </div>
+      <div class="mapRow">
+        <span>Scan handwritten notes</span>
+        <span>Scan to PDF</span>
+        <a class="mapLink" routerLink="/tools/pdf/scan-to-pdf">Open →</a>
+      </div>
+      <div class="mapRow">
+        <span>Resize passport photo</span>
+        <span>Passport Photo</span>
+        <a class="mapLink" routerLink="/tools/image-tools/passport-photo">Open →</a>
+      </div>
+      <div class="mapRow">
+        <span>Edit PDF assignment</span>
+        <span>PDF to Word</span>
+        <a class="mapLink" routerLink="/tools/pdf/pdf-to-word">Open →</a>
+      </div>
+      <div class="mapRow">
+        <span>Calculate GPA</span>
+        <span>GPA Calculator</span>
+        <a class="mapLink" routerLink="/student-tools/calculators">Open →</a>
+      </div>
+      <div class="mapRow">
+        <span>Track attendance</span>
+        <span>Attendance Calculator</span>
+        <a class="mapLink" routerLink="/student-tools/calculators">Open →</a>
+      </div>
+      <div class="mapRow">
+        <span>Extract notes text (OCR)</span>
+        <span>PDF OCR</span>
+        <a class="mapLink" routerLink="/tools/pdf/ocr">Open →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faqSection" *ngIf="!hasSearchResults()">
+    <div class="sectionLabel">❓ Frequently asked</div>
+    <div class="faqList">
+      <div
+        class="faqItem"
+        *ngFor="let f of faqs; let i = index"
+      >
+        <button
+          class="faqQ"
+          type="button"
+          (click)="toggleFaq(i)"
+          [attr.aria-expanded]="openFaq() === i"
+        >
+          <span>{{ f.q }}</span>
+          <span class="faqChev" [class.open]="openFaq() === i">›</span>
+        </button>
+        <div class="faqA" *ngIf="openFaq() === i">{{ f.a }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOBILE STICKY DOCK -->
+  <div class="mobileDock" aria-label="Quick actions">
+    <a class="dockBtn primary" routerLink="/student-tools/quick-submit">⚡ Quick Submit</a>
+    <a class="dockBtn ghost" routerLink="/student-tools/calculators">🧮 Calculators</a>
+    <a class="dockBtn ghost" routerLink="/student-tools/exam-prep">📚 Exam Prep</a>
+  </div>
+</div>

@@ -221,6 +221,139 @@
       </div>
     </article>
 
+    <!-- ── AI Shorts Studio ───────────────────────────────────── -->
+    <section class="glassCard sectionCard aiStudioSection">
+      <div class="cardHead">
+        <div>
+          <h2>✨ AI Shorts Studio</h2>
+          <p>Beat sync, AI voiceover, and parallax depth — one-click tools to elevate your reel.</p>
+        </div>
+        <span class="headBadge aiStudioBadge">Browser AI</span>
+      </div>
+
+      <!-- Quick-action strip -->
+      <div class="aiActionStrip">
+        <button
+          class="aiActionCard"
+          type="button"
+          [class.active]="beatSyncApplied"
+          [disabled]="beatSyncAnalyzing || !audioUrl"
+          (click)="analyzeBeatsAndSync()"
+          title="{{ audioUrl ? 'Detect beats and snap slide durations to the rhythm' : 'Load a soundtrack first' }}"
+        >
+          <span class="aiActionIcon">🥁</span>
+          <span class="aiActionLabel">{{ beatSyncAnalyzing ? 'Analysing…' : (beatSyncApplied ? 'Beat sync ✓' : 'Beat sync') }}</span>
+          <span class="aiActionHint">Snap slides to music beats</span>
+        </button>
+
+        <button
+          class="aiActionCard"
+          type="button"
+          [class.active]="parallaxEnabled"
+          (click)="parallaxEnabled = !parallaxEnabled; onPreviewSettingsChange()"
+        >
+          <span class="aiActionIcon">🌀</span>
+          <span class="aiActionLabel">{{ parallaxEnabled ? 'Parallax on' : 'Parallax depth' }}</span>
+          <span class="aiActionHint">Add subtle 3-D screen glow</span>
+        </button>
+
+        <button
+          class="aiActionCard"
+          type="button"
+          [class.active]="voiceoverEnabled"
+          (click)="voiceoverEnabled = !voiceoverEnabled"
+        >
+          <span class="aiActionIcon">🎙️</span>
+          <span class="aiActionLabel">{{ voiceoverEnabled ? 'Voiceover on' : 'AI voiceover' }}</span>
+          <span class="aiActionHint">Script → captions + voice</span>
+        </button>
+      </div>
+
+      <!-- Beat sync status -->
+      <div class="aiBeatRow" *ngIf="beatSyncApplied || beatSyncAnalyzing">
+        <span class="aiBeatBadge">
+          {{ beatSyncAnalyzing ? '🔄 Detecting beats…' : ('🥁 ' + beatMarkers.length + ' beats detected — slides aligned') }}
+        </span>
+        <button class="btn subtle small" type="button" *ngIf="beatSyncApplied" (click)="resetBeatSync()">
+          Reset
+        </button>
+      </div>
+
+      <!-- Voiceover panel -->
+      <div class="voiceoverPanel" *ngIf="voiceoverEnabled">
+        <div class="voiceoverPanelHead">
+          <strong>🎙️ Voiceover script</strong>
+          <span class="fieldNote">{{ voiceoverWordCount }} words · est. {{ formatSeconds(estimatedVoiceoverDuration) }}</span>
+        </div>
+
+        <textarea
+          class="voiceScriptArea"
+          rows="5"
+          placeholder="Write your voiceover script here. It will be split across your slides, auto-captioned, and timed to match the narration pace."
+          [(ngModel)]="voiceoverScript"
+        ></textarea>
+
+        <div class="voiceoverControls">
+          <label class="fieldCard compactField">
+            <span class="fieldLabel">Voice</span>
+            <select [(ngModel)]="selectedVoiceName">
+              <option *ngFor="let v of availableVoices" [value]="v.name">{{ v.name }}</option>
+            </select>
+          </label>
+
+          <label class="fieldCard compactField">
+            <span class="fieldLabel">Speed · {{ voiceoverRate.toFixed(2) }}×</span>
+            <input type="range" min="0.6" max="1.4" step="0.05" [(ngModel)]="voiceoverRate" />
+          </label>
+
+          <label class="fieldCard compactField">
+            <span class="fieldLabel">Pitch · {{ voiceoverPitch.toFixed(2) }}</span>
+            <input type="range" min="0.5" max="1.5" step="0.05" [(ngModel)]="voiceoverPitch" />
+          </label>
+        </div>
+
+        <label class="toggleChip" style="margin-top: 10px;">
+          <input type="checkbox" [(ngModel)]="voiceoverAutoCaptions" />
+          <span>Auto-apply captions from script</span>
+        </label>
+
+        <div class="voiceoverActions">
+          <button class="btn ghost" type="button" (click)="generateVoiceoverSegments()" [disabled]="!voiceoverScript.trim() || !totalSlides">
+            🔀 Segment script
+          </button>
+
+          <button
+            class="btn primary"
+            type="button"
+            (click)="previewVoiceover()"
+            [disabled]="!voiceoverScript.trim() || voiceoverStatus === 'playing'"
+          >
+            {{ voiceoverStatus === 'playing' ? '🎙️ Speaking…' : '▶ Preview with voice' }}
+          </button>
+
+          <button class="btn subtle" type="button" *ngIf="voiceoverStatus === 'playing'" (click)="stopVoiceover()">
+            ⏹ Stop
+          </button>
+
+          <button class="btn subtle small" type="button" *ngIf="voiceoverScript" (click)="clearVoiceover()">
+            Clear
+          </button>
+        </div>
+
+        <div class="voiceoverSegmentList" *ngIf="voiceoverSegments.length">
+          <div class="voiceSegItem" *ngFor="let seg of voiceoverSegments; let i = index">
+            <span class="voiceSegIndex">{{ i + 1 }}</span>
+            <span class="voiceSegText">{{ seg.text }}</span>
+            <span class="voiceSegDur">{{ seg.duration.toFixed(1) }}s</span>
+          </div>
+        </div>
+
+        <p class="fieldNote" style="margin-top: 10px;">
+          Voiceover plays in your browser during preview. Captions are burned into the exported video.
+        </p>
+      </div>
+    </section>
+
     <section class="workspaceGrid">
       <aside class="leftRail">
         <article class="glassCard sectionCard">

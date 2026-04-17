@@ -55,6 +55,19 @@ type ShareIconId =
   | "x";
 
 type OutroActionIconId = "subscribe" | "follow" | "like" | "share" | "comment";
+type VoiceoverStatus = "idle" | "preparing" | "playing" | "done" | "error";
+
+interface VoiceoverSegment {
+  text: string;
+  slideIndex: number;
+  startTime: number;
+  duration: number;
+}
+
+interface BeatMarker {
+  time: number;
+  strength: number;
+}
 
 interface OutroActionIconOption {
   id: OutroActionIconId;
@@ -289,6 +302,26 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected selectedPublishTargetId: PublishTargetId = "instagram-reel";
   protected selectedMotionPackId: MotionPackId = "smooth";
   protected timingMode: TimingMode = "best-auto";
+
+  // ── AI Shorts Studio ──────────────────────────────────────────
+  protected voiceoverEnabled = false;
+  protected voiceoverScript = "";
+  protected voiceoverRate = 0.9;
+  protected voiceoverPitch = 1.0;
+  protected voiceoverVolumeCtrl = 0.85;
+  protected voiceoverStatus: VoiceoverStatus = "idle";
+  protected voiceoverSegments: VoiceoverSegment[] = [];
+  protected availableVoices: SpeechSynthesisVoice[] = [];
+  protected selectedVoiceName = "";
+  protected voiceoverAutoCaptions = true;
+  private currentUtterance: SpeechSynthesisUtterance | null = null;
+
+  protected beatSyncEnabled = false;
+  protected beatMarkers: BeatMarker[] = [];
+  protected beatSyncAnalyzing = false;
+  protected beatSyncApplied = false;
+
+  protected parallaxEnabled = false;
   protected targetVideoMinutes = 1;
   protected targetVideoSeconds = 0;
   protected readonly browserVideoLimitMinutes = 21;
@@ -947,6 +980,82 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       outroPrimaryAction: "Follow",
       outroSecondaryActions: "Like • Share",
     },
+    {
+      id: "motivation",
+      label: "Motivation",
+      emoji: "💪",
+      description:
+        "Bold punchy cuts for motivational quotes, gym reels, and success stories.",
+      aspect: "9:16",
+      transition: "cross-zoom",
+      slideDuration: 2.2,
+      overlay: 0.28,
+      watermark: "smartutilitiesai.com",
+      captionExample: "Every day is a new chance to grow",
+      motions: ["zoom-in", "pan-left", "zoom-out", "pan-right", "ken-burns"],
+      musicTitleSample: "Motivation Beat",
+      outroTitle: "Keep going!",
+      outroMessage: "Like, share, and follow for daily motivation.",
+      outroPrimaryAction: "Follow",
+      outroSecondaryActions: "Like • Save",
+    },
+    {
+      id: "quotes",
+      label: "Aesthetic Quotes",
+      emoji: "✍️",
+      description:
+        "Text-forward aesthetic layout for quotes, poetry, and daily reflections.",
+      aspect: "9:16",
+      transition: "fade",
+      slideDuration: 3.8,
+      overlay: 0.46,
+      watermark: "smartutilitiesai.com",
+      captionExample: "Not all storms come to disrupt your life",
+      motions: ["none", "zoom-in", "float", "none"],
+      musicTitleSample: "Aesthetic Piano",
+      outroTitle: "More quotes daily",
+      outroMessage: "Follow for beautiful words that inspire your day.",
+      outroPrimaryAction: "Follow",
+      outroSecondaryActions: "Save • Share",
+    },
+    {
+      id: "travel-cinematic",
+      label: "Travel",
+      emoji: "✈️",
+      description:
+        "Wide cinematic pacing for travel vlogs, destination reels, and adventures.",
+      aspect: "16:9",
+      transition: "cross-zoom",
+      slideDuration: 3.2,
+      overlay: 0.22,
+      watermark: "smartutilitiesai.com",
+      captionExample: "The world is a book — explore every page",
+      motions: ["ken-burns", "pan-left", "zoom-in", "pan-right", "zoom-out"],
+      musicTitleSample: "Travel Adventure Theme",
+      outroTitle: "Next destination",
+      outroMessage: "Follow for more travel stories and adventures.",
+      outroPrimaryAction: "Follow",
+      outroSecondaryActions: "Like • Share",
+    },
+    {
+      id: "news-shorts",
+      label: "News Shorts",
+      emoji: "📰",
+      description:
+        "Clean, informative pacing for news bites, updates, and rapid explainers.",
+      aspect: "9:16",
+      transition: "cross-zoom",
+      slideDuration: 2.6,
+      overlay: 0.32,
+      watermark: "smartutilitiesai.com",
+      captionExample: "Breaking: here's what you need to know",
+      motions: ["none", "zoom-in", "pan-left", "zoom-out"],
+      musicTitleSample: "News Background Beat",
+      outroTitle: "Stay informed",
+      outroMessage: "Follow for daily news updates and trending stories.",
+      outroPrimaryAction: "Follow",
+      outroSecondaryActions: "Share • Like",
+    },
   ];
 
   protected readonly audioPresets: AudioPreset[] = [
@@ -1085,10 +1194,16 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.applyBestDefaults();
     this.repaintPreview();
     void this.refreshExportPreflight();
+    // Pre-load voices (some browsers populate this asynchronously)
+    if (window.speechSynthesis) {
+      this.loadVoices();
+      window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+    }
   }
 
   ngOnDestroy(): void {
     this.stopPreview(true);
+    this.stopVoiceover();
     this.stopCamera();
 
     for (const slide of this.slides) {
@@ -1903,6 +2018,17 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.outroPrimaryAction = "";
     this.outroSecondaryActions = "";
 
+    // AI Shorts Studio defaults
+    this.parallaxEnabled = true;
+    this.voiceoverAutoCaptions = true;
+    this.voiceoverEnabled = false;
+    this.voiceoverRate = 0.9;
+    this.voiceoverPitch = 1.0;
+    this.voiceoverVolumeCtrl = 0.85;
+    this.beatSyncEnabled = false;
+    this.beatSyncApplied = false;
+    this.beatMarkers = [];
+
     this.applyTemplate(this.selectedTemplateId, false);
     this.applyPublishTarget("instagram-reel");
     this.applyMotionPack("smooth", false);
@@ -1917,10 +2043,10 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       }));
       this.applySmartTiming();
       this.repaintPreview();
-      this.statusText = "Best creative defaults applied with polished motion, transitions, and export pacing.";
+      this.statusText = "Best creative defaults applied — cinematic motion, parallax depth, auto-captions, and polished export settings.";
     } else {
       this.onPreviewSettingsChange();
-      this.statusText = "Best creative defaults are ready. Add photos and start preview.";
+      this.statusText = "Best creative defaults are ready. Add photos or videos to start creating.";
     }
   }
 
@@ -4451,6 +4577,22 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.drawImage(mediaSource, x, y, drawWidth, drawHeight);
+
+  // Parallax depth layer — subtle secondary draw at slightly different scale/offset
+  if (this.parallaxEnabled && !isContain && alpha > 0.5) {
+    const depthScale = 1 + Math.sin(progress * Math.PI) * 0.022;
+    const dw2 = drawWidth * depthScale;
+    const dh2 = drawHeight * depthScale;
+    const dx2 = x - (dw2 - drawWidth) / 2;
+    const dy2 = y - (dh2 - drawHeight) / 2;
+    ctx.globalAlpha = alpha * 0.18;
+    ctx.globalCompositeOperation = "screen";
+    ctx.filter = "blur(6px)";
+    ctx.drawImage(mediaSource, dx2, dy2, dw2, dh2);
+    ctx.filter = "none";
+    ctx.globalCompositeOperation = "source-over";
+  }
+
   ctx.restore();
 }
   private drawVideoEffectOverlay(
@@ -5762,5 +5904,234 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     } catch {
       return `id-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     }
+  }
+
+  // ── AI Shorts Studio — Voiceover ─────────────────────────────
+
+  protected get voiceoverWordCount(): number {
+    return this.voiceoverScript.trim().split(/\s+/).filter(Boolean).length;
+  }
+
+  protected get estimatedVoiceoverDuration(): number {
+    const wordsPerSec = 2.17 * Math.max(0.5, this.voiceoverRate);
+    return this.voiceoverWordCount / Math.max(0.1, wordsPerSec);
+  }
+
+  protected loadVoices(): void {
+    const voices = window.speechSynthesis?.getVoices() ?? [];
+    this.availableVoices = voices;
+    if (!this.selectedVoiceName && voices.length) {
+      const preferred =
+        voices.find((v) => v.lang.startsWith("en") && !v.name.includes("Google")) ??
+        voices[0];
+      this.selectedVoiceName = preferred.name;
+    }
+  }
+
+  protected generateVoiceoverSegments(): void {
+    if (!this.voiceoverScript.trim()) {
+      this.statusText = "Enter a voiceover script first.";
+      return;
+    }
+
+    if (!this.slides.length) {
+      this.statusText = "Add photo scenes before generating voiceover segments.";
+      return;
+    }
+
+    const sentences = this.voiceoverScript
+      .split(/(?<=[.!?])\s+|(?<=[.!?])$/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const wordsPerSec = 2.17 * Math.max(0.5, this.voiceoverRate);
+    const sentencesPerSlide = Math.max(1, Math.ceil(sentences.length / this.slides.length));
+
+    this.voiceoverSegments = [];
+    let cursor = 0;
+
+    for (let i = 0; i < this.slides.length; i++) {
+      const chunk = sentences.slice(i * sentencesPerSlide, (i + 1) * sentencesPerSlide);
+      const text = chunk.join(" ").trim();
+      if (!text) continue;
+      const duration = Math.max(1.8, text.split(/\s+/).length / wordsPerSec);
+      this.voiceoverSegments.push({ text, slideIndex: i, startTime: cursor, duration });
+      cursor += duration;
+    }
+
+    if (this.voiceoverAutoCaptions) {
+      this.captionsEnabled = true;
+      this.slides = this.slides.map((slide, i) => ({
+        ...slide,
+        caption: this.voiceoverSegments[i]?.text ?? slide.caption,
+      }));
+    }
+
+    this.slides = this.slides.map((slide, i) => ({
+      ...slide,
+      duration: Math.max(1.8, this.getRawDurationForVisualDuration(
+        this.voiceoverSegments[i]?.duration ?? this.getEffectiveSlideDuration(slide.duration)
+      )),
+    }));
+
+    this.statusText = `Script split into ${this.voiceoverSegments.length} segments. Captions and timing auto-applied.`;
+    this.repaintPreview();
+  }
+
+  protected previewVoiceover(): void {
+    if (!this.voiceoverSegments.length) {
+      this.generateVoiceoverSegments();
+    }
+
+    this.stopVoiceover();
+
+    if (!window.speechSynthesis) {
+      this.statusText = "Web Speech API is not supported in this browser.";
+      this.voiceoverStatus = "error";
+      return;
+    }
+
+    if (!this.voiceoverSegments.length) return;
+
+    const fullText = this.voiceoverSegments.map((s) => s.text).join(". ");
+    const utterance = new SpeechSynthesisUtterance(fullText);
+    utterance.rate = this.voiceoverRate;
+    utterance.pitch = this.voiceoverPitch;
+    utterance.volume = this.voiceoverVolumeCtrl;
+
+    this.loadVoices();
+    const voice = this.availableVoices.find((v) => v.name === this.selectedVoiceName);
+    if (voice) utterance.voice = voice;
+
+    utterance.onstart = () => { this.voiceoverStatus = "playing"; };
+    utterance.onend = () => { this.voiceoverStatus = "done"; };
+    utterance.onerror = () => { this.voiceoverStatus = "error"; };
+
+    this.currentUtterance = utterance;
+    this.voiceoverStatus = "preparing";
+    window.speechSynthesis.speak(utterance);
+
+    if (!this.previewPlaying) {
+      this.startPreview();
+    }
+  }
+
+  protected stopVoiceover(): void {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    this.currentUtterance = null;
+    this.voiceoverStatus = "idle";
+  }
+
+  protected clearVoiceover(): void {
+    this.stopVoiceover();
+    this.voiceoverScript = "";
+    this.voiceoverSegments = [];
+    this.voiceoverStatus = "idle";
+    this.statusText = "Voiceover script cleared.";
+    this.repaintPreview();
+  }
+
+  // ── AI Shorts Studio — Beat Sync ──────────────────────────────
+
+  protected async analyzeBeatsAndSync(): Promise<void> {
+    if (!this.decodedAudioBuffer) {
+      this.statusText = "Load a soundtrack first so beat detection can analyse it.";
+      return;
+    }
+
+    if (!this.slides.length) {
+      this.statusText = "Add photo scenes before applying beat sync.";
+      return;
+    }
+
+    this.beatSyncAnalyzing = true;
+    this.beatSyncApplied = false;
+    this.statusText = "Analysing audio beats…";
+    await this.sleep(0);
+
+    try {
+      this.beatMarkers = this.detectBeats(this.decodedAudioBuffer);
+
+      if (this.beatMarkers.length < 2) {
+        this.statusText = "Could not detect clear beats. Try music with a stronger rhythm.";
+        this.beatSyncAnalyzing = false;
+        return;
+      }
+
+      this.applyBeatSyncToSlides(this.beatMarkers);
+      this.beatSyncApplied = true;
+      this.statusText = `Beat sync applied — ${this.beatMarkers.length} beats detected, slide durations aligned to rhythm.`;
+    } catch {
+      this.statusText = "Beat detection failed. Try a different soundtrack.";
+    }
+
+    this.beatSyncAnalyzing = false;
+    this.repaintPreview();
+  }
+
+  private detectBeats(buffer: AudioBuffer): BeatMarker[] {
+    const sampleRate = buffer.sampleRate;
+    const channelData = buffer.getChannelData(0);
+    const frameSize = Math.floor(sampleRate * 0.023);
+    const hopSize = Math.floor(frameSize / 2);
+    const historyLen = 43;
+    const markers: BeatMarker[] = [];
+    const energyHistory: number[] = [];
+
+    let i = 0;
+    while (i + frameSize < channelData.length) {
+      let energy = 0;
+      for (let j = i; j < i + frameSize; j++) {
+        energy += channelData[j] * channelData[j];
+      }
+      energy = Math.sqrt(energy / frameSize);
+
+      energyHistory.push(energy);
+      if (energyHistory.length > historyLen) energyHistory.shift();
+
+      if (energyHistory.length === historyLen) {
+        const mean = energyHistory.reduce((a, b) => a + b, 0) / historyLen;
+        const variance = energyHistory.reduce((a, b) => a + (b - mean) ** 2, 0) / historyLen;
+        const threshold = mean + Math.sqrt(variance) * 1.5;
+
+        if (energy > threshold) {
+          const timeSeconds = i / sampleRate;
+          const last = markers[markers.length - 1];
+          if (!last || timeSeconds - last.time > 0.25) {
+            markers.push({
+              time: timeSeconds,
+              strength: this.clamp(energy / (mean + 0.001), 0, 1),
+            });
+          }
+        }
+      }
+      i += hopSize;
+    }
+    return markers;
+  }
+
+  private applyBeatSyncToSlides(beats: BeatMarker[]): void {
+    if (!this.slides.length || beats.length < 2) return;
+
+    const beatsPerSlide = Math.max(1, Math.floor(beats.length / this.slides.length));
+
+    this.slides = this.slides.map((slide, index) => {
+      const beatStart = beats[index * beatsPerSlide];
+      const beatEnd = beats[Math.min((index + 1) * beatsPerSlide, beats.length - 1)];
+      if (!beatStart || !beatEnd) return slide;
+      const visualDuration = this.clamp(beatEnd.time - beatStart.time, 1.0, 8.0);
+      return {
+        ...slide,
+        duration: Number(this.getRawDurationForVisualDuration(visualDuration).toFixed(2)),
+      };
+    });
+  }
+
+  protected resetBeatSync(): void {
+    this.beatMarkers = [];
+    this.beatSyncApplied = false;
+    this.statusText = "Beat sync cleared. Slide durations unchanged.";
   }
 }

@@ -897,550 +897,100 @@
   margin: 10px 0 12px;
 }
 
-/* ── WhatsApp button ─────────────────────────────────────────────────────── */
-.btn.waBtn {
-  background: linear-gradient(135deg, #25d366, #128c7e);
-  border-color: rgba(37, 211, 102, 0.35);
-  color: #fff;
-  font-weight: 900;
-  box-shadow: 0 8px 22px rgba(37, 211, 102, 0.28);
+/* -- WhatsApp btn, gradient title, panel accent -- */
+.btn.waBtn { background:linear-gradient(135deg,#25d366,#128c7e); border-color:rgba(37,211,102,.35); color:#fff; font-weight:900; box-shadow:0 8px 22px rgba(37,211,102,.28); }
+.btn.waBtn:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 12px 28px rgba(37,211,102,.38); }
+.heroTitle { background:linear-gradient(135deg,#a78bfa 0%,#60a5fa 40%,#34d399 80%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.panelTitle { background:linear-gradient(90deg,#a78bfa,#60a5fa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; display:inline-block; }
 
-  &:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 28px rgba(37, 211, 102, 0.38);
-  }
+/* -- Mockup grid -- */
+.mockupGrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:12px; }
+.mockupCard { display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 8px; border-radius:16px; background:rgba(255,255,255,.04); border:1.5px solid rgba(255,255,255,.1); cursor:pointer; transition:all .2s ease; text-align:center; }
+.mockupCard:hover { border-color:rgba(139,92,246,.4); transform:translateY(-2px); box-shadow:0 8px 24px rgba(139,92,246,.18); }
+.mockupCard.active { border-color:rgba(139,92,246,.6); background:linear-gradient(135deg,rgba(139,92,246,.16),rgba(59,130,246,.1)); box-shadow:0 0 0 3px rgba(139,92,246,.12),0 8px 24px rgba(139,92,246,.2); }
+.mockupCard.active .mockupIcon { filter:drop-shadow(0 0 6px rgba(139,92,246,.6)); transform:scale(1.1); }
+.mockupIcon { font-size:26px; line-height:1; transition:transform .2s ease,filter .2s ease; }
+.mockupLabel { font-size:11px; font-weight:800; color:var(--text,rgba(226,232,240,.96)); margin-top:2px; }
+.mockupDesc { font-size:10px; color:var(--muted2,rgba(148,163,184,.92)); line-height:1.3; }
+.mockupActions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,.08); }
+
+/* -- Mockup live preview panel -- */
+.mockupLivePreview { margin-bottom:16px; border-radius:24px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); box-shadow:0 20px 60px rgba(0,0,0,.22); padding:20px; display:flex; flex-direction:column; align-items:center; gap:16px; animation:mockupFadeIn .28s ease forwards; }
+@keyframes mockupFadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.mockupQrImg { width:120px; height:120px; object-fit:contain; border-radius:14px; display:block; }
+.mockupPlaceholder { width:120px; height:120px; border:2px dashed rgba(255,255,255,.2); border-radius:14px; display:grid; place-items:center; font-size:12px; color:var(--muted2,rgba(148,163,184,.92)); }
+.mockupPreviewActions { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+
+/* -- CSS Mockup Shells -- */
+.mockupShell { position:relative; display:flex; align-items:center; justify-content:center; }
+.tvShell { flex-direction:column; gap:6px; }
+.tvBody { width:240px; height:160px; background:#111827; border-radius:14px; padding:10px; box-shadow:0 0 0 6px #1e293b,0 12px 30px rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; }
+.tvScreen { width:100%; height:100%; background:linear-gradient(135deg,#1e3a5f,#0f2044); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
+.tvScanLabel { font-size:9px; color:rgba(148,163,184,.8); text-transform:uppercase; letter-spacing:.1em; font-weight:700; }
+.tvStand { width:60px; height:24px; background:linear-gradient(180deg,#334155,#1e293b); border-radius:0 0 10px 10px; clip-path:polygon(15% 0,85% 0,100% 100%,0% 100%); }
+.cupShell { flex-direction:column; align-items:center; gap:0; }
+.cupBody { width:140px; height:160px; background:linear-gradient(180deg,#fffaf2,#f0e6d0); border-radius:10px 10px 24px 24px; border:6px solid #2b2118; display:flex; align-items:center; justify-content:center; position:relative; box-shadow:inset 0 6px 14px rgba(0,0,0,.06); }
+.cupLabel { display:flex; align-items:center; justify-content:center; width:90%; height:80%; background:rgba(255,255,255,.6); border-radius:8px; }
+.cupHandle { position:absolute; right:-28px; top:40px; width:30px; height:56px; border:7px solid #2b2118; border-left:0; border-radius:0 30px 30px 0; background:transparent; }
+.cupBase { width:100px; height:14px; background:linear-gradient(180deg,#2b2118,#3d2d1c); border-radius:0 0 8px 8px; margin-top:-2px; }
+.cupSteam { position:absolute; width:6px; height:30px; border-radius:999px; background:transparent; border:3px solid rgba(180,140,100,.3); border-bottom:0; animation:steamRise 1.8s ease-in-out infinite; top:-24px; }
+.cupSteam.s1 { left:42px; }
+.cupSteam.s2 { left:62px; animation-delay:.6s; }
+@keyframes steamRise { 0%{opacity:0;transform:translateY(0) scaleX(1)} 40%{opacity:1} 100%{opacity:0;transform:translateY(-18px) scaleX(.6)} }
+.shirtShell { width:200px; height:200px; position:relative; }
+.shirtBody { position:absolute; width:130px; height:160px; background:linear-gradient(180deg,#3b82f6,#2563eb); border-radius:0 0 14px 14px; left:35px; top:40px; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 24px rgba(37,99,235,.4); }
+.shirtPrint { width:80%; height:55%; background:rgba(255,255,255,.12); border-radius:10px; display:flex; align-items:center; justify-content:center; }
+.shirtCollar { position:absolute; width:60px; height:32px; background:linear-gradient(180deg,#1d4ed8,#1e40af); border-radius:50% 50% 0 0; left:70px; top:30px; clip-path:polygon(10% 0,90% 0,70% 100%,30% 100%); }
+.shirtSleeveL,.shirtSleeveR { position:absolute; width:44px; height:80px; background:linear-gradient(180deg,#3b82f6,#2563eb); top:44px; }
+.shirtSleeveL { border-radius:8px 0 0 8px; left:0; transform:rotate(-6deg); transform-origin:top right; }
+.shirtSleeveR { border-radius:0 8px 8px 0; right:0; transform:rotate(6deg); transform-origin:top left; }
+.placardShell { flex-direction:column; align-items:center; gap:0; }
+.placardCard { width:160px; min-height:180px; background:linear-gradient(180deg,#fffdf9,#f8f6f0); border-radius:16px; border:4px solid #111827; padding:14px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow:0 12px 30px rgba(0,0,0,.18); text-align:center; }
+.placardTop { font-size:11px; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:.06em; }
+.placardBottom { font-size:10px; color:#475569; line-height:1.35; }
+.placardStand { width:4px; height:40px; background:linear-gradient(180deg,#6b7280,#374151); border-radius:0 0 4px 4px; }
+.bagShell { flex-direction:column; align-items:center; gap:0; width:160px; }
+.bagHandle { width:50px; height:28px; border:5px solid #111827; border-bottom:0; border-radius:20px 20px 0 0; position:absolute; background:transparent; }
+.bagHandle.lh { left:24px; top:0; }
+.bagHandle.rh { right:24px; top:0; }
+.bagBody { width:140px; height:160px; background:linear-gradient(180deg,#fef3c7,#fde68a); border-radius:10px; border:4px solid #111827; display:flex; align-items:center; justify-content:center; margin-top:20px; box-shadow:0 10px 24px rgba(0,0,0,.16); }
+.genericMockupShell { flex-direction:column; gap:10px; padding:20px; border-radius:20px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); text-align:center; width:100%; }
+.genericMockupLabel { font-size:16px; font-weight:800; }
+.genericMockupQrWrap { display:flex; align-items:center; justify-content:center; }
+.genericMockupHint { font-size:11px; color:var(--muted2,rgba(148,163,184,.92)); }
+
+/* -- Template card neon active -- */
+.templateCard.active .templateThumb { box-shadow:0 0 0 2px rgba(139,92,246,.5),0 0 18px rgba(139,92,246,.3); }
+
+/* -- Mobile preview sheet actions -- */
+.mobilePreviewSheetActions { display:flex; flex-direction:column; gap:10px; padding:14px 0 0; }
+.mobilePreviewSheetActions .btn { width:100%; justify-content:center; }
+
+/* -- Mobile responsive -- */
+@media (max-width:980px) {
+  .heroTitle { font-size:clamp(26px,9vw,40px); }
+  .card { border-radius:18px; padding:12px; }
+  .mobileActionDock { gap:8px; padding:10px 14px; }
+  .mobileActionDock .btn { flex:1; min-width:0; padding:12px 8px; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .proActions { flex-wrap:wrap; }
+  .proActions .btn { flex:1 1 calc(50% - 8px); min-width:120px; }
 }
-
-/* ── Gen Z gradient hero title ───────────────────────────────────────────── */
-.heroTitle {
-  background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 40%, #34d399 80%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  text-fill-color: transparent;
+@media (max-width:640px) {
+  .mockupIcon { font-size:22px; }
+  .mockupLabel { font-size:10px; }
+  .mockupDesc { display:none; }
 }
-
-/* ── Mockup card grid (enhanced) ─────────────────────────────────────────── */
-.mockupGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
+@media (max-width:600px) {
+  .heroEyebrow { font-size:10px; }
+  .heroTitle { font-size:clamp(22px,8vw,34px); }
+  .heroSubtitle { font-size:13px; }
+  .studioStepCards { grid-template-columns:1fr; }
+  .arrowSteps { gap:6px; }
+  .arrowStep { padding:8px 10px; }
+  .arrowStepLabel { font-size:10px; }
 }
-
-.mockupCard {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 12px 8px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1.5px solid rgba(255, 255, 255, 0.1);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0), rgba(59, 130, 246, 0));
-    transition: background 0.2s ease;
-  }
-
-  &:hover {
-    border-color: rgba(139, 92, 246, 0.4);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.18);
-  }
-
-  &.active {
-    border-color: rgba(139, 92, 246, 0.6);
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(59, 130, 246, 0.1));
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12), 0 8px 24px rgba(139, 92, 246, 0.2);
-
-    &::before {
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.06), rgba(59, 130, 246, 0.04));
-    }
-
-    .mockupIcon {
-      filter: drop-shadow(0 0 6px rgba(139, 92, 246, 0.6));
-      transform: scale(1.1);
-    }
-  }
-}
-
-.mockupIcon {
-  font-size: 26px;
-  line-height: 1;
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-
-.mockupLabel {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--text, rgba(226, 232, 240, 0.96));
-  margin-top: 2px;
-}
-
-.mockupDesc {
-  font-size: 10px;
-  color: var(--muted2, rgba(148, 163, 184, 0.92));
-  line-height: 1.3;
-}
-
-.mockupActions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-/* ── Mockup live preview panel ──────────────────────────────────────────── */
-.mockupLivePreview {
-  margin-bottom: 16px;
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  animation: mockupFadeIn 0.28s ease forwards;
-}
-
-@keyframes mockupFadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.mockupQrImg {
-  width: 120px;
-  height: 120px;
-  object-fit: contain;
-  border-radius: 14px;
-  display: block;
-}
-
-.mockupPlaceholder {
-  width: 120px;
-  height: 120px;
-  border: 2px dashed rgba(255, 255, 255, 0.2);
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  color: var(--muted2, rgba(148, 163, 184, 0.92));
-}
-
-.mockupPreviewActions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-/* ── CSS Mockup Shells ──────────────────────────────────────────────────── */
-.mockupShell {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* ·· TV shell ·· */
-.tvShell { flex-direction: column; gap: 6px; }
-
-.tvBody {
-  width: 240px;
-  height: 160px;
-  background: #111827;
-  border-radius: 14px;
-  padding: 10px;
-  box-shadow:
-    0 0 0 6px #1e293b,
-    0 12px 30px rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tvScreen {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #1e3a5f, #0f2044);
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.tvScanLabel {
-  font-size: 9px;
-  color: rgba(148, 163, 184, 0.8);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-weight: 700;
-}
-
-.tvStand {
-  width: 60px;
-  height: 24px;
-  background: linear-gradient(180deg, #334155, #1e293b);
-  border-radius: 0 0 10px 10px;
-  clip-path: polygon(15% 0, 85% 0, 100% 100%, 0% 100%);
-}
-
-/* ·· Cup shell ·· */
-.cupShell {
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-}
-
-.cupBody {
-  width: 140px;
-  height: 160px;
-  background: linear-gradient(180deg, #fffaf2, #f0e6d0);
-  border-radius: 10px 10px 24px 24px;
-  border: 6px solid #2b2118;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  box-shadow: inset 0 6px 14px rgba(0,0,0,.06);
-}
-
-.cupLabel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 90%;
-  height: 80%;
-  background: rgba(255, 255, 255, 0.6);
-  border-radius: 8px;
-}
-
-.cupHandle {
-  position: absolute;
-  right: -28px;
-  top: 40px;
-  width: 30px;
-  height: 56px;
-  border: 7px solid #2b2118;
-  border-left: 0;
-  border-radius: 0 30px 30px 0;
-  background: transparent;
-}
-
-.cupBase {
-  width: 100px;
-  height: 14px;
-  background: linear-gradient(180deg, #2b2118, #3d2d1c);
-  border-radius: 0 0 8px 8px;
-  margin-top: -2px;
-}
-
-.cupSteam {
-  position: absolute;
-  width: 6px;
-  height: 30px;
-  border-radius: 999px;
-  background: transparent;
-  border: 3px solid rgba(180, 140, 100, 0.3);
-  border-bottom: 0;
-  animation: steamRise 1.8s ease-in-out infinite;
-  top: -24px;
-}
-
-.cupSteam.s1 { left: 42px; animation-delay: 0s; }
-.cupSteam.s2 { left: 62px; animation-delay: 0.6s; }
-
-@keyframes steamRise {
-  0%   { opacity: 0; transform: translateY(0) scaleX(1); }
-  40%  { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-18px) scaleX(0.6); }
-}
-
-/* ·· Shirt shell ·· */
-.shirtShell { width: 200px; height: 200px; position: relative; }
-
-.shirtBody {
-  position: absolute;
-  width: 130px;
-  height: 160px;
-  background: linear-gradient(180deg, #3b82f6, #2563eb);
-  border-radius: 0 0 14px 14px;
-  left: 35px;
-  top: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
-}
-
-.shirtPrint {
-  width: 80%;
-  height: 55%;
-  background: rgba(255,255,255,.12);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.shirtCollar {
-  position: absolute;
-  width: 60px;
-  height: 32px;
-  background: linear-gradient(180deg, #1d4ed8, #1e40af);
-  border-radius: 50% 50% 0 0;
-  left: 70px;
-  top: 30px;
-  clip-path: polygon(10% 0, 90% 0, 70% 100%, 30% 100%);
-}
-
-.shirtSleeveL {
-  position: absolute;
-  width: 44px;
-  height: 80px;
-  background: linear-gradient(180deg, #3b82f6, #2563eb);
-  border-radius: 8px 0 0 8px;
-  left: 0;
-  top: 44px;
-  transform: rotate(-6deg);
-  transform-origin: top right;
-}
-
-.shirtSleeveR {
-  position: absolute;
-  width: 44px;
-  height: 80px;
-  background: linear-gradient(180deg, #3b82f6, #2563eb);
-  border-radius: 0 8px 8px 0;
-  right: 0;
-  top: 44px;
-  transform: rotate(6deg);
-  transform-origin: top left;
-}
-
-/* ·· Placard / Table Tent shell ·· */
-.placardShell { flex-direction: column; align-items: center; gap: 0; }
-
-.placardCard {
-  width: 160px;
-  min-height: 180px;
-  background: linear-gradient(180deg, #fffdf9, #f8f6f0);
-  border-radius: 16px;
-  border: 4px solid #111827;
-  padding: 14px 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  box-shadow: 0 12px 30px rgba(0,0,0,.18);
-  text-align: center;
-}
-
-.placardTop {
-  font-size: 11px;
-  font-weight: 800;
-  color: #111827;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.placardBottom {
-  font-size: 10px;
-  color: #475569;
-  line-height: 1.35;
-}
-
-.placardStand {
-  width: 4px;
-  height: 40px;
-  background: linear-gradient(180deg, #6b7280, #374151);
-  border-radius: 0 0 4px 4px;
-}
-
-/* ·· Shopping bag shell ·· */
-.bagShell { flex-direction: column; align-items: center; gap: 0; width: 160px; }
-
-.bagHandle {
-  width: 50px;
-  height: 28px;
-  border: 5px solid #111827;
-  border-bottom: 0;
-  border-radius: 20px 20px 0 0;
-  position: absolute;
-  background: transparent;
-}
-
-.bagHandle.lh { left: 24px; top: 0; }
-.bagHandle.rh { right: 24px; top: 0; }
-
-.bagBody {
-  width: 140px;
-  height: 160px;
-  background: linear-gradient(180deg, #fef3c7, #fde68a);
-  border-radius: 10px;
-  border: 4px solid #111827;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 20px;
-  box-shadow: 0 10px 24px rgba(0,0,0,.16);
-}
-
-/* ·· Generic mockup (hoarding / car) ·· */
-.genericMockupShell {
-  flex-direction: column;
-  gap: 10px;
-  padding: 20px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  text-align: center;
-  width: 100%;
-}
-
-.genericMockupLabel {
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.genericMockupQrWrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.genericMockupHint {
-  font-size: 11px;
-  color: var(--muted2, rgba(148, 163, 184, 0.92));
-}
-
-/* ── Mobile responsive mockup grid ─────────────────────────────────────── */
-@media (max-width: 640px) {
-  .mockupGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .mockupIcon { font-size: 22px; }
-  .mockupLabel { font-size: 10px; }
-  .mockupDesc { display: none; }
-}
-
-@media (max-width: 400px) {
-  .mockupGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .mockupCard {
-    padding: 10px 4px;
-  }
-}
-
-/* ── Gen Z gradient accent on section titles ────────────────────────────── */
-.panelTitle {
-  background: linear-gradient(90deg, #a78bfa, #60a5fa);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  text-fill-color: transparent;
-  display: inline-block;
-}
-
-/* ── Mobile-first improvements ──────────────────────────────────────────── */
-@media (max-width: 980px) {
-  .heroTitle {
-    font-size: clamp(26px, 9vw, 40px);
-  }
-
-  .card {
-    border-radius: 18px;
-    padding: 12px;
-  }
-
-  .mobileActionDock {
-    gap: 8px;
-    padding: 10px 14px;
-  }
-
-  .mobileActionDock .btn {
-    flex: 1;
-    min-width: 0;
-    padding: 12px 8px;
-    font-size: 12px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .proActions {
-    flex-wrap: wrap;
-  }
-
-  .proActions .btn {
-    flex: 1 1 calc(50% - 8px);
-    min-width: 120px;
-  }
-}
-
-@media (max-width: 600px) {
-  .heroEyebrow { font-size: 10px; }
-  .heroTitle   { font-size: clamp(22px, 8vw, 34px); }
-  .heroSubtitle { font-size: 13px; }
-
-  .studioStepCards {
-    grid-template-columns: 1fr;
-  }
-
-  .arrowSteps {
-    gap: 6px;
-  }
-
-  .arrowStep {
-    padding: 8px 10px;
-  }
-
-  .arrowStepLabel { font-size: 10px; }
-}
-
-/* ── Neon active glow on template cards ─────────────────────────────────── */
-.templateCard.active .templateThumb {
-  box-shadow:
-    0 0 0 2px rgba(139, 92, 246, 0.5),
-    0 0 18px rgba(139, 92, 246, 0.3);
-}
-
-/* ── Sticker badge on download button ───────────────────────────────────── */
-.actions .btn:first-child {
-  position: relative;
-}
-
-/* ── Preview sheet enhanced mobile actions ──────────────────────────────── */
-.mobilePreviewSheetActions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 0 0;
-}
-
-.mobilePreviewSheetActions .btn {
-  width: 100%;
-  justify-content: center;
+@media (max-width:400px) {
+  .mockupCard { padding:10px 4px; }
 }
 
 .lblSm {
