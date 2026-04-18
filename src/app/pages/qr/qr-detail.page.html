@@ -688,17 +688,57 @@
             <div class="stepBadge">Step 4</div>
           </div>
 
+          <div class="mockupSectionLabel">Everyday Objects</div>
           <div class="mockupGrid" aria-label="QR object mockups">
             <button
               type="button"
               class="mockupCard"
-              *ngFor="let mockup of studioMockups"
+              *ngFor="let mockup of studioMockups.slice(0, 8)"
               [class.active]="activeMockupPreview === mockup.id"
               (click)="selectStudioMockup(mockup.id)"
             >
-              <span class="mockupIcon">{{ mockup.icon }}</span>
+              <img
+                *ngIf="mockupThumbUrls[mockup.id]"
+                [src]="mockupThumbUrls[mockup.id]"
+                class="mockupThumb"
+                [alt]="mockup.label + ' preview'"
+              />
+              <span class="mockupIcon" *ngIf="!mockupThumbUrls[mockup.id]">{{ mockup.icon }}</span>
               <span class="mockupLabel">{{ mockup.label }}</span>
               <span class="mockupDesc">{{ mockup.desc }}</span>
+            </button>
+          </div>
+
+          <div class="mockupSectionLabel" style="margin-top: 14px;">Romantic &amp; Creative</div>
+          <div class="mockupGrid" aria-label="Romantic and creative QR mockups">
+            <button
+              type="button"
+              class="mockupCard"
+              *ngFor="let mockup of studioMockups.slice(8)"
+              [class.active]="activeMockupPreview === mockup.id"
+              (click)="selectStudioMockup(mockup.id)"
+            >
+              <img
+                *ngIf="mockupThumbUrls[mockup.id]"
+                [src]="mockupThumbUrls[mockup.id]"
+                class="mockupThumb"
+                [alt]="mockup.label + ' preview'"
+              />
+              <span class="mockupIcon" *ngIf="!mockupThumbUrls[mockup.id]">{{ mockup.icon }}</span>
+              <span class="mockupLabel">{{ mockup.label }}</span>
+              <span class="mockupDesc">{{ mockup.desc }}</span>
+            </button>
+
+            <!-- Custom upload tile -->
+            <button type="button" class="mockupCard customUploadTile" (click)="scrollToCompose()">
+              <div class="customUploadIcon">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="3"/>
+                  <path d="M8 12h8M12 8v8"/>
+                </svg>
+              </div>
+              <span class="mockupLabel">Custom Upload</span>
+              <span class="mockupDesc">Your image / PDF</span>
             </button>
           </div>
 

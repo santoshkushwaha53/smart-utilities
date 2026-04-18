@@ -1,11 +1,21 @@
 import { CommonModule } from "@angular/common";
-import { Component, ElementRef, ViewChild, computed, signal } from "@angular/core";
+import { Component, DoCheck, ElementRef, OnInit, ViewChild, computed, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { PDFJS_WORKER_SRC } from "../../../core/pdf/pdfjs-worker";
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 
-type ResumeTemplateId = "ats-clean" | "modern-accent" | "executive-slate" | "minimal-mono";
+type ResumeTemplateId =
+  | "ats-clean"
+  | "modern-accent"
+  | "executive-slate"
+  | "minimal-mono"
+  | "bold-sidebar"
+  | "career-focus"
+  | "soft-profile"
+  | "impact-grid"
+  | "classic-pro"
+  | "studio-line";
 type BuilderView = "builder" | "preview" | "analysis";
 type JobStage =
   | "Student"
@@ -97,8 +107,13 @@ interface ResumePreset {
   templateUrl: "./ats-resume-builder.component.html",
   styleUrls: ["./ats-resume-builder.component.scss"],
 })
-export class AtsResumeBuilderComponent {
+export class AtsResumeBuilderComponent implements OnInit, DoCheck {
   @ViewChild("resumePreview") resumePreviewRef?: ElementRef<HTMLElement>;
+  @ViewChild("modalResumePreview") modalResumePreviewRef?: ElementRef<HTMLElement>;
+  @ViewChild("templateSlider") templateSliderRef?: ElementRef<HTMLDivElement>;
+
+  private readonly resumeStorageKey = "smartutilitiesai_ats_resume_builder_v1";
+  private lastPersistedSnapshot = "";
 
   readonly trustChips = [
     "Privacy-first",
@@ -135,6 +150,48 @@ export class AtsResumeBuilderComponent {
       badge: "Simple",
       desc: "Very compact and structured single-column style for strong content density.",
       bestFor: "Consulting, finance, operations, analyst, and admin roles",
+    },
+    {
+      id: "bold-sidebar",
+      label: "Bold Sidebar",
+      badge: "Visual",
+      desc: "Strong split layout with premium sidebar identity and easy skill scanning.",
+      bestFor: "Design, product, marketing, customer-facing roles",
+    },
+    {
+      id: "career-focus",
+      label: "Career Focus",
+      badge: "Transition",
+      desc: "Built to highlight transferable value and cleaner narrative sections.",
+      bestFor: "Career switchers and return-to-work profiles",
+    },
+    {
+      id: "soft-profile",
+      label: "Soft Profile",
+      badge: "Modern",
+      desc: "Balanced modern card look with elegant spacing and polished section rhythm.",
+      bestFor: "General professionals, HR, admin, operations, analysts",
+    },
+    {
+      id: "impact-grid",
+      label: "Impact Grid",
+      badge: "Results",
+      desc: "Designed to surface achievements, metrics, and recruiter-visible impact quickly.",
+      bestFor: "Sales, growth, operations, PM, analytics, business roles",
+    },
+    {
+      id: "classic-pro",
+      label: "Classic Pro",
+      badge: "Safe",
+      desc: "Timeless resume layout with ATS-safe structure and clean hierarchy.",
+      bestFor: "Traditional corporate, finance, education, public sector",
+    },
+    {
+      id: "studio-line",
+      label: "Studio Line",
+      badge: "Creator",
+      desc: "Sharper top profile treatment for portfolio, freelance, and hybrid professional roles.",
+      bestFor: "Freelancers, creators, developers, consultants, startups",
     },
   ];
 
@@ -226,6 +283,8 @@ export class AtsResumeBuilderComponent {
 
   selectedTemplate = signal<ResumeTemplateId>("ats-clean");
   selectedView = signal<BuilderView>("builder");
+  templateModalOpen = signal(false);
+  previewTemplate = signal<ResumeTemplateId>("ats-clean");
   exportBusy = signal(false);
   copyState = signal<"none" | "copied">("none");
   uploadState = signal<"idle" | "reading" | "ready" | "error">("idle");
@@ -233,6 +292,14 @@ export class AtsResumeBuilderComponent {
 
   resume: ResumeBuilderModel = this.getDefaultResume();
   analysis = signal<ResumeAnalysis | null>(null);
+
+  ngOnInit(): void {
+    this.restoreLocalDraft();
+  }
+
+  ngDoCheck(): void {
+    this.persistLocalDraftIfNeeded();
+  }
 
   get atsScore(): number {
     let score = 18;
@@ -254,6 +321,14 @@ export class AtsResumeBuilderComponent {
     return this.templates.find((t) => t.id === this.selectedTemplate())?.label ?? "";
   }
 
+  get previewTemplateLabel(): string {
+    return this.templates.find((t) => t.id === this.previewTemplate())?.label ?? "";
+  }
+
+  get previewTemplateDescription(): string {
+    return this.templates.find((t) => t.id === this.previewTemplate())?.desc ?? "";
+  }
+
   get scoreLabel(): string {
     const score = this.atsScore;
     if (score >= 82) return "Strong ATS-ready resume";
@@ -263,9 +338,24 @@ export class AtsResumeBuilderComponent {
 
   readonly analysisInsights = computed(() => this.analysis());
 
-  selectTemplate(id: ResumeTemplateId): void {
+  openTemplatePreview(id: ResumeTemplateId): void {
+    this.previewTemplate.set(id);
+    this.templateModalOpen.set(true);
+  }
+
+  applyTemplate(id: ResumeTemplateId): void {
     this.selectedTemplate.set(id);
+    this.previewTemplate.set(id);
     this.selectedView.set("preview");
+    this.templateModalOpen.set(false);
+    this.persistLocalDraftIfNeeded(true);
+  }
+
+  scrollTemplateSlider(direction: -1 | 1): void {
+    const element = this.templateSliderRef?.nativeElement;
+    if (!element) return;
+    const amount = Math.max(260, element.clientWidth * 0.82);
+    element.scrollBy({ left: direction * amount, behavior: "smooth" });
   }
 
   applyPreset(preset: ResumePreset): void {
@@ -449,6 +539,12 @@ export class AtsResumeBuilderComponent {
     this.uploadState.set("idle");
     this.uploadError.set("");
     this.selectedView.set("builder");
+    this.selectedTemplate.set("ats-clean");
+    this.previewTemplate.set("ats-clean");
+    if (typeof localStorage !== "undefined") {
+      localStorage.removeItem(this.resumeStorageKey);
+    }
+    this.lastPersistedSnapshot = "";
   }
 
   async onResumeUpload(event: Event): Promise<void> {
@@ -828,5 +924,54 @@ export class AtsResumeBuilderComponent {
       experience: [{ role: "", company: "", location: "", start: "", end: "", bullets: "" }],
       education: [{ degree: "", institution: "", year: "", notes: "" }],
     };
+  }
+
+  private persistLocalDraftIfNeeded(force = false): void {
+    if (typeof localStorage === "undefined") return;
+    const snapshot = JSON.stringify({
+      selectedTemplate: this.selectedTemplate(),
+      previewTemplate: this.previewTemplate(),
+      resume: this.resume,
+      selectedView: this.selectedView(),
+      analysis: this.analysis(),
+    });
+
+    if (!force && snapshot === this.lastPersistedSnapshot) return;
+    this.lastPersistedSnapshot = snapshot;
+    try {
+      localStorage.setItem(this.resumeStorageKey, snapshot);
+    } catch {
+      // ignore storage write failure
+    }
+  }
+
+  private restoreLocalDraft(): void {
+    if (typeof localStorage === "undefined") return;
+    try {
+      const raw = localStorage.getItem(this.resumeStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        selectedTemplate?: ResumeTemplateId;
+        previewTemplate?: ResumeTemplateId;
+        resume?: ResumeBuilderModel;
+        selectedView?: BuilderView;
+        analysis?: ResumeAnalysis | null;
+      };
+      if (parsed.resume) this.resume = parsed.resume;
+      if (parsed.selectedTemplate) this.selectedTemplate.set(parsed.selectedTemplate);
+      if (parsed.previewTemplate) this.previewTemplate.set(parsed.previewTemplate);
+      else if (parsed.selectedTemplate) this.previewTemplate.set(parsed.selectedTemplate);
+      if (parsed.selectedView) this.selectedView.set(parsed.selectedView);
+      if (parsed.analysis) this.analysis.set(parsed.analysis);
+      this.lastPersistedSnapshot = JSON.stringify({
+        selectedTemplate: this.selectedTemplate(),
+        previewTemplate: this.previewTemplate(),
+        resume: this.resume,
+        selectedView: this.selectedView(),
+        analysis: this.analysis(),
+      });
+    } catch {
+      this.lastPersistedSnapshot = "";
+    }
   }
 }

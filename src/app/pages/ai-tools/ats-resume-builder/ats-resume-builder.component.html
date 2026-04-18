@@ -51,13 +51,18 @@
             </div>
           </div>
 
-          <div class="templateRail">
+          <div class="templateNav">
+            <button type="button" class="miniBtn" (click)="scrollTemplateSlider(-1)">← Previous</button>
+            <button type="button" class="miniBtn" (click)="scrollTemplateSlider(1)">Next →</button>
+          </div>
+
+          <div class="templateRail" #templateSlider>
             <button
               *ngFor="let template of templates"
               type="button"
               class="templateCard"
               [class.activeTemplate]="selectedTemplate() === template.id"
-              (click)="selectTemplate(template.id)"
+              (click)="openTemplatePreview(template.id)"
             >
               <span class="templateBadge">{{ template.badge }}</span>
               <strong>{{ template.label }}</strong>
@@ -444,7 +449,13 @@
               'template-ats-clean': selectedTemplate() === 'ats-clean',
               'template-modern-accent': selectedTemplate() === 'modern-accent',
               'template-executive-slate': selectedTemplate() === 'executive-slate',
-              'template-minimal-mono': selectedTemplate() === 'minimal-mono'
+              'template-minimal-mono': selectedTemplate() === 'minimal-mono',
+              'template-bold-sidebar': selectedTemplate() === 'bold-sidebar',
+              'template-career-focus': selectedTemplate() === 'career-focus',
+              'template-soft-profile': selectedTemplate() === 'soft-profile',
+              'template-impact-grid': selectedTemplate() === 'impact-grid',
+              'template-classic-pro': selectedTemplate() === 'classic-pro',
+              'template-studio-line': selectedTemplate() === 'studio-line'
             }"
           >
             <header class="resumeHeader">
@@ -560,5 +571,117 @@
     <button type="button" class="btn primary" [disabled]="exportBusy()" (click)="exportPdf()">
       {{ exportBusy() ? 'Exporting…' : 'Download PDF' }}
     </button>
+  </div>
+
+  <div class="templateModalOverlay" *ngIf="templateModalOpen()" (click)="templateModalOpen.set(false)">
+    <section class="templateModal cardGlass" (click)="$event.stopPropagation()">
+      <div class="workspaceHead">
+        <div>
+          <div class="eyebrow">Template preview</div>
+          <h2>{{ previewTemplateLabel }}</h2>
+          <p class="sectionMeta">{{ previewTemplateDescription }}</p>
+        </div>
+        <div class="workspaceActions">
+          <button type="button" class="btn ghost" (click)="templateModalOpen.set(false)">Close</button>
+          <button type="button" class="btn primary" (click)="applyTemplate(previewTemplate())">Use this template</button>
+        </div>
+      </div>
+
+      <article
+        #modalResumePreview
+        class="resumeCanvas templateModalCanvas"
+        [ngClass]="{
+          'template-ats-clean': previewTemplate() === 'ats-clean',
+          'template-modern-accent': previewTemplate() === 'modern-accent',
+          'template-executive-slate': previewTemplate() === 'executive-slate',
+          'template-minimal-mono': previewTemplate() === 'minimal-mono',
+          'template-bold-sidebar': previewTemplate() === 'bold-sidebar',
+          'template-career-focus': previewTemplate() === 'career-focus',
+          'template-soft-profile': previewTemplate() === 'soft-profile',
+          'template-impact-grid': previewTemplate() === 'impact-grid',
+          'template-classic-pro': previewTemplate() === 'classic-pro',
+          'template-studio-line': previewTemplate() === 'studio-line'
+        }"
+      >
+        <header class="resumeHeader">
+          <div class="identity">
+            <h2>{{ resume.fullName || 'Your Name' }}</h2>
+            <p class="headline">{{ resume.headline || 'Add a recruiter-friendly headline' }}</p>
+          </div>
+
+          <div class="contact">
+            <span *ngIf="resume.email">{{ resume.email }}</span>
+            <span *ngIf="resume.phone">{{ resume.phone }}</span>
+            <span *ngIf="resume.location">{{ resume.location }}</span>
+            <span *ngIf="resume.linkedin">{{ resume.linkedin }}</span>
+            <span *ngIf="resume.portfolio">{{ resume.portfolio }}</span>
+          </div>
+        </header>
+
+        <section class="resumeSection" *ngIf="resume.summary">
+          <h3>Professional Summary</h3>
+          <p>{{ resume.summary }}</p>
+        </section>
+
+        <section class="resumeSection" *ngIf="resume.skills">
+          <h3>Core Skills</h3>
+          <p>{{ resume.skills }}</p>
+        </section>
+
+        <section class="resumeSection" *ngIf="resume.experience.length">
+          <h3>Experience</h3>
+          <article class="resumeItem" *ngFor="let item of resume.experience">
+            <div class="resumeItemHead" *ngIf="item.role || item.company">
+              <strong>{{ item.role || 'Role title' }}</strong>
+              <span>{{ item.company }}</span>
+              <span *ngIf="item.location">{{ item.location }}</span>
+              <span *ngIf="item.start || item.end">{{ item.start }}{{ item.start && item.end ? ' — ' : '' }}{{ item.end }}</span>
+            </div>
+            <ul *ngIf="item.bullets">
+              <li *ngFor="let bullet of item.bullets.split('\n')">{{ bullet }}</li>
+            </ul>
+          </article>
+        </section>
+
+        <section class="resumeSection" *ngIf="resume.projects.length">
+          <h3>Projects</h3>
+          <article class="resumeItem" *ngFor="let item of resume.projects">
+            <div class="resumeItemHead" *ngIf="item.name || item.subtitle">
+              <strong>{{ item.name || 'Project name' }}</strong>
+              <span>{{ item.subtitle }}</span>
+            </div>
+            <ul *ngIf="item.bullets">
+              <li *ngFor="let bullet of item.bullets.split('\n')">{{ bullet }}</li>
+            </ul>
+          </article>
+        </section>
+
+        <section class="resumeSection" *ngIf="resume.education.length">
+          <h3>Education</h3>
+          <article class="resumeItem" *ngFor="let item of resume.education">
+            <div class="resumeItemHead" *ngIf="item.degree || item.institution">
+              <strong>{{ item.degree || 'Qualification' }}</strong>
+              <span>{{ item.institution }}</span>
+              <span *ngIf="item.year">{{ item.year }}</span>
+            </div>
+            <p *ngIf="item.notes">{{ item.notes }}</p>
+          </article>
+        </section>
+
+        <section class="resumeSection" *ngIf="resume.achievements">
+          <h3>Achievements</h3>
+          <ul>
+            <li *ngFor="let bullet of resume.achievements.split('\n')">{{ bullet }}</li>
+          </ul>
+        </section>
+
+        <section class="resumeSection" *ngIf="resume.certifications">
+          <h3>Certifications</h3>
+          <ul>
+            <li *ngFor="let bullet of resume.certifications.split('\n')">{{ bullet }}</li>
+          </ul>
+        </section>
+      </article>
+    </section>
   </div>
 </div>

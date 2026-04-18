@@ -49,7 +49,13 @@ type StudioMockupId =
   | "hoarding"
   | "shirt"
   | "shopping-bag"
-  | "table-tent";
+  | "table-tent"
+  | "heart-frame"
+  | "couple-frame"
+  | "invitation-card"
+  | "phone-mockup"
+  | "wedding-card"
+  | "polaroid";
 
 @Component({
   standalone: true,
@@ -687,7 +693,13 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
     { id: "hoarding",     name: "Hoarding",    icon: "🏙️", label: "Billboard",     desc: "Outdoor media" },
     { id: "shirt",        name: "T-Shirt",     icon: "👕",  label: "T-Shirt",      desc: "Merchandise" },
     { id: "shopping-bag", name: "Bag",         icon: "🛍️", label: "Shopping Bag",  desc: "Retail" },
-    { id: "table-tent",   name: "Table Tent",  icon: "🍽️", label: "Table Tent",   desc: "Restaurant" },
+    { id: "table-tent",      name: "Table Tent",    icon: "🍽️", label: "Table Tent",      desc: "Restaurant" },
+    { id: "heart-frame",     name: "Heart",         icon: "💕", label: "Heart Frame",     desc: "Romantic" },
+    { id: "couple-frame",    name: "Couple",        icon: "👫", label: "Couple Frame",    desc: "For two" },
+    { id: "invitation-card", name: "Invitation",    icon: "💌", label: "Invitation Card", desc: "Elegant RSVP" },
+    { id: "phone-mockup",    name: "Phone",         icon: "📱", label: "Phone Screen",    desc: "App preview" },
+    { id: "wedding-card",    name: "Wedding",       icon: "💍", label: "Wedding Card",    desc: "Special day" },
+    { id: "polaroid",        name: "Polaroid",      icon: "📷", label: "Polaroid",        desc: "Photo frame" },
   ] as const;
 
   studio = {
@@ -791,6 +803,7 @@ export class QrDetailPage implements OnDestroy, AfterViewInit {
   };
 ngAfterViewInit(): void {
   this.viewReady = true;
+  this.precomputeMockupThumbs();
   window.addEventListener("resize", this._onResize, { passive: true });
 
   queueMicrotask(() => {
@@ -3054,9 +3067,17 @@ ngAfterViewInit(): void {
     this.applyStudioMockup(id);
   }
 
-  private buildStudioMockupDataUrl(id: StudioMockupId): string {
+  mockupThumbUrls: Partial<Record<StudioMockupId, string>> = {};
+
+  buildStudioMockupDataUrl(id: StudioMockupId): string {
     const svg = this.buildStudioMockupSvg(id);
     return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+  }
+
+  private precomputeMockupThumbs(): void {
+    for (const m of this.studioMockups) {
+      this.mockupThumbUrls[m.id as StudioMockupId] = this.buildStudioMockupDataUrl(m.id as StudioMockupId);
+    }
   }
 
   private buildStudioMockupSvg(id: StudioMockupId): string {
@@ -3135,6 +3156,175 @@ ngAfterViewInit(): void {
           <rect x="500" y="320" width="200" height="180" rx="18" fill="#eceff5" stroke="#94a3b8" stroke-width="6"/>
           <text x="600" y="114" font-family="Arial, sans-serif" font-size="48" font-weight="700" text-anchor="middle" fill="#111827">Print on Table Tent</text>
         </svg>`,
+      "heart-frame": `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <defs>
+            <linearGradient id="hfBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0f3"/><stop offset="100%" stop-color="#fce7f3"/></linearGradient>
+            <linearGradient id="hfHeart" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fb7185"/><stop offset="100%" stop-color="#be123c"/></linearGradient>
+          </defs>
+          <rect width="1200" height="800" fill="url(#hfBg)"/>
+          <circle cx="130" cy="140" r="10" fill="#fda4af" opacity="0.5"/>
+          <circle cx="190" cy="90" r="6" fill="#fda4af" opacity="0.4"/>
+          <circle cx="1060" cy="170" r="8" fill="#fda4af" opacity="0.45"/>
+          <circle cx="1010" cy="110" r="6" fill="#fda4af" opacity="0.35"/>
+          <circle cx="100" cy="620" r="7" fill="#fda4af" opacity="0.4"/>
+          <circle cx="1110" cy="590" r="9" fill="#fda4af" opacity="0.4"/>
+          <circle cx="300" cy="740" r="5" fill="#fda4af" opacity="0.3"/>
+          <circle cx="900" cy="760" r="6" fill="#fda4af" opacity="0.3"/>
+          <path d="M600 640 C600 640 245 472 245 302 C245 186 334 136 430 136 C510 136 568 176 600 216 C632 176 690 136 770 136 C866 136 955 186 955 302 C955 472 600 640 600 640 Z" fill="url(#hfHeart)" opacity="0.92"/>
+          <path d="M600 594 C600 594 306 452 306 314 C306 222 382 182 458 182 C526 182 574 212 600 248 C626 212 674 182 742 182 C818 182 894 222 894 314 C894 452 600 594 600 594 Z" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="3"/>
+          <rect x="488" y="278" width="224" height="224" rx="24" fill="rgba(255,255,255,0.90)" stroke="rgba(255,255,255,0.6)" stroke-width="5"/>
+          <rect x="502" y="292" width="52" height="52" rx="8" fill="#fda4af" opacity="0.18"/>
+          <rect x="646" y="292" width="52" height="52" rx="8" fill="#fda4af" opacity="0.18"/>
+          <rect x="502" y="428" width="52" height="52" rx="8" fill="#fda4af" opacity="0.18"/>
+          <text x="600" y="86" font-family="Georgia,serif" font-size="46" font-weight="700" text-anchor="middle" fill="#9f1239">Heart Frame</text>
+          <text x="600" y="730" font-family="Georgia,serif" font-size="22" text-anchor="middle" fill="#be123c" font-style="italic">Scan with love ♥</text>
+        </svg>`,
+      "couple-frame": `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <defs>
+            <linearGradient id="cfBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fdf4ff"/><stop offset="100%" stop-color="#ede9fe"/></linearGradient>
+            <linearGradient id="cfLeft" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f5d0fe" stop-opacity="0.6"/><stop offset="100%" stop-color="#ddd6fe" stop-opacity="0.4"/></linearGradient>
+          </defs>
+          <rect width="1200" height="800" fill="url(#cfBg)"/>
+          <rect x="0" y="0" width="580" height="800" fill="url(#cfLeft)"/>
+          <line x1="580" y1="50" x2="580" y2="750" stroke="#c4b5fd" stroke-width="2" stroke-dasharray="7,8"/>
+          <circle cx="580" cy="130" r="14" fill="#a78bfa" opacity="0.5"/>
+          <circle cx="580" cy="400" r="22" fill="#fb7185" opacity="0.7"/>
+          <circle cx="580" cy="670" r="14" fill="#a78bfa" opacity="0.5"/>
+          <circle cx="250" cy="220" r="56" fill="#7c3aed" opacity="0.78"/>
+          <rect x="192" y="292" width="116" height="180" rx="28" fill="#8b5cf6" opacity="0.72"/>
+          <path d="M192 470 Q250 520 308 470 L308 490 Q250 545 192 490 Z" fill="#7c3aed" opacity="0.5"/>
+          <circle cx="355" cy="238" r="46" fill="#db2777" opacity="0.76"/>
+          <rect x="305" y="298" width="100" height="162" rx="26" fill="#ec4899" opacity="0.70"/>
+          <path d="M305 460 Q355 506 405 460 L405 480 Q355 528 305 480 Z" fill="#db2777" opacity="0.48"/>
+          <path d="M285 350 Q290 340 308 338 Q326 336 340 330" fill="none" stroke="#c4b5fd" stroke-width="4" opacity="0.6"/>
+          <path d="M580 386 C580 386 566 376 566 368 C566 362 570 358 574 358 C577 358 579 360 580 362 C581 360 583 358 586 358 C590 358 594 362 594 368 C594 376 580 386 580 386 Z" fill="#fb7185"/>
+          <text x="285" y="610" font-family="Georgia,serif" font-size="30" font-weight="700" text-anchor="middle" fill="#4c1d95" font-style="italic">Together</text>
+          <text x="285" y="650" font-family="Georgia,serif" font-size="20" text-anchor="middle" fill="#6d28d9" font-style="italic">forever</text>
+          <text x="870" y="160" font-family="Georgia,serif" font-size="32" font-weight="700" text-anchor="middle" fill="#4c1d95">Scan to connect</text>
+          <rect x="718" y="208" width="304" height="304" rx="28" fill="rgba(255,255,255,0.82)" stroke="#c4b5fd" stroke-width="5"/>
+          <rect x="732" y="222" width="64" height="64" rx="10" fill="#a78bfa" opacity="0.14"/>
+          <rect x="858" y="222" width="64" height="64" rx="10" fill="#a78bfa" opacity="0.14"/>
+          <rect x="732" y="434" width="64" height="64" rx="10" fill="#a78bfa" opacity="0.14"/>
+          <text x="870" y="566" font-family="Georgia,serif" font-size="20" text-anchor="middle" fill="#6d28d9" font-style="italic">Our story, one scan away</text>
+          <text x="870" y="720" font-family="Arial,sans-serif" font-size="38" font-weight="800" text-anchor="middle" fill="#4c1d95">Couple Frame</text>
+        </svg>`,
+      "invitation-card": `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <rect width="1200" height="800" fill="#fdf8f0"/>
+          <rect x="160" y="50" width="880" height="700" rx="22" fill="#fffdf8" stroke="#d4af37" stroke-width="3"/>
+          <rect x="178" y="68" width="844" height="664" rx="14" fill="none" stroke="#d4af37" stroke-width="1.5" opacity="0.45" stroke-dasharray="6,5"/>
+          <path d="M178 80 L228 80 L228 88 M178 80 L178 130 L186 130" stroke="#d4af37" stroke-width="2.5" fill="none"/>
+          <path d="M1022 80 L972 80 L972 88 M1022 80 L1022 130 L1014 130" stroke="#d4af37" stroke-width="2.5" fill="none"/>
+          <path d="M178 720 L228 720 L228 712 M178 720 L178 670 L186 670" stroke="#d4af37" stroke-width="2.5" fill="none"/>
+          <path d="M1022 720 L972 720 L972 712 M1022 720 L1022 670 L1014 670" stroke="#d4af37" stroke-width="2.5" fill="none"/>
+          <ellipse cx="245" cy="148" rx="22" ry="28" fill="#fda4af" opacity="0.45"/>
+          <ellipse cx="245" cy="128" rx="14" ry="18" fill="#fda4af" opacity="0.35"/>
+          <ellipse cx="245" cy="168" rx="14" ry="18" fill="#fda4af" opacity="0.35"/>
+          <ellipse cx="955" cy="148" rx="22" ry="28" fill="#fda4af" opacity="0.45"/>
+          <ellipse cx="955" cy="128" rx="14" ry="18" fill="#fda4af" opacity="0.35"/>
+          <ellipse cx="955" cy="168" rx="14" ry="18" fill="#fda4af" opacity="0.35"/>
+          <text x="600" y="154" font-family="Georgia,serif" font-size="56" font-weight="700" text-anchor="middle" fill="#8b6914">You're Invited</text>
+          <line x1="290" y1="182" x2="910" y2="182" stroke="#d4af37" stroke-width="1.5"/>
+          <circle cx="600" cy="182" r="7" fill="#d4af37"/>
+          <circle cx="290" cy="182" r="4" fill="#d4af37"/>
+          <circle cx="910" cy="182" r="4" fill="#d4af37"/>
+          <text x="600" y="230" font-family="Georgia,serif" font-size="22" text-anchor="middle" fill="#b8962a" font-style="italic">Please join us for a special celebration</text>
+          <rect x="460" y="268" width="280" height="280" rx="26" fill="#fdf8f0" stroke="#d4af37" stroke-width="4"/>
+          <rect x="476" y="284" width="72" height="72" rx="10" fill="none" stroke="#c8a951" stroke-width="3" opacity="0.45"/>
+          <rect x="652" y="284" width="72" height="72" rx="10" fill="none" stroke="#c8a951" stroke-width="3" opacity="0.45"/>
+          <rect x="476" y="460" width="72" height="72" rx="10" fill="none" stroke="#c8a951" stroke-width="3" opacity="0.45"/>
+          <line x1="290" y1="614" x2="910" y2="614" stroke="#d4af37" stroke-width="1.5"/>
+          <circle cx="600" cy="614" r="7" fill="#d4af37"/>
+          <circle cx="290" cy="614" r="4" fill="#d4af37"/>
+          <circle cx="910" cy="614" r="4" fill="#d4af37"/>
+          <text x="600" y="660" font-family="Georgia,serif" font-size="28" text-anchor="middle" fill="#8b6914" font-style="italic">Scan to RSVP</text>
+          <text x="600" y="704" font-family="Georgia,serif" font-size="17" text-anchor="middle" fill="#c8a951">Join us for a special celebration</text>
+        </svg>`,
+      "phone-mockup": `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <defs>
+            <linearGradient id="pmBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e3a5f"/></linearGradient>
+            <linearGradient id="pmPhone" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+          </defs>
+          <rect width="1200" height="800" fill="url(#pmBg)"/>
+          <ellipse cx="600" cy="420" rx="270" ry="330" fill="#3b82f6" opacity="0.07"/>
+          <rect x="425" y="55" width="350" height="690" rx="50" fill="url(#pmPhone)" stroke="#334155" stroke-width="8"/>
+          <rect x="416" y="196" width="8" height="72" rx="4" fill="#475569"/>
+          <rect x="416" y="288" width="8" height="52" rx="4" fill="#475569"/>
+          <rect x="776" y="218" width="8" height="88" rx="4" fill="#475569"/>
+          <rect x="448" y="92" width="304" height="616" rx="34" fill="#f8fafc"/>
+          <rect x="554" y="100" width="92" height="26" rx="13" fill="#1e293b"/>
+          <circle cx="612" cy="113" r="8" fill="#0f172a"/>
+          <circle cx="612" cy="113" r="4" fill="#1d4ed8" opacity="0.45"/>
+          <rect x="466" y="146" width="268" height="506" rx="20" fill="#f1f5f9"/>
+          <rect x="466" y="146" width="268" height="54" rx="20" fill="#6366f1"/>
+          <rect x="466" y="176" width="268" height="24" fill="#6366f1"/>
+          <text x="600" y="181" font-family="Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">Scan QR Code</text>
+          <rect x="506" y="230" width="188" height="188" rx="18" fill="#fff" stroke="#e2e8f0" stroke-width="3"/>
+          <rect x="516" y="240" width="46" height="46" rx="8" fill="#6366f1" opacity="0.18"/>
+          <rect x="648" y="240" width="46" height="46" rx="8" fill="#6366f1" opacity="0.18"/>
+          <rect x="516" y="372" width="46" height="46" rx="8" fill="#6366f1" opacity="0.18"/>
+          <line x1="506" y1="324" x2="694" y2="324" stroke="#6366f1" stroke-width="2.5" opacity="0.55" stroke-dasharray="8,5"/>
+          <text x="600" y="450" font-family="Arial,sans-serif" font-size="14" text-anchor="middle" fill="#64748b">Point camera at QR code</text>
+          <rect x="542" y="472" width="116" height="40" rx="20" fill="#6366f1"/>
+          <text x="600" y="497" font-family="Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#fff">Scan Now</text>
+          <rect x="557" y="678" width="86" height="6" rx="3" fill="#94a3b8"/>
+          <text x="600" y="36" font-family="Arial,sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="#f8fafc">Phone Screen</text>
+        </svg>`,
+      "wedding-card": `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <rect width="1200" height="800" fill="#fdf7ef"/>
+          <rect x="140" y="55" width="920" height="690" rx="24" fill="#fffdf9" stroke="#c8a951" stroke-width="2.5"/>
+          <rect x="156" y="71" width="888" height="658" rx="16" fill="none" stroke="#c8a951" stroke-width="1" opacity="0.4"/>
+          <circle cx="500" cy="196" r="52" fill="none" stroke="#d4af37" stroke-width="9"/>
+          <circle cx="550" cy="196" r="52" fill="none" stroke="#d4af37" stroke-width="9" opacity="0.72"/>
+          <path d="M477 162 L500 148 L523 162 L523 180 L500 196 L477 180 Z" fill="#d4af37" opacity="0.55"/>
+          <circle cx="870" cy="175" r="22" fill="#fda4af" opacity="0.65"/>
+          <circle cx="900" cy="154" r="14" fill="#fda4af" opacity="0.5"/>
+          <circle cx="900" cy="196" r="14" fill="#fda4af" opacity="0.5"/>
+          <circle cx="848" cy="152" r="11" fill="#fecdd3" opacity="0.6"/>
+          <circle cx="848" cy="198" r="11" fill="#fecdd3" opacity="0.6"/>
+          <line x1="870" y1="197" x2="870" y2="246" stroke="#86efac" stroke-width="3" opacity="0.75"/>
+          <line x1="848" y1="163" x2="848" y2="218" stroke="#86efac" stroke-width="2.5" opacity="0.6"/>
+          <line x1="900" y1="165" x2="900" y2="224" stroke="#86efac" stroke-width="2.5" opacity="0.6"/>
+          <text x="680" y="176" font-family="Georgia,serif" font-size="50" font-weight="700" text-anchor="middle" fill="#8b6914">Mr. &amp; Mrs.</text>
+          <text x="680" y="228" font-family="Georgia,serif" font-size="26" text-anchor="middle" fill="#b8962a" font-style="italic">We're getting married!</text>
+          <line x1="250" y1="270" x2="950" y2="270" stroke="#d4af37" stroke-width="1.5" opacity="0.55"/>
+          <circle cx="600" cy="270" r="6" fill="#d4af37" opacity="0.7"/>
+          <rect x="450" y="300" width="300" height="300" rx="28" fill="#fdf7ef" stroke="#d4af37" stroke-width="4"/>
+          <rect x="466" y="316" width="72" height="72" rx="10" fill="none" stroke="#c8a951" stroke-width="3" opacity="0.4"/>
+          <rect x="662" y="316" width="72" height="72" rx="10" fill="none" stroke="#c8a951" stroke-width="3" opacity="0.4"/>
+          <rect x="466" y="512" width="72" height="72" rx="10" fill="none" stroke="#c8a951" stroke-width="3" opacity="0.4"/>
+          <line x1="250" y1="658" x2="950" y2="658" stroke="#d4af37" stroke-width="1.5" opacity="0.55"/>
+          <circle cx="600" cy="658" r="6" fill="#d4af37" opacity="0.7"/>
+          <text x="600" y="696" font-family="Georgia,serif" font-size="28" text-anchor="middle" fill="#8b6914" font-style="italic">Scan to RSVP</text>
+          <text x="600" y="732" font-family="Georgia,serif" font-size="17" text-anchor="middle" fill="#b8962a">Join us for our special day</text>
+        </svg>`,
+      "polaroid": `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+          <defs>
+            <linearGradient id="polBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0e7ff"/><stop offset="100%" stop-color="#f0fdf4"/></linearGradient>
+            <linearGradient id="polPhoto" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bfdbfe"/><stop offset="100%" stop-color="#ddd6fe"/></linearGradient>
+          </defs>
+          <rect width="1200" height="800" fill="url(#polBg)"/>
+          <rect x="352" y="122" width="496" height="568" rx="12" fill="#0f172a" opacity="0.14"/>
+          <rect x="344" y="114" width="512" height="572" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="2"/>
+          <rect x="372" y="142" width="456" height="392" rx="6" fill="url(#polPhoto)"/>
+          <rect x="474" y="192" width="252" height="252" rx="20" fill="rgba(255,255,255,0.88)" stroke="rgba(99,102,241,0.28)" stroke-width="4"/>
+          <rect x="488" y="206" width="52" height="52" rx="8" fill="#6366f1" opacity="0.15"/>
+          <rect x="614" y="206" width="52" height="52" rx="8" fill="#6366f1" opacity="0.15"/>
+          <rect x="488" y="332" width="52" height="52" rx="8" fill="#6366f1" opacity="0.15"/>
+          <rect x="372" y="534" width="456" height="114" fill="#fff"/>
+          <text x="600" y="582" font-family="Georgia,serif" font-size="26" text-anchor="middle" fill="#1e293b" font-style="italic">Scan &amp; remember this moment</text>
+          <text x="600" y="618" font-family="Arial,sans-serif" font-size="13" text-anchor="middle" fill="#94a3b8">smartutilitiesai.com</text>
+          <rect x="558" y="100" width="84" height="30" rx="7" fill="rgba(253,230,138,0.72)" stroke="rgba(202,184,100,0.5)" stroke-width="1"/>
+          <circle cx="196" cy="300" r="80" fill="#a5b4fc" opacity="0.18"/>
+          <circle cx="1004" cy="450" r="60" fill="#86efac" opacity="0.18"/>
+          <circle cx="160" cy="580" r="44" fill="#fda4af" opacity="0.14"/>
+          <text x="600" y="74" font-family="Arial,sans-serif" font-size="40" font-weight="700" text-anchor="middle" fill="#1e293b">Polaroid Frame</text>
+        </svg>`,
     };
 
     return templates[id];
@@ -3160,6 +3350,11 @@ ngAfterViewInit(): void {
     }).promise;
 
     this.studioPreviewUrl = canvas.toDataURL("image/png");
+  }
+
+  scrollToCompose() {
+    const el = document.querySelector(".composeCard");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   placeQrPreset(pos: PlacePreset) {
