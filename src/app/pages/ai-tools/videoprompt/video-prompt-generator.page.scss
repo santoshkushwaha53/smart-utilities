@@ -18,7 +18,7 @@
 .videoPromptPage .pageWrap {
   position: relative;
   z-index: 1;
-  width: min(1100px, calc(100% - 20px));
+  width: min(1440px, calc(100% - 20px));
   margin: 0 auto;
   padding: 18px 0 28px;
 }
@@ -73,8 +73,10 @@
 
 .videoPromptPage .toolIntro,
 .videoPromptPage .topDock,
+.videoPromptPage .outputHero,
 .videoPromptPage .compactInfo,
 .videoPromptPage .actionBar,
+.videoPromptPage .templateRail,
 .videoPromptPage .historyStrip,
 .videoPromptPage .searchIntentGrid,
 .videoPromptPage .studioShell {
@@ -218,6 +220,29 @@
   gap: 10px;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+.videoPromptPage .resultSummaryRow,
+.videoPromptPage .builderSummaryGrid {
+  display: grid;
+  gap: 10px;
+}
+
+.videoPromptPage .resultSummaryRow {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 14px;
+}
+
+.videoPromptPage .builderSummaryGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.videoPromptPage .builderLauncherHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
 .videoPromptPage .topDockMeta {
@@ -516,10 +541,32 @@
   align-items: start;
 }
 
+.videoPromptPage .singleColumnLayout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .videoPromptPage .templatePanel,
 .videoPromptPage .builder,
 .videoPromptPage .outputWrap {
   min-width: 0;
+}
+
+.videoPromptPage .outputHero {
+  scroll-margin-top: 90px;
+}
+
+.videoPromptPage .templateRailHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.videoPromptPage .templateRailNav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .videoPromptPage .historyHead {
@@ -629,6 +676,10 @@
   margin-bottom: 14px;
 }
 
+.videoPromptPage .compactTemplateToolbar {
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.6fr);
+}
+
 .videoPromptPage .templateList {
   display: grid;
   gap: 12px;
@@ -647,11 +698,29 @@
   border-radius: 999px;
 }
 
+.videoPromptPage .templateScroller {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.videoPromptPage .templateScroller::-webkit-scrollbar {
+  display: none;
+}
+
 .videoPromptPage .templateCard {
   border-radius: 20px;
   padding: 16px;
   display: grid;
   gap: 10px;
+}
+
+.videoPromptPage .templateCardWide {
+  flex: 0 0 320px;
 }
 
 .videoPromptPage .templateCard.activeTemplate {
@@ -716,11 +785,68 @@
   gap: 14px;
 }
 
+.videoPromptPage .builderBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  border: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(6px);
+}
+
+.videoPromptPage .builderModalCard {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  z-index: 59;
+  width: min(980px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  box-shadow: 0 26px 80px rgba(2, 8, 23, 0.34);
+}
+
+.videoPromptPage .builderFooter {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 10px;
+  padding: 12px 0 0;
+  margin-top: -2px;
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, 0), rgba(15, 23, 42, 0.92) 24%, rgba(15, 23, 42, 0.97));
+  backdrop-filter: blur(10px);
+}
+
 .videoPromptPage .builderSection {
   display: grid;
   gap: 0;
   padding: 0;
   overflow: hidden;
+}
+
+.videoPromptPage .builderTemplatePicker {
+  gap: 14px;
+  padding: 18px;
+}
+
+.videoPromptPage .builderTemplateHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.videoPromptPage .builderTemplateToolbar {
+  margin-bottom: 0;
+}
+
+.videoPromptPage .builderTemplateScroller {
+  padding-bottom: 2px;
+}
+
+.videoPromptPage .builderTemplateCard {
+  flex-basis: 300px;
 }
 
 .videoPromptPage .sectionToggle,
@@ -880,6 +1006,24 @@
   border-radius: 12px;
 }
 
+.videoPromptPage .mobileActionBar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 40;
+  display: none;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  border: 1px solid var(--border-soft, rgba(255,255,255,.12));
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.86));
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 46px rgba(2, 8, 23, 0.28);
+}
+
 .videoPromptPage pre {
   margin: 0;
   white-space: pre-wrap;
@@ -1017,6 +1161,15 @@
     grid-template-columns: 1fr;
   }
 
+  .videoPromptPage .compactTemplateToolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .videoPromptPage .resultSummaryRow,
+  .videoPromptPage .builderSummaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .videoPromptPage .templatePanel,
   .videoPromptPage .outputWrap {
     position: static;
@@ -1045,8 +1198,10 @@
 
   .videoPromptPage .toolIntro,
   .videoPromptPage .topDock,
+  .videoPromptPage .outputHero,
   .videoPromptPage .compactInfo,
   .videoPromptPage .actionBar,
+  .videoPromptPage .templateRail,
   .videoPromptPage .historyStrip,
   .videoPromptPage .searchIntentGrid,
   .videoPromptPage .studioShell {
@@ -1070,7 +1225,8 @@
   }
 
   .videoPromptPage .topDockMain,
-  .videoPromptPage .sectionHead {
+  .videoPromptPage .sectionHead,
+  .videoPromptPage .templateRailHead {
     margin-bottom: 10px;
   }
 
@@ -1100,12 +1256,18 @@
   .videoPromptPage .topDockMeta,
   .videoPromptPage .formGrid,
   .videoPromptPage .helperGrid,
-  .videoPromptPage .infoModalGrid {
+  .videoPromptPage .infoModalGrid,
+  .videoPromptPage .resultSummaryRow,
+  .videoPromptPage .builderSummaryGrid {
     grid-template-columns: 1fr;
   }
 
   .videoPromptPage .field.span2 {
     grid-column: span 1;
+  }
+
+  .videoPromptPage .templateCardWide {
+    flex-basis: min(88vw, 300px);
   }
 
   .videoPromptPage .sectionToggle {
@@ -1143,9 +1305,35 @@
 
   .videoPromptPage .historyHead,
   .videoPromptPage .historyCardTop,
-  .videoPromptPage .historyActions {
+  .videoPromptPage .historyActions,
+  .videoPromptPage .templateRailHead,
+  .videoPromptPage .builderLauncherHead {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .videoPromptPage .builderModalCard {
+    width: calc(100vw - 14px);
+    max-height: calc(100vh - 14px);
+    border-radius: 18px;
+  }
+
+  .videoPromptPage .builderTemplateHead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .videoPromptPage .builderFooter,
+  .videoPromptPage .mobileActionBar {
+    grid-template-columns: 1fr;
+  }
+
+  .videoPromptPage .mobileActionBar {
+    display: grid;
+  }
+
+  .videoPromptPage .pageWrap {
+    padding-bottom: 92px;
   }
 
   .videoPromptPage .copyBtn {

@@ -2,8 +2,10 @@ import { CommonModule } from "@angular/common";
 import { HttpClient } from "@angular/common/http";
 import {
   Component,
+  ElementRef,
   OnDestroy,
   OnInit,
+  ViewChild,
   computed,
   inject,
   signal,
@@ -79,6 +81,18 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
   private readonly historyStorageKey = "smartutilitiesai_video_prompt_history_v1";
 
+  @ViewChild("templateScroller")
+  templateScrollerRef?: ElementRef<HTMLDivElement>;
+
+  @ViewChild("builderTemplateScroller")
+  builderTemplateScrollerRef?: ElementRef<HTMLDivElement>;
+
+  @ViewChild("outputHero")
+  outputHeroRef?: ElementRef<HTMLElement>;
+
+  @ViewChild("builderSubjectInput")
+  builderSubjectInputRef?: ElementRef<HTMLInputElement>;
+
   selectedChip = signal<string>("scene");
   selectedDemo = signal<ExampleType | null>(null);
   selectedToolGuide = signal<ToolGuideType>("runway");
@@ -91,6 +105,7 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
   sectionAdvancedOpen = signal(false);
 
   infoModalOpen = signal(false);
+  builderModalOpen = signal(false);
   strengthOpen = signal(false);
   guideOpen = signal(false);
   modesOpen = signal(false);
@@ -515,6 +530,7 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
 
     this.copiedKey.set(null);
     this.savePromptToHistory();
+    this.focusGeneratedOutput();
   }
 
   fillExample(type: ExampleType): void {
@@ -674,6 +690,45 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
     this.sectionAdvancedOpen.set(false);
   }
 
+  openBuilderModal(): void {
+    this.builderModalOpen.set(true);
+
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        this.builderSubjectInputRef?.nativeElement?.focus();
+      }, 50);
+    }
+  }
+
+  closeBuilderModal(): void {
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    this.builderModalOpen.set(false);
+  }
+
+  generatePromptAndFocus(): void {
+    this.generatePrompt();
+  }
+
+  generateFromBuilder(): void {
+    this.generatePrompt();
+    this.closeBuilderModal();
+  }
+
+  scrollTemplateRow(direction: -1 | 1): void {
+    const el = this.builderModalOpen()
+      ? this.builderTemplateScrollerRef?.nativeElement
+      : this.templateScrollerRef?.nativeElement;
+    if (!el) return;
+
+    const amount = Math.max(260, el.clientWidth * 0.86);
+    el.scrollBy({
+      left: direction * amount,
+      behavior: "smooth",
+    });
+  }
+
   scoreLabel(): string {
     const score = this.promptScore();
     if (score >= 75) return "Strong prompt setup";
@@ -784,6 +839,7 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
     this.generated.toolReadyPrompt = item.toolPrompt;
     this.selectedOutputTab.set("all");
     this.copiedKey.set(null);
+    this.focusGeneratedOutput();
   }
 
   removeHistoryItem(id: string): void {
@@ -880,6 +936,21 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
       return `open with ${subject} inside ${scene}`;
     }
     return "open with a visually striking first frame that instantly establishes the mood";
+  }
+
+  private focusGeneratedOutput(): void {
+    const el = this.outputHeroRef?.nativeElement;
+    if (!el || typeof window === "undefined") return;
+
+    const scrollToOutput = () => {
+      el.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    };
+
+    requestAnimationFrame(scrollToOutput);
+    window.setTimeout(scrollToOutput, 180);
   }
 
   private getDefaultForm(): VideoPromptForm {
