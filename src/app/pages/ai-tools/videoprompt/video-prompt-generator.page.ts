@@ -15,6 +15,7 @@ type ToolGuideType = "runway" | "veo" | "pika" | "kling";
 type OutputTabType =
   | "all"
   | "master"
+  | "tool"
   | "camera"
   | "scene"
   | "negative"
@@ -55,6 +56,18 @@ interface VideoPromptTemplate {
   form: Partial<VideoPromptForm>;
 }
 
+interface SavedPromptHistoryItem {
+  id: string;
+  title: string;
+  summary: string;
+  subject: string;
+  platform: string;
+  style: string;
+  generatedAt: string;
+  masterPrompt: string;
+  toolPrompt: string;
+}
+
 @Component({
   selector: "app-video-prompt-generator-page",
   standalone: true,
@@ -64,6 +77,7 @@ interface VideoPromptTemplate {
 })
 export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
+  private readonly historyStorageKey = "smartutilitiesai_video_prompt_history_v1";
 
   selectedChip = signal<string>("scene");
   selectedDemo = signal<ExampleType | null>(null);
@@ -87,6 +101,7 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
   templatesError = signal<string>("");
   templates = signal<VideoPromptTemplate[]>([]);
   appliedTemplateId = signal<string | null>(null);
+  promptHistory = signal<SavedPromptHistoryItem[]>([]);
 
   goals = [
     "Cinematic scene",
@@ -278,11 +293,13 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
 
   generated = {
     masterPrompt: "",
+    toolReadyPrompt: "",
     shortPrompt: "",
     cameraNotes: "",
     sceneBreakdown: "",
     negativePrompt: "",
     voiceoverStarter: "",
+    promptStrategy: "",
   };
 
   promptScore = computed(() => {
@@ -325,6 +342,7 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
+    this.loadPromptHistory();
     this.loadTemplates();
   }
 
@@ -361,11 +379,13 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
   markDirty(): void {
     this.generated = {
       masterPrompt: "",
+      toolReadyPrompt: "",
       shortPrompt: "",
       cameraNotes: "",
       sceneBreakdown: "",
       negativePrompt: "",
       voiceoverStarter: "",
+      promptStrategy: "",
     };
     this.copiedKey.set(null);
   }
@@ -381,11 +401,17 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
     const textOverlay = this.clean(this.form.textOverlay);
     const negative = this.clean(this.form.negative);
     const directorNotes = this.clean(this.form.directorNotes);
+    const shotIntent = this.getShotIntent();
+    const motionIntent = this.getMotionIntent();
+    const platformIntent = this.getPlatformIntent();
+    const toolIntent = this.activeToolGuide().title.replace("-style prompt guidance", "");
+    const openingHook = this.buildOpeningHook(subject, scene, action);
 
     const master = [
-      `Create a ${this.form.duration} ${this.form.platform} AI-generated video in ${this.form.aspectRatio} format.`,
+      `Create a ${this.form.duration} ${this.form.platform} AI-generated video in ${this.form.aspectRatio} format with premium production quality.`,
       `Main concept: ${subject || "a visually strong central subject with cinematic presence"}.`,
       `Video goal: ${this.form.goal}.`,
+      `Platform intent: ${platformIntent}.`,
       `Style: ${this.form.style}.`,
       `Environment: ${this.form.environment}.`,
       `Scene setting: ${scene || "a detailed, visually rich environment with depth and atmosphere"}.`,
@@ -397,13 +423,35 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
       `Camera movement: ${this.form.cameraMovement}.`,
       `Lens look: ${this.form.lens}.`,
       `Pacing: ${this.form.pacing}.`,
+      `Shot priority: ${shotIntent}.`,
+      `Motion treatment: ${motionIntent}.`,
       `Audience: ${audience || "general viewers"}.`,
       `Visual details to emphasize: ${details || "rich textures, realistic depth, clean composition, premium detail"}.`,
       sound ? `Sound design / music feel: ${sound}.` : "",
       textOverlay ? `Text overlay: "${textOverlay}".` : "",
       voice ? `Voiceover or spoken line inspiration: ${voice}.` : "",
       directorNotes ? `Director notes: ${directorNotes}.` : "",
-      `Ensure realistic motion, clean subject consistency, strong composition, premium production quality, detailed textures, visually coherent backgrounds, and cinematic transitions.`,
+      `Opening hook: ${openingHook}.`,
+      `Ensure realistic motion, clean subject consistency, strong composition, believable lighting interaction, premium production quality, detailed textures, visually coherent backgrounds, and cinematic transitions.`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const toolReadyPrompt = [
+      `${toolIntent} prompt:`,
+      `Subject: ${subject || "high-detail cinematic subject"}.`,
+      `Scene: ${scene || this.form.environment}.`,
+      `Action: ${action || "natural realistic motion"}.`,
+      `Look: ${this.form.style}, ${this.form.colorTone.toLowerCase()}, ${this.form.lighting.toLowerCase()}.`,
+      `Camera: ${this.form.cameraAngle.toLowerCase()}, ${this.form.cameraMovement.toLowerCase()}, ${this.form.lens.toLowerCase()}.`,
+      `Mood and pacing: ${this.form.mood.toLowerCase()}, ${this.form.pacing.toLowerCase()}.`,
+      `Technical target: ${this.form.duration}, ${this.form.aspectRatio}, optimized for ${this.form.platform}.`,
+      `Details: ${details || "clean texture, premium depth, stable subject identity, realistic material response"}.`,
+      textOverlay ? `On-screen text: ${textOverlay}.` : "",
+      sound ? `Audio feel: ${sound}.` : "",
+      voice ? `Voice or narration: ${voice}.` : "",
+      directorNotes ? `Direction: ${directorNotes}.` : "",
+      `Avoid: ${negative || "flicker, identity drift, broken anatomy, bad hands, blurry face, random artifacts, cheap CGI look"}.`,
     ]
       .filter(Boolean)
       .join(" ");
@@ -424,15 +472,17 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
       `Use ${this.form.cameraAngle.toLowerCase()} with ${this.form.cameraMovement.toLowerCase()}.`,
       `Lens treatment: ${this.form.lens}.`,
       `Keep motion ${this.form.pacing.toLowerCase()}.`,
-      `Maintain stable framing, cinematic realism, natural depth, and smooth subject tracking.`,
+      `Maintain stable framing, cinematic realism, natural depth, clean focus control, and smooth subject tracking.`,
+      `Include an opening visual hook, then escalate into stronger subject emphasis by the middle beat.`,
       `Avoid random camera jitter unless intentionally stylistic.`,
     ].join(" ");
 
     const sceneBreakdown = [
-      `Scene 1: Establish the environment with ${this.form.cameraAngle.toLowerCase()} and clear atmospheric detail.`,
-      `Scene 2: Focus on the subject — ${subject || "main subject"} — showing ${action || "natural movement"} with stronger emotional emphasis.`,
-      `Scene 3: Add detail shots that highlight ${details || "texture, lighting, and story elements"}.`,
-      `Scene 4: End with a visually memorable closing frame that matches the ${this.form.mood.toLowerCase()} tone.`,
+      `Scene 1: Hook the viewer immediately with ${openingHook.toLowerCase()} using ${this.form.cameraAngle.toLowerCase()} and strong atmosphere.`,
+      `Scene 2: Establish the world with ${scene || this.form.environment.toLowerCase()} and visible cinematic depth.`,
+      `Scene 3: Focus on ${subject || "the main subject"} showing ${action || "natural movement"} with stronger emotional emphasis.`,
+      `Scene 4: Add detail shots that highlight ${details || "texture, lighting, and story elements"}.`,
+      `Scene 5: End with a visually memorable closing frame that matches the ${this.form.mood.toLowerCase()} tone and supports the video goal.`,
     ].join(" ");
 
     const negativePrompt = [
@@ -446,16 +496,25 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
           subject || "the main subject"
         } for ${this.form.platform}.`;
 
+    const promptStrategy = [
+      `Best use case: ${this.form.goal} for ${this.form.platform}.`,
+      `Why this prompt is stronger: it defines subject, environment, action, camera language, pacing, mood, and negative controls in one structure.`,
+      `For even better output, keep subject identity consistent across shots and avoid changing too many visual ideas in one scene.`,
+    ].join(" ");
+
     this.generated = {
       masterPrompt: master,
+      toolReadyPrompt,
       shortPrompt,
       cameraNotes,
       sceneBreakdown,
       negativePrompt,
       voiceoverStarter,
+      promptStrategy,
     };
 
     this.copiedKey.set(null);
+    this.savePromptToHistory();
   }
 
   fillExample(type: ExampleType): void {
@@ -653,6 +712,9 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
       "MASTER PROMPT",
       this.generated.masterPrompt,
       "",
+      "TOOL-READY PROMPT",
+      this.generated.toolReadyPrompt,
+      "",
       "SHORT PROMPT",
       this.generated.shortPrompt,
       "",
@@ -667,6 +729,9 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
       "",
       "VOICEOVER STARTER",
       this.generated.voiceoverStarter,
+      "",
+      "PROMPT STRATEGY",
+      this.generated.promptStrategy,
     ].join("\n");
 
     if (!full.trim()) return;
@@ -684,11 +749,13 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
 
     this.generated = {
       masterPrompt: "",
+      toolReadyPrompt: "",
       shortPrompt: "",
       cameraNotes: "",
       sceneBreakdown: "",
       negativePrompt: "",
       voiceoverStarter: "",
+      promptStrategy: "",
     };
 
     this.copiedKey.set(null);
@@ -712,6 +779,23 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
     if (this.copyTimer) clearTimeout(this.copyTimer);
   }
 
+  useHistoryItem(item: SavedPromptHistoryItem): void {
+    this.generated.masterPrompt = item.masterPrompt;
+    this.generated.toolReadyPrompt = item.toolPrompt;
+    this.selectedOutputTab.set("all");
+    this.copiedKey.set(null);
+  }
+
+  removeHistoryItem(id: string): void {
+    this.promptHistory.set(this.promptHistory().filter((item) => item.id !== id));
+    this.persistPromptHistory();
+  }
+
+  clearPromptHistory(): void {
+    this.promptHistory.set([]);
+    this.persistPromptHistory();
+  }
+
   private showCopiedState(key: string): void {
     this.copiedKey.set(key);
 
@@ -722,6 +806,80 @@ export class VideoPromptGeneratorPageComponent implements OnInit, OnDestroy {
 
   private clean(value: string): string {
     return (value || "").trim();
+  }
+
+  private loadPromptHistory(): void {
+    if (typeof localStorage === "undefined") return;
+
+    try {
+      const raw = localStorage.getItem(this.historyStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        this.promptHistory.set(parsed.slice(0, 5));
+      }
+    } catch {
+      this.promptHistory.set([]);
+    }
+  }
+
+  private persistPromptHistory(): void {
+    if (typeof localStorage === "undefined") return;
+
+    try {
+      localStorage.setItem(this.historyStorageKey, JSON.stringify(this.promptHistory().slice(0, 5)));
+    } catch {
+      // no-op
+    }
+  }
+
+  private savePromptToHistory(): void {
+    if (!this.generated.masterPrompt.trim()) return;
+
+    const item: SavedPromptHistoryItem = {
+      id: `${Date.now()}`,
+      title: this.clean(this.form.goal) || "Video prompt",
+      summary: `${this.form.style} • ${this.form.platform} • ${this.form.duration}`,
+      subject: this.clean(this.form.subject) || "Untitled subject",
+      platform: this.form.platform,
+      style: this.form.style,
+      generatedAt: new Date().toISOString(),
+      masterPrompt: this.generated.masterPrompt,
+      toolPrompt: this.generated.toolReadyPrompt,
+    };
+
+    const next = [item, ...this.promptHistory()].slice(0, 5);
+    this.promptHistory.set(next);
+    this.persistPromptHistory();
+  }
+
+  private getShotIntent(): string {
+    return `${this.form.cameraAngle}, ${this.form.cameraMovement}, ${this.form.lens}, ${this.form.pacing.toLowerCase()}`;
+  }
+
+  private getMotionIntent(): string {
+    return `Use believable subject motion, smooth transitions, stable identity, and visual continuity that fits ${this.form.goal.toLowerCase()}`;
+  }
+
+  private getPlatformIntent(): string {
+    const platform = this.form.platform.toLowerCase();
+    if (platform.includes("short") || platform.includes("reel") || platform.includes("tiktok")) {
+      return "Hook early, keep visuals punchy, and make each second scroll-stopping";
+    }
+    if (platform.includes("ad") || platform.includes("website")) {
+      return "Prioritize product clarity, conversion focus, and premium framing";
+    }
+    return "Balance cinematic quality, story clarity, and strong viewer retention";
+  }
+
+  private buildOpeningHook(subject: string, scene: string, action: string): string {
+    if (subject && action) {
+      return `open with ${subject} ${action}`;
+    }
+    if (subject && scene) {
+      return `open with ${subject} inside ${scene}`;
+    }
+    return "open with a visually striking first frame that instantly establishes the mood";
   }
 
   private getDefaultForm(): VideoPromptForm {

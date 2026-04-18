@@ -1677,18 +1677,18 @@ export const routes: Routes = [
 },
 {
   path: "ai-tools/video-prompt-generator",
-  title: "AI Video Prompt Generator — Cinematic, Reel & Story Video Prompts | SmartUtilitiesAI",
+  title: "AI Video Prompt Generator — Runway, Veo, Reel, Ad & Cinematic Video Prompts | SmartUtilitiesAI",
   loadComponent: () =>
     import("./pages/ai-tools/videoprompt/video-prompt-generator.page").then(
       (m) => m.VideoPromptGeneratorPageComponent
     ),
   data: {
     seo: {
-      title: "AI Video Prompt Generator — Cinematic, Reel & Story Video Prompts | SmartUtilitiesAI",
+      title: "AI Video Prompt Generator — Runway, Veo, Reel, Ad & Cinematic Video Prompts | SmartUtilitiesAI",
       description:
-        "Generate AI video prompts for cinematic scenes, reels, ads, storytelling, shorts, camera directions, motion notes, and creative scene planning.",
+        "Generate high-quality AI video prompts for Runway, Veo, Kling, Pika, reels, cinematic scenes, ads, storytelling, shorts, camera directions, motion notes, and scene planning.",
       keywords:
-        "AI video prompt generator, cinematic prompt generator, reel prompt generator, video AI prompts, storytelling video prompts, camera prompt generator",
+        "AI video prompt generator, Runway prompt generator, Veo prompt generator, Kling prompt generator, cinematic video prompt generator, reel prompt generator, text to video prompt, video AI prompts, storytelling video prompts, camera prompt generator",
     },
     trustHero: {
       enabled: true,

@@ -24,6 +24,7 @@
           <span class="benefitPill">🎵 Music visuals</span>
           <span class="benefitPill">🧠 Structured outputs</span>
           <span class="benefitPill">⚡ Faster workflow</span>
+          <span class="benefitPill">📈 Search-friendly ideas</span>
         </div>
 
         <div class="heroActions">
@@ -84,6 +85,11 @@
         <div class="miniMetaCard">
           <span class="miniMetaLabel">Selected category</span>
           <strong>{{ selectedTemplateCategory() }}</strong>
+        </div>
+
+        <div class="miniMetaCard">
+          <span class="miniMetaLabel">Saved history</span>
+          <strong>{{ promptHistory().length }}/5</strong>
         </div>
 
         <div class="miniMetaActions">
@@ -205,6 +211,36 @@
 
       <div class="formStatus" *ngIf="!generated.masterPrompt">
         ✨ Update your fields and click <strong>Generate Prompt</strong> to refresh the output.
+      </div>
+    </section>
+
+    <section class="historyStrip cardGlass" *ngIf="promptHistory().length">
+      <div class="sectionHead historyHead">
+        <div>
+          <div class="eyebrow">Saved locally</div>
+          <h2>Recent video prompt history</h2>
+          <p class="sectionSub">Your latest 5 generated prompts stay in this browser for quick reuse.</p>
+        </div>
+        <button class="btn ghost btnMini" type="button" (click)="clearPromptHistory()">Clear history</button>
+      </div>
+
+      <div class="historyGrid">
+        <article class="historyCard" *ngFor="let item of promptHistory()">
+          <div class="historyCardTop">
+            <div>
+              <strong>{{ item.title }}</strong>
+              <p>{{ item.subject }}</p>
+            </div>
+            <button class="btn ghost btnMini" type="button" (click)="removeHistoryItem(item.id)">Remove</button>
+          </div>
+          <div class="historyMeta">
+            <span>{{ item.summary }}</span>
+          </div>
+          <div class="historyActions">
+            <button class="btn primary btnMini" type="button" (click)="useHistoryItem(item)">Use output</button>
+            <button class="btn ghost btnMini" type="button" (click)="copyText('history-' + item.id, item.masterPrompt)">Copy master</button>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -549,6 +585,7 @@
             <div class="outputTabs">
               <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'all'" (click)="selectedOutputTab.set('all')">All</button>
               <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'master'" (click)="selectedOutputTab.set('master')">Master</button>
+              <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'tool'" (click)="selectedOutputTab.set('tool')">Tool Ready</button>
               <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'camera'" (click)="selectedOutputTab.set('camera')">Camera</button>
               <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'scene'" (click)="selectedOutputTab.set('scene')">Scene</button>
               <button type="button" class="tabBtn" [class.activeTab]="selectedOutputTab() === 'negative'" (click)="selectedOutputTab.set('negative')">Negative</button>
@@ -573,6 +610,16 @@
                   </button>
                 </div>
                 <pre>{{ generated.masterPrompt }}</pre>
+              </article>
+
+              <article class="resultCard" *ngIf="selectedOutputTab() === 'all' || selectedOutputTab() === 'tool'">
+                <div class="resultHead">
+                  <h3>Tool-Ready Prompt</h3>
+                  <button type="button" class="copyBtn" [class.copied]="copiedKey() === 'toolReadyPrompt'" (click)="copyText('toolReadyPrompt', generated.toolReadyPrompt)">
+                    {{ copiedKey() === 'toolReadyPrompt' ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+                <pre>{{ generated.toolReadyPrompt }}</pre>
               </article>
 
               <article class="resultCard" *ngIf="selectedOutputTab() === 'all'">
@@ -624,10 +671,47 @@
                 </div>
                 <pre>{{ generated.voiceoverStarter }}</pre>
               </article>
+
+              <article class="resultCard" *ngIf="selectedOutputTab() === 'all'">
+                <div class="resultHead">
+                  <h3>Prompt Strategy</h3>
+                  <button type="button" class="copyBtn" [class.copied]="copiedKey() === 'promptStrategy'" (click)="copyText('promptStrategy', generated.promptStrategy)">
+                    {{ copiedKey() === 'promptStrategy' ? 'Copied ✓' : 'Copy' }}
+                  </button>
+                </div>
+                <pre>{{ generated.promptStrategy }}</pre>
+              </article>
             </div>
           </section>
         </aside>
       </div>
+    </section>
+
+    <section class="searchIntentGrid">
+      <article class="cardGlass seoInfoCard">
+        <div class="eyebrow">Popular use cases</div>
+        <h2>What people search this tool for</h2>
+        <div class="intentChips">
+          <span class="intentChip">AI video prompt generator</span>
+          <span class="intentChip">Cinematic video prompt</span>
+          <span class="intentChip">Runway prompt generator</span>
+          <span class="intentChip">Veo prompt builder</span>
+          <span class="intentChip">Reels prompt generator</span>
+          <span class="intentChip">Product ad video prompt</span>
+          <span class="intentChip">Storytelling video prompts</span>
+          <span class="intentChip">Text to video prompt ideas</span>
+        </div>
+      </article>
+
+      <article class="cardGlass seoInfoCard">
+        <div class="eyebrow">Why it works</div>
+        <h2>Better prompts for better videos</h2>
+        <ul class="seoBulletList">
+          <li>Combines subject, scene, action, camera, mood, sound, and negative prompt in one structured output.</li>
+          <li>Creates both a detailed master prompt and a shorter tool-ready version for faster pasting into AI video tools.</li>
+          <li>Helps with cinematic scenes, ads, reels, shorts, music visuals, explainers, and storytelling clips.</li>
+        </ul>
+      </article>
     </section>
   </div>
 
