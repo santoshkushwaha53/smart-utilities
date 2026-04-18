@@ -1,0 +1,400 @@
+<div class="theme resumePromptPage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob blobOne"></span>
+    <span class="blob blobTwo"></span>
+    <span class="blob blobThree"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <section class="hero cardGlass">
+      <div class="heroContent">
+        <div class="heroBadge">📄 SmartUtilitiesAI Career Studio</div>
+        <h1>{{ h1 }}</h1>
+        <p class="heroDesc">
+          {{ introCopy }}
+        </p>
+
+        <div class="trustChipRow">
+          <span class="trustChip" *ngFor="let chip of trustChips">{{ chip }}</span>
+        </div>
+
+        <div class="heroActions">
+          <button class="btn primary" type="button" (click)="triggerHeroPrompt('Resume prompt')">
+            Generate Resume Prompt
+          </button>
+          <button class="btn ghost" type="button" (click)="triggerHeroPrompt('ATS improvement prompt')">
+            ATS Prompt
+          </button>
+          <button class="btn ghost" type="button" (click)="triggerHeroPrompt('Cover letter prompt')">
+            Cover Letter Prompt
+          </button>
+        </div>
+      </div>
+
+      <div class="heroSide">
+        <article class="heroInfoCard cardSoft">
+          <span class="eyebrow">Built for real users</span>
+          <h2>From students to senior professionals</h2>
+          <p>
+            Generate sharper prompts for resumes, LinkedIn, cover letters, and interviews with a browser-first, private workflow.
+          </p>
+        </article>
+
+        <article class="heroInfoCard cardSoft">
+          <span class="eyebrow">Privacy-first</span>
+          <p>Your content stays in your browser in this version. No mandatory sign-up. Designed for quick and private use.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="leftPanel">
+        <section class="cardGlass compactCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Quick profession picks</div>
+              <h2>Start with a profession</h2>
+            </div>
+            <button class="miniLinkBtn" type="button" (click)="fillExampleInput()">Use example input</button>
+          </div>
+
+          <div class="presetRail">
+            <button
+              *ngFor="let preset of professionPresets"
+              type="button"
+              class="presetChip"
+              [class.activePreset]="activePresetId() === preset.id"
+              (click)="applyProfessionPreset(preset)"
+            >
+              <span class="presetIcon">{{ preset.icon }}</span>
+              <span class="presetLabel">{{ preset.label }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="cardGlass formCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Prompt builder</div>
+              <h2>Build your career prompt</h2>
+              <p class="sectionMeta">Fill only what you know. The tool still generates a strong usable prompt.</p>
+            </div>
+          </div>
+
+          <div class="formGrid">
+            <label class="field">
+              <span>Experience level</span>
+              <select
+                [ngModel]="form.experienceLevel"
+                (ngModelChange)="setField('experienceLevel', $event)"
+              >
+                <option *ngFor="let item of experienceLevels" [ngValue]="item">{{ item }}</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Tone / style</span>
+              <select [ngModel]="form.tone" (ngModelChange)="setField('tone', $event)">
+                <option *ngFor="let item of tones" [ngValue]="item">{{ item }}</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Profession / role</span>
+              <input
+                type="text"
+                [ngModel]="form.profession"
+                (ngModelChange)="setField('profession', $event)"
+                placeholder="Software Engineer, Teacher, Nurse, Sales Executive..."
+              />
+            </label>
+
+            <label class="field">
+              <span>Industry</span>
+              <input
+                type="text"
+                [ngModel]="form.industry"
+                (ngModelChange)="setField('industry', $event)"
+                placeholder="Technology, Education, Healthcare, Finance..."
+              />
+            </label>
+
+            <label class="field">
+              <span>Country</span>
+              <input
+                type="text"
+                [ngModel]="form.country"
+                (ngModelChange)="setField('country', $event)"
+                placeholder="Malaysia, India, Singapore, UK..."
+              />
+            </label>
+
+            <label class="field">
+              <span>Target job title</span>
+              <input
+                type="text"
+                [ngModel]="form.targetJobTitle"
+                (ngModelChange)="setField('targetJobTitle', $event)"
+                placeholder="Frontend Engineer, Project Manager, Teacher..."
+              />
+            </label>
+
+            <label class="field span2">
+              <span>Skills</span>
+              <textarea
+                rows="3"
+                [ngModel]="form.skills"
+                (ngModelChange)="setField('skills', $event)"
+                placeholder="Add tools, platforms, capabilities, domain skills, and strengths separated by commas."
+              ></textarea>
+              <small>{{ textCount(form.skills) }} characters</small>
+            </label>
+
+            <label class="field span2">
+              <span>Achievements</span>
+              <textarea
+                rows="3"
+                [ngModel]="form.achievements"
+                (ngModelChange)="setField('achievements', $event)"
+                placeholder="Share outcomes, results, projects, wins, process improvements, revenue, savings, growth, or impact."
+              ></textarea>
+              <small>Even short notes help the AI generate stronger bullet guidance.</small>
+            </label>
+
+            <label class="field span2">
+              <span>Current resume text</span>
+              <textarea
+                rows="5"
+                [ngModel]="form.currentResumeText"
+                (ngModelChange)="setField('currentResumeText', $event)"
+                placeholder="Paste your current summary, experience bullets, project details, or rough resume draft."
+              ></textarea>
+              <small>{{ textCount(form.currentResumeText) }} characters</small>
+            </label>
+
+            <label class="field span2">
+              <span>Job description</span>
+              <textarea
+                rows="5"
+                [ngModel]="form.jobDescription"
+                (ngModelChange)="setField('jobDescription', $event)"
+                placeholder="Paste a target job post for ATS-focused tailoring, keyword alignment, and better targeting."
+              ></textarea>
+              <small>{{ textCount(form.jobDescription) }} characters</small>
+            </label>
+
+            <label class="field span2">
+              <span>Output type</span>
+              <select [ngModel]="form.outputType" (ngModelChange)="selectOutputType($event)">
+                <option *ngFor="let item of outputTabs()" [ngValue]="item.id">{{ item.id }}</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="builderActions">
+            <button class="btn primary" type="button" (click)="generatePrompt()">
+              Generate Prompt
+            </button>
+            <button class="btn ghost" type="button" (click)="generateAnotherVariation()">
+              Generate Another Variation
+            </button>
+            <button class="btn ghost" type="button" (click)="resetAll()">
+              Reset
+            </button>
+          </div>
+        </section>
+
+        <section class="cardGlass helperCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Prompt quality</div>
+              <h2>{{ promptStrengthLabel() }}</h2>
+            </div>
+            <div class="scoreBadge">{{ checklistScore() }}%</div>
+          </div>
+
+          <div class="scoreBar">
+            <span class="scoreFill" [style.width.%]="checklistScore()"></span>
+          </div>
+
+          <ul class="checklist">
+            <li *ngFor="let item of promptChecklist()" [class.done]="item.done">
+              <span class="checkIcon">{{ item.done ? '✓' : '•' }}</span>
+              <span>{{ item.label }}</span>
+            </li>
+          </ul>
+
+          <div class="privacyNote">
+            <strong>Private by design:</strong> your content stays in your browser in this version, with no required sign-up.
+          </div>
+        </section>
+      </aside>
+
+      <section class="rightPanel">
+        <div class="workspaceCard cardGlass">
+          <div class="workspaceTop">
+            <div>
+              <div class="eyebrow">Output workspace</div>
+              <h2>{{ currentDefinition().label }}</h2>
+              <p class="sectionMeta">{{ currentDefinition().description }}</p>
+            </div>
+
+            <div class="workspaceActions">
+              <button
+                class="btn ghost"
+                type="button"
+                [class.successBtn]="copiedState() === 'prompt'"
+                [disabled]="!generatedPrompt"
+                (click)="copyPrompt()"
+              >
+                {{ copiedState() === 'prompt' ? 'Copied ✓' : 'Copy Prompt' }}
+              </button>
+              <button class="btn ghost" type="button" (click)="generateAnotherVariation()">
+                Another Variation
+              </button>
+            </div>
+          </div>
+
+          <div class="outputTypeTabs">
+            <button
+              *ngFor="let item of outputTabs()"
+              type="button"
+              class="tabBtn"
+              [class.activeTab]="activeOutputType() === item.id"
+              (click)="selectOutputType(item.id, true)"
+            >
+              {{ item.shortLabel }}
+            </button>
+          </div>
+
+          <div class="qualityModeRow">
+            <button
+              *ngFor="let mode of qualityModes"
+              type="button"
+              class="qualityChip"
+              [class.activeQuality]="selectedQualityMode() === mode.id"
+              (click)="setQualityMode(mode.id)"
+            >
+              {{ mode.label }}
+            </button>
+          </div>
+
+          <div class="qualityHelper">
+            {{ qualityHelper() }}
+          </div>
+
+          <div class="outputEmpty cardSoft" *ngIf="!generatedPrompt">
+            <div class="emptyIcon">🚀</div>
+            <h3>Generate your first prompt</h3>
+            <p>
+              Add a role, a target title, or paste your resume text. Even a few details are enough to produce a useful prompt for ChatGPT, Claude, Gemini, and similar tools.
+            </p>
+            <div class="emptyActions">
+              <button class="btn primary" type="button" (click)="generatePrompt()">Generate Prompt</button>
+              <button class="btn ghost" type="button" (click)="fillExampleInput()">Use Example Input</button>
+            </div>
+          </div>
+
+          <div class="outputBody" *ngIf="generatedPrompt">
+            <div class="statusRow">
+              <span class="statusPill">{{ form.outputType }}</span>
+              <span class="statusPill">{{ selectedQualityMode() }}</span>
+              <span class="statusPill">{{ form.experienceLevel }}</span>
+              <span class="statusPill" *ngIf="dirtySinceGenerate">Updated inputs not generated yet</span>
+            </div>
+
+            <article class="promptCard">
+              <div class="promptCardHead">
+                <h3>Generated prompt</h3>
+                <span class="promptUseHint">Ready to paste into ChatGPT, Claude, Gemini, or similar tools</span>
+              </div>
+              <pre>{{ generatedPrompt }}</pre>
+            </article>
+
+            <div class="insightGrid">
+              <article class="insightCard cardSoft">
+                <h3>Best for</h3>
+                <ul>
+                  <li *ngFor="let item of bestForItems()">{{ item }}</li>
+                </ul>
+              </article>
+
+              <article class="insightCard cardSoft">
+                <h3>What this prompt does</h3>
+                <ul>
+                  <li *ngFor="let item of whatThisPromptDoesItems()">{{ item }}</li>
+                </ul>
+              </article>
+
+              <article class="insightCard cardSoft">
+                <h3>Tips before using</h3>
+                <ul>
+                  <li *ngFor="let item of tipItems()">{{ item }}</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <section class="seoInfoGrid">
+          <article class="cardGlass seoCard">
+            <div class="eyebrow">Resume prompt generator</div>
+            <h2>Built for practical job-ready workflows</h2>
+            <p>{{ seoIntro }}</p>
+          </article>
+
+          <article class="cardGlass seoCard">
+            <div class="eyebrow">No heavy setup</div>
+            <h2>Fast, private, and mobile-friendly</h2>
+            <p>
+              Create ATS resume prompts, cover letter prompts, LinkedIn summary prompts, fresher resume prompts, and executive resume prompts in a clean browser-first flow.
+            </p>
+          </article>
+        </section>
+      </section>
+    </section>
+
+    <section class="faqSection cardGlass">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">FAQ</div>
+          <h2>Common questions</h2>
+          <p class="sectionMeta">Useful answers written for real users, students, job seekers, freelancers, and experienced professionals.</p>
+        </div>
+      </div>
+
+      <div class="faqGrid">
+        <article class="faqItem cardSoft" *ngFor="let item of faqs">
+          <h3>{{ item.question }}</h3>
+          <p>{{ item.answer }}</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="relatedTools cardGlass">
+      <div class="sectionHead">
+        <div>
+          <div class="eyebrow">Related tools</div>
+          <h2>Useful next steps for your job workflow</h2>
+        </div>
+      </div>
+
+      <div class="relatedGrid">
+        <a
+          *ngFor="let tool of relatedTools"
+          [routerLink]="tool.route"
+          class="relatedCard cardSoft"
+        >
+          <h3>{{ tool.label }}</h3>
+          <p>{{ tool.desc }}</p>
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <div class="mobileStickyBar">
+    <button class="btn ghost" type="button" (click)="fillExampleInput()">Example</button>
+    <button class="btn primary" type="button" (click)="generatePrompt()">Generate Prompt</button>
+  </div>
+</div>

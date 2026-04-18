@@ -1676,6 +1676,35 @@ export const routes: Routes = [
   },
 },
 {
+  path: "ai-tools/resume-prompt-generator",
+  title: "AI Resume Prompt Generator — ATS Resume, Cover Letter, LinkedIn & Interview Prompts | SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/ai-tools/resume-prompt-generator/resume-prompt-generator.component").then(
+      (m) => m.ResumePromptGeneratorComponent
+    ),
+  data: {
+    seo: {
+      title: "AI Resume Prompt Generator — ATS Resume, Cover Letter, LinkedIn & Interview Prompts | SmartUtilitiesAI",
+      description:
+        "Generate ATS-focused resume prompts, cover letter prompts, LinkedIn headline prompts, LinkedIn About prompts, interview prep prompts, fresher resume prompts, career switch prompts, and executive resume prompts.",
+      keywords:
+        "resume prompt generator, ATS resume prompt, cover letter prompt generator, LinkedIn summary prompt, AI resume prompt, fresher resume prompt, student CV prompt, executive resume prompt, interview prep prompt",
+    },
+    trustHero: {
+      enabled: true,
+      title: "Build smarter resume prompts in seconds",
+      subtitle:
+        "Generate ATS-focused prompts for resumes, cover letters, LinkedIn, and interview prep with a privacy-first browser experience.",
+      features: [
+        "Privacy-first browser workflow",
+        "Mobile-friendly prompt generation",
+        "ATS and recruiter-focused outputs",
+        "Useful for students to senior professionals",
+      ],
+    },
+  },
+},
+{
   path: "ai-tools/video-prompt-generator",
   title: "AI Video Prompt Generator — Runway, Veo, Reel, Ad & Cinematic Video Prompts | SmartUtilitiesAI",
   loadComponent: () =>

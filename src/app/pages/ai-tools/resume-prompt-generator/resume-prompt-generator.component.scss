@@ -1,0 +1,810 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+:host,
+:host * {
+  box-sizing: border-box;
+}
+
+.resumePromptPage {
+  position: relative;
+  width: 100%;
+  color: var(--text);
+  overflow-x: clip;
+}
+
+.resumePromptPage .pageWrap {
+  position: relative;
+  z-index: 1;
+  width: min(1440px, calc(100% - 20px));
+  margin: 0 auto;
+  padding: 16px 0 32px;
+}
+
+.resumePromptPage .bgFx {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: clip;
+}
+
+.resumePromptPage .blob {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 999px;
+  filter: blur(78px);
+  opacity: 0.2;
+}
+
+.resumePromptPage .blobOne {
+  top: -180px;
+  left: -180px;
+  background: rgba(37, 99, 235, 0.18);
+}
+
+.resumePromptPage .blobTwo {
+  top: 5%;
+  right: -200px;
+  background: rgba(255, 122, 24, 0.15);
+}
+
+.resumePromptPage .blobThree {
+  left: 22%;
+  bottom: -240px;
+  background: rgba(34, 197, 94, 0.11);
+}
+
+.resumePromptPage .gridGlow {
+  position: absolute;
+  inset: -2px;
+  background:
+    radial-gradient(900px 420px at 12% 6%, rgba(37, 99, 235, 0.11), transparent 60%),
+    radial-gradient(820px 420px at 90% 10%, rgba(255, 122, 24, 0.1), transparent 60%),
+    radial-gradient(760px 420px at 50% 90%, rgba(34, 197, 94, 0.08), transparent 62%);
+}
+
+.resumePromptPage .cardGlass,
+.resumePromptPage .cardSoft,
+.resumePromptPage .promptCard,
+.resumePromptPage .statusPill,
+.resumePromptPage .trustChip,
+.resumePromptPage .presetChip,
+.resumePromptPage .tabBtn,
+.resumePromptPage .qualityChip {
+  border: 1px solid var(--border-soft, rgba(255, 255, 255, 0.12));
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.025)),
+    color-mix(in srgb, var(--surface, #121826) 88%, transparent);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px);
+}
+
+.resumePromptPage .cardGlass {
+  border-radius: 24px;
+  padding: 18px;
+}
+
+.resumePromptPage .cardSoft,
+.resumePromptPage .promptCard {
+  border-radius: 20px;
+  padding: 16px;
+}
+
+.resumePromptPage h1,
+.resumePromptPage h2,
+.resumePromptPage h3,
+.resumePromptPage p {
+  margin: 0;
+}
+
+.resumePromptPage h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.02;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.resumePromptPage h2 {
+  font-size: clamp(1.08rem, 2vw, 1.45rem);
+  line-height: 1.18;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.resumePromptPage h3 {
+  font-size: 1rem;
+  line-height: 1.3;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.resumePromptPage p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.resumePromptPage .eyebrow {
+  margin-bottom: 6px;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.resumePromptPage .sectionHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.resumePromptPage .sectionMeta {
+  margin-top: 6px;
+  max-width: 700px;
+}
+
+.resumePromptPage .hero,
+.resumePromptPage .faqSection,
+.resumePromptPage .relatedTools {
+  margin-bottom: 16px;
+}
+
+.resumePromptPage .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.resumePromptPage .heroBadge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 34px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-soft, rgba(255, 255, 255, 0.12));
+}
+
+.resumePromptPage .heroDesc {
+  max-width: 760px;
+  margin-top: 12px;
+}
+
+.resumePromptPage .trustChipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.resumePromptPage .trustChip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 9px 13px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.resumePromptPage .heroActions,
+.resumePromptPage .builderActions,
+.resumePromptPage .workspaceActions,
+.resumePromptPage .emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.resumePromptPage .heroActions {
+  margin-top: 16px;
+}
+
+.resumePromptPage .heroSide {
+  display: grid;
+  gap: 12px;
+}
+
+.resumePromptPage .heroInfoCard {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.resumePromptPage .workspace {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.88fr) minmax(0, 2.12fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.resumePromptPage .leftPanel,
+.resumePromptPage .rightPanel {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.resumePromptPage .rightPanel {
+  align-content: start;
+}
+
+.resumePromptPage .workspaceCard {
+  position: sticky;
+  top: 92px;
+}
+
+.resumePromptPage .compactCard,
+.resumePromptPage .formCard,
+.resumePromptPage .helperCard {
+  overflow: hidden;
+}
+
+.resumePromptPage .presetRail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.resumePromptPage .presetRail::-webkit-scrollbar {
+  display: none;
+}
+
+.resumePromptPage .presetChip {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.resumePromptPage .presetChip:hover,
+.resumePromptPage .tabBtn:hover,
+.resumePromptPage .qualityChip:hover,
+.resumePromptPage .btn:hover,
+.resumePromptPage .miniLinkBtn:hover {
+  transform: translateY(-1px);
+}
+
+.resumePromptPage .activePreset,
+.resumePromptPage .activeTab,
+.resumePromptPage .activeQuality {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--brand, #ff7a18), var(--accent, #2563eb));
+  box-shadow:
+    0 12px 28px color-mix(in srgb, var(--brand, #ff7a18) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.resumePromptPage .presetIcon {
+  font-size: 1rem;
+}
+
+.resumePromptPage .btn,
+.resumePromptPage .miniLinkBtn {
+  appearance: none;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    filter 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.resumePromptPage .btn {
+  min-height: 46px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-soft, rgba(255, 255, 255, 0.12));
+}
+
+.resumePromptPage .btn.primary {
+  color: #fff;
+  border: 0;
+  background: linear-gradient(135deg, var(--brand, #ff7a18), var(--accent, #2563eb));
+  box-shadow:
+    0 12px 24px color-mix(in srgb, var(--brand, #ff7a18) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.resumePromptPage .btn.ghost,
+.resumePromptPage .miniLinkBtn {
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface, #121826) 88%, transparent);
+  border: 1px solid var(--border-soft, rgba(255, 255, 255, 0.12));
+}
+
+.resumePromptPage .successBtn {
+  background: linear-gradient(135deg, #16a34a, #22c55e) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+}
+
+.resumePromptPage .miniLinkBtn {
+  min-height: 40px;
+  padding: 9px 12px;
+}
+
+.resumePromptPage .formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.resumePromptPage .field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.resumePromptPage .field span {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.resumePromptPage .field small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.resumePromptPage .field.span2 {
+  grid-column: span 2;
+}
+
+.resumePromptPage .field input,
+.resumePromptPage .field select,
+.resumePromptPage .field textarea {
+  width: 100%;
+  min-width: 0;
+  border-radius: 15px;
+  border: 1px solid var(--border-soft, rgba(255, 255, 255, 0.12));
+  background: color-mix(in srgb, var(--surface, #121826) 88%, transparent);
+  color: var(--text);
+  padding: 12px 13px;
+  font: inherit;
+  outline: none;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.resumePromptPage .field input::placeholder,
+.resumePromptPage .field textarea::placeholder {
+  color: var(--muted);
+}
+
+.resumePromptPage .field input:focus,
+.resumePromptPage .field select:focus,
+.resumePromptPage .field textarea:focus {
+  border-color: color-mix(in srgb, var(--brand, #ff7a18) 42%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand, #ff7a18) 14%, transparent);
+}
+
+.resumePromptPage .field textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.resumePromptPage .builderActions {
+  margin-top: 16px;
+}
+
+.resumePromptPage .helperCard .scoreBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-weight: 900;
+  color: #fff;
+  background: linear-gradient(135deg, var(--brand, #ff7a18), var(--accent, #2563eb));
+}
+
+.resumePromptPage .scoreBar {
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.resumePromptPage .scoreFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--brand, #ff7a18), var(--accent, #2563eb));
+}
+
+.resumePromptPage .checklist {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resumePromptPage .checklist li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.resumePromptPage .checklist li.done {
+  color: var(--text);
+}
+
+.resumePromptPage .checkIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.resumePromptPage .privacyNote {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.resumePromptPage .workspaceTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.resumePromptPage .outputTypeTabs,
+.resumePromptPage .qualityModeRow {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.resumePromptPage .outputTypeTabs::-webkit-scrollbar,
+.resumePromptPage .qualityModeRow::-webkit-scrollbar {
+  display: none;
+}
+
+.resumePromptPage .tabBtn,
+.resumePromptPage .qualityChip {
+  appearance: none;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.resumePromptPage .qualityModeRow {
+  margin-top: 12px;
+}
+
+.resumePromptPage .qualityHelper {
+  margin-top: 10px;
+  color: var(--muted);
+}
+
+.resumePromptPage .outputEmpty {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  margin-top: 14px;
+}
+
+.resumePromptPage .emptyIcon {
+  font-size: 2rem;
+}
+
+.resumePromptPage .outputBody {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.resumePromptPage .statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.resumePromptPage .statusPill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  min-height: 34px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.resumePromptPage .promptCard {
+  display: grid;
+  gap: 14px;
+}
+
+.resumePromptPage .promptCardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.resumePromptPage .promptUseHint {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.resumePromptPage pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  color: var(--text);
+  line-height: 1.7;
+  font-size: 0.96rem;
+}
+
+.resumePromptPage .insightGrid,
+.resumePromptPage .faqGrid,
+.resumePromptPage .relatedGrid,
+.resumePromptPage .seoInfoGrid {
+  display: grid;
+  gap: 14px;
+}
+
+.resumePromptPage .insightGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.resumePromptPage .seoInfoGrid,
+.resumePromptPage .relatedGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.resumePromptPage .faqGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.resumePromptPage .insightCard ul,
+.resumePromptPage .faqItem p,
+.resumePromptPage .seoCard p {
+  margin-top: 10px;
+}
+
+.resumePromptPage .insightCard ul {
+  padding-left: 18px;
+  color: var(--muted);
+  display: grid;
+  gap: 10px;
+}
+
+.resumePromptPage .relatedCard {
+  display: grid;
+  gap: 8px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.resumePromptPage .relatedCard:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand, #ff7a18) 34%, rgba(255, 255, 255, 0.12));
+}
+
+.resumePromptPage .mobileStickyBar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 32;
+  display: none;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  border: 1px solid var(--border-soft, rgba(255, 255, 255, 0.12));
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.86));
+  box-shadow: 0 20px 46px rgba(2, 8, 23, 0.28);
+  backdrop-filter: blur(14px);
+}
+
+:host-context(.theme-light) .resumePromptPage .cardGlass,
+:host-context(.theme-light) .resumePromptPage .cardSoft,
+:host-context(.theme-light) .resumePromptPage .promptCard,
+:host-context(.theme-light) .resumePromptPage .statusPill,
+:host-context(.theme-light) .resumePromptPage .trustChip,
+:host-context(.theme-light) .resumePromptPage .presetChip,
+:host-context(.theme-light) .resumePromptPage .tabBtn,
+:host-context(.theme-light) .resumePromptPage .qualityChip {
+  border: 1px solid rgba(28, 36, 60, 0.1);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(246, 249, 255, 0.84)),
+    color-mix(in srgb, var(--surface, #ffffff) 94%, white 6%);
+  box-shadow:
+    0 14px 34px rgba(31, 41, 55, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+:host-context(.theme-light) .resumePromptPage .field input,
+:host-context(.theme-light) .resumePromptPage .field select,
+:host-context(.theme-light) .resumePromptPage .field textarea,
+:host-context(.theme-light) .resumePromptPage .btn.ghost,
+:host-context(.theme-light) .resumePromptPage .miniLinkBtn,
+:host-context(.theme-light) .resumePromptPage .heroBadge,
+:host-context(.theme-light) .resumePromptPage .privacyNote,
+:host-context(.theme-light) .resumePromptPage .checkIcon {
+  border-color: rgba(28, 36, 60, 0.12);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+@media (max-width: 1180px) {
+  .resumePromptPage .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .resumePromptPage .workspaceCard {
+    position: static;
+    top: auto;
+  }
+}
+
+@media (max-width: 960px) {
+  .resumePromptPage .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .resumePromptPage .insightGrid,
+  .resumePromptPage .faqGrid,
+  .resumePromptPage .seoInfoGrid,
+  .resumePromptPage .relatedGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .resumePromptPage .sectionHead,
+  .resumePromptPage .workspaceTop {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 760px) {
+  .resumePromptPage .pageWrap {
+    width: min(100%, calc(100% - 16px));
+    padding: 10px 0 88px;
+  }
+
+  .resumePromptPage .cardGlass {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .resumePromptPage .cardSoft,
+  .resumePromptPage .promptCard {
+    border-radius: 16px;
+  }
+
+  .resumePromptPage .heroBadge {
+    margin-bottom: 10px;
+  }
+
+  .resumePromptPage h1 {
+    font-size: clamp(1.85rem, 9vw, 2.35rem);
+  }
+
+  .resumePromptPage .heroDesc {
+    margin-top: 10px;
+  }
+
+  .resumePromptPage .trustChipRow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .resumePromptPage .trustChipRow::-webkit-scrollbar {
+    display: none;
+  }
+
+  .resumePromptPage .trustChip {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .resumePromptPage .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .resumePromptPage .field.span2 {
+    grid-column: span 1;
+  }
+
+  .resumePromptPage .builderActions,
+  .resumePromptPage .workspaceActions,
+  .resumePromptPage .emptyActions,
+  .resumePromptPage .heroActions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .resumePromptPage .promptCardHead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .resumePromptPage .mobileStickyBar {
+    display: grid;
+  }
+}
+
+@media (max-width: 560px) {
+  .resumePromptPage .hero,
+  .resumePromptPage .faqSection,
+  .resumePromptPage .relatedTools,
+  .resumePromptPage .leftPanel,
+  .resumePromptPage .rightPanel,
+  .resumePromptPage .workspace {
+    gap: 12px;
+  }
+
+  .resumePromptPage .sectionMeta,
+  .resumePromptPage pre,
+  .resumePromptPage .field input,
+  .resumePromptPage .field select,
+  .resumePromptPage .field textarea {
+    font-size: 15px;
+  }
+}
