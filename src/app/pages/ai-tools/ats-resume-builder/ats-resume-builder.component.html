@@ -1,0 +1,564 @@
+<div class="theme atsResumeBuilderPage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="gridGlow"></span>
+  </div>
+
+  <div class="pageWrap">
+    <section class="hero cardGlass">
+      <div class="heroMain">
+        <div class="heroBadge">📄 SmartUtilitiesAI ATS Resume Builder</div>
+        <h1>Create a stronger ATS-ready resume in your browser</h1>
+        <p class="heroDesc">
+          Build a polished resume, choose a template, analyze your current resume, and export to PDF or Word with a privacy-first workflow.
+        </p>
+
+        <div class="trustChips">
+          <span class="trustChip" *ngFor="let chip of trustChips">{{ chip }}</span>
+        </div>
+
+        <div class="heroActions">
+          <button type="button" class="btn primary" (click)="useExample()">Use Example Resume</button>
+          <button type="button" class="btn ghost" (click)="selectedView.set('analysis')">Analyze Resume</button>
+          <button type="button" class="btn ghost" (click)="selectedView.set('preview')">Open Resume Preview</button>
+        </div>
+      </div>
+
+      <div class="heroSide">
+        <article class="heroCard cardSoft">
+          <div class="heroCardLabel">ATS score</div>
+          <strong>{{ atsScore }}/100</strong>
+          <p>{{ scoreLabel }}</p>
+        </article>
+
+        <article class="heroCard cardSoft">
+          <div class="heroCardLabel">Exports</div>
+          <strong>PDF + Word</strong>
+          <p>Create your resume once, then export it in both formats.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="builderPanel">
+        <section class="cardGlass sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Resume templates</div>
+              <h2>Choose a layout style</h2>
+            </div>
+          </div>
+
+          <div class="templateRail">
+            <button
+              *ngFor="let template of templates"
+              type="button"
+              class="templateCard"
+              [class.activeTemplate]="selectedTemplate() === template.id"
+              (click)="selectTemplate(template.id)"
+            >
+              <span class="templateBadge">{{ template.badge }}</span>
+              <strong>{{ template.label }}</strong>
+              <small>{{ template.desc }}</small>
+              <span class="templateFit">{{ template.bestFor }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="cardGlass sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Role presets</div>
+              <h2>Start faster with your field</h2>
+            </div>
+          </div>
+
+          <div class="presetRail">
+            <button
+              *ngFor="let preset of presets"
+              type="button"
+              class="presetChip"
+              (click)="applyPreset(preset)"
+            >
+              <span class="presetIcon">{{ preset.icon }}</span>
+              <span>{{ preset.label }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="cardGlass sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Upload and analyze</div>
+              <h2>Check your current resume</h2>
+              <p class="sectionMeta">Upload a PDF, DOCX, or TXT resume. The analysis stays local in your browser.</p>
+            </div>
+          </div>
+
+          <label class="uploadBox">
+            <input type="file" accept=".pdf,.docx,.txt" (change)="onResumeUpload($event)" />
+            <span class="uploadTitle">Upload your resume</span>
+            <small>PDF, Word, or TXT</small>
+          </label>
+
+          <div class="uploadStatus" *ngIf="uploadState() === 'reading'">Reading and analyzing resume…</div>
+          <div class="uploadStatus success" *ngIf="uploadState() === 'ready'">Resume analyzed locally.</div>
+          <div class="uploadStatus error" *ngIf="uploadState() === 'error'">{{ uploadError() }}</div>
+
+          <div class="analysisQuickActions">
+            <button type="button" class="btn ghost" (click)="selectedView.set('analysis')" [disabled]="!analysisInsights()">View analysis</button>
+            <button type="button" class="btn ghost" (click)="copySummaryPrompt()">
+              {{ copyState() === 'copied' ? 'Copied ✓' : 'Copy improvement prompt' }}
+            </button>
+          </div>
+        </section>
+
+        <section class="cardGlass sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Resume builder</div>
+              <h2>Write your content</h2>
+            </div>
+            <button type="button" class="miniBtn" (click)="resetResume()">Reset</button>
+          </div>
+
+          <div class="formGrid">
+            <label class="field span2">
+              <span>Full name</span>
+              <input [(ngModel)]="resume.fullName" type="text" placeholder="Your full name" />
+            </label>
+
+            <label class="field span2">
+              <span>Headline</span>
+              <input [(ngModel)]="resume.headline" type="text" placeholder="Short value-focused headline for recruiters" />
+            </label>
+
+            <label class="field">
+              <span>Email</span>
+              <input [(ngModel)]="resume.email" type="email" placeholder="name@email.com" />
+            </label>
+
+            <label class="field">
+              <span>Phone</span>
+              <input [(ngModel)]="resume.phone" type="text" placeholder="+60…" />
+            </label>
+
+            <label class="field">
+              <span>Location</span>
+              <input [(ngModel)]="resume.location" type="text" placeholder="City, Country" />
+            </label>
+
+            <label class="field">
+              <span>Job stage</span>
+              <select [(ngModel)]="resume.jobStage">
+                <option *ngFor="let stage of jobStages" [ngValue]="stage">{{ stage }}</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>LinkedIn</span>
+              <input [(ngModel)]="resume.linkedin" type="text" placeholder="linkedin.com/in/yourname" />
+            </label>
+
+            <label class="field">
+              <span>Portfolio</span>
+              <input [(ngModel)]="resume.portfolio" type="text" placeholder="portfolio or website" />
+            </label>
+
+            <label class="field">
+              <span>Target role</span>
+              <input [(ngModel)]="resume.targetRole" type="text" placeholder="Frontend Engineer, Teacher, Nurse…" />
+            </label>
+
+            <label class="field">
+              <span>Industry</span>
+              <input [(ngModel)]="resume.industry" type="text" placeholder="Technology, Education, Healthcare…" />
+            </label>
+
+            <label class="field span2">
+              <span>Professional summary</span>
+              <textarea [(ngModel)]="resume.summary" rows="4" placeholder="Write a recruiter-friendly summary focused on value, strengths, and outcomes."></textarea>
+            </label>
+
+            <label class="field span2">
+              <span>Core skills</span>
+              <textarea [(ngModel)]="resume.skills" rows="3" placeholder="Add tools, platforms, domain knowledge, and functional strengths separated by commas."></textarea>
+            </label>
+
+            <label class="field span2">
+              <span>Achievements</span>
+              <textarea [(ngModel)]="resume.achievements" rows="3" placeholder="Add wins, impact, results, growth, savings, delivery, targets, or recognition."></textarea>
+            </label>
+
+            <label class="field span2">
+              <span>Certifications</span>
+              <textarea [(ngModel)]="resume.certifications" rows="2" placeholder="List certifications, licenses, or badges if relevant."></textarea>
+            </label>
+          </div>
+        </section>
+
+        <section class="cardGlass sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Experience</div>
+              <h2>Work history</h2>
+            </div>
+            <button type="button" class="miniBtn" (click)="addExperience()">Add</button>
+          </div>
+
+          <div class="entryStack">
+            <article class="entryCard cardSoft" *ngFor="let item of resume.experience; let i = index">
+              <div class="entryHead">
+                <strong>Experience {{ i + 1 }}</strong>
+                <button type="button" class="miniBtn danger" (click)="removeExperience(i)" [disabled]="resume.experience.length === 1">Remove</button>
+              </div>
+
+              <div class="formGrid">
+                <label class="field">
+                  <span>Role</span>
+                  <input [(ngModel)]="item.role" type="text" placeholder="Job title" />
+                </label>
+                <label class="field">
+                  <span>Company</span>
+                  <input [(ngModel)]="item.company" type="text" placeholder="Company name" />
+                </label>
+                <label class="field">
+                  <span>Location</span>
+                  <input [(ngModel)]="item.location" type="text" placeholder="City / Remote" />
+                </label>
+                <label class="field">
+                  <span>Dates</span>
+                  <div class="datePair">
+                    <input [(ngModel)]="item.start" type="text" placeholder="Start" />
+                    <input [(ngModel)]="item.end" type="text" placeholder="End / Present" />
+                  </div>
+                </label>
+                <label class="field span2">
+                  <span>Bullet points</span>
+                  <textarea [(ngModel)]="item.bullets" rows="4" placeholder="Use one bullet point per line. Focus on outcomes, ownership, and measurable impact."></textarea>
+                </label>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="cardGlass sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Projects</div>
+              <h2>Project highlights</h2>
+            </div>
+            <button type="button" class="miniBtn" (click)="addProject()">Add</button>
+          </div>
+
+          <div class="entryStack">
+            <article class="entryCard cardSoft" *ngFor="let item of resume.projects; let i = index">
+              <div class="entryHead">
+                <strong>Project {{ i + 1 }}</strong>
+                <button type="button" class="miniBtn danger" (click)="removeProject(i)" [disabled]="resume.projects.length === 1">Remove</button>
+              </div>
+
+              <div class="formGrid">
+                <label class="field">
+                  <span>Name</span>
+                  <input [(ngModel)]="item.name" type="text" placeholder="Project name" />
+                </label>
+                <label class="field">
+                  <span>Subtitle</span>
+                  <input [(ngModel)]="item.subtitle" type="text" placeholder="Context or tech stack" />
+                </label>
+                <label class="field span2">
+                  <span>Project bullets</span>
+                  <textarea [(ngModel)]="item.bullets" rows="3" placeholder="Describe what you built, improved, delivered, or learned."></textarea>
+                </label>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="cardGlass sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Education</div>
+              <h2>Academic history</h2>
+            </div>
+            <button type="button" class="miniBtn" (click)="addEducation()">Add</button>
+          </div>
+
+          <div class="entryStack">
+            <article class="entryCard cardSoft" *ngFor="let item of resume.education; let i = index">
+              <div class="entryHead">
+                <strong>Education {{ i + 1 }}</strong>
+                <button type="button" class="miniBtn danger" (click)="removeEducation(i)" [disabled]="resume.education.length === 1">Remove</button>
+              </div>
+
+              <div class="formGrid">
+                <label class="field">
+                  <span>Degree / qualification</span>
+                  <input [(ngModel)]="item.degree" type="text" placeholder="Degree or qualification" />
+                </label>
+                <label class="field">
+                  <span>Institution</span>
+                  <input [(ngModel)]="item.institution" type="text" placeholder="School / college / university" />
+                </label>
+                <label class="field">
+                  <span>Year</span>
+                  <input [(ngModel)]="item.year" type="text" placeholder="2024" />
+                </label>
+                <label class="field span2">
+                  <span>Notes</span>
+                  <textarea [(ngModel)]="item.notes" rows="2" placeholder="Relevant coursework, honors, or context if useful."></textarea>
+                </label>
+              </div>
+            </article>
+          </div>
+        </section>
+      </aside>
+
+      <section class="previewPanel">
+        <section class="cardGlass topWorkspace">
+          <div class="workspaceHead">
+            <div>
+              <div class="eyebrow">Resume workspace</div>
+              <h2>Preview, export, and improve</h2>
+            </div>
+            <div class="workspaceActions">
+              <button type="button" class="btn ghost" [disabled]="exportBusy()" (click)="selectedView.set('preview')">Preview</button>
+              <button type="button" class="btn ghost" [disabled]="exportBusy()" (click)="selectedView.set('analysis')">Analysis</button>
+              <button type="button" class="btn primary" [disabled]="exportBusy()" (click)="exportPdf()">
+                {{ exportBusy() ? 'Exporting…' : 'Download PDF' }}
+              </button>
+              <button type="button" class="btn ghost" [disabled]="exportBusy()" (click)="exportWord()">Download Word</button>
+            </div>
+          </div>
+
+          <div class="workspaceTabs">
+            <button type="button" class="tabBtn" [class.activeTab]="selectedView() === 'builder'" (click)="selectedView.set('builder')">Builder notes</button>
+            <button type="button" class="tabBtn" [class.activeTab]="selectedView() === 'preview'" (click)="selectedView.set('preview')">Resume preview</button>
+            <button type="button" class="tabBtn" [class.activeTab]="selectedView() === 'analysis'" (click)="selectedView.set('analysis')">Resume analysis</button>
+          </div>
+
+          <div class="helperStats">
+            <div class="statPill">ATS score: {{ atsScore }}/100</div>
+            <div class="statPill">{{ scoreLabel }}</div>
+            <div class="statPill">Template: {{ selectedTemplateLabel }}</div>
+          </div>
+        </section>
+
+        <section class="cardGlass notesCard" *ngIf="selectedView() === 'builder'">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Build smarter</div>
+              <h2>What makes this resume stronger</h2>
+            </div>
+          </div>
+
+          <div class="notesGrid">
+            <article class="noteCard cardSoft">
+              <h3>ATS-safe structure</h3>
+              <p>Use clear section names, role-focused headlines, clean bullet points, and recruiter-friendly wording.</p>
+            </article>
+            <article class="noteCard cardSoft">
+              <h3>Impact over duty lists</h3>
+              <p>Turn responsibilities into outcomes by showing results, scope, speed, quality, savings, growth, or ownership.</p>
+            </article>
+            <article class="noteCard cardSoft">
+              <h3>Use the analyzer</h3>
+              <p>Upload an old resume to spot missing sections, weak structure, low metrics, and improvement opportunities.</p>
+            </article>
+          </div>
+
+          <article class="promptAssist cardSoft">
+            <div class="promptAssistHead">
+              <h3>Improvement prompt for AI tools</h3>
+              <button type="button" class="miniBtn" (click)="copySummaryPrompt()">
+                {{ copyState() === 'copied' ? 'Copied ✓' : 'Copy prompt' }}
+              </button>
+            </div>
+            <pre>{{ buildImprovementPrompt() }}</pre>
+          </article>
+        </section>
+
+        <section class="cardGlass analysisCard" *ngIf="selectedView() === 'analysis'">
+          <div *ngIf="analysisInsights(); else analysisEmpty">
+            <div class="analysisHero">
+              <div>
+                <div class="eyebrow">Uploaded resume</div>
+                <h2>{{ analysisInsights()?.fileName }}</h2>
+              </div>
+              <div class="analysisScore">{{ analysisInsights()?.score }}/100</div>
+            </div>
+
+            <div class="analysisGrid">
+              <article class="analysisPanel cardSoft">
+                <h3>Strengths</h3>
+                <ul>
+                  <li *ngFor="let item of analysisInsights()?.strengths">{{ item }}</li>
+                </ul>
+              </article>
+
+              <article class="analysisPanel cardSoft">
+                <h3>Needs attention</h3>
+                <ul>
+                  <li *ngFor="let item of analysisInsights()?.issues">{{ item }}</li>
+                </ul>
+              </article>
+
+              <article class="analysisPanel cardSoft">
+                <h3>Suggested improvements</h3>
+                <ul>
+                  <li *ngFor="let item of analysisInsights()?.suggestions">{{ item }}</li>
+                </ul>
+              </article>
+
+              <article class="analysisPanel cardSoft">
+                <h3>Detected keywords</h3>
+                <div class="keywordWrap">
+                  <span class="keywordChip" *ngFor="let item of analysisInsights()?.keywordHighlights">{{ item }}</span>
+                </div>
+              </article>
+            </div>
+
+            <article class="analysisText cardSoft">
+              <h3>Extracted text snapshot</h3>
+              <pre>{{ analysisInsights()?.extractedText }}</pre>
+            </article>
+          </div>
+
+          <ng-template #analysisEmpty>
+            <div class="emptyState">
+              <div class="emptyIcon">📤</div>
+              <h3>No resume uploaded yet</h3>
+              <p>Upload a PDF, DOCX, or TXT resume to get local ATS-style analysis and improvement suggestions.</p>
+            </div>
+          </ng-template>
+        </section>
+
+        <section class="resumeCanvasWrap" *ngIf="selectedView() === 'preview'">
+          <article
+            #resumePreview
+            class="resumeCanvas"
+            [ngClass]="{
+              'template-ats-clean': selectedTemplate() === 'ats-clean',
+              'template-modern-accent': selectedTemplate() === 'modern-accent',
+              'template-executive-slate': selectedTemplate() === 'executive-slate',
+              'template-minimal-mono': selectedTemplate() === 'minimal-mono'
+            }"
+          >
+            <header class="resumeHeader">
+              <div class="identity">
+                <h2>{{ resume.fullName || 'Your Name' }}</h2>
+                <p class="headline">{{ resume.headline || 'Add a recruiter-friendly headline' }}</p>
+              </div>
+
+              <div class="contact">
+                <span *ngIf="resume.email">{{ resume.email }}</span>
+                <span *ngIf="resume.phone">{{ resume.phone }}</span>
+                <span *ngIf="resume.location">{{ resume.location }}</span>
+                <span *ngIf="resume.linkedin">{{ resume.linkedin }}</span>
+                <span *ngIf="resume.portfolio">{{ resume.portfolio }}</span>
+              </div>
+            </header>
+
+            <section class="resumeSection" *ngIf="resume.summary">
+              <h3>Professional Summary</h3>
+              <p>{{ resume.summary }}</p>
+            </section>
+
+            <section class="resumeSection" *ngIf="resume.skills">
+              <h3>Core Skills</h3>
+              <p>{{ resume.skills }}</p>
+            </section>
+
+            <section class="resumeSection" *ngIf="resume.experience.length">
+              <h3>Experience</h3>
+              <article class="resumeItem" *ngFor="let item of resume.experience">
+                <div class="resumeItemHead" *ngIf="item.role || item.company">
+                  <strong>{{ item.role || 'Role title' }}</strong>
+                  <span>{{ item.company }}</span>
+                  <span *ngIf="item.location">{{ item.location }}</span>
+                  <span *ngIf="item.start || item.end">{{ item.start }}{{ item.start && item.end ? ' — ' : '' }}{{ item.end }}</span>
+                </div>
+                <ul *ngIf="splitBullets(item.bullets).length">
+                  <li *ngFor="let bullet of splitBullets(item.bullets)">{{ bullet }}</li>
+                </ul>
+              </article>
+            </section>
+
+            <section class="resumeSection" *ngIf="resume.projects.length">
+              <h3>Projects</h3>
+              <article class="resumeItem" *ngFor="let item of resume.projects">
+                <div class="resumeItemHead" *ngIf="item.name || item.subtitle">
+                  <strong>{{ item.name || 'Project name' }}</strong>
+                  <span>{{ item.subtitle }}</span>
+                </div>
+                <ul *ngIf="splitBullets(item.bullets).length">
+                  <li *ngFor="let bullet of splitBullets(item.bullets)">{{ bullet }}</li>
+                </ul>
+              </article>
+            </section>
+
+            <section class="resumeSection" *ngIf="resume.education.length">
+              <h3>Education</h3>
+              <article class="resumeItem" *ngFor="let item of resume.education">
+                <div class="resumeItemHead" *ngIf="item.degree || item.institution">
+                  <strong>{{ item.degree || 'Qualification' }}</strong>
+                  <span>{{ item.institution }}</span>
+                  <span *ngIf="item.year">{{ item.year }}</span>
+                </div>
+                <p *ngIf="item.notes">{{ item.notes }}</p>
+              </article>
+            </section>
+
+            <section class="resumeSection" *ngIf="resume.achievements">
+              <h3>Achievements</h3>
+              <ul>
+                <li *ngFor="let bullet of splitBullets(resume.achievements)">{{ bullet }}</li>
+              </ul>
+            </section>
+
+            <section class="resumeSection" *ngIf="resume.certifications">
+              <h3>Certifications</h3>
+              <ul>
+                <li *ngFor="let bullet of splitBullets(resume.certifications)">{{ bullet }}</li>
+              </ul>
+            </section>
+          </article>
+        </section>
+
+        <section class="cardGlass relatedCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Helpful next steps</div>
+              <h2>Useful SmartUtilitiesAI career workflow</h2>
+            </div>
+          </div>
+
+          <div class="relatedGrid">
+            <a routerLink="/ai-tools/resume-prompt-generator" class="relatedTool cardSoft">
+              <h3>Resume Prompt Generator</h3>
+              <p>Create AI prompts for resume rewrite, ATS optimization, LinkedIn, and interview prep.</p>
+            </a>
+            <a routerLink="/tools/pdf" class="relatedTool cardSoft">
+              <h3>PDF Tools</h3>
+              <p>Compress, merge, convert, and manage resume PDFs after export.</p>
+            </a>
+            <a routerLink="/tools/office-tools" class="relatedTool cardSoft">
+              <h3>Office Tools</h3>
+              <p>Use document-focused tools to refine work-ready files and forms.</p>
+            </a>
+          </div>
+        </section>
+      </section>
+    </section>
+  </div>
+
+  <div class="mobileBar">
+    <button type="button" class="btn ghost" (click)="selectedView.set('analysis')">Analysis</button>
+    <button type="button" class="btn primary" [disabled]="exportBusy()" (click)="exportPdf()">
+      {{ exportBusy() ? 'Exporting…' : 'Download PDF' }}
+    </button>
+  </div>
+</div>

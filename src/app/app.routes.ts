@@ -1676,6 +1676,35 @@ export const routes: Routes = [
   },
 },
 {
+  path: "ai-tools/ats-resume-builder",
+  title: "ATS Resume Builder — Create, Analyze, Export PDF & Word Resumes | SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/ai-tools/ats-resume-builder/ats-resume-builder.component").then(
+      (m) => m.AtsResumeBuilderComponent
+    ),
+  data: {
+    seo: {
+      title: "ATS Resume Builder — Create, Analyze, Export PDF & Word Resumes | SmartUtilitiesAI",
+      description:
+        "Build ATS-friendly resumes online, choose professional templates, analyze existing resumes, improve weak sections, and download resume PDF or Word files in a privacy-first browser workflow.",
+      keywords:
+        "ATS resume builder, resume maker, ATS resume template, resume analysis tool, resume PDF download, resume Word download, job seeker resume builder, fresher resume builder, professional resume maker",
+    },
+    trustHero: {
+      enabled: true,
+      title: "Build a stronger ATS-ready resume",
+      subtitle:
+        "Create a polished resume, analyze your existing one, and export PDF or Word with a privacy-first browser experience.",
+      features: [
+        "Browser-first private workflow",
+        "ATS-friendly templates",
+        "Resume analysis and improvement tips",
+        "PDF and Word export",
+      ],
+    },
+  },
+},
+{
   path: "ai-tools/resume-prompt-generator",
   title: "AI Resume Prompt Generator — ATS Resume, Cover Letter, LinkedIn & Interview Prompts | SmartUtilitiesAI",
   loadComponent: () =>

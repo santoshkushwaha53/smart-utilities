@@ -56,6 +56,15 @@ export class AiToolsHomePage {
       accent: "pink",
     },
     {
+      id: "ats-resume-builder",
+      title: "ATS Resume Builder",
+      slug: "/ai-tools/ats-resume-builder",
+      emoji: "🧾",
+      desc: "Create ATS-friendly resumes, choose templates, analyze uploaded resumes, and export polished PDF or Word files.",
+      category: "Career",
+      accent: "blue",
+    },
+    {
       id: "resume-prompt-generator",
       title: "AI Resume Prompt Generator",
       slug: "/ai-tools/resume-prompt-generator",
