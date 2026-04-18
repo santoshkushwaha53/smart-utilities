@@ -328,6 +328,9 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   @ViewChild("audioPresetScroller")
   audioPresetScrollerRef?: ElementRef<HTMLDivElement>;
 
+  @ViewChild("alivePresetScroller")
+  alivePresetScrollerRef?: ElementRef<HTMLDivElement>;
+
   protected aspectPreset: AspectPreset = "9:16";
   protected transition: TransitionPreset = "fade";
 
@@ -375,6 +378,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   protected parallaxEnabled = false;
   protected captionLayout: CaptionLayout = "bottom-center";
+  protected captionSpeed = 1.0;        // 0.3 – 3.0 multiplier for kinetic/ticker
+  protected captionStartOffset = 0;    // seconds to delay caption appearance on each slide
   protected targetVideoMinutes = 1;
   protected targetVideoSeconds = 0;
   protected readonly browserVideoLimitMinutes = 21;
@@ -2220,6 +2225,17 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   protected scrollAudioPresetRow(direction: -1 | 1): void {
     const el = this.audioPresetScrollerRef?.nativeElement;
+    if (!el) return;
+
+    const amount = Math.max(260, el.clientWidth * 0.76);
+    el.scrollBy({
+      left: direction * amount,
+      behavior: "smooth",
+    });
+  }
+
+  protected scrollAlivePresetRow(direction: -1 | 1): void {
+    const el = this.alivePresetScrollerRef?.nativeElement;
     if (!el) return;
 
     const amount = Math.max(260, el.clientWidth * 0.76);
@@ -5396,16 +5412,28 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     timeSeconds: number,
     beatPulse: number
   ): void {
+    // Respect captionStartOffset — slide-local time before caption appears
+    const slideDuration = this.defaultSlideDuration || 3;
+    const slideLocalTime = progress * slideDuration;
+    if (slideLocalTime < this.captionStartOffset) return;
+
+    // Adjusted progress after the start offset, scaled by captionSpeed
+    const offsetProgress = this.clamp(
+      (slideLocalTime - this.captionStartOffset) / Math.max(0.01, slideDuration - this.captionStartOffset) * this.captionSpeed,
+      0, 1
+    );
+
     const layout = this.captionLayout;
-    const reveal = this.clamp(progress * 2.2, 0, 1);
+    const reveal = this.clamp(offsetProgress * 2.2, 0, 1);
+    const scaledTime = timeSeconds * this.captionSpeed;
 
     switch (layout) {
       case "top-center":    return this.drawCaptionTopCenter(ctx, cw, ch, text, reveal, beatPulse);
       case "center":        return this.drawCaptionCenter(ctx, cw, ch, text, reveal, beatPulse);
-      case "lyric":         return this.drawCaptionLyric(ctx, cw, ch, text, reveal, progress, beatPulse);
-      case "kinetic":       return this.drawCaptionKinetic(ctx, cw, ch, text, progress, timeSeconds, beatPulse);
-      case "ticker":        return this.drawCaptionTicker(ctx, cw, ch, text, timeSeconds);
-      default:              return this.drawCaptionBottomCenter(ctx, cw, ch, text, reveal, progress, beatPulse);
+      case "lyric":         return this.drawCaptionLyric(ctx, cw, ch, text, reveal, offsetProgress, beatPulse);
+      case "kinetic":       return this.drawCaptionKinetic(ctx, cw, ch, text, offsetProgress, scaledTime, beatPulse);
+      case "ticker":        return this.drawCaptionTicker(ctx, cw, ch, text, scaledTime);
+      default:              return this.drawCaptionBottomCenter(ctx, cw, ch, text, reveal, offsetProgress, beatPulse);
     }
   }
 

@@ -355,36 +355,86 @@
     </section>
 
     <section class="glassCard sectionCard alivePresetSection">
-      <div class="cardHead">
-        <div>
-          <h2>Alive motion presets</h2>
-          <p>One tap looks for depth, particles, captions, and cinematic motion that stay fast in preview and export.</p>
+      <div class="cardHead compact templateHead">
+        <div class="templateHeadLeft">
+          <h2>🎬 Cinematic alive presets</h2>
+          <p>One tap — depth, particles, motion, and animated captions.</p>
         </div>
-        <span class="headBadge">{{ aliveMotionPresetLabel }}</span>
+
+        <div class="templateHeadRight">
+          <span class="headBadge aliveActiveBadge">{{ aliveMotionPresetLabel }}</span>
+
+          <div class="templateNav">
+            <button
+              type="button"
+              class="navBtn"
+              (click)="scrollAlivePresetRow(-1)"
+              aria-label="Previous alive presets"
+            >←</button>
+            <button
+              type="button"
+              class="navBtn"
+              (click)="scrollAlivePresetRow(1)"
+              aria-label="Next alive presets"
+            >→</button>
+          </div>
+        </div>
       </div>
 
-      <div class="alivePresetGrid">
-        <button
-          class="alivePresetCard"
-          type="button"
-          *ngFor="let preset of aliveMotionPresets"
-          [class.active]="isAliveMotionPresetActive(preset.id)"
-          (click)="applyAliveMotionPreset(preset.id)"
-        >
-          <div class="alivePresetTop">
-            <span class="alivePresetEmoji">{{ preset.emoji }}</span>
-            <div>
-              <strong>{{ preset.label }}</strong>
-              <span>{{ preset.mood }}</span>
+      <div class="aliveRowWrap">
+        <div class="alivePresetScroller aliveRow" #alivePresetScroller>
+          <button
+            class="alivePresetCard compact"
+            type="button"
+            *ngFor="let preset of aliveMotionPresets"
+            [class.active]="isAliveMotionPresetActive(preset.id)"
+            (click)="applyAliveMotionPreset(preset.id)"
+          >
+            <div class="alivePresetTop">
+              <span class="alivePresetEmoji">{{ preset.emoji }}</span>
+              <div>
+                <strong>{{ preset.label }}</strong>
+                <span>{{ preset.mood }}</span>
+              </div>
             </div>
-          </div>
-          <p>{{ preset.description }}</p>
-          <div class="alivePresetMeta">
-            <span>{{ preset.transition === 'cross-zoom' ? 'Smart cross zoom' : 'Soft fade' }}</span>
-            <span>{{ preset.captionsEnabled ? 'Animated captions' : 'Clean scene' }}</span>
-            <span>{{ preset.parallaxEnabled ? '3D parallax' : 'Flat motion' }}</span>
-          </div>
-        </button>
+            <p>{{ preset.description }}</p>
+            <div class="alivePresetMeta">
+              <span>{{ preset.transition === 'cross-zoom' ? '⚡ Cross zoom' : '🌊 Soft fade' }}</span>
+              <span>{{ preset.captionsEnabled ? '✍️ Captions' : '🎞️ Clean' }}</span>
+              <span>{{ preset.parallaxEnabled ? '🌀 3D depth' : '📐 Flat' }}</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Text speed & timing controls -->
+      <div class="aliveTextControls" *ngIf="captionsEnabled">
+        <div class="aliveTextControlsHead">
+          <span class="fieldLabel">✍️ Text speed &amp; timing</span>
+          <small class="fieldNote">Control when and how fast captions animate on each scene</small>
+        </div>
+
+        <div class="aliveTextControlsRow">
+          <label class="aliveTextSlider">
+            <span>Caption start delay &nbsp;<strong>{{ captionStartOffset.toFixed(1) }}s</strong></span>
+            <input
+              type="range" min="0" max="2" step="0.1"
+              [(ngModel)]="captionStartOffset"
+              (ngModelChange)="onPreviewSettingsChange()"
+            />
+            <small>How long into each scene the text waits before appearing</small>
+          </label>
+
+          <label class="aliveTextSlider">
+            <span>Animation speed &nbsp;<strong>{{ captionSpeed.toFixed(1) }}×</strong></span>
+            <input
+              type="range" min="0.3" max="3" step="0.1"
+              [(ngModel)]="captionSpeed"
+              (ngModelChange)="onPreviewSettingsChange()"
+            />
+            <small>Word reveal rate (kinetic), scroll speed (ticker), and overall reveal pace</small>
+          </label>
+        </div>
       </div>
     </section>
 

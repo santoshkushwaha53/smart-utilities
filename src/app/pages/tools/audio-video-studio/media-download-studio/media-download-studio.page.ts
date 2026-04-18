@@ -526,7 +526,15 @@ export class MediaDownloadStudioPage implements OnDestroy {
       item.url || ""
     )}&filename=${encodeURIComponent(fileName)}`;
 
-    const response = await fetch(apiUrl);
+    let response: Response;
+    try {
+      response = await fetch(apiUrl);
+    } catch {
+      throw new Error(
+        `Cannot reach the download server at ${this.apiBase}. ` +
+        `Make sure the API server is running (cd smartutilitesaiapi && node src/server.js).`
+      );
+    }
 
     if (!response.ok) {
       const msg = await response.text().catch(() => "");
@@ -550,12 +558,13 @@ export class MediaDownloadStudioPage implements OnDestroy {
 
   private async downloadPlatformUrl(item: QueueItem): Promise<void> {
     const fmt = this.downloadFormat();
-    const ext = fmt === "audio" ? "mp3" : "mp4";
+    const ext = fmt === "audio" ? "m4a" : "mp4";
     const baseName = item.name || "media";
     const fileName = `${baseName}.${ext}`;
 
-    this.beginDownloadUi(fileName);
-    this.downloadMessage.set(`Fetching media from ${item.sourceLabel}... this may take a moment.`);
+    // Update UI (beginDownloadUi already called by downloadActive)
+    this.downloadFileName.set(fileName);
+    this.downloadMessage.set(`Connecting to download server…`);
     this.startProgressTimer(60, 3, 800);
 
     const apiUrl =
@@ -564,7 +573,15 @@ export class MediaDownloadStudioPage implements OnDestroy {
       `&filename=${encodeURIComponent(fileName)}` +
       `&format=${encodeURIComponent(fmt)}`;
 
-    const response = await fetch(apiUrl);
+    let response: Response;
+    try {
+      response = await fetch(apiUrl);
+    } catch {
+      throw new Error(
+        `Cannot reach the download server at ${this.apiBase}. ` +
+        `Make sure the API server is running (cd smartutilitesaiapi && node src/server.js).`
+      );
+    }
 
     if (!response.ok) {
       const msg = await response.text().catch(() => "");
@@ -576,7 +593,8 @@ export class MediaDownloadStudioPage implements OnDestroy {
       throw new Error(detail || "The server could not download this media.");
     }
 
-    const blob = await this.responseToBlob(response, fileName, fmt === "audio" ? "audio/mpeg" : "video/mp4");
+    const mime = fmt === "audio" ? "audio/mp4" : "video/mp4";
+    const blob = await this.responseToBlob(response, fileName, mime);
     const blobUrl = URL.createObjectURL(blob);
     this.triggerDownload(blobUrl, fileName);
     setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);

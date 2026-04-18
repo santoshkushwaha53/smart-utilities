@@ -2989,6 +2989,32 @@ input[type="range"] {
   padding: 16px;
 }
 
+.aliveRowWrap {
+  margin-top: 8px;
+}
+
+.alivePresetScroller.aliveRow {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  padding: 4px 4px 8px;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar { height: 8px; }
+  &::-webkit-scrollbar-track { background: var(--cvm-surface-2); border-radius: 999px; }
+  &::-webkit-scrollbar-thumb { background: var(--cvm-chip); border-radius: 999px; }
+}
+
+.aliveActiveBadge {
+  background: color-mix(in srgb, var(--cvm-accent) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cvm-accent) 30%, var(--cvm-line));
+  color: var(--cvm-accent);
+  font-weight: 800;
+}
+
 .alivePresetGrid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -3041,6 +3067,62 @@ input[type="range"] {
     font-size: 0.88rem;
     line-height: 1.55;
     color: var(--cvm-muted);
+  }
+
+  // Horizontal scroller compact variant
+  &.compact {
+    flex: 0 0 260px;
+    min-width: 260px;
+    max-width: 260px;
+    scroll-snap-align: center;
+    opacity: 0.92;
+
+    &.active { opacity: 1; }
+  }
+}
+
+.aliveTextControls {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cvm-line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aliveTextControlsHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+
+  .fieldLabel { font-weight: 800; font-size: 0.95rem; }
+  .fieldNote  { font-size: 0.8rem; color: var(--cvm-muted); }
+}
+
+.aliveTextControlsRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+}
+
+.aliveTextSlider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--cvm-text);
+
+  input[type="range"] { width: 100%; }
+
+  small {
+    font-size: 0.76rem;
+    font-weight: 400;
+    color: var(--cvm-muted);
+    line-height: 1.4;
   }
 }
 
@@ -3167,6 +3249,10 @@ input[type="range"] {
   .alivePresetCard {
     min-height: unset;
   }
+
+  .aliveTextControlsRow {
+    grid-template-columns: 1fr;
+  }
 }
 
 :host-context(.theme-light) .creativeVideoMakerTheme .aiActionCard {
@@ -3203,6 +3289,10 @@ input[type="range"] {
 @media (max-width: 900px) {
   .alivePresetGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .aliveTextControlsRow {
+    grid-template-columns: 1fr 1fr;
   }
 
   .stageShell {

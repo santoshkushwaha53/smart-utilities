@@ -89,6 +89,42 @@ export class ShellComponent implements OnInit, OnDestroy {
     // Falls back silently to seo-registry.ts if the API is unreachable.
     this.seoApi.preload();
 
+    // Inject a global WebSite + SearchAction schema once per session.
+    // This is a permanent complement to the per-page schemas set by applySeoForCurrentUrl().
+    this.seo.setGlobalJsonLd("global-website-jsonld", {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://smartutilitiesai.com/#website",
+          "name": "SmartUtilitiesAI",
+          "url": "https://smartutilitiesai.com",
+          "description": "100+ free browser-based tools: PDF utilities, image compressor, QR generator, AI prompts, calculators, and developer helpers.",
+          "inLanguage": "en-US",
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": {
+              "@type": "EntryPoint",
+              "urlTemplate": "https://smartutilitiesai.com/?q={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://smartutilitiesai.com/#organization",
+          "name": "SmartUtilitiesAI",
+          "url": "https://smartutilitiesai.com",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://smartutilitiesai.com/assets/favicon/android-chrome-192x192.png",
+            "width": 192,
+            "height": 192
+          }
+        }
+      ]
+    });
+
     this.applySeoForCurrentUrl();
     this.applyShellFlagsFromRoute();
 

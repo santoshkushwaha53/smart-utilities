@@ -14,9 +14,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   // ─── Home & Core ──────────────────────────────────────────────────────────
 
   "/": {
-    title: "SmartUtilitiesAI — Privacy-First Online Tools",
+    title: "SmartUtilitiesAI — Free Privacy-First Online Tools",
     description:
-      "Compress, convert, QR tools, PDF utilities, AI tools and developer helpers — all running locally in your browser. No uploads. No data collection.",
+      "100+ free browser-based tools: PDF utilities, image compressor, QR generator, AI prompts, calculators, and developer helpers. No uploads. No data collection.",
     canonicalPath: "/",
     robots: "index,follow",
     ogType: "website",
@@ -25,7 +25,73 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
-    jsonLd: undefined,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": "https://smartutilitiesai.com/#webpage",
+          "url": "https://smartutilitiesai.com/",
+          "name": "SmartUtilitiesAI — Free Privacy-First Online Tools",
+          "description": "100+ free browser-based tools: PDF utilities, image compressor, QR generator, AI prompts, calculators, and developer helpers. No uploads. No data collection.",
+          "isPartOf": { "@id": "https://smartutilitiesai.com/#website" },
+          "about": { "@id": "https://smartutilitiesai.com/#app" },
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Are SmartUtilitiesAI tools really free?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. All core tools are 100% free to use with no account, no sign-up, and no hidden charges. The tools run entirely in your browser."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Do I need to upload my files to use these tools?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Most tools (PDF, image, QR, calculators) run entirely client-side in your browser. Your files never leave your device and are not sent to any server."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which PDF tools are available?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "SmartUtilitiesAI offers 20+ PDF tools: merge, split, compress, rotate, delete pages, convert to/from images, add watermarks, protect with password, unlock, highlight, and more."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I use SmartUtilitiesAI on mobile?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. The site is fully responsive and works on all modern mobile browsers. You can also install it as a PWA (Progressive Web App) from your browser's menu for a native app-like experience."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What image formats are supported?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "SmartUtilitiesAI supports JPG, PNG, WebP, AVIF, SVG, HEIC, GIF, and RAW image formats across its image tools for conversion, compression, resizing, and editing."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Are there AI tools available?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. SmartUtilitiesAI includes AI-powered tools such as a video prompt generator for Sora/Runway/Pika, an image prompt generator for Midjourney/DALL-E, a social media caption generator, and an AI tool finder."
+              }
+            }
+          ]
+        }
+      ]
+    },
   },
 
   "/about": {
@@ -40,7 +106,36 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
-    jsonLd: undefined,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "AboutPage",
+          "@id": "https://smartutilitiesai.com/about#webpage",
+          "url": "https://smartutilitiesai.com/about",
+          "name": "About SmartUtilitiesAI — Privacy-First Tools",
+          "isPartOf": { "@id": "https://smartutilitiesai.com/#website" },
+          "breadcrumb": {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://smartutilitiesai.com/" },
+              { "@type": "ListItem", "position": 2, "name": "About", "item": "https://smartutilitiesai.com/about" }
+            ]
+          }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://smartutilitiesai.com/#organization",
+          "name": "SmartUtilitiesAI",
+          "url": "https://smartutilitiesai.com",
+          "description": "Privacy-first suite of 100+ free online tools — PDF utilities, image tools, QR code generators, AI prompt creators, calculators, and developer tools.",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://smartutilitiesai.com/assets/favicon/android-chrome-192x192.png"
+          }
+        }
+      ]
+    },
   },
 
   "/contact": {
@@ -119,9 +214,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools": {
-    title: "All Tools — SmartUtilitiesAI Online Utilities",
+    title: "All Free Online Tools — SmartUtilitiesAI Utilities Hub",
     description:
-      "Browse all SmartUtilitiesAI tools: image compression, PDF editors, QR generators, AI tools, calculators, and developer helpers — privacy-first, runs locally.",
+      "Browse 100+ SmartUtilitiesAI tools: image compression, PDF editors, QR generators, AI tools, calculators, and developer helpers — privacy-first, runs locally.",
     canonicalPath: "/tools",
     robots: "index,follow",
     ogType: "website",
@@ -130,7 +225,22 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
-    jsonLd: undefined,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "@id": "https://smartutilitiesai.com/tools#webpage",
+      "url": "https://smartutilitiesai.com/tools",
+      "name": "All Free Online Tools — SmartUtilitiesAI",
+      "description": "100+ free browser-based tools — image compression, PDF editors, QR generators, AI tools, calculators, developer helpers and more.",
+      "isPartOf": { "@id": "https://smartutilitiesai.com/#website" },
+      "breadcrumb": {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://smartutilitiesai.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://smartutilitiesai.com/tools" }
+        ]
+      }
+    },
   },
 
   "/blog": {
@@ -139,21 +249,41 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
       "Read the SmartUtilitiesAI blog for how-to guides, productivity tips, tool updates and insights on privacy-first browser-based utilities.",
     canonicalPath: "/blog",
     robots: "index,follow",
-    ogType: "article",
+    ogType: "website",
     ogImage: "https://smartutilitiesai.com/assets/og/blog.png",
     ogImageWidth: 1200,
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
-    jsonLd: undefined,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "Blog",
+      "@id": "https://smartutilitiesai.com/blog#blog",
+      "url": "https://smartutilitiesai.com/blog",
+      "name": "SmartUtilitiesAI Blog",
+      "description": "How-to guides, productivity tips, and insights on free privacy-first browser-based tools.",
+      "publisher": {
+        "@type": "Organization",
+        "name": "SmartUtilitiesAI",
+        "url": "https://smartutilitiesai.com",
+        "logo": { "@type": "ImageObject", "url": "https://smartutilitiesai.com/assets/favicon/android-chrome-192x192.png" }
+      },
+      "breadcrumb": {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://smartutilitiesai.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://smartutilitiesai.com/blog" }
+        ]
+      }
+    },
   },
 
   // ─── AI Tools ─────────────────────────────────────────────────────────────
 
   "/ai-tools": {
-    title: "AI Tools Hub — Prompts & Captions | SmartAI",
+    title: "Free AI Tools — Video & Image Prompts, Captions | SmartUtilitiesAI",
     description:
-      "Explore SmartUtilitiesAI's AI-powered tools: video prompt generators, image prompts, social captions, and an AI tool finder — all free to use.",
+      "Free AI-powered tools: video prompt generators for Sora/Runway, image prompts for Midjourney/DALL-E, social media captions, and an AI tool finder — no login required.",
     canonicalPath: "/ai-tools",
     robots: "index,follow",
     ogType: "website",
@@ -162,7 +292,30 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
-    jsonLd: undefined,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://smartutilitiesai.com/ai-tools#app",
+          "name": "AI Tools Hub — SmartUtilitiesAI",
+          "url": "https://smartutilitiesai.com/ai-tools",
+          "description": "Free AI-powered tools: video prompt generators, image prompts, social media captions, and AI tool finder — no account needed.",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any (browser-based)",
+          "featureList": ["AI Video Prompt Generator", "AI Image Prompt Generator", "Social Post Caption Generator", "AI Tool Finder"],
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "isPartOf": { "@id": "https://smartutilitiesai.com/#website" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://smartutilitiesai.com/" },
+            { "@type": "ListItem", "position": 2, "name": "AI Tools", "item": "https://smartutilitiesai.com/ai-tools" }
+          ]
+        }
+      ]
+    },
   },
 
   "/ai-tools/video-prompt-generator": {
@@ -228,7 +381,7 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   // ─── Dev Tools ────────────────────────────────────────────────────────────
 
   "/dev-tools": {
-    title: "Developer Tools Hub — Format, Validate & Debug",
+    title: "Free Developer Tools — JSON, YAML, SQL Formatter & More",
     description:
       "All-in-one developer toolbox: JSON/YAML/XML formatters, code beautifiers, SQL formatters, validators, sitemap generator and more — free and privacy-first.",
     canonicalPath: "/dev-tools",
@@ -241,14 +394,27 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     ogSiteName: "SmartUtilitiesAI",
     jsonLd: {
       "@context": "https://schema.org",
-      "@type": "WebApplication",
-      name: "Developer Tools Hub — SmartUtilitiesAI",
-      url: "https://smartutilitiesai.com/dev-tools",
-      description: "All-in-one developer toolbox with JSON/YAML/XML formatters, code beautifiers, SQL formatters, validators and more.",
-      applicationCategory: "UtilitiesApplication",
-      operatingSystem: "Any (browser-based)",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-      isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://smartutilitiesai.com/dev-tools#app",
+          "name": "Developer Tools Hub — SmartUtilitiesAI",
+          "url": "https://smartutilitiesai.com/dev-tools",
+          "description": "All-in-one developer toolbox: JSON/YAML/XML formatters, code beautifiers, SQL formatters, validators, sitemap generator and more.",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any (browser-based)",
+          "featureList": ["JSON Formatter", "YAML Formatter", "XML Formatter", "CSV Viewer", "JavaScript Beautifier", "CSS Formatter", "HTML Formatter", "SQL Beautifier", "Sitemap Generator", "Color Lab", "Logo Maker", "Favicon Generator"],
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "isPartOf": { "@id": "https://smartutilitiesai.com/#website" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://smartutilitiesai.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Developer Tools", "item": "https://smartutilitiesai.com/dev-tools" }
+          ]
+        }
+      ]
     },
   },
 
@@ -1993,7 +2159,28 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     ogImageHeight: 630,
     twitterCard: "summary_large_image",
     ogSiteName: "SmartUtilitiesAI",
-    jsonLd: undefined,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "name": "Web & Network Trust Tools — SmartUtilitiesAI",
+          "url": "https://smartutilitiesai.com/tools/web-trust",
+          "description": "Free web trust and network security tools: internet speed test, website safety checker, device security scan, and more.",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any (browser-based)",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://smartutilitiesai.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://smartutilitiesai.com/tools" },
+            { "@type": "ListItem", "position": 3, "name": "Web & Network Trust", "item": "https://smartutilitiesai.com/tools/web-trust" }
+          ]
+        }
+      ]
+    },
   },
 
   "/tools/web-trust/internet-speed-test": {

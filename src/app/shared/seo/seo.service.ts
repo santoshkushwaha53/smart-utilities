@@ -136,6 +136,24 @@ export class SeoService {
   }
 
   /**
+   * Inject a named JSON-LD schema that persists across route navigations.
+   * Unlike setJsonLd() which is replaced on every navigation, this tag
+   * is only written once and survives the full session. Use for site-wide
+   * schemas (WebSite, Organization, SoftwareApplication).
+   */
+  setGlobalJsonLd(id: string, schema: Record<string, any>): void {
+    if (!schema || !id) return;
+    if (!isPlatformBrowser(this.platformId)) return;
+    if (this.doc.getElementById(id)) return; // already injected — don't replace
+
+    const script = this.doc.createElement("script");
+    script.id = id;
+    script.type = "application/ld+json";
+    script.text = JSON.stringify(schema);
+    this.doc.head.appendChild(script);
+  }
+
+  /**
    * ✅ SSR-safe:
    * - No doc.baseURI
    * - No doc.location
