@@ -21,12 +21,17 @@ type MotionPreset =
   | "bounce"
   | "slide-in-left"
   | "slide-in-right"
-  | "rotate-slow";
+  | "rotate-slow"
+  | "breathe"
+  | "camera-push";
 type FitMode = "cover" | "contain";
 type TextPos = "top" | "center" | "bottom";
 type TextAnim = "fade" | "slide-up" | "typewriter" | "bounce";
 type ParticleStyle = "none" | "sparkles" | "confetti" | "glitter" | "light-leak";
 type TransitionStyle = "none" | "fade" | "slide-left" | "slide-right" | "zoom-burst";
+type SceneCategory = "auto" | "portrait" | "animal" | "devotional" | "landscape" | "nature" | "kids" | "wedding" | "couple" | "product" | "cartoon" | "business";
+type EnvEffect = "none" | "rain" | "snow" | "fog" | "dust" | "sun-rays" | "divine-particles" | "fire-glow" | "aura-pulse" | "floating-flowers" | "rain-petals";
+type MicroMotion = "none" | "breathe" | "sway" | "heartbeat" | "nod" | "hair-drift";
 
 interface SceneModel {
   id: string;
@@ -48,6 +53,9 @@ interface SceneModel {
   offsetY: number;
   textAnim: TextAnim;
   particleOverlay: ParticleStyle;
+  envEffect: EnvEffect;
+  microMotion: MicroMotion;
+  category: SceneCategory;
   templateTag?: string;
   imageEl?: HTMLImageElement;
   videoEl?: HTMLVideoElement;
@@ -144,6 +152,89 @@ private actionTimer: ReturnType<typeof setTimeout> | null = null;
 private editorTimer: ReturnType<typeof setTimeout> | null = null;
 private pulseTimers: Partial<Record<keyof typeof this.cardPulse, ReturnType<typeof setTimeout>>> = {};
 private endingTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /* ── Smart Scene AI ─────────────────────────────── */
+  detecting = false;
+  detectingSceneId = "";
+
+  readonly actionPresets: {
+    group: string; icon: string;
+    actions: { key: string; label: string; motion: MotionPreset; envEffect: EnvEffect; particle: ParticleStyle; zoom: number; microMotion?: MicroMotion }[];
+  }[] = [
+    { group: "Animals", icon: "🐾", actions: [
+        { key: "run",    label: "🏃 Run",    motion: "pan-right",    envEffect: "dust",   particle: "none",     zoom: 0.10 },
+        { key: "gallop", label: "🐎 Gallop", motion: "shake",        envEffect: "dust",   particle: "none",     zoom: 0.08 },
+        { key: "jump",   label: "↑ Jump",    motion: "bounce",       envEffect: "none",   particle: "none",     zoom: 0.10 },
+        { key: "fly",    label: "🦅 Fly",    motion: "float",        envEffect: "none",   particle: "sparkles", zoom: 0.06 },
+    ]},
+    { group: "Humans", icon: "👤", actions: [
+        { key: "talk",      label: "💬 Talk",      motion: "float",     envEffect: "none", particle: "none",     zoom: 0.04, microMotion: "sway" },
+        { key: "wave",      label: "👋 Wave",      motion: "shake",     envEffect: "none", particle: "sparkles", zoom: 0.05 },
+        { key: "celebrate", label: "🎉 Celebrate", motion: "bounce",    envEffect: "none", particle: "confetti", zoom: 0.07 },
+        { key: "walk",      label: "🚶 Walk",      motion: "pan-right", envEffect: "none", particle: "none",     zoom: 0.06 },
+        { key: "dance",     label: "💃 Dance",     motion: "shake",     envEffect: "none", particle: "confetti", zoom: 0.08 },
+    ]},
+    { group: "Devotional", icon: "🙏", actions: [
+        { key: "divine-glow",      label: "✨ Divine Glow",  motion: "float",    envEffect: "aura-pulse",       particle: "sparkles", zoom: 0.04, microMotion: "heartbeat" },
+        { key: "diya-flicker",     label: "🪔 Diya",         motion: "float",    envEffect: "fire-glow",        particle: "sparkles", zoom: 0.03 },
+        { key: "float-flowers",    label: "🌸 Flowers",      motion: "zoom-in",  envEffect: "floating-flowers", particle: "sparkles", zoom: 0.04 },
+        { key: "aura-pulse",       label: "💫 Aura Pulse",   motion: "breathe",  envEffect: "aura-pulse",       particle: "glitter",  zoom: 0.03, microMotion: "breathe" },
+    ]},
+    { group: "Kids", icon: "🧒", actions: [
+        { key: "laugh",    label: "😂 Laugh", motion: "bounce",    envEffect: "none", particle: "confetti", zoom: 0.07 },
+        { key: "clap",     label: "👏 Clap",  motion: "shake",     envEffect: "none", particle: "confetti", zoom: 0.06 },
+        { key: "kids-run", label: "🏃 Run",   motion: "pan-right", envEffect: "none", particle: "none",     zoom: 0.08 },
+    ]},
+    { group: "Products", icon: "📦", actions: [
+        { key: "spotlight",  label: "💡 Spotlight",  motion: "zoom-in",    envEffect: "none", particle: "glitter",  zoom: 0.08 },
+        { key: "shine",      label: "✨ Shine",      motion: "rotate-slow", envEffect: "none", particle: "glitter",  zoom: 0.05 },
+        { key: "bounce-cta", label: "📢 Bounce CTA", motion: "bounce",     envEffect: "none", particle: "sparkles", zoom: 0.07 },
+    ]},
+    { group: "Nature", icon: "🌿", actions: [
+        { key: "water-flow", label: "💧 Water Flow",  motion: "pan-left",  envEffect: "fog",       particle: "none", zoom: 0.08 },
+        { key: "sun-rise",   label: "🌅 Sun Rise",   motion: "zoom-out",  envEffect: "sun-rays",  particle: "none", zoom: 0.06 },
+        { key: "rain-scene", label: "🌧 Rain",        motion: "float",     envEffect: "rain",      particle: "none", zoom: 0.04 },
+        { key: "snow-scene", label: "❄ Snow",         motion: "float",     envEffect: "snow",      particle: "none", zoom: 0.04 },
+    ]},
+    { group: "Romantic", icon: "💕", actions: [
+        { key: "romance", label: "❤ Romance",  motion: "float",   envEffect: "floating-flowers", particle: "sparkles", zoom: 0.05, microMotion: "breathe" },
+        { key: "wedding", label: "💍 Wedding", motion: "zoom-in", envEffect: "rain-petals",      particle: "glitter",  zoom: 0.04 },
+    ]},
+  ];
+
+  private readonly categoryPresetsMap: Record<string, {
+    motion: MotionPreset; envEffect: EnvEffect; microMotion: MicroMotion;
+    particleOverlay: ParticleStyle; zoom: number; overlay: number; bgColor: string;
+  }> = {
+    portrait:   { motion: "zoom-in",       envEffect: "none",             microMotion: "breathe",   particleOverlay: "glitter",   zoom: 0.05, overlay: 0.22, bgColor: "#0d1a2e" },
+    animal:     { motion: "pan-right",     envEffect: "dust",             microMotion: "sway",      particleOverlay: "none",      zoom: 0.10, overlay: 0.20, bgColor: "#1a1000" },
+    devotional: { motion: "float",         envEffect: "divine-particles", microMotion: "heartbeat", particleOverlay: "sparkles",  zoom: 0.04, overlay: 0.20, bgColor: "#2a1500" },
+    landscape:  { motion: "pan-left",      envEffect: "sun-rays",         microMotion: "none",      particleOverlay: "none",      zoom: 0.08, overlay: 0.18, bgColor: "#061220" },
+    nature:     { motion: "pan-left",      envEffect: "sun-rays",         microMotion: "sway",      particleOverlay: "none",      zoom: 0.07, overlay: 0.18, bgColor: "#061a10" },
+    kids:       { motion: "bounce",        envEffect: "none",             microMotion: "none",      particleOverlay: "confetti",  zoom: 0.06, overlay: 0.22, bgColor: "#1a0a2e" },
+    wedding:    { motion: "float",         envEffect: "floating-flowers", microMotion: "breathe",   particleOverlay: "sparkles",  zoom: 0.04, overlay: 0.18, bgColor: "#1a1000" },
+    couple:     { motion: "float",         envEffect: "floating-flowers", microMotion: "breathe",   particleOverlay: "sparkles",  zoom: 0.05, overlay: 0.20, bgColor: "#0f0a2e" },
+    product:    { motion: "zoom-in",       envEffect: "none",             microMotion: "none",      particleOverlay: "glitter",   zoom: 0.08, overlay: 0.24, bgColor: "#0b1220" },
+    cartoon:    { motion: "bounce",        envEffect: "none",             microMotion: "none",      particleOverlay: "confetti",  zoom: 0.06, overlay: 0.20, bgColor: "#14003a" },
+    business:   { motion: "slide-in-left", envEffect: "none",             microMotion: "none",      particleOverlay: "none",      zoom: 0.04, overlay: 0.26, bgColor: "#0a1428" },
+    auto:       { motion: "zoom-in",       envEffect: "none",             microMotion: "none",      particleOverlay: "sparkles",  zoom: 0.06, overlay: 0.22, bgColor: "#0b1220" },
+  };
+
+  readonly sceneCategories: { id: SceneCategory; label: string; icon: string }[] = [
+    { id: "auto",       label: "Auto",       icon: "✨" },
+    { id: "portrait",   label: "Portrait",   icon: "🧑" },
+    { id: "animal",     label: "Animal",     icon: "🐾" },
+    { id: "devotional", label: "Devotional", icon: "🙏" },
+    { id: "landscape",  label: "Landscape",  icon: "🏔" },
+    { id: "nature",     label: "Nature",     icon: "🌿" },
+    { id: "kids",       label: "Kids",       icon: "🧒" },
+    { id: "wedding",    label: "Wedding",    icon: "💍" },
+    { id: "couple",     label: "Couple",     icon: "💕" },
+    { id: "product",    label: "Product",    icon: "📦" },
+    { id: "cartoon",    label: "Cartoon",    icon: "🎨" },
+    { id: "business",   label: "Business",   icon: "💼" },
+  ];
+
 private showStatus(message: string, type: "ok" | "info" = "ok"): void {
   this.statusMessage = message;
   this.statusType = type;
@@ -589,6 +680,9 @@ ngAfterViewInit(): void {
           offsetY: 0,
           textAnim: "slide-up",
           particleOverlay: "none",
+          envEffect: "none",
+          microMotion: "none",
+          category: "auto",
           imageEl: img,
           naturalWidth: img.naturalWidth,
           naturalHeight: img.naturalHeight,
@@ -620,6 +714,9 @@ ngAfterViewInit(): void {
           offsetY: 0,
           textAnim: "fade",
           particleOverlay: "none",
+          envEffect: "none",
+          microMotion: "none",
+          category: "auto",
           videoEl: video,
           naturalWidth: video.videoWidth,
           naturalHeight: video.videoHeight,
@@ -724,6 +821,9 @@ ngAfterViewInit(): void {
           offsetY: 0,
           textAnim: "slide-up",
           particleOverlay: "none",
+          envEffect: "none",
+          microMotion: "none",
+          category: "auto",
           templateTag: item.templateTag,
           imageEl: img,
           naturalWidth: img.naturalWidth,
@@ -751,6 +851,9 @@ ngAfterViewInit(): void {
           offsetY: 0,
           textAnim: "fade",
           particleOverlay: "none",
+          envEffect: "none",
+          microMotion: "none",
+          category: "auto",
           templateTag: item.templateTag,
           videoEl: video,
           naturalWidth: video.videoWidth,
@@ -777,6 +880,9 @@ ngAfterViewInit(): void {
           offsetY: 0,
           textAnim: "fade",
           particleOverlay: "none",
+          envEffect: "none",
+          microMotion: "none",
+          category: "auto",
           templateTag: item.templateTag,
         });
       }
@@ -1124,6 +1230,7 @@ stopAndReset(): void {
 
     this.drawSceneOverlay(ctx, scene);
     this.drawParticleOverlay(ctx, scene, progress);
+    this.drawEnvEffect(ctx, scene, progress);
     this.drawSceneText(ctx, scene, progress, alpha);
     this.drawTemplateBadge(ctx, scene);
     ctx.restore();
@@ -1217,6 +1324,12 @@ stopAndReset(): void {
         scale = baseScale * (1 + scene.zoom * 0.3);
         extraRotation = progress * Math.PI * 0.12;
         break;
+      case "breathe":
+        scale = baseScale * (1 + Math.sin(progress * Math.PI * 4) * 0.016);
+        break;
+      case "camera-push":
+        scale = baseScale * (1 + scene.zoom * 1.5 * progress);
+        break;
       default:
         scale = baseScale * (1 + scene.zoom * 0.25);
         break;
@@ -1269,14 +1382,27 @@ stopAndReset(): void {
       }
     }
 
+    // Micro-motion post-processing
+    const mm = scene.microMotion || "none";
+    let mmScale = 1, mmDx = 0, mmDy = 0;
+    if (mm === "breathe")  mmScale = 1 + Math.sin(progress * Math.PI * 3.5) * 0.013;
+    if (mm === "sway")     mmDx = Math.sin(progress * Math.PI * 2.4) * 14;
+    if (mm === "heartbeat") mmScale = 1 + Math.pow(Math.sin(progress * Math.PI * 4), 3) * 0.022;
+    if (mm === "nod")      mmDy = Math.sin(progress * Math.PI * 6) * 9 * Math.min(1, progress * 5);
+    if (mm === "hair-drift") mmDx = Math.sin(progress * Math.PI * 1.8) * 6;
+
+    const fW = drawW * mmScale, fH = drawH * mmScale;
+    const fX = x + mmDx - (fW - drawW) / 2;
+    const fY = y + mmDy - (fH - drawH) / 2;
+
     if (extraRotation) {
       ctx.save();
       ctx.translate(canvasW / 2, canvasH / 2);
       ctx.rotate(extraRotation);
-      ctx.drawImage(source, x - canvasW / 2, y - canvasH / 2, drawW, drawH);
+      ctx.drawImage(source, fX - canvasW / 2, fY - canvasH / 2, fW, fH);
       ctx.restore();
     } else {
-      ctx.drawImage(source, x, y, drawW, drawH);
+      ctx.drawImage(source, fX, fY, fW, fH);
     }
   }
 
@@ -1841,6 +1967,9 @@ stopAndReset(): void {
       offsetY: 0,
       textAnim: "fade",
       particleOverlay: "none",
+      envEffect: "none",
+      microMotion: "none",
+      category: "auto",
       templateTag: input.templateTag,
     };
   }
@@ -2096,5 +2225,237 @@ stopAndReset(): void {
     ctx.arcTo(x, y + height, x, y, radius);
     ctx.arcTo(x, y, x + width, y, radius);
     ctx.closePath();
+  }
+
+  async detectSceneCategory(scene: SceneModel): Promise<void> {
+    if (scene.type !== "image" || !scene.imageEl) return;
+    this.detecting = true;
+    this.detectingSceneId = scene.id;
+    await new Promise(r => setTimeout(r, 0));
+    const img = scene.imageEl as HTMLImageElement;
+    const cat = this.analyzeImageCategory(img);
+    this.applySmartPreset(scene, cat);
+    this.detecting = false;
+    this.detectingSceneId = "";
+  }
+
+  applySmartPreset(scene: SceneModel, category: SceneCategory): void {
+    scene.category = category;
+    const preset = this.categoryPresetsMap[category];
+    if (!preset) return;
+    scene.motion = preset.motion;
+    scene.envEffect = preset.envEffect;
+    scene.microMotion = preset.microMotion;
+    scene.particleOverlay = preset.particleOverlay;
+    scene.zoom = preset.zoom;
+    if (preset.overlay) scene.overlay = preset.overlay;
+    if (preset.bgColor) scene.bgColor = preset.bgColor;
+  }
+
+  applyActionPreset(scene: SceneModel, action: { motion: MotionPreset; envEffect: EnvEffect; particle: ParticleStyle; zoom: number; microMotion?: MicroMotion }): void {
+    scene.motion = action.motion;
+    scene.envEffect = action.envEffect;
+    scene.particleOverlay = action.particle;
+    scene.zoom = action.zoom;
+    if (action.microMotion) scene.microMotion = action.microMotion;
+  }
+
+  getCategoryLabel(cat: string): string {
+    const labels: Record<string, string> = {
+      auto: "Auto", portrait: "Portrait", animal: "Animal", devotional: "Devotional",
+      landscape: "Landscape", nature: "Nature", kids: "Kids", wedding: "Wedding",
+      couple: "Couple", product: "Product", cartoon: "Cartoon", business: "Business"
+    };
+    return labels[cat] ?? cat;
+  }
+
+  getCategoryIcon(cat: string): string {
+    const icons: Record<string, string> = {
+      auto: "🤖", portrait: "🧑", animal: "🐾", devotional: "🙏",
+      landscape: "🌄", nature: "🌿", kids: "🧒", wedding: "💍",
+      couple: "💑", product: "📦", cartoon: "🎨", business: "💼"
+    };
+    return icons[cat] ?? "✨";
+  }
+
+  trackByActionGroup(_: number, g: { group: string }): string { return g.group; }
+  trackByActionKey(_: number, a: { key: string }): string { return a.key; }
+
+  private analyzeImageCategory(img: HTMLImageElement): SceneCategory {
+    const canvas = document.createElement("canvas");
+    const size = 80;
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return "auto";
+    ctx.drawImage(img, 0, 0, size, size);
+    const data = ctx.getImageData(0, 0, size, size).data;
+    let skinCount = 0, greenCount = 0, warmCount = 0, whiteCount = 0, total = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      total++;
+      if (r > 180 && g > 120 && b > 80 && r > g && g > b) skinCount++;
+      if (g > r && g > b && g > 80) greenCount++;
+      if (r > 200 && g > 150 && b < 120) warmCount++;
+      if (r > 220 && g > 220 && b > 220) whiteCount++;
+    }
+    const skinR = skinCount / total, greenR = greenCount / total;
+    const warmR = warmCount / total, whiteR = whiteCount / total;
+    if (skinR > 0.28) return "portrait";
+    if (greenR > 0.35) return "nature";
+    if (warmR > 0.3) return "devotional";
+    if (whiteR > 0.4) return "product";
+    return "landscape";
+  }
+
+  private drawEnvEffect(ctx: CanvasRenderingContext2D, scene: SceneModel, progress: number): void {
+    const effect = scene.envEffect || "none";
+    if (effect === "none") return;
+    const W = this.editorWidth, H = this.editorHeight;
+    const t = progress * scene.duration;
+
+    if (effect === "rain") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(174,214,241,0.55)";
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 60; i++) {
+        const seed = i * 137.508;
+        const x = ((seed * 7.3 + t * 180) % W);
+        const y = ((seed * 3.1 + t * 420) % (H + 60)) - 30;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 4, y + 18);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (effect === "snow") {
+      ctx.save();
+      for (let i = 0; i < 55; i++) {
+        const seed = i * 97.3;
+        const x = (seed * 11.1 + t * 30) % W;
+        const y = (seed * 5.7 + t * 80) % H;
+        const r = 2 + (seed % 3);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (effect === "fog") {
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, H * 0.6, 0, H);
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(1, `rgba(255,255,255,${0.35 + Math.sin(t * 0.8) * 0.08})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    if (effect === "dust") {
+      ctx.save();
+      for (let i = 0; i < 40; i++) {
+        const seed = i * 53.7;
+        const x = (seed * 9.1 + t * 60) % W;
+        const y = (seed * 4.3 + t * 25) % H;
+        const r = 1 + (seed % 2.5);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(210,180,140,${0.3 + (seed % 0.3)})`;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (effect === "sun-rays") {
+      ctx.save();
+      const cx = W * 0.15, cy = H * 0.12;
+      const alpha = 0.12 + Math.sin(t * 1.2) * 0.04;
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 0.7 + 0.1;
+        const grad = ctx.createLinearGradient(cx, cy, cx + Math.cos(angle) * W, cy + Math.sin(angle) * H);
+        grad.addColorStop(0, `rgba(255,245,180,${alpha})`);
+        grad.addColorStop(1, "rgba(255,245,180,0)");
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(angle - 0.06) * W * 1.5, cy + Math.sin(angle - 0.06) * H * 1.5);
+        ctx.lineTo(cx + Math.cos(angle + 0.06) * W * 1.5, cy + Math.sin(angle + 0.06) * H * 1.5);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (effect === "divine-particles") {
+      ctx.save();
+      for (let i = 0; i < 50; i++) {
+        const seed = i * 71.3;
+        const x = (seed * 13 + Math.sin(t * 0.7 + seed) * 30) % W;
+        const y = H - ((seed * 8.1 + t * 55) % H);
+        const r = 1.5 + (seed % 2);
+        const alpha = 0.4 + Math.sin(t * 2 + seed) * 0.3;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,230,100,${alpha})`;
+        ctx.shadowBlur = 6;
+        ctx.shadowColor = "rgba(255,200,50,0.8)";
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (effect === "fire-glow") {
+      ctx.save();
+      const grad = ctx.createRadialGradient(W / 2, H, 0, W / 2, H, H * 0.6);
+      const flicker = 0.18 + Math.sin(t * 8) * 0.04;
+      grad.addColorStop(0, `rgba(255,120,0,${flicker})`);
+      grad.addColorStop(0.5, `rgba(255,60,0,${flicker * 0.5})`);
+      grad.addColorStop(1, "rgba(255,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    if (effect === "aura-pulse") {
+      ctx.save();
+      const cx = W / 2, cy = H * 0.38;
+      for (let ring = 0; ring < 3; ring++) {
+        const phase = (t * 1.4 + ring * 0.4) % 1;
+        const r = 60 + phase * 220;
+        const alpha = (1 - phase) * 0.22;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(160,100,255,${alpha})`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (effect === "floating-flowers" || effect === "rain-petals") {
+      ctx.save();
+      const color = effect === "floating-flowers" ? "255,182,193" : "255,105,180";
+      for (let i = 0; i < 35; i++) {
+        const seed = i * 61.8;
+        const x = (seed * 11.3 + Math.sin(t * 0.5 + seed) * 40) % W;
+        const y = (seed * 7.1 + t * (effect === "rain-petals" ? 120 : 55)) % H;
+        const size = 5 + (seed % 7);
+        const rot = t * 1.5 + seed;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        for (let p = 0; p < 5; p++) {
+          const a = (p / 5) * Math.PI * 2;
+          ctx.ellipse(Math.cos(a) * size * 0.6, Math.sin(a) * size * 0.6, size * 0.4, size * 0.2, a, 0, Math.PI * 2);
+        }
+        ctx.fillStyle = `rgba(${color},0.6)`;
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
   }
 }

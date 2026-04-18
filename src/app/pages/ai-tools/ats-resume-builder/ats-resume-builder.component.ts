@@ -81,6 +81,12 @@ interface ResumeAnalysis {
   fileName: string;
   extractedText: string;
   score: number;
+  nicheTrack: string;
+  recruiterAngle: string;
+  keywordCoverage: number;
+  matchedKeywords: string[];
+  missingKeywords: string[];
+  priorityFixes: string[];
   strengths: string[];
   issues: string[];
   suggestions: string[];
@@ -99,6 +105,18 @@ interface ResumePreset {
   summaryHint: string;
   skillsHint: string;
 }
+
+interface NicheTrack {
+  id: string;
+  label: string;
+  icon: string;
+  badge: string;
+  industry: string;
+  summaryHint: string;
+  keywords: string[];
+}
+
+type ExportScope = "main" | "modal";
 
 @Component({
   selector: "app-ats-resume-builder",
@@ -281,9 +299,68 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
     },
   ];
 
+  readonly nicheTracks: NicheTrack[] = [
+    {
+      id: "technology",
+      label: "Tech / Product",
+      icon: "💻",
+      badge: "Builders",
+      industry: "Technology / SaaS / Product",
+      summaryHint: "Emphasize shipped work, product impact, systems thinking, delivery speed, and collaboration.",
+      keywords: ["product", "frontend", "backend", "angular", "react", "typescript", "api", "performance"],
+    },
+    {
+      id: "healthcare",
+      label: "Healthcare",
+      icon: "🩺",
+      badge: "Care",
+      industry: "Healthcare / Clinical Services",
+      summaryHint: "Highlight patient safety, documentation, compliance, empathy, and shift-based coordination.",
+      keywords: ["patient", "care", "clinical", "safety", "triage", "documentation", "compliance", "ward"],
+    },
+    {
+      id: "education",
+      label: "Education",
+      icon: "📚",
+      badge: "Teaching",
+      industry: "Education / Training",
+      summaryHint: "Show learning outcomes, engagement, curriculum delivery, mentoring, and assessment improvements.",
+      keywords: ["teaching", "curriculum", "lesson", "student", "classroom", "assessment", "learning", "mentor"],
+    },
+    {
+      id: "sales",
+      label: "Sales / Growth",
+      icon: "📈",
+      badge: "Revenue",
+      industry: "Sales / Business Development / Growth",
+      summaryHint: "Use quota, pipeline, client retention, conversion, revenue, and relationship language.",
+      keywords: ["sales", "revenue", "target", "client", "pipeline", "crm", "closing", "retention"],
+    },
+    {
+      id: "operations",
+      label: "Operations / PM",
+      icon: "🗂️",
+      badge: "Execution",
+      industry: "Operations / Delivery / Project Management",
+      summaryHint: "Focus on stakeholder coordination, delivery, process improvement, reporting, and execution quality.",
+      keywords: ["project", "delivery", "operations", "process", "stakeholder", "reporting", "timeline", "risk"],
+    },
+    {
+      id: "admin-finance",
+      label: "Admin / Finance",
+      icon: "📊",
+      badge: "Structure",
+      industry: "Administration / Finance / Office Support",
+      summaryHint: "Surface accuracy, documentation, office workflows, reporting, compliance, and process discipline.",
+      keywords: ["excel", "reporting", "documentation", "finance", "invoice", "admin", "coordination", "records"],
+    },
+  ];
+
   selectedTemplate = signal<ResumeTemplateId>("ats-clean");
   selectedView = signal<BuilderView>("builder");
+  selectedTrackId = signal<string | null>(null);
   templateModalOpen = signal(false);
+  templateModalView = signal<BuilderView>("builder");
   previewTemplate = signal<ResumeTemplateId>("ats-clean");
   exportBusy = signal(false);
   copyState = signal<"none" | "copied">("none");
@@ -291,7 +368,9 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
   uploadError = signal("");
 
   resume: ResumeBuilderModel = this.getDefaultResume();
+  templateDraft: ResumeBuilderModel = this.getDefaultResume();
   analysis = signal<ResumeAnalysis | null>(null);
+  templateAnalysis = signal<ResumeAnalysis | null>(null);
 
   ngOnInit(): void {
     this.restoreLocalDraft();
@@ -336,19 +415,61 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
     return "Needs stronger resume signals";
   }
 
+  get activeTrack(): NicheTrack {
+    const explicit = this.selectedTrackId();
+    if (explicit) {
+      return this.nicheTracks.find((track) => track.id === explicit) ?? this.nicheTracks[0];
+    }
+    return this.inferTrackFromText(
+      [
+        this.resume.targetRole,
+        this.resume.industry,
+        this.resume.headline,
+        this.resume.skills,
+        this.resume.summary,
+      ].join(" ")
+    );
+  }
+
+  get keywordCoverageLabel(): string {
+    const insights = this.analysis();
+    if (!insights) return "Run analyzer";
+    if (insights.keywordCoverage >= 78) return "Strong role keyword match";
+    if (insights.keywordCoverage >= 52) return "Good keyword base";
+    return "Needs sharper niche alignment";
+  }
+
+  get templateDraftTrackLabel(): string {
+    return this.inferTrackFromText(
+      [this.templateDraft.targetRole, this.templateDraft.industry, this.templateDraft.summary].join(" ")
+    ).label;
+  }
+
   readonly analysisInsights = computed(() => this.analysis());
+  readonly templateAnalysisInsights = computed(() => this.templateAnalysis());
 
   openTemplatePreview(id: ResumeTemplateId): void {
     this.previewTemplate.set(id);
+    this.templateDraft = this.buildTemplateResume(id);
+    this.templateAnalysis.set(
+      this.analyzeResumeText("Template draft", this.buildResumePlainText(this.templateDraft), this.templateDraft)
+    );
+    this.templateModalView.set("builder");
     this.templateModalOpen.set(true);
   }
 
   applyTemplate(id: ResumeTemplateId): void {
     this.selectedTemplate.set(id);
     this.previewTemplate.set(id);
+    this.resume = this.cloneResume(this.templateDraft);
+    this.selectedTrackId.set(this.inferTrackFromText(`${this.resume.targetRole} ${this.resume.industry} ${this.resume.summary}`).id);
     this.selectedView.set("preview");
     this.templateModalOpen.set(false);
     this.persistLocalDraftIfNeeded(true);
+  }
+
+  closeTemplateModal(): void {
+    this.templateModalOpen.set(false);
   }
 
   scrollTemplateSlider(direction: -1 | 1): void {
@@ -367,6 +488,17 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
       headline: preset.headline,
       summary: this.resume.summary || preset.summaryHint,
       skills: this.resume.skills || preset.skillsHint,
+    };
+    this.selectedTrackId.set(this.inferTrackFromText(`${preset.targetRole} ${preset.industry}`).id);
+  }
+
+  applyTrack(track: NicheTrack): void {
+    this.selectedTrackId.set(track.id);
+    this.resume = {
+      ...this.resume,
+      industry: this.resume.industry || track.industry,
+      summary: this.resume.summary || track.summaryHint,
+      skills: this.resume.skills || track.keywords.slice(0, 6).join(", "),
     };
   }
 
@@ -426,7 +558,29 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
         },
       ],
     };
+    this.selectedTrackId.set("technology");
     this.selectedView.set("preview");
+  }
+
+  runBuilderAnalysis(): void {
+    const analysis = this.analyzeResumeText(
+      "Current builder draft",
+      this.buildResumePlainText(),
+      this.resume
+    );
+    this.analysis.set(analysis);
+    this.selectedView.set("analysis");
+    this.persistLocalDraftIfNeeded(true);
+  }
+
+  runTemplateAnalysis(): void {
+    const analysis = this.analyzeResumeText(
+      "Template draft",
+      this.buildResumePlainText(this.templateDraft),
+      this.templateDraft
+    );
+    this.templateAnalysis.set(analysis);
+    this.templateModalView.set("analysis");
   }
 
   addExperience(): void {
@@ -474,8 +628,8 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
     };
   }
 
-  async copySummaryPrompt(): Promise<void> {
-    const prompt = this.buildImprovementPrompt();
+  async copySummaryPrompt(source: ExportScope = "main"): Promise<void> {
+    const prompt = this.buildImprovementPrompt(source);
     if (!prompt || typeof navigator === "undefined" || !navigator.clipboard) return;
     try {
       await navigator.clipboard.writeText(prompt);
@@ -486,16 +640,16 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
     }
   }
 
-  async exportPdf(): Promise<void> {
-    const element = this.resumePreviewRef?.nativeElement;
-    if (!element) return;
+  async exportPdf(scope: ExportScope = "main"): Promise<void> {
     this.exportBusy.set(true);
     try {
+      const element = await this.ensurePreviewReady(scope);
+      if (!element) return;
       const html2pdf = (await import("html2pdf.js")).default;
       await html2pdf()
         .set({
           margin: [10, 10, 10, 10],
-          filename: this.buildFileName("pdf"),
+          filename: this.buildFileName(scope === "modal" ? this.templateDraft : this.resume, "pdf"),
           image: { type: "jpeg", quality: 0.98 },
           html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
           jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
@@ -507,14 +661,16 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
     }
   }
 
-  async exportWord(): Promise<void> {
+  async exportWord(scope: ExportScope = "main"): Promise<void> {
     this.exportBusy.set(true);
     try {
+      await this.ensurePreviewReady(scope);
+      const sourceResume = scope === "modal" ? this.templateDraft : this.resume;
       const doc = new Document({
         sections: [
           {
             properties: {},
-            children: this.buildDocParagraphs(),
+            children: this.buildDocParagraphs(sourceResume),
           },
         ],
       });
@@ -523,11 +679,14 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = this.buildFileName("docx");
+      link.download = this.buildFileName(sourceResume, "docx");
+      link.style.display = "none";
       document.body.appendChild(link);
       link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => {
+        link.remove();
+        URL.revokeObjectURL(url);
+      }, 1000);
     } finally {
       this.exportBusy.set(false);
     }
@@ -557,7 +716,7 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
 
     try {
       const text = await this.extractResumeText(file);
-      const analysis = this.analyzeResumeText(file.name, text);
+      const analysis = this.analyzeResumeText(file.name, text, this.resume);
       this.analysis.set(analysis);
       this.resume = {
         ...this.resume,
@@ -611,9 +770,13 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
     throw new Error("Please upload a PDF, DOCX, or TXT resume.");
   }
 
-  private analyzeResumeText(fileName: string, text: string): ResumeAnalysis {
+  private analyzeResumeText(fileName: string, text: string, resumeContext: ResumeBuilderModel): ResumeAnalysis {
     const normalized = text.replace(/\s+/g, " ").trim();
     const lower = normalized.toLowerCase();
+    const nicheTrack = this.inferTrackFromText(
+      [normalized, resumeContext.targetRole, resumeContext.industry, resumeContext.headline].join(" ")
+    );
+    const focusKeywords = this.collectFocusKeywords(nicheTrack, normalized, resumeContext);
 
     const strengths: string[] = [];
     const issues: string[] = [];
@@ -635,38 +798,62 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
     const phoneFound = /(\+\d{1,3}[\s-]?)?(\d[\s-]?){8,}/.test(normalized);
     const metricMatches = normalized.match(/\b\d+(\.\d+)?%|\b\d+[kKmM]?(\+)?\b/g) || [];
     const bulletCount = (normalized.match(/[•●▪■-]\s/g) || []).length;
+    const matchedKeywords = focusKeywords.filter((keyword) => lower.includes(keyword.toLowerCase()));
+    const missingKeywords = focusKeywords.filter((keyword) => !lower.includes(keyword.toLowerCase())).slice(0, 8);
+    const keywordCoverage = focusKeywords.length
+      ? Math.round((matchedKeywords.length / focusKeywords.length) * 100)
+      : 64;
+    const priorityFixes: string[] = [];
 
     if (emailFound && phoneFound) strengths.push("Contact information appears to be present.");
     else issues.push("Contact details may be incomplete or harder for recruiters to spot.");
 
     if (metricMatches.length >= 3) strengths.push("Resume already includes measurable impact language.");
-    else suggestions.push("Add more metrics, scale, or outcome signals to strengthen ATS and recruiter impact.");
+    else {
+      suggestions.push("Add more metrics, scale, or outcome signals to strengthen ATS and recruiter impact.");
+      priorityFixes.push("Add measurable outcomes to at least 3 bullet points.");
+    }
 
     if (bulletCount >= 4) strengths.push("Bullet-based structure should be easier to scan.");
-    else suggestions.push("Use clearer bullet points for achievements and responsibilities.");
+    else {
+      suggestions.push("Use clearer bullet points for achievements and responsibilities.");
+      priorityFixes.push("Convert long text into recruiter-friendly bullet points.");
+    }
 
     if (missingSections.length) {
       issues.push(`Key sections missing or unclear: ${missingSections.join(", ")}.`);
       suggestions.push("Add clear section headers so ATS and recruiters can scan the document faster.");
+      priorityFixes.push(`Add the missing resume sections: ${missingSections.join(", ")}.`);
     } else {
       strengths.push("Core resume sections appear to be present.");
     }
 
     if (!/led|improved|reduced|built|managed|delivered|launched|optimized|coordinated/i.test(lower)) {
       suggestions.push("Use stronger action verbs such as improved, led, built, optimized, delivered, or launched.");
+      priorityFixes.push("Start experience bullets with strong action verbs.");
     }
 
     if (normalized.length < 500) {
       issues.push("Resume content looks short and may need stronger depth or role context.");
       suggestions.push("Expand summary, role scope, tools, and results for a fuller recruiter-ready story.");
+      priorityFixes.push("Expand your summary and experience scope for more recruiter context.");
+    }
+
+    if (keywordCoverage < 55) {
+      issues.push(`Role-specific keyword coverage is low for ${nicheTrack.label}.`);
+      suggestions.push(`Bring in more ${nicheTrack.label.toLowerCase()} language that matches tools, duties, and outcomes recruiters expect.`);
+      priorityFixes.push(`Add missing ${nicheTrack.label.toLowerCase()} keywords like ${missingKeywords.slice(0, 4).join(", ")}.`);
+    } else {
+      strengths.push(`Keyword coverage aligns reasonably well with ${nicheTrack.label} roles.`);
     }
 
     const keywordHighlights = Array.from(
       new Set(
         [
           ...this.extractTopKeywords(normalized, ["skills", "experience", "education", "summary"]),
-          ...this.extractTopKeywords(this.resume.targetRole, []),
-          ...this.extractTopKeywords(this.resume.industry, []),
+          ...matchedKeywords,
+          ...this.extractTopKeywords(resumeContext.targetRole, []),
+          ...this.extractTopKeywords(resumeContext.industry, []),
         ].filter(Boolean)
       )
     ).slice(0, 8);
@@ -680,15 +867,32 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
           (phoneFound ? 6 : 0) +
           (sectionChecks.filter((item) => item.found).length * 8) +
           Math.min(metricMatches.length * 3, 18) +
-          Math.min(bulletCount * 2, 12) -
+          Math.min(bulletCount * 2, 12) +
+          Math.min(matchedKeywords.length * 2, 12) -
           missingSections.length * 6
       )
     );
+
+    const recruiterAngle = [
+      `Position this resume as a ${nicheTrack.label} profile.`,
+      resumeContext.targetRole ? `Anchor the story around ${resumeContext.targetRole}.` : "Clarify the exact target role at the top.",
+      keywordCoverage < 60
+        ? `Sharpen niche fit by weaving in role language recruiters expect: ${missingKeywords.slice(0, 4).join(", ")}.`
+        : `Keep reinforcing matched keywords like ${matchedKeywords.slice(0, 4).join(", ")} across summary and experience.`,
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     return {
       fileName,
       extractedText: normalized,
       score,
+      nicheTrack: nicheTrack.label,
+      recruiterAngle,
+      keywordCoverage,
+      matchedKeywords: matchedKeywords.slice(0, 8),
+      missingKeywords,
+      priorityFixes: Array.from(new Set(priorityFixes)).slice(0, 5),
       strengths,
       issues,
       suggestions,
@@ -732,14 +936,20 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
       .map(([word]) => word);
   }
 
-  buildImprovementPrompt(): string {
-    const analysis = this.analysis();
+  buildImprovementPrompt(source: ExportScope = "main"): string {
+    const analysis = source === "modal" ? this.templateAnalysis() : this.analysis();
+    const resumeContext = source === "modal" ? this.templateDraft : this.resume;
     const improvementContext = analysis
       ? [
           `Current ATS score estimate: ${analysis.score}/100.`,
+          `Best-fit niche: ${analysis.nicheTrack}.`,
+          `Keyword coverage: ${analysis.keywordCoverage}%.`,
           analysis.missingSections.length
             ? `Missing or weak sections: ${analysis.missingSections.join(", ")}.`
             : "Core sections appear to be present.",
+          analysis.priorityFixes.length
+            ? `Highest-priority fixes: ${analysis.priorityFixes.join(" ")}`
+            : "",
           analysis.suggestions.length
             ? `Suggested improvements: ${analysis.suggestions.join(" ")}`
             : "",
@@ -750,26 +960,89 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
 
     return [
       "Act as an expert resume writer, recruiter, and ATS optimization specialist.",
-      `Help improve a resume for a ${this.resume.targetRole || this.resume.headline || "target job role"} in ${this.resume.industry || "the user's target industry"}.`,
-      `Job stage: ${this.resume.jobStage}.`,
-      `Current resume context: ${this.resume.summary || "summary not yet provided"}.`,
-      `Skills: ${this.resume.skills || "skills not yet provided"}.`,
-      `Achievements: ${this.resume.achievements || "achievements not yet provided"}.`,
+      `Help improve a resume for a ${resumeContext.targetRole || resumeContext.headline || "target job role"} in ${resumeContext.industry || "the user's target industry"}.`,
+      `Job stage: ${resumeContext.jobStage}.`,
+      `Current resume context: ${resumeContext.summary || "summary not yet provided"}.`,
+      `Skills: ${resumeContext.skills || "skills not yet provided"}.`,
+      `Achievements: ${resumeContext.achievements || "achievements not yet provided"}.`,
       improvementContext,
       "Rewrite and strengthen the resume with ATS-friendly section structure, measurable impact language, stronger bullet points, recruiter-friendly clarity, and better keyword alignment.",
       "Do not invent false metrics or employers. If metrics are missing, suggest how to frame impact more effectively without making up facts.",
     ].join(" ");
   }
 
-  private buildFileName(ext: "pdf" | "docx"): string {
-    const base = (this.resume.fullName || "smartutilitiesai-resume")
+  private buildFileName(model: ResumeBuilderModel, ext: "pdf" | "docx"): string {
+    const base = (model.fullName || "smartutilitiesai-resume")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "");
     return `${base || "smartutilitiesai-resume"}.${ext}`;
   }
 
-  private buildDocParagraphs(): Paragraph[] {
+  private buildResumePlainText(model: ResumeBuilderModel = this.resume): string {
+    return [
+      model.fullName,
+      model.headline,
+      model.email,
+      model.phone,
+      model.location,
+      model.linkedin,
+      model.portfolio,
+      model.targetRole,
+      model.industry,
+      "Summary",
+      model.summary,
+      "Skills",
+      model.skills,
+      "Achievements",
+      model.achievements,
+      "Certifications",
+      model.certifications,
+      "Experience",
+      ...model.experience.flatMap((item) => [item.role, item.company, item.location, item.start, item.end, item.bullets]),
+      "Projects",
+      ...model.projects.flatMap((item) => [item.name, item.subtitle, item.bullets]),
+      "Education",
+      ...model.education.flatMap((item) => [item.degree, item.institution, item.year, item.notes]),
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  private async ensurePreviewReady(scope: ExportScope): Promise<HTMLElement | null> {
+    if (scope === "modal") {
+      if (this.templateModalView() !== "preview") {
+        this.templateModalView.set("preview");
+      }
+    } else if (this.selectedView() !== "preview") {
+      this.selectedView.set("preview");
+    }
+
+    await this.waitForPreviewRender();
+    return scope === "modal"
+      ? this.modalResumePreviewRef?.nativeElement ?? null
+      : this.resumePreviewRef?.nativeElement ?? null;
+  }
+
+  private async waitForPreviewRender(): Promise<void> {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+
+    if (typeof window.requestAnimationFrame !== "function") {
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => resolve());
+      });
+    });
+  }
+
+  private buildDocParagraphs(model: ResumeBuilderModel): Paragraph[] {
     const children: Paragraph[] = [];
     const heading = (text: string) =>
       new Paragraph({
@@ -781,17 +1054,17 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
     children.push(
       new Paragraph({
         heading: HeadingLevel.TITLE,
-        children: [new TextRun({ text: this.resume.fullName || "Resume", bold: true })],
+        children: [new TextRun({ text: model.fullName || "Resume", bold: true })],
       })
     );
 
     const contactLine = [
-      this.resume.headline,
-      this.resume.email,
-      this.resume.phone,
-      this.resume.location,
-      this.resume.linkedin,
-      this.resume.portfolio,
+      model.headline,
+      model.email,
+      model.phone,
+      model.location,
+      model.linkedin,
+      model.portfolio,
     ]
       .filter(Boolean)
       .join(" • ");
@@ -800,19 +1073,19 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
       children.push(new Paragraph({ children: [new TextRun(contactLine)] }));
     }
 
-    if (this.resume.summary) {
+    if (model.summary) {
       children.push(heading("Professional Summary"));
-      children.push(new Paragraph(this.resume.summary));
+      children.push(new Paragraph(model.summary));
     }
 
-    if (this.resume.skills) {
+    if (model.skills) {
       children.push(heading("Core Skills"));
-      children.push(new Paragraph(this.resume.skills));
+      children.push(new Paragraph(model.skills));
     }
 
-    if (this.resume.experience.some((item) => this.hasValue(item.role) || this.hasValue(item.company))) {
+    if (model.experience.some((item) => this.hasValue(item.role) || this.hasValue(item.company))) {
       children.push(heading("Experience"));
-      for (const item of this.resume.experience) {
+      for (const item of model.experience) {
         const topLine = [item.role, item.company].filter(Boolean).join(" — ");
         const metaLine = [item.location, item.start, item.end].filter(Boolean).join(" • ");
         if (topLine) children.push(new Paragraph({ children: [new TextRun({ text: topLine, bold: true })] }));
@@ -823,9 +1096,9 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
       }
     }
 
-    if (this.resume.projects.some((item) => this.hasValue(item.name))) {
+    if (model.projects.some((item) => this.hasValue(item.name))) {
       children.push(heading("Projects"));
-      for (const item of this.resume.projects) {
+      for (const item of model.projects) {
         if (item.name) {
           children.push(
             new Paragraph({
@@ -839,25 +1112,25 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
       }
     }
 
-    if (this.resume.education.some((item) => this.hasValue(item.degree) || this.hasValue(item.institution))) {
+    if (model.education.some((item) => this.hasValue(item.degree) || this.hasValue(item.institution))) {
       children.push(heading("Education"));
-      for (const item of this.resume.education) {
+      for (const item of model.education) {
         const line = [item.degree, item.institution, item.year].filter(Boolean).join(" — ");
         if (line) children.push(new Paragraph(line));
         if (item.notes) children.push(new Paragraph(item.notes));
       }
     }
 
-    if (this.resume.achievements) {
+    if (model.achievements) {
       children.push(heading("Achievements"));
-      for (const bullet of this.splitBullets(this.resume.achievements)) {
+      for (const bullet of this.splitBullets(model.achievements)) {
         children.push(new Paragraph({ text: bullet, bullet: { level: 0 } }));
       }
     }
 
-    if (this.resume.certifications) {
+    if (model.certifications) {
       children.push(heading("Certifications"));
-      for (const bullet of this.splitBullets(this.resume.certifications)) {
+      for (const bullet of this.splitBullets(model.certifications)) {
         children.push(new Paragraph({ text: bullet, bullet: { level: 0 } }));
       }
     }
@@ -902,6 +1175,157 @@ export class AtsResumeBuilderComponent implements OnInit, DoCheck {
 
   private hasValue(value: string): boolean {
     return (value || "").trim().length > 0;
+  }
+
+  private inferTrackFromText(text: string): NicheTrack {
+    const lower = (text || "").toLowerCase();
+    let bestTrack = this.nicheTracks[0];
+    let bestScore = -1;
+
+    for (const track of this.nicheTracks) {
+      const score = track.keywords.reduce(
+        (sum, keyword) => sum + (lower.includes(keyword.toLowerCase()) ? 1 : 0),
+        0
+      );
+      if (score > bestScore) {
+        bestTrack = track;
+        bestScore = score;
+      }
+    }
+
+    return bestTrack;
+  }
+
+  private collectFocusKeywords(track: NicheTrack, normalizedText: string, resumeContext: ResumeBuilderModel): string[] {
+    const roleTerms = this.extractTopKeywords(resumeContext.targetRole, []);
+    const industryTerms = this.extractTopKeywords(resumeContext.industry, []);
+    const draftTerms = this.extractTopKeywords(normalizedText, ["experience", "summary", "education"]);
+    return Array.from(new Set([...track.keywords, ...roleTerms, ...industryTerms, ...draftTerms.slice(0, 4)])).slice(0, 10);
+  }
+
+  private buildTemplateResume(id: ResumeTemplateId): ResumeBuilderModel {
+    const base = this.getTemplateSeed();
+    switch (id) {
+      case "executive-slate":
+        return {
+          ...base,
+          fullName: "Daniel Ariff Rahman",
+          headline: "Regional Operations Leader scaling delivery, process excellence, and cross-functional execution",
+          targetRole: "Head of Operations",
+          industry: "Operations / Logistics / Regional Delivery",
+          summary:
+            "Operations leader with a track record of improving service reliability, regional execution, reporting discipline, and stakeholder alignment across fast-moving teams.",
+          skills: "Operations strategy, delivery excellence, KPI reporting, stakeholder management, process improvement, budgeting, vendor management",
+        };
+      case "career-focus":
+        return {
+          ...base,
+          fullName: "Meera Devi",
+          headline: "Career returner repositioning project coordination and client service strengths for operations roles",
+          targetRole: "Operations Coordinator",
+          industry: "Operations / Administration",
+          summary:
+            "Organized professional returning to the workforce with prior experience in coordination, reporting, vendor follow-up, and client-facing execution. Strong at structure, accountability, and keeping moving parts aligned.",
+          skills: "Coordination, reporting, Excel, documentation, scheduling, stakeholder communication, process support",
+        };
+      case "bold-sidebar":
+        return {
+          ...base,
+          fullName: "Sara Lim",
+          headline: "Brand and growth designer creating high-conversion campaigns and polished digital experiences",
+          targetRole: "Marketing Designer",
+          industry: "Marketing / Brand / Creative",
+          summary:
+            "Creative designer blending campaign visuals, brand systems, and digital execution to improve engagement, clarity, and conversion across marketing touchpoints.",
+          skills: "Brand design, Figma, campaign design, creative direction, landing pages, performance creatives, visual storytelling",
+        };
+      case "minimal-mono":
+        return {
+          ...base,
+          fullName: "Nur Aiman",
+          headline: "Finance and admin professional focused on reporting accuracy and structured documentation",
+          targetRole: "Accounts Executive",
+          industry: "Finance / Administration",
+          summary:
+            "Detail-focused finance professional supporting reconciliations, document control, reporting, invoice processing, and accurate day-to-day records.",
+          skills: "Excel, reconciliation, reporting, invoicing, documentation, data entry, records management",
+        };
+      case "impact-grid":
+        return {
+          ...base,
+          fullName: "Farah Nadia",
+          headline: "Sales and client growth specialist driving revenue, retention, and account expansion",
+          targetRole: "Business Development Executive",
+          industry: "Sales / Growth",
+          summary:
+            "Client-focused growth professional experienced in pipeline building, proposal follow-up, conversion improvement, and ongoing account support.",
+          skills: "Sales pipeline, CRM, prospecting, negotiation, retention, account growth, reporting",
+        };
+      default:
+        return base;
+    }
+  }
+
+  private getTemplateSeed(): ResumeBuilderModel {
+    return this.cloneResume({
+      fullName: "Alicia Tan",
+      headline: "Product-minded Frontend Engineer improving speed, usability, and customer-facing workflows",
+      email: "alicia.tan@email.com",
+      phone: "+60 12-345 6789",
+      location: "Kuala Lumpur, Malaysia",
+      linkedin: "linkedin.com/in/aliciatan",
+      portfolio: "aliciatan.dev",
+      jobStage: "3–7 years",
+      targetRole: "Frontend Engineer",
+      industry: "Technology / SaaS",
+      summary:
+        "Frontend engineer with experience building Angular dashboards, admin portals, and customer workflows for SaaS products. Known for improving performance, simplifying user journeys, and partnering closely with product, design, and QA teams to ship reliable releases.",
+      skills:
+        "Angular, TypeScript, JavaScript, RxJS, REST APIs, design systems, performance optimization, testing, Git, SQL",
+      achievements:
+        "Improved dashboard load time by 38%.\nReduced support tickets by redesigning onboarding forms.\nShipped reusable component library used across multiple product modules.",
+      certifications: "Google UX Design Certificate",
+      projects: [
+        {
+          name: "Customer Onboarding Redesign",
+          subtitle: "Angular product workflow refresh",
+          bullets:
+            "Reworked complex onboarding screens into a faster guided flow, improving completion and reducing support dependency.",
+        },
+      ],
+      experience: [
+        {
+          role: "Frontend Engineer",
+          company: "Nimbus SaaS",
+          location: "Kuala Lumpur",
+          start: "2022",
+          end: "Present",
+          bullets:
+            "Built Angular dashboards and internal tools for customer operations.\nImproved performance and API rendering workflows across key account pages.\nWorked with product, design, and QA to ship multi-release improvements with measurable user impact.",
+        },
+        {
+          role: "UI Developer",
+          company: "BrightStack Digital",
+          location: "Remote",
+          start: "2020",
+          end: "2022",
+          bullets:
+            "Created responsive interfaces for client platforms.\nSupported reusable UI components and front-end delivery coordination.\nImproved clarity of forms, layouts, and customer-facing web modules.",
+        },
+      ],
+      education: [
+        {
+          degree: "Bachelor of Computer Science",
+          institution: "University of Malaya",
+          year: "2020",
+          notes: "Focused on software engineering and web development.",
+        },
+      ],
+    });
+  }
+
+  private cloneResume(model: ResumeBuilderModel): ResumeBuilderModel {
+    return JSON.parse(JSON.stringify(model)) as ResumeBuilderModel;
   }
 
   private getDefaultResume(): ResumeBuilderModel {

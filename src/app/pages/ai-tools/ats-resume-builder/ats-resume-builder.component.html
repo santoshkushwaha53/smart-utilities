@@ -9,10 +9,10 @@
   <div class="pageWrap">
     <section class="hero cardGlass">
       <div class="heroMain">
-        <div class="heroBadge">📄 SmartUtilitiesAI ATS Resume Builder</div>
-        <h1>Create a stronger ATS-ready resume in your browser</h1>
+        <div class="heroBadge">📄 SmartUtilitiesAI ATS Resume Builder + Analyzer</div>
+        <h1>Build a niche ATS-ready resume and analyze it in your browser</h1>
         <p class="heroDesc">
-          Build a polished resume, choose a template, analyze your current resume, and export to PDF or Word with a privacy-first workflow.
+          Create a polished resume, match it to your career niche, analyze keyword fit, and export to PDF or Word with a privacy-first workflow.
         </p>
 
         <div class="trustChips">
@@ -21,7 +21,7 @@
 
         <div class="heroActions">
           <button type="button" class="btn primary" (click)="useExample()">Use Example Resume</button>
-          <button type="button" class="btn ghost" (click)="selectedView.set('analysis')">Analyze Resume</button>
+          <button type="button" class="btn ghost" (click)="runBuilderAnalysis()">Analyze Builder</button>
           <button type="button" class="btn ghost" (click)="selectedView.set('preview')">Open Resume Preview</button>
         </div>
       </div>
@@ -34,9 +34,9 @@
         </article>
 
         <article class="heroCard cardSoft">
-          <div class="heroCardLabel">Exports</div>
-          <strong>PDF + Word</strong>
-          <p>Create your resume once, then export it in both formats.</p>
+          <div class="heroCardLabel">Best-fit niche</div>
+          <strong>{{ activeTrack.label }}</strong>
+          <p>{{ activeTrack.summaryHint }}</p>
         </article>
       </div>
     </section>
@@ -68,6 +68,31 @@
               <strong>{{ template.label }}</strong>
               <small>{{ template.desc }}</small>
               <span class="templateFit">{{ template.bestFor }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="cardGlass sectionCard">
+          <div class="sectionHead">
+            <div>
+              <div class="eyebrow">Niche ATS tracks</div>
+              <h2>Choose your job family focus</h2>
+              <p class="sectionMeta">Pick a career track to sharpen keywords, summary tone, and analyzer guidance.</p>
+            </div>
+          </div>
+
+          <div class="trackRail">
+            <button
+              *ngFor="let track of nicheTracks"
+              type="button"
+              class="trackCard"
+              [class.activeTrack]="activeTrack.id === track.id"
+              (click)="applyTrack(track)"
+            >
+              <span class="trackIcon">{{ track.icon }}</span>
+              <span class="trackBadge">{{ track.badge }}</span>
+              <strong>{{ track.label }}</strong>
+              <small>{{ track.industry }}</small>
             </button>
           </div>
         </section>
@@ -113,6 +138,7 @@
           <div class="uploadStatus error" *ngIf="uploadState() === 'error'">{{ uploadError() }}</div>
 
           <div class="analysisQuickActions">
+            <button type="button" class="btn ghost" (click)="runBuilderAnalysis()">Analyze current builder</button>
             <button type="button" class="btn ghost" (click)="selectedView.set('analysis')" [disabled]="!analysisInsights()">View analysis</button>
             <button type="button" class="btn ghost" (click)="copySummaryPrompt()">
               {{ copyState() === 'copied' ? 'Copied ✓' : 'Copy improvement prompt' }}
@@ -349,6 +375,7 @@
             <div class="statPill">ATS score: {{ atsScore }}/100</div>
             <div class="statPill">{{ scoreLabel }}</div>
             <div class="statPill">Template: {{ selectedTemplateLabel }}</div>
+            <div class="statPill">Track: {{ activeTrack.label }}</div>
           </div>
         </section>
 
@@ -396,6 +423,30 @@
               <div class="analysisScore">{{ analysisInsights()?.score }}/100</div>
             </div>
 
+            <div class="analysisSummaryGrid">
+              <article class="summaryMetric cardSoft">
+                <span class="summaryLabel">Best-fit niche</span>
+                <strong>{{ analysisInsights()?.nicheTrack }}</strong>
+                <p>{{ analysisInsights()?.recruiterAngle }}</p>
+              </article>
+
+              <article class="summaryMetric cardSoft">
+                <span class="summaryLabel">Keyword coverage</span>
+                <strong>{{ analysisInsights()?.keywordCoverage }}%</strong>
+                <div class="coverageBar" aria-hidden="true">
+                  <span class="coverageFill" [style.width.%]="analysisInsights()?.keywordCoverage || 0"></span>
+                </div>
+                <p>{{ keywordCoverageLabel }}</p>
+              </article>
+
+              <article class="summaryMetric cardSoft">
+                <span class="summaryLabel">Priority fixes</span>
+                <ul class="priorityList">
+                  <li *ngFor="let item of analysisInsights()?.priorityFixes">{{ item }}</li>
+                </ul>
+              </article>
+            </div>
+
             <div class="analysisGrid">
               <article class="analysisPanel cardSoft">
                 <h3>Strengths</h3>
@@ -424,6 +475,20 @@
                   <span class="keywordChip" *ngFor="let item of analysisInsights()?.keywordHighlights">{{ item }}</span>
                 </div>
               </article>
+
+              <article class="analysisPanel cardSoft">
+                <h3>Matched niche keywords</h3>
+                <div class="keywordWrap">
+                  <span class="keywordChip" *ngFor="let item of analysisInsights()?.matchedKeywords">{{ item }}</span>
+                </div>
+              </article>
+
+              <article class="analysisPanel cardSoft">
+                <h3>Missing niche keywords</h3>
+                <div class="keywordWrap">
+                  <span class="keywordChip missingChip" *ngFor="let item of analysisInsights()?.missingKeywords">{{ item }}</span>
+                </div>
+              </article>
             </div>
 
             <article class="analysisText cardSoft">
@@ -441,7 +506,7 @@
           </ng-template>
         </section>
 
-        <section class="resumeCanvasWrap" *ngIf="selectedView() === 'preview'">
+        <section class="cardGlass resumeCanvasWrap" *ngIf="selectedView() === 'preview'">
           <article
             #resumePreview
             class="resumeCanvas"
@@ -567,27 +632,277 @@
   </div>
 
   <div class="mobileBar">
-    <button type="button" class="btn ghost" (click)="selectedView.set('analysis')">Analysis</button>
+    <button type="button" class="btn ghost" (click)="runBuilderAnalysis()">Analysis</button>
     <button type="button" class="btn primary" [disabled]="exportBusy()" (click)="exportPdf()">
       {{ exportBusy() ? 'Exporting…' : 'Download PDF' }}
     </button>
   </div>
 
-  <div class="templateModalOverlay" *ngIf="templateModalOpen()" (click)="templateModalOpen.set(false)">
+  <div class="templateModalOverlay" *ngIf="templateModalOpen()" (click)="closeTemplateModal()">
     <section class="templateModal cardGlass" (click)="$event.stopPropagation()">
       <div class="workspaceHead">
         <div>
-          <div class="eyebrow">Template preview</div>
+          <div class="eyebrow">Template resume studio</div>
           <h2>{{ previewTemplateLabel }}</h2>
-          <p class="sectionMeta">{{ previewTemplateDescription }}</p>
+          <p class="sectionMeta">{{ previewTemplateDescription }} Edit the content here, preview it, analyze it, and download before applying it to the main builder.</p>
         </div>
         <div class="workspaceActions">
-          <button type="button" class="btn ghost" (click)="templateModalOpen.set(false)">Close</button>
-          <button type="button" class="btn primary" (click)="applyTemplate(previewTemplate())">Use this template</button>
+          <button type="button" class="btn ghost" (click)="closeTemplateModal()">Close</button>
+          <button type="button" class="btn ghost" (click)="exportPdf('modal')">Download PDF</button>
+          <button type="button" class="btn ghost" (click)="exportWord('modal')">Download Word</button>
+          <button type="button" class="btn primary" (click)="applyTemplate(previewTemplate())">Use this resume</button>
         </div>
       </div>
 
+      <div class="workspaceTabs">
+        <button type="button" class="tabBtn" [class.activeTab]="templateModalView() === 'builder'" (click)="templateModalView.set('builder')">Edit fields</button>
+        <button type="button" class="tabBtn" [class.activeTab]="templateModalView() === 'preview'" (click)="templateModalView.set('preview')">Preview</button>
+        <button type="button" class="tabBtn" [class.activeTab]="templateModalView() === 'analysis'" (click)="runTemplateAnalysis()">Analysis</button>
+      </div>
+
+      <div class="helperStats modalStats">
+        <div class="statPill">Template: {{ previewTemplateLabel }}</div>
+        <div class="statPill">Track: {{ templateDraftTrackLabel }}</div>
+        <div class="statPill">Ready for PDF + Word</div>
+      </div>
+
+      <section class="templateModalBuilder" *ngIf="templateModalView() === 'builder'">
+        <section class="cardSoft">
+          <div class="formGrid">
+            <label class="field span2">
+              <span>Full name</span>
+              <input [(ngModel)]="templateDraft.fullName" type="text" placeholder="Your full name" />
+            </label>
+
+            <label class="field span2">
+              <span>Headline</span>
+              <input [(ngModel)]="templateDraft.headline" type="text" placeholder="ATS-friendly professional headline" />
+            </label>
+
+            <label class="field">
+              <span>Email</span>
+              <input [(ngModel)]="templateDraft.email" type="email" placeholder="name@email.com" />
+            </label>
+
+            <label class="field">
+              <span>Phone</span>
+              <input [(ngModel)]="templateDraft.phone" type="text" placeholder="+60…" />
+            </label>
+
+            <label class="field">
+              <span>Location</span>
+              <input [(ngModel)]="templateDraft.location" type="text" placeholder="City, Country" />
+            </label>
+
+            <label class="field">
+              <span>Job stage</span>
+              <select [(ngModel)]="templateDraft.jobStage">
+                <option *ngFor="let stage of jobStages" [ngValue]="stage">{{ stage }}</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>LinkedIn</span>
+              <input [(ngModel)]="templateDraft.linkedin" type="text" placeholder="linkedin.com/in/yourname" />
+            </label>
+
+            <label class="field">
+              <span>Portfolio</span>
+              <input [(ngModel)]="templateDraft.portfolio" type="text" placeholder="portfolio or website" />
+            </label>
+
+            <label class="field">
+              <span>Target role</span>
+              <input [(ngModel)]="templateDraft.targetRole" type="text" placeholder="Target role" />
+            </label>
+
+            <label class="field">
+              <span>Industry</span>
+              <input [(ngModel)]="templateDraft.industry" type="text" placeholder="Industry" />
+            </label>
+
+            <label class="field span2">
+              <span>Professional summary</span>
+              <textarea [(ngModel)]="templateDraft.summary" rows="4" placeholder="Value-focused summary"></textarea>
+            </label>
+
+            <label class="field span2">
+              <span>Core skills</span>
+              <textarea [(ngModel)]="templateDraft.skills" rows="3" placeholder="Core tools and strengths"></textarea>
+            </label>
+
+            <label class="field span2">
+              <span>Achievements</span>
+              <textarea [(ngModel)]="templateDraft.achievements" rows="3" placeholder="One achievement per line"></textarea>
+            </label>
+
+            <label class="field span2">
+              <span>Certifications</span>
+              <textarea [(ngModel)]="templateDraft.certifications" rows="2" placeholder="Certifications or licenses"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <section class="cardSoft modalSectionStack">
+          <h3>Experience</h3>
+          <div class="entryStack">
+            <article class="entryCard cardSoft" *ngFor="let item of templateDraft.experience">
+              <div class="formGrid">
+                <label class="field">
+                  <span>Role</span>
+                  <input [(ngModel)]="item.role" type="text" placeholder="Job title" />
+                </label>
+                <label class="field">
+                  <span>Company</span>
+                  <input [(ngModel)]="item.company" type="text" placeholder="Company name" />
+                </label>
+                <label class="field">
+                  <span>Location</span>
+                  <input [(ngModel)]="item.location" type="text" placeholder="City / Remote" />
+                </label>
+                <label class="field">
+                  <span>Dates</span>
+                  <div class="datePair">
+                    <input [(ngModel)]="item.start" type="text" placeholder="Start" />
+                    <input [(ngModel)]="item.end" type="text" placeholder="End / Present" />
+                  </div>
+                </label>
+                <label class="field span2">
+                  <span>Bullet points</span>
+                  <textarea [(ngModel)]="item.bullets" rows="4" placeholder="One bullet per line"></textarea>
+                </label>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="cardSoft modalSectionStack">
+          <h3>Projects</h3>
+          <div class="entryStack">
+            <article class="entryCard cardSoft" *ngFor="let item of templateDraft.projects">
+              <div class="formGrid">
+                <label class="field">
+                  <span>Name</span>
+                  <input [(ngModel)]="item.name" type="text" placeholder="Project name" />
+                </label>
+                <label class="field">
+                  <span>Subtitle</span>
+                  <input [(ngModel)]="item.subtitle" type="text" placeholder="Context or tech stack" />
+                </label>
+                <label class="field span2">
+                  <span>Project bullets</span>
+                  <textarea [(ngModel)]="item.bullets" rows="3" placeholder="One bullet per line"></textarea>
+                </label>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="cardSoft modalSectionStack">
+          <h3>Education</h3>
+          <div class="entryStack">
+            <article class="entryCard cardSoft" *ngFor="let item of templateDraft.education">
+              <div class="formGrid">
+                <label class="field">
+                  <span>Degree / qualification</span>
+                  <input [(ngModel)]="item.degree" type="text" placeholder="Degree or qualification" />
+                </label>
+                <label class="field">
+                  <span>Institution</span>
+                  <input [(ngModel)]="item.institution" type="text" placeholder="Institution" />
+                </label>
+                <label class="field">
+                  <span>Year</span>
+                  <input [(ngModel)]="item.year" type="text" placeholder="2024" />
+                </label>
+                <label class="field span2">
+                  <span>Notes</span>
+                  <textarea [(ngModel)]="item.notes" rows="2" placeholder="Coursework, honors, or context"></textarea>
+                </label>
+              </div>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <section class="cardGlass analysisCard" *ngIf="templateModalView() === 'analysis'">
+        <div *ngIf="templateAnalysisInsights()">
+          <div class="analysisHero">
+            <div>
+              <div class="eyebrow">Template draft analysis</div>
+              <h2>{{ templateDraft.fullName || 'Template resume' }}</h2>
+            </div>
+            <div class="analysisScore">{{ templateAnalysisInsights()?.score }}/100</div>
+          </div>
+
+          <div class="analysisSummaryGrid">
+            <article class="summaryMetric cardSoft">
+              <span class="summaryLabel">Best-fit niche</span>
+              <strong>{{ templateAnalysisInsights()?.nicheTrack }}</strong>
+              <p>{{ templateAnalysisInsights()?.recruiterAngle }}</p>
+            </article>
+
+            <article class="summaryMetric cardSoft">
+              <span class="summaryLabel">Keyword coverage</span>
+              <strong>{{ templateAnalysisInsights()?.keywordCoverage }}%</strong>
+              <div class="coverageBar" aria-hidden="true">
+                <span class="coverageFill" [style.width.%]="templateAnalysisInsights()?.keywordCoverage || 0"></span>
+              </div>
+              <p>{{ templateAnalysisInsights()?.keywordCoverage && templateAnalysisInsights()!.keywordCoverage >= 70 ? 'Strong template fit' : 'Improve keyword fit before download' }}</p>
+            </article>
+
+            <article class="summaryMetric cardSoft">
+              <span class="summaryLabel">Priority fixes</span>
+              <ul class="priorityList">
+                <li *ngFor="let item of templateAnalysisInsights()?.priorityFixes">{{ item }}</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="analysisGrid">
+            <article class="analysisPanel cardSoft">
+              <h3>Strengths</h3>
+              <ul>
+                <li *ngFor="let item of templateAnalysisInsights()?.strengths">{{ item }}</li>
+              </ul>
+            </article>
+
+            <article class="analysisPanel cardSoft">
+              <h3>Needs attention</h3>
+              <ul>
+                <li *ngFor="let item of templateAnalysisInsights()?.issues">{{ item }}</li>
+              </ul>
+            </article>
+
+            <article class="analysisPanel cardSoft">
+              <h3>Matched niche keywords</h3>
+              <div class="keywordWrap">
+                <span class="keywordChip" *ngFor="let item of templateAnalysisInsights()?.matchedKeywords">{{ item }}</span>
+              </div>
+            </article>
+
+            <article class="analysisPanel cardSoft">
+              <h3>Missing niche keywords</h3>
+              <div class="keywordWrap">
+                <span class="keywordChip missingChip" *ngFor="let item of templateAnalysisInsights()?.missingKeywords">{{ item }}</span>
+              </div>
+            </article>
+          </div>
+
+          <article class="promptAssist cardSoft">
+            <div class="promptAssistHead">
+              <h3>Improvement prompt for this template</h3>
+              <button type="button" class="miniBtn" (click)="copySummaryPrompt('modal')">
+                {{ copyState() === 'copied' ? 'Copied ✓' : 'Copy prompt' }}
+              </button>
+            </div>
+            <pre>{{ buildImprovementPrompt('modal') }}</pre>
+          </article>
+        </div>
+      </section>
+
       <article
+        *ngIf="templateModalView() === 'preview'"
         #modalResumePreview
         class="resumeCanvas templateModalCanvas"
         [ngClass]="{
@@ -605,60 +920,60 @@
       >
         <header class="resumeHeader">
           <div class="identity">
-            <h2>{{ resume.fullName || 'Your Name' }}</h2>
-            <p class="headline">{{ resume.headline || 'Add a recruiter-friendly headline' }}</p>
+            <h2>{{ templateDraft.fullName || 'Your Name' }}</h2>
+            <p class="headline">{{ templateDraft.headline || 'Add a recruiter-friendly headline' }}</p>
           </div>
 
           <div class="contact">
-            <span *ngIf="resume.email">{{ resume.email }}</span>
-            <span *ngIf="resume.phone">{{ resume.phone }}</span>
-            <span *ngIf="resume.location">{{ resume.location }}</span>
-            <span *ngIf="resume.linkedin">{{ resume.linkedin }}</span>
-            <span *ngIf="resume.portfolio">{{ resume.portfolio }}</span>
+            <span *ngIf="templateDraft.email">{{ templateDraft.email }}</span>
+            <span *ngIf="templateDraft.phone">{{ templateDraft.phone }}</span>
+            <span *ngIf="templateDraft.location">{{ templateDraft.location }}</span>
+            <span *ngIf="templateDraft.linkedin">{{ templateDraft.linkedin }}</span>
+            <span *ngIf="templateDraft.portfolio">{{ templateDraft.portfolio }}</span>
           </div>
         </header>
 
-        <section class="resumeSection" *ngIf="resume.summary">
+        <section class="resumeSection" *ngIf="templateDraft.summary">
           <h3>Professional Summary</h3>
-          <p>{{ resume.summary }}</p>
+          <p>{{ templateDraft.summary }}</p>
         </section>
 
-        <section class="resumeSection" *ngIf="resume.skills">
+        <section class="resumeSection" *ngIf="templateDraft.skills">
           <h3>Core Skills</h3>
-          <p>{{ resume.skills }}</p>
+          <p>{{ templateDraft.skills }}</p>
         </section>
 
-        <section class="resumeSection" *ngIf="resume.experience.length">
+        <section class="resumeSection" *ngIf="templateDraft.experience.length">
           <h3>Experience</h3>
-          <article class="resumeItem" *ngFor="let item of resume.experience">
+          <article class="resumeItem" *ngFor="let item of templateDraft.experience">
             <div class="resumeItemHead" *ngIf="item.role || item.company">
               <strong>{{ item.role || 'Role title' }}</strong>
               <span>{{ item.company }}</span>
               <span *ngIf="item.location">{{ item.location }}</span>
               <span *ngIf="item.start || item.end">{{ item.start }}{{ item.start && item.end ? ' — ' : '' }}{{ item.end }}</span>
             </div>
-            <ul *ngIf="item.bullets">
-              <li *ngFor="let bullet of item.bullets.split('\n')">{{ bullet }}</li>
+            <ul *ngIf="splitBullets(item.bullets).length">
+              <li *ngFor="let bullet of splitBullets(item.bullets)">{{ bullet }}</li>
             </ul>
           </article>
         </section>
 
-        <section class="resumeSection" *ngIf="resume.projects.length">
+        <section class="resumeSection" *ngIf="templateDraft.projects.length">
           <h3>Projects</h3>
-          <article class="resumeItem" *ngFor="let item of resume.projects">
+          <article class="resumeItem" *ngFor="let item of templateDraft.projects">
             <div class="resumeItemHead" *ngIf="item.name || item.subtitle">
               <strong>{{ item.name || 'Project name' }}</strong>
               <span>{{ item.subtitle }}</span>
             </div>
-            <ul *ngIf="item.bullets">
-              <li *ngFor="let bullet of item.bullets.split('\n')">{{ bullet }}</li>
+            <ul *ngIf="splitBullets(item.bullets).length">
+              <li *ngFor="let bullet of splitBullets(item.bullets)">{{ bullet }}</li>
             </ul>
           </article>
         </section>
 
-        <section class="resumeSection" *ngIf="resume.education.length">
+        <section class="resumeSection" *ngIf="templateDraft.education.length">
           <h3>Education</h3>
-          <article class="resumeItem" *ngFor="let item of resume.education">
+          <article class="resumeItem" *ngFor="let item of templateDraft.education">
             <div class="resumeItemHead" *ngIf="item.degree || item.institution">
               <strong>{{ item.degree || 'Qualification' }}</strong>
               <span>{{ item.institution }}</span>
@@ -668,17 +983,17 @@
           </article>
         </section>
 
-        <section class="resumeSection" *ngIf="resume.achievements">
+        <section class="resumeSection" *ngIf="templateDraft.achievements">
           <h3>Achievements</h3>
           <ul>
-            <li *ngFor="let bullet of resume.achievements.split('\n')">{{ bullet }}</li>
+            <li *ngFor="let bullet of splitBullets(templateDraft.achievements)">{{ bullet }}</li>
           </ul>
         </section>
 
-        <section class="resumeSection" *ngIf="resume.certifications">
+        <section class="resumeSection" *ngIf="templateDraft.certifications">
           <h3>Certifications</h3>
           <ul>
-            <li *ngFor="let bullet of resume.certifications.split('\n')">{{ bullet }}</li>
+            <li *ngFor="let bullet of splitBullets(templateDraft.certifications)">{{ bullet }}</li>
           </ul>
         </section>
       </article>

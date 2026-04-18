@@ -402,6 +402,64 @@
             </div>
           </ng-template>
         </div>
+
+        <!-- SMART SCENE AI -->
+        <div class="card aiCard" *ngIf="selectedScene as scene">
+          <div class="cardHead">
+            <div>
+              <h3>🧠 Smart Scene AI</h3>
+              <p>Auto-detect scene type and apply the best motion + effect preset.</p>
+            </div>
+          </div>
+
+          <button
+            class="btn primary wide"
+            type="button"
+            (click)="detectSceneCategory(scene)"
+            [disabled]="detecting || scene.type !== 'image'"
+          >
+            {{ detecting && detectingSceneId === scene.id ? '⏳ Detecting…' : '⚡ Auto Detect & Apply' }}
+          </button>
+
+          <div class="categoryChips">
+            <button
+              *ngFor="let c of sceneCategories"
+              type="button"
+              class="catChip"
+              [class.active]="scene.category === c.id"
+              (click)="applySmartPreset(scene, c.id)"
+            >
+              {{ c.icon }} {{ c.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- ACTION PRESETS -->
+        <div class="card actionPresetsCard" *ngIf="selectedScene as scene">
+          <div class="cardHead">
+            <div>
+              <h3>⚡ Action Presets</h3>
+              <p>One-click cinematic effects by subject type.</p>
+            </div>
+          </div>
+
+          <div
+            *ngFor="let group of actionPresets; trackBy: trackByActionGroup"
+            class="presetGroup"
+          >
+            <div class="presetGroupLabel">{{ group.group }}</div>
+            <div class="presetActions">
+              <button
+                *ngFor="let action of group.actions; trackBy: trackByActionKey"
+                type="button"
+                class="presetBtn"
+                (click)="applyActionPreset(scene, action)"
+              >
+                {{ action.label }}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <aside class="rightCol">
@@ -491,6 +549,53 @@
                 <option value="slide-in-left">Slide In Left</option>
                 <option value="slide-in-right">Slide In Right</option>
                 <option value="rotate-slow">Rotate Slow</option>
+                <option value="breathe">Breathe</option>
+                <option value="camera-push">Camera Push</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Env Effect</span>
+              <select
+                [ngModel]="scene.envEffect"
+                (ngModelChange)="setSceneProp(scene, 'envEffect', $event, 'Effect updated')"
+              >
+                <option value="none">None</option>
+                <option value="rain">Rain</option>
+                <option value="snow">Snow</option>
+                <option value="fog">Fog</option>
+                <option value="dust">Dust</option>
+                <option value="sun-rays">Sun Rays</option>
+                <option value="divine-particles">Divine Particles</option>
+                <option value="fire-glow">Fire Glow</option>
+                <option value="aura-pulse">Aura Pulse</option>
+                <option value="floating-flowers">Floating Flowers</option>
+                <option value="rain-petals">Rain Petals</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Micro Motion</span>
+              <select
+                [ngModel]="scene.microMotion"
+                (ngModelChange)="setSceneProp(scene, 'microMotion', $event, 'Micro motion updated')"
+              >
+                <option value="none">None</option>
+                <option value="breathe">Breathe</option>
+                <option value="sway">Sway</option>
+                <option value="heartbeat">Heartbeat</option>
+                <option value="nod">Nod</option>
+                <option value="hair-drift">Hair Drift</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Scene Category</span>
+              <select
+                [ngModel]="scene.category"
+                (ngModelChange)="setSceneProp(scene, 'category', $event, 'Category updated')"
+              >
+                <option *ngFor="let c of sceneCategories" [value]="c.id">{{ c.icon }} {{ c.label }}</option>
               </select>
             </label>
 
