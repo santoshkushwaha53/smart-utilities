@@ -156,10 +156,22 @@
           <section class="ptvCard ptvStickyCard">
             <h2 class="ptvCardTitle">5. Generate your video</h2>
 
+            <div class="warnBox" *ngIf="showLargeExportWarning() && !isBusy()" role="alert">
+              <span aria-hidden="true">⏳</span>
+              <div>
+                <strong>This is a long export</strong> (~{{ estimatedFrameCount() }} frames,
+                {{ totalDurationLabel() }} of video). It may take a while and use a lot of memory
+                in this tab. Consider a shorter "seconds per page" or fewer pages.
+                <button class="ptvBtn ptvGhost sm" type="button" (click)="confirmLargeExport()">
+                  Continue anyway
+                </button>
+              </div>
+            </div>
+
             <button
               class="ptvBtn ptvPrimary generateBtn"
               type="button"
-              [disabled]="!canGenerate()"
+              [disabled]="!canGenerate() || showLargeExportWarning()"
               (click)="generateVideo()"
             >
               <span *ngIf="!isBusy()">🎬 Convert PDF to MP4</span>

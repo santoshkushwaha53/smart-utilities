@@ -153,6 +153,25 @@ export class PdfToVideoPage implements OnDestroy {
 
   canGenerate = computed(() => this.hasPdf() && !this.isBusy());
 
+  // Past this many total frames, export gets slow/memory-heavy in a browser tab.
+  private static readonly LARGE_EXPORT_FRAME_THRESHOLD = 1800; // ~60s of 30fps video
+
+  estimatedFrameCount = computed(() => Math.round(this.totalDurationSeconds() * this.fps));
+
+  isLargeExport = computed(
+    () => this.estimatedFrameCount() > PdfToVideoPage.LARGE_EXPORT_FRAME_THRESHOLD
+  );
+
+  private largeExportConfirmedForFrames = signal(0);
+
+  showLargeExportWarning = computed(
+    () => this.isLargeExport() && this.largeExportConfirmedForFrames() !== this.estimatedFrameCount()
+  );
+
+  confirmLargeExport(): void {
+    this.largeExportConfirmedForFrames.set(this.estimatedFrameCount());
+  }
+
   // ===================== PDF upload =====================
 
   async onPdfSelected(event: Event): Promise<void> {
@@ -252,6 +271,7 @@ export class PdfToVideoPage implements OnDestroy {
 
   async generateVideo(): Promise<void> {
     if (!this.canGenerate()) return;
+    if (this.showLargeExportWarning()) return; // UI shows a confirm step instead
 
     this.isBusy.set(true);
     this.progress.set(0);
