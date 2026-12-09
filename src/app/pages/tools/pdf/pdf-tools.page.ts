@@ -110,6 +110,14 @@ export class PdfToolsPage implements OnInit {
       emoji: "🎨",
       iconBg: "linear-gradient(135deg, #8b5cf6, #6d28d9)",
     },
+    {
+      title: "PDF to Video",
+      desc: "Turn a PDF into an MP4 slideshow — pick Shorts/YouTube/Square size, set the speed, add background music. 100% local.",
+      link: "/tools/pdf/to-video",
+      category: "convert",
+      emoji: "🎬",
+      iconBg: "linear-gradient(135deg, #ff4d8d, #8b5cf6)",
+    },
 
     // Edit
     {

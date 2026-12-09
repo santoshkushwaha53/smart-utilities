@@ -710,7 +710,23 @@ export const routes: Routes = [
           },
         },
       },
-      
+      {
+        path: "tools/pdf/to-video",
+        title: "PDF to Video (MP4) — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/tools/pdf/to-video/pdf-to-video.page").then(
+            (m) => m.PdfToVideoPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "PDF to Video",
+            subtitle:
+              "Turn a PDF into an MP4 slideshow locally — pick Shorts, YouTube or Square size, set the speed, add music, no uploads.",
+          },
+        },
+      },
+
       {
         path: "tools/pdf/rotate",
         title: "Rotate PDF — SmartUtilities",

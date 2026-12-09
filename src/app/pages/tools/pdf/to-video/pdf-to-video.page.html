@@ -1,0 +1,199 @@
+<div class="theme pdfToVideoPage">
+  <div class="bgFx" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+  </div>
+
+  <div class="pageWrap">
+    <section class="wrap">
+      <div class="topBackRow">
+        <a class="backBtn" routerLink="/tools/pdf">← Back to PDF Tools</a>
+      </div>
+
+      <header class="pageHead">
+        <h1>PDF to Video</h1>
+        <p>
+          Turn any PDF into an MP4 slideshow video — right in your browser. Pick a size for
+          YouTube, Shorts or Instagram, control how long each page stays on screen, and add
+          background music. Nothing is uploaded anywhere.
+        </p>
+      </header>
+
+      <div class="mainGrid">
+        <!-- LEFT: upload + settings -->
+        <div class="leftCol">
+          <section class="card">
+            <h2 class="cardTitle">1. Upload your PDF</h2>
+
+            <div class="dropArea" [class.hasFile]="hasPdf()">
+              <ng-container *ngIf="!file()">
+                <label class="pickLabel">
+                  <input type="file" accept="application/pdf,.pdf" (change)="onPdfSelected($event)" hidden />
+                  <span class="pickIcon">📄</span>
+                  <span class="pickText">Click to choose a PDF file</span>
+                  <span class="pickHint">Processed fully on-device — nothing is uploaded</span>
+                </label>
+              </ng-container>
+
+              <ng-container *ngIf="file()">
+                <div class="fileRow">
+                  <div class="fileInfo">
+                    <span class="fileIcon">📄</span>
+                    <div>
+                      <div class="fileName">{{ fileName() }}</div>
+                      <div class="fileMeta">
+                        {{ fileSizeLabel() }}
+                        <ng-container *ngIf="pageCount() > 0"> · {{ pageCount() }} page{{ pageCount() === 1 ? '' : 's' }}</ng-container>
+                      </div>
+                    </div>
+                  </div>
+                  <button class="btn ghost sm" type="button" (click)="removePdf()" [disabled]="isBusy()">
+                    Remove
+                  </button>
+                </div>
+
+                <div class="loadingRow" *ngIf="isLoadingPdf()">
+                  <span class="spinner"></span> Reading pages…
+                </div>
+
+                <div class="thumbStrip" *ngIf="pageThumbs().length">
+                  <img *ngFor="let t of pageThumbs()" [src]="t" class="thumb" alt="PDF page preview" />
+                  <div class="thumbMore" *ngIf="pageCount() > pageThumbs().length">
+                    +{{ pageCount() - pageThumbs().length }} more
+                  </div>
+                </div>
+              </ng-container>
+            </div>
+          </section>
+
+          <section class="card" *ngIf="hasPdf()">
+            <h2 class="cardTitle">2. Choose a video size</h2>
+            <div class="presetGrid">
+              <button
+                *ngFor="let p of presets"
+                type="button"
+                class="presetBtn"
+                [class.active]="sizePreset() === p.id"
+                [disabled]="isBusy()"
+                (click)="sizePreset.set(p.id)"
+              >
+                <span class="presetEmoji">{{ p.emoji }}</span>
+                <span class="presetLabel">{{ p.label }}</span>
+                <span class="presetSub">{{ p.sub }}</span>
+              </button>
+            </div>
+            <div class="outDims" *ngIf="outputDimensions() as d">
+              Output: <strong>{{ d.width }} × {{ d.height }}px</strong> · {{ fps }} FPS
+            </div>
+          </section>
+
+          <section class="card" *ngIf="hasPdf()">
+            <h2 class="cardTitle">3. Set the speed</h2>
+            <label class="sliderLabel">
+              Seconds per page: <strong>{{ secondsPerPage() }}s</strong>
+            </label>
+            <input
+              type="range"
+              min="1"
+              max="12"
+              step="0.5"
+              [ngModel]="secondsPerPage()"
+              (ngModelChange)="secondsPerPage.set($event)"
+              [disabled]="isBusy()"
+              class="slider"
+            />
+            <div class="sliderHints">
+              <span>Fast (1s)</span>
+              <span>Slow (12s)</span>
+            </div>
+            <div class="durationNote">
+              Total video length: <strong>{{ totalDurationLabel() }}</strong>
+              ({{ pageCount() }} page{{ pageCount() === 1 ? '' : 's' }} × {{ secondsPerPage() }}s)
+            </div>
+          </section>
+
+          <section class="card" *ngIf="hasPdf()">
+            <h2 class="cardTitle">4. Background audio <span class="optionalTag">optional</span></h2>
+
+            <div class="audioRow" *ngIf="!audioFile()">
+              <label class="btn ghost sm">
+                <input type="file" accept="audio/*" (change)="onAudioSelected($event)" hidden [disabled]="isBusy()" />
+                🎵 Add audio track
+              </label>
+              <span class="hintText">MP3 or WAV — loops automatically if your video is longer.</span>
+            </div>
+
+            <div class="audioRow" *ngIf="audioFile()">
+              <div class="fileInfo">
+                <span class="fileIcon">🎵</span>
+                <div class="fileName">{{ audioName() }}</div>
+              </div>
+              <button class="btn ghost sm" type="button" (click)="removeAudio()" [disabled]="isBusy()">
+                Remove
+              </button>
+            </div>
+
+            <div class="volumeRow" *ngIf="audioFile()">
+              <label class="sliderLabel">Volume: <strong>{{ audioVolume() }}%</strong></label>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                [ngModel]="audioVolume()"
+                (ngModelChange)="audioVolume.set($event)"
+                [disabled]="isBusy()"
+                class="slider"
+              />
+            </div>
+          </section>
+        </div>
+
+        <!-- RIGHT: generate + result -->
+        <div class="rightCol">
+          <section class="card stickyCard">
+            <h2 class="cardTitle">5. Generate your video</h2>
+
+            <button
+              class="btn primary generateBtn"
+              type="button"
+              [disabled]="!canGenerate()"
+              (click)="generateVideo()"
+            >
+              <span *ngIf="!isBusy()">🎬 Convert PDF to MP4</span>
+              <span *ngIf="isBusy()">Working…</span>
+            </button>
+
+            <div class="progressBlock" *ngIf="isBusy()">
+              <div class="progressBar">
+                <div class="progressFill" [style.width.%]="progress()"></div>
+              </div>
+              <div class="progressLabel">{{ stageText() }} ({{ progress() }}%)</div>
+            </div>
+
+            <div class="errorBox" *ngIf="errorText()">{{ errorText() }}</div>
+
+            <div class="resultBox" *ngIf="resultUrl()">
+              <div class="resultHead">✅ Your video is ready</div>
+              <video class="resultPreview" [src]="resultUrl()" controls playsinline></video>
+              <div class="resultMeta">
+                {{ resultSizeLabel() }} · {{ resultExtension() === 'mp4' ? 'MP4 (H.264)' : 'WebM' }}
+              </div>
+              <p class="fallbackNote" *ngIf="usedFallbackFormat()">
+                Your browser couldn't encode MP4 directly, so this exported as WebM instead (plays
+                everywhere, including upload to YouTube). Try a recent Chrome or Edge for native MP4.
+              </p>
+              <a class="btn primary" [href]="resultUrl()" [download]="resultName()">⬇ Download video</a>
+            </div>
+
+            <ul class="tipList" *ngIf="!resultUrl()">
+              <li>Works fully offline — your PDF never leaves this device.</li>
+              <li>Pick "YouTube Shorts" for a vertical, scroll-stopping clip.</li>
+              <li>Longer PDFs + higher resolutions take more time and memory to render.</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
