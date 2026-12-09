@@ -153,23 +153,21 @@ export class PdfToVideoPage implements OnDestroy {
 
   canGenerate = computed(() => this.hasPdf() && !this.isBusy());
 
-  // Past this many total frames, export gets slow/memory-heavy in a browser tab.
-  private static readonly LARGE_EXPORT_FRAME_THRESHOLD = 1800; // ~60s of 30fps video
+  // Each page costs one PDF render + one encoded frame, regardless of how long
+  // it stays on screen. So cost scales with page count, not frames x fps x seconds.
+  // Past this many pages, rendering + buffering the whole file in one tab gets slow/memory-heavy.
+  private static readonly LARGE_EXPORT_PAGE_THRESHOLD = 300;
 
-  estimatedFrameCount = computed(() => Math.round(this.totalDurationSeconds() * this.fps));
+  isLargeExport = computed(() => this.pageCount() > PdfToVideoPage.LARGE_EXPORT_PAGE_THRESHOLD);
 
-  isLargeExport = computed(
-    () => this.estimatedFrameCount() > PdfToVideoPage.LARGE_EXPORT_FRAME_THRESHOLD
-  );
-
-  private largeExportConfirmedForFrames = signal(0);
+  private largeExportConfirmedForPages = signal(0);
 
   showLargeExportWarning = computed(
-    () => this.isLargeExport() && this.largeExportConfirmedForFrames() !== this.estimatedFrameCount()
+    () => this.isLargeExport() && this.largeExportConfirmedForPages() !== this.pageCount()
   );
 
   confirmLargeExport(): void {
-    this.largeExportConfirmedForFrames.set(this.estimatedFrameCount());
+    this.largeExportConfirmedForPages.set(this.pageCount());
   }
 
   // ===================== PDF upload =====================
@@ -290,7 +288,6 @@ export class PdfToVideoPage implements OnDestroy {
       const doc = await pdfjs.getDocument({ data: buf }).promise;
 
       const { width, height } = this.outputDimensions();
-      const fps = this.fps;
       const secondsPerPage = Math.max(0.5, this.secondsPerPage());
 
       const canvas = document.createElement("canvas");
@@ -338,10 +335,7 @@ export class PdfToVideoPage implements OnDestroy {
       await output.start();
 
       const totalPages = doc.numPages;
-      const frameDuration = 1 / fps;
-      const framesPerPage = Math.max(1, Math.round(secondsPerPage * fps));
       let timestamp = 0;
-      let frameIndex = 0;
 
       for (let p = 1; p <= totalPages; p++) {
         if (this.cancelRequested) {
@@ -375,13 +369,11 @@ export class PdfToVideoPage implements OnDestroy {
         const dy = (height - drawH) / 2;
         ctx.drawImage(pageCanvas, dx, dy, drawW, drawH);
 
-        for (let f = 0; f < framesPerPage; f++) {
-          await videoSource.add(timestamp, frameDuration, {
-            keyFrame: frameIndex % fps === 0,
-          });
-          timestamp += frameDuration;
-          frameIndex += 1;
-        }
+        // One sample per page: the image is static for the whole page duration,
+        // so a single encoded frame held for `secondsPerPage` is equivalent to
+        // (and vastly faster than) encoding the same frame fps×secondsPerPage times.
+        await videoSource.add(timestamp, secondsPerPage, { keyFrame: true });
+        timestamp += secondsPerPage;
 
         this.progress.set(Math.round((p / totalPages) * (audioSource ? 85 : 95)));
         await this.sleep(0);
