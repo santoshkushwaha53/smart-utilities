@@ -122,6 +122,8 @@ export class PdfToVideoPage implements OnDestroy {
   resultExtension = signal("mp4");
   usedFallbackFormat = signal(false);
 
+  private cancelRequested = false;
+
   private _pdfjs: PdfJsModule | null = null;
   private sharedAudioCtx: AudioContext | null = null;
 
@@ -243,6 +245,11 @@ export class PdfToVideoPage implements OnDestroy {
 
   // ===================== Export pipeline =====================
 
+  cancelGeneration(): void {
+    this.cancelRequested = true;
+    this.stageText.set("Cancelling…");
+  }
+
   async generateVideo(): Promise<void> {
     if (!this.canGenerate()) return;
 
@@ -250,6 +257,7 @@ export class PdfToVideoPage implements OnDestroy {
     this.progress.set(0);
     this.errorText.set("");
     this.usedFallbackFormat.set(false);
+    this.cancelRequested = false;
     this.revokeResultUrl();
     this.stageText.set("Preparing export…");
 
@@ -316,6 +324,15 @@ export class PdfToVideoPage implements OnDestroy {
       let frameIndex = 0;
 
       for (let p = 1; p <= totalPages; p++) {
+        if (this.cancelRequested) {
+          await output.cancel().catch(() => undefined);
+          this.isBusy.set(false);
+          this.stageText.set("");
+          this.progress.set(0);
+          void doc.destroy?.();
+          return;
+        }
+
         this.stageText.set(`Rendering page ${p} of ${totalPages}…`);
 
         const page = await doc.getPage(p);

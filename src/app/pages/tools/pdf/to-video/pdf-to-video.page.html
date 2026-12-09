@@ -1,4 +1,4 @@
-<div class="theme pdfToVideoPage">
+<div class="ptvRoot pdfToVideoPage">
   <div class="bgFx" aria-hidden="true">
     <span class="blob b1"></span>
     <span class="blob b2"></span>
@@ -22,13 +22,13 @@
       <div class="mainGrid">
         <!-- LEFT: upload + settings -->
         <div class="leftCol">
-          <section class="card">
-            <h2 class="cardTitle">1. Upload your PDF</h2>
+          <section class="ptvCard">
+            <h2 class="ptvCardTitle">1. Upload your PDF</h2>
 
             <div class="dropArea" [class.hasFile]="hasPdf()">
               <ng-container *ngIf="!file()">
                 <label class="pickLabel">
-                  <input type="file" accept="application/pdf,.pdf" (change)="onPdfSelected($event)" hidden />
+                  <input type="file" accept="application/pdf,.pdf" (change)="onPdfSelected($event)" hidden aria-label="Choose a PDF file" />
                   <span class="pickIcon">📄</span>
                   <span class="pickText">Click to choose a PDF file</span>
                   <span class="pickHint">Processed fully on-device — nothing is uploaded</span>
@@ -47,7 +47,7 @@
                       </div>
                     </div>
                   </div>
-                  <button class="btn ghost sm" type="button" (click)="removePdf()" [disabled]="isBusy()">
+                  <button class="ptvBtn ptvGhost sm" type="button" (click)="removePdf()" [disabled]="isBusy()">
                     Remove
                   </button>
                 </div>
@@ -66,8 +66,8 @@
             </div>
           </section>
 
-          <section class="card" *ngIf="hasPdf()">
-            <h2 class="cardTitle">2. Choose a video size</h2>
+          <section class="ptvCard" *ngIf="hasPdf()">
+            <h2 class="ptvCardTitle">2. Choose a video size</h2>
             <div class="presetGrid">
               <button
                 *ngFor="let p of presets"
@@ -87,8 +87,8 @@
             </div>
           </section>
 
-          <section class="card" *ngIf="hasPdf()">
-            <h2 class="cardTitle">3. Set the speed</h2>
+          <section class="ptvCard" *ngIf="hasPdf()">
+            <h2 class="ptvCardTitle">3. Set the speed</h2>
             <label class="sliderLabel">
               Seconds per page: <strong>{{ secondsPerPage() }}s</strong>
             </label>
@@ -101,6 +101,7 @@
               (ngModelChange)="secondsPerPage.set($event)"
               [disabled]="isBusy()"
               class="slider"
+              aria-label="Seconds per page"
             />
             <div class="sliderHints">
               <span>Fast (1s)</span>
@@ -112,12 +113,12 @@
             </div>
           </section>
 
-          <section class="card" *ngIf="hasPdf()">
-            <h2 class="cardTitle">4. Background audio <span class="optionalTag">optional</span></h2>
+          <section class="ptvCard" *ngIf="hasPdf()">
+            <h2 class="ptvCardTitle">4. Background audio <span class="optionalTag">optional</span></h2>
 
             <div class="audioRow" *ngIf="!audioFile()">
-              <label class="btn ghost sm">
-                <input type="file" accept="audio/*" (change)="onAudioSelected($event)" hidden [disabled]="isBusy()" />
+              <label class="ptvBtn ptvGhost sm">
+                <input type="file" accept="audio/*" (change)="onAudioSelected($event)" hidden [disabled]="isBusy()" aria-label="Choose a background audio file" />
                 🎵 Add audio track
               </label>
               <span class="hintText">MP3 or WAV — loops automatically if your video is longer.</span>
@@ -128,7 +129,7 @@
                 <span class="fileIcon">🎵</span>
                 <div class="fileName">{{ audioName() }}</div>
               </div>
-              <button class="btn ghost sm" type="button" (click)="removeAudio()" [disabled]="isBusy()">
+              <button class="ptvBtn ptvGhost sm" type="button" (click)="removeAudio()" [disabled]="isBusy()">
                 Remove
               </button>
             </div>
@@ -144,6 +145,7 @@
                 (ngModelChange)="audioVolume.set($event)"
                 [disabled]="isBusy()"
                 class="slider"
+                aria-label="Background audio volume"
               />
             </div>
           </section>
@@ -151,11 +153,11 @@
 
         <!-- RIGHT: generate + result -->
         <div class="rightCol">
-          <section class="card stickyCard">
-            <h2 class="cardTitle">5. Generate your video</h2>
+          <section class="ptvCard ptvStickyCard">
+            <h2 class="ptvCardTitle">5. Generate your video</h2>
 
             <button
-              class="btn primary generateBtn"
+              class="ptvBtn ptvPrimary generateBtn"
               type="button"
               [disabled]="!canGenerate()"
               (click)="generateVideo()"
@@ -164,14 +166,20 @@
               <span *ngIf="isBusy()">Working…</span>
             </button>
 
-            <div class="progressBlock" *ngIf="isBusy()">
+            <div class="progressBlock" *ngIf="isBusy()" role="status" aria-live="polite">
               <div class="progressBar">
                 <div class="progressFill" [style.width.%]="progress()"></div>
               </div>
               <div class="progressLabel">{{ stageText() }} ({{ progress() }}%)</div>
+              <button class="ptvBtn ptvGhost sm cancelBtn" type="button" (click)="cancelGeneration()">
+                Cancel
+              </button>
             </div>
 
-            <div class="errorBox" *ngIf="errorText()">{{ errorText() }}</div>
+            <div class="errorBox" *ngIf="errorText()" role="alert">
+              <span aria-hidden="true">⚠️</span>
+              <span>{{ errorText() }}</span>
+            </div>
 
             <div class="resultBox" *ngIf="resultUrl()">
               <div class="resultHead">✅ Your video is ready</div>
@@ -183,7 +191,7 @@
                 Your browser couldn't encode MP4 directly, so this exported as WebM instead (plays
                 everywhere, including upload to YouTube). Try a recent Chrome or Edge for native MP4.
               </p>
-              <a class="btn primary" [href]="resultUrl()" [download]="resultName()">⬇ Download video</a>
+              <a class="ptvBtn ptvPrimary" [href]="resultUrl()" [download]="resultName()">⬇ Download video</a>
             </div>
 
             <ul class="tipList" *ngIf="!resultUrl()">
