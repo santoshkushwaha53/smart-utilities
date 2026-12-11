@@ -14,6 +14,7 @@ import {
   AudioBufferSource,
   getFirstEncodableVideoCodec,
   getFirstEncodableAudioCodec,
+  canEncodeVideo,
 } from "mediabunny";
 
 type SizePresetId = "original" | "shorts" | "youtube" | "square" | "instagram";
@@ -40,9 +41,15 @@ type PdfDoc = {
 
 type PdfPage = {
   getViewport: (o: { scale: number }) => { width: number; height: number };
-  render: (o: { canvasContext: CanvasRenderingContext2D; viewport: any }) => {
+  render: (o: {
+    canvasContext: CanvasRenderingContext2D;
+    viewport: any;
+    transform?: [number, number, number, number, number, number];
+  }) => {
     promise: Promise<any>;
+    cancel?: () => void;
   };
+  cleanup?: () => boolean;
 };
 
 const SIZE_PRESETS: SizePreset[] = [
@@ -126,6 +133,8 @@ export class PdfToVideoPage implements OnDestroy {
 
   private _pdfjs: PdfJsModule | null = null;
   private sharedAudioCtx: AudioContext | null = null;
+  private activeOutput: Output<any, BufferTarget> | null = null;
+  private activeRenderTask: ReturnType<PdfPage["render"]> | null = null;
 
   hasPdf = computed(() => !!this.file() && this.pageCount() > 0);
 
@@ -192,10 +201,12 @@ export class PdfToVideoPage implements OnDestroy {
     this.isLoadingPdf.set(true);
     this.stageText.set("Reading PDF…");
 
+    let doc: PdfDoc | null = null;
+
     try {
       const { pdfjs } = await this.loadPdfJs();
       const buf = await file.arrayBuffer();
-      const doc = await pdfjs.getDocument({ data: buf }).promise;
+      doc = await pdfjs.getDocument({ data: buf }).promise;
       this.pageCount.set(doc.numPages);
 
       const first = await doc.getPage(1);
@@ -203,7 +214,7 @@ export class PdfToVideoPage implements OnDestroy {
       this.pageAspect.set(v1.width / v1.height);
 
       const thumbs: string[] = [];
-      const thumbPages = Math.min(doc.numPages, 24);
+      const thumbPages = Math.min(doc.numPages, 8);
       for (let i = 1; i <= thumbPages; i++) {
         const page = await doc.getPage(i);
         const viewport = page.getViewport({ scale: 0.35 });
@@ -215,14 +226,13 @@ export class PdfToVideoPage implements OnDestroy {
         thumbs.push(canvas.toDataURL("image/jpeg", 0.72));
       }
       this.pageThumbs.set(thumbs);
-
-      void doc.destroy?.();
     } catch (err) {
       console.error(err);
       this.errorText.set("Could not read this PDF. Try another file.");
       this.file.set(null);
       this.pageCount.set(0);
     } finally {
+      await this.destroyPdf(doc);
       this.isLoadingPdf.set(false);
       this.stageText.set("");
     }
@@ -265,6 +275,10 @@ export class PdfToVideoPage implements OnDestroy {
   cancelGeneration(): void {
     this.cancelRequested = true;
     this.stageText.set("Cancelling…");
+    this.activeRenderTask?.cancel?.();
+    if (this.activeOutput) {
+      void this.activeOutput.cancel().catch(() => undefined);
+    }
   }
 
   async generateVideo(): Promise<void> {
@@ -280,12 +294,13 @@ export class PdfToVideoPage implements OnDestroy {
     this.stageText.set("Preparing export…");
 
     let output: Output<any, BufferTarget> | undefined;
+    let doc: PdfDoc | null = null;
 
     try {
       const { pdfjs } = await this.loadPdfJs();
       const file = this.file()!;
       const buf = await file.arrayBuffer();
-      const doc = await pdfjs.getDocument({ data: buf }).promise;
+      doc = await pdfjs.getDocument({ data: buf }).promise;
 
       const { width, height } = this.outputDimensions();
       const secondsPerPage = Math.max(0.5, this.secondsPerPage());
@@ -294,6 +309,7 @@ export class PdfToVideoPage implements OnDestroy {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d")!;
+      const bitrate = width * height > 1920 * 1080 ? 4_000_000 : 2_500_000;
 
       // Prefer a true MP4 (H.264) when this browser's WebCodecs can encode it,
       // otherwise fall back to a WebM container so export never hard-fails.
@@ -315,9 +331,21 @@ export class PdfToVideoPage implements OnDestroy {
 
       const target = new BufferTarget();
       output = new Output({ format, target });
+      this.activeOutput = output;
 
-      const bitrate = width * height >= 1920 * 1080 ? 6_000_000 : 3_500_000;
-      const videoSource = new CanvasSource(canvas, { codec: videoCodec, bitrate });
+      const hardwareAcceleration = (await canEncodeVideo(videoCodec, {
+        width,
+        height,
+        bitrate,
+        hardwareAcceleration: "prefer-hardware",
+      }))
+        ? "prefer-hardware"
+        : "no-preference";
+      const videoSource = new CanvasSource(canvas, {
+        codec: videoCodec,
+        bitrate,
+        hardwareAcceleration,
+      });
       output.addVideoTrack(videoSource);
 
       const wantsAudio = !!this.audioFile();
@@ -340,10 +368,6 @@ export class PdfToVideoPage implements OnDestroy {
       for (let p = 1; p <= totalPages; p++) {
         if (this.cancelRequested) {
           await output.cancel().catch(() => undefined);
-          this.isBusy.set(false);
-          this.stageText.set("");
-          this.progress.set(0);
-          void doc.destroy?.();
           return;
         }
 
@@ -352,27 +376,41 @@ export class PdfToVideoPage implements OnDestroy {
         const page = await doc.getPage(p);
         const srcScale = this.computeRenderScale(page, width, height);
         const viewport = page.getViewport({ scale: srcScale });
+        const dx = (width - viewport.width) / 2;
+        const dy = (height - viewport.height) / 2;
 
-        const pageCanvas = document.createElement("canvas");
-        pageCanvas.width = Math.max(1, Math.round(viewport.width));
-        pageCanvas.height = Math.max(1, Math.round(viewport.height));
-        const pageCtx = pageCanvas.getContext("2d")!;
-        await page.render({ canvasContext: pageCtx, viewport }).promise;
-
-        // Draw letterboxed onto the fixed-size export canvas ("contain" fit).
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, width, height);
-        const scale = Math.min(width / pageCanvas.width, height / pageCanvas.height);
-        const drawW = pageCanvas.width * scale;
-        const drawH = pageCanvas.height * scale;
-        const dx = (width - drawW) / 2;
-        const dy = (height - drawH) / 2;
-        ctx.drawImage(pageCanvas, dx, dy, drawW, drawH);
+        const renderTask = page.render({
+          canvasContext: ctx,
+          viewport,
+          transform: [1, 0, 0, 1, dx, dy],
+        });
+        this.activeRenderTask = renderTask;
+
+        try {
+          await renderTask.promise;
+        } finally {
+          if (this.activeRenderTask === renderTask) {
+            this.activeRenderTask = null;
+          }
+        }
+
+        if (this.cancelRequested) {
+          page.cleanup?.();
+          await output.cancel().catch(() => undefined);
+          return;
+        }
 
         // One sample per page: the image is static for the whole page duration,
         // so a single encoded frame held for `secondsPerPage` is equivalent to
         // (and vastly faster than) encoding the same frame fps×secondsPerPage times.
-        await videoSource.add(timestamp, secondsPerPage, { keyFrame: true });
+        this.stageText.set(`Encoding page ${p} of ${totalPages}…`);
+        try {
+          await videoSource.add(timestamp, secondsPerPage, { keyFrame: true });
+        } finally {
+          page.cleanup?.();
+        }
         timestamp += secondsPerPage;
 
         this.progress.set(Math.round((p / totalPages) * (audioSource ? 85 : 95)));
@@ -382,6 +420,10 @@ export class PdfToVideoPage implements OnDestroy {
       if (audioSource) {
         this.stageText.set("Mixing background audio…");
         const mixed = await this.buildAudioTrack(this.audioFile()!, timestamp);
+        if (this.cancelRequested) {
+          await output.cancel().catch(() => undefined);
+          return;
+        }
         if (mixed) {
           await audioSource.add(mixed);
         }
@@ -401,17 +443,23 @@ export class PdfToVideoPage implements OnDestroy {
       this.resultName.set(this.buildOutputName(ext));
       this.progress.set(100);
       this.stageText.set("Done");
-
-      void doc.destroy?.();
     } catch (err) {
       console.error(err);
-      this.errorText.set(
-        "Video export failed in this browser. Try a shorter PDF, a smaller size preset, or a different browser (recent Chrome/Edge work best)."
-      );
-      if (output) {
+      if (this.cancelRequested) {
+        this.progress.set(0);
+        this.stageText.set("");
+      } else {
+        this.errorText.set(
+          "Video export failed in this browser. Try a shorter PDF, a smaller size preset, or a different browser (recent Chrome/Edge work best)."
+        );
+      }
+      if (output && output === this.activeOutput) {
         await output.cancel().catch(() => undefined);
       }
     } finally {
+      this.activeRenderTask = null;
+      this.activeOutput = null;
+      await this.destroyPdf(doc);
       this.isBusy.set(false);
     }
   }
@@ -420,9 +468,12 @@ export class PdfToVideoPage implements OnDestroy {
 
   private computeRenderScale(page: PdfPage, targetW: number, targetH: number): number {
     const base = page.getViewport({ scale: 1 });
-    const scaleToFit = Math.max(targetW / base.width, targetH / base.height);
-    // Render a bit sharper than the output so downscaling stays crisp, capped for memory.
-    return Math.min(3, Math.max(1, scaleToFit * 1.15));
+    return Math.min(3, Math.min(targetW / base.width, targetH / base.height));
+  }
+
+  private async destroyPdf(doc: PdfDoc | null): Promise<void> {
+    if (!doc?.destroy) return;
+    await Promise.resolve(doc.destroy()).catch(() => undefined);
   }
 
   private async ensureAudioContext(): Promise<AudioContext> {
@@ -448,17 +499,22 @@ export class PdfToVideoPage implements OnDestroy {
       const sampleRate = source.sampleRate;
       const targetLength = Math.max(1, Math.round(targetSeconds * sampleRate));
       const volume = Math.max(0, Math.min(1, this.audioVolume() / 100));
+      const channelCount = Math.min(2, source.numberOfChannels);
 
-      const out = ctx.createBuffer(source.numberOfChannels, targetLength, sampleRate);
+      const out = ctx.createBuffer(channelCount, targetLength, sampleRate);
 
-      for (let ch = 0; ch < source.numberOfChannels; ch++) {
+      for (let ch = 0; ch < channelCount; ch++) {
         const srcData = source.getChannelData(ch);
         const outData = out.getChannelData(ch);
         const srcLen = srcData.length;
+        const loopData = volume === 1 ? srcData : Float32Array.from(srcData, (sample) => sample * volume);
 
-        for (let i = 0; i < targetLength; i++) {
-          // Loop the track if the video is longer than the audio.
-          outData[i] = srcData[i % srcLen] * volume;
+        for (let offset = 0; offset < targetLength; offset += srcLen) {
+          const length = Math.min(srcLen, targetLength - offset);
+          outData.set(loopData.subarray(0, length), offset);
+          if (offset > 0 && offset % (srcLen * 100) === 0) {
+            await this.sleep(0);
+          }
         }
 
         // Short fade-out over the last 0.6s so a loop point never clicks.
