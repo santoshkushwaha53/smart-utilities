@@ -15,7 +15,7 @@
  * Bump CACHE_VERSION on every production deploy.
  */
 
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const SHELL   = `suai-shell-${CACHE_VERSION}`;
 const STATIC  = `suai-static-${CACHE_VERSION}`;
 const ASSETS  = `suai-assets-${CACHE_VERSION}`;
