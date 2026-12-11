@@ -177,7 +177,7 @@
               <span *ngIf="isBusy()">Working…</span>
             </button>
 
-            <div class="progressBlock" *ngIf="isBusy()" role="status" aria-live="polite">
+            <div class="progressBlock" *ngIf="isBusy() || resultUrl()" role="status" aria-live="polite">
               <ol class="pipeline">
                 <li
                   *ngFor="let step of pipelineSteps; let i = index"
@@ -191,12 +191,25 @@
                 <div class="progressFill" [style.width.%]="progress()"></div>
               </div>
               <div class="progressLabel">{{ stageText() }} ({{ progress() }}%)</div>
-              <button class="ptvBtn ptvGhost sm cancelBtn" type="button" (click)="cancelGeneration()">
+              <button
+                *ngIf="!resultUrl()"
+                class="ptvBtn ptvGhost sm cancelBtn"
+                type="button"
+                (click)="cancelGeneration()"
+              >
                 Cancel
               </button>
+              <a
+                *ngIf="resultUrl()"
+                class="ptvBtn ptvPrimary cancelBtn"
+                [href]="resultUrl()"
+                [download]="resultName()"
+              >
+                ⬇ Download video
+              </a>
             </div>
 
-            <div class="errorBox" *ngIf="errorText()" role="alert">
+            <div class="errorBox" *ngIf="errorText() && !resultUrl()" role="alert">
               <span aria-hidden="true">⚠️</span>
               <span>{{ errorText() }}</span>
             </div>

@@ -260,6 +260,7 @@ export class PdfToVideoPage implements OnDestroy {
         this.pageThumbs.set([...thumbs]);
       }
     } catch (err) {
+      if (generation !== this.previewGeneration || this.isBusy()) return;
       console.error(err);
       this.errorText.set("Could not read this PDF. Try another file.");
       this.file.set(null);
@@ -456,13 +457,10 @@ export class PdfToVideoPage implements OnDestroy {
           `Making the video — adding page ${p} of ${totalPages}…`,
           Math.round(pageStart + (32 / totalPages))
         );
-        if (image) {
-          this.drawContained(ctx, image, width, height);
-          image.close();
-          convertedPages++;
-        } else {
-          this.drawSkippedPage(ctx, width, height, p);
-        }
+        if (!image) continue;
+        this.drawContained(ctx, image, width, height);
+        image.close();
+        convertedPages++;
         await videoSource.add(timestamp, secondsPerPage, { keyFrame: true });
         timestamp += secondsPerPage;
         this.progress.set(Math.round(28 + (p / totalPages) * 64));
@@ -493,6 +491,7 @@ export class PdfToVideoPage implements OnDestroy {
       const blob = new Blob([target.buffer!], { type: mimeType || "video/mp4" });
       const ext = this.usedFallbackFormat() ? "webm" : "mp4";
 
+      this.errorText.set("");
       this.resultExtension.set(ext);
       this.resultUrl.set(URL.createObjectURL(blob));
       this.resultSizeLabel.set(this.formatBytes(blob.size));
@@ -500,6 +499,7 @@ export class PdfToVideoPage implements OnDestroy {
       this.progress.set(100);
       this.pipelineIndex.set(this.pipelineSteps.length);
       this.stageText.set("Done — your video is ready");
+      this.isBusy.set(false);
     } catch (err) {
       console.error(err);
       if (this.cancelRequested) {
@@ -576,17 +576,8 @@ export class PdfToVideoPage implements OnDestroy {
 
       const renderTask = page.render({ canvasContext: pageCtx, viewport, annotationMode: 0 });
       this.activeRenderTask = renderTask;
-      let timeout: ReturnType<typeof setTimeout> | undefined;
       try {
-        await Promise.race([
-          renderTask.promise,
-          new Promise<never>((_, reject) => {
-            timeout = setTimeout(() => {
-              renderTask.cancel?.();
-              reject(new Error("PDF page render timed out."));
-            }, attempt === 0 ? 4000 : 5000);
-          }),
-        ]);
+        await renderTask.promise;
         const blob = await new Promise<Blob | null>((resolve) =>
           canvas.toBlob(resolve, "image/jpeg", 0.62)
         );
@@ -598,7 +589,6 @@ export class PdfToVideoPage implements OnDestroy {
       } finally {
         canvas.width = 1;
         canvas.height = 1;
-        if (timeout) clearTimeout(timeout);
         if (this.activeRenderTask === renderTask) this.activeRenderTask = null;
       }
     }
@@ -622,23 +612,6 @@ export class PdfToVideoPage implements OnDestroy {
     const drawH = sourceH * scale;
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(image, (targetW - drawW) / 2, (targetH - drawH) / 2, drawW, drawH);
-  }
-
-  private drawSkippedPage(
-    ctx: CanvasRenderingContext2D,
-    targetW: number,
-    targetH: number,
-    pageNumber: number
-  ): void {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#111827";
-    ctx.fillRect(0, 0, targetW, targetH);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 42px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`Page ${pageNumber} skipped`, targetW / 2, targetH / 2);
-    ctx.font = "24px sans-serif";
-    ctx.fillText("Continuing with the next page", targetW / 2, targetH / 2 + 48);
   }
 
   private computeRenderScale(page: PdfPage, targetW: number, targetH: number): number {
