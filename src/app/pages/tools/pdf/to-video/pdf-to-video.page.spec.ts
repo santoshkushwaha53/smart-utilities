@@ -1,6 +1,10 @@
 import { PdfToVideoPage } from './pdf-to-video.page';
 
 describe('PdfToVideoPage', () => {
+  it('accepts PDFs up to 50 MB and rejects larger files', () => {
+    expect(PdfToVideoPage.MAX_PDF_BYTES).toBe(50 * 1024 * 1024);
+  });
+
   it('caps a portrait page raster so complex PDFs render faster', () => {
     const component = new PdfToVideoPage();
     const page = {

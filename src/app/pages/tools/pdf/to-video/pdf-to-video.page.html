@@ -13,9 +13,8 @@
       <header class="pageHead">
         <h1>PDF to Video</h1>
         <p>
-          Turn any PDF into an MP4 slideshow video — right in your browser. Pick a size for
-          YouTube, Shorts or Instagram, control how long each page stays on screen, and add
-          background music. Nothing is uploaded anywhere.
+          Turn a PDF up to 50 MB into an MP4 slideshow in your browser. Large files are compressed,
+          split into pages, converted to images, then made into a video. Nothing is uploaded.
         </p>
       </header>
 
@@ -31,7 +30,7 @@
                   <input type="file" accept="application/pdf,.pdf" (change)="onPdfSelected($event)" hidden aria-label="Choose a PDF file" />
                   <span class="pickIcon">📄</span>
                   <span class="pickText">Click to choose a PDF file</span>
-                  <span class="pickHint">Processed fully on-device — nothing is uploaded</span>
+                  <span class="pickHint">Maximum 50 MB · compressed, split, then converted on this device</span>
                 </label>
               </ng-container>
 
@@ -179,6 +178,15 @@
             </button>
 
             <div class="progressBlock" *ngIf="isBusy()" role="status" aria-live="polite">
+              <ol class="pipeline">
+                <li
+                  *ngFor="let step of pipelineSteps; let i = index"
+                  [class.done]="pipelineIndex() > i"
+                  [class.active]="pipelineIndex() === i"
+                >
+                  {{ step }}
+                </li>
+              </ol>
               <div class="progressBar">
                 <div class="progressFill" [style.width.%]="progress()"></div>
               </div>
@@ -209,7 +217,7 @@
             <ul class="tipList" *ngIf="!resultUrl()">
               <li>Works fully offline — your PDF never leaves this device.</li>
               <li>Pick "YouTube Shorts" for a vertical, scroll-stopping clip.</li>
-              <li>Longer PDFs + higher resolutions take more time and memory to render.</li>
+              <li>Files up to 50 MB are compressed and processed one page at a time.</li>
             </ul>
           </section>
         </div>

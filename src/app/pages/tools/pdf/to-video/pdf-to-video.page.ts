@@ -5,6 +5,7 @@ import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, computed, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
+import { PDFDocument } from "pdf-lib";
 import {
   Output,
   BufferTarget,
@@ -123,6 +124,14 @@ export class PdfToVideoPage implements OnDestroy {
   progress = signal(0);
   stageText = signal("");
   errorText = signal("");
+  readonly pipelineSteps = [
+    "Reading the file",
+    "Compressing the PDF",
+    "Splitting into pages",
+    "Converting pages to images",
+    "Making the video",
+  ];
+  pipelineIndex = signal(-1);
 
   resultUrl = signal<string | null>(null);
   resultName = signal("");
@@ -138,6 +147,7 @@ export class PdfToVideoPage implements OnDestroy {
   private activeRenderTask: ReturnType<PdfPage["render"]> | null = null;
   private previewGeneration = 0;
   private static readonly MAX_RASTER_EDGE = 960;
+  static readonly MAX_PDF_BYTES = 50 * 1024 * 1024;
 
   hasPdf = computed(() => !!this.file() && this.pageCount() > 0);
 
@@ -193,6 +203,10 @@ export class PdfToVideoPage implements OnDestroy {
 
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
       this.errorText.set("Please choose a valid PDF file.");
+      return;
+    }
+    if (file.size > PdfToVideoPage.MAX_PDF_BYTES) {
+      this.errorText.set("This PDF is over the 50 MB limit. Choose a smaller file.");
       return;
     }
 
@@ -315,21 +329,43 @@ export class PdfToVideoPage implements OnDestroy {
     this.activeRenderTask?.cancel?.();
     this.isLoadingPdf.set(false);
     this.revokeResultUrl();
-    this.stageText.set("Preparing export…");
+    this.setPipeline(0, "Reading the file…", 2);
 
     let output: Output<any, BufferTarget> | undefined;
     let doc: PdfDoc | null = null;
 
     try {
-      const { pdfjs } = await this.loadPdfJs();
       const file = this.file()!;
-      const buf = await file.arrayBuffer();
+      if (file.size > PdfToVideoPage.MAX_PDF_BYTES) {
+        throw new Error("PDF is larger than 50 MB.");
+      }
+      const raw = await file.arrayBuffer();
+      this.setPipeline(0, `Reading the file… ${this.formatBytes(raw.byteLength)}`, 8);
+      await this.sleep(0);
+      if (this.cancelRequested) return;
+
+      this.setPipeline(1, "Compressing the PDF…", 10);
+      const compressed = await this.withMovingProgress(10, 17, this.compressPdf(raw));
+      this.setPipeline(
+        1,
+        `PDF compressed to ${this.formatBytes(compressed.byteLength)}. Continuing…`,
+        18
+      );
+      await this.sleep(0);
+      if (this.cancelRequested) return;
+
+      this.setPipeline(2, "Splitting the PDF into pages…", 20);
+      const { pdfjs } = await this.loadPdfJs();
       doc = await pdfjs.getDocument({
-        data: buf,
+        data: compressed,
         disableAutoFetch: true,
         disableStream: true,
         isEvalSupported: false,
       }).promise;
+
+      const totalPages = doc.numPages;
+      this.setPipeline(2, `Split into ${totalPages} page${totalPages === 1 ? "" : "s"}`, 28);
+      await this.sleep(0);
 
       const { width, height } = this.outputDimensions();
       const secondsPerPage = Math.max(0.5, this.secondsPerPage());
@@ -391,8 +427,8 @@ export class PdfToVideoPage implements OnDestroy {
 
       await output.start();
 
-      const totalPages = doc.numPages;
       let timestamp = 0;
+      let convertedPages = 0;
 
       for (let p = 1; p <= totalPages; p++) {
         if (this.cancelRequested) {
@@ -400,29 +436,45 @@ export class PdfToVideoPage implements OnDestroy {
           return;
         }
 
-        this.stageText.set(`Rendering page ${p} of ${totalPages}…`);
-
+        const pageStart = 28 + ((p - 1) / totalPages) * 64;
+        this.setPipeline(
+          3,
+          `Converting page ${p} of ${totalPages} into a compressed image…`,
+          Math.round(pageStart)
+        );
         const page = await doc.getPage(p);
-        const srcScale = this.computeRenderScale(page, width, height);
-        await this.renderPdfPage(page, ctx, width, height, srcScale, p, totalPages);
-
-        // One sample per page: the image is static for the whole page duration,
-        // so a single encoded frame held for `secondsPerPage` is equivalent to
-        // (and vastly faster than) encoding the same frame fps×secondsPerPage times.
-        this.stageText.set(`Encoding page ${p} of ${totalPages}…`);
-        try {
-          await videoSource.add(timestamp, secondsPerPage, { keyFrame: true });
-        } finally {
-          page.cleanup?.();
+        const image = await this.pageToCompressedImage(page, width, height);
+        page.cleanup?.();
+        if (this.cancelRequested) {
+          image?.close();
+          await output.cancel().catch(() => undefined);
+          return;
         }
-        timestamp += secondsPerPage;
 
-        this.progress.set(Math.round((p / totalPages) * (audioSource ? 85 : 95)));
+        this.setPipeline(
+          4,
+          `Making the video — adding page ${p} of ${totalPages}…`,
+          Math.round(pageStart + (32 / totalPages))
+        );
+        if (image) {
+          this.drawContained(ctx, image, width, height);
+          image.close();
+          convertedPages++;
+        } else {
+          this.drawSkippedPage(ctx, width, height, p);
+        }
+        await videoSource.add(timestamp, secondsPerPage, { keyFrame: true });
+        timestamp += secondsPerPage;
+        this.progress.set(Math.round(28 + (p / totalPages) * 64));
         await this.sleep(0);
       }
 
+      if (!convertedPages) {
+        throw new Error("No PDF pages could be converted.");
+      }
+
       if (audioSource) {
-        this.stageText.set("Mixing background audio…");
+        this.setPipeline(4, "Adding background audio to the video…", 94);
         const mixed = await this.buildAudioTrack(this.audioFile()!, timestamp);
         if (this.cancelRequested) {
           await output.cancel().catch(() => undefined);
@@ -434,7 +486,7 @@ export class PdfToVideoPage implements OnDestroy {
         this.progress.set(95);
       }
 
-      this.stageText.set("Finalizing video…");
+      this.setPipeline(4, "Finalizing the video…", 97);
       await output.finalize();
 
       const mimeType = await output.getMimeType().catch(() => (this.usedFallbackFormat() ? "video/webm" : "video/mp4"));
@@ -446,11 +498,13 @@ export class PdfToVideoPage implements OnDestroy {
       this.resultSizeLabel.set(this.formatBytes(blob.size));
       this.resultName.set(this.buildOutputName(ext));
       this.progress.set(100);
-      this.stageText.set("Done");
+      this.pipelineIndex.set(this.pipelineSteps.length);
+      this.stageText.set("Done — your video is ready");
     } catch (err) {
       console.error(err);
       if (this.cancelRequested) {
         this.progress.set(0);
+        this.pipelineIndex.set(-1);
         this.stageText.set("");
       } else {
         this.errorText.set(
@@ -469,6 +523,123 @@ export class PdfToVideoPage implements OnDestroy {
   }
 
   // ===================== Helpers =====================
+
+  private setPipeline(index: number, text: string, percent: number): void {
+    this.pipelineIndex.set(index);
+    this.stageText.set(text);
+    this.progress.set(Math.max(this.progress(), Math.min(100, percent)));
+  }
+
+  private async withMovingProgress<T>(from: number, to: number, work: Promise<T>): Promise<T> {
+    let current = from;
+    const timer = setInterval(() => {
+      current = Math.min(to - 1, current + 1);
+      this.progress.set(current);
+    }, 350);
+    try {
+      return await work;
+    } finally {
+      clearInterval(timer);
+    }
+  }
+
+  private async compressPdf(data: ArrayBuffer): Promise<Uint8Array> {
+    try {
+      const source = await PDFDocument.load(data, {
+        ignoreEncryption: true,
+        updateMetadata: false,
+      });
+      const saved = await source.save({ useObjectStreams: true, addDefaultPage: false });
+      return saved.byteLength > 0 && saved.byteLength < data.byteLength ? saved : new Uint8Array(data);
+    } catch (err) {
+      console.warn("PDF compression could not shrink this file; continuing.", err);
+      return new Uint8Array(data);
+    }
+  }
+
+  private async pageToCompressedImage(
+    page: PdfPage,
+    targetW: number,
+    targetH: number
+  ): Promise<ImageBitmap | null> {
+    const baseScale = this.computeRenderScale(page, targetW, targetH);
+    const scales = [baseScale, Math.max(0.35, baseScale * 0.55)];
+
+    for (let attempt = 0; attempt < scales.length; attempt++) {
+      if (this.cancelRequested) throw new Error("Export cancelled.");
+      const viewport = page.getViewport({ scale: scales[attempt] });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      const pageCtx = canvas.getContext("2d", { alpha: false });
+      if (!pageCtx) continue;
+
+      const renderTask = page.render({ canvasContext: pageCtx, viewport, annotationMode: 0 });
+      this.activeRenderTask = renderTask;
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          renderTask.promise,
+          new Promise<never>((_, reject) => {
+            timeout = setTimeout(() => {
+              renderTask.cancel?.();
+              reject(new Error("PDF page render timed out."));
+            }, attempt === 0 ? 4000 : 5000);
+          }),
+        ]);
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/jpeg", 0.62)
+        );
+        return blob ? await createImageBitmap(blob) : null;
+      } catch (err) {
+        renderTask.cancel?.();
+        page.cleanup?.();
+        if (this.cancelRequested) throw err;
+      } finally {
+        canvas.width = 1;
+        canvas.height = 1;
+        if (timeout) clearTimeout(timeout);
+        if (this.activeRenderTask === renderTask) this.activeRenderTask = null;
+      }
+    }
+    return null;
+  }
+
+  private drawContained(
+    ctx: CanvasRenderingContext2D,
+    image: CanvasImageSource,
+    targetW: number,
+    targetH: number
+  ): void {
+    const source = image as { width?: number; height?: number };
+    const sourceW = source.width || targetW;
+    const sourceH = source.height || targetH;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, targetW, targetH);
+    const scale = Math.min(targetW / sourceW, targetH / sourceH);
+    const drawW = sourceW * scale;
+    const drawH = sourceH * scale;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(image, (targetW - drawW) / 2, (targetH - drawH) / 2, drawW, drawH);
+  }
+
+  private drawSkippedPage(
+    ctx: CanvasRenderingContext2D,
+    targetW: number,
+    targetH: number,
+    pageNumber: number
+  ): void {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 42px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`Page ${pageNumber} skipped`, targetW / 2, targetH / 2);
+    ctx.font = "24px sans-serif";
+    ctx.fillText("Continuing with the next page", targetW / 2, targetH / 2 + 48);
+  }
 
   private computeRenderScale(page: PdfPage, targetW: number, targetH: number): number {
     const base = page.getViewport({ scale: 1 });
