@@ -427,7 +427,12 @@ export class PdfToVideoPage implements OnDestroy {
         const pageEnd = 28 + (p / totalPages) * 64;
         const pageLabel = `Converting page ${p} of ${totalPages} into a compressed image…`;
         this.setPipeline(3, pageLabel, Math.round(pageStart));
-        const stopPulse = this.pulseProgress(Math.round(pageStart), Math.round(pageEnd), pageLabel);
+        let pageNote = "";
+        const stopPulse = this.pulseProgress(
+          Math.round(pageStart),
+          Math.round(pageEnd),
+          () => pageLabel + pageNote
+        );
 
         let rendered = false;
         try {
@@ -437,16 +442,18 @@ export class PdfToVideoPage implements OnDestroy {
               return;
             }
             if (attempt > 0) {
-              this.stageText.set(
-                `Page ${p} is detailed — retrying smaller so the video can keep going…`
-              );
-              await this.destroyPdf(doc);
-              doc = await this.openPdf(pdfjs, pdfBytes);
+              pageNote = ` (page ${p} is detailed — retrying in safe mode, attempt ${attempt + 1} of 3)`;
+              this.stageText.set(pageLabel + pageNote);
+              // A hung worker never answers destroy(), so don't wait on it.
+              void this.withTimeout(Promise.resolve(this.destroyPdf(doc)), 1500);
+              doc = await this.openPdf(pdfjs, pdfBytes, true);
             }
-            const page = await this.withTimeout(doc.getPage(p), attempt === 0 ? 12000 : 8000);
+            const timeoutMs = attempt === 0 ? 10000 : 8000;
+            const page = await this.withTimeout(doc!.getPage(p), timeoutMs);
             if (!page) continue;
-            const scale = this.computeRenderScale(page, width, height) * (attempt === 0 ? 1 : attempt === 1 ? 0.55 : 0.32);
-            rendered = await this.renderOnce(page, ctx, width, height, scale, attempt === 0 ? 12000 : 8000);
+            const factor = attempt === 0 ? 1 : attempt === 1 ? 0.55 : 0.3;
+            const scale = this.computeRenderScale(page, width, height) * factor;
+            rendered = await this.renderOnce(page, ctx, width, height, scale, timeoutMs);
             page.cleanup?.();
           }
         } finally {
@@ -558,8 +565,19 @@ export class PdfToVideoPage implements OnDestroy {
 
   // Full in-memory bytes must disable streaming. disableAutoFetch alone makes
   // the worker wait forever for a later page (this calendar stalled on page 4).
-  private async openPdf(pdfjs: PdfJsModule, bytes: Uint8Array): Promise<PdfDoc> {
+  private async openPdf(pdfjs: PdfJsModule, bytes: Uint8Array, safeMode = false): Promise<PdfDoc> {
     return pdfjs.getDocument({
+      ...(safeMode
+        ? {
+            useWasm: false,
+            useWorkerFetch: false,
+            isOffscreenCanvasSupported: false,
+            isImageDecoderSupported: false,
+            disableFontFace: true,
+            useSystemFonts: false,
+            maxImageSize: 16_000_000,
+          }
+        : {}),
       data: bytes.slice(),
       disableStream: true,
       disableAutoFetch: true,
@@ -569,17 +587,17 @@ export class PdfToVideoPage implements OnDestroy {
       standardFontDataUrl: this.pdfAssetUrl("standard_fonts"),
       wasmUrl: this.pdfAssetUrl("wasm"),
       iccUrl: this.pdfAssetUrl("iccs"),
-      useWasm: true,
+      ...(safeMode ? {} : { useWasm: true }),
     }).promise;
   }
 
-  private pulseProgress(from: number, to: number, text: string): () => void {
+  private pulseProgress(from: number, to: number, text: () => string): () => void {
     const started = Date.now();
     const timer = setInterval(() => {
       const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
       const crept = Math.min(Math.max(0, to - from - 1), seconds);
       this.progress.set(Math.max(this.progress(), Math.min(99, from + crept)));
-      this.stageText.set(`${text} · ${seconds}s`);
+      this.stageText.set(`${text()} · ${seconds}s`);
     }, 500);
     return () => clearInterval(timer);
   }
