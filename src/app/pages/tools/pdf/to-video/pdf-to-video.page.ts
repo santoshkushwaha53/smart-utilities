@@ -5,7 +5,6 @@ import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, computed, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
-import { PDFDocument } from "pdf-lib";
 import {
   Output,
   BufferTarget,
@@ -345,22 +344,15 @@ export class PdfToVideoPage implements OnDestroy {
       await this.sleep(0);
       if (this.cancelRequested) return;
 
-      this.setPipeline(1, "Compressing the PDF…", 10);
-      const compressed = await this.withMovingProgress(10, 17, this.compressPdf(raw));
-      this.setPipeline(
-        1,
-        `PDF compressed to ${this.formatBytes(compressed.byteLength)}. Continuing…`,
-        18
-      );
+      this.setPipeline(1, "Preparing compressed page images…", 12);
       await this.sleep(0);
       if (this.cancelRequested) return;
 
       this.setPipeline(2, "Splitting the PDF into pages…", 20);
       const { pdfjs } = await this.loadPdfJs();
       doc = await pdfjs.getDocument({
-        data: compressed,
+        data: raw,
         disableAutoFetch: true,
-        disableStream: true,
         isEvalSupported: false,
       }).promise;
 
@@ -444,10 +436,12 @@ export class PdfToVideoPage implements OnDestroy {
           Math.round(pageStart)
         );
         const page = await doc.getPage(p);
-        const image = await this.pageToCompressedImage(page, width, height);
-        page.cleanup?.();
+        const rendered = await this.renderPageOnto(page, ctx, width, height);
+        if (!rendered) {
+          throw new Error(`Page ${p} could not be rendered, so the video was not created with missing pages.`);
+        }
         if (this.cancelRequested) {
-          image?.close();
+          page.cleanup?.();
           await output.cancel().catch(() => undefined);
           return;
         }
@@ -457,18 +451,16 @@ export class PdfToVideoPage implements OnDestroy {
           `Making the video — adding page ${p} of ${totalPages}…`,
           Math.round(pageStart + (32 / totalPages))
         );
-        if (!image) continue;
-        this.drawContained(ctx, image, width, height);
-        image.close();
-        convertedPages++;
         await videoSource.add(timestamp, secondsPerPage, { keyFrame: true });
+        page.cleanup?.();
+        convertedPages++;
         timestamp += secondsPerPage;
         this.progress.set(Math.round(28 + (p / totalPages) * 64));
         await this.sleep(0);
       }
 
-      if (!convertedPages) {
-        throw new Error("No PDF pages could be converted.");
+      if (convertedPages !== totalPages) {
+        throw new Error("The video is missing one or more PDF pages.");
       }
 
       if (audioSource) {
@@ -543,56 +535,42 @@ export class PdfToVideoPage implements OnDestroy {
     }
   }
 
-  private async compressPdf(data: ArrayBuffer): Promise<Uint8Array> {
-    try {
-      const source = await PDFDocument.load(data, {
-        ignoreEncryption: true,
-        updateMetadata: false,
-      });
-      const saved = await source.save({ useObjectStreams: true, addDefaultPage: false });
-      return saved.byteLength > 0 && saved.byteLength < data.byteLength ? saved : new Uint8Array(data);
-    } catch (err) {
-      console.warn("PDF compression could not shrink this file; continuing.", err);
-      return new Uint8Array(data);
-    }
-  }
-
-  private async pageToCompressedImage(
+  private async renderPageOnto(
     page: PdfPage,
+    ctx: CanvasRenderingContext2D,
     targetW: number,
     targetH: number
-  ): Promise<ImageBitmap | null> {
+  ): Promise<boolean> {
     const baseScale = this.computeRenderScale(page, targetW, targetH);
     const scales = [baseScale, Math.max(0.35, baseScale * 0.55)];
 
-    for (let attempt = 0; attempt < scales.length; attempt++) {
+    for (const scale of scales) {
       if (this.cancelRequested) throw new Error("Export cancelled.");
-      const viewport = page.getViewport({ scale: scales[attempt] });
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(viewport.width));
-      canvas.height = Math.max(1, Math.round(viewport.height));
-      const pageCtx = canvas.getContext("2d", { alpha: false });
+      const viewport = page.getViewport({ scale });
+      const pageCanvas = document.createElement("canvas");
+      pageCanvas.width = Math.max(1, Math.round(viewport.width));
+      pageCanvas.height = Math.max(1, Math.round(viewport.height));
+      const pageCtx = pageCanvas.getContext("2d");
       if (!pageCtx) continue;
 
-      const renderTask = page.render({ canvasContext: pageCtx, viewport, annotationMode: 0 });
+      pageCtx.fillStyle = "#ffffff";
+      pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+      const renderTask = page.render({ canvasContext: pageCtx, viewport });
       this.activeRenderTask = renderTask;
       try {
         await renderTask.promise;
-        const blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob(resolve, "image/jpeg", 0.62)
-        );
-        return blob ? await createImageBitmap(blob) : null;
+        this.drawContained(ctx, pageCanvas, targetW, targetH);
+        return true;
       } catch (err) {
         renderTask.cancel?.();
-        page.cleanup?.();
         if (this.cancelRequested) throw err;
       } finally {
-        canvas.width = 1;
-        canvas.height = 1;
+        pageCanvas.width = 1;
+        pageCanvas.height = 1;
         if (this.activeRenderTask === renderTask) this.activeRenderTask = null;
       }
     }
-    return null;
+    return false;
   }
 
   private drawContained(
