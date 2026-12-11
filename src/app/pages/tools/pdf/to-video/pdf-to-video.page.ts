@@ -375,32 +375,7 @@ export class PdfToVideoPage implements OnDestroy {
 
         const page = await doc.getPage(p);
         const srcScale = this.computeRenderScale(page, width, height);
-        const viewport = page.getViewport({ scale: srcScale });
-        const dx = (width - viewport.width) / 2;
-        const dy = (height - viewport.height) / 2;
-
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(0, 0, width, height);
-        const renderTask = page.render({
-          canvasContext: ctx,
-          viewport,
-          transform: [1, 0, 0, 1, dx, dy],
-        });
-        this.activeRenderTask = renderTask;
-
-        try {
-          await renderTask.promise;
-        } finally {
-          if (this.activeRenderTask === renderTask) {
-            this.activeRenderTask = null;
-          }
-        }
-
-        if (this.cancelRequested) {
-          page.cleanup?.();
-          await output.cancel().catch(() => undefined);
-          return;
-        }
+        await this.renderPdfPage(page, ctx, width, height, srcScale, p, totalPages);
 
         // One sample per page: the image is static for the whole page duration,
         // so a single encoded frame held for `secondsPerPage` is equivalent to
@@ -469,6 +444,66 @@ export class PdfToVideoPage implements OnDestroy {
   private computeRenderScale(page: PdfPage, targetW: number, targetH: number): number {
     const base = page.getViewport({ scale: 1 });
     return Math.min(3, Math.min(targetW / base.width, targetH / base.height));
+  }
+
+  private async renderPdfPage(
+    page: PdfPage,
+    ctx: CanvasRenderingContext2D,
+    targetW: number,
+    targetH: number,
+    scale: number,
+    pageNumber: number,
+    totalPages: number
+  ): Promise<void> {
+    const scales = [scale, scale * 0.65, scale * 0.4];
+
+    for (let attempt = 0; attempt < scales.length; attempt++) {
+      if (this.cancelRequested) {
+        throw new Error("Export cancelled.");
+      }
+
+      if (attempt > 0) {
+        this.stageText.set(
+          `Simplifying page ${pageNumber} of ${totalPages} to keep export moving…`
+        );
+      }
+
+      const viewport = page.getViewport({ scale: scales[attempt] });
+      const dx = (targetW - viewport.width) / 2;
+      const dy = (targetH - viewport.height) / 2;
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, targetW, targetH);
+
+      const renderTask = page.render({
+        canvasContext: ctx,
+        viewport,
+        transform: [1, 0, 0, 1, dx, dy],
+      });
+      this.activeRenderTask = renderTask;
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+
+      try {
+        await Promise.race([
+          renderTask.promise,
+          new Promise<never>((_, reject) => {
+            timeout = setTimeout(() => reject(new Error("PDF page render timed out.")), 7000);
+          }),
+        ]);
+        return;
+      } catch (err) {
+        renderTask.cancel?.();
+        page.cleanup?.();
+        if (this.cancelRequested || attempt === scales.length - 1) throw err;
+        await this.sleep(0);
+      } finally {
+        if (timeout) clearTimeout(timeout);
+        if (this.activeRenderTask === renderTask) {
+          this.activeRenderTask = null;
+        }
+      }
+    }
   }
 
   private async destroyPdf(doc: PdfDoc | null): Promise<void> {

@@ -15,7 +15,7 @@
  * Bump CACHE_VERSION on every production deploy.
  */
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const SHELL   = `suai-shell-${CACHE_VERSION}`;
 const STATIC  = `suai-static-${CACHE_VERSION}`;
 const ASSETS  = `suai-assets-${CACHE_VERSION}`;
@@ -162,8 +162,9 @@ async function trimCache(cacheName) {
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(SHELL).then(cache => cache.addAll(SHELL_PRECACHE))
-    // Don't skipWaiting here — let the app decide via 'skip-waiting' message.
+    caches.open(SHELL)
+      .then(cache => cache.addAll(SHELL_PRECACHE))
+      .then(() => self.skipWaiting())
   );
 });
 
