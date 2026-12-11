@@ -174,9 +174,9 @@ export class PwaService implements OnDestroy {
 
       // Check for a new version every time the user navigates to a page
       // (visibility-aware — don't check when tab is hidden)
+      const hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        // Only reload automatically if no user-visible content is at risk.
-        // We don't auto-reload here; the update banner handles it explicitly.
+        if (hadController) window.location.reload();
       });
 
       // Periodic update check (once per page load, not on a timer)

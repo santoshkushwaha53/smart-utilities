@@ -1,7 +1,7 @@
 import { PdfToVideoPage } from './pdf-to-video.page';
 
 describe('PdfToVideoPage', () => {
-  it('renders a portrait page at the exact contain-fit width', () => {
+  it('caps a portrait page raster so complex PDFs render faster', () => {
     const component = new PdfToVideoPage();
     const page = {
       getViewport: ({ scale }: { scale: number }) => ({
@@ -14,11 +14,11 @@ describe('PdfToVideoPage', () => {
     const scale = component['computeRenderScale'](page, 1080, 1920);
     const viewport = page.getViewport({ scale });
 
-    expect(viewport.width).toBeCloseTo(1080, 5);
-    expect(viewport.height).toBeLessThan(1920);
+    expect(viewport.width).toBeLessThan(1080);
+    expect(viewport.height).toBeCloseTo(960, 5);
   });
 
-  it('renders a tall page at the exact contain-fit height', () => {
+  it('caps a tall page raster to the speed limit', () => {
     const component = new PdfToVideoPage();
     const page = {
       getViewport: ({ scale }: { scale: number }) => ({
@@ -32,7 +32,7 @@ describe('PdfToVideoPage', () => {
     const viewport = page.getViewport({ scale });
 
     expect(viewport.width).toBeLessThan(1080);
-    expect(viewport.height).toBeCloseTo(1920, 5);
+    expect(viewport.height).toBeCloseTo(960, 5);
   });
 
   it('retries a timed-out page at a lower resolution', async () => {
@@ -53,6 +53,8 @@ describe('PdfToVideoPage', () => {
     const context = {
       setTransform: jasmine.createSpy('setTransform'),
       fillRect: jasmine.createSpy('fillRect'),
+      drawImage: jasmine.createSpy('drawImage'),
+      imageSmoothingEnabled: true,
     } as unknown as CanvasRenderingContext2D;
     const getViewport = page.getViewport;
     page.getViewport = (options) => {
@@ -63,7 +65,7 @@ describe('PdfToVideoPage', () => {
     await component['renderPdfPage'](page, context, 1080, 1920, 1.8, 4, 15);
 
     expect(renderCount).toBe(2);
-    expect(scales[1]).toBeCloseTo(1.17, 5);
+    expect(scales[1]).toBeCloseTo(0.99, 5);
     expect(page.cleanup).toHaveBeenCalledTimes(1);
   });
 });

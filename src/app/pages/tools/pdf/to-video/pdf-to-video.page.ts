@@ -45,6 +45,7 @@ type PdfPage = {
     canvasContext: CanvasRenderingContext2D;
     viewport: any;
     transform?: [number, number, number, number, number, number];
+    annotationMode?: number;
   }) => {
     promise: Promise<any>;
     cancel?: () => void;
@@ -135,6 +136,8 @@ export class PdfToVideoPage implements OnDestroy {
   private sharedAudioCtx: AudioContext | null = null;
   private activeOutput: Output<any, BufferTarget> | null = null;
   private activeRenderTask: ReturnType<PdfPage["render"]> | null = null;
+  private previewGeneration = 0;
+  private static readonly MAX_RASTER_EDGE = 960;
 
   hasPdf = computed(() => !!this.file() && this.pageCount() > 0);
 
@@ -200,13 +203,20 @@ export class PdfToVideoPage implements OnDestroy {
     this.pageThumbs.set([]);
     this.isLoadingPdf.set(true);
     this.stageText.set("Reading PDF…");
+    const generation = ++this.previewGeneration;
 
     let doc: PdfDoc | null = null;
 
     try {
       const { pdfjs } = await this.loadPdfJs();
       const buf = await file.arrayBuffer();
-      doc = await pdfjs.getDocument({ data: buf }).promise;
+      doc = await pdfjs.getDocument({
+        data: buf,
+        disableAutoFetch: true,
+        disableStream: true,
+        isEvalSupported: false,
+      }).promise;
+      if (generation !== this.previewGeneration) return;
       this.pageCount.set(doc.numPages);
 
       const first = await doc.getPage(1);
@@ -214,18 +224,27 @@ export class PdfToVideoPage implements OnDestroy {
       this.pageAspect.set(v1.width / v1.height);
 
       const thumbs: string[] = [];
-      const thumbPages = Math.min(doc.numPages, 8);
+      const thumbPages = Math.min(doc.numPages, 4);
       for (let i = 1; i <= thumbPages; i++) {
+        if (generation !== this.previewGeneration || this.isBusy()) break;
         const page = await doc.getPage(i);
-        const viewport = page.getViewport({ scale: 0.35 });
+        const viewport = page.getViewport({ scale: 0.18 });
         const canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.round(viewport.width));
         canvas.height = Math.max(1, Math.round(viewport.height));
         const ctx = canvas.getContext("2d")!;
-        await page.render({ canvasContext: ctx, viewport }).promise;
-        thumbs.push(canvas.toDataURL("image/jpeg", 0.72));
+        const renderTask = page.render({ canvasContext: ctx, viewport, annotationMode: 0 });
+        this.activeRenderTask = renderTask;
+        try {
+          await renderTask.promise;
+        } finally {
+          if (this.activeRenderTask === renderTask) this.activeRenderTask = null;
+          page.cleanup?.();
+        }
+        if (generation !== this.previewGeneration) break;
+        thumbs.push(canvas.toDataURL("image/jpeg", 0.6));
+        this.pageThumbs.set([...thumbs]);
       }
-      this.pageThumbs.set(thumbs);
     } catch (err) {
       console.error(err);
       this.errorText.set("Could not read this PDF. Try another file.");
@@ -233,8 +252,10 @@ export class PdfToVideoPage implements OnDestroy {
       this.pageCount.set(0);
     } finally {
       await this.destroyPdf(doc);
-      this.isLoadingPdf.set(false);
-      this.stageText.set("");
+      if (generation === this.previewGeneration) {
+        this.isLoadingPdf.set(false);
+        if (!this.isBusy()) this.stageText.set("");
+      }
     }
   }
 
@@ -290,6 +311,9 @@ export class PdfToVideoPage implements OnDestroy {
     this.errorText.set("");
     this.usedFallbackFormat.set(false);
     this.cancelRequested = false;
+    this.previewGeneration++;
+    this.activeRenderTask?.cancel?.();
+    this.isLoadingPdf.set(false);
     this.revokeResultUrl();
     this.stageText.set("Preparing export…");
 
@@ -300,7 +324,12 @@ export class PdfToVideoPage implements OnDestroy {
       const { pdfjs } = await this.loadPdfJs();
       const file = this.file()!;
       const buf = await file.arrayBuffer();
-      doc = await pdfjs.getDocument({ data: buf }).promise;
+      doc = await pdfjs.getDocument({
+        data: buf,
+        disableAutoFetch: true,
+        disableStream: true,
+        isEvalSupported: false,
+      }).promise;
 
       const { width, height } = this.outputDimensions();
       const secondsPerPage = Math.max(0.5, this.secondsPerPage());
@@ -443,7 +472,10 @@ export class PdfToVideoPage implements OnDestroy {
 
   private computeRenderScale(page: PdfPage, targetW: number, targetH: number): number {
     const base = page.getViewport({ scale: 1 });
-    return Math.min(3, Math.min(targetW / base.width, targetH / base.height));
+    const contain = Math.min(targetW / base.width, targetH / base.height);
+    const longest = Math.max(base.width, base.height);
+    const capped = PdfToVideoPage.MAX_RASTER_EDGE / longest;
+    return Math.max(0.35, Math.min(contain, capped));
   }
 
   private async renderPdfPage(
@@ -455,7 +487,7 @@ export class PdfToVideoPage implements OnDestroy {
     pageNumber: number,
     totalPages: number
   ): Promise<void> {
-    const scales = [scale, scale * 0.65, scale * 0.4];
+    const scales = [scale, Math.max(0.35, scale * 0.55)];
 
     for (let attempt = 0; attempt < scales.length; attempt++) {
       if (this.cancelRequested) {
@@ -469,17 +501,16 @@ export class PdfToVideoPage implements OnDestroy {
       }
 
       const viewport = page.getViewport({ scale: scales[attempt] });
-      const dx = (targetW - viewport.width) / 2;
-      const dy = (targetH - viewport.height) / 2;
-
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, targetW, targetH);
+      const pageCanvas = document.createElement("canvas");
+      pageCanvas.width = Math.max(1, Math.round(viewport.width));
+      pageCanvas.height = Math.max(1, Math.round(viewport.height));
+      const pageCtx = pageCanvas.getContext("2d", { alpha: false });
+      if (!pageCtx) throw new Error("Could not render this PDF page.");
 
       const renderTask = page.render({
-        canvasContext: ctx,
+        canvasContext: pageCtx,
         viewport,
-        transform: [1, 0, 0, 1, dx, dy],
+        annotationMode: 0,
       });
       this.activeRenderTask = renderTask;
       let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -488,9 +519,21 @@ export class PdfToVideoPage implements OnDestroy {
         await Promise.race([
           renderTask.promise,
           new Promise<never>((_, reject) => {
-            timeout = setTimeout(() => reject(new Error("PDF page render timed out.")), 7000);
+            timeout = setTimeout(() => {
+              renderTask.cancel?.();
+              reject(new Error("PDF page render timed out."));
+            }, attempt === 0 ? 4000 : 5000);
           }),
         ]);
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, targetW, targetH);
+        const drawScale = Math.min(targetW / pageCanvas.width, targetH / pageCanvas.height);
+        const drawW = pageCanvas.width * drawScale;
+        const drawH = pageCanvas.height * drawScale;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(pageCanvas, (targetW - drawW) / 2, (targetH - drawH) / 2, drawW, drawH);
         return;
       } catch (err) {
         renderTask.cancel?.();
@@ -498,6 +541,8 @@ export class PdfToVideoPage implements OnDestroy {
         if (this.cancelRequested || attempt === scales.length - 1) throw err;
         await this.sleep(0);
       } finally {
+        pageCanvas.width = 1;
+        pageCanvas.height = 1;
         if (timeout) clearTimeout(timeout);
         if (this.activeRenderTask === renderTask) {
           this.activeRenderTask = null;

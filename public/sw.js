@@ -15,7 +15,7 @@
  * Bump CACHE_VERSION on every production deploy.
  */
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const SHELL   = `suai-shell-${CACHE_VERSION}`;
 const STATIC  = `suai-static-${CACHE_VERSION}`;
 const ASSETS  = `suai-assets-${CACHE_VERSION}`;
@@ -179,6 +179,12 @@ self.addEventListener('activate', event => {
           .map(k => caches.delete(k))
       )
     ).then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .then(clients => Promise.all(clients.map(client => (
+        typeof client.navigate === 'function'
+          ? client.navigate(client.url).catch(() => undefined)
+          : undefined
+      ))))
   );
 });
 
