@@ -1101,55 +1101,83 @@ export class VideoEditorPage implements OnDestroy {
       WavOutputFormat,
     } = mb as any;
 
-    const input = new Input({
-      source: new BlobSource(inputBlob),
-      formats: ALL_FORMATS,
-    });
+    const isAudio = this.exportFormat() === "audio";
 
-    const format =
-      this.exportFormat() === "audio"
-        ? new WavOutputFormat()
-        : new Mp4OutputFormat();
+    // Runs one conversion attempt. `forceCompat` re-encodes MP4 output to
+    // H.264/AAC so the file plays as a real MP4 everywhere. Without this,
+    // Mediabunny simply remuxes the recorder's VP9/Opus streams into an
+    // .mp4 container — technically valid, but most non-Chromium players,
+    // phones and devices refuse to open it, which is why it never looked
+    // like a real "MP4" to users.
+    const runConversion = async (forceCompat: boolean): Promise<Blob> => {
+      const input = new Input({
+        source: new BlobSource(inputBlob),
+        formats: ALL_FORMATS,
+      });
 
-    const output = new Output({
-      format,
-      target: new BufferTarget(),
-    });
+      const format = isAudio ? new WavOutputFormat() : new Mp4OutputFormat();
 
-    const conversionOptions: any = {
-      input,
-      output,
+      const output = new Output({
+        format,
+        target: new BufferTarget(),
+      });
+
+      const conversionOptions: any = { input, output };
+
+      if (isAudio) {
+        conversionOptions.video = { discard: true };
+      } else if (forceCompat) {
+        conversionOptions.video = {
+          codec: "avc",
+          bitrate: this.getVideoBitrate(),
+        };
+        conversionOptions.audio = {
+          codec: "aac",
+          bitrate: this.getAudioBitrate(),
+        };
+      }
+
+      const conversion = await Conversion.init(conversionOptions);
+
+      if (!conversion.isValid) {
+        const reasons = Array.isArray(conversion.discardedTracks)
+          ? conversion.discardedTracks.map((x: any) => x.reason).join(", ")
+          : "unsupported conversion";
+
+        throw new Error(`This browser cannot create the requested output: ${reasons}`);
+      }
+
+      conversion.onProgress = (progress: number) => {
+        const percent = Math.round(progress * 100);
+        this.ffmpegStatus.set(`Converting ${percent}%`);
+        this.downloadMessage.set(`Converting ${percent}%`);
+      };
+
+      await conversion.execute();
+
+      return new Blob([output.target.buffer], {
+        type: await output.getMimeType().catch(() => format.mimeType),
+      });
     };
 
-    if (this.exportFormat() === "audio") {
-      conversionOptions.video = { discard: true };
+    let outBlob: Blob;
+
+    try {
+      outBlob = await runConversion(true);
+    } catch (err) {
+      if (isAudio) throw err;
+
+      // This browser likely has no H.264/AAC encoder available (e.g. some
+      // Linux Chrome builds, or Firefox without hardware encode support).
+      // Fall back to a plain remux so the export still completes.
+      console.warn("MP4 H.264/AAC transcode failed, falling back to remux:", err);
+      this.downloadMessage.set("Re-encoding unavailable here, using compatibility mode...");
+      outBlob = await runConversion(false);
     }
-
-    const conversion = await Conversion.init(conversionOptions);
-
-    if (!conversion.isValid) {
-      const reasons = Array.isArray(conversion.discardedTracks)
-        ? conversion.discardedTracks.map((x: any) => x.reason).join(", ")
-        : "unsupported conversion";
-
-      throw new Error(`This browser cannot create the requested output: ${reasons}`);
-    }
-
-    conversion.onProgress = (progress: number) => {
-      const percent = Math.round(progress * 100);
-      this.ffmpegStatus.set(`Converting ${percent}%`);
-      this.downloadMessage.set(`Converting ${percent}%`);
-    };
-
-    await conversion.execute();
-
-    const outBlob = new Blob([output.target.buffer], {
-      type: await output.getMimeType().catch(() => format.mimeType),
-    });
 
     return {
       blob: outBlob,
-      extension: format.fileExtension.replace(/^\./, ""),
+      extension: isAudio ? "wav" : "mp4",
     };
   }
 
