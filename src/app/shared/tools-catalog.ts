@@ -84,7 +84,6 @@ export const TOOLS_CATALOG: ToolCard[] = [
     path: "/barcode",
     accent: "cyan",
     icon: "qr",
-    badge: "New",
     keywords: "barcode generator code128 code39 ean13 ean8 upc barcode label inventory retail shipping svg png pdf",
   },
   {
@@ -176,7 +175,6 @@ export const TOOLS_CATALOG: ToolCard[] = [
     path: "/tools/web-trust",
     accent: "blue",
     icon: "shield",
-    badge: "New",
     keywords:
       "website safety checker fake website fraud scam phishing domain origin website history whois ssl https website trust network speed test internet speed download upload ping jitter data usage bandwidth site checker",
   },
@@ -187,7 +185,6 @@ export const TOOLS_CATALOG: ToolCard[] = [
     path: "/tools/local-share",
     accent: "cyan",
     icon: "qr",
-    badge: "New",
     keywords:
       "direct share webrtc qr pair local transfer p2p nearby share hotspot wifi browser file photo video no upload privacy",
   },
@@ -198,7 +195,6 @@ export const TOOLS_CATALOG: ToolCard[] = [
     path: "/private-messenger",
     accent: "cyan",
     icon: "social",
-    badge: "New",
     keywords:
       "private messenger secure chat qr chat browser chat webrtc p2p realtime chat avatar username file share no server storage privacy",
   },
@@ -209,7 +205,6 @@ export const TOOLS_CATALOG: ToolCard[] = [
     path: "/live-camera-monitor",
     accent: "cyan",
     icon: "camera",
-    badge: "New",
     keywords:
       "live camera monitor phone as cctv webcam monitor browser camera webrtc private live stream qr connect remote viewer secure camera smartutilitiesai",
   },
@@ -220,7 +215,6 @@ export const TOOLS_CATALOG: ToolCard[] = [
     path: "/screen-share",
     accent: "cyan",
     icon: "monitor",
-    badge: "New",
     keywords:
       "screen share browser based qr connect live screen sharing private screen stream tab sharing window sharing full screen sharing webrtc secure smartutilitiesai",
   },
@@ -231,7 +225,6 @@ export const TOOLS_CATALOG: ToolCard[] = [
     path: "/tools/calculators/currency-converter-forecast",
     accent: "orange",
     icon: "calc",
-    badge: "New",
     keywords:
       "currency converter exchange rate forex historical rates past rates rate history future prediction forecast estimate usd inr myr eur gbp compare currency",
   },

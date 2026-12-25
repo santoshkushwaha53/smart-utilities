@@ -28,8 +28,20 @@ const CATEGORIES: Category[] = [
   { id: "privacy", label: "Private & local", emoji: "🔒" },
 ];
 
+// The 7 primary category hubs — a deliberately short, curated "Popular" list
+// rather than "has any badge", which used to pull in ~half the catalog.
+const FLAGSHIP_PATHS = new Set<string>([
+  "/tools/pdf",
+  "/tools/image-tools",
+  "/tools/qr-code",
+  "/tools/calculators",
+  "/ai-tools",
+  "/dev-tools",
+  "/tools/office-tools",
+]);
+
 const CATEGORY_MATCH: Record<Exclude<CategoryId, "all">, (c: Card) => boolean> = {
-  popular: (c) => !!c.badge,
+  popular: (c) => FLAGSHIP_PATHS.has(c.path),
   pdf: (c) => c.icon === "pdf",
   image: (c) => c.icon === "image",
   ai: (c) => c.icon === "ai",
@@ -46,7 +58,7 @@ const CATEGORY_MATCH: Record<Exclude<CategoryId, "all">, (c: Card) => boolean> =
 type Section = { id: string; label: string; emoji: string; match: (c: Card) => boolean };
 
 const SECTIONS: Section[] = [
-  { id: "popular", label: "Popular right now", emoji: "🔥", match: (c) => !!c.badge },
+  { id: "popular", label: "Popular right now", emoji: "🔥", match: (c) => FLAGSHIP_PATHS.has(c.path) },
   { id: "pdf", label: "PDF Tools", emoji: "📄", match: (c) => c.icon === "pdf" },
   { id: "image", label: "Images & Design", emoji: "🖼️", match: (c) => c.icon === "image" },
   {
@@ -176,8 +188,11 @@ export class HomeComponent {
     const seen = new Set<string>();
     const out: CardSection[] = [];
 
+    // Each card is claimed by the first section it matches (Popular first),
+    // so a flagship tool already shown in "Popular right now" doesn't also
+    // show up — alone — a second time in its own one-card category section.
     for (const section of SECTIONS) {
-      const cards = this.cards.filter((c) => section.match(c));
+      const cards = this.cards.filter((c) => section.match(c) && !seen.has(c.path));
       if (!cards.length) continue;
       out.push({ id: section.id, label: section.label, emoji: section.emoji, cards });
       cards.forEach((c) => seen.add(c.path));
