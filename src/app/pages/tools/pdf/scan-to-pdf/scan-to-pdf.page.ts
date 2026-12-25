@@ -46,9 +46,12 @@ export class ScanToPdfPage implements OnDestroy {
   }
 
   onPick(ev: Event) {
-    const files = (ev.target as HTMLInputElement).files;
-    (ev.target as HTMLInputElement).value = '';
-    if (files?.length) this.loadImages(Array.from(files));
+    const input = ev.target as HTMLInputElement;
+    // input.files is a live FileList tied to the input: resetting input.value
+    // immediately clears it too, so snapshot the files into a plain array first.
+    const files = input.files ? Array.from(input.files) : [];
+    input.value = '';
+    if (files.length) this.loadImages(files);
   }
 
   loadImages(files: File[]) {
