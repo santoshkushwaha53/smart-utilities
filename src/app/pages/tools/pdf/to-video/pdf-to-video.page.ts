@@ -150,6 +150,15 @@ export class PdfToVideoPage implements OnDestroy {
   private static readonly MAX_RASTER_EDGE = 960;
   static readonly MAX_PDF_BYTES = 50 * 1024 * 1024;
 
+  // The actual per-export raster cap, set from the PDF's byte size right
+  // before conversion starts (see computeAdaptiveRasterEdge). Bigger PDFs are
+  // typically image/font-heavy and slowest to rasterize page-by-page, so we
+  // proactively render them at a lower max edge instead of only reacting to
+  // per-page timeouts after the fact — this is what actually makes a big
+  // file "compress and convert faster" in a pure-browser pipeline, since we
+  // never touch the PDF's own bytes, only how much detail we rasterize.
+  private rasterEdge = PdfToVideoPage.MAX_RASTER_EDGE;
+
   hasPdf = computed(() => !!this.file() && this.pageCount() > 0);
 
   activePreset = computed(
@@ -342,7 +351,12 @@ export class PdfToVideoPage implements OnDestroy {
       await this.sleep(0);
       if (this.cancelRequested) return;
 
-      this.setPipeline(1, "Preparing compressed page images…", 12);
+      this.rasterEdge = this.computeAdaptiveRasterEdge(pdfBytes.byteLength);
+      const compressionNote =
+        this.rasterEdge < PdfToVideoPage.MAX_RASTER_EDGE
+          ? `large file detected — rendering at reduced detail (${this.rasterEdge}px max) to keep things fast`
+          : "standard quality";
+      this.setPipeline(1, `Compressing the PDF… ${compressionNote}`, 12);
       await this.sleep(0);
       if (this.cancelRequested) return;
 
@@ -676,8 +690,21 @@ export class PdfToVideoPage implements OnDestroy {
     const base = page.getViewport({ scale: 1 });
     const contain = Math.min(targetW / base.width, targetH / base.height);
     const longest = Math.max(base.width, base.height);
-    const capped = PdfToVideoPage.MAX_RASTER_EDGE / longest;
+    const capped = this.rasterEdge / longest;
     return Math.max(0.35, Math.min(contain, capped));
+  }
+
+  // Picks the max rasterized-page edge for this export based on the PDF's
+  // byte size. Smaller PDFs get full quality; large ones (which take the
+  // longest to read and rasterize) get a smaller cap so every page renders
+  // faster and the whole export finishes sooner, instead of only recovering
+  // after a page times out.
+  private computeAdaptiveRasterEdge(pdfBytes: number): number {
+    const MB = 1024 * 1024;
+    if (pdfBytes <= 8 * MB) return 960;
+    if (pdfBytes <= 20 * MB) return 760;
+    if (pdfBytes <= 35 * MB) return 620;
+    return 480; // up to the 50 MB hard limit
   }
 
   private async renderPdfPage(
