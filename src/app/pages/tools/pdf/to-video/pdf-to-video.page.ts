@@ -147,7 +147,7 @@ export class PdfToVideoPage implements OnDestroy {
   private activeOutput: Output<any, BufferTarget> | null = null;
   private activeRenderTask: ReturnType<PdfPage["render"]> | null = null;
   private previewGeneration = 0;
-  private static readonly MAX_RASTER_EDGE = 960;
+  private static readonly MAX_RASTER_EDGE = 1920;
   static readonly MAX_PDF_BYTES = 50 * 1024 * 1024;
 
   // The actual per-export raster cap, set from the PDF's byte size right
@@ -375,7 +375,16 @@ export class PdfToVideoPage implements OnDestroy {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d")!;
-      const bitrate = width * height > 1920 * 1080 ? 4_000_000 : 2_500_000;
+      // Text-heavy, high-contrast PDF pages compress poorly at low bitrates —
+      // 2.5 Mbps at 1080p read as visibly blocky/soft. These are tuned for
+      // crisp, HD-looking output at each tier rather than just "playable".
+      const area = width * height;
+      const bitrate =
+        area > 1920 * 1080
+          ? 14_000_000
+          : area > 1280 * 720
+            ? 8_000_000
+            : 4_000_000;
 
       // Prefer a true MP4 (H.264) when this browser's WebCodecs can encode it,
       // otherwise fall back to a WebM container so export never hard-fails.
@@ -701,10 +710,14 @@ export class PdfToVideoPage implements OnDestroy {
   // after a page times out.
   private computeAdaptiveRasterEdge(pdfBytes: number): number {
     const MB = 1024 * 1024;
-    if (pdfBytes <= 8 * MB) return 960;
-    if (pdfBytes <= 20 * MB) return 760;
-    if (pdfBytes <= 35 * MB) return 620;
-    return 480; // up to the 50 MB hard limit
+    // Floors raised so even large PDFs stay sharp at true 1080p output —
+    // this used to drop as low as 480px (visibly blurry once upscaled into
+    // a 1920x1080 canvas). Large files still get a smaller cap than small
+    // ones, for speed, but never so small that the result looks low-quality.
+    if (pdfBytes <= 8 * MB) return 1920; // full quality
+    if (pdfBytes <= 20 * MB) return 1600;
+    if (pdfBytes <= 35 * MB) return 1280;
+    return 1080; // up to the 50 MB hard limit
   }
 
   private async renderPdfPage(
