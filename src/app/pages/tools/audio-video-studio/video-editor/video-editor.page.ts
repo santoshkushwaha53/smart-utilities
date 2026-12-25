@@ -1103,13 +1103,20 @@ export class VideoEditorPage implements OnDestroy {
 
     const isAudio = this.exportFormat() === "audio";
 
-    // Runs one conversion attempt. `forceCompat` re-encodes MP4 output to
-    // H.264/AAC so the file plays as a real MP4 everywhere. Without this,
-    // Mediabunny simply remuxes the recorder's VP9/Opus streams into an
-    // .mp4 container — technically valid, but most non-Chromium players,
-    // phones and devices refuse to open it, which is why it never looked
-    // like a real "MP4" to users.
-    const runConversion = async (forceCompat: boolean): Promise<Blob> => {
+    // Compatibility mode for an MP4 export:
+    //   "full"       — transcode video to H.264 and audio to AAC. Without
+    //                  this, Mediabunny just remuxes the recorder's VP9/Opus
+    //                  streams into an .mp4 container — technically valid,
+    //                  but most non-Chromium players, phones and devices
+    //                  refuse to open it, which is why it never looked like
+    //                  a real "MP4" to users.
+    //   "video-only" — transcode video to H.264 only, leave audio as-is.
+    //                  Used when this browser has no AAC encoder, so we
+    //                  don't silently drop the audio track entirely.
+    //   "none"       — plain remux of both tracks (last-resort fallback).
+    type CompatMode = "full" | "video-only" | "none";
+
+    const runConversion = async (mode: CompatMode): Promise<Blob> => {
       const input = new Input({
         source: new BlobSource(inputBlob),
         formats: ALL_FORMATS,
@@ -1126,15 +1133,17 @@ export class VideoEditorPage implements OnDestroy {
 
       if (isAudio) {
         conversionOptions.video = { discard: true };
-      } else if (forceCompat) {
+      } else if (mode === "full" || mode === "video-only") {
         conversionOptions.video = {
           codec: "avc",
           bitrate: this.getVideoBitrate(),
         };
-        conversionOptions.audio = {
-          codec: "aac",
-          bitrate: this.getAudioBitrate(),
-        };
+        if (mode === "full") {
+          conversionOptions.audio = {
+            codec: "aac",
+            bitrate: this.getAudioBitrate(),
+          };
+        }
       }
 
       const conversion = await Conversion.init(conversionOptions);
@@ -1145,6 +1154,20 @@ export class VideoEditorPage implements OnDestroy {
           : "unsupported conversion";
 
         throw new Error(`This browser cannot create the requested output: ${reasons}`);
+      }
+
+      const audioDiscarded =
+        !isAudio &&
+        Array.isArray(conversion.discardedTracks) &&
+        conversion.discardedTracks.some((x: any) => x.track?.type === "audio");
+
+      if (audioDiscarded && mode === "full") {
+        // The browser accepted the conversion but silently dropped the audio
+        // track (no AAC encoder available) — retry keeping the original audio
+        // instead of shipping a silent video.
+        throw Object.assign(new Error("Audio track could not be encoded to AAC."), {
+          audioEncodeUnsupported: true,
+        });
       }
 
       conversion.onProgress = (progress: number) => {
@@ -1163,16 +1186,28 @@ export class VideoEditorPage implements OnDestroy {
     let outBlob: Blob;
 
     try {
-      outBlob = await runConversion(true);
-    } catch (err) {
+      outBlob = await runConversion("full");
+    } catch (err: any) {
       if (isAudio) throw err;
 
-      // This browser likely has no H.264/AAC encoder available (e.g. some
-      // Linux Chrome builds, or Firefox without hardware encode support).
-      // Fall back to a plain remux so the export still completes.
-      console.warn("MP4 H.264/AAC transcode failed, falling back to remux:", err);
-      this.downloadMessage.set("Re-encoding unavailable here, using compatibility mode...");
-      outBlob = await runConversion(false);
+      if (err?.audioEncodeUnsupported) {
+        console.warn("AAC audio encode unavailable, keeping original audio track:", err);
+        this.downloadMessage.set("Audio re-encoding unavailable here, keeping original audio...");
+        try {
+          outBlob = await runConversion("video-only");
+        } catch (err2) {
+          console.warn("Video-only transcode failed too, falling back to remux:", err2);
+          this.downloadMessage.set("Re-encoding unavailable here, using compatibility mode...");
+          outBlob = await runConversion("none");
+        }
+      } else {
+        // This browser likely has no H.264 encoder available at all (e.g. some
+        // Linux Chrome builds, or Firefox without hardware encode support).
+        // Fall back to a plain remux so the export still completes.
+        console.warn("MP4 H.264/AAC transcode failed, falling back to remux:", err);
+        this.downloadMessage.set("Re-encoding unavailable here, using compatibility mode...");
+        outBlob = await runConversion("none");
+      }
     }
 
     return {
