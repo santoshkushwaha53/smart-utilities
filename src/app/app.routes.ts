@@ -475,6 +475,46 @@ export const routes: Routes = [
         },
       },
       {
+        path: "tools/image-tools/resize",
+        loadComponent: () =>
+          import("./pages/image-tools/resize/image-resize.page").then(
+            (m) => m.ImageResizePage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Image Resizer",
+            subtitle:
+              "Resize images locally for web and social — fast, private, no uploads.",
+          },
+        },
+      },
+
+      {
+        path: "tools/image-tools/convert",
+        title: "Image Converter — SmartUtilities",
+        loadComponent: () =>
+          import("./pages/image-tools/convert/image-convert.page").then(
+            (m) => m.ImageConvertPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Image Converter",
+            subtitle:
+              "Convert PNG/JPG/WebP and more locally — quick exports, no uploads.",
+          },
+        },
+      },
+
+      {
+  // NOTE: this single-segment wildcard must stay AFTER every other static
+  // "tools/image-tools/<name>" route above (resize, convert, compress,
+  // crop, passport-photo, etc.) — the Angular router matches routes in
+  // array order, so if this came first it would swallow those paths too
+  // (e.g. /tools/image-tools/resize would load this Converter page
+  // instead of the dedicated Resize page). See fix: moved resize/convert
+  // above this block.
   path: "tools/image-tools/:type",
   loadComponent: () =>
     import("./pages/image-tools/image-converter/image-converter.page").then(
@@ -518,40 +558,6 @@ export const routes: Routes = [
     },
   },
 },
-
-      {
-        path: "tools/image-tools/resize",
-        loadComponent: () =>
-          import("./pages/image-tools/resize/image-resize.page").then(
-            (m) => m.ImageResizePage
-          ),
-        data: {
-          trustHero: {
-            enabled: true,
-            title: "Image Resizer",
-            subtitle:
-              "Resize images locally for web and social — fast, private, no uploads.",
-          },
-        },
-      },
-      
-      {
-        path: "tools/image-tools/convert",
-        title: "Image Converter — SmartUtilities",
-        loadComponent: () =>
-          import("./pages/image-tools/convert/image-convert.page").then(
-            (m) => m.ImageConvertPage
-          ),
-        data: {
-          trustHero: {
-            enabled: true,
-            title: "Image Converter",
-            subtitle:
-              "Convert PNG/JPG/WebP and more locally — quick exports, no uploads.",
-          },
-        },
-      },
-      
 
       // ✅ File Conversion
       {
