@@ -15,9 +15,12 @@ import {
   getFirstEncodableVideoCodec,
   getFirstEncodableAudioCodec,
   canEncodeVideo,
+  type VideoCodec,
 } from "mediabunny";
 
 type SizePresetId = "original" | "shorts" | "youtube" | "square" | "instagram";
+
+type CompressionMode = "standard" | "smaller";
 
 type SizePreset = {
   id: SizePresetId;
@@ -113,6 +116,22 @@ export class PdfToVideoPage implements OnDestroy {
   secondsPerPage = signal(3);
   fps = 30;
 
+  // "standard" = H.264, the safest choice for playback everywhere (phones,
+  // older TVs, any video player). "smaller" tries a more efficient codec
+  // first (AV1, then HEVC) at a proportionally lower bitrate — these codecs
+  // need far fewer bits than H.264 for the same visual quality, so the file
+  // shrinks without the picture looking worse. If the browser can't encode
+  // either, it silently falls back to the same H.264 path as "standard".
+  compressionMode = signal<CompressionMode>("standard");
+  readonly compressionOptions: { id: CompressionMode; label: string; sub: string }[] = [
+    { id: "standard", label: "Standard (H.264)", sub: "Plays everywhere — phones, TVs, any player" },
+    {
+      id: "smaller",
+      label: "Smaller file, same quality",
+      sub: "Uses a more efficient codec when your browser supports it",
+    },
+  ];
+
   // --- Audio ---
   audioFile = signal<File | null>(null);
   audioName = signal("");
@@ -139,6 +158,7 @@ export class PdfToVideoPage implements OnDestroy {
   resultSizeLabel = signal("");
   resultExtension = signal("mp4");
   usedFallbackFormat = signal(false);
+  usedCodec = signal<VideoCodec | null>(null);
 
   private cancelRequested = false;
 
@@ -330,6 +350,7 @@ export class PdfToVideoPage implements OnDestroy {
     this.progress.set(0);
     this.errorText.set("");
     this.usedFallbackFormat.set(false);
+    this.usedCodec.set(null);
     this.cancelRequested = false;
     this.previewGeneration++;
     this.activeRenderTask?.cancel?.();
@@ -379,30 +400,52 @@ export class PdfToVideoPage implements OnDestroy {
       // 2.5 Mbps at 1080p read as visibly blocky/soft. These are tuned for
       // crisp, HD-looking output at each tier rather than just "playable".
       const area = width * height;
-      const bitrate =
+      const baseBitrate =
         area > 1920 * 1080
           ? 14_000_000
           : area > 1280 * 720
             ? 8_000_000
             : 4_000_000;
 
+      // "Smaller file, same quality": AV1/HEVC need far fewer bits than H.264
+      // for the same visual result, so try those first, at a bitrate scaled
+      // down to roughly match H.264's quality at the full bitrate above (not
+      // a flat cut — a flat cut at the same codec would just look worse).
+      // Falls straight through to the standard H.264 path if the browser
+      // can't encode either one, so this never produces a worse result.
+      let videoCodec: VideoCodec | null = null;
+      let bitrate = baseBitrate;
+
+      if (this.compressionMode() === "smaller") {
+        videoCodec = await getFirstEncodableVideoCodec(["av1", "hevc"], { width, height });
+        if (videoCodec === "av1") bitrate = Math.round(baseBitrate * 0.45);
+        else if (videoCodec === "hevc") bitrate = Math.round(baseBitrate * 0.65);
+      }
+
       // Prefer a true MP4 (H.264) when this browser's WebCodecs can encode it,
       // otherwise fall back to a WebM container so export never hard-fails.
       let format: Mp4OutputFormat | WebMOutputFormat = new Mp4OutputFormat();
-      let videoCodec = await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), {
-        width,
-        height,
-      });
+
+      if (!videoCodec) {
+        bitrate = baseBitrate;
+        videoCodec = await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), {
+          width,
+          height,
+        });
+      }
 
       if (!videoCodec) {
         format = new WebMOutputFormat();
         this.usedFallbackFormat.set(true);
+        bitrate = baseBitrate;
         videoCodec =
           (await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), {
             width,
             height,
           })) ?? "vp8";
       }
+
+      this.usedCodec.set(videoCodec);
 
       const target = new BufferTarget();
       output = new Output({ format, target });

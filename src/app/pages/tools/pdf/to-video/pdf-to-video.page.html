@@ -113,7 +113,30 @@
           </section>
 
           <section class="ptvCard" *ngIf="hasPdf()">
-            <h2 class="ptvCardTitle">4. Background audio <span class="optionalTag">optional</span></h2>
+            <h2 class="ptvCardTitle">4. File size</h2>
+            <div class="compressionGrid">
+              <button
+                *ngFor="let opt of compressionOptions"
+                type="button"
+                class="compressionBtn"
+                [class.active]="compressionMode() === opt.id"
+                [disabled]="isBusy()"
+                (click)="compressionMode.set(opt.id)"
+              >
+                <span class="compressionLabel">{{ opt.label }}</span>
+                <span class="compressionSub">{{ opt.sub }}</span>
+              </button>
+            </div>
+            <div class="outDims" *ngIf="usedCodec() as codec">
+              Last export used: <strong>{{ codec.toUpperCase() }}</strong>
+              <ng-container *ngIf="compressionMode() === 'smaller' && codec === 'avc'">
+                — your browser couldn't encode a smaller-file codec, so this used the standard one instead.
+              </ng-container>
+            </div>
+          </section>
+
+          <section class="ptvCard" *ngIf="hasPdf()">
+            <h2 class="ptvCardTitle">5. Background audio <span class="optionalTag">optional</span></h2>
 
             <div class="audioRow" *ngIf="!audioFile()">
               <label class="ptvBtn ptvGhost sm">
@@ -153,7 +176,7 @@
         <!-- RIGHT: generate + result -->
         <div class="rightCol">
           <section class="ptvCard ptvStickyCard">
-            <h2 class="ptvCardTitle">5. Generate your video</h2>
+            <h2 class="ptvCardTitle">6. Generate your video</h2>
 
             <div class="warnBox" *ngIf="showLargeExportWarning() && !isBusy()" role="alert">
               <span aria-hidden="true">⏳</span>
