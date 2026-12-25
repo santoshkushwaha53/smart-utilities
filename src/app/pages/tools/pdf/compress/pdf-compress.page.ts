@@ -253,8 +253,34 @@ export class PdfCompressPage {
 
       this.statusText.set("Finalizing compressed PDF…");
 
-      const out = await outPdf.save({ useObjectStreams: true });
-      const blob = new Blob([out], { type: "application/pdf" });
+      let finalBytes = await outPdf.save({ useObjectStreams: true });
+      let usedTextSafeFallback = false;
+
+      // Safety net: rasterizing pages can make text/vector-heavy PDFs LARGER,
+      // not smaller (a full-page bitmap is often much bigger than compact
+      // vector text). If that happened, fall back to a lossless, text-
+      // preserving re-save instead of shipping a bigger "compressed" file.
+      if (finalBytes.byteLength >= inputBytes.byteLength) {
+        this.statusText.set("Re-optimizing without rasterizing…");
+        try {
+          const safeDoc = await PDFDocument.load(inputBytes);
+          const safeOut = await safeDoc.save({ useObjectStreams: true });
+          if (safeOut.byteLength < finalBytes.byteLength) {
+            finalBytes = safeOut;
+            usedTextSafeFallback = true;
+          }
+        } catch {
+          // Keep the rasterized output if the safe re-save fails for any reason.
+        }
+      }
+
+      // Absolute guarantee: never hand back something bigger than the input.
+      if (finalBytes.byteLength >= inputBytes.byteLength) {
+        finalBytes = inputBytes;
+        usedTextSafeFallback = true;
+      }
+
+      const blob = new Blob([finalBytes], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
 
       this.outBlob.set(blob);
@@ -268,7 +294,11 @@ export class PdfCompressPage {
 
       this.processDone.set(true);
 
-      if (blob.size >= this.inBytes() * 0.98) {
+      if (blob.size >= this.inBytes()) {
+        this.showToast("warn", "This PDF is already compact — no further size reduction was possible.");
+      } else if (usedTextSafeFallback) {
+        this.showToast("ok", "This PDF is mostly text, so we kept it fully text/selectable and just optimized its structure.");
+      } else if (blob.size >= this.inBytes() * 0.98) {
         this.showToast("warn", "Conversion ready. Size reduction is minimal to protect quality.");
       } else {
         this.showToast("ok", "Conversion ready ✅");
