@@ -41,6 +41,45 @@ const CATEGORY_MATCH: Record<Exclude<CategoryId, "all">, (c: Card) => boolean> =
     ),
 };
 
+// Section groupings for the default ("All tools", no search) view — breaks the
+// one long flat wall of 20+ cards into labeled, scannable groups.
+type Section = { id: string; label: string; emoji: string; match: (c: Card) => boolean };
+
+const SECTIONS: Section[] = [
+  { id: "popular", label: "Popular right now", emoji: "🔥", match: (c) => !!c.badge },
+  { id: "pdf", label: "PDF Tools", emoji: "📄", match: (c) => c.icon === "pdf" },
+  { id: "image", label: "Images & Design", emoji: "🖼️", match: (c) => c.icon === "image" },
+  {
+    id: "qr",
+    label: "QR, Barcode & Device Share",
+    emoji: "🔳",
+    match: (c) => c.icon === "qr",
+  },
+  {
+    id: "calc",
+    label: "Calculators & Finance",
+    emoji: "🧮",
+    match: (c) => c.icon === "calc",
+  },
+  { id: "ai", label: "AI Tools", emoji: "🤖", match: (c) => c.icon === "ai" },
+  {
+    id: "office",
+    label: "Office & Documents",
+    emoji: "📊",
+    match: (c) => c.icon === "office" || c.icon === "repeat" || c.icon === "search",
+  },
+  { id: "security", label: "Security & Privacy", emoji: "🔒", match: (c) => c.icon === "shield" },
+  { id: "dev", label: "Developer Tools", emoji: "🧩", match: (c) => c.icon === "code" },
+  {
+    id: "media",
+    label: "Communication & Media",
+    emoji: "🎬",
+    match: (c) => c.icon === "social" || c.icon === "camera" || c.icon === "monitor",
+  },
+];
+
+type CardSection = { id: string; label: string; emoji: string; cards: Card[] };
+
 @Component({
   standalone: true,
   selector: "app-home",
@@ -126,6 +165,33 @@ export class HomeComponent {
     const n = this.filteredCards().length;
     return n === 1 ? "1 tool" : `${n} tools`;
   });
+
+  // Default, unfiltered view: group the catalog into labeled sections instead
+  // of one long flat grid. Only used when "All tools" is active and there's
+  // no search query — a category chip or a search term falls back to the
+  // flat filteredCards() grid above.
+  showSections = computed(() => this.activeCategory() === "all" && !this.q.trim());
+
+  sections = computed<CardSection[]>(() => {
+    const seen = new Set<string>();
+    const out: CardSection[] = [];
+
+    for (const section of SECTIONS) {
+      const cards = this.cards.filter((c) => section.match(c));
+      if (!cards.length) continue;
+      out.push({ id: section.id, label: section.label, emoji: section.emoji, cards });
+      cards.forEach((c) => seen.add(c.path));
+    }
+
+    const rest = this.cards.filter((c) => !seen.has(c.path));
+    if (rest.length) {
+      out.push({ id: "more", label: "More tools", emoji: "🧰", cards: rest });
+    }
+
+    return out;
+  });
+
+  trackBySection = (_: number, s: CardSection) => s.id;
 
   // Called on input change: build suggestions from the shared catalog.
   onQueryChange(v: string) {

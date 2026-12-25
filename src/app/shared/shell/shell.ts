@@ -65,6 +65,8 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   bottomAdFilled = false;
   showSubhomeLinks = true;
+  showScrollProgress = true;
+  showSocialFloat = true;
 
   private readonly seoApi = inject(SeoApiService);
 
@@ -195,6 +197,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   private applyShellFlagsFromRoute(): void {
     const data = this.getDeepestRouteData(this.route);
     this.showSubhomeLinks = data?.["showSubhomeLinks"] !== false;
+    this.showScrollProgress = data?.["showScrollProgress"] !== false;
+    this.showSocialFloat = data?.["showSocialFloat"] !== false;
   }
 
   private getDeepestRouteData(r: ActivatedRoute): any {

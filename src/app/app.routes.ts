@@ -60,6 +60,9 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/home/home").then((m) => m.HomeComponent),
         data: {
           trustHero: { enabled: false },
+          showSubhomeLinks: false,
+          showScrollProgress: false,
+          showSocialFloat: false,
         },
       },
 

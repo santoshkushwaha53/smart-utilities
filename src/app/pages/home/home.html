@@ -117,65 +117,28 @@
         <span>{{ pwa.installHelperText() }}</span>
       </div>
 
-      <!-- TRUST / STAT STRIP -->
-      <div class="trustCards" aria-label="Privacy and trust details">
-        <div class="tCard">
-          <div class="tIcon tIcon--purple" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 2l8 4v6c0 5-3.4 9.4-8 10-4.6-.6-8-5-8-10V6l8-4Z"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linejoin="round"
-              />
-              <path
-                d="M9 12l2 2 4-4"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </div>
-          <div class="tTitle">No uploads</div>
-          <div class="tDesc">Your files stay on your device. Most tools run fully client-side.</div>
-        </div>
-
-        <div class="tCard">
-          <div class="tIcon tIcon--blue" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M7 10V8a5 5 0 0 1 10 0v2"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
-              <path
-                d="M6 10h12a2 2 0 0 1 2 2v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a2 2 0 0 1 2-2Z"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </div>
-          <div class="tTitle">Privacy-first</div>
-          <div class="tDesc">Built to be simple and respectful — privacy-first by design.</div>
-        </div>
-
-        <div class="tCard">
-          <div class="tIcon tIcon--orange" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M13 2L3 14h8l-1 8 10-12h-8l1-8Z"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </div>
-          <div class="tTitle">Instant results</div>
-          <div class="tDesc">Fast UI with local processing — works even on slow networks.</div>
-        </div>
+      <!-- TRUST STRIP (compact, single line) -->
+      <div class="trustStrip" aria-label="Privacy and trust details">
+        <span class="tPill">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2l8 4v6c0 5-3.4 9.4-8 10-4.6-.6-8-5-8-10V6l8-4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+            <path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          No uploads
+        </span>
+        <span class="tPill">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M6 10h12a2 2 0 0 1 2 2v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          </svg>
+          Privacy-first
+        </span>
+        <span class="tPill">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          </svg>
+          Instant results
+        </span>
       </div>
     </div>
   </section>
@@ -197,11 +160,36 @@
         </div>
       </div>
 
-      <!-- TOOL CARDS GRID -->
-      <div class="grid" *ngIf="filteredCards().length; else noResults">
+      <!-- SECTIONED VIEW: default "All tools" view, no search — breaks the
+           catalog into labeled, scannable groups instead of one flat wall -->
+      <ng-container *ngIf="showSections(); else flatGridBlock">
+        <div class="toolSection" *ngFor="let sec of sections(); trackBy: trackBySection">
+          <div class="toolSectionHead">
+            <span class="toolSectionEmoji" aria-hidden="true">{{ sec.emoji }}</span>
+            <h3 class="toolSectionTitle">{{ sec.label }}</h3>
+            <span class="toolSectionCount">{{ sec.cards.length }}</span>
+          </div>
+          <div class="grid">
+            <ng-container *ngFor="let c of sec.cards; trackBy: trackByCard">
+              <ng-container *ngTemplateOutlet="cardTpl; context: { c: c }"></ng-container>
+            </ng-container>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- FLAT GRID: used when a category chip or a search query filters the catalog -->
+      <ng-template #flatGridBlock>
+        <div class="grid" *ngIf="filteredCards().length; else noResults">
+          <ng-container *ngFor="let c of filteredCards(); trackBy: trackByCard">
+            <ng-container *ngTemplateOutlet="cardTpl; context: { c: c }"></ng-container>
+          </ng-container>
+        </div>
+      </ng-template>
+
+      <!-- SHARED CARD TEMPLATE -->
+      <ng-template #cardTpl let-c="c">
         <a
           class="card"
-          *ngFor="let c of filteredCards(); trackBy: trackByCard"
           [routerLink]="c.path"
           [attr.aria-label]="c.title"
         >
@@ -492,7 +480,7 @@
             <span class="arrow" aria-hidden="true">→</span>
           </div>
         </a>
-      </div>
+      </ng-template>
 
       <ng-template #noResults>
         <div class="noResults">

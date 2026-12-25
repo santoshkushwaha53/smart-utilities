@@ -577,88 +577,36 @@
 .qChip--purple{ background:linear-gradient(135deg, rgba(139,92,246,.20), rgba(99,102,241,.16)); color:var(--text-main); }
 .qChip--blue{ background:linear-gradient(135deg, rgba(59,130,246,.20), rgba(6,182,212,.16)); color:var(--text-main); }
 
-/* TRUST */
-.trustCards{
+/* TRUST STRIP — compact single-line pills (was: 3 tall cards) */
+.trustStrip{
   position:relative;
   z-index:1;
-  margin:22px auto 0;
-  width:100%;
-  display:grid;
-  grid-template-columns:repeat(3, minmax(0, 1fr));
-  gap:18px;
-  align-items:stretch;
+  margin:18px auto 0;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px;
 }
 
-.tCard{
-  position:relative;
-  overflow:hidden;
-  padding:18px;
-  min-width:0;
-  height:100%;
-  border-radius:24px;
+.tPill{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:8px 14px;
+  border-radius:999px;
   background:var(--surface);
   border:1px solid var(--borderSoft);
-  box-shadow:var(--shadow);
   color:var(--text-main);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  text-align:center;
-  transition:transform .18s ease, background .18s ease, border-color .18s ease;
+  font-weight:800;
+  font-size:13px;
+  white-space:nowrap;
 }
 
-.tCard::before{
-  content:"";
-  position:absolute;
-  inset:-1px;
-  background:radial-gradient(520px 220px at 30% 0%, rgba(99,102,241,.12), transparent 60%);
-  opacity:0;
-  transition:opacity .18s ease;
-  pointer-events:none;
-}
-
-.tCard:hover{
-  transform:translateY(-4px);
-  background:var(--surfaceHover);
-  border-color:var(--border);
-}
-
-.tCard:hover::before{ opacity:1; }
-
-.tIcon{
-  width:74px;
-  height:74px;
-  border-radius:24px;
-  display:grid;
-  place-items:center;
-  margin:0 auto 12px;
-  color:#fff;
-  border:1px solid rgba(255,255,255,.18);
-  box-shadow:
-    0 18px 46px rgba(2,6,23,.18),
-    inset 0 1px 0 rgba(255,255,255,.14);
-}
-
-.tIcon svg{ width:32px; height:32px; }
-
-.tIcon--purple{ background:linear-gradient(135deg, #7c3aed, #a855f7); }
-.tIcon--blue{ background:linear-gradient(135deg, #2563eb, #06b6d4); }
-.tIcon--orange{ background:linear-gradient(135deg, #f59e0b, #f97316); }
-
-.tTitle{
-  font-weight:950;
-  font-size:18px;
-  line-height:1.2;
-  color:var(--text-main);
-}
-
-.tDesc{
-  margin-top:8px;
-  color:var(--muted2);
-  line-height:1.55;
-  font-weight:700;
-  font-size:14px;
-  max-width:320px;
+.tPill svg{
+  width:15px;
+  height:15px;
+  color:color-mix(in oklab, var(--primaryA) 85%, var(--text-main));
+  flex:0 0 auto;
 }
 
 /* SHARED SECTION HEAD */
@@ -785,6 +733,45 @@
   font-size:13px;
   white-space:nowrap;
   text-transform:capitalize;
+}
+
+/* SECTIONED TOOL GROUPS — replaces one long flat wall of cards */
+.toolSection{
+  margin-top:34px;
+}
+
+.toolSection:first-child{
+  margin-top:22px;
+}
+
+.toolSectionHead{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:16px;
+}
+
+.toolSectionEmoji{
+  font-size:19px;
+  line-height:1;
+}
+
+.toolSectionTitle{
+  margin:0;
+  font-size:19px;
+  font-weight:950;
+  color:var(--text-main);
+}
+
+.toolSectionCount{
+  margin-left:2px;
+  padding:3px 10px;
+  border-radius:999px;
+  background:var(--tileBg);
+  border:1px solid var(--tileBorder);
+  color:var(--text-soft);
+  font-weight:800;
+  font-size:12px;
 }
 
 .noResults{
@@ -1036,10 +1023,6 @@
     gap:20px;
   }
 
-  .trustCards{
-    gap:20px;
-  }
-
   .card{
     padding:22px;
   }
@@ -1150,36 +1133,14 @@
     font-size:12px;
   }
 
-  .trustCards{
-    margin-top:16px;
-    grid-template-columns:repeat(3, minmax(0, 1fr));
-    gap:10px;
+  .trustStrip{
+    margin-top:14px;
+    gap:8px;
   }
 
-  .tCard{
-    padding:12px 8px;
-    border-radius:16px;
-  }
-
-  .tIcon{
-    width:50px;
-    height:50px;
-    border-radius:16px;
-    margin-bottom:8px;
-  }
-
-  .tIcon svg{
-    width:22px;
-    height:22px;
-  }
-
-  .tTitle{
-    font-size:12.5px;
-    line-height:1.18;
-  }
-
-  .tDesc{
-    display:none;
+  .tPill{
+    padding:7px 11px;
+    font-size:12px;
   }
 
   .featuredSection{
@@ -1273,15 +1234,12 @@
     grid-template-columns:1fr;
   }
 
-  .trustCards{
-    gap:8px;
+  .trustStrip{
+    gap:6px;
   }
 
-  .tCard{
-    padding:10px 6px;
-  }
-
-  .tTitle{
+  .tPill{
+    padding:6px 10px;
     font-size:11.5px;
   }
 
