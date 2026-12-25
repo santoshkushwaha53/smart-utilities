@@ -370,6 +370,22 @@
 
     <div class="actions">
       <button
+        class="searchTrigger"
+        type="button"
+        [class.active]="searchOpen()"
+        (click)="toggleSearch($event)"
+        aria-label="Search tools"
+        title="Search tools (Ctrl+K)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2" />
+          <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span class="searchTriggerText">Search</span>
+        <span class="searchTriggerKbd">Ctrl K</span>
+      </button>
+
+      <button
         class="installBtn"
         type="button"
         (click)="installApp()"
@@ -405,6 +421,58 @@
   </div>
 </header>
 
+<div class="searchOverlay" *ngIf="searchOpen()" (click)="closeSearch()" role="presentation">
+  <div class="searchPanel" role="dialog" aria-modal="true" aria-label="Search tools" (click)="$event.stopPropagation()">
+    <div class="searchPanelBox">
+      <svg class="searchPanelIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2" />
+        <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <input
+        #searchPanelInput
+        class="searchPanelInput"
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="onSearchInput($event)"
+        (keydown)="onSearchKeydown($event)"
+        placeholder="Search 50+ tools — try “merge pdf”, “qr code”, “emi calculator”…"
+        autocomplete="off"
+        autofocus
+        aria-label="Search tools"
+      />
+      <button class="searchPanelClose" type="button" (click)="closeSearch()" aria-label="Close search">Esc</button>
+    </div>
+
+    <div class="searchPanelResults" *ngIf="searchResults().length">
+      <a
+        class="searchResultRow"
+        *ngFor="let r of searchResults(); let i = index; trackBy: trackBySearchResult"
+        [class.active]="i === searchActiveIdx()"
+        [routerLink]="r.path"
+        (click)="closeSearch()"
+      >
+        <span class="searchResultIcon" [attr.data-accent]="r.accent" aria-hidden="true">{{ searchIconGlyph(r.icon) }}</span>
+        <span class="searchResultMain">
+          <span class="searchResultTitle">
+            {{ r.title }}
+            <span class="searchResultBadge" *ngIf="r.badge">{{ r.badge }}</span>
+          </span>
+          <span class="searchResultDesc">{{ r.desc }}</span>
+        </span>
+        <span class="searchResultArrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    <div class="searchPanelEmpty" *ngIf="searchQuery().trim() && !searchResults().length">
+      No tools match “{{ searchQuery() }}” — try a different keyword.
+    </div>
+
+    <div class="searchPanelHint" *ngIf="!searchQuery().trim()">
+      Type to search across PDF, images, QR, AI, office, dev tools and more.
+    </div>
+  </div>
+</div>
+
 <div class="menuOverlay" *ngIf="menuOpen" (click)="closeMenu()" role="presentation">
   <section
     class="menuSheet"
@@ -435,6 +503,14 @@
     </div>
 
     <div class="menuBody">
+      <button class="menuSearchTrigger" type="button" (click)="openSearchFromMenu()">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2" />
+          <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        Search all tools
+      </button>
+
       <section class="bigCardSection">
         <div class="bigCardHead">
           <div class="bigCardTitle">{{ miniTitle() }}</div>

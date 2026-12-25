@@ -11,22 +11,96 @@
   <!-- HERO -->
   <section class="hero">
     <div class="heroInner">
-     
+      <div class="heroEyebrow">
+        <span class="dotLive" aria-hidden="true"></span>
+        50+ free tools · no sign-up · runs in your browser
+      </div>
 
-      <div class="heroTitleWrap">
+      <h1 class="heroTitle">
+        <span class="brandLine">SmartUtilitiesAI</span>
+        <span class="tagLine">The private toolkit for PDF, images, QR, AI, office &amp; more</span>
+      </h1>
 
+      <p class="sub">
+        Find the right tool in seconds. Most tools run fully in your browser — your files never
+        leave your device — and SmartUtilitiesAI installs like an app for instant access anytime.
+      </p>
 
-  <h1 class="heroTitle">
-    <span class="brandLine">SmartUtilitiesAI</span>
-    <span class="tagLine">Fast tools for PDF, images, QR, AI, office and more</span>
-  </h1>
-</div>
+      <!-- GLOBAL SEARCH -->
+      <div class="heroSearch">
+        <form class="searchBox" role="search" (submit)="$event.preventDefault()">
+          <svg class="searchIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="2" />
+            <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
 
-<p class="sub">
-  Private, browser-based tools that help you work faster. Install SmartUtilitiesAI as an app for easier incoming calls, quicker launch, and private browser-to-browser communication.
-</p>
+          <input
+            class="searchInput"
+            type="text"
+            [ngModel]="q"
+            name="q"
+            placeholder="Search 50+ tools — try “merge pdf”, “compress image”, “qr code”…"
+            autocomplete="off"
+            aria-label="Search tools"
+            (ngModelChange)="onQueryChange($event)"
+            (focus)="openSuggest()"
+            (blur)="closeSuggestSoon()"
+            (keydown)="onKeydown($event)"
+          />
+
+          <button
+            class="searchClear"
+            type="button"
+            *ngIf="q"
+            (click)="clearSearch()"
+            aria-label="Clear search"
+          >
+            ✕
+          </button>
+        </form>
+
+        <!-- Suggestions dropdown -->
+        <div class="suggestPanel" *ngIf="suggestOpen && suggestions.length" role="listbox">
+          <a
+            class="suggestRow"
+            *ngFor="let s of suggestions; let i = index; trackBy: trackBySug"
+            [class.active]="i === activeIdx"
+            [routerLink]="s.path"
+            (mousedown)="pickSuggestion(s)"
+            role="option"
+            [attr.aria-selected]="i === activeIdx"
+          >
+            <span class="suggestIcon" [attr.data-accent]="s.accent" aria-hidden="true">{{ glyph(s.icon) }}</span>
+            <span class="suggestMain">
+              <span class="suggestTitle">{{ s.title }}</span>
+              <span class="suggestDesc">{{ s.desc }}</span>
+            </span>
+            <span class="suggestArrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <div class="suggestPanel suggestEmpty" *ngIf="suggestOpen && q.trim() && !suggestions.length">
+          <div class="suggestEmptyText">No tools match “{{ q }}” yet — try a shorter word.</div>
+        </div>
+      </div>
+
+      <!-- CATEGORY CHIPS -->
+      <div class="categoryChips" role="tablist" aria-label="Browse by category">
+        <button
+          type="button"
+          class="chip"
+          *ngFor="let cat of categories; trackBy: trackByCat"
+          [class.active]="activeCategory() === cat.id"
+          role="tab"
+          [attr.aria-selected]="activeCategory() === cat.id"
+          (click)="setCategory(cat.id)"
+        >
+          <span aria-hidden="true">{{ cat.emoji }}</span> {{ cat.label }}
+        </button>
+      </div>
+
       <div class="ctaRow">
-        <a class="btn primary" routerLink="/tools" title="Browse all free online tools">Explore Tools</a>
+        <a class="btn primary" routerLink="/tools" title="Browse all free online tools">Explore All Tools</a>
         <button class="btn installBtn" type="button" (click)="installApp()" [attr.title]="pwa.installButtonLabel()">
           {{ pwa.installButtonLabel() }}
         </button>
@@ -43,22 +117,7 @@
         <span>{{ pwa.installHelperText() }}</span>
       </div>
 
-      <div class="installFeatures" aria-label="App install features">
-        <div class="installFeature">
-          <div class="installFeatureTitle">Incoming-call ready</div>
-          <div class="installFeatureDesc">Install the PWA so SmartUtilitiesAI private call links feel more like a real app.</div>
-        </div>
-        <div class="installFeature">
-          <div class="installFeatureTitle">100% private calling</div>
-          <div class="installFeatureDesc">Signal rooms connect people directly for private messaging, audio, and video calls.</div>
-        </div>
-        <div class="installFeature">
-          <div class="installFeatureTitle">Open instantly</div>
-          <div class="installFeatureDesc">Launch from your home screen and jump straight into car contact, parking, and utility tools.</div>
-        </div>
-      </div>
-
-      <!-- TRUST CARDS -->
+      <!-- TRUST / STAT STRIP -->
       <div class="trustCards" aria-label="Privacy and trust details">
         <div class="tCard">
           <div class="tIcon tIcon--purple" aria-hidden="true">
@@ -124,18 +183,25 @@
   <!-- CONTENT -->
   <section class="welcome">
     <div class="container">
-      <h2>Everything you need — in one private toolkit</h2>
-
-      <p class="lead">
-        PDFs, QR codes, image utilities, converters, calculators, and developer tools —
-        built for speed, privacy, and everyday productivity.
-      </p>
+      <div class="welcomeHead">
+        <div>
+          <h2>Everything you need — in one private toolkit</h2>
+          <p class="lead">
+            PDFs, QR codes, image utilities, converters, calculators, and developer tools —
+            built for speed, privacy, and everyday productivity.
+          </p>
+        </div>
+        <div class="resultCount" *ngIf="q.trim() || activeCategory() !== 'all'">
+          {{ resultCountLabel() }}
+          <ng-container *ngIf="activeCategory() !== 'all'"> in {{ activeCategory() }}</ng-container>
+        </div>
+      </div>
 
       <!-- TOOL CARDS GRID -->
-      <div class="grid">
+      <div class="grid" *ngIf="filteredCards().length; else noResults">
         <a
           class="card"
-          *ngFor="let c of filteredCards()"
+          *ngFor="let c of filteredCards(); trackBy: trackByCard"
           [routerLink]="c.path"
           [attr.aria-label]="c.title"
         >
@@ -427,6 +493,17 @@
           </div>
         </a>
       </div>
+
+      <ng-template #noResults>
+        <div class="noResults">
+          <div class="noResultsIcon" aria-hidden="true">🔍</div>
+          <div class="noResultsTitle">No tools match “{{ q }}”</div>
+          <div class="noResultsDesc">Try a different keyword, or browse all tools below.</div>
+          <button class="btn ghost" type="button" (click)="clearSearch(); setCategory('all')">
+            Clear filters
+          </button>
+        </div>
+      </ng-template>
     </div>
   </section>
 

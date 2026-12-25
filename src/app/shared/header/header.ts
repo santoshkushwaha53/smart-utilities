@@ -16,6 +16,7 @@ import {
   ActivatedRoute,
 } from "@angular/router";
 import { filter, Subscription } from "rxjs";
+import { FormsModule } from "@angular/forms";
 
 import { ThemeService } from "../../core/theme.service";
 import { PwaService } from "../../core/pwa/pwa.service";
@@ -35,6 +36,11 @@ import type { BeautifierTool } from "../../pages/dev-tools/data-formatters/code-
 import type { DbTool } from "../../pages/dev-tools/db-query/types";
 
 import { HEADER_TOOLS_CONFIG, HeaderToolNode } from "./header-tools.config";
+import {
+  searchToolsCatalog,
+  toolIconGlyph,
+  type ScoredToolCard,
+} from "../tools-catalog";
 
 export type Accent = "blue" | "pink" | "orange" | "cyan" | "purple" | "green";
 
@@ -279,7 +285,7 @@ const AV_ITEMS: readonly MenuItem[] = AUDIO_VIDEO_TOOLS.map((tool) => ({
 @Component({
   selector: "app-header",
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink, RouterLinkActive, FormsModule],
   templateUrl: "./header.html",
   styleUrls: ["./header.scss"],
 })
@@ -318,7 +324,99 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private currentUrl = signal<string>(this.router.url);
   installHint = signal("");
 
+  // ---- Global search (header command bar) ----
+  searchOpen = signal(false);
+  searchQuery = signal("");
+  searchActiveIdx = signal(0);
+  searchResults = computed<ScoredToolCard[]>(() => searchToolsCatalog(this.searchQuery(), 8));
+
   constructor(private ar: ActivatedRoute) {}
+
+  openSearch(): void {
+    this.closeAllMegaMenus();
+    this.searchOpen.set(true);
+    this.lockBodyScroll();
+  }
+
+  openSearchFromMenu(): void {
+    this.closeMenu();
+    this.openSearch();
+  }
+
+  toggleSearch(event: MouseEvent): void {
+    event.stopPropagation();
+    if (this.searchOpen()) {
+      this.closeSearch();
+    } else {
+      this.openSearch();
+    }
+  }
+
+  closeSearch(): void {
+    this.searchOpen.set(false);
+    this.searchQuery.set("");
+    this.searchActiveIdx.set(0);
+    this.unlockBodyScroll();
+  }
+
+  onSearchInput(value: string): void {
+    this.searchQuery.set(value ?? "");
+    this.searchActiveIdx.set(0);
+  }
+
+  onSearchKeydown(ev: KeyboardEvent): void {
+    const results = this.searchResults();
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      this.closeSearch();
+      return;
+    }
+    if (!results.length) return;
+
+    if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      this.searchActiveIdx.set(Math.min(this.searchActiveIdx() + 1, results.length - 1));
+    } else if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      this.searchActiveIdx.set(Math.max(this.searchActiveIdx() - 1, 0));
+    } else if (ev.key === "Enter") {
+      ev.preventDefault();
+      const pick = results[this.searchActiveIdx()] ?? results[0];
+      if (pick) this.pickSearchResult(pick.path);
+    }
+  }
+
+  pickSearchResult(path: string): void {
+    this.closeSearch();
+    this.router.navigateByUrl(path);
+  }
+
+  @HostListener("document:keydown", ["$event"])
+  onGlobalKeydown(ev: KeyboardEvent): void {
+    const isShortcut = (ev.key === "k" || ev.key === "K") && (ev.metaKey || ev.ctrlKey);
+    if (isShortcut) {
+      ev.preventDefault();
+      if (this.searchOpen()) {
+        this.closeSearch();
+      } else {
+        this.openSearch();
+      }
+      return;
+    }
+    if (ev.key === "/" && !this.searchOpen()) {
+      const target = ev.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || target?.isContentEditable) return;
+      ev.preventDefault();
+      this.openSearch();
+    }
+  }
+
+  searchIconGlyph(icon: ScoredToolCard["icon"]): string {
+    return toolIconGlyph(icon);
+  }
+
+  trackBySearchResult = (_: number, r: ScoredToolCard) => r.path;
 
   async installApp(): Promise<void> {
     if (this.pwa.isInstalled()) {
@@ -1152,6 +1250,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   }
 
   closeAllMegaMenus(): void {
+    if (this.searchOpen()) this.closeSearch();
     this.pdfMenuOpen = false;
     this.devMenuOpen = false;
     this.aiMenuOpen = false;
