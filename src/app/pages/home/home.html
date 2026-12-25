@@ -11,13 +11,19 @@
   <!-- HERO -->
   <section class="hero">
     <div class="heroInner">
-      <div class="heroEyebrow">
-        <span class="dotLive" aria-hidden="true"></span>
-        50+ free tools · no sign-up · runs in your browser
-      </div>
-
       <h1 class="heroTitle">
-        <span class="brandLine">SmartUtilitiesAI</span>
+        <span class="brandLine">
+          <img
+            class="brandMark"
+            src="assets/brand/logo.png"
+            alt=""
+            width="48"
+            height="48"
+            aria-hidden="true"
+            decoding="async"
+          />
+          SmartUtilities<span class="brandAccent">AI</span>
+        </span>
         <span class="tagLine">The private toolkit for PDF, images, QR, AI, office &amp; more</span>
       </h1>
 
@@ -104,61 +110,14 @@
         </div>
       </div>
 
-      <!-- CATEGORY CHIPS -->
-      <div class="categoryChips" role="tablist" aria-label="Browse by category">
-        <button
-          type="button"
-          class="chip"
-          *ngFor="let cat of categories; trackBy: trackByCat"
-          [class.active]="activeCategory() === cat.id"
-          role="tab"
-          [attr.aria-selected]="activeCategory() === cat.id"
-          (click)="setCategory(cat.id)"
-        >
-          <span aria-hidden="true">{{ cat.emoji }}</span> {{ cat.label }}
-        </button>
-      </div>
-
       <div class="ctaRow">
         <a class="btn primary" routerLink="/tools" title="Browse all free online tools">Explore All Tools</a>
-        <button class="btn installBtn" type="button" (click)="installApp()" [attr.title]="pwa.installButtonLabel()">
-          {{ pwa.installButtonLabel() }}
-        </button>
         <a class="btn ghost" routerLink="/learn-more" title="Learn how SmartUtilitiesAI works">Learn More</a>
       </div>
 
       <div class="installNote" *ngIf="installHint()">
         <strong>Install SmartUtilitiesAI</strong>
         <span>{{ installHint() }}</span>
-      </div>
-
-      <div class="installNote" *ngIf="!installHint() && pwa.canOfferInstall() && !pwa.isInstalled()">
-        <strong>{{ pwa.platform() === "ios" ? "iPhone and iPad" : "Install Help" }}</strong>
-        <span>{{ pwa.installHelperText() }}</span>
-      </div>
-
-      <!-- TRUST STRIP (compact, single line) -->
-      <div class="trustStrip" aria-label="Privacy and trust details">
-        <span class="tPill">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 2l8 4v6c0 5-3.4 9.4-8 10-4.6-.6-8-5-8-10V6l8-4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-            <path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          No uploads
-        </span>
-        <span class="tPill">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            <path d="M6 10h12a2 2 0 0 1 2 2v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-          </svg>
-          Privacy-first
-        </span>
-        <span class="tPill">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-          </svg>
-          Instant results
-        </span>
       </div>
     </div>
   </section>
@@ -287,6 +246,21 @@
           {{ resultCountLabel() }}
           <ng-container *ngIf="activeCategory() !== 'all'"> in {{ activeCategory() }}</ng-container>
         </div>
+      </div>
+
+      <!-- CATEGORY CHIPS — filters for the grid below, so they live next to it -->
+      <div class="categoryChips" role="tablist" aria-label="Browse by category">
+        <button
+          type="button"
+          class="chip"
+          *ngFor="let cat of categories; trackBy: trackByCat"
+          [class.active]="activeCategory() === cat.id"
+          role="tab"
+          [attr.aria-selected]="activeCategory() === cat.id"
+          (click)="setCategory(cat.id)"
+        >
+          <span aria-hidden="true">{{ cat.emoji }}</span> {{ cat.label }}
+        </button>
       </div>
 
       <!-- SECTIONED VIEW: default "All tools" view, no search — breaks the
