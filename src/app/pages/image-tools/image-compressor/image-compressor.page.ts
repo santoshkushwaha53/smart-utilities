@@ -44,6 +44,7 @@ type ImgItem = {
 
   savingsBytes?: number;
   savingsPct?: number;
+  alreadyOptimal?: boolean;
 
   w?: number;
   h?: number;
@@ -100,7 +101,10 @@ export class ImageCompressorPage {
     const inBytes = this.totalOriginalBytes();
     const outBytes = this.totalOutBytes();
     if (!inBytes || !outBytes) return 0;
-    return Math.round((1 - outBytes / inBytes) * 100);
+    // Never show a negative "reduction" — the per-file safety net in
+    // compressOne() guarantees outBytes can't exceed inBytes for any file
+    // that completed, but clamp here too in case of in-flight/partial state.
+    return Math.max(0, Math.round((1 - outBytes / inBytes) * 100));
   });
 
   // ===== template-safe helpers =====
@@ -412,21 +416,46 @@ if (it.type === "image/png") {
 
 
       const targetBytes = Math.max(50_000, this.targetKbHint() * 1024);
-      const exp = await this.exportWithTarget(canvas, mime, q, targetBytes);
+      let exp = await this.exportWithTarget(canvas, mime, q, targetBytes);
 
-      this.patchItem(it.id, { progress: 90, statusText: "Finalizing…" });
-      await this.sleep(120);
+      // Safety net: some inputs (flat-color graphics, screenshots, simple
+      // PNGs with sharp text/edges) re-encode *larger* under a lossy format
+      // like JPEG/WebP than their already-efficient PNG source — JPEG's DCT
+      // blocking adds overhead that outweighs any savings on that kind of
+      // image. A "compressor" must never hand back a bigger file than it
+      // was given, so if our chosen format lost to the original, retry once
+      // as PNG (still a real re-encode, so it can trim incidental metadata)
+      // and finally fall back to the original bytes untouched if even that
+      // doesn't beat it.
+      let finalMime = mime;
+      if (exp.blob.size >= it.originalBytes && mime !== "image/png") {
+        const pngBlob = await this.canvasToBlob(canvas, "image/png", 1);
+        if (pngBlob.size < exp.blob.size) {
+          exp = { blob: pngBlob, q: 1 };
+          finalMime = "image/png";
+        }
+      }
 
-      const outBlob = exp.blob;
+      let outBlob = exp.blob;
+      let outMimeUsed = finalMime;
+      let alreadyOptimal = false;
+      if (outBlob.size >= it.originalBytes) {
+        // Nothing we produced beats the original — serve it unchanged
+        // rather than claim a "compression" that made the file worse.
+        outBlob = it.file;
+        outMimeUsed = it.type;
+        alreadyOptimal = true;
+      }
+
       const outUrl = URL.createObjectURL(outBlob);
-      const outName = this.makeOutName(it.name, mime);
+      const outName = this.makeOutName(it.name, outMimeUsed);
 
       const outBytes = outBlob.size;
       const savingsBytes = Math.max(0, it.originalBytes - outBytes);
       const savingsPct =
         it.originalBytes > 0 ? Math.round((savingsBytes / it.originalBytes) * 100) : 0;
 
-      const outFile = new File([outBlob], outName, { type: mime });
+      const outFile = new File([outBlob], outName, { type: outMimeUsed });
       const sharePayload: SharePayload = {
         title: "Image Compressor",
         text: "Here is my compressed image from SmartUtilitiesAI.",
@@ -438,20 +467,22 @@ if (it.type === "image/png") {
       const elapsed = performance.now() - startedAt;
       if (elapsed < 1000) await this.sleep(1000 - elapsed);
 
-      this.patchItem(it.id, { progress: 100, statusText: "Completed ✅" });
+      const finalStatus = alreadyOptimal ? "Already optimized ✅" : "Completed ✅";
+      this.patchItem(it.id, { progress: 100, statusText: finalStatus });
 
       return {
         ...start,
         state: "done",
         progress: 100,
-        statusText: "Completed ✅",
+        statusText: finalStatus,
         outBlob,
         outUrl,
         outName,
         outBytes,
-        outMime: mime,
+        outMime: outMimeUsed,
         savingsBytes,
         savingsPct,
+        alreadyOptimal,
         sharePayload,
         outW,
         outH,

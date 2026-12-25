@@ -163,7 +163,8 @@
                   <span class="infoChip" *ngIf="it.w && it.h">{{ it.w }}×{{ it.h }}</span>
                   <span class="infoChip">{{ prettyBytes(it.originalBytes) }}</span>
                   <span class="infoChip chipGreen" *ngIf="it.outBytes">→ {{ prettyBytes(it.outBytes) }}</span>
-                  <span class="infoChip chipSave" *ngIf="it.savingsPct != null">{{ it.savingsPct }}% saved</span>
+                  <span class="infoChip chipSave" *ngIf="it.savingsPct != null && !it.alreadyOptimal">{{ it.savingsPct }}% saved</span>
+                  <span class="infoChip" *ngIf="it.alreadyOptimal" title="This file was already smaller than any re-encode we tried, so we kept your original untouched.">Already optimized</span>
                 </div>
 
                 <div class="statusRow" *ngIf="it.state==='processing'">
