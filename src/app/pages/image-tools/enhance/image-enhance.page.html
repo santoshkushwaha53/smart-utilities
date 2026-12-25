@@ -1,0 +1,116 @@
+<div class="theme premiumEnhancePage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/image-tools">← Back to Image Tools</a>
+    </div>
+
+    <h1 class="heroTitle">Photo Enhancer</h1>
+    <p class="heroSub">Sharpen, denoise and auto-enhance photos locally — no uploads, 100% in your browser.</p>
+
+    <div class="badgesRow">
+      <div class="badge"><span class="bIcon">🛡️</span><div><b>100% Private</b><small>Processed locally — no uploads.</small></div></div>
+      <div class="badge"><span class="bIcon">✏️</span><div><b>Very Easy</b><small>One click to auto-enhance.</small></div></div>
+      <div class="badge"><span class="bIcon">⏱️</span><div><b>Super Fast</b><small>Instant results in browser.</small></div></div>
+    </div>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="hasFile()">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Browse</span>
+      </div>
+      <span class="stepConnector" aria-hidden="true"></span>
+      <div class="stepNode" [class.done]="isAdjusted()">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Enhance</span>
+      </div>
+      <span class="stepConnector" aria-hidden="true"></span>
+      <div class="stepNode" [class.done]="hasOutput()">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="mainGrid">
+      <div class="leftCol">
+        <section class="card uploadCard" *ngIf="!hasFile()">
+          <label class="heroPick">
+            <input type="file" accept="image/*" (change)="onPick($event)" />
+            <div class="pickIconWrap"><div class="pickIcon">✨</div></div>
+            <div class="pickTitle">Browse or drop a photo</div>
+            <div class="pickSub">JPG, PNG or WebP · Works locally in your browser · No uploads</div>
+          </label>
+        </section>
+
+        <section class="card previewCard" *ngIf="hasFile()">
+          <div class="previewTopRow">
+            <div class="fileName">{{ fileName() }}</div>
+            <button class="btn ghost sm" type="button" (click)="resetAll()">Choose another</button>
+          </div>
+          <div class="canvasWrap">
+            <canvas #canvas></canvas>
+          </div>
+        </section>
+      </div>
+
+      <div class="rightCol">
+        <section class="card controlsCard" *ngIf="hasFile()">
+          <div class="controlsHead">
+            <h3>Adjustments</h3>
+            <button class="btn primary sm" type="button" (click)="autoEnhance()">✨ Auto Enhance</button>
+          </div>
+
+          <div class="sliderRow">
+            <div class="sliderLabel"><span>Brightness</span><b>{{ brightness() }}</b></div>
+            <input type="range" min="-100" max="100" [(ngModel)]="brightness" (change)="onAdjust()" (input)="onAdjust()" />
+          </div>
+          <div class="sliderRow">
+            <div class="sliderLabel"><span>Contrast</span><b>{{ contrast() }}</b></div>
+            <input type="range" min="-100" max="100" [(ngModel)]="contrast" (change)="onAdjust()" (input)="onAdjust()" />
+          </div>
+          <div class="sliderRow">
+            <div class="sliderLabel"><span>Saturation</span><b>{{ saturation() }}</b></div>
+            <input type="range" min="-100" max="100" [(ngModel)]="saturation" (change)="onAdjust()" (input)="onAdjust()" />
+          </div>
+          <div class="sliderRow">
+            <div class="sliderLabel"><span>Sharpen</span><b>{{ sharpen() }}</b></div>
+            <input type="range" min="0" max="100" [(ngModel)]="sharpen" (change)="onAdjust()" (input)="onAdjust()" />
+          </div>
+          <div class="sliderRow">
+            <div class="sliderLabel"><span>Denoise (smooth)</span><b>{{ denoise() }}</b></div>
+            <input type="range" min="0" max="100" [(ngModel)]="denoise" (change)="onAdjust()" (input)="onAdjust()" />
+          </div>
+
+          <button class="btn ghost sm resetBtn" type="button" (click)="resetAdjustments(); onAdjust()">Reset adjustments</button>
+
+          <div class="formatRow">
+            <label>Format</label>
+            <select [(ngModel)]="outFormat" (change)="onAdjust()">
+              <option value="image/jpeg">JPG</option>
+              <option value="image/png">PNG</option>
+              <option value="image/webp">WebP</option>
+            </select>
+          </div>
+          <div class="sliderRow" *ngIf="outFormat() !== 'image/png'">
+            <div class="sliderLabel"><span>Quality</span><b>{{ (quality() * 100) | number:'1.0-0' }}%</b></div>
+            <input type="range" min="0.4" max="1" step="0.01" [(ngModel)]="quality" (change)="onAdjust()" (input)="onAdjust()" />
+          </div>
+        </section>
+
+        <section class="card outputCard" *ngIf="hasOutput()">
+          <h3>Output</h3>
+          <div class="outMeta">
+            <span>Original: <b>{{ prettyBytes(originalBytes()) }}</b></span>
+            <span>Enhanced: <b>{{ prettyBytes(outBytes()) }}</b></span>
+          </div>
+          <button class="btn primary bigDownload" type="button" (click)="download()">⬇ Download Enhanced Photo</button>
+        </section>
+
+        <section class="card waitingCard" *ngIf="!hasFile()">
+          <div class="waitIcon">🖼️</div>
+          <div class="waitTitle">Your enhanced photo will appear here</div>
+          <div class="waitSub">Upload a photo, tweak the sliders or hit Auto Enhance, then download.</div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>

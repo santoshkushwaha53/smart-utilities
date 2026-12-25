@@ -1,0 +1,112 @@
+<div class="theme premiumFiltersPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/image-tools">← Back to Image Tools</a>
+    </div>
+
+    <h1 class="heroTitle">Filters & Effects</h1>
+    <p class="heroSub">Creative looks and quick styles — grayscale, sepia, pixelate, vignette and more, applied locally.</p>
+
+    <div class="badgesRow">
+      <div class="badge"><span class="bIcon">🛡️</span><div><b>100% Private</b><small>Processed locally — no uploads.</small></div></div>
+      <div class="badge"><span class="bIcon">✏️</span><div><b>Very Easy</b><small>Pick a style, drag the slider.</small></div></div>
+      <div class="badge"><span class="bIcon">⏱️</span><div><b>Super Fast</b><small>Instant results in browser.</small></div></div>
+    </div>
+
+    <div class="stepFlow plainSteps">
+      <div class="stepNode" [class.done]="hasFile()">
+        <span class="stepCircle">1</span>
+        <span class="stepText">Browse</span>
+      </div>
+      <span class="stepConnector" aria-hidden="true"></span>
+      <div class="stepNode done">
+        <span class="stepCircle">2</span>
+        <span class="stepText">Style</span>
+      </div>
+      <span class="stepConnector" aria-hidden="true"></span>
+      <div class="stepNode" [class.done]="hasOutput()">
+        <span class="stepCircle">3</span>
+        <span class="stepText">Download</span>
+      </div>
+    </div>
+
+    <div class="filterChips">
+      <button
+        *ngFor="let f of filters"
+        type="button"
+        class="chip"
+        [class.active]="activeId() === f.id"
+        (click)="selectFilter(f.id)"
+      >
+        <span class="chipIcon">{{ f.icon }}</span> {{ f.label }}
+      </button>
+    </div>
+
+    <div class="mainGrid">
+      <div class="leftCol">
+        <section class="card uploadCard" *ngIf="!hasFile()">
+          <label class="heroPick">
+            <input type="file" accept="image/*" (change)="onPick($event)" />
+            <div class="pickIconWrap"><div class="pickIcon">🎨</div></div>
+            <div class="pickTitle">Browse or drop a photo</div>
+            <div class="pickSub">JPG, PNG or WebP · Works locally in your browser · No uploads</div>
+          </label>
+        </section>
+
+        <section class="card previewCard" *ngIf="hasFile()">
+          <div class="previewTopRow">
+            <div class="fileName">{{ fileName() }}</div>
+            <button class="btn ghost sm" type="button" (click)="resetAll()">Choose another</button>
+          </div>
+          <div class="canvasWrap">
+            <canvas #canvas></canvas>
+          </div>
+        </section>
+      </div>
+
+      <div class="rightCol">
+        <section class="card controlsCard" *ngIf="hasFile()">
+          <h3>{{ activeDef().label }}</h3>
+
+          <div class="sliderRow" *ngIf="activeDef().hasIntensity">
+            <div class="sliderLabel"><span>Intensity</span><b>{{ intensity() }}</b></div>
+            <input type="range" min="0" max="100" [(ngModel)]="intensity" (input)="onAdjust()" (change)="onAdjust()" />
+          </div>
+
+          <div class="duotoneRow" *ngIf="activeId() === 'duotone'">
+            <label>Shadows <input type="color" [(ngModel)]="duotoneA" (change)="onAdjust()" /></label>
+            <label>Highlights <input type="color" [(ngModel)]="duotoneB" (change)="onAdjust()" /></label>
+          </div>
+
+          <div class="formatRow">
+            <label>Format</label>
+            <select [(ngModel)]="outFormat" (change)="onAdjust()">
+              <option value="image/jpeg">JPG</option>
+              <option value="image/png">PNG</option>
+              <option value="image/webp">WebP</option>
+            </select>
+          </div>
+          <div class="sliderRow" *ngIf="outFormat() !== 'image/png'">
+            <div class="sliderLabel"><span>Quality</span><b>{{ (quality() * 100) | number:'1.0-0' }}%</b></div>
+            <input type="range" min="0.4" max="1" step="0.01" [(ngModel)]="quality" (input)="onAdjust()" (change)="onAdjust()" />
+          </div>
+        </section>
+
+        <section class="card outputCard" *ngIf="hasOutput()">
+          <h3>Output</h3>
+          <div class="outMeta">
+            <span>Original: <b>{{ prettyBytes(originalBytes()) }}</b></span>
+            <span>Result: <b>{{ prettyBytes(outBytes()) }}</b></span>
+          </div>
+          <button class="btn primary bigDownload" type="button" (click)="download()">⬇ Download Styled Photo</button>
+        </section>
+
+        <section class="card waitingCard" *ngIf="!hasFile()">
+          <div class="waitIcon">🖼️</div>
+          <div class="waitTitle">Your styled photo will appear here</div>
+          <div class="waitSub">Upload a photo, pick a style above, then download.</div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>

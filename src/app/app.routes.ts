@@ -508,13 +508,81 @@ export const routes: Routes = [
       },
 
       {
+        path: "tools/image-tools/enhance",
+        loadComponent: () =>
+          import("./pages/image-tools/enhance/image-enhance.page").then(
+            (m) => m.ImageEnhancePage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Photo Enhancer",
+            subtitle:
+              "Sharpen, denoise and auto-enhance photos locally — nothing leaves your browser.",
+          },
+        },
+      },
+      {
+        path: "tools/image-tools/filters/:mode",
+        loadComponent: () =>
+          import("./pages/image-tools/filters/image-filters.page").then(
+            (m) => m.ImageFiltersPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "Filters & Effects",
+            subtitle:
+              "Grayscale, sepia, invert, pixelate, vignette and more — applied locally, no uploads.",
+          },
+        },
+      },
+      {
+        path: "tools/image-tools/filters",
+        redirectTo: "tools/image-tools/filters/grayscale",
+        pathMatch: "full",
+      },
+      {
+        path: "tools/image-tools/batch-convert",
+        loadComponent: () =>
+          import("./pages/image-tools/bulk/image-bulk.page").then(
+            (m) => m.ImageBulkPage
+          ),
+        data: {
+          bulkMode: "convert",
+          trustHero: {
+            enabled: true,
+            title: "Batch Image Convert",
+            subtitle:
+              "Convert many images to a new format at once, then download them all as a .zip — 100% local.",
+          },
+        },
+      },
+      {
+        path: "tools/image-tools/create-gif",
+        loadComponent: () =>
+          import("./pages/image-tools/bulk/image-bulk.page").then(
+            (m) => m.ImageBulkPage
+          ),
+        data: {
+          bulkMode: "gif",
+          trustHero: {
+            enabled: true,
+            title: "Create an Animated GIF",
+            subtitle:
+              "Stitch several images into an animated GIF — set the frame delay and loop, all in your browser.",
+          },
+        },
+      },
+
+      {
   // NOTE: this single-segment wildcard must stay AFTER every other static
   // "tools/image-tools/<name>" route above (resize, convert, compress,
-  // crop, passport-photo, etc.) — the Angular router matches routes in
-  // array order, so if this came first it would swallow those paths too
-  // (e.g. /tools/image-tools/resize would load this Converter page
-  // instead of the dedicated Resize page). See fix: moved resize/convert
-  // above this block.
+  // crop, passport-photo, enhance, batch-convert, create-gif, etc.) — the
+  // Angular router matches routes in array order, so if this came first
+  // it would swallow those paths too (e.g. /tools/image-tools/resize
+  // would load this Converter page instead of the dedicated Resize page).
+  // See fix: moved resize/convert above this block.
   path: "tools/image-tools/:type",
   loadComponent: () =>
     import("./pages/image-tools/image-converter/image-converter.page").then(

@@ -1,0 +1,159 @@
+<div class="theme premiumBulkPage">
+  <section class="wrap">
+    <div class="topBackRow">
+      <a class="backBtn" routerLink="/tools/image-tools">← Back to Image Tools</a>
+    </div>
+
+    <h1 class="heroTitle">Bulk Image Tools</h1>
+    <p class="heroSub">Process many images at once — batch convert formats or stitch them into an animated GIF, all locally.</p>
+
+    <div class="badgesRow">
+      <div class="badge"><span class="bIcon">🛡️</span><div><b>100% Private</b><small>Processed locally — no uploads.</small></div></div>
+      <div class="badge"><span class="bIcon">✏️</span><div><b>Very Easy</b><small>Drop files, pick a mode.</small></div></div>
+      <div class="badge"><span class="bIcon">⏱️</span><div><b>Super Fast</b><small>Instant results in browser.</small></div></div>
+    </div>
+
+    <div class="modeTabs">
+      <button type="button" class="tab" [class.active]="mode() === 'convert'" (click)="setMode('convert')">
+        📦 Batch Convert
+      </button>
+      <button type="button" class="tab" [class.active]="mode() === 'gif'" (click)="setMode('gif')">
+        🎞️ Create GIF
+      </button>
+    </div>
+
+    <!-- ===================== BATCH CONVERT ===================== -->
+    <div class="mainGrid" *ngIf="mode() === 'convert'">
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <label class="heroPick">
+            <input type="file" accept="image/*" multiple (change)="onPickBatch($event)" />
+            <div class="pickIconWrap"><div class="pickIcon">📦</div></div>
+            <div class="pickTitle">Browse or drop multiple images</div>
+            <div class="pickSub">JPG, PNG or WebP · Works locally in your browser · No uploads</div>
+          </label>
+        </section>
+
+        <section class="card" *ngIf="hasItems()">
+          <div class="listHead">
+            <div><b>{{ items().length }}</b> file(s) selected</div>
+            <button class="btn ghost sm" type="button" (click)="clearBatch()">Clear all</button>
+          </div>
+
+          <div class="batchRow" *ngFor="let it of items()">
+            <div class="batchName" [title]="it.name">{{ it.name }}</div>
+            <div class="batchMeta">
+              <span>{{ prettyBytes(it.originalBytes) }}</span>
+              <span *ngIf="it.status === 'done'">→ {{ prettyBytes(it.outBytes) }}</span>
+              <span class="tagDone" *ngIf="it.status === 'done'">Done</span>
+              <span class="tagErr" *ngIf="it.status === 'error'">{{ it.error }}</span>
+            </div>
+            <div class="batchActions">
+              <button class="btn ghost sm" type="button" *ngIf="it.status === 'done'" (click)="downloadItem(it)">Download</button>
+              <button class="btn ghost sm" type="button" (click)="removeItem(it.id)">Remove</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="rightCol">
+        <section class="card controlsCard">
+          <h3>Convert settings</h3>
+          <div class="formatRow">
+            <label>Target format</label>
+            <select [(ngModel)]="targetFormat">
+              <option value="image/webp">WebP</option>
+              <option value="image/jpeg">JPG</option>
+              <option value="image/png">PNG</option>
+            </select>
+          </div>
+          <div class="sliderRow" *ngIf="targetFormat() !== 'image/png'">
+            <div class="sliderLabel"><span>Quality</span><b>{{ (quality() * 100) | number:'1.0-0' }}%</b></div>
+            <input type="range" min="0.4" max="1" step="0.01" [(ngModel)]="quality" />
+          </div>
+
+          <button class="btn primary bigDownload" type="button" [disabled]="!hasItems() || busy()" (click)="convertAll()">
+            {{ busy() ? 'Converting…' : '⚡ Convert All' }}
+          </button>
+          <button class="btn ghost bigDownload" type="button" [disabled]="!canDownloadAll()" (click)="downloadAllZip()">
+            ⬇ Download All (.zip)
+          </button>
+        </section>
+
+        <section class="card waitingCard" *ngIf="!hasItems()">
+          <div class="waitIcon">🖼️</div>
+          <div class="waitTitle">Add images to get started</div>
+          <div class="waitSub">Upload several images, choose a target format, then convert them all at once.</div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ===================== CREATE GIF ===================== -->
+    <div class="mainGrid" *ngIf="mode() === 'gif'">
+      <div class="leftCol">
+        <section class="card uploadCard">
+          <label class="heroPick">
+            <input type="file" accept="image/*" multiple (change)="onPickFrames($event)" />
+            <div class="pickIconWrap"><div class="pickIcon">🎞️</div></div>
+            <div class="pickTitle">Browse or drop images (in order)</div>
+            <div class="pickSub">Each image becomes one frame · Works locally · No uploads</div>
+          </label>
+        </section>
+
+        <section class="card" *ngIf="frames().length">
+          <div class="listHead">
+            <div><b>{{ frames().length }}</b> frame(s)</div>
+            <button class="btn ghost sm" type="button" (click)="clearFrames()">Clear all</button>
+          </div>
+
+          <div class="frameRow" *ngFor="let f of frames(); let i = index">
+            <img [src]="f.previewUrl" class="frameThumb" [alt]="f.name" />
+            <div class="frameName" [title]="f.name">{{ i + 1 }}. {{ f.name }}</div>
+            <div class="batchActions">
+              <button class="btn ghost sm" type="button" (click)="moveFrame(f.id, -1)">↑</button>
+              <button class="btn ghost sm" type="button" (click)="moveFrame(f.id, 1)">↓</button>
+              <button class="btn ghost sm" type="button" (click)="removeFrame(f.id)">Remove</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="rightCol">
+        <section class="card controlsCard">
+          <h3>GIF settings</h3>
+
+          <div class="sliderRow">
+            <div class="sliderLabel"><span>Frame delay</span><b>{{ delayMs() }}ms</b></div>
+            <input type="range" min="50" max="2000" step="50" [(ngModel)]="delayMs" />
+          </div>
+          <div class="sliderRow">
+            <div class="sliderLabel"><span>Max width</span><b>{{ maxWidth() }}px</b></div>
+            <input type="range" min="120" max="960" step="20" [(ngModel)]="maxWidth" />
+          </div>
+          <label class="checkRow">
+            <input type="checkbox" [(ngModel)]="loopForever" />
+            Loop forever
+          </label>
+
+          <button class="btn primary bigDownload" type="button" [disabled]="!hasFrames() || gifBusy()" (click)="generateGif()">
+            {{ gifBusy() ? 'Generating…' : '🎞️ Generate GIF' }}
+          </button>
+          <p class="hintText" *ngIf="frames().length === 1">Add at least 2 images to make an animation.</p>
+        </section>
+
+        <section class="card outputCard" *ngIf="hasGif()">
+          <h3>Your GIF</h3>
+          <img [src]="gifUrl()" class="gifPreview" alt="Generated GIF preview" />
+          <div class="outMeta"><span>Size: <b>{{ prettyBytes(gifBytes()) }}</b></span></div>
+          <button class="btn primary bigDownload" type="button" (click)="downloadGif()">⬇ Download GIF</button>
+        </section>
+
+        <section class="card waitingCard" *ngIf="!hasGif() && !frames().length">
+          <div class="waitIcon">🎞️</div>
+          <div class="waitTitle">Your animated GIF will appear here</div>
+          <div class="waitSub">Add 2+ images in the order you want them to play, then generate.</div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
