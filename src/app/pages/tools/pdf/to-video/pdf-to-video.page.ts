@@ -20,7 +20,7 @@ import {
 
 type SizePresetId = "original" | "shorts" | "youtube" | "square" | "instagram";
 
-type CompressionMode = "standard" | "smaller";
+type CompressionMode = "standard" | "smaller" | "max";
 
 type SizePreset = {
   id: SizePresetId;
@@ -122,6 +122,9 @@ export class PdfToVideoPage implements OnDestroy {
   // need far fewer bits than H.264 for the same visual quality, so the file
   // shrinks without the picture looking worse. If the browser can't encode
   // either, it silently falls back to the same H.264 path as "standard".
+  // "max" skips any size-saving: full-resolution rasterization (no adaptive
+  // downscale for big PDFs) plus roughly double the standard bitrate, for
+  // the sharpest possible picture regardless of file size.
   compressionMode = signal<CompressionMode>("standard");
   readonly compressionOptions: { id: CompressionMode; label: string; sub: string }[] = [
     { id: "standard", label: "Standard (H.264)", sub: "Plays everywhere — phones, TVs, any player" },
@@ -129,6 +132,11 @@ export class PdfToVideoPage implements OnDestroy {
       id: "smaller",
       label: "Smaller file, same quality",
       sub: "Uses a more efficient codec when your browser supports it",
+    },
+    {
+      id: "max",
+      label: "Maximum quality",
+      sub: "Highest bitrate and full resolution — largest file size",
     },
   ];
 
@@ -372,7 +380,14 @@ export class PdfToVideoPage implements OnDestroy {
       await this.sleep(0);
       if (this.cancelRequested) return;
 
-      this.rasterEdge = this.computeAdaptiveRasterEdge(pdfBytes.byteLength);
+      // "Maximum quality" skips the adaptive downscale entirely — even a
+      // large PDF renders at full 1920px edge, trading speed for the
+      // sharpest possible picture, since the user explicitly asked for the
+      // best quality the browser can produce.
+      this.rasterEdge =
+        this.compressionMode() === "max"
+          ? PdfToVideoPage.MAX_RASTER_EDGE
+          : this.computeAdaptiveRasterEdge(pdfBytes.byteLength);
       const compressionNote =
         this.rasterEdge < PdfToVideoPage.MAX_RASTER_EDGE
           ? `large file detected — rendering at reduced detail (${this.rasterEdge}px max) to keep things fast`
@@ -406,6 +421,11 @@ export class PdfToVideoPage implements OnDestroy {
           : area > 1280 * 720
             ? 8_000_000
             : 4_000_000;
+      // "Maximum quality": roughly double the standard bitrate so there's
+      // far more headroom for fine text and detail, at the cost of a much
+      // larger file. Capped at 32 Mbps so an export never asks for an
+      // unreasonable bitrate on huge canvases.
+      const maxQualityBitrate = Math.min(32_000_000, Math.round(baseBitrate * 2.2));
 
       // "Smaller file, same quality": AV1/HEVC need far fewer bits than H.264
       // for the same visual result, so try those first, at a bitrate scaled
@@ -414,7 +434,7 @@ export class PdfToVideoPage implements OnDestroy {
       // Falls straight through to the standard H.264 path if the browser
       // can't encode either one, so this never produces a worse result.
       let videoCodec: VideoCodec | null = null;
-      let bitrate = baseBitrate;
+      let bitrate = this.compressionMode() === "max" ? maxQualityBitrate : baseBitrate;
 
       if (this.compressionMode() === "smaller") {
         videoCodec = await getFirstEncodableVideoCodec(["av1", "hevc"], { width, height });
@@ -427,7 +447,7 @@ export class PdfToVideoPage implements OnDestroy {
       let format: Mp4OutputFormat | WebMOutputFormat = new Mp4OutputFormat();
 
       if (!videoCodec) {
-        bitrate = baseBitrate;
+        bitrate = this.compressionMode() === "max" ? maxQualityBitrate : baseBitrate;
         videoCodec = await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), {
           width,
           height,
@@ -437,7 +457,7 @@ export class PdfToVideoPage implements OnDestroy {
       if (!videoCodec) {
         format = new WebMOutputFormat();
         this.usedFallbackFormat.set(true);
-        bitrate = baseBitrate;
+        bitrate = this.compressionMode() === "max" ? maxQualityBitrate : baseBitrate;
         videoCodec =
           (await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), {
             width,
