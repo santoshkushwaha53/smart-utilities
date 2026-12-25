@@ -77,7 +77,11 @@ export class PdfCropPage {
     this.pdfBytes = new Uint8Array(buf);
 
     try {
-      const pdf = await (pdfjsLib as any).getDocument({ data: this.pdfBytes }).promise;
+      // pdf.js transfers the underlying ArrayBuffer to its worker when given
+      // a typed array, which detaches it (zero-length) on the main thread.
+      // Pass a separate copy so this.pdfBytes stays intact for process().
+      const previewCopy = this.pdfBytes.slice();
+      const pdf = await (pdfjsLib as any).getDocument({ data: previewCopy }).promise;
       this.pageCount.set(pdf.numPages);
       const page = await pdf.getPage(1);
       const vp = page.getViewport({ scale: 1 });

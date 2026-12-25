@@ -80,7 +80,10 @@ export class PdfRedactPage {
     this.pdfBytes = new Uint8Array(buf);
 
     try {
-      this.docPdfJs = await (pdfjsLib as any).getDocument({ data: this.pdfBytes }).promise;
+      // pdf.js transfers the underlying ArrayBuffer to its worker when given
+      // a typed array, which detaches it (zero-length) on the main thread.
+      // Pass a separate copy so this.pdfBytes stays intact for export().
+      this.docPdfJs = await (pdfjsLib as any).getDocument({ data: this.pdfBytes.slice() }).promise;
       this.pageCount.set(this.docPdfJs.numPages);
       await new Promise<void>(r => setTimeout(r, 60));
       await this.renderPage(0);
