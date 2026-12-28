@@ -1977,7 +1977,7 @@ export const routes: Routes = [
     trustHero: {
       enabled: true,
       title: "Reel Maker",
-      subtitle: "Turn clips and photos into a 9:16 video with captions and music, ready for Instagram and Shorts.",
+      subtitle: "Turn clips and photos into a 9:16 video with automatic captions and music, ready for Instagram and Shorts.",
     },
   },
 },

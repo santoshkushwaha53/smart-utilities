@@ -1924,9 +1924,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/audio-video-studio/resize-aspect": {
-    title: "Free Reel Maker — 9:16 Video with Captions and Music — SmartUtilitiesAI",
+    title: "Free Reel Maker with Auto Captions in Hindi, Hinglish and English — SmartUtilitiesAI",
     description:
-      "Make Instagram Reels and YouTube Shorts in your browser. Join clips and photos, resize to 9:16, add captions and music, and download an MP4 with no watermark.",
+      "Make Instagram Reels and YouTube Shorts in your browser. Join clips and photos, resize to 9:16, add automatic Hindi, Hinglish or English captions and music, and download an MP4 with no watermark.",
     canonicalPath: "/tools/audio-video-studio/resize-aspect",
     robots: "index,follow",
     ogType: "website",

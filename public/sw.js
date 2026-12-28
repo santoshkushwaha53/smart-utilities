@@ -175,7 +175,9 @@ self.addEventListener('activate', event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(k => !ALL_CACHES.includes(k))
+          // Only our own old buckets. Speech models (transformers-cache, 75-300 MB) must survive
+          // site updates, or people would download them again after every deploy.
+          .filter(k => k.startsWith('suai-') && !ALL_CACHES.includes(k))
           .map(k => caches.delete(k))
       )
     ).then(() => self.clients.claim())

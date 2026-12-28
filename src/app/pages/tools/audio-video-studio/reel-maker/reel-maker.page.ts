@@ -4,6 +4,7 @@ import { AfterViewInit, Component, ElementRef, OnDestroy, computed, signal, view
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
 import { ensureAacEncoder, saveBlob } from "../../../../services/media/media-encode";
+import { CaptionLang, Cue, MODELS, RATE, Word, WorkerReply, WorkerRequest, makeCues, spreadWords, toSrt } from "./captions";
 
 type Shape = "9:16" | "4:5" | "1:1" | "16:9";
 type Fit = "blur" | "crop" | "color";
@@ -59,6 +60,55 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
   captionPos = signal<TextPos>("bottom");
   guides = signal(true);
 
+  captionMode = signal<"auto" | "type">("auto");
+  lang = signal<CaptionLang>("hinglish");
+  cueWords = signal(4);
+  highlight = signal(true);
+  cues = signal<Cue[]>([]);
+  listening = signal(false);
+  listenProgress = signal(0);
+  listenStage = signal("");
+  captionNote = signal("");
+  modelMb = computed(() => MODELS[this.lang()].megabytes);
+  /** Captions as they appear in the finished video. */
+  timeline = computed(() => {
+    const out: { cue: Cue; start: number; end: number }[] = [];
+    let at = 0;
+    const total = this.total();
+    for (const clip of this.clips()) {
+      for (const cue of this.cues()) {
+        if (cue.clipId !== clip.id || cue.end <= clip.start || cue.start >= clip.end) continue;
+        const start = at + Math.max(cue.start, clip.start) - clip.start;
+        const end = Math.min(total, at + Math.min(cue.end, clip.end) - clip.start);
+        if (end > start) out.push({ cue, start, end });
+      }
+      at += clip.end - clip.start;
+    }
+    return out;
+  });
+  hasVideo = computed(() => this.clips().some((c) => c.kind === "video"));
+  /** True when a used part of a clip has never been listened to. */
+  captionsIncomplete = computed(
+    () =>
+      this.cues().length > 0 &&
+      this.usedVideo().some(({ clip, end }) => {
+        const h = this.heard().get(clip.id);
+        return !h || clip.start < h.start - 0.3 || end > h.end + 0.3;
+      })
+  );
+  private heard = signal(new Map<number, { start: number; end: number }>());
+  private usedVideo = computed(() => {
+    let left = this.total();
+    const out: { clip: Clip; end: number }[] = [];
+    for (const clip of this.clips()) {
+      if (left <= 0) break;
+      const len = Math.min(left, clip.end - clip.start);
+      if (clip.kind === "video") out.push({ clip, end: clip.start + len });
+      left -= len;
+    }
+    return out;
+  });
+
   music = signal<{ file: File; url: string } | null>(null);
   musicVol = signal(40);
   clipVol = signal(100);
@@ -79,6 +129,8 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
     return !!r && !!navigator.canShare?.({ files: [new File([r.blob], r.name, { type: "video/mp4" })] });
   });
 
+  private worker: Worker | null = null;
+  private stopListening: (() => void) | null = null;
   private nextId = 1;
   private raf = 0;
   private lastTick = 0;
@@ -94,6 +146,8 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     this.cancelled = true;
+    this.cancelCaptions();
+    this.worker?.terminate();
     this.pause();
     this.clips().forEach((c) => URL.revokeObjectURL(c.url));
     this.removeMusic();
@@ -177,6 +231,7 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
   remove(c: Clip): void {
     URL.revokeObjectURL(c.url);
     this.clips.update((l) => l.filter((x) => x !== c));
+    this.cues.update((l) => l.filter((q) => q.clipId !== c.id));
     this.changed();
   }
 
@@ -351,6 +406,16 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
     }
 
     if (this.title().trim()) this.paintText(ctx, this.title(), "top", 1.15);
+    if (this.captionMode() === "auto") {
+      if (!src) return;
+      const now = src.clip.start + src.local;
+      const cue = this.cues().find((c) => c.clipId === src.clip.id && now >= c.start && now < c.end);
+      if (cue?.text.trim()) {
+        const spoken = this.highlight() ? cue.words.filter((w) => now >= w.start).length - 1 : -1;
+        this.paintText(ctx, cue.text, this.captionPos(), 1.12, spoken);
+      }
+      return;
+    }
     const lines = this.captions().split("\n").map((l) => l.trim()).filter(Boolean);
     if (lines.length && this.total() > 0) {
       const i = Math.min(lines.length - 1, Math.floor((t / this.total()) * lines.length));
@@ -358,7 +423,7 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
     }
   }
 
-  private paintText(ctx: CanvasRenderingContext2D, text: string, pos: TextPos, scale: number): void {
+  private paintText(ctx: CanvasRenderingContext2D, text: string, pos: TextPos, scale: number, spoken = -1): void {
     const W = ctx.canvas.width;
     const H = ctx.canvas.height;
     const size = Math.round(Math.min(W, H) * 0.062 * scale);
@@ -385,22 +450,38 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
     const block = rows.length * lh;
     // Clear of the Reels header, caption and buttons.
     const top = pos === "top" ? H * 0.14 : pos === "middle" ? (H - block) / 2 : H * 0.76 - block;
+    const style = this.textStyle();
+    const base = style === "yellow" ? "#111" : "#fff";
+    const strong = style === "yellow" ? "#b91c1c" : "#ffd60a";
+    let word = 0;
     rows.forEach((row, i) => {
       const y = top + lh * (i + 0.5);
-      if (this.textStyle() === "outline") {
+      const width = ctx.measureText(row).width;
+      if (style === "outline") {
         ctx.lineWidth = size * 0.2;
         ctx.strokeStyle = "#000";
         ctx.strokeText(row, W / 2, y);
-        ctx.fillStyle = "#fff";
       } else {
-        const w = ctx.measureText(row).width + size * 0.8;
-        ctx.fillStyle = this.textStyle() === "yellow" ? "#ffd60a" : "rgba(0,0,0,.78)";
+        const w = width + size * 0.8;
+        ctx.fillStyle = style === "yellow" ? "#ffd60a" : "rgba(0,0,0,.78)";
         ctx.beginPath();
         ctx.roundRect(W / 2 - w / 2, y - lh / 2, w, lh, size * 0.22);
         ctx.fill();
-        ctx.fillStyle = this.textStyle() === "yellow" ? "#111" : "#fff";
       }
+      ctx.fillStyle = base;
       ctx.fillText(row, W / 2, y);
+
+      // Repaint only the word being spoken, exactly over itself.
+      const words = row.split(" ");
+      if (spoken >= word && spoken < word + words.length) {
+        const k = spoken - word;
+        const before = k ? ctx.measureText(words.slice(0, k).join(" ") + " ").width : 0;
+        ctx.textAlign = "left";
+        ctx.fillStyle = strong;
+        ctx.fillText(words[k], W / 2 - width / 2 + before, y);
+        ctx.textAlign = "center";
+      }
+      word += words.length;
     });
     ctx.restore();
   }
@@ -413,6 +494,122 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
     ctx.fillRect(0, 0, W, H * 0.11);
     ctx.fillRect(0, H * 0.8, W, H * 0.2);
     ctx.fillRect(W * 0.89, H * 0.45, W * 0.11, H * 0.35);
+  }
+
+  // ---------- automatic captions ----------
+
+  async makeCaptions(): Promise<void> {
+    if (this.listening() || this.busy()) return;
+    this.pause();
+    this.captionNote.set("");
+    this.listening.set(true);
+    this.listenProgress.set(0);
+    this.listenStage.set("Reading the sound…");
+    let stopped = false;
+    const stop = new Promise<never>((_, reject) => {
+      this.stopListening = () => {
+        stopped = true;
+        reject(new Error("stopped"));
+      };
+    });
+    stop.catch(() => undefined);
+
+    try {
+      const used = this.usedVideo();
+      const lang = this.lang();
+      const cues: Cue[] = [];
+      const heard = new Map<number, { start: number; end: number }>();
+      for (const [i, { clip, end }] of used.entries()) {
+        // Clips without sound count as done, so they do not trigger the "incomplete" hint.
+        heard.set(clip.id, { start: clip.start, end });
+        const audio = await Promise.race([this.speechAudio(clip, end), stop]);
+        if (!audio) continue;
+        const words = await Promise.race([this.listen({ audio, lang }, i, used.length), stop]);
+        cues.push(
+          ...this.group(clip.id, words.map((w) => ({ text: w.text, start: w.start + clip.start, end: w.end + clip.start })))
+        );
+      }
+      this.heard.set(heard);
+      this.cues.set(cues);
+      this.changed();
+      if (!this.cues().length) this.captionNote.set("No speech was found in these clips. You can type captions instead.");
+    } catch (e) {
+      if (!stopped) {
+        console.error(e);
+        this.captionNote.set(
+          navigator.onLine
+            ? "Captions could not be made. Close other tabs and try again, or type them instead."
+            : "You are offline. The speech model needs the internet the first time."
+        );
+        this.worker?.terminate();
+        this.worker = null;
+      }
+    } finally {
+      this.stopListening = null;
+      this.listening.set(false);
+    }
+  }
+
+  cancelCaptions(): void {
+    if (!this.stopListening) return;
+    // A model that is running cannot be interrupted, so drop its worker.
+    this.worker?.terminate();
+    this.worker = null;
+    this.stopListening();
+  }
+
+  private group(clipId: number, words: Word[]): Cue[] {
+    return makeCues(words, clipId, this.cueWords(), () => this.nextId++);
+  }
+
+  /** Splits the captions again after "words shown at once" changes. Corrections are kept. */
+  regroup(): void {
+    const byClip = new Map<number, Word[]>();
+    for (const c of this.cues()) byClip.set(c.clipId, [...(byClip.get(c.clipId) ?? []), ...c.words]);
+    this.cues.set([...byClip].flatMap(([id, words]) => this.group(id, words)));
+    this.changed();
+  }
+
+  editCue(cue: Cue, text: string): void {
+    text = text.replace(/\s+/g, " ").trim();
+    if (text === cue.text) return;
+    const same = text.split(" ").length === cue.words.length;
+    const words = same
+      ? text.split(" ").map((t, i) => ({ ...cue.words[i], text: t }))
+      : spreadWords(text, cue.start, cue.words.at(-1)?.end ?? cue.end);
+    this.cues.update((l) => (text ? l.map((c) => (c.id === cue.id ? { ...c, text, words } : c)) : l.filter((c) => c.id !== cue.id)));
+    this.changed();
+  }
+
+  saveSrt(): void {
+    const cues = this.timeline().map((t) => ({ start: t.start, end: t.end, text: t.cue.text }));
+    saveBlob(new Blob([toSrt(cues)], { type: "application/x-subrip" }), "captions.srt");
+  }
+
+  private listen(request: WorkerRequest, index: number, count: number): Promise<Word[]> {
+    this.worker ??= new Worker(new URL("./captions.worker", import.meta.url), { type: "module" });
+    const worker = this.worker;
+    return new Promise((resolve, reject) => {
+      worker.onerror = (e) => reject(new Error(e.message || "worker failed"));
+      worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
+        if (data.type === "download") {
+          this.listenProgress.set(Math.round((data.loaded / data.total) * 100));
+          this.listenStage.set("Getting the speech model (first time only)…");
+        } else if (data.type === "work") {
+          this.listenProgress.set(Math.round(((index + data.done / Math.max(1, data.total)) / count) * 100));
+          this.listenStage.set(this.lang() === "hi" ? "Writing captions, this can take a few minutes…" : "Writing captions…");
+        } else if (data.type === "result") resolve(data.words);
+        else reject(new Error(data.message));
+      };
+      worker.postMessage(request, [request.audio.buffer as ArrayBuffer]);
+    });
+  }
+
+  /** The clip's own sound as 16 kHz mono, which the speech model expects. Null if it has none. */
+  private async speechAudio(clip: Clip, end: number): Promise<Float32Array | null> {
+    const ctx = new OfflineAudioContext(1, Math.max(1, Math.ceil((end - clip.start) * RATE)), RATE);
+    const used = await this.scheduleClip(ctx, ctx.destination, clip, end, 0);
+    return used ? (await ctx.startRendering()).getChannelData(0).slice() : null;
   }
 
   // ---------- export ----------
@@ -533,8 +730,31 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
     this.cancelled = true;
   }
 
-  private async mixAudio(total: number): Promise<AudioBuffer | null> {
+  /** Places a clip's sound, from its trim start to `end`, at time `at`. Returns whether it has any. */
+  private async scheduleClip(ctx: OfflineAudioContext, to: AudioNode, clip: Clip, end: number, at: number): Promise<boolean> {
     const mb = await import("mediabunny");
+    const input = new mb.Input({ source: new mb.BlobSource(clip.file), formats: mb.ALL_FORMATS });
+    let used = false;
+    try {
+      const track = await input.getPrimaryAudioTrack();
+      if (!track || !(await track.canDecode())) return false;
+      for await (const part of new mb.AudioBufferSink(track).buffers(clip.start, end)) {
+        const skip = Math.max(0, clip.start - part.timestamp);
+        const len = Math.min(part.duration, end - part.timestamp) - skip;
+        if (len <= 0) continue;
+        const node = ctx.createBufferSource();
+        node.buffer = part.buffer;
+        node.connect(to);
+        node.start(at + part.timestamp + skip - clip.start, skip, len);
+        used = true;
+      }
+    } finally {
+      input.dispose();
+    }
+    return used;
+  }
+
+  private async mixAudio(total: number): Promise<AudioBuffer | null> {
     const ctx = new OfflineAudioContext(2, Math.ceil(total * 48000), 48000);
     let used = false;
 
@@ -546,26 +766,7 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
       for (const clip of this.clips()) {
         if (at >= total) break;
         const end = Math.min(clip.end, clip.start + total - at);
-        if (clip.kind === "video") {
-          const input = new mb.Input({ source: new mb.BlobSource(clip.file), formats: mb.ALL_FORMATS });
-          try {
-            const track = await input.getPrimaryAudioTrack();
-            if (track && (await track.canDecode())) {
-              for await (const part of new mb.AudioBufferSink(track).buffers(clip.start, end)) {
-                const skip = Math.max(0, clip.start - part.timestamp);
-                const len = Math.min(part.duration, end - part.timestamp) - skip;
-                if (len <= 0) continue;
-                const node = ctx.createBufferSource();
-                node.buffer = part.buffer;
-                node.connect(gain);
-                node.start(at + part.timestamp + skip - clip.start, skip, len);
-                used = true;
-              }
-            }
-          } finally {
-            input.dispose();
-          }
-        }
+        if (clip.kind === "video" && (await this.scheduleClip(ctx, gain, clip, end, at))) used = true;
         at += clip.end - clip.start;
       }
     }
@@ -607,6 +808,7 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
   }
 
   trackId = (_: number, c: Clip) => c.id;
+  trackCue = (_: number, t: { cue: Cue }) => t.cue.id;
 
   fmt(s: number): string {
     const m = Math.floor(s / 60);

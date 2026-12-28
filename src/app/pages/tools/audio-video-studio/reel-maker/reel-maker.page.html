@@ -19,7 +19,7 @@
       </label>
 
       <div class="export">
-        <button type="button" class="btn primary big" *ngIf="!busy() && !result()" [disabled]="!clips().length" (click)="exportReel()">Make video</button>
+        <button type="button" class="btn primary big" *ngIf="!busy() && !result()" [disabled]="!clips().length || listening()" (click)="exportReel()">Make video</button>
         <div *ngIf="busy()" class="working" role="status">
           <div class="bar"><span [style.width.%]="progress()"></span></div>
           <div class="row"><span>{{ stage() }} {{ progress() }}%</span><button type="button" class="btn small" (click)="cancel()">Cancel</button></div>
@@ -90,10 +90,57 @@
         <label class="field col">Title, shown the whole time
           <input type="text" maxlength="80" [ngModel]="title()" (ngModelChange)="title.set($event); changed()" placeholder="3 tricks for faster cooking" />
         </label>
-        <label class="field col">Captions, one per line
-          <textarea rows="4" [ngModel]="captions()" (ngModelChange)="captions.set($event); changed()" placeholder="First line&#10;Second line"></textarea>
-        </label>
-        <p class="hint">Lines share the video time equally. Hindi and other languages work too.</p>
+        <h3>Captions</h3>
+        <div class="seg two">
+          <button type="button" [class.on]="captionMode() === 'auto'" [attr.aria-pressed]="captionMode() === 'auto'" (click)="captionMode.set('auto'); changed()"><b>Automatic</b><small>From the speech</small></button>
+          <button type="button" [class.on]="captionMode() === 'type'" [attr.aria-pressed]="captionMode() === 'type'" (click)="captionMode.set('type'); changed()"><b>Type them</b><small>One per line</small></button>
+        </div>
+
+        <ng-container *ngIf="captionMode() === 'type'">
+          <label class="field col">Captions, one per line
+            <textarea rows="4" [ngModel]="captions()" (ngModelChange)="captions.set($event); changed()" placeholder="First line&#10;Second line"></textarea>
+          </label>
+          <p class="hint">Lines share the video time equally. Any language works.</p>
+        </ng-container>
+
+        <ng-container *ngIf="captionMode() === 'auto'">
+          <label class="field">Spoken language
+            <select [ngModel]="lang()" (ngModelChange)="lang.set($event)" [disabled]="listening()">
+              <option value="hinglish">Hindi, written in English letters (Hinglish)</option>
+              <option value="hi">Hindi, written in हिन्दी</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <div *ngIf="!listening()">
+            <button type="button" class="btn big" [class.primary]="!cues().length" [disabled]="!hasVideo()" (click)="makeCaptions()">{{ cues().length ? 'Make captions again' : 'Make captions' }}</button>
+            <p class="hint">The first time, this downloads a free speech model (about {{ modelMb() }} MB). Your video is never uploaded.</p>
+            <p class="hint" *ngIf="lang() === 'hi'">This is a large model. Use a computer and Wi-Fi, and allow a few minutes. Hinglish is much faster.</p>
+          </div>
+          <div *ngIf="listening()" class="working" role="status">
+            <div class="bar"><span [style.width.%]="listenProgress()"></span></div>
+            <div class="row"><span>{{ listenStage() }} {{ listenProgress() }}%</span><button type="button" class="btn small" (click)="cancelCaptions()">Cancel</button></div>
+          </div>
+          <p class="note" *ngIf="captionNote()" role="alert">{{ captionNote() }}</p>
+          <p class="note" *ngIf="captionsIncomplete() && !listening()">Your clips changed, so some speech has no captions yet. Press “Make captions again”.</p>
+
+          <ng-container *ngIf="timeline().length && !listening()">
+            <p class="hint">Check the words and fix any mistakes. Clear a line to remove it.</p>
+            <ol class="cues">
+              <li *ngFor="let t of timeline(); trackBy: trackCue" [class.now]="time() >= t.start && time() < t.end">
+                <button type="button" class="btn small num" (click)="seek(t.start + 0.05)" [attr.aria-label]="'Go to ' + fmt(t.start)">{{ fmt(t.start) }}</button>
+                <input type="text" [value]="t.cue.text" (change)="editCue(t.cue, $any($event.target).value)" [attr.aria-label]="'Caption at ' + fmt(t.start)" />
+              </li>
+            </ol>
+            <label class="field">Words shown at once
+              <select [ngModel]="cueWords()" (ngModelChange)="cueWords.set($event); regroup()">
+                <option [ngValue]="1">One word</option><option [ngValue]="2">Up to 2</option><option [ngValue]="4">Up to 4</option><option [ngValue]="7">Up to 7</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" [ngModel]="highlight()" (ngModelChange)="highlight.set($event); changed()" /> Highlight the word being spoken</label>
+            <button type="button" class="btn small" (click)="saveSrt()">Download subtitles (.srt) for YouTube</button>
+          </ng-container>
+        </ng-container>
+
         <label class="field">Style
           <select [ngModel]="textStyle()" (ngModelChange)="textStyle.set($event); changed()">
             <option value="outline">White with outline</option><option value="box">White on black</option><option value="yellow">Black on yellow</option>

@@ -20,7 +20,7 @@ export const AUDIO_VIDEO_TOOLS: AvTool[] = [
   {
     slug: "resize-aspect",
     title: "Reel Maker",
-    desc: "Join clips and photos into a 9:16 Reel or Short with captions and music. Saves a ready-to-upload MP4.",
+    desc: "Join clips and photos into a 9:16 Reel or Short with automatic captions and music. Saves a ready-to-upload MP4.",
     icon: "📱",
     iconBg: "linear-gradient(135deg, #14b8a6, #0ea5e9)",
     category: "creator",

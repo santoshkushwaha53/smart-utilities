@@ -234,7 +234,7 @@ export const HEADER_TOOLS_CONFIG: HeaderToolNode[] = [
       { id: "trim-audio", title: "Trim / Split Audio", desc: "Trim, fade in/out, basic silence removal.", path: "/tools/audio-video-studio/trim-audio", icon: "🪄" },
       { id: "video-converter", title: "Convert Video", desc: "MP4/WebM/MOV (where possible) + social presets.", path: "/tools/audio-video-studio/video-converter", icon: "🎞️" },
       { id: "convert-audio", title: "Convert Audio", desc: "MP3/WAV/AAC/M4A/OGG + bitrate + mono/stereo.", path: "/tools/audio-video-studio/convert-audio", icon: "🎚️" },
-      { id: "resize-aspect", title: "Reel Maker", desc: "Join clips and photos into a 9:16 Reel or Short with captions and music. Saves a ready-to-upload MP4.", path: "/tools/audio-video-studio/resize-aspect", icon: "📐" },
+      { id: "resize-aspect", title: "Reel Maker", desc: "Join clips and photos into a 9:16 Reel or Short with automatic captions and music. Saves a ready-to-upload MP4.", path: "/tools/audio-video-studio/resize-aspect", icon: "📐" },
       { id: "audio-booster", title: "Audio Booster", desc: "Boost + limiter, normalize, light noise reduction + voice clarity.", path: "/tools/audio-video-studio/audio-booster", icon: "🔊" },
       { id: "merge-media", title: "Merge", desc: "Merge videos or audios into a single export.", path: "/tools/audio-video-studio/merge-media", icon: "🧩" },
       { id: "gif-maker", title: "GIF Maker", desc: "Video → GIF (FPS, quality, size, trim).", path: "/tools/audio-video-studio/gif-maker", icon: "🖼️" },
