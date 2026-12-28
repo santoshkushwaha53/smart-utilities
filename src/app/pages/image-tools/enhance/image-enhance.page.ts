@@ -19,7 +19,7 @@ export class ImageEnhancePage {
 
   busy = signal(false);
   fileName = signal("");
-  srcImg?: HTMLImageElement;
+  srcImg = signal<HTMLImageElement | null>(null);
   srcW = 0;
   srcH = 0;
 
@@ -37,7 +37,7 @@ export class ImageEnhancePage {
   outBytes = signal(0);
   originalBytes = signal(0);
 
-  hasFile = computed(() => !!this.srcImg);
+  hasFile = computed(() => !!this.srcImg());
   isAdjusted = computed(
     () =>
       this.brightness() !== 0 ||
@@ -58,13 +58,15 @@ export class ImageEnhancePage {
     try {
       const url = URL.createObjectURL(file);
       const img = await this.loadImage(url);
-      this.srcImg = img;
+      this.srcImg.set(img);
       this.srcW = img.naturalWidth;
       this.srcH = img.naturalHeight;
       this.fileName.set(file.name);
       this.originalBytes.set(file.size);
       this.outFormat.set(file.type === "image/png" ? "image/png" : "image/jpeg");
       this.resetAdjustments();
+      // Let Angular create the <canvas>, which only exists once a photo is loaded.
+      await new Promise((r) => setTimeout(r));
       await this.render();
       URL.revokeObjectURL(url);
     } finally {
@@ -100,7 +102,7 @@ export class ImageEnhancePage {
   }
 
   resetAll() {
-    this.srcImg = undefined;
+    this.srcImg.set(null);
     this.srcW = 0;
     this.srcH = 0;
     this.fileName.set("");
@@ -113,7 +115,7 @@ export class ImageEnhancePage {
   }
 
   private async render() {
-    const img = this.srcImg;
+    const img = this.srcImg();
     const canvas = this.canvasRef()?.nativeElement;
     if (!img || !canvas) return;
 

@@ -1,0 +1,121 @@
+<div class="avx">
+    <!-- The visible title comes from the shared hero, which is not a heading. -->
+    <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Reel Maker</h1>
+  <a class="back" routerLink="/tools/audio-video-studio">← Audio + Video Studio</a>
+
+  <div class="layout">
+    <section class="panel stage" aria-label="Preview">
+      <canvas #canvas [class.wide]="shape() === '16:9'"></canvas>
+
+      <div class="transport" *ngIf="clips().length">
+        <button type="button" class="btn" (click)="toggle()" [disabled]="busy()">{{ playing() ? 'Pause' : 'Play' }}</button>
+        <input type="range" min="0" [max]="total()" step="0.05" [value]="time()" (input)="seek($any($event.target).value)" [disabled]="busy()" aria-label="Preview position" />
+        <span class="num">{{ fmt(time()) }} / {{ fmt(total()) }}</span>
+      </div>
+
+      <label class="check" *ngIf="shape() === '9:16'">
+        <input type="checkbox" [ngModel]="guides()" (ngModelChange)="guides.set($event); redraw()" />
+        Show the areas Instagram covers (not saved in the video)
+      </label>
+
+      <div class="export">
+        <button type="button" class="btn primary big" *ngIf="!busy() && !result()" [disabled]="!clips().length" (click)="exportReel()">Make video</button>
+        <div *ngIf="busy()" class="working" role="status">
+          <div class="bar"><span [style.width.%]="progress()"></span></div>
+          <div class="row"><span>{{ stage() }} {{ progress() }}%</span><button type="button" class="btn small" (click)="cancel()">Cancel</button></div>
+          <p class="hint">Keep this tab open until it finishes.</p>
+        </div>
+        <div *ngIf="result() as r" class="done" role="status">
+          <strong>Your video is ready ({{ mb(r.blob.size) }})</strong>
+          <button type="button" class="btn primary big" (click)="download()">Download MP4</button>
+          <button type="button" class="btn big" *ngIf="canShare()" (click)="share()">Share to Instagram, WhatsApp…</button>
+          <button type="button" class="btn" (click)="exportReel()">Make again</button>
+        </div>
+        <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
+      </div>
+    </section>
+
+    <div class="controls">
+      <section class="panel">
+        <h2>1. Add clips and photos</h2>
+        <label class="drop" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
+          <input class="file" type="file" accept="video/*,image/*" multiple (change)="onPick($event)" [disabled]="busy()" />
+          <strong>{{ clips().length ? 'Add more' : 'Choose videos or photos' }}</strong>
+          <span>They play in this order. Files stay on your device.</span>
+        </label>
+
+        <ol class="clips">
+          <li *ngFor="let c of clips(); let i = index; let last = last; trackBy: trackId">
+            <div class="clipHead">
+              <span class="name" [title]="c.file.name">{{ i + 1 }}. {{ c.file.name }}</span>
+              <button type="button" class="btn small" (click)="move(i, -1)" [disabled]="!i || busy()" aria-label="Move earlier">↑</button>
+              <button type="button" class="btn small" (click)="move(i, 1)" [disabled]="last || busy()" aria-label="Move later">↓</button>
+              <button type="button" class="btn small" (click)="remove(c)" [disabled]="busy()">Remove</button>
+            </div>
+            <div class="trim" *ngIf="c.kind === 'video'">
+              <label>Start <input type="range" min="0" [max]="c.max" step="0.1" [value]="c.start" (change)="setRange(c, 'start', $any($event.target).value)" [disabled]="busy()" /><span class="num">{{ fmt(c.start) }}</span></label>
+              <label>End <input type="range" min="0" [max]="c.max" step="0.1" [value]="c.end" (change)="setRange(c, 'end', $any($event.target).value)" [disabled]="busy()" /><span class="num">{{ fmt(c.end) }}</span></label>
+            </div>
+            <div class="trim" *ngIf="c.kind === 'image'">
+              <label>Show for <input type="range" min="1" max="15" step="0.5" [value]="c.end" (change)="setRange(c, 'end', $any($event.target).value)" [disabled]="busy()" /><span class="num">{{ c.end }}s</span></label>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <fieldset class="panel" [disabled]="busy()">
+        <h2>2. Shape</h2>
+        <div class="seg">
+          <button type="button" *ngFor="let s of shapes" [class.on]="shape() === s.id" [attr.aria-pressed]="shape() === s.id" (click)="shape.set(s.id); changed()"><b>{{ s.id }}</b><small>{{ s.label }}</small></button>
+        </div>
+        <label class="field">If a clip does not fit
+          <select [ngModel]="fit()" (ngModelChange)="fit.set($event); changed()">
+            <option value="blur">Show all of it, blurred background</option>
+            <option value="crop">Crop to fill the screen</option>
+            <option value="color">Show all of it, plain colour</option>
+          </select>
+        </label>
+        <label class="field" *ngIf="fit() === 'color'">Background colour <input type="color" [ngModel]="bgColor()" (ngModelChange)="bgColor.set($event); changed()" /></label>
+        <label class="field">Longest length
+          <select [ngModel]="maxLen()" (ngModelChange)="maxLen.set($event); changed()">
+            <option [ngValue]="15">15 seconds</option><option [ngValue]="30">30 seconds</option><option [ngValue]="60">60 seconds</option><option [ngValue]="90">90 seconds</option><option [ngValue]="180">3 minutes</option>
+          </select>
+        </label>
+        <p class="hint" *ngIf="fullLen() > maxLen()">Your clips add up to {{ fmt(fullLen()) }}. The video stops at {{ maxLen() }} seconds.</p>
+        <label class="check"><input type="checkbox" [ngModel]="photoZoom()" (ngModelChange)="photoZoom.set($event); changed()" /> Slow zoom on photos</label>
+      </fieldset>
+
+      <fieldset class="panel" [disabled]="busy()">
+        <h2>3. Text</h2>
+        <label class="field col">Title, shown the whole time
+          <input type="text" maxlength="80" [ngModel]="title()" (ngModelChange)="title.set($event); changed()" placeholder="3 tricks for faster cooking" />
+        </label>
+        <label class="field col">Captions, one per line
+          <textarea rows="4" [ngModel]="captions()" (ngModelChange)="captions.set($event); changed()" placeholder="First line&#10;Second line"></textarea>
+        </label>
+        <p class="hint">Lines share the video time equally. Hindi and other languages work too.</p>
+        <label class="field">Style
+          <select [ngModel]="textStyle()" (ngModelChange)="textStyle.set($event); changed()">
+            <option value="outline">White with outline</option><option value="box">White on black</option><option value="yellow">Black on yellow</option>
+          </select>
+        </label>
+        <label class="field">Caption position
+          <select [ngModel]="captionPos()" (ngModelChange)="captionPos.set($event); changed()">
+            <option value="bottom">Bottom</option><option value="middle">Middle</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset class="panel" [disabled]="busy()">
+        <h2>4. Sound</h2>
+        <label class="field">Sound from your clips <input type="range" min="0" max="100" [ngModel]="clipVol()" (ngModelChange)="clipVol.set(+$event); changed()" /><span class="num">{{ clipVol() }}%</span></label>
+        <label class="btn pick" *ngIf="!music()">Add music<input class="file" type="file" accept="audio/*" (change)="onMusic($event)" /></label>
+        <ng-container *ngIf="music() as m">
+          <div class="row"><span class="name">{{ m.file.name }}</span><button type="button" class="btn small" (click)="removeMusic(); changed()">Remove</button></div>
+          <label class="field">Music volume <input type="range" min="0" max="100" [ngModel]="musicVol()" (ngModelChange)="musicVol.set(+$event); changed()" /><span class="num">{{ musicVol() }}%</span></label>
+          <p class="hint">Music repeats if it is short, and fades out at the end.</p>
+        </ng-container>
+      </fieldset>
+    </div>
+  </div>
+</div>

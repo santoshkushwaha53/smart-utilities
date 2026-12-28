@@ -7,6 +7,7 @@ import {
   ViewChild,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { toShareableMp4 } from "../../../../services/media/media-encode";
 import { RouterModule } from "@angular/router";
 
 type AssetType = "image" | "video" | "color";
@@ -1821,7 +1822,7 @@ stopAndReset(): void {
 
     const mimeType = this.pickSupportedMimeType();
     const recorder = mimeType
-      ? new MediaRecorder(finalStream, { mimeType })
+      ? new MediaRecorder(finalStream, { mimeType, videoBitsPerSecond: 10_000_000 })
       : new MediaRecorder(finalStream);
 
     const chunks: BlobPart[] = [];
@@ -1886,7 +1887,13 @@ stopAndReset(): void {
     }
 
     const fileBase = this.slugify(this.projectName || "animated-video");
-    this.downloadBlob(blob, `${fileBase}.webm`);
+    try {
+      this.showStatus("Saving MP4", "info");
+      this.downloadBlob(await toShareableMp4(blob, { fps: this.fps }), `${fileBase}.mp4`);
+    } catch (error) {
+      console.warn("MP4 encoding unavailable, keeping the recorded file:", error);
+      this.downloadBlob(blob, `${fileBase}.webm`);
+    }
 
     this.exporting = false;
     this.exportProgress = 100;

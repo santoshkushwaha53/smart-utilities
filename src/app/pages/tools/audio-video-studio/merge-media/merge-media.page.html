@@ -23,7 +23,7 @@
         <h1>Merge multiple videos or multiple audios with smooth transitions</h1>
         <p class="heroSub">
           Upload your clips, arrange their order, keep the total under 21 minutes, and export one final file.
-          Audio export is browser-local WAV. Video export is browser-recorded and usually downloads as WebM.
+          Audio export is browser-local WAV. Video export is browser-recorded and downloads as MP4.
         </p>
 
         <div class="heroChips">
@@ -45,7 +45,7 @@
         </div>
         <div class="heroStat">
           <span class="statLabel">Output</span>
-          <strong>WAV for audio • WebM/MP4 for video</strong>
+          <strong>WAV for audio • MP4 for video</strong>
         </div>
       </div>
     </section>
@@ -188,6 +188,22 @@
             />
           </label>
 
+          <div class="fieldGroup" *ngIf="activeTab === 'video'">
+            <label for="mergeShape">Video shape</label>
+            <select id="mergeShape" class="selectControl" [(ngModel)]="videoShape">
+              <option value="reel">Reels / Shorts 9:16 (1080×1920)</option>
+              <option value="square">Square 1:1 (1080×1080)</option>
+              <option value="landscape">YouTube 16:9 (1920×1080)</option>
+            </select>
+          </div>
+          <div class="fieldGroup" *ngIf="activeTab === 'video'">
+            <label for="mergeFit">If a clip has a different shape</label>
+            <select id="mergeFit" class="selectControl" [(ngModel)]="videoFit">
+              <option value="contain">Show all of it, blurred background</option>
+              <option value="cover">Crop to fill the screen</option>
+            </select>
+          </div>
+
           <div class="fieldGroup">
             <label>Transition duration</label>
             <select
@@ -227,7 +243,7 @@
           </div>
 
           <div class="helperNote" *ngIf="activeTab === 'video'">
-            Browser-only video export depends on browser support, so the final download is usually WebM.
+            Exports an MP4 ready for Instagram, YouTube and WhatsApp. Keep this tab open while it renders.
           </div>
         </div>
       </article>

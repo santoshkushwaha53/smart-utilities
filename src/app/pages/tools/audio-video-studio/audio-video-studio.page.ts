@@ -72,7 +72,7 @@ export class AudioVideoStudioPage {
     return [featured, ...daily].filter(Boolean).slice(0, 4) as AvTool[];
   });
 
-  featuredTool = computed(() => this.tools().find(t => t.slug === "video-editor") || null);
+  featuredTool = computed(() => this.tools().find(t => t.slug === "resize-aspect") || null);
 
   setCat(c: AvCategory | "all") {
     this.active.set(c);

@@ -31,7 +31,7 @@
         <span class="miniBadge">100% Local</span>
         <span class="miniBadge">No Uploads</span>
         <span class="miniBadge">Mobile Friendly</span>
-        <span class="miniBadge">WAV + WEBM</span>
+        <span class="miniBadge">MP3 • M4A • WAV</span>
       </div>
     </section>
 
@@ -380,6 +380,22 @@
               <button
                 type="button"
                 class="segBtn"
+                [class.active]="selectedFormat() === 'mp3'"
+                (click)="onFormatChange('mp3')"
+              >
+                MP3
+              </button>
+              <button
+                type="button"
+                class="segBtn"
+                [class.active]="selectedFormat() === 'm4a'"
+                (click)="onFormatChange('m4a')"
+              >
+                M4A
+              </button>
+              <button
+                type="button"
+                class="segBtn"
                 [class.active]="selectedFormat() === 'wav'"
                 (click)="onFormatChange('wav')"
               >
@@ -396,7 +412,7 @@
             </div>
           </div>
 
-          <div class="settingBlock" *ngIf="selectedFormat() === 'webm'">
+          <div class="settingBlock" *ngIf="selectedFormat() !== 'wav'">
             <label class="settingLabel">Quality</label>
             <div class="segRow segRow--three">
               <button

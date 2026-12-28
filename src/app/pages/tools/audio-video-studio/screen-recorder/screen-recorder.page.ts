@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { saveBlob, toShareableMp4 } from '../../../../services/media/media-encode';
 import { RouterLink } from '@angular/router';
 
 type ShareTemplate = 'default' | 'youtube' | 'instagram-reel' | 'facebook-story';
@@ -541,12 +542,38 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     }
   }
 
+  isSavingMp4 = false;
+
+  /** Recorders produce WebM; phones and Instagram need MP4, so convert on download. */
   async downloadRecording(): Promise<void> {
-    if (!this.recordingUrl) return;
+    if (!this.recordingUrl || this.isSavingMp4) return;
+
+    const name = this.downloadFileName || this.buildFileName(this.currentMimeType);
+    this.isSavingMp4 = true;
+    this.statusText = 'Saving MP4…';
+    this.cdr.markForCheck();
+    try {
+      const recorded = await (await fetch(this.recordingUrl)).blob();
+      const mp4 = await toShareableMp4(recorded, {
+        onProgress: (p) => {
+          this.statusText = `Saving MP4… ${Math.round(p * 100)}%`;
+          this.cdr.markForCheck();
+        },
+      });
+      saveBlob(mp4, name.replace(/\.\w+$/, '.mp4'));
+      this.statusText = 'MP4 saved.';
+      return;
+    } catch (error) {
+      console.warn('MP4 encoding unavailable, saving the original recording:', error);
+      this.statusText = 'Saved in the original format, because this browser cannot make MP4.';
+    } finally {
+      this.isSavingMp4 = false;
+      this.cdr.markForCheck();
+    }
 
     const anchor = document.createElement('a');
     anchor.href = this.recordingUrl;
-    anchor.download = this.downloadFileName || this.buildFileName(this.currentMimeType);
+    anchor.download = name;
     anchor.rel = 'noopener';
     anchor.click();
   }

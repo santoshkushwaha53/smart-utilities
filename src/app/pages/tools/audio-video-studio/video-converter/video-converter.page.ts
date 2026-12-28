@@ -21,6 +21,7 @@ import {
   QUALITY_MEDIUM,
   WebMOutputFormat,
 } from "mediabunny";
+import { ensureAacEncoder } from "../../../../services/media/media-encode";
 
 type OutputFormat = "mp4" | "webm";
 type QualityMode = "low" | "balanced" | "high";
@@ -211,6 +212,8 @@ export class VideoConverterPage implements OnDestroy {
         this.cdr.markForCheck();
       };
 
+      if (this.outputFormat === "mp4") await ensureAacEncoder();
+
       const conversion = await Conversion.init({
         input,
         output,
@@ -221,6 +224,9 @@ export class VideoConverterPage implements OnDestroy {
 
           return {
             discard: track.number > 1,
+            // Without a codec the source stream is only copied, so a WebM became
+            // an "MP4" phones and Instagram cannot play.
+            codec: this.outputFormat === "mp4" ? "avc" : undefined,
             width: resize.width,
             height: resize.height,
             frameRate: this.fps !== 30 ? this.fps : undefined,
@@ -229,6 +235,7 @@ export class VideoConverterPage implements OnDestroy {
         },
         audio: (track) => ({
           discard: this.muteAudio || track.number > 1,
+          codec: this.outputFormat === "mp4" ? "aac" : undefined,
           bitrate: !this.muteAudio && this.shouldControlOutputBitrate()
             ? this.getAudioBitrateQuality()
             : undefined,

@@ -18,6 +18,16 @@ export type AvTool = {
 
 export const AUDIO_VIDEO_TOOLS: AvTool[] = [
   {
+    slug: "resize-aspect",
+    title: "Reel Maker",
+    desc: "Join clips and photos into a 9:16 Reel or Short with captions and music. Saves a ready-to-upload MP4.",
+    icon: "📱",
+    iconBg: "linear-gradient(135deg, #14b8a6, #0ea5e9)",
+    category: "creator",
+    route: "/tools/audio-video-studio/resize-aspect",
+    badges: ["Daily", "Reels", "Shorts"],
+  },
+  {
     slug: "video-editor",
     title: "Video Editor",
     desc: "Trim, preview, mute, rotate, speed control, flip, and export video with a premium editing workspace.",
@@ -30,7 +40,7 @@ export const AUDIO_VIDEO_TOOLS: AvTool[] = [
   {
     slug: "extract-audio",
     title: "Video → Audio Extract",
-    desc: "Extract MP3/AAC/M4A/WAV/OGG from MP4/MOV/WebM.",
+    desc: "Save the sound of any video as MP3, M4A or WAV.",
     icon: "🎧",
     iconBg: "linear-gradient(135deg, #a78bfa, #22d3ee)",
     category: "audio",
@@ -97,16 +107,6 @@ export const AUDIO_VIDEO_TOOLS: AvTool[] = [
   route: "/tools/audio-video-studio/convert-audio",
   badges: ["Pro"],
 },
-  {
-    slug: "resize-aspect",
-    title: "Resize + Aspect (Social)",
-    desc: "9:16 / 1:1 / 16:9 / 4:5 + blur/solid background + safe margins.",
-    icon: "📐",
-    iconBg: "linear-gradient(135deg, #14b8a6, #0ea5e9)",
-    category: "creator",
-    route: "/tools/audio-video-studio/resize-aspect",
-    badges: ["Creator"],
-  },
   {
     slug: "audio-booster",
     title: "Audio Booster",

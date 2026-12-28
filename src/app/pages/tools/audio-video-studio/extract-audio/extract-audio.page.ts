@@ -11,10 +11,11 @@ import {
 } from "@angular/core";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { RouterModule } from "@angular/router";
+import { encodeAudio } from "../../../../services/media/media-encode";
 
 type ToastKind = "ok" | "warn" | "bad";
 type InputMode = "upload" | "url" | "embed";
-type ExportFormat = "wav" | "webm";
+type ExportFormat = "mp3" | "m4a" | "wav" | "webm";
 type ExportQuality = "low" | "medium" | "high";
 type ChannelMode = "mono" | "stereo";
 type SampleRateOption = 22050 | 44100 | 48000;
@@ -59,7 +60,7 @@ export class ExtractAudioPage implements OnDestroy {
   readonly safeEmbedUrl = signal<SafeResourceUrl | null>(null);
   readonly embedOriginalUrl = signal("");
 
-  readonly selectedFormat = signal<ExportFormat>("wav");
+  readonly selectedFormat = signal<ExportFormat>("mp3");
   readonly selectedQuality = signal<ExportQuality>("medium");
   readonly selectedChannels = signal<ChannelMode>("stereo");
   readonly selectedSampleRate = signal<SampleRateOption>(44100);
@@ -85,7 +86,7 @@ export class ExtractAudioPage implements OnDestroy {
   );
 
   readonly formatLabel = computed(() =>
-    this.selectedFormat() === "wav" ? "WAV" : "WEBM"
+    this.selectedFormat().toUpperCase()
   );
 
   readonly estimatedOutputText = computed(() => {
@@ -496,8 +497,10 @@ export class ExtractAudioPage implements OnDestroy {
       let outputBlob: Blob;
       if (this.selectedFormat() === "wav") {
         outputBlob = this.audioBufferToWav(processed);
-      } else {
+      } else if (this.selectedFormat() === "webm") {
         outputBlob = await this.audioBufferToWebm(processed);
+      } else {
+        outputBlob = await encodeAudio(processed, this.selectedFormat() as "mp3" | "m4a", this.getWebmBitrate());
       }
 
       if (this.lastAudioUrl) {
@@ -512,7 +515,7 @@ export class ExtractAudioPage implements OnDestroy {
         : this.getUrlBaseName(url!);
 
       this.outputFileName.set(
-        `${baseName}.${this.selectedFormat() === "wav" ? "wav" : "webm"}`
+        `${baseName}.${this.selectedFormat()}`
       );
 
       this.progress.set(100);
@@ -592,7 +595,7 @@ export class ExtractAudioPage implements OnDestroy {
     this.trimEnd.set("");
     this.trimStartSec.set(0);
     this.trimEndSec.set(0);
-    this.selectedFormat.set("wav");
+    this.selectedFormat.set("mp3");
     this.selectedQuality.set("medium");
     this.selectedChannels.set("stereo");
     this.selectedSampleRate.set(44100);
@@ -906,7 +909,7 @@ export class ExtractAudioPage implements OnDestroy {
   }
 
   private refreshOutputName(): void {
-    const ext = this.selectedFormat() === "wav" ? "wav" : "webm";
+    const ext = this.selectedFormat();
 
     if (this.sourceFile()) {
       this.outputFileName.set(`${this.getBaseName(this.sourceFile()!.name)}.${ext}`);

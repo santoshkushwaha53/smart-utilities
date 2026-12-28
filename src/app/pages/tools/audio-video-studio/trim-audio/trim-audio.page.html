@@ -1,0 +1,39 @@
+<div class="avx">
+    <!-- The visible title comes from the shared hero, which is not a heading. -->
+    <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Trim and Split Audio</h1>
+  <a class="back" routerLink="/tools/audio-video-studio">← Audio + Video Studio</a>
+
+  <section class="panel">
+    <label class="drop" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
+      <input class="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus" (change)="onPick($event)" [disabled]="busy()" />
+      <strong>{{ file()?.name || 'Choose an audio file' }}</strong>
+      <span>{{ file() ? 'Choose a different file' : 'MP3, M4A, WAV, OGG or FLAC. It stays on your device.' }}</span>
+    </label>
+    <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
+
+    <div [hidden]="!buffer()">
+      <canvas #wave class="wave" (pointerdown)="down($event)" (pointermove)="moveTo($event)" (pointerup)="up()" (pointercancel)="up()" aria-hidden="true"></canvas>
+      <p class="hint">Drag the edges of the purple area, or use the sliders.</p>
+      <fieldset class="plain" [disabled]="busy()">
+        <label class="field">Start <input type="range" min="0" [max]="duration()" step="0.05" [value]="start()" (input)="set('start', $any($event.target).value)" /><span class="num">{{ fmt(start()) }}</span></label>
+        <label class="field">End <input type="range" min="0" [max]="duration()" step="0.05" [value]="end()" (input)="set('end', $any($event.target).value)" /><span class="num">{{ fmt(end()) }}</span></label>
+        <label class="field">Fade in <input type="range" min="0" max="5" step="0.5" [ngModel]="fadeIn()" (ngModelChange)="fadeIn.set(+$event); touched()" /><span class="num">{{ fadeIn() }}s</span></label>
+        <label class="field">Fade out <input type="range" min="0" max="5" step="0.5" [ngModel]="fadeOut()" (ngModelChange)="fadeOut.set(+$event); touched()" /><span class="num">{{ fadeOut() }}s</span></label>
+        <label class="check"><input type="checkbox" [ngModel]="cutSilence()" (ngModelChange)="cutSilence.set($event); touched()" /> Shorten long pauses (good for voice)</label>
+        <div class="two">
+          <label class="field">Split into <input type="number" min="1" max="50" [ngModel]="parts()" (ngModelChange)="parts.set($event); touched()" /> parts</label>
+          <label class="field">Save as
+            <select [ngModel]="format()" (ngModelChange)="format.set($event); touched()">
+              <option value="mp3">MP3</option><option value="m4a">M4A</option><option value="wav">WAV</option><option value="ogg">OGG</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button type="button" class="btn" (click)="toggle()" [disabled]="busy()">{{ playing() ? 'Stop' : 'Listen' }}</button>
+        <button type="button" class="btn primary" (click)="save()" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Download audio' }}</button>
+        <span role="status">{{ done() }}</span>
+      </div>
+    </div>
+  </section>
+</div>

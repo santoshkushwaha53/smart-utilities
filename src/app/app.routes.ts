@@ -507,6 +507,16 @@ export const routes: Routes = [
         },
       },
 
+      // Old public slugs (indexed by Google); they used to open the JPG to PNG converter.
+      { path: "tools/image-tools/sharpen-image", redirectTo: "tools/image-tools/enhance", pathMatch: "full" },
+      { path: "tools/image-tools/denoise-image", redirectTo: "tools/image-tools/enhance", pathMatch: "full" },
+      { path: "tools/image-tools/brightness-contrast", redirectTo: "tools/image-tools/enhance", pathMatch: "full" },
+      { path: "tools/image-tools/adjust-colors", redirectTo: "tools/image-tools/enhance", pathMatch: "full" },
+      { path: "tools/image-tools/grayscale", redirectTo: "tools/image-tools/filters/grayscale", pathMatch: "full" },
+      { path: "tools/image-tools/sepia-tone", redirectTo: "tools/image-tools/filters/sepia", pathMatch: "full" },
+      { path: "tools/image-tools/invert-colors", redirectTo: "tools/image-tools/filters/invert", pathMatch: "full" },
+      { path: "tools/image-tools/vignette-effect", redirectTo: "tools/image-tools/filters/vignette", pathMatch: "full" },
+      { path: "tools/image-tools/pixelate-image", redirectTo: "tools/image-tools/filters/pixelate", pathMatch: "full" },
       {
         path: "tools/image-tools/enhance",
         loadComponent: () =>
@@ -1954,6 +1964,34 @@ export const routes: Routes = [
       title: "Video Editor",
       subtitle:
         "Trim, preview, mute, rotate, flip, control speed, and export video locally — privacy-first, no uploads.",
+    },
+  },
+},
+{
+  // Slug kept from the hub card; this is the Reel Maker.
+  path: "tools/audio-video-studio/resize-aspect",
+  title: "Reel Maker — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/reel-maker/reel-maker.page").then((m) => m.ReelMakerPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Reel Maker",
+      subtitle: "Turn clips and photos into a 9:16 video with captions and music, ready for Instagram and Shorts.",
+    },
+  },
+},
+{ path: "tools/audio-video-studio/reel-maker", redirectTo: "tools/audio-video-studio/resize-aspect", pathMatch: "full" },
+{
+  path: "tools/audio-video-studio/trim-audio",
+  title: "Trim Audio — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/trim-audio/trim-audio.page").then((m) => m.TrimAudioPage),
+  data: {
+    trustHero: {
+      enabled: true,
+      title: "Trim / Split Audio",
+      subtitle: "Cut, fade and split audio, then save it as MP3, M4A or WAV.",
     },
   },
 },

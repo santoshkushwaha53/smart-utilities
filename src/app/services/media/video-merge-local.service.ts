@@ -1,5 +1,6 @@
 import { Injectable } from "@angular/core";
 import { LocalMergeResult } from "./audio-merge-local.service";
+import { toShareableMp4 } from "./media-encode";
 
 interface VideoAsset {
   file: File;
@@ -17,12 +18,18 @@ export interface VideoMergeOptions {
   transitionSec: number;
   width?: number;
   height?: number;
+  /** "cover" crops to fill, "contain" keeps the whole clip over a blurred copy. */
+  fit?: "cover" | "contain";
   onProgress?: (percent: number, label: string) => void;
 }
 
 @Injectable({ providedIn: "root" })
 export class VideoMergeLocalService {
+  private fit: "cover" | "contain" = "cover";
+  private tiny: HTMLCanvasElement | null = null;
+
   async merge(files: File[], options: VideoMergeOptions): Promise<LocalMergeResult> {
+    this.fit = options.fit ?? "cover";
     if (!files.length) {
       throw new Error("Please add video files first.");
     }
@@ -101,7 +108,7 @@ export class VideoMergeLocalService {
       const chunks: BlobPart[] = [];
       const recorder = new MediaRecorder(mixedStream, {
         mimeType,
-        videoBitsPerSecond: 2_800_000,
+        videoBitsPerSecond: 10_000_000,
         audioBitsPerSecond: 160_000,
       });
 
@@ -152,15 +159,25 @@ export class VideoMergeLocalService {
         recorder.stop();
       }
 
-      const blob = await stopPromise;
+      const recorded = await stopPromise;
+      let blob = recorded;
+      let extension = mimeType.includes("mp4") ? "mp4" : "webm";
+      try {
+        blob = await toShareableMp4(recorded, {
+          fps,
+          onProgress: (p) => options.onProgress?.(95 + Math.round(p * 4), `Saving MP4... ${Math.round(p * 100)}%`),
+        });
+        extension = "mp4";
+      } catch (error) {
+        console.warn("MP4 encoding unavailable, keeping the recorded file:", error);
+      }
       const url = URL.createObjectURL(blob);
-      const extension = mimeType.includes("mp4") ? "mp4" : "webm";
 
       return {
         blob,
         url,
         fileName: `merged-video.${extension}`,
-        mimeType,
+        mimeType: blob.type || mimeType,
       };
     } finally {
       cleanupElements.forEach((video) => {
@@ -381,7 +398,9 @@ export class VideoMergeLocalService {
 
     const sourceWidth = video.videoWidth;
     const sourceHeight = video.videoHeight;
-    const scale = Math.max(targetWidth / sourceWidth, targetHeight / sourceHeight);
+    const cover = Math.max(targetWidth / sourceWidth, targetHeight / sourceHeight);
+    const contain = Math.min(targetWidth / sourceWidth, targetHeight / sourceHeight);
+    const scale = this.fit === "contain" ? contain : cover;
     const drawWidth = sourceWidth * scale;
     const drawHeight = sourceHeight * scale;
     const x = (targetWidth - drawWidth) / 2;
@@ -389,6 +408,17 @@ export class VideoMergeLocalService {
 
     ctx.save();
     ctx.globalAlpha = alpha;
+    if (this.fit === "contain" && contain < cover * 0.99) {
+      // Cheap blur that also works in Safari: shrink to a few pixels, scale back up.
+      const tiny = (this.tiny ??= document.createElement("canvas"));
+      tiny.width = 24;
+      tiny.height = Math.max(2, Math.round((24 * targetHeight) / targetWidth));
+      const k = Math.max(tiny.width / sourceWidth, tiny.height / sourceHeight);
+      tiny
+        .getContext("2d")!
+        .drawImage(video, (tiny.width - sourceWidth * k) / 2, (tiny.height - sourceHeight * k) / 2, sourceWidth * k, sourceHeight * k);
+      ctx.drawImage(tiny, 0, 0, targetWidth, targetHeight);
+    }
     ctx.drawImage(video, x, y, drawWidth, drawHeight);
     ctx.restore();
   }

@@ -506,7 +506,7 @@ export class AiVoiceStoryStudioPage implements OnInit, OnDestroy {
       totalDurationSec: sections.reduce((sum, section) => sum + section.durationSec, 0),
       sections,
       note:
-        'Story sections are combined into a single planned narration flow. Connect your preferred TTS/export engine later for downloadable audio rendering.',
+        'Your story is ready to play aloud. Browsers do not allow this voice to be saved as a file.',
     };
 
     this.statusText = 'Story flow combined successfully.';
@@ -632,7 +632,7 @@ export class AiVoiceStoryStudioPage implements OnInit, OnDestroy {
       totalDurationSec: sections.reduce((sum, section) => sum + section.durationSec, 0),
       sections,
       note:
-        'Dialogue sections are organized and preview-ready. Connect a real voice engine later for downloadable merged audio.',
+        'Your dialogue is ready to play aloud. Browsers do not allow this voice to be saved as a file.',
     };
 
     this.statusText = 'Dialogue output prepared.';

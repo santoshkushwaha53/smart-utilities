@@ -230,6 +230,14 @@ export class MergeMediaPage implements OnDestroy {
     this.clearError();
   }
 
+  videoShape: "reel" | "square" | "landscape" = "landscape";
+  videoFit: "contain" | "cover" = "contain";
+  readonly sizes = {
+    reel: { width: 1080, height: 1920 },
+    square: { width: 1080, height: 1080 },
+    landscape: { width: 1920, height: 1080 },
+  };
+
   async mergeNow(): Promise<void> {
     if (!this.canMerge) return;
 
@@ -259,8 +267,8 @@ export class MergeMediaPage implements OnDestroy {
       } else {
         result = await this.videoMergeService.merge(this.videoItems.map((x) => x.file), {
           fps: 30,
-          width: 1280,
-          height: 720,
+          ...this.sizes[this.videoShape],
+          fit: this.videoFit,
           transitionSec: this.videoTransitionEnabled ? this.videoTransitionDuration : 0,
           onProgress: (percent, label) => {
             this.progressValue = percent;

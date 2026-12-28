@@ -18,12 +18,15 @@ import {
   OggOutputFormat,
   WavOutputFormat,
   AdtsOutputFormat,
+  Mp3OutputFormat,
+  Mp4OutputFormat,
   QUALITY_HIGH,
   QUALITY_LOW,
   QUALITY_MEDIUM,
 } from 'mediabunny';
+import { ensureAacEncoder, ensureMp3Encoder } from '../../../../services/media/media-encode';
 
-type OutputFormat = 'wav' | 'ogg' | 'aac';
+type OutputFormat = 'mp3' | 'm4a' | 'wav' | 'ogg' | 'aac';
 type QualityMode = 'low' | 'balanced' | 'high';
 type SampleRateMode = 44100 | 48000 | 32000 | 22050 | 16000;
 type ChannelMode = 'source' | 'stereo' | 'mono';
@@ -54,7 +57,7 @@ export class AudioConverterPage implements OnDestroy {
   inputSampleRate = 0;
   inputChannels = 0;
 
-  outputFormat: OutputFormat = 'wav';
+  outputFormat: OutputFormat = 'mp3';
   quality: QualityMode = 'balanced';
   sampleRate: SampleRateMode = 44100;
   channelMode: ChannelMode = 'source';
@@ -213,6 +216,9 @@ export class AudioConverterPage implements OnDestroy {
     const codec = this.getCodecForFormat(this.outputFormat);
     const channelCount = this.getRequestedChannels();
     const bitrate = this.getTargetBitrate();
+
+    if (codec === 'mp3') await ensureMp3Encoder();
+    if (codec === 'aac') await ensureAacEncoder();
 
     if (codec !== 'pcm-s16') {
       const supported = await canEncodeAudio(codec, {
@@ -396,8 +402,12 @@ export class AudioConverterPage implements OnDestroy {
     }
   }
 
-  private createOutputFormat(format: OutputFormat): OggOutputFormat | WavOutputFormat | AdtsOutputFormat {
+  private createOutputFormat(format: OutputFormat): OggOutputFormat | WavOutputFormat | AdtsOutputFormat | Mp3OutputFormat | Mp4OutputFormat {
     switch (format) {
+      case 'mp3':
+        return new Mp3OutputFormat();
+      case 'm4a':
+        return new Mp4OutputFormat({ fastStart: 'in-memory' });
       case 'ogg':
         return new OggOutputFormat();
       case 'aac':
@@ -408,8 +418,12 @@ export class AudioConverterPage implements OnDestroy {
     }
   }
 
-  private getCodecForFormat(format: OutputFormat): 'opus' | 'aac' | 'pcm-s16' {
+  private getCodecForFormat(format: OutputFormat): 'mp3' | 'opus' | 'aac' | 'pcm-s16' {
     switch (format) {
+      case 'mp3':
+        return 'mp3';
+      case 'm4a':
+        return 'aac';
       case 'ogg':
         return 'opus';
       case 'aac':
@@ -422,6 +436,10 @@ export class AudioConverterPage implements OnDestroy {
 
   private getMimeByFormat(format: OutputFormat): string {
     switch (format) {
+      case 'mp3':
+        return 'audio/mpeg';
+      case 'm4a':
+        return 'audio/mp4';
       case 'ogg':
         return 'audio/ogg';
       case 'aac':
@@ -469,9 +487,9 @@ export class AudioConverterPage implements OnDestroy {
 
   private suggestOutputFormat(fileName: string): OutputFormat {
     const lower = fileName.toLowerCase();
-    if (lower.endsWith('.wav')) return 'ogg';
-    if (lower.endsWith('.ogg') || lower.endsWith('.oga') || lower.endsWith('.opus')) return 'wav';
-    return 'wav';
+    if (lower.endsWith('.mp3')) return 'm4a';
+    if (lower.endsWith('.ogg') || lower.endsWith('.oga') || lower.endsWith('.opus')) return 'mp3';
+    return 'mp3';
   }
 
   private looksLikeAudio(name: string): boolean {

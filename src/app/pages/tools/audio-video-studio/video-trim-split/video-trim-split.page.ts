@@ -12,6 +12,7 @@ import {
   Output,
   WebMOutputFormat,
 } from "mediabunny";
+import { ensureAacEncoder } from "../../../../services/media/media-encode";
 
 type Mode = "trim" | "splitParts" | "splitEvery";
 type ExportFormat = "mp4" | "webm";
@@ -338,6 +339,7 @@ export class VideoTrimSplitPage implements OnDestroy {
         input,
         output,
         trim: { start, end },
+        ...(await this.codecOptions()),
       });
 
       if (!conversion.isValid) {
@@ -429,6 +431,7 @@ export class VideoTrimSplitPage implements OnDestroy {
           input,
           output,
           trim: { start: segment.start, end: segment.start + segment.duration },
+          ...(await this.codecOptions()),
         });
 
         if (!conversion.isValid) {
@@ -529,6 +532,13 @@ export class VideoTrimSplitPage implements OnDestroy {
     }
 
     return items;
+  }
+
+  /** MP4 must be H.264 + AAC to play on phones and upload to Instagram. */
+  private async codecOptions(): Promise<{ video?: { codec: "avc" }; audio?: { codec: "aac" } }> {
+    if (this.exportFormat !== "mp4") return {};
+    await ensureAacEncoder();
+    return { video: { codec: "avc" }, audio: { codec: "aac" } };
   }
 
   private buildInvalidConversionMessage(): string {

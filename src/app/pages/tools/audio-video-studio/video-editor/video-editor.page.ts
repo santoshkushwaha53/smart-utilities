@@ -12,6 +12,8 @@ import { RouterLink } from "@angular/router";
 type ExportFormat = "mp4" | "webm" | "gif" | "audio";
 type AudioMode = "mix" | "replace" | "video-only";
 
+import { ensureAacEncoder } from "../../../../services/media/media-encode";
+
 type MediaBunnyModule = typeof import("mediabunny");
 
 type RenderedWebM = {
@@ -78,7 +80,7 @@ export class VideoEditorPage implements OnDestroy {
 
   exportFormat = signal<ExportFormat>("mp4");
   exportQuality = signal("balanced");
-  exportResolution = signal("720p");
+  exportResolution = signal("1080p");
 
   lastExportUrl = signal<string | null>(null);
   lastExportName = signal("");
@@ -658,13 +660,18 @@ export class VideoEditorPage implements OnDestroy {
   }
 
   private getRenderSize(videoWidth: number, videoHeight: number): { width: number; height: number } {
-    const targetHeight = this.getTargetHeight();
-    const safeW = Math.max(1, videoWidth || 1280);
-    const safeH = Math.max(1, videoHeight || 720);
-    const aspect = safeW / safeH;
-    const width = Math.max(2, Math.round(targetHeight * aspect));
-    const evenWidth = width % 2 === 0 ? width : width + 1;
-    const evenHeight = targetHeight % 2 === 0 ? targetHeight : targetHeight + 1;
+    // "1080p" means the SHORT side. Sizing by height turned portrait clips into
+    // 608x1080, far below the 1080x1920 that Reels and Shorts expect.
+    const shortSide = this.getTargetHeight();
+    const quarterTurn = this.getRotationClockwise() % 180 !== 0;
+    const srcW = Math.max(1, videoWidth || 1280);
+    const srcH = Math.max(1, videoHeight || 720);
+    const safeW = quarterTurn ? srcH : srcW;
+    const safeH = quarterTurn ? srcW : srcH;
+    const scale = shortSide / Math.min(safeW, safeH);
+    const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+    const evenWidth = even(safeW * scale);
+    const evenHeight = even(safeH * scale);
 
     return { width: evenWidth, height: evenHeight };
   }
@@ -702,16 +709,9 @@ export class VideoEditorPage implements OnDestroy {
 
   private getGifWidth(videoWidth: number, videoHeight: number): { width: number; height: number } {
     const base = this.getRenderSize(videoWidth, videoHeight);
-    const maxWidth = 960;
-
-    if (base.width <= maxWidth) return base;
-
-    const ratio = maxWidth / base.width;
-    const height = Math.max(2, Math.round(base.height * ratio));
-    return {
-      width: maxWidth,
-      height: height % 2 === 0 ? height : height + 1,
-    };
+    const ratio = Math.min(1, 720 / Math.max(base.width, base.height));
+    const even = (n: number) => Math.max(2, Math.round((n * ratio) / 2) * 2);
+    return { width: even(base.width), height: even(base.height) };
   }
 
   private getRotationClockwise(): 0 | 90 | 180 | 270 {
@@ -872,7 +872,9 @@ export class VideoEditorPage implements OnDestroy {
     const videoAudioEl = document.createElement("video");
     videoAudioEl.src = this.previewUrl()!;
     videoAudioEl.preload = "auto";
-    videoAudioEl.muted = true;
+    // Must stay unmuted: a muted element feeds silence into Web Audio, which made
+    // every export silent. Nothing is audible, it is routed only to the recorder.
+    videoAudioEl.muted = this.audioMode() !== "mix";
     videoAudioEl.playsInline = true;
     videoAudioEl.crossOrigin = "anonymous";
 
@@ -1089,6 +1091,7 @@ export class VideoEditorPage implements OnDestroy {
 
   private async convertWithMediaBunny(inputBlob: Blob): Promise<{ blob: Blob; extension: string }> {
     const mb = await this.ensureMediaBunny();
+    if (this.exportFormat() !== "audio") await ensureAacEncoder();
 
     const {
       Input,
@@ -1136,6 +1139,7 @@ export class VideoEditorPage implements OnDestroy {
       } else if (mode === "full" || mode === "video-only") {
         conversionOptions.video = {
           codec: "avc",
+          frameRate: 30,
           bitrate: this.getVideoBitrate(),
         };
         if (mode === "full") {
@@ -1270,7 +1274,7 @@ export class VideoEditorPage implements OnDestroy {
               : 14,
       width,
       height,
-      workerScript: new URL("gif.js.optimized/dist/gif.worker.js", import.meta.url).toString(),
+      workerScript: new URL("assets/gif/gif.worker.js", document.baseURI).toString(),
     });
 
     let frameCount = 0;

@@ -12,11 +12,14 @@ import {
   Output,
   BufferTarget,
   WebMOutputFormat,
+  Mp4OutputFormat,
+  canEncodeVideo,
   CanvasSource,
   AudioBufferSource as MediabunnyAudioBufferSource,
   getFirstEncodableVideoCodec,
   getFirstEncodableAudioCodec,
 } from "mediabunny";
+import { ensureAacEncoder } from "../../../../services/media/media-encode";
 
 type MotionPreset =
   | "zoom-in"
@@ -558,8 +561,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
   protected readonly exportFormatOptions: ExportFormatOption[] = [
     {
       value: "mp4",
-      label: "MP4 preferred",
-      helper: "Best default for sharing. This browser-safe build falls back to WebM when a true MP4 encoder is not available.",
+      label: "MP4",
+      helper: "Best for Instagram, YouTube and WhatsApp. Falls back to WebM only if this browser cannot make MP4.",
     },
     {
       value: "webm",
@@ -1768,12 +1771,12 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
 
   protected get exportFormatLabel(): string {
-    return this.exportFileFormat === "mp4" ? "MP4 preferred" : "WebM";
+    return this.exportFileFormat === "mp4" ? "MP4" : "WebM";
   }
 
   protected get exportFormatHelper(): string {
     if (this.exportFileFormat === "mp4") {
-      return "MP4 stays selected by default. This browser-safe export pipeline automatically falls back to WebM when a true MP4 encoder is not available.";
+      return "MP4 is ready to upload to Instagram, YouTube and WhatsApp. WebM is used only if this browser cannot make MP4.";
     }
 
     return "WebM uses the native browser-safe encoder path and is the most reliable direct browser output format here.";
@@ -1781,7 +1784,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
   protected get exportFormatRuntimeBadge(): string {
     if (this.exportFileFormat === "mp4") {
-      return this.lastExportFallbackNote ? "MP4 preferred • WebM fallback" : "MP4 preferred";
+      return this.lastExportFallbackNote ? "WebM (MP4 unavailable here)" : "MP4";
     }
 
     return "WebM browser export";
@@ -3016,7 +3019,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     this.pendingExportFileName = "";
   }
 
-  private resolveExportFormat(): { actual: ExportFileFormat; fallbackNote: string } {
+  private async resolveExportFormat(plan: ExportPlan): Promise<{ actual: ExportFileFormat; fallbackNote: string }> {
     if (this.exportFileFormat === "webm") {
       return {
         actual: "webm",
@@ -3024,10 +3027,14 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       };
     }
 
+    if (await canEncodeVideo("avc", { width: plan.width, height: plan.height, bitrate: plan.bitrate })) {
+      await ensureAacEncoder();
+      return { actual: "mp4", fallbackNote: "" };
+    }
+
     return {
       actual: "webm",
-      fallbackNote:
-        "MP4 stays selected as the preferred format, but this browser-safe build exports WebM for stable local rendering on more devices.",
+      fallbackNote: "This browser cannot make MP4, so the video was saved as WebM. Use Chrome, Edge or Safari for MP4.",
     };
   }
 
@@ -3050,10 +3057,8 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
     const sourceLongSide = Math.max(this.canvasWidth, this.canvasHeight);
     const maxLongSide =
       this.exportSpeedPreset === "fast"
-        ? 720
-        : this.exportSpeedPreset === "balanced"
-        ? 960
-        : Math.min(sourceLongSide, 1280);
+        ? 1280
+        : 1920;
 
     const scale = Math.min(1, maxLongSide / Math.max(sourceLongSide, 1));
 
@@ -3062,16 +3067,14 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       height: this.toEven(this.canvasHeight * scale),
       fps:
         this.exportSpeedPreset === "fast"
-          ? 12
-          : this.exportSpeedPreset === "balanced"
-          ? 18
+          ? 24
           : Math.max(24, Math.min(this.fps, 30)),
       bitrate:
         this.exportSpeedPreset === "fast"
-          ? 2_200_000
-          : this.exportSpeedPreset === "balanced"
           ? 4_000_000
-          : 7_000_000,
+          : this.exportSpeedPreset === "balanced"
+          ? 8_000_000
+          : 12_000_000,
       modeLabel:
         this.exportSpeedPreset === "fast"
           ? "Fast export"
@@ -3136,7 +3139,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
 
     this.exportModalState = "rendering";
     this.exportProgress = 0;
-    const resolvedFormat = this.resolveExportFormat();
+    const resolvedFormat = await this.resolveExportFormat(exportPlan);
     this.lastResolvedExportFormat = resolvedFormat.actual;
     this.lastExportFallbackNote = resolvedFormat.fallbackNote;
     this.exportStatusText = resolvedFormat.fallbackNote
@@ -3156,9 +3159,10 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const format = new WebMOutputFormat();
+    const isMp4 = resolvedFormat.actual === "mp4";
+    const format = isMp4 ? new Mp4OutputFormat({ fastStart: "in-memory" }) : new WebMOutputFormat();
     const target = new BufferTarget();
-    let output: Output<WebMOutputFormat, BufferTarget> | undefined;
+    let output: Output<Mp4OutputFormat | WebMOutputFormat, BufferTarget> | undefined;
 
     try {
       output = new Output({
@@ -3167,7 +3171,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       });
 
       const videoCodec =
-        (await getFirstEncodableVideoCodec(format.getSupportedVideoCodecs(), {
+        (await getFirstEncodableVideoCodec(isMp4 ? ["avc"] : format.getSupportedVideoCodecs(), {
           width: exportPlan.width,
           height: exportPlan.height,
         })) ?? "vp8";
@@ -3181,7 +3185,7 @@ export class CreativeVideoMakerPage implements AfterViewInit, OnDestroy {
       const mixedAudio = await this.buildExportAudioBuffer();
       if (mixedAudio) {
         const audioCodec =
-          (await getFirstEncodableAudioCodec(format.getSupportedAudioCodecs())) ?? "opus";
+          (await getFirstEncodableAudioCodec(isMp4 ? ["aac"] : format.getSupportedAudioCodecs())) ?? "opus";
 
         const audioBitrate = this.exportSpeedPreset === "quality"
           ? 160_000

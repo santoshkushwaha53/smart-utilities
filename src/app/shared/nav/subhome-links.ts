@@ -345,7 +345,7 @@ const AV_CARDS: readonly SubhomeLink[] = [
   { title: "Video Editor", desc: "Trim, mute, rotate, flip and export locally.", path: "/tools/audio-video-studio/video-editor", accent: "purple", icon: "camera", badge: "Popular" },
   { title: "Video Converter", desc: "Convert videos directly in browser.", path: "/tools/audio-video-studio/video-converter", accent: "blue", icon: "repeat" },
   { title: "Trim / Split Video", desc: "Cut videos and split clips quickly.", path: "/tools/audio-video-studio/video-trim-split", accent: "orange", icon: "repeat" },
-  { title: "Audio Extractor", desc: "Extract audio from any selected video.", path: "/tools/audio-video-studio/audio-extractor", accent: "green", icon: "phone" },
+  { title: "Audio Extractor", desc: "Extract audio from any selected video.", path: "/tools/audio-video-studio/extract-audio", accent: "green", icon: "phone" },
   { title: "Media Download Studio", desc: "Handle media download workflows in one place.", path: "/tools/audio-video-studio/media-download-studio", accent: "cyan", icon: "link" },
   { title: "Animation Video Studio", desc: "Create scene-based animated videos.", path: "/tools/audio-video-studio/animation-video-studio", accent: "pink", icon: "design" },
 ] as const;

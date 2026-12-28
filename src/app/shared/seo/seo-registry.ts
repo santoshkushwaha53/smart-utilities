@@ -874,19 +874,19 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-heic-to-jpg.png",
   },
 
-  "/tools/image-tools/sharpen-image": {
+  "/tools/image-tools/enhance": {
     title: "Free Image Sharpener Online — Sharpen Blurry Photos | SmartUtilitiesAI",
     description:
       "Sharpen blurry or soft-focus photos online for free. Adjust sharpness intensity with a live preview — 100% browser-based, no uploads, instant results.",
-    canonicalPath: "/tools/image-tools/sharpen-image",
+    canonicalPath: "/tools/image-tools/enhance",
     ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-sharpen-image.png",
   },
 
-  "/tools/image-tools/grayscale": {
+  "/tools/image-tools/filters/grayscale": {
     title: "Free Grayscale Image Converter — Convert Photo to Black & White | SmartUtilitiesAI",
     description:
       "Convert any photo to grayscale or black and white online for free. Supports batch conversion with adjustable contrast — instant download, no uploads, 100% private.",
-    canonicalPath: "/tools/image-tools/grayscale",
+    canonicalPath: "/tools/image-tools/filters/grayscale",
     ogImage: "https://smartutilitiesai.com/assets/og/tools-image-tools-grayscale.png",
   },
 
@@ -1921,6 +1921,28 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       isPartOf: { "@type": "WebSite", name: "SmartUtilitiesAI", url: "https://smartutilitiesai.com" },
     },
+  },
+
+  "/tools/audio-video-studio/resize-aspect": {
+    title: "Free Reel Maker — 9:16 Video with Captions and Music — SmartUtilitiesAI",
+    description:
+      "Make Instagram Reels and YouTube Shorts in your browser. Join clips and photos, resize to 9:16, add captions and music, and download an MP4 with no watermark.",
+    canonicalPath: "/tools/audio-video-studio/resize-aspect",
+    robots: "index,follow",
+    ogType: "website",
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+  },
+
+  "/tools/audio-video-studio/trim-audio": {
+    title: "Trim and Split Audio Online Free — SmartUtilitiesAI",
+    description:
+      "Cut MP3, M4A and WAV files in your browser. Add fades, shorten pauses, split into parts and save as MP3, M4A or WAV. Files stay on your device.",
+    canonicalPath: "/tools/audio-video-studio/trim-audio",
+    robots: "index,follow",
+    ogType: "website",
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
   },
 
   "/tools/audio-video-studio/video-trim-split": {
