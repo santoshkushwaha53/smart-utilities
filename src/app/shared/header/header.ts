@@ -63,6 +63,15 @@ export class HeaderComponent {
     });
   }
 
+  // Tapping the page you are already on fires no NavigationEnd, so close here too.
+  closeOnLink(ev: Event): void {
+    const link = (ev.target as HTMLElement).closest("a");
+    if (!link) return;
+    this.moreOpen.set(false);
+    this.closeSearch();
+    if (link.getAttribute("href") === this.router.url) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   toggleTheme(): void {
     this.themeSvc.toggle();
   }
