@@ -1091,7 +1091,7 @@ export const routes: Routes = [
           import("./pages/qr/qr-detail.page").then((m) => m.QrDetailPage),
         data: {
           trustHero: {
-            enabled: true,
+            enabled: false,
             title: "QR Code Tool",
             subtitle:
               "Generate and download QR codes locally — your data stays in your browser.",
