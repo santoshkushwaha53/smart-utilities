@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, of, throwError } from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
+import { Observable, from, of, throwError } from 'rxjs';
+import { catchError, map, switchMap, tap, timeout } from 'rxjs/operators';
 import { environment } from '../../../../../environments/environment';
 
 export interface CurrencyOption {
@@ -142,6 +142,13 @@ export class CurrencyApiService {
     });
 
     return this.http.get<T>(url, { params }).pipe(
+      timeout(6000),
+      // our own API first; free public reference rates if it is unreachable
+      catchError((error) =>
+        from(this.publicRates(namespace, query)).pipe(
+          switchMap((data) => (data ? of(data as T) : throwError(() => error)))
+        )
+      ),
       tap((data) => this.writeCache(cacheKey, data)),
       map((data) => ({
         data,
@@ -170,6 +177,68 @@ export class CurrencyApiService {
         return throwError(() => error);
       })
     );
+  }
+
+  private async getJson(url: string): Promise<any> {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Rate source failed (${res.status})`);
+    return res.json();
+  }
+
+  /** Frankfurter (central bank rates, with history); open.er-api.com covers the other currencies. */
+  private async publicRates(namespace: string, q: Record<string, any>): Promise<unknown> {
+    const ecb = 'https://api.frankfurter.dev/v1';
+    const base = String(q['base'] ?? '').toUpperCase();
+    const quote = String(q['quote'] ?? '').toUpperCase();
+
+    if (namespace === 'currencies') {
+      const list = await this.getJson(`${ecb}/currencies`);
+      const names: Record<string, string> = { ...list, AED: 'UAE Dirham', SAR: 'Saudi Riyal' };
+      const currencies = Object.keys(names).sort().map((code) => ({ code, name: names[code] }));
+      return { success: true, source: 'Frankfurter', count: currencies.length, currencies };
+    }
+
+    if (namespace === 'latest') {
+      const amount = Number(q['amount']) || 1;
+      let rate: number;
+      let updatedAt: string;
+      let source = 'Frankfurter (central bank reference rates)';
+      try {
+        const data = await this.getJson(`${ecb}/latest?base=${base}&symbols=${quote}`);
+        rate = data.rates[quote];
+        updatedAt = data.date;
+        if (!rate) throw new Error('Pair not covered');
+      } catch {
+        const data = await this.getJson(`https://open.er-api.com/v6/latest/${base}`);
+        rate = data.rates?.[quote];
+        updatedAt = data.time_last_update_utc;
+        source = 'open.er-api.com (ExchangeRate-API)';
+        if (!rate) return null;
+      }
+      return { success: true, base, quote, amount, rate, convertedAmount: amount * rate, updatedAt, source, type: 'reference' };
+    }
+
+    if (namespace === 'history') {
+      const days: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90, '1y': 365, '5y': 1825 };
+      const start = new Date(Date.now() - (days[String(q['range'])] ?? 90) * 86400000).toISOString().slice(0, 10);
+      const data = await this.getJson(`${ecb}/${start}..?base=${base}&symbols=${quote}`);
+      const points = Object.entries<any>(data.rates ?? {}).map(([date, r]) => ({ date, rate: r[quote] as number }));
+      if (points.length < 2) return null;
+      const rates = points.map((p) => p.rate);
+      const average = rates.reduce((a, b) => a + b, 0) / rates.length;
+      const changeValue = rates[rates.length - 1] - rates[0];
+      return {
+        success: true, base, quote, range: String(q['range']), from: points[0].date, to: points[points.length - 1].date,
+        source: 'Frankfurter', points,
+        stats: {
+          high: Math.max(...rates), low: Math.min(...rates), average, changeValue,
+          changePct: (changeValue / rates[0]) * 100,
+          volatility: Math.sqrt(rates.reduce((a, r) => a + (r - average) ** 2, 0) / rates.length) / average,
+        },
+      };
+    }
+
+    return null; // no public source for forecasts
   }
 
   private buildCacheKey(namespace: string, query: Record<string, string | number | undefined>): string {

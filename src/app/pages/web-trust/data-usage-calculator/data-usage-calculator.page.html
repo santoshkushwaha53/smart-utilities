@@ -1,346 +1,83 @@
-<div class="theme dataUsageAnalyzerPage">
-  <div class="bgFx" aria-hidden="true">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
-    <span class="gridGlow"></span>
+<div class="du">
+  <header class="du-head">
+    <div>
+      <a routerLink="/tools/web-trust" class="du-back">← Web trust</a>
+      <h1>Data usage</h1>
+      <p>What this visit has downloaded, measured by your browser.</p>
+    </div>
+    <button type="button" class="du-btn" (click)="refreshAll()">↻ Refresh</button>
+  </header>
+
+  <app-result-share title="Data usage on this visit" [lines]="shareLines" />
+
+  <div class="du-stats">
+    <div><span>Requests</span><strong>{{ measuredResourceCount }}</strong></div>
+    <div><span>Sources</span><strong>{{ distinctHostCount }}</strong></div>
+    <div><span>Network</span><strong [class.warn]="!online">{{ !online ? "Offline" : networkSupported ? effectiveType.toUpperCase() : "Online" }}</strong></div>
+    <div><span>Speed estimate</span><strong>{{ downlinkMbps != null ? downlinkMbps + " Mbps" : "—" }}</strong></div>
   </div>
 
-  <div class="pageWrap">
-    <div class="topBar cardShell">
-      <div class="topMeta">
-        <span class="liveDot" aria-hidden="true"></span>
-        <span>SmartUtilitiesAI • Web Trust • Real Route Session Analyzer</span>
-      </div>
-
-      <div class="topActions">
-        <a routerLink="/tools/web-trust" class="ghostBtn">← Back</a>
-        <button type="button" class="primaryBtn" (click)="refreshAll()">Refresh live data</button>
-      </div>
-    </div>
-
-    <section class="hero cardShell">
-      <div class="heroLeft">
-        <p class="eyebrow">📶 Real Data Usage Analyzer</p>
-        <h1>Live transfer fluctuation, top hosts, browser signals and device-aware session insights</h1>
-        <p class="heroSub">
-          This page shows only real values your browser can expose for the current route session.
-          It does not use fake household profiles, made-up traffic, or dummy rankings.
-        </p>
-
-        <div class="noticeCard">
-          <div class="noticeIcon">🛡️</div>
-          <div>
-            <strong>Open-web limit, shown honestly</strong>
-            <p>
-              A normal website cannot read your full browser history, exact device-wide mobile data totals,
-              or per-app usage rankings from Android, iPhone, or iPad settings. This tool shows real
-              browser-accessible session data only.
-            </p>
-          </div>
-        </div>
-
-        <div class="statusRow">
-          <span class="statusPill" [class.ok]="online" [class.warn]="!online">
-            {{ online ? "Online" : "Offline" }}
-          </span>
-          <span class="statusPill">
-            {{ networkSupported ? "Network API available" : "Basic network data only" }}
-          </span>
-          <span class="statusPill">
-            {{ resourceTimingSupported ? "Resource timing active" : "Resource timing unavailable" }}
-          </span>
-          <span class="statusPill">Updated {{ lastUpdated }}</span>
-        </div>
-      </div>
-
-      <div class="heroRight">
-        <article class="metricCard" *ngFor="let row of heroRows; trackBy: trackByLabel">
-          <div class="metricLabel">{{ row.label }}</div>
-          <div class="metricValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
-          <div class="metricHelp">{{ row.helper }}</div>
-        </article>
+  <div class="du-grid">
+    <section class="du-card">
+      <h2>Activity</h2>
+      <svg *ngIf="sessionSamples.length > 1" viewBox="0 0 100 44" preserveAspectRatio="none" class="du-chart" role="img" aria-label="Data downloaded over time">
+        <polygon [attr.points]="chartAreaPoints"></polygon>
+        <polyline [attr.points]="chartPoints"></polyline>
+      </svg>
+      <p class="du-empty" *ngIf="sessionSamples.length <= 1">The graph appears after a few seconds.</p>
+      <div class="du-mini">
+        <div><span>Latest</span><strong>{{ latestBurstLabel }}</strong></div>
+        <div><span>Peak</span><strong>{{ peakBurstLabel }}</strong></div>
+        <div><span>Open for</span><strong>{{ sessionAgeLabel }}</strong></div>
       </div>
     </section>
 
-    <div class="triStrip" aria-hidden="true">
-      <span class="saff"></span>
-      <span class="navy"></span>
-      <span class="green"></span>
-    </div>
-
-    <div class="contentGrid">
-      <div class="mainCol">
-        <section class="panel cardShell">
-          <div class="sectionHead">
-            <div>
-              <p class="kicker">Fluctuation</p>
-              <h2>Transfer activity over this route session</h2>
-            </div>
-            <span class="headBadge">Live graph</span>
-          </div>
-
-          <div class="chartPanel">
-            <div class="chartMeta">
-              <article class="miniStat">
-                <span>Latest burst</span>
-                <strong>{{ latestBurstLabel }}</strong>
-              </article>
-
-              <article class="miniStat">
-                <span>Peak burst</span>
-                <strong>{{ peakBurstLabel }}</strong>
-              </article>
-
-              <article class="miniStat">
-                <span>Average burst</span>
-                <strong>{{ avgBurstLabel }}</strong>
-              </article>
-
-              <article class="miniStat">
-                <span>Session age</span>
-                <strong>{{ sessionAgeLabel }}</strong>
-              </article>
-            </div>
-
-            <div class="lineChartWrap" *ngIf="sessionSamples.length > 0; else noChart">
-              <svg viewBox="0 0 100 44" preserveAspectRatio="none" class="lineChart" aria-hidden="true">
-                <line x1="0" y1="44" x2="100" y2="44" class="axisLine"></line>
-                <line x1="0" y1="30" x2="100" y2="30" class="gridLine"></line>
-                <line x1="0" y1="16" x2="100" y2="16" class="gridLine"></line>
-
-                <polygon [attr.points]="chartAreaPoints" class="areaFill"></polygon>
-                <polyline [attr.points]="chartPoints" class="lineStroke"></polyline>
-              </svg>
-
-              <div class="chartHint">
-                Real interval-by-interval transfer measured from resource timing entries captured during this page session.
-              </div>
-            </div>
-
-            <ng-template #noChart>
-              <div class="emptyState">
-                Live graph will appear as measured resource data is collected for this route session.
-              </div>
-            </ng-template>
-          </div>
-        </section>
-
-        <section class="panel cardShell">
-          <div class="sectionHead">
-            <div>
-              <p class="kicker">Top hosts</p>
-              <h2>Which hosts contributed most to measured transfer</h2>
-            </div>
-            <span class="headBadge subtle">{{ distinctHostCount }} hosts</span>
-          </div>
-
-          <div class="hostList" *ngIf="hostRowsForView.length; else noHosts">
-            <article class="hostRow" *ngFor="let row of hostRowsForView; trackBy: trackByHost">
-              <div class="hostTop">
-                <div class="hostMain">
-                  <div class="hostTitle">{{ row.host }}</div>
-                  <div class="hostMeta">
-                    <span>{{ row.label }}</span>
-                    <span>{{ row.requestCount }} requests</span>
-                    <span>{{ row.sharePercent }}% of measured transfer</span>
-                    <span>Max {{ formatDuration(row.maxDurationMs) }}</span>
-                  </div>
-                </div>
-
-                <div class="hostValue">{{ formatBytes(row.transferBytes) }}</div>
-              </div>
-
-              <div class="hostBar">
-                <div class="hostBarFill" [style.width.%]="row.width"></div>
-              </div>
-
-              <div class="hostStats">
-                <div><span>Transfer</span><strong>{{ formatBytes(row.transferBytes) }}</strong></div>
-                <div><span>Encoded</span><strong>{{ formatBytes(row.encodedBytes) }}</strong></div>
-                <div><span>Decoded</span><strong>{{ formatBytes(row.decodedBytes) }}</strong></div>
-              </div>
-            </article>
-          </div>
-
-          <ng-template #noHosts>
-            <div class="emptyState">
-              No measurable host transfer entries yet for this route session.
-            </div>
-          </ng-template>
-        </section>
-
-        <section class="panel cardShell">
-          <div class="sectionHead">
-            <div>
-              <p class="kicker">Largest requests</p>
-              <h2>Top measured resources in this session</h2>
-            </div>
-            <span class="headBadge subtle">Real timing data</span>
-          </div>
-
-          <div class="resourceList" *ngIf="topResources.length; else noResources">
-            <article class="resourceRow" *ngFor="let res of topResources; trackBy: trackByResource">
-              <div class="resourceMain">
-                <div class="resourceTitle">{{ res.name }}</div>
-                <div class="resourceMeta">
-                  <span>{{ res.host }}</span>
-                  <span>{{ res.thirdParty ? "Third-party" : "Same origin" }}</span>
-                  <span>{{ res.initiatorType || "resource" }}</span>
-                  <span>{{ formatDuration(res.durationMs) }}</span>
-                </div>
-              </div>
-
-              <div class="resourceStats">
-                <div><span>Transfer</span><strong>{{ formatBytes(res.transferBytes) }}</strong></div>
-                <div><span>Encoded</span><strong>{{ formatBytes(res.encodedBytes) }}</strong></div>
-                <div><span>Decoded</span><strong>{{ formatBytes(res.decodedBytes) }}</strong></div>
-              </div>
-            </article>
-          </div>
-
-          <ng-template #noResources>
-            <div class="emptyState">
-              No measurable resource timing entries yet for this route session.
-            </div>
-          </ng-template>
-        </section>
+    <section class="du-card">
+      <h2>Where it came from</h2>
+      <div class="du-row" *ngFor="let row of hostRowsForView; trackBy: trackByHost">
+        <div class="du-line"><span>{{ row.host }}</span><strong>{{ formatBytes(row.transferBytes) }}</strong></div>
+        <div class="du-bar"><i [style.width.%]="row.width"></i></div>
+        <small>{{ row.label }} · {{ row.requestCount }} requests</small>
       </div>
+      <p class="du-empty" *ngIf="!hostRowsForView.length">Nothing measured yet.</p>
+    </section>
 
-      <aside class="sideCol">
-        <section class="panel cardShell">
-          <div class="sectionHead">
-            <div>
-              <p class="kicker">Session facts</p>
-              <h2>Measured route-session summary</h2>
-            </div>
-            <span class="headBadge">Live</span>
-          </div>
+    <section class="du-card">
+      <h2>Biggest files</h2>
+      <div class="du-row" *ngFor="let res of topResources.slice(0, 5); trackBy: trackByResource">
+        <div class="du-line"><span>{{ res.name }}</span><strong>{{ formatBytes(res.transferBytes) }}</strong></div>
+        <small>{{ res.host }} · {{ formatDuration(res.durationMs) }}</small>
+      </div>
+      <p class="du-empty" *ngIf="!topResources.length">Nothing measured yet.</p>
+    </section>
 
-          <div class="factsGrid sideFacts">
-            <article class="factCard" *ngFor="let row of sessionRows; trackBy: trackByLabel">
-              <div class="factLabel">{{ row.label }}</div>
-              <div class="factValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
-              <div class="factHelp" *ngIf="row.helper">{{ row.helper }}</div>
-            </article>
-          </div>
-        </section>
-
-        <section class="panel cardShell">
-          <div class="sectionHead">
-            <div>
-              <p class="kicker">Connection</p>
-              <h2>Live browser network values</h2>
-            </div>
-            <span class="headBadge subtle">Detected</span>
-          </div>
-
-          <div class="factsGrid sideFacts">
-            <article class="factCard" *ngFor="let row of networkRows; trackBy: trackByLabel">
-              <div class="factLabel">{{ row.label }}</div>
-              <div class="factValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
-              <div class="factHelp" *ngIf="row.helper">{{ row.helper }}</div>
-            </article>
-          </div>
-        </section>
-
-        <section class="panel cardShell">
-          <div class="sectionHead">
-            <div>
-              <p class="kicker">Device snapshot</p>
-              <h2>Browser and system details</h2>
-            </div>
-            <span class="headBadge subtle">Real values</span>
-          </div>
-
-          <div class="factsGrid sideFacts">
-            <article class="factCard" *ngFor="let row of deviceRows; trackBy: trackByLabel">
-              <div class="factLabel">{{ row.label }}</div>
-              <div class="factValue">{{ row.value }}</div>
-            </article>
-          </div>
-        </section>
-
-        <section class="panel cardShell">
-          <div class="sectionHead">
-            <div>
-              <p class="kicker">Storage</p>
-              <h2>Origin quota and local usage</h2>
-            </div>
-            <span class="headBadge subtle">
-              {{ storageSupported ? "Supported" : "Unavailable" }}
-            </span>
-          </div>
-
-          <div class="factsGrid sideFacts">
-            <article class="factCard" *ngFor="let row of storageRows; trackBy: trackByLabel">
-              <div class="factLabel">{{ row.label }}</div>
-              <div class="factValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
-            </article>
-          </div>
-
-          <div class="usageDetails" *ngIf="storageDetails.length">
-            <div class="usageDetailsTitle">Storage breakdown</div>
-            <div class="usageDetailsList">
-              <div class="usageDetailsRow" *ngFor="let item of storageDetails">
-                <span>{{ item.key }}</span>
-                <strong>{{ formatBytes(item.value) }}</strong>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="panel cardShell">
-          <div class="sectionHead">
-            <div>
-              <p class="kicker">Impact insights</p>
-              <h2>Measured session interpretations</h2>
-            </div>
-            <span class="headBadge subtle">No fake scoring</span>
-          </div>
-
-          <div class="insightList">
-            <article class="insightCard" *ngFor="let item of insights; trackBy: trackByInsight">
-              <div class="insightTitle">{{ item.title }}</div>
-              <div class="insightValue" [ngClass]="toneClass(item.tone)">{{ item.value }}</div>
-              <p class="insightText">{{ item.detail }}</p>
-            </article>
-          </div>
-        </section>
-
-        <section class="panel cardShell">
-          <div class="sectionHead">
-            <div>
-              <p class="kicker">API support</p>
-              <h2>What this browser exposes</h2>
-            </div>
-            <span class="headBadge subtle">Compatibility</span>
-          </div>
-
-          <div class="factsGrid sideFacts">
-            <article class="factCard" *ngFor="let row of supportRows; trackBy: trackByLabel">
-              <div class="factLabel">{{ row.label }}</div>
-              <div class="factValue" [ngClass]="toneClass(row.tone)">{{ row.value }}</div>
-            </article>
-          </div>
-        </section>
-
-        <section class="panel cardShell">
-          <div class="sectionHead">
-            <div>
-              <p class="kicker">Not available on websites</p>
-              <h2>Shown clearly instead of faking it</h2>
-            </div>
-          </div>
-
-          <div class="limitList">
-            <div class="limitItem">Full browser history across all sites</div>
-            <div class="limitItem">Exact Android / iOS device-wide data totals</div>
-            <div class="limitItem">Per-app mobile data ranking from phone settings</div>
-            <div class="limitItem">Exact carrier billing-cycle usage without a native app or extension</div>
-          </div>
-        </section>
-      </aside>
-    </div>
+    <section class="du-card">
+      <h2>What this means</h2>
+      <div class="du-row" *ngFor="let item of insights; trackBy: trackByInsight">
+        <div class="du-line"><span>{{ item.title }}</span><strong>{{ item.value }}</strong></div>
+        <small>{{ item.detail }}</small>
+      </div>
+    </section>
   </div>
+
+  <details class="du-card">
+    <summary>Connection and device details</summary>
+    <dl>
+      <ng-container *ngFor="let row of networkRows; trackBy: trackByLabel"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></ng-container>
+      <ng-container *ngFor="let row of deviceRows; trackBy: trackByLabel"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></ng-container>
+    </dl>
+  </details>
+
+  <details class="du-card">
+    <summary>Storage used by this site</summary>
+    <dl>
+      <ng-container *ngFor="let row of storageRows; trackBy: trackByLabel"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></ng-container>
+    </dl>
+  </details>
+
+  <details class="du-card">
+    <summary>What a website cannot see</summary>
+    <p>No website can read your phone's total mobile data, usage per app, your history on other sites or your carrier bill. Check those in your phone's Settings.</p>
+    <p>Some outside sources hide their file sizes, so the total can be lower than the real figure.</p>
+  </details>
 </div>

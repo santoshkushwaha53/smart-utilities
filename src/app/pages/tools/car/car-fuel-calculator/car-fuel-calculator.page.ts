@@ -1,3 +1,4 @@
+import { ResultShareComponent } from '../../../../shared/result-share/result-share.component';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpClientModule, HttpParams } from '@angular/common/http';
 import {
@@ -161,7 +162,7 @@ const REGIONAL_DEFAULTS: Record<string, RegionalDefaults> = {
 @Component({
   selector: 'app-car-fuel-calculator',
   standalone: true,
-  imports: [CommonModule, FormsModule, HttpClientModule],
+  imports: [ResultShareComponent, CommonModule, FormsModule, HttpClientModule],
   templateUrl: './car-fuel-calculator.page.html',
   styleUrls: ['./car-fuel-calculator.page.scss']
 })

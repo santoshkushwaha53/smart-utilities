@@ -1,3 +1,4 @@
+import { ResultShareComponent } from "../../../shared/result-share/result-share.component";
 import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, OnInit } from "@angular/core";
 import { RouterLink } from "@angular/router";
@@ -50,7 +51,7 @@ interface InsightRow {
 @Component({
   selector: "app-data-usage-calculator-page",
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ResultShareComponent],
   templateUrl: "./data-usage-calculator.page.html",
   styleUrls: ["./data-usage-calculator.page.scss"],
 })
@@ -114,8 +115,9 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
   private connectionChangeHandler?: () => void;
 
   ngOnInit(): void {
-    this.routeSessionStartedAt = Date.now();
-    this.routeSessionPerfStart = typeof performance !== "undefined" ? performance.now() : 0;
+    // count everything since the site was opened, including this page's own files
+    this.routeSessionStartedAt = Date.now() - (typeof performance !== "undefined" ? performance.now() : 0);
+    this.routeSessionPerfStart = 0;
 
     this.refreshAll();
 
@@ -418,6 +420,15 @@ export class DataUsageCalculatorPage implements OnInit, OnDestroy {
         decodedBytes: totalDecoded,
       },
     ].slice(-this.maxSamples);
+  }
+
+  get shareLines() {
+    return [
+      { label: "Data used since you opened the site", value: this.formatBytes(this.totalTransferBytes) },
+      { label: "Requests", value: this.measuredResourceCount },
+      { label: "Sources", value: this.distinctHostCount },
+      ...(this.downlinkMbps != null ? [{ label: "Speed estimate", value: `${this.downlinkMbps} Mbps` }] : []),
+    ];
   }
 
   get heroRows(): FactRow[] {

@@ -347,7 +347,7 @@ export const ALL_CALCS: CalcConfig[] = [
   {
     slug: "fd",
     title: "FD Calculator",
-    desc: "Fixed deposit maturity value (simple yearly compounding).",
+    desc: "Fixed deposit maturity value, compounded every quarter like most banks.",
     category: "Finance",
     keywords: ["fd", "fixed deposit", "maturity", "interest"],
     fields: [
@@ -360,7 +360,7 @@ export const ALL_CALCS: CalcConfig[] = [
       const P = n(v["p"]);
       const R = n(v["r"]);
       const Y = n(v["y"]);
-      const A = P * Math.pow(1 + R / 100, Y);
+      const A = P * Math.pow(1 + R / 400, 4 * Y);
       return [
         { label: "Maturity value", value: fmtINR(A) },
         { label: "Interest earned", value: fmtINR(A - P) },
@@ -386,9 +386,9 @@ export const ALL_CALCS: CalcConfig[] = [
       const Y = Math.max(1, Math.floor(n(v["y"], 5)));
 
       const nMonths = Y * 12;
-      const i = annual / 12 / 100;
-
-      const fv = i === 0 ? M * nMonths : M * ((Math.pow(1 + i, nMonths) - 1) / i);
+      // each deposit grows with quarterly compounding for the months it stays in
+      let fv = 0;
+      for (let left = nMonths; left > 0; left--) fv += M * Math.pow(1 + annual / 400, left / 3);
       const invested = M * nMonths;
 
       return [
@@ -528,14 +528,14 @@ export const ALL_CALCS: CalcConfig[] = [
       const oldTotalCost = oldLoan.interest;
       const newTotalCost = newLoan.interest + procFee + (P * (closurePct / 100));
 
-      const savings = Math.max(0, oldTotalCost - newTotalCost);
+      const savings = oldTotalCost - newTotalCost;
 
       return [
         { label: "Current EMI (approx)", value: fmtINR(oldLoan.emi), hint: `APR ${oldR}%` },
         { label: "New EMI (approx)", value: fmtINR(newLoan.emi), hint: `APR ${newR}%` },
         { label: "Old remaining interest (approx)", value: fmtINR(oldLoan.interest) },
         { label: "New interest + fees (approx)", value: fmtINR(newTotalCost), hint: "Interest + processing fee + closure fee" },
-        { label: "Estimated savings", value: fmtINR(savings) },
+        { label: savings >= 0 ? "Estimated savings" : "Extra cost if you switch", value: fmtINR(Math.abs(savings)) },
       ];
     },
   },
@@ -578,25 +578,32 @@ export const ALL_CALCS: CalcConfig[] = [
       return Math.max(0, t);
     };
 
-    const taxIndiaNew = (x: number) =>
-      taxBySlabs(x, [
-        { upTo: 300000, rate: 0 },
-        { upTo: 700000, rate: 0.05 },
-        { upTo: 1000000, rate: 0.1 },
-        { upTo: 1200000, rate: 0.15 },
-        { upTo: 1500000, rate: 0.2 },
+    // Tax year 2026-27. Surcharge above 50 lakh is not included.
+    const taxIndiaNew = (x: number) => {
+      const t = taxBySlabs(x, [
+        { upTo: 400000, rate: 0 },
+        { upTo: 800000, rate: 0.05 },
+        { upTo: 1200000, rate: 0.1 },
+        { upTo: 1600000, rate: 0.15 },
+        { upTo: 2000000, rate: 0.2 },
+        { upTo: 2400000, rate: 0.25 },
         { upTo: 999999999, rate: 0.3 },
       ]);
+      // full rebate up to 12 lakh; just above it, tax cannot exceed the extra income
+      return x <= 1200000 ? 0 : Math.min(t, x - 1200000);
+    };
 
-    const taxIndiaOld = (x: number) =>
-      taxBySlabs(x, [
+    const taxIndiaOld = (x: number) => {
+      const t = taxBySlabs(x, [
         { upTo: 250000, rate: 0 },
         { upTo: 500000, rate: 0.05 },
         { upTo: 1000000, rate: 0.2 },
         { upTo: 999999999, rate: 0.3 },
       ]);
+      return x <= 500000 ? 0 : t;
+    };
 
-    const taxMalaysiaBasic = (x: number) =>
+    const malaysiaSlabTax = (x: number) =>
       taxBySlabs(x, [
         { upTo: 5000, rate: 0.0 },
         { upTo: 20000, rate: 0.01 },
@@ -610,6 +617,10 @@ export const ALL_CALCS: CalcConfig[] = [
         { upTo: 999999999, rate: 0.30 },
       ]);
 
+    // RM400 rebate when chargeable income is RM35,000 or less
+    const taxMalaysiaBasic = (x: number) =>
+      Math.max(0, malaysiaSlabTax(x) - (x <= 35000 ? 400 : 0));
+
     const fmtMoney = (amt: number, currency: string) => {
       if (currency === "INR") return fmtINR(amt);
       return fmtCurrency(round2(amt), currency);
@@ -618,8 +629,8 @@ export const ALL_CALCS: CalcConfig[] = [
     const workCalcs: CalcConfig[] = [
       {
         slug: "salary",
-        title: "Salary Calculator (Pro – Take-home, Tax Split + Custom Slabs)",
-        desc: "Estimate take-home pay using progressive tax slabs + PF/EPF, insurance and deductions. Supports Custom Slabs JSON and includes donut split + formulas.",
+        title: "Salary Calculator",
+        desc: "Take-home pay after tax and PF/EPF, for India and Malaysia.",
         category: "Work",
         keywords: ["salary", "take home", "income tax slabs", "pf", "epf", "in hand", "deductions", "insurance", "custom slabs json"],
         fields: [
@@ -632,8 +643,7 @@ export const ALL_CALCS: CalcConfig[] = [
           { key: "profTax", label: "Professional tax / Other payroll tax", type: "number", min: 0, step: 100, suffix: "₹/MYR" },
           { key: "medical", label: "Medical insurance (premium)", type: "number", min: 0, step: 100, suffix: "₹/MYR" },
           { key: "otherDed", label: "Other deductions (EMI, canteen, etc.)", type: "number", min: 0, step: 100, suffix: "₹/MYR" },
-          { key: "regime", label: "Tax regime (India)", type: "select", options: [{ label: "New regime (AY 2025-26 style slabs)", value: "new" }, { label: "Old regime (basic slabs)", value: "old" }] },
-          { key: "stdDed", label: "Standard deduction (annual)", type: "number", min: 0, step: 1000, suffix: "₹" },
+          { key: "regime", label: "Tax regime (India)", type: "select", options: [{ label: "New regime (tax year 2026-27)", value: "new" }, { label: "Old regime (tax year 2026-27)", value: "old" }] },
           { key: "ded80c", label: "80C / investments (annual)", type: "number", min: 0, step: 1000, suffix: "₹" },
           { key: "ded80d", label: "80D / medical (annual)", type: "number", min: 0, step: 1000, suffix: "₹" },
           { key: "myRelief", label: "Reliefs/deductions (annual, MY)", type: "number", min: 0, step: 100, suffix: "MYR" },
@@ -667,7 +677,6 @@ export const ALL_CALCS: CalcConfig[] = [
           medical: 500,
           otherDed: 0,
           regime: "new",
-          stdDed: 50000,
           ded80c: 150000,
           ded80d: 25000,
           myRelief: 9000,
@@ -689,8 +698,8 @@ export const ALL_CALCS: CalcConfig[] = [
           const medical = Math.max(0, n(v["medical"]));
           const otherDed = Math.max(0, n(v["otherDed"]));
 
-          const stdDed = Math.max(0, n(v["stdDed"]));
-          const ded80c = Math.max(0, n(v["ded80c"]));
+          const stdDed = String(v["regime"] || "new") === "old" ? 50000 : 75000;
+          const ded80c = clamp(n(v["ded80c"]), 0, 150000);
           const ded80d = Math.max(0, n(v["ded80d"]));
           const regime = String(v["regime"] || "new");
           const myRelief = Math.max(0, n(v["myRelief"]));
@@ -736,7 +745,7 @@ export const ALL_CALCS: CalcConfig[] = [
               const baseTax = regime === "old" ? taxIndiaOld(taxable) : taxIndiaNew(taxable);
               const cess = baseTax * 0.04;
               annualTax = baseTax + cess;
-              slabsUsedText += ` • India ${regime.toUpperCase()} • +4% cess`;
+              slabsUsedText += ` • India ${regime.toUpperCase()}, 2026-27 • rebate applied • +4% cess`;
             } else {
               annualTax = taxMalaysiaBasic(taxable);
               slabsUsedText += " • Malaysia (basic estimate)";
@@ -764,7 +773,7 @@ export const ALL_CALCS: CalcConfig[] = [
             {
               label: "Total deductions used (annual)",
               value: fmt(annualDeductions),
-              hint: country === "IN" ? "Std deduction + (80C/80D if Old regime)" : "MY relief (user input)",
+              hint: country === "IN" ? "Standard deduction (75,000 new, 50,000 old) + 80C/80D in old regime" : "MY relief (user input)",
             },
             { label: "Taxable income (annual)", value: fmt(taxable), hint: formula2 },
             { label: "Income tax (annual)", value: fmt(annualTax), hint: slabsUsedText },
@@ -786,8 +795,8 @@ export const ALL_CALCS: CalcConfig[] = [
           const profTax = Math.max(0, n(v["profTax"]));
           const medical = Math.max(0, n(v["medical"]));
           const otherDed = Math.max(0, n(v["otherDed"]));
-          const stdDed = Math.max(0, n(v["stdDed"]));
-          const ded80c = Math.max(0, n(v["ded80c"]));
+          const stdDed = String(v["regime"] || "new") === "old" ? 50000 : 75000;
+          const ded80c = clamp(n(v["ded80c"]), 0, 150000);
           const ded80d = Math.max(0, n(v["ded80d"]));
           const regime = String(v["regime"] || "new");
           const myRelief = Math.max(0, n(v["myRelief"]));
@@ -876,7 +885,7 @@ export const ALL_CALCS: CalcConfig[] = [
             if (country === "IN") {
               const base = regime === "old" ? taxIndiaOld(taxable) : taxIndiaNew(taxable);
               tax = base + base * 0.04;
-              note += ` • India ${regime.toUpperCase()} + 4% cess`;
+              note += ` • India ${regime.toUpperCase()} 2026-27, rebate applied, + 4% cess. Enter income after the standard deduction. Surcharge above ₹50 lakh not included.`;
             } else {
               tax = taxMalaysiaBasic(taxable);
               note += " • Malaysia (basic estimate)";
@@ -917,7 +926,7 @@ export const ALL_CALCS: CalcConfig[] = [
       {
         slug: "hra",
         title: "HRA Exemption Calculator (India)",
-        desc: "Estimate HRA exemption (min of three rule). Useful for salary planning.",
+        desc: "HRA exemption for the old tax regime (lowest of three amounts).",
         category: "Work",
         keywords: ["hra", "rent", "exemption", "salary", "tax"],
         fields: [
@@ -929,8 +938,8 @@ export const ALL_CALCS: CalcConfig[] = [
             label: "City type",
             type: "select",
             options: [
-              { label: "Metro (50% of Basic)", value: "metro" },
-              { label: "Non-metro (40% of Basic)", value: "nonmetro" },
+              { label: "Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad, Pune, Ahmedabad (50%)", value: "metro" },
+              { label: "Any other city (40%)", value: "nonmetro" },
             ],
           },
         ],
@@ -1034,12 +1043,12 @@ export const ALL_CALCS: CalcConfig[] = [
           const years = Math.max(0, Math.floor(n(v["years"])));
           const months = clamp(Math.floor(n(v["months"])), 0, 11);
 
-          const effYears = years + (months >= 6 ? 1 : 0);
-          const gratuity = (basicDa * 15 * effYears) / 26;
+          const effYears = years + (months > 6 ? 1 : 0);
+          const gratuity = Math.min(2000000, (basicDa * 15 * effYears) / 26);
 
           return [
-            { label: "Effective years counted", value: `${effYears} year(s)`, hint: "Months ≥ 6 counted as 1 year (common payroll practice)" },
-            { label: "Estimated gratuity", value: fmtINR(gratuity), hint: "Formula: (Basic+DA) × 15 × Years ÷ 26" },
+            { label: "Effective years counted", value: `${effYears} year(s)`, hint: effYears < 5 ? "Gratuity normally needs 5 years of service" : "More than 6 months counts as 1 year" },
+            { label: "Estimated gratuity", value: fmtINR(gratuity), hint: "(Basic+DA) × 15 × Years ÷ 26, up to ₹20 lakh" },
           ];
         },
       },
@@ -1413,8 +1422,8 @@ export const ALL_CALCS: CalcConfig[] = [
       const f = n(v["final"]);
       const off = o <= 0 ? 0 : ((o - f) / o) * 100;
       return [
-        { label: "Discount %", value: `${round2(off)}%` },
-        { label: "You save", value: fmtINR(Math.max(0, o - f)) },
+        { label: off >= 0 ? "Discount %" : "Price increase %", value: `${round2(Math.abs(off))}%` },
+        { label: off >= 0 ? "You save" : "You pay extra", value: fmtINR(Math.abs(o - f)) },
       ];
     },
   },
@@ -1474,7 +1483,7 @@ export const ALL_CALCS: CalcConfig[] = [
     compute: (v: Record<string, any>) => {
       const m = n(v["monthly"]);
       return [
-        { label: "Weekly target", value: fmtINR(m / 4) },
+        { label: "Weekly target", value: fmtINR((m / 30) * 7) },
         { label: "Daily target", value: fmtINR(m / 30) },
       ];
     },
@@ -1492,7 +1501,7 @@ export const ALL_CALCS: CalcConfig[] = [
     keywords: ["gst", "tax", "india", "inclusive", "exclusive"],
     fields: [
       { key: "amount", label: "Amount", type: "number", min: 0, step: 1, suffix: "₹" },
-      { key: "rate", label: "GST %", type: "number", min: 0, max: 28, step: 0.1, suffix: "%" },
+      { key: "rate", label: "GST % (5, 18 or 40)", type: "number", min: 0, max: 40, step: 0.1, suffix: "%" },
       {
         key: "mode",
         label: "Mode",
@@ -1506,7 +1515,7 @@ export const ALL_CALCS: CalcConfig[] = [
     defaults: { amount: 1000, rate: 18, mode: "add" },
     compute: (v: Record<string, any>) => {
       const amt = n(v["amount"]);
-      const rate = clamp(n(v["rate"]), 0, 28);
+      const rate = clamp(n(v["rate"]), 0, 40);
       const mode = String(v["mode"] || "add");
 
       if (mode === "remove") {
@@ -1537,13 +1546,13 @@ export const ALL_CALCS: CalcConfig[] = [
     fields: [
       { key: "price", label: "Original price", type: "number", min: 0, step: 1, suffix: "₹" },
       { key: "disc", label: "Discount %", type: "number", min: 0, max: 100, step: 0.1, suffix: "%" },
-      { key: "gst", label: "GST %", type: "number", min: 0, max: 28, step: 0.1, suffix: "%" },
+      { key: "gst", label: "GST % (5, 18 or 40)", type: "number", min: 0, max: 40, step: 0.1, suffix: "%" },
     ],
     defaults: { price: 2000, disc: 10, gst: 18 },
     compute: (v: Record<string, any>) => {
       const price = n(v["price"]);
       const disc = clamp(n(v["disc"]), 0, 100);
-      const gst = clamp(n(v["gst"]), 0, 28);
+      const gst = clamp(n(v["gst"]), 0, 40);
 
       const afterDisc = price * (1 - pct(disc));
       const gstAmt = afterDisc * pct(gst);

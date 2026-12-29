@@ -1,47 +1,47 @@
-<div class="hub tone-calc">
-  <section class="wrap">
-    <div class="top">
-      <h1>Calculators</h1>
-      <div class="search">
-        <su-icon name="search" />
-        <input #q type="search" placeholder="Search calculators" aria-label="Search calculators" [value]="query" (input)="query = q.value" />
-      </div>
+<div class="ch">
+  <header class="ch-hero">
+    <h1>Calculators</h1>
+    <p>{{ count }} tools. Instant answers, ready to share.</p>
+    <div class="ch-search">
+      <su-icon name="search" />
+      <input #q type="search" placeholder="Search EMI, tax, GST…" aria-label="Search calculators" [value]="query" (input)="query = q.value" />
+    </div>
+  </header>
+
+  @if (query.trim()) {
+    <div class="ch-list">
+      @for (tool of results(); track tool.link) {
+        <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><span><b>{{ tool.title }}</b><small>{{ tool.desc }}</small></span></a>
+      } @empty {
+        <p class="ch-none">No calculator matches that. Try a shorter word.</p>
+      }
+    </div>
+  } @else {
+    <h2 class="ch-h">Popular</h2>
+    <div class="ch-top">
+      @for (tool of main; track tool.link; let i = $index) {
+        <a [routerLink]="tool.link" [class]="'g' + i"><span aria-hidden="true">{{ marks[i] }}</span><b>{{ tool.title }}</b></a>
+      }
     </div>
 
-    @if (query.trim()) {
-      <div class="rows results">
-        @for (tool of results(); track tool.link) {
-          <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><span><b>{{ tool.title }}</b><small>{{ tool.desc }}</small></span></a>
-        } @empty {
-          <p class="none">No calculator matches that. Try a shorter word.</p>
-        }
-      </div>
-    } @else {
-      <div class="tiles">
-        @for (tool of main; track tool.link) {
-          <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><b>{{ tool.title }}</b></a>
-        }
-      </div>
-
-      <div class="chips" role="group" aria-label="Calculator groups">
-        @for (g of groups; track g.title; let i = $index) {
-          <button type="button" [class.on]="tab === i" [attr.aria-pressed]="tab === i" (click)="tab = i">{{ g.title.split(" ")[0] }}</button>
-        }
-      </div>
-      <div class="cols">
-        @for (g of groups; track g.title; let i = $index) {
-          <div class="col" [class.off]="tab !== i">
-            <h2>{{ g.title }}</h2>
-            <div class="rows">
-              @for (tool of g.tools; track tool.link) {
-                <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><span><b>{{ tool.title }}</b><small>{{ tool.desc }}</small></span></a>
-              }
-            </div>
+    <div class="ch-tabs" role="group" aria-label="Calculator groups">
+      @for (g of groups; track g.title; let i = $index) {
+        <button type="button" [class.on]="tab === i" [attr.aria-pressed]="tab === i" (click)="tab = i">{{ g.title.split(" ")[0] }}</button>
+      }
+    </div>
+    <div class="ch-cols">
+      @for (g of groups; track g.title; let i = $index) {
+        <section [class]="'ch-col c' + i" [class.off]="tab !== i">
+          <h2 class="ch-h">{{ g.title }}</h2>
+          <div class="ch-list">
+            @for (tool of g.tools; track tool.link) {
+              <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><span><b>{{ tool.title }}</b><small>{{ tool.desc }}</small></span></a>
+            }
           </div>
-        }
-      </div>
-    }
+        </section>
+      }
+    </div>
+  }
 
-    <p class="note">Results are estimates for planning. Everything is calculated on your device.</p>
-  </section>
+  <p class="ch-note">Results are estimates for planning. Calculations run on your device.</p>
 </div>

@@ -1,3 +1,4 @@
+import { ResultShareComponent, fieldLines } from '../../../../shared/result-share/result-share.component';
 import { CommonModule } from "@angular/common";
 import { Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
@@ -42,11 +43,15 @@ type CalcSeoAll = {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [ResultShareComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: "./calc-shopping.page.html",
   styleUrls: ["./calc-shopping.page.scss"],
 })
 export class CalcShoppingPage {
+  inputLines() {
+    return fieldLines(this.cfg()?.fields as any, this.model() as any);
+  }
+
   private shoppingSlugs = [
     "discount", "percentage-off", "unit-price", "price-compare", "grocery-budget",
     "gst", "gst-discount", "discount-tax", "profit-margin",
@@ -166,12 +171,10 @@ private trustHero = inject(TrustHeroService);
     // ⭐ HERO TITLE AUTO UPDATE
       effect(() => {
         const title =
-          this.seoTitle() ||
           this.cfg()?.title ||
           "Calculator";
     
         const desc =
-          this.seoDescription() ||
           this.cfg()?.desc ||
           "Free online calculator";
     

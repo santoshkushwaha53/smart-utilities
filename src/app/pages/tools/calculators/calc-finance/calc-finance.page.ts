@@ -1,3 +1,4 @@
+import { ResultShareComponent, fieldLines } from '../../../../shared/result-share/result-share.component';
 import { CommonModule } from "@angular/common";
 import { Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
@@ -80,11 +81,15 @@ type EmiSummary = {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [ResultShareComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: "./calc-finance.page.html",
   styleUrl: "./calc-finance.page.scss",
 })
 export class CalcFinancePage {
+  inputLines() {
+    return fieldLines(this.cfg()?.fields as any, this.model() as any);
+  }
+
 // FILE: src/app/pages/tools/calculators/calc-finance.page.ts
 // Update financeSlugs
 private trustHero = inject(TrustHeroService);
@@ -325,12 +330,10 @@ const annual = rr.annual;
     // ⭐ HERO TITLE AUTO UPDATE
   effect(() => {
     const title =
-      this.seoTitle() ||
       this.cfg()?.title ||
       "Calculator";
 
     const desc =
-      this.seoDescription() ||
       this.cfg()?.desc ||
       "Free online calculator";
 
@@ -418,6 +421,9 @@ const annual = rr.annual;
 
       const sum = this.emiSummary();
       if (sum) {
+        const skip = ["Monthly EMI", "Total interest", "Total payable"];
+        const used = Number(this.model()?.["paidMonths"]) > 0 || Number(this.model()?.["prepayAmount"]) > 0;
+        const early = used ? this.results().filter((r) => !skip.includes(r.label)) : [];
         this.results.set([
           { label: "Monthly EMI (base)", value: sum.baseEmiFmt, hint: "Calculated from principal, rate, tenure" },
           { label: "Total interest (base)", value: sum.totalInterestFmt },
@@ -429,6 +435,7 @@ const annual = rr.annual;
           },
           { label: "Total GST", value: sum.gstTotalFmt, hint: sum.gstPct > 0 ? `GST ${sum.gstPct}% on ${sum.gstOn}` : "No GST applied." },
           { label: "Grand total outflow", value: sum.grandTotalFmt, hint: "Base EMI total + fees + GST + one-time costs" },
+          ...early,
         ]);
       }
     }

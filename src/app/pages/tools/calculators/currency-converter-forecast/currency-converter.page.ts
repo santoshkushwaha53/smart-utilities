@@ -1,3 +1,4 @@
+import { ResultShareComponent } from '../../../../shared/result-share/result-share.component';
 import { CommonModule } from '@angular/common';
 import { Component, HostBinding, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -22,7 +23,7 @@ type ChartPlotPoint = RatePoint & {
 @Component({
   selector: 'app-currency-converter-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, HttpClientModule],
+  imports: [ResultShareComponent, CommonModule, FormsModule, HttpClientModule],
   templateUrl: './currency-converter.page.html',
   styleUrl: './currency-converter.page.scss'
 })
@@ -435,7 +436,7 @@ export class CurrencyConverterPage implements OnInit {
         },
         error: () => {
           this.forecast.set(null);
-          this.errorMessage.set('Unable to load the forecast right now.');
+          // forecast needs our own API; the empty card says so, no page-wide error
         }
       });
   }

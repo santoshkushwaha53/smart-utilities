@@ -43,6 +43,8 @@ function group(title: string, cats: string[]) {
 const GROUPS = [group("Money and loans", ["Finance"]), group("Work and tax", ["Work"]), group("Shopping and GST", ["Shopping", "Combo"])];
 GROUPS[0].tools.push(t("Currency converter", "Live rates and forecast", C + "currency-converter-forecast", "calc", "exchange forex"));
 
+GROUPS[2].tools.push(t("Fuel trip cost", "Fuel, toll and time for a drive", "/tools/car/car-fuel-calculator", "bag", "petrol diesel journey mileage"));
+
 const find = (path: string) => GROUPS.flatMap((g) => g.tools).find((x) => x.link === C + path)!;
 const MAIN: Tool[] = ["finance/emi", "shopping/gst", "finance/sip", "work/salary", "work/income-tax", "shopping/discount"]
   .map(find).map((x) => (x.title === "GST" ? { ...x, icon: "percent" } : x));
@@ -59,6 +61,9 @@ export class CalcHomePage {
   tab = 0;
   readonly main = MAIN;
   readonly groups = GROUPS;
+  readonly count = GROUPS.reduce((n, g) => n + g.tools.length, 0);
+  /** big symbol on the popular tiles */
+  readonly marks = ["₹", "%", "↗", "💼", "🧾", "🏷️"];
   private readonly all = GROUPS.flatMap((g) => g.tools);
 
   results(): Tool[] {

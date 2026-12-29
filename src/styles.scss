@@ -143,3 +143,46 @@ app-shell main.page .avx .stepFlow .stepConnector { margin: 9px 6px 0 !important
 @media (max-width: 600px) {
   app-shell main.page .avx .stepFlow ~ .stage, app-shell main.page .avx .stage { max-height: 250px !important; min-height: 0 !important; }
 }
+
+/* ===== Calculators: inputs and the answer first ===== */
+app-shell .calcUi {
+  .hero { display: none; }
+  .shell .topBar .title, .shell .topBar .hint { display: none; }
+  .shell .topBar { justify-content: flex-end; margin-bottom: 10px; }
+  .panel { border-radius: 22px; }
+  .input, .select { min-height: 48px; font-size: 16px; font-weight: 700; border-radius: 14px; }
+  .input:focus, .select:focus { outline: 3px solid rgba(124, 58, 237, 0.35); border-color: #7c3aed; }
+  .chipRow { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; padding-bottom: 6px; }
+  .chipRow .chip { flex: none; }
+  .chipRow .chip.active { color: #fff; border-color: transparent; background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+  .resGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .resGrid .rRow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border-radius: 14px; padding: 12px; margin: 0; background: var(--card, rgba(127, 127, 127, 0.06)); }
+  .resGrid .rV { font-size: 19px; font-weight: 800; text-align: left; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 899px) {
+  app-shell .segPage.calcUi .chipRow .chip, app-shell .workPage.calcUi .chipRow .chip { white-space: nowrap; }
+}
+
+@media (min-width: 900px) {
+  app-shell .segPage.calcUi .chipRow .chip, app-shell .workPage.calcUi .chipRow .chip { white-space: normal; text-align: left; }
+  app-shell .segPage.calcUi .grid > .panel:nth-child(2), app-shell .workPage.calcUi .grid > .panel:nth-child(2) { position: sticky; top: 76px; align-self: start; }
+}
+
+@media (max-width: 767px) {
+  app-shell .segPage.calcUi, app-shell .workPage.calcUi {
+    padding-bottom: 76px; /* room for the pinned result bar */
+    .shell .topBar .search, .shell .topBar input.input, .shell .topBar .select { display: none; }
+  }
+  app-shell .workPage.calcUi .switcher { display: flex; flex-direction: row; gap: 8px; }
+  app-shell .workPage.calcUi .switcher .btn { flex: 1; }
+  app-shell app-car-fuel-calculator {
+    .trustChips, .heroMetaCards, .heroCopy > p { display: none !important; }
+    padding-bottom: 76px;
+  }
+  app-shell app-currency-converter-page .currencyPage { padding-bottom: 76px;
+    .heroCopy { order: 2; }
+    .heroWrap { display: flex; flex-direction: column; }
+    .heroCopy > p, .eyebrowRow, .heroTrust { display: none; }
+  }
+}

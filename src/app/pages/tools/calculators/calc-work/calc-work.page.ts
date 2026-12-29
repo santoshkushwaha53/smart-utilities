@@ -1,3 +1,4 @@
+import { ResultShareComponent, fieldLines } from '../../../../shared/result-share/result-share.component';
 // FILE: src/app/pages/tools/calculators/work/calc-work.page.ts
 import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, computed, effect, inject, signal } from "@angular/core";
@@ -33,11 +34,15 @@ type NextAction = { slug: string; label: string; hint: string };
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [ResultShareComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: "./calc-work.page.html",
   styleUrls: ["./calc-work.page.scss"],
 })
 export class CalcWorkPage implements OnDestroy {
+  inputLines() {
+    return fieldLines(this.cfg()?.fields as any, this.model() as any);
+  }
+
   // Core state
   cfg = signal<CalcConfig | null>(null);
   model = signal<Record<string, any>>({});
@@ -279,8 +284,8 @@ export class CalcWorkPage implements OnDestroy {
     });
 
     effect(() => {
-      const title = this.seoTitle() || this.cfg()?.title || "Calculator";
-      const desc = this.seoDescription() || this.cfg()?.desc || "Free online calculator";
+      const title = this.cfg()?.title || "Calculator";
+      const desc = this.cfg()?.desc || "Free online calculator";
       this.trustHero.set({ title, subtitle: desc, enabled: true });
     });
   }
