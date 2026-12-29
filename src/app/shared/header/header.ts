@@ -9,24 +9,24 @@ import { IconComponent } from "../ui/icon";
 import { searchTools, type SearchHit } from "../ui/tool-search";
 
 const MAIN = [
-  { title: "PDF", short: "PDF", path: "/tools/pdf", icon: "pdf", tone: "pdf" },
-  { title: "Images", short: "Images", path: "/tools/image-tools", icon: "image", tone: "image" },
-  { title: "Audio and video", short: "Audio/Video", path: "/tools/audio-video-studio", icon: "video", tone: "av" },
-  { title: "Office", short: "Office", path: "/tools/office-tools", icon: "office", tone: "office" },
-  { title: "Calculators", short: "Calculators", path: "/tools/calculators", icon: "calc", tone: "calc" },
-  { title: "Developer", short: "Developer", path: "/dev-tools", icon: "code", tone: "dev" },
+  { title: "PDF", short: "PDF", path: "/tools/pdf", icon: "pdf", tone: "pdf", sub: "Merge, split, sign" },
+  { title: "Images", short: "Images", path: "/tools/image-tools", icon: "image", tone: "image", sub: "Edit and compress" },
+  { title: "Audio and video", short: "Audio/Video", path: "/tools/audio-video-studio", icon: "video", tone: "av", sub: "Reels and clips" },
+  { title: "Office", short: "Office", path: "/tools/office-tools", icon: "office", tone: "office", sub: "Excel, CSV, docs" },
+  { title: "Calculators", short: "Calculators", path: "/tools/calculators", icon: "calc", tone: "calc", sub: "Money and daily" },
+  { title: "Developer", short: "Developer", path: "/dev-tools", icon: "code", tone: "dev", sub: "JSON, code, data" },
 ];
 
-const l = (title: string, path: string) => ({ title, path });
+const l = (title: string, path: string, icon: string, short = title) => ({ title, path, icon, short });
 const GROUPS = [
-  { title: "Create", links: [l("QR code", "/tools/qr-code"), l("Barcode", "/barcode"), l("AI tools", "/ai-tools"), l("Social media", "/tools/social")] },
+  { title: "Create", links: [l("QR code", "/tools/qr-code", "qr"), l("Barcode", "/barcode", "barcode"), l("AI tools", "/ai-tools", "sparkle"), l("Social media", "/tools/social", "share", "Social")] },
   { title: "Files and sharing", links: [
-    l("File converter", "/tools/file-conversion"), l("Compare files", "/tools/file-comparator"), l("Device share", "/tools/local-share"),
-    l("Screen share", "/screen-share"), l("Private messenger", "/private-messenger"), l("Camera monitor", "/live-camera-monitor"),
+    l("File converter", "/tools/file-conversion", "rotate", "Convert"), l("Compare files", "/tools/file-comparator", "split", "Compare"), l("Device share", "/tools/local-share", "upload"),
+    l("Screen share", "/screen-share", "screen"), l("Private messenger", "/private-messenger", "chat", "Messenger"), l("Camera monitor", "/live-camera-monitor", "camera", "Camera"),
   ] },
   { title: "Check and live", links: [
-    l("Security tools", "/tools/security"), l("Web trust", "/tools/web-trust"), l("Currency rates", "/tools/calculators/currency-converter-forecast"),
-    l("Gold and silver", "/finance/gold-silver-live-rates"), l("Car parking", "/tools/car"), l("All tools", "/tools"),
+    l("Security tools", "/tools/security", "lock", "Security"), l("Web trust", "/tools/web-trust", "shield"), l("Currency rates", "/tools/calculators/currency-converter-forecast", "money", "Currency"),
+    l("Gold and silver", "/finance/gold-silver-live-rates", "coin", "Gold rate"), l("Car parking", "/tools/car", "car", "Parking"), l("All tools", "/tools", "grid"),
   ] },
 ];
 

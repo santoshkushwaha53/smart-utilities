@@ -41,7 +41,7 @@
     <button type="button" class="menuSearch mobileOnly" (click)="openSearch()"><su-icon name="search" />Search all tools</button>
     <div class="cats mobileOnly">
       @for (m of main; track m.path) {
-        <a [routerLink]="m.path" [class]="'tone-' + m.tone"><i><su-icon [name]="m.icon" /></i>{{ m.short }}</a>
+        <a [routerLink]="m.path" [class]="'tone-' + m.tone"><i><su-icon [name]="m.icon" /></i><span><b>{{ m.short }}</b><small>{{ m.sub }}</small></span></a>
       }
     </div>
     <div class="groups">
@@ -49,7 +49,7 @@
         <div class="group">
           <h3>{{ g.title }}</h3>
           <div class="glinks">
-            @for (x of g.links; track x.path) { <a [routerLink]="x.path">{{ x.title }}</a> }
+            @for (x of g.links; track x.path) { <a [routerLink]="x.path" [attr.aria-label]="x.title"><i><su-icon [name]="x.icon" /></i><span class="full">{{ x.title }}</span><span class="short">{{ x.short }}</span></a> }
           </div>
         </div>
       }
@@ -59,9 +59,9 @@
           <button type="button" (click)="install()"><su-icon name="download" />Install app</button>
         }
         <button type="button" (click)="reload()"><su-icon name="rotate" />Reload app</button>
-        <a routerLink="/blog">Blog</a>
-        <a routerLink="/about">About</a>
-        <a routerLink="/contact">Contact</a>
+        <a routerLink="/blog"><su-icon class="mobileOnly" name="edit" />Blog</a>
+        <a routerLink="/about"><su-icon class="mobileOnly" name="info" />About</a>
+        <a routerLink="/contact"><su-icon class="mobileOnly" name="mail" />Contact</a>
       </div>
     </div>
     @if (installHint()) { <p class="hint">{{ installHint() }}</p> }
