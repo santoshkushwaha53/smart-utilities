@@ -1237,3 +1237,19 @@
     height: 8px;
   }
 }
+/* desktop uses the button in the side panel; narrower screens pin one above the tab bar */
+.mergeBar { display: none; }
+@media (max-width: 1099px) {
+  .sideMerge { display: none; }
+  .mergeBar {
+    display: block; position: fixed; left: 0; right: 0; z-index: 55;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    padding: 10px 14px; background: var(--bg); border-top: 1px solid var(--borderSoft);
+  }
+  .mergeBar .btn { width: 100%; max-width: 560px; min-height: 50px; margin: 0 auto; display: block; }
+  .premiumMergePdfPage:has(.mergeBar) { padding-bottom: 80px; }
+}
+
+/* solid, so an enabled button doesn't read as disabled */
+.mergeBar .btn.primary, .sideMerge .btn.primary { background: var(--su-accent); border-color: var(--su-accent); color: var(--bg); }
+.mergeBar .btn.primary:disabled, .sideMerge .btn.primary:disabled { opacity: .45; }
