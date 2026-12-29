@@ -21,6 +21,7 @@ type OutputMode = 'formatted' | 'minified' | 'tree';
   encapsulation: ViewEncapsulation.None,
   template: `
     <div class="jsonProcessTool">
+<div class="stepFlow"><div class="stepNode" [class.done]="!!input"><span class="stepCircle">1</span><span class="stepText">Add data</span></div><span class="stepConnector" aria-hidden="true"></span><div class="stepNode" [class.done]="!!renderedOutput"><span class="stepCircle">2</span><span class="stepText">Format</span></div><span class="stepConnector" aria-hidden="true"></span><div class="stepNode" [class.done]="!!renderedOutput"><span class="stepCircle">3</span><span class="stepText">Copy</span></div></div>
       <section class="statsGrid" aria-label="JSON formatter summary">
         <article class="statCard statCard--status" [class.bad]="!!error">
           <div class="statLabel">Status</div>

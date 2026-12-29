@@ -12,6 +12,7 @@ type ActionType = 'format' | 'toJson' | 'copy' | 'clear' | '';
   encapsulation: ViewEncapsulation.None,
   template: `
   <div class="toolCard yamlFormatterTool">
+<div class="stepFlow"><div class="stepNode" [class.done]="!!input"><span class="stepCircle">1</span><span class="stepText">Add data</span></div><span class="stepConnector" aria-hidden="true"></span><div class="stepNode" [class.done]="!!output"><span class="stepCircle">2</span><span class="stepText">Format</span></div><span class="stepConnector" aria-hidden="true"></span><div class="stepNode" [class.done]="!!output"><span class="stepCircle">3</span><span class="stepText">Copy</span></div></div>
     <div class="toolHead">
       <div>
         <div class="toolTitle">YAML Formatter</div>
