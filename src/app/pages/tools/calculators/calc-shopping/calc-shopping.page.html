@@ -97,14 +97,14 @@
       <div class="panel">
         <div class="panelTitle">Results</div>
 
-        <app-result-share [title]="cfg()?.title || 'Calculator'" [lines]="results()" [details]="inputLines()" />
+        <app-result-share #share [title]="cfg()?.title || 'Calculator'" [lines]="results()" [details]="inputLines()" />
 
         <div class="empty" *ngIf="(results()?.length || 0) === 0">
           Enter values to see results.
         </div>
 
         <div class="resGrid" *ngIf="(results()?.length || 0) > 0">
-          <div class="rRow" *ngFor="let r of results()">
+          <div class="rRow" *ngFor="let r of results()" [style.display]="r.label === share.head?.label ? 'none' : null">
             <div class="rK">{{ r.label }}</div>
             <div class="rV mono">{{ r.value }}</div>
             <div class="rH" *ngIf="r.hint">{{ r.hint }}</div>
@@ -131,11 +131,6 @@
           <h3 class="seoH3">Formula</h3>
           <p class="seoP mono">{{ seoFormula() }}</p>
         </div>
-
-        <h3 class="seoH3" *ngIf="seoAdsenseQuestions().length">Popular questions</h3>
-        <ul class="seoList" *ngIf="seoAdsenseQuestions().length">
-          <li *ngFor="let q of seoAdsenseQuestions()">{{ q }}</li>
-        </ul>
 
         <h3 class="seoH3">FAQ</h3>
         <div class="faq" *ngIf="seoFaq().length; else defaultFaq">

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, Input, OnDestroy, inject, signal } from '@angular/core';
 
 export interface ShareLine {
   label: string;
@@ -14,7 +14,27 @@ export interface ShareLine {
   templateUrl: './result-share.component.html',
   styleUrls: ['./result-share.component.scss'],
 })
-export class ResultShareComponent {
+export class ResultShareComponent implements AfterViewChecked, OnDestroy {
+  /** the pinned bar is only useful once the result card has scrolled out of view */
+  readonly cardVisible = signal(true);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private card: Element | null = null;
+  private io?: IntersectionObserver;
+
+  ngAfterViewChecked(): void {
+    const card = this.host.nativeElement.querySelector('.rs-card');
+    if (card === this.card || typeof IntersectionObserver === 'undefined') return;
+    this.card = card;
+    this.io?.disconnect();
+    if (!card) return;
+    this.io = new IntersectionObserver(([e]) => this.cardVisible.set(e.isIntersecting));
+    this.io.observe(card);
+  }
+
+  ngOnDestroy(): void {
+    this.io?.disconnect();
+  }
+
   @Input() title = 'Calculation';
   @Input() lines: ShareLine[] = [];
   /** what was entered, so the person receiving it can follow the result */
