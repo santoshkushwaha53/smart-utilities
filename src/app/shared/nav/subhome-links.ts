@@ -126,13 +126,6 @@ const FAMILY_LINKS: readonly SubhomeLink[] = [
     accent: "green",
     icon: "code",
   },
-  {
-    title: "Social Tools",
-    desc: "Create bios, hashtags, captions and social content.",
-    path: "/tools/social",
-    accent: "pink",
-    icon: "social",
-  },
 ] as const;
 
 const HOME_FAMILY_CARDS: readonly SubhomeLink[] = [

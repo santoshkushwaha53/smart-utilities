@@ -19,7 +19,7 @@ const MAIN = [
 
 const l = (title: string, path: string, icon: string, short = title) => ({ title, path, icon, short });
 const GROUPS = [
-  { title: "Create", links: [l("QR code", "/tools/qr-code", "qr"), l("Barcode", "/barcode", "barcode"), l("AI tools", "/ai-tools", "sparkle"), l("Social media", "/tools/social", "share", "Social")] },
+  { title: "Create", links: [l("QR code", "/tools/qr-code", "qr"), l("Barcode", "/barcode", "barcode"), l("AI tools", "/ai-tools", "sparkle")] },
   { title: "Files and sharing", links: [
     l("File converter", "/tools/file-conversion", "rotate", "Convert"), l("Compare files", "/tools/file-comparator", "split", "Compare"), l("Device share", "/tools/local-share", "upload"),
     l("Screen share", "/screen-share", "screen"), l("Private messenger", "/private-messenger", "chat", "Messenger"), l("Camera monitor", "/live-camera-monitor", "camera", "Camera"),

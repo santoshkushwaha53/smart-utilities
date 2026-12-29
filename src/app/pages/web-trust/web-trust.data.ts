@@ -19,41 +19,7 @@ export interface WebTrustToolItem {
 export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
   
   
-  {
-    id: 'website-safety-checker',
-    slug: 'website-safety-checker',
-    title: 'Website Safety Checker',
-    short: 'Check whether a website looks safe, risky, or suspicious.',
-    description:
-      'Analyze trust signals like HTTPS, domain age, redirects, suspicious patterns, policy pages, and reputation clues to help users assess whether a website deserves caution.',
-    icon: '🛡️',
-    accent: 'navy',
-    category: 'Website Safety',
-    badge: 'Popular',
-    seoTitle: 'Website Safety Checker – Check if a Site Looks Genuine or Suspicious',
-    seoDescription:
-      'Check common website trust signals including HTTPS, domain age, redirects, policy pages, suspicious patterns, and website reputation clues.',
-    heroKicker: 'Website Safety',
-    features: [
-      'Trust summary card',
-      'HTTPS and security checks',
-      'Domain age and expiry overview',
-      'Redirect and canonical checks',
-      'Contact, privacy, and terms page detection',
-      'Suspicious pattern highlights',
-      'Beginner-friendly explanation',
-    ],
-    faqs: [
-      {
-        q: 'Can this tool guarantee a website is safe?',
-        a: 'No. It can highlight trust signals and risk signals, but it cannot guarantee safety. Users should still be careful before making payments, downloading files, or sharing personal details.',
-      },
-      {
-        q: 'What kind of warning signs can be shown?',
-        a: 'Examples include a very new domain, missing legal pages, unusual redirects, broken trust signals, lookalike brand names, or suspicious page patterns.',
-      },
-    ],
-  },
+
   
 
   /*

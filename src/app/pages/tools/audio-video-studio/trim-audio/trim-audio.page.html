@@ -3,7 +3,14 @@
     <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Trim and Split Audio</h1>
   <a class="back" routerLink="/tools/audio-video-studio">← Audio + Video Studio</a>
 
-  <section class="panel">
+  <div class="stepFlow">
+    <div class="stepNode" [class.done]="!!file()"><span class="stepCircle">1</span><span class="stepText">Add audio</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="done()"><span class="stepCircle">2</span><span class="stepText">Trim</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="done()"><span class="stepCircle">3</span><span class="stepText">Download</span></div>
+  </div>
+<section class="panel">
     <label class="drop" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
       <input class="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus" (change)="onPick($event)" [disabled]="busy()" />
       <strong>{{ file()?.name || 'Choose an audio file' }}</strong>

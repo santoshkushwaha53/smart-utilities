@@ -16,7 +16,14 @@
     </div>
 
     <!-- ===================== BATCH CONVERT ===================== -->
-    <div class="mainGrid" *ngIf="mode() === 'convert'">
+    <div class="stepFlow">
+    <div class="stepNode" [class.done]="hasItems()"><span class="stepCircle">1</span><span class="stepText">Add photos</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="doneCount() > 0"><span class="stepCircle">2</span><span class="stepText">Convert</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="doneCount() > 0"><span class="stepCircle">3</span><span class="stepText">Download</span></div>
+  </div>
+<div class="mainGrid" *ngIf="mode() === 'convert'">
       <div class="leftCol">
         <section class="card uploadCard">
           <label class="heroPick">

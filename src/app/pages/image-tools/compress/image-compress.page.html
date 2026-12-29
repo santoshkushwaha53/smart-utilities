@@ -9,26 +9,13 @@
       </div>
     </div>
 
-    <div class="stepFlow plainSteps">
-      <div class="stepNode" [class.done]="mode() === 'single' ? !!file() : batchItems().length > 0">
-        <span class="stepCircle">1</span>
-        <span class="stepText">{{ mode() === 'single' ? 'Browse' : 'Add Images' }}</span>
-      </div>
-
-      <span class="stepConnector" aria-hidden="true"></span>
-
-      <div class="stepNode" [class.done]="mode() === 'single' ? (!!file() && !!outBlob()) : zipReady()">
-        <span class="stepCircle">2</span>
-        <span class="stepText">Compress</span>
-      </div>
-
-      <span class="stepConnector" aria-hidden="true"></span>
-
-      <div class="stepNode" [class.done]="mode() === 'single' ? !!outBlob() : zipReady()">
-        <span class="stepCircle">3</span>
-        <span class="stepText">{{ mode() === 'single' ? 'Download' : 'Download ZIP' }}</span>
-      </div>
-    </div>
+    <div class="stepFlow">
+    <div class="stepNode" [class.done]="!!file() || batchItems().length > 0"><span class="stepCircle">1</span><span class="stepText">Add photo</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="!!outUrl() || zipReady()"><span class="stepCircle">2</span><span class="stepText">Compress</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="!!outUrl() || zipReady()"><span class="stepCircle">3</span><span class="stepText">Download</span></div>
+  </div>
 
     <section class="card imageMenuCard">
       <div class="imageMenuHead">

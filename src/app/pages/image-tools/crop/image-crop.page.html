@@ -91,34 +91,13 @@ FILE: src/app/pages/tools/image-tools/image-crop/image-crop.page.html
 
   <!-- STEPS -->
   <section class="stepsBar" aria-label="Crop flow steps">
-    <div class="stepFlow plainSteps">
-      <div class="stepNode" [class.done]="hasImage()" [class.active]="!hasImage()">
-        <span class="stepCircle">1</span>
-        <span class="stepText">Choose Image</span>
-      </div>
-
-      <span class="stepConnector" aria-hidden="true"></span>
-
-      <div
-        class="stepNode"
-        [class.done]="!!outUrl()"
-        [class.active]="hasImage() && !outUrl()"
-      >
-        <span class="stepCircle">2</span>
-        <span class="stepText">Crop & Preview</span>
-      </div>
-
-      <span class="stepConnector" aria-hidden="true"></span>
-
-      <div
-        class="stepNode"
-        [class.done]="downloadDone()"
-        [class.active]="downloadInProgress() || (!!outUrl() && !downloadDone())"
-      >
-        <span class="stepCircle">3</span>
-        <span class="stepText">Download</span>
-      </div>
-    </div>
+    <div class="stepFlow">
+    <div class="stepNode" [class.done]="!!fileName()"><span class="stepCircle">1</span><span class="stepText">Add photo</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="!!outUrl()"><span class="stepCircle">2</span><span class="stepText">Edit</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="!!outUrl()"><span class="stepCircle">3</span><span class="stepText">Download</span></div>
+  </div>
   </section>
 
   <div class="textTopBar" *ngIf="hasImage() && brushMode()==='text'">

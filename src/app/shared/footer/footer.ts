@@ -16,7 +16,7 @@ export class FooterComponent {
   year = new Date().getFullYear();
 
   // change later to your real email/domain
-  supportEmail = 'support@smartutilities.ai';
+  supportEmail = 'support@smartutilitiesai.com';
 
   columns: FooterColumn[] = [
     {

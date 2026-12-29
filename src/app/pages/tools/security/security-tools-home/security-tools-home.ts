@@ -21,16 +21,7 @@ type SecurityToolCard = {
 })
 export class SecurityToolsHomePage {
   readonly tools: SecurityToolCard[] = [
-    {
-      id: 'ssl-checker',
-      title: 'SSL Certificate Checker',
-      description:
-        'Analyze SSL certificates for validity, expiration dates, issuer information, and security recommendations.',
-      path: '/tools/security/ssl-checker',
-      icon: '🔒',
-      badge: 'Popular',
-      accent: 'blue'
-    },
+
     {
       id: 'headers-analyzer',
       title: 'Security Headers Analyzer',
@@ -51,16 +42,7 @@ export class SecurityToolsHomePage {
       badge: 'Advanced',
       accent: 'purple'
     },
-    {
-      id: 'website-safety-checker',
-      title: 'Website Safety Checker',
-      description:
-        'Comprehensive security analysis to detect malware, phishing, and other web threats.',
-      path: '/tools/security/website-safety-checker',
-      icon: '🔍',
-      badge: 'Comprehensive',
-      accent: 'orange'
-    },
+
     {
       id: 'password-safety-lab',
       title: 'Password Safety Lab',

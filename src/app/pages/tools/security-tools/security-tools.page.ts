@@ -22,15 +22,7 @@ type SecurityTool = {
 })
 export class SecurityToolsPage {
   securityTools: SecurityTool[] = [
-    {
-      id: 'hash-cracker',
-      name: 'Hash Cracker',
-      description: 'Test if your hashes or encrypted keys can be cracked. Identifies weak passwords in 10 seconds.',
-      icon: '🔓',
-      path: '/dev-tools/hash-cracker',
-      category: 'testing',
-      tags: ['hashing', 'password', 'md5', 'sha', 'bcrypt', 'strength'],
-    },
+
     {
       id: 'password-strength',
       name: 'Password Strength Checker',
@@ -40,15 +32,7 @@ export class SecurityToolsPage {
       category: 'validation',
       tags: ['password', 'strength', 'entropy', 'validation'],
     },
-    {
-      id: 'ssl-checker',
-      name: 'SSL/TLS Certificate Checker',
-      description: 'Verify SSL certificates, check expiration dates, and view certificate details.',
-      icon: '🔒',
-      path: '/tools/security/ssl-checker',
-      category: 'analysis',
-      tags: ['ssl', 'tls', 'certificate', 'https', 'domain'],
-    },
+
     {
       id: 'hash-generator',
       name: 'Hash Generator',
@@ -58,15 +42,7 @@ export class SecurityToolsPage {
       category: 'validation',
       tags: ['hash', 'sha256', 'sha512', 'md5', 'hmac', 'bcrypt', 'hashing'],
     },
-    {
-      id: 'ssl-checker',
-      name: 'SSL/TLS Certificate Checker',
-      description: 'Verify SSL certificates, check expiration dates, and view certificate details.',
-      icon: '🔒',
-      path: '/tools/security/ssl-checker',
-      category: 'analysis',
-      tags: ['ssl', 'tls', 'certificate', 'https', 'domain'],
-    },
+
     {
       id: 'security-headers',
       name: 'Security Headers Analyzer',

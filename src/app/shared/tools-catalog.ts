@@ -56,7 +56,7 @@ export const TOOLS_CATALOG: ToolCard[] = [
     accent: "blue",
     icon: "shield",
     keywords:
-      "hash cracker ssl certificate cors validator security headers jwt debugger api key validator encryption",
+      "certificate cors validator security headers jwt debugger api key validator encryption",
   },
   {
     title: "Image Tools Studio",
@@ -123,15 +123,6 @@ export const TOOLS_CATALOG: ToolCard[] = [
     keywords: "dev tools json formatter jwt regex minify encode decode",
   },
   {
-    title: "Social Media Studio",
-    desc: "Create bios, captions, hashtags, fancy text, and share links.",
-    cta: "Open Social Tools",
-    path: "/tools/social",
-    accent: "pink",
-    icon: "social",
-    keywords: "hashtags captions bio whatsapp link utm",
-  },
-  {
     title: "Office Productivity Tools",
     desc: "Work faster with CSV, Excel, JSON, tables, and office helpers.",
     cta: "Open Office Tools",
@@ -176,7 +167,7 @@ export const TOOLS_CATALOG: ToolCard[] = [
     accent: "blue",
     icon: "shield",
     keywords:
-      "website safety checker fake website fraud scam phishing domain origin website history whois ssl https website trust network speed test internet speed download upload ping jitter data usage bandwidth site checker",
+      "website trust network speed test internet speed download upload ping jitter data usage bandwidth site checker",
   },
   {
     title: "Direct Device Share",

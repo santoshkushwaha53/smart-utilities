@@ -257,22 +257,7 @@ export const routes: Routes = [
     },
   },
 },
-{
-  path: "dev-tools/hash-cracker",
-  title: "Hash Cracker — Test Key Strength & Security | SmartUtilities",
-  loadComponent: () =>
-    import("./pages/dev-tools/hash-cracker/hash-cracker.page").then(
-      (m) => m.HashCrackerPage
-    ),
-  data: {
-    trustHero: {
-      enabled: true,
-      title: "Hash Cracker — Check Key Strength",
-      subtitle:
-        "Test if your hashes or encrypted keys can be cracked. Privacy-first tool that runs locally in your browser.",
-    },
-  },
-},
+{ path: "dev-tools/hash-cracker", redirectTo: "tools/security", pathMatch: "full" },
 {
   path: "dev-tools/emoji-categories-designer",
   title:
@@ -1309,37 +1294,9 @@ export const routes: Routes = [
         },
       },
 
-      // ✅ Social
-      {
-        path: "tools/social",
-        loadComponent: () =>
-          import("./pages/tools/social/social-hub.page").then(
-            (m) => m.SocialHubPage
-          ),
-        data: {
-          trustHero: {
-            enabled: true,
-            title: "Social Media Tools",
-            subtitle:
-              "Creator kit for captions, hashtags and links — runs locally, privacy-first.",
-          },
-        },
-      },
-      {
-        path: "tools/social/:slug",
-        loadComponent: () =>
-          import("./pages/tools/social/social-detail.page").then(
-            (m) => m.SocialDetailPage
-          ),
-        data: {
-          trustHero: {
-            enabled: true,
-            title: "Social Tool",
-            subtitle:
-              "Create social content locally — fast, clean output, no uploads.",
-          },
-        },
-      },
+      // Social tools are closed for now; restore the two loadComponent routes to reopen
+      { path: "tools/social", redirectTo: "tools", pathMatch: "full" },
+      { path: "tools/social/:slug", redirectTo: "tools", pathMatch: "full" },
 
       // ✅ Sitemap generator
       {
@@ -2344,13 +2301,7 @@ export const routes: Routes = [
       (m) => m.PasswordGeneratorPage
     )
 },
-{
-  path: 'tools/security/ssl-checker',
-  loadComponent: () =>
-    import('./pages/tools/security/ssl-checker/ssl-checker.page').then(
-      (m) => m.SSLCheckerPage
-    )
-},
+{ path: "tools/security/ssl-checker", redirectTo: "tools/security", pathMatch: "full" },
 {
   path: 'tools/security/headers-analyzer',
   loadComponent: () =>
@@ -2365,13 +2316,7 @@ export const routes: Routes = [
       (m) => m.CorsValidatorPageComponent
     )
 },
-{
-  path: 'tools/security/website-safety-checker',
-  loadComponent: () =>
-    import('./pages/tools/security/website-safety-checker/website-safety-checker.page').then(
-      (m) => m.WebsiteSafetyCheckerPageComponent
-    )
-},
+{ path: "tools/security/website-safety-checker", redirectTo: "tools/security", pathMatch: "full" },
 {
   path: "tools/web-trust/device-security-check",
   title: "Device Security & Browser Risk Check | SmartUtilitiesAI",
@@ -2434,22 +2379,7 @@ export const routes: Routes = [
     },
   },
 },
-{
-  path: "tools/web-trust/website-safety-checker",
-  title: "Website Safety Checker | SmartUtilities",
-  loadComponent: () =>
-    import("./pages/web-trust/website-safety-checker/website-safety-checker.page").then(
-      (m) => m.WebsiteSafetyCheckerPage
-    ),
-  data: {
-    trustHero: {
-      enabled: true,
-      title: "Website Safety Checker",
-      subtitle:
-        "Check whether a website looks safe, risky, or suspicious with live trust signals like HTTPS, domain age, redirects, policy pages, contact details, and warning patterns in a premium trust dashboard.",
-    },
-  },
-},
+{ path: "tools/web-trust/website-safety-checker", redirectTo: "tools/web-trust", pathMatch: "full" },
 {
   path: "tools/web-trust/data-usage-calculator",
   title: "Data Usage Calculator | SmartUtilities",
