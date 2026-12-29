@@ -7,7 +7,14 @@
         <h1>Edit & Sign PDF</h1>
         <p class="sub">Annotate, highlight, add text, draw, and sign your PDF — 100% in your browser, nothing uploaded.</p>
       </div>
-      <label class="bigPickZone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+      <div class="stepFlow">
+    <div class="stepNode" [class.done]="false"><span class="stepCircle">1</span><span class="stepText">Choose PDF</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="false"><span class="stepCircle">2</span><span class="stepText">Edit</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="false"><span class="stepCircle">3</span><span class="stepText">Download</span></div>
+  </div>
+<label class="bigPickZone" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
         <input type="file" accept=".pdf" hidden (change)="onPickFile($event)" />
         <div class="bpzIcon">📝</div>
         <div class="bpzTitle">Drop your PDF here, or click to browse</div>
@@ -26,7 +33,14 @@
 
   <ng-template #editorTpl>
     <div class="fullEditor">
-      <!-- Top bar -->
+      <div class="stepFlow">
+    <div class="stepNode" [class.done]="true"><span class="stepCircle">1</span><span class="stepText">Choose PDF</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="!!savedUrl()"><span class="stepCircle">2</span><span class="stepText">Edit</span></div>
+    <span class="stepConnector" aria-hidden="true"></span>
+    <div class="stepNode" [class.done]="!!savedUrl()"><span class="stepCircle">3</span><span class="stepText">Download</span></div>
+  </div>
+<!-- Top bar -->
       <div class="topBar">
         <a class="backBtn sm" routerLink="/tools/pdf">← Back</a>
         <div class="fileName">{{ file()?.name }}</div>
