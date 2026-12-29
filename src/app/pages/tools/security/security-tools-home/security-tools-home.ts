@@ -26,7 +26,7 @@ export class SecurityToolsHomePage {
       id: 'headers-analyzer',
       title: 'Security Headers Analyzer',
       description:
-        'Check HTTP security headers like CSP, HSTS, X-Frame-Options, and get detailed security recommendations.',
+        'Paste response headers to grade CSP, HSTS and more, with fixes.',
       path: '/tools/security/headers-analyzer',
       icon: '🛡️',
       badge: 'Essential',
@@ -36,7 +36,7 @@ export class SecurityToolsHomePage {
       id: 'cors-validator',
       title: 'CORS Validator',
       description:
-        'Analyze Cross-Origin Resource Sharing (CORS) configuration and validate preflight requests.',
+        'Paste response headers to see which sites can read them.',
       path: '/tools/security/cors-validator',
       icon: '🌐',
       badge: 'Advanced',

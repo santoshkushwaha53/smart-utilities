@@ -1,5 +1,5 @@
-import { Component } from "@angular/core";
-import { RouterLink } from "@angular/router";
+import { Component, inject } from "@angular/core";
+import { Router, RouterLink } from "@angular/router";
 import { CALC_CARDS } from "./calc-catalog";
 import { IconComponent } from "../../../shared/ui/icon";
 
@@ -57,6 +57,7 @@ const MAIN: Tool[] = ["finance/emi", "shopping/gst", "finance/sip", "work/salary
   styleUrls: ["./calc-home.page.scss"],
 })
 export class CalcHomePage {
+  private readonly router = inject(Router);
   query = "";
   tab = 0;
   readonly main = MAIN;
@@ -65,6 +66,11 @@ export class CalcHomePage {
   /** big symbol on the popular tiles */
   readonly marks = ["₹", "%", "↗", "💼", "🧾", "🏷️"];
   private readonly all = GROUPS.flatMap((g) => g.tools);
+
+  go(): void {
+    const first = this.query.trim() ? this.results()[0] : undefined;
+    if (first) this.router.navigateByUrl(first.link);
+  }
 
   results(): Tool[] {
     const terms = this.query.toLowerCase().split(/\s+/).filter(Boolean);

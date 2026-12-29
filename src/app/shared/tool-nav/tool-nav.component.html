@@ -1,0 +1,24 @@
+@if (show()) {
+  @if (place() === 'top') {
+    <nav class="top" aria-label="Breadcrumb">
+      <button type="button" class="back" (click)="back()"><span aria-hidden="true">‹</span> Back</button>
+      <div class="trail">
+        <a routerLink="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <a [routerLink]="group().path" [class.here]="isHub()">{{ group().title }}</a>
+      </div>
+    </nav>
+  } @else {
+    <nav class="next" aria-label="Related tools">
+      <h2>{{ isHub() ? "Jump straight in" : "What next?" }}</h2>
+      <div class="cards">
+        @for (l of related(); track l.path) {
+          <a [routerLink]="l.path"><span>{{ l.title }}</span><b>Go →</b></a>
+        }
+      </div>
+      @if (!isHub()) {
+        <a class="all" [routerLink]="group().path">See all {{ group().title }} →</a>
+      }
+    </nav>
+  }
+}

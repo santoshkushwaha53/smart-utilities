@@ -21,6 +21,7 @@ import { SeoService } from "../../shared/seo/seo.service";
 import { SEO_REGISTRY } from "../../shared/seo/seo-registry";
 import { SeoApiService } from "../../core/services/seo-api.service";
 import { TrustHeroComponent } from "../trust-hero/trust-hero.component";
+import { ToolNavComponent } from "../tool-nav/tool-nav.component";
 import { SubhomeLinksComponent } from "../nav/subhome-links";
 
 @Component({
@@ -36,6 +37,7 @@ import { SubhomeLinksComponent } from "../nav/subhome-links";
     AdsenseComponent,
     ToolWidgetsComponent,
     TrustHeroComponent,
+    ToolNavComponent,
     SubhomeLinksComponent
   ],
   templateUrl: "./shell.html",

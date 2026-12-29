@@ -46,7 +46,7 @@ export class SecurityToolsPage {
     {
       id: 'security-headers',
       name: 'Security Headers Analyzer',
-      description: 'Analyze HTTP security headers on any website. Get improvement recommendations.',
+      description: 'Paste a website\'s response headers and get a grade with fixes.',
       icon: '🛡️',
       path: '/tools/security/headers-analyzer',
       category: 'analysis',

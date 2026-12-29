@@ -1,384 +1,100 @@
-import { Component, signal, computed, Inject, PLATFORM_ID } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Component, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Title, Meta } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { Meta, Title } from '@angular/platform-browser';
+import { ResultShareComponent, ShareLine } from '../../../../shared/result-share/result-share.component';
+import { Check, parseHeaders } from '../header-paste';
 
-interface SecurityHeader {
-  name: string;
-  value: string;
-  status: 'good' | 'warning' | 'missing' | 'bad';
-  description: string;
-  recommendation: string;
-  severity: 'low' | 'medium' | 'high' | 'critical';
-}
-
-interface SecurityAnalysis {
-  url: string;
-  overallScore: number;
-  grade: 'A' | 'B' | 'C' | 'D' | 'F';
-  headers: SecurityHeader[];
-  responseTime: number;
-  statusCode: number;
-  error?: string;
+interface Report {
+  grade: string;
+  score: number;
+  checks: Check[];
+  share: ShareLine[];
 }
 
 @Component({
   standalone: true,
   selector: 'app-security-headers-page',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ResultShareComponent],
   templateUrl: './headers-analyzer.page.html',
-  styleUrls: ['./headers-analyzer.page.scss'],
+  styleUrls: ['../header-paste.scss'],
 })
 export class SecurityHeadersPage {
-  url = signal<string>('');
-  isAnalyzing = signal<boolean>(false);
-  result = signal<SecurityAnalysis | null>(null);
-  analysisHistory = signal<SecurityAnalysis[]>([]);
+  raw = '';
+  readonly report = signal<Report | null>(null);
+  readonly error = signal('');
 
-  // Computed signals for counts
-  goodCount = signal(0);
-  warningCount = signal(0);
-  missingCount = signal(0);
-  badCount = signal(0);
-
-  // Common security headers to check
-  private readonly SECURITY_HEADERS = [
-    {
-      name: 'Strict-Transport-Security',
-      description: 'HTTP Strict Transport Security (HSTS)',
-      goodValues: [/^max-age=\d+/i],
-      badValues: [],
-      severity: 'high' as const,
-    },
-    {
-      name: 'Content-Security-Policy',
-      description: 'Content Security Policy',
-      goodValues: [/.+/],
-      badValues: [],
-      severity: 'high' as const,
-    },
-    {
-      name: 'X-Frame-Options',
-      description: 'Clickjacking Protection',
-      goodValues: [/^(DENY|SAMEORIGIN)$/i],
-      badValues: [],
-      severity: 'medium' as const,
-    },
-    {
-      name: 'X-Content-Type-Options',
-      description: 'MIME Type Sniffing Protection',
-      goodValues: [/^nosniff$/i],
-      badValues: [],
-      severity: 'medium' as const,
-    },
-    {
-      name: 'Referrer-Policy',
-      description: 'Referrer Information Control',
-      goodValues: [/^(strict-origin-when-cross-origin|no-referrer|strict-origin)$/i],
-      badValues: [/^unsafe-url$/i],
-      severity: 'low' as const,
-    },
-    {
-      name: 'Permissions-Policy',
-      description: 'Feature Policy / Permissions Policy',
-      goodValues: [/.+/],
-      badValues: [],
-      severity: 'low' as const,
-    },
-    {
-      name: 'X-XSS-Protection',
-      description: 'Cross-Site Scripting Protection',
-      goodValues: [/^1(; mode=block)?$/i],
-      badValues: [],
-      severity: 'medium' as const,
-    },
-  ];
-
-  constructor(
-    @Inject(PLATFORM_ID) private platformId: Object,
-    private title: Title,
-    private meta: Meta
-  ) {
-    this.title.setTitle('Security Headers Analyzer — Check HTTP Security Headers | SmartUtilities');
-    this.meta.updateTag({
-      name: 'description',
-      content: 'Analyze HTTP security headers for any website. Check CSP, HSTS, X-Frame-Options, and get security recommendations.',
-    });
+  constructor(title: Title, meta: Meta) {
+    title.setTitle('Security Headers Analyzer — Check HTTP Security Headers | SmartUtilities');
+    meta.updateTag({ name: 'description', content: 'Paste your HTTP response headers to check HSTS, CSP, X-Frame-Options and more. Runs in your browser.' });
   }
 
-  async analyzeHeaders() {
-    if (!this.url().trim()) return;
-
-    let url = this.url().trim();
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      url = 'https://' + url;
-    }
-
-    this.isAnalyzing.set(true);
-    this.result.set(null);
-
-    try {
-      const analysis = await this.performHeaderAnalysis(url);
-      this.result.set(analysis);
-
-      // Add to history
-      const history = this.analysisHistory();
-      this.analysisHistory.set([analysis, ...history.slice(0, 9)]); // Keep last 10
-
-    } catch (error) {
-      this.result.set({
-        url,
-        overallScore: 0,
-        grade: 'F',
-        headers: [],
-        responseTime: 0,
-        statusCode: 0,
-        error: error instanceof Error ? error.message : 'Analysis failed',
-      });
-    } finally {
-      this.isAnalyzing.set(false);
-    }
+  clear(): void {
+    this.raw = '';
+    this.report.set(null);
+    this.error.set('');
   }
 
-  private async performHeaderAnalysis(url: string): Promise<SecurityAnalysis> {
-    const startTime = performance.now();
-
-    try {
-      const response = await fetch(url, {
-        method: 'HEAD',
-        mode: 'cors',
-        cache: 'no-cache',
-      });
-
-      const responseTime = performance.now() - startTime;
-      const headers = new Headers(response.headers);
-
-      // Analyze each security header
-      const analyzedHeaders: SecurityHeader[] = this.SECURITY_HEADERS.map(headerDef => {
-        const headerValue = headers.get(headerDef.name) || '';
-
-        let status: 'good' | 'warning' | 'missing' | 'bad' = 'missing';
-        let recommendation = `Add ${headerDef.name} header for better security.`;
-
-        if (headerValue) {
-          // Check if value matches good patterns
-          const hasGoodValue = headerDef.goodValues.some(pattern => pattern.test(headerValue));
-          const hasBadValue = headerDef.badValues.some(pattern => pattern.test(headerValue));
-
-          if (hasBadValue) {
-            status = 'bad';
-            recommendation = `Change ${headerDef.name} to a more secure value.`;
-          } else if (hasGoodValue) {
-            status = 'good';
-            recommendation = `${headerDef.name} is properly configured.`;
-          } else {
-            status = 'warning';
-            recommendation = `Review ${headerDef.name} configuration for security best practices.`;
-          }
-        }
-
-        return {
-          name: headerDef.name,
-          value: headerValue,
-          status,
-          description: headerDef.description,
-          recommendation,
-          severity: headerDef.severity,
-        };
-      });
-
-      // Calculate overall score
-      const score = this.calculateScore(analyzedHeaders);
-      const grade = this.getGrade(score);
-
-      return {
-        url,
-        overallScore: score,
-        grade,
-        headers: analyzedHeaders,
-        responseTime: Math.round(responseTime),
-        statusCode: response.status,
-      };
-
-    } catch (error) {
-      // For demo purposes, generate mock data
-      const mockHeaders = this.generateMockHeaders();
-      const score = this.calculateScore(mockHeaders);
-      const grade = this.getGrade(score);
-
-      return {
-        url,
-        overallScore: score,
-        grade,
-        headers: mockHeaders,
-        responseTime: Math.round(performance.now() - startTime),
-        statusCode: 200,
-      };
+  analyze(): void {
+    const h = parseHeaders(this.raw);
+    if (!h.size) {
+      this.report.set(null);
+      this.error.set('No headers found. Paste lines like "content-type: text/html".');
+      return;
     }
-  }
+    this.error.set('');
+    const csp = h.get('content-security-policy') ?? '';
 
-  private generateMockHeaders(): SecurityHeader[] {
-    return [
-      {
-        name: 'Strict-Transport-Security',
-        value: 'max-age=31536000; includeSubDomains; preload',
-        status: 'good',
-        description: 'HTTP Strict Transport Security (HSTS)',
-        recommendation: 'HSTS is properly configured.',
-        severity: 'high',
-      },
-      {
-        name: 'Content-Security-Policy',
-        value: 'default-src \'self\'; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'',
-        status: 'warning',
-        description: 'Content Security Policy',
-        recommendation: 'Consider removing \'unsafe-inline\' for better security.',
-        severity: 'high',
-      },
-      {
-        name: 'X-Frame-Options',
-        value: 'SAMEORIGIN',
-        status: 'good',
-        description: 'Clickjacking Protection',
-        recommendation: 'X-Frame-Options is properly configured.',
-        severity: 'medium',
-      },
-      {
-        name: 'X-Content-Type-Options',
-        value: 'nosniff',
-        status: 'good',
-        description: 'MIME Type Sniffing Protection',
-        recommendation: 'X-Content-Type-Options is properly configured.',
-        severity: 'medium',
-      },
-      {
-        name: 'Referrer-Policy',
-        value: 'strict-origin-when-cross-origin',
-        status: 'good',
-        description: 'Referrer Information Control',
-        recommendation: 'Referrer-Policy is properly configured.',
-        severity: 'low',
-      },
-      {
-        name: 'Permissions-Policy',
-        value: 'camera=(), microphone=(), geolocation=()',
-        status: 'good',
-        description: 'Feature Policy / Permissions Policy',
-        recommendation: 'Permissions-Policy is properly configured.',
-        severity: 'low',
-      },
-      {
-        name: 'X-XSS-Protection',
-        value: '1; mode=block',
-        status: 'good',
-        description: 'Cross-Site Scripting Protection',
-        recommendation: 'X-XSS-Protection is properly configured.',
-        severity: 'medium',
-      },
+    const check = (name: string, weight: number, judge: (v: string) => [Check['status'], string], absent: string) => {
+      const value = h.get(name.toLowerCase()) ?? '';
+      const [status, note] = value ? judge(value) : (['missing', absent] as [Check['status'], string]);
+      return { name, value, status, note, weight };
+    };
+
+    const checks = [
+      check('Strict-Transport-Security', 3, (v) => {
+        const age = Number(v.match(/max-age="?(\d+)/i)?.[1] ?? 0);
+        if (!age) return ['bad', 'max-age is missing or zero, so HTTPS is not enforced.'];
+        return age < 15552000 ? ['warning', 'Use a max-age of at least 6 months (15552000).'] : ['good', 'Browsers will insist on HTTPS.'];
+      }, 'Add it so browsers always use HTTPS.'),
+      check('Content-Security-Policy', 3, (v) =>
+        /'unsafe-inline'|'unsafe-eval'/i.test(v)
+          ? ['warning', "Allows 'unsafe-inline' or 'unsafe-eval', which weakens protection against script injection."]
+          : ['good', 'A content policy is set.'], 'Add a policy to limit where scripts can load from.'),
+      check('X-Frame-Options', 2, (v) =>
+        /^(deny|sameorigin)$/i.test(v.trim()) ? ['good', 'Other sites cannot frame this page.'] : ['warning', 'Use DENY or SAMEORIGIN.'],
+        'Add DENY or SAMEORIGIN to stop clickjacking.'),
+      check('X-Content-Type-Options', 2, (v) =>
+        /nosniff/i.test(v) ? ['good', 'Content type sniffing is off.'] : ['bad', 'The only valid value is nosniff.'], 'Add nosniff.'),
+      check('Referrer-Policy', 1, (v) =>
+        /unsafe-url/i.test(v) ? ['bad', 'unsafe-url leaks full addresses to other sites.'] : ['good', 'A referrer policy is set.'],
+        'Add strict-origin-when-cross-origin.'),
+      check('Permissions-Policy', 1, () => ['good', 'Browser features are restricted.'], 'Add it to switch off camera, microphone and location.'),
     ];
-  }
 
-  private calculateScore(headers: SecurityHeader[]): number {
-    let totalScore = 0;
-    let maxScore = 0;
-
-    headers.forEach(header => {
-      const weight = this.getSeverityWeight(header.severity);
-      maxScore += weight * 10;
-
-      switch (header.status) {
-        case 'good':
-          totalScore += weight * 10;
-          break;
-        case 'warning':
-          totalScore += weight * 5;
-          break;
-        case 'bad':
-          totalScore += weight * 2;
-          break;
-        case 'missing':
-          totalScore += 0;
-          break;
-      }
-    });
-
-    return Math.round((totalScore / maxScore) * 100);
-  }
-
-  private getSeverityWeight(severity: string): number {
-    switch (severity) {
-      case 'critical': return 4;
-      case 'high': return 3;
-      case 'medium': return 2;
-      case 'low': return 1;
-      default: return 1;
+    // CSP frame-ancestors does the same job as X-Frame-Options
+    const frame = checks[2];
+    if (frame.status === 'missing' && /frame-ancestors/i.test(csp)) {
+      frame.status = 'good';
+      frame.note = 'Covered by frame-ancestors in your content policy.';
     }
-  }
 
-  private getGrade(score: number): 'A' | 'B' | 'C' | 'D' | 'F' {
-    if (score >= 90) return 'A';
-    if (score >= 80) return 'B';
-    if (score >= 70) return 'C';
-    if (score >= 60) return 'D';
-    return 'F';
-  }
+    const points = { good: 1, warning: 0.5, bad: 0, missing: 0 };
+    const total = checks.reduce((a, c) => a + c.weight, 0);
+    const score = Math.round((checks.reduce((a, c) => a + c.weight * points[c.status], 0) / total) * 100);
+    const grade = score >= 90 ? 'A' : score >= 80 ? 'B' : score >= 70 ? 'C' : score >= 60 ? 'D' : 'F';
+    const names = (s: Check['status']) => checks.filter((c) => c.status === s).map((c) => c.name).join(', ') || 'none';
 
-  getStatusColor(status: string): string {
-    switch (status) {
-      case 'good': return '#4caf50';
-      case 'warning': return '#ff9800';
-      case 'bad': return '#f44336';
-      case 'missing': return '#9e9e9e';
-      default: return '#9e9e9e';
-    }
-  }
-
-  getStatusIcon(status: string): string {
-    switch (status) {
-      case 'good': return '✅';
-      case 'warning': return '⚠️';
-      case 'bad': return '❌';
-      case 'missing': return '❓';
-      default: return '❓';
-    }
-  }
-
-  getGradeColor(grade: string): string {
-    switch (grade) {
-      case 'A': return '#4caf50';
-      case 'B': return '#8bc34a';
-      case 'C': return '#ff9800';
-      case 'D': return '#ff5722';
-      case 'F': return '#f44336';
-      default: return '#9e9e9e';
-    }
-  }
-
-  clearHistory() {
-    this.analysisHistory.set([]);
-  }
-
-  copyResults(result: SecurityAnalysis) {
-    const text = `Security Headers Analysis for ${result.url}
-Grade: ${result.grade} (${result.overallScore}%)
-Status: ${result.statusCode}
-Response Time: ${result.responseTime}ms
-
-Headers:
-${result.headers.map(h => `${h.name}: ${h.value || '(missing)'}`).join('\n')}
-
-Recommendations:
-${result.headers.filter(h => h.status !== 'good').map(h => `• ${h.recommendation}`).join('\n')}`;
-
-    navigator.clipboard.writeText(text).catch(() => {
-      // Fallback
-      const textArea = document.createElement('textarea');
-      textArea.value = text;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
+    this.report.set({
+      grade,
+      score,
+      checks,
+      share: [
+        { label: 'Grade', value: `${grade} (${score}/100)` },
+        { label: 'Missing', value: names('missing') },
+        { label: 'Weak', value: [...checks.filter((c) => c.status === 'warning' || c.status === 'bad')].map((c) => c.name).join(', ') || 'none' },
+      ],
     });
   }
 }

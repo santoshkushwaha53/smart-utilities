@@ -1,7 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, inject, signal, OnDestroy } from "@angular/core";
-import { ActivatedRoute, NavigationEnd, Router, RouterLink } from "@angular/router";
-import { IconComponent } from "../ui/icon";
+import { ActivatedRoute, NavigationEnd, Router } from "@angular/router";
 import { filter, Subscription } from "rxjs";
 import { TrustHeroService } from "./trust-hero.service";
 
@@ -24,15 +23,11 @@ const DEFAULT_FEATURES: TrustHeroConfig["features"] = [
   { accent: "purple", icon: "clock", title: "Super Fast", desc: "Instant results in browser." },
 ];
 
-const HUBS = [
-  { title: "PDF tools", path: "/tools/pdf" },
-  { title: "Image tools", path: "/tools/image-tools" },
-];
 
 @Component({
   selector: "app-trust-hero",
   standalone: true,
-  imports: [CommonModule, RouterLink, IconComponent],
+  imports: [CommonModule],
   templateUrl: "./trust-hero.component.html",
   styleUrl: "./trust-hero.component.scss",
 })
@@ -42,9 +37,6 @@ export class TrustHeroComponent implements OnDestroy {
   private trustHeroSvc = inject(TrustHeroService);
 
   private sub = new Subscription();
-
-  // "Back to <category>" link for any tool page that sits under a hub
-  crumb = signal<{ title: string; path: string } | null>(null);
 
   cfg = signal<Required<TrustHeroConfig>>({
     enabled: true,
@@ -79,8 +71,6 @@ export class TrustHeroComponent implements OnDestroy {
   }
 
   private applyFromRoute() {
-    const url = this.router.url.split("?")[0];
-    this.crumb.set(HUBS.find((h) => url.startsWith(h.path + "/")) ?? null);
 
     const chain = this.getRouteChain(this.route);
     if (!chain.length) return;

@@ -1,0 +1,26 @@
+<div class="hp">
+  <a routerLink="/tools/security/security-tools-home" class="hp-back">← Security tools</a>
+  <h1>CORS checker</h1>
+  <p>Paste your API's response headers. A web page cannot see another site's CORS headers, so you fetch them and this explains them.</p>
+
+  <div class="hp-card">
+    <h2>1. Get the headers</h2>
+    <code>curl -si -X OPTIONS https://api.example.com/data -H "Origin: https://yoursite.com" -H "Access-Control-Request-Method: GET"</code>
+    <h2 style="margin-top: 14px">2. Paste them</h2>
+    <textarea [(ngModel)]="raw" aria-label="Response headers" spellcheck="false" autocapitalize="off" placeholder="HTTP/2 204&#10;access-control-allow-origin: https://yoursite.com"></textarea>
+    <div class="hp-actions">
+      <button type="button" class="main" (click)="analyze()" [disabled]="!raw.trim()">Check CORS</button>
+      <button type="button" (click)="clear()">Clear</button>
+    </div>
+    <p role="alert" *ngIf="error()">{{ error() }}</p>
+  </div>
+
+  <div class="hp-result" *ngIf="report() as r">
+    <app-result-share title="CORS check" [lines]="r.share" />
+    <div class="hp-row" *ngFor="let c of r.checks" [ngClass]="c.status">
+      <b>{{ c.name }} <em>{{ c.status === "missing" ? "not set" : c.status }}</em></b>
+      <code *ngIf="c.value">{{ c.value }}</code>
+      <small>{{ c.note }}</small>
+    </div>
+  </div>
+</div>
