@@ -373,7 +373,7 @@ export const routes: Routes = [
           ),
         data: {
           trustHero: {
-            enabled: true,
+            enabled: false,
             title: "Image Tools",
             subtitle:
               "Compress, resize, crop and convert images locally — nothing is uploaded or stored.",
@@ -1944,7 +1944,7 @@ export const routes: Routes = [
         "audio video studio, video editor, browser video tools, browser audio tools, local media tools, SmartUtilitiesAI",
     },
     trustHero: {
-      enabled: true,
+      enabled: false,
       title: "Audio + Video Studio",
       subtitle:
         "Trim, convert, extract, resize, and edit media locally in your browser.",

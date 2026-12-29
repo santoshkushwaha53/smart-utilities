@@ -1,10 +1,12 @@
 <div class="avx">
     <!-- The visible title comes from the shared hero, which is not a heading. -->
     <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Reel Maker</h1>
-  <a class="back" routerLink="/tools/audio-video-studio">← Audio + Video Studio</a>
+  <a class="back" routerLink="/tools/audio-video-studio"><su-icon name="back" /> Audio and video</a>
+  <p class="title" aria-hidden="true">Reel Maker</p>
+  <p class="lead" *ngIf="!clips().length">Make a 9:16 video for Instagram or YouTube Shorts.</p>
 
-  <div class="layout">
-    <section class="panel stage" aria-label="Preview">
+  <div class="layout" [class.empty]="!clips().length">
+    <section class="stage" aria-label="Preview" [hidden]="!clips().length">
       <canvas #canvas [class.wide]="shape() === '16:9'"></canvas>
 
       <div class="transport" *ngIf="clips().length">
@@ -15,33 +17,22 @@
 
       <label class="check" *ngIf="shape() === '9:16'">
         <input type="checkbox" [ngModel]="guides()" (ngModelChange)="guides.set($event); redraw()" />
-        Show the areas Instagram covers (not saved in the video)
+        Show what Instagram covers (not saved)
       </label>
 
-      <div class="export">
-        <button type="button" class="btn primary big" *ngIf="!busy() && !result()" [disabled]="!clips().length || listening()" (click)="exportReel()">Make video</button>
-        <div *ngIf="busy()" class="working" role="status">
-          <div class="bar"><span [style.width.%]="progress()"></span></div>
-          <div class="row"><span>{{ stage() }} {{ progress() }}%</span><button type="button" class="btn small" (click)="cancel()">Cancel</button></div>
-          <p class="hint">Keep this tab open until it finishes.</p>
-        </div>
-        <div *ngIf="result() as r" class="done" role="status">
-          <strong>Your video is ready ({{ mb(r.blob.size) }})</strong>
-          <button type="button" class="btn primary big" (click)="download()">Download MP4</button>
-          <button type="button" class="btn big" *ngIf="canShare()" (click)="share()">Share to Instagram, WhatsApp…</button>
-          <button type="button" class="btn" (click)="exportReel()">Make again</button>
-        </div>
-        <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
-      </div>
     </section>
 
     <div class="controls">
-      <section class="panel">
-        <h2>1. Add clips and photos</h2>
+      <div class="tabs" role="group" aria-label="Edit your video" *ngIf="clips().length">
+        <button type="button" *ngFor="let t of tabs" [class.on]="tab() === t.id" [attr.aria-pressed]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button>
+      </div>
+
+      <section class="pane" [hidden]="clips().length && tab() !== 'clips'">
         <label class="drop" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
           <input class="file" type="file" accept="video/*,image/*" multiple (change)="onPick($event)" [disabled]="busy()" />
-          <strong>{{ clips().length ? 'Add more' : 'Choose videos or photos' }}</strong>
-          <span>They play in this order. Files stay on your device.</span>
+          <i class="up" *ngIf="!clips().length"><su-icon name="upload" /></i>
+          <strong>{{ clips().length ? '+ Add more' : 'Choose videos or photos' }}</strong>
+          <span>{{ clips().length ? 'They play in this order.' : 'Your files stay on your device.' }}</span>
         </label>
 
         <ol class="clips">
@@ -63,8 +54,8 @@
         </ol>
       </section>
 
-      <fieldset class="panel" [disabled]="busy()">
-        <h2>2. Shape</h2>
+      <fieldset class="pane" [disabled]="busy()" [hidden]="!clips().length || tab() !== 'shape'">
+        <h2 class="sr">Shape</h2>
         <div class="seg">
           <button type="button" *ngFor="let s of shapes" [class.on]="shape() === s.id" [attr.aria-pressed]="shape() === s.id" (click)="shape.set(s.id); changed()"><b>{{ s.id }}</b><small>{{ s.label }}</small></button>
         </div>
@@ -85,8 +76,8 @@
         <label class="check"><input type="checkbox" [ngModel]="photoZoom()" (ngModelChange)="photoZoom.set($event); changed()" /> Slow zoom on photos</label>
       </fieldset>
 
-      <fieldset class="panel" [disabled]="busy()">
-        <h2>3. Text</h2>
+      <fieldset class="pane" [disabled]="busy()" [hidden]="!clips().length || tab() !== 'text'">
+        <h2 class="sr">Text</h2>
         <label class="field col">Title, shown the whole time
           <input type="text" maxlength="80" [ngModel]="title()" (ngModelChange)="title.set($event); changed()" placeholder="3 tricks for faster cooking" />
         </label>
@@ -153,8 +144,8 @@
         </label>
       </fieldset>
 
-      <fieldset class="panel" [disabled]="busy()">
-        <h2>4. Sound</h2>
+      <fieldset class="pane" [disabled]="busy()" [hidden]="!clips().length || tab() !== 'sound'">
+        <h2 class="sr">Sound</h2>
         <label class="field">Sound from your clips <input type="range" min="0" max="100" [ngModel]="clipVol()" (ngModelChange)="clipVol.set(+$event); changed()" /><span class="num">{{ clipVol() }}%</span></label>
         <label class="btn pick" *ngIf="!music()">Add music<input class="file" type="file" accept="audio/*" (change)="onMusic($event)" /></label>
         <ng-container *ngIf="music() as m">
@@ -164,5 +155,28 @@
         </ng-container>
       </fieldset>
     </div>
+
+      <div class="export" [hidden]="!clips().length && !error()">
+        <button type="button" class="btn primary big" *ngIf="!busy() && !result() && clips().length" [disabled]="!clips().length || listening()" (click)="exportReel()">Make video</button>
+        <p class="hint center" *ngIf="listening()">Making captions… {{ listenProgress() }}%</p>
+        <div *ngIf="busy()" class="working" role="status">
+          <div class="bar"><span [style.width.%]="progress()"></span></div>
+          <div class="row"><span>{{ stage() }} {{ progress() }}%</span><button type="button" class="btn small" (click)="cancel()">Cancel</button></div>
+          <p class="hint">Keep this tab open until it finishes.</p>
+        </div>
+        <div *ngIf="result() as r" class="done" role="status">
+          <strong>Your video is ready ({{ mb(r.blob.size) }})</strong>
+          <button type="button" class="btn primary big" (click)="download()">Download MP4</button>
+          <button type="button" class="btn big" *ngIf="canShare()" (click)="share()">Share to Instagram, WhatsApp…</button>
+          <button type="button" class="btn" (click)="exportReel()">Make again</button>
+        </div>
+        <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
+      </div>
   </div>
+
+  <ol class="steps" *ngIf="!clips().length">
+    <li><b>1</b>Add clips</li>
+    <li><b>2</b>Add captions and music</li>
+    <li><b>3</b>Save your Reel</li>
+  </ol>
 </div>

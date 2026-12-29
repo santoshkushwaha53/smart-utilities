@@ -1,168 +1,42 @@
-<!-- =========================================================
-FILE: src/app/pages/tools/audio-video-studio/audio-video-studio.page.html
-(FULL REPLACE) — PDF-style colorful emoji tiles for video hub
-========================================================= -->
-
-<div class="theme avTheme">
-  <div class="pageWrap">
-    <section class="hubShell">
-      <!-- TOP MINI -->
-      <div class="topMini">
-        <div class="miniLeft">
-          <span class="miniDot" aria-hidden="true"></span>
-          <span class="miniText">SmartUtilitiesAI • Audio + Video Studio</span>
-        </div>
-
-        <div class="miniRight">
-          <span class="miniPill">100% Local</span>
-        </div>
+<div class="hub tone-av">
+  <section class="wrap">
+    <div class="top">
+      <h1>Audio and video</h1>
+      <div class="search">
+        <su-icon name="search" />
+        <input #q type="search" placeholder="Search audio and video tools" aria-label="Search audio and video tools" [value]="query" (input)="query = q.value" />
       </div>
+    </div>
 
-      <!-- HERO -->
-      <header class="hubHero">
-        <div class="heroIntro">
-          <div class="eyebrow">Audio + Video Tools</div>
-          <h1>Audio + Video Studio</h1>
-          <p class="sub">
-            Trim, convert, extract, resize, and export media locally in your browser.
-          </p>
-        </div>
+    @if (showReel()) {
+      <a class="reel" [routerLink]="link('resize-aspect')">
+        <i><su-icon name="video" /></i>
+        <span><b>Reel Maker</b><small>Clips and photos to a 9:16 video, with captions and music</small></span>
+        <em>Make a Reel</em>
+      </a>
+    }
 
-        <a
-          class="heroFeature"
-          *ngIf="featuredTool() as ft"
-          [routerLink]="ft.route"
-          aria-label="Open featured tool"
-        >
-          <div
-            class="heroFeature__iconTile"
-            [style.background]="ft.iconBg || 'linear-gradient(135deg, #8b5cf6, #22d3ee)'"
-            aria-hidden="true"
-          >
-            <span class="emoji">{{ ft.icon }}</span>
-          </div>
+    <div class="chips" role="group" aria-label="Tool categories">
+      @for (c of chips; track c.key) {
+        <button type="button" [class.on]="active === c.key" [attr.aria-pressed]="active === c.key" (click)="active = c.key">{{ c.label }}</button>
+      }
+    </div>
 
-          <div class="heroFeature__body">
-            <div class="heroFeature__eyebrow">Featured</div>
-            <div class="heroFeature__title">{{ ft.title }}</div>
-            <div class="heroFeature__desc">{{ ft.desc }}</div>
-
-            <div class="heroFeature__tags" *ngIf="ft.badges?.length">
-              <span class="heroTag" *ngFor="let b of ft.badges" [hidden]="!b?.trim()">{{ b }}</span>
-            </div>
-          </div>
-
-          <div class="heroFeature__arrow" aria-hidden="true">→</div>
-        </a>
-
-        <div class="heroControls" role="navigation" aria-label="Studio controls">
-          <div class="search" role="search">
-            <span class="sicon" aria-hidden="true">🔎</span>
-
-            <input
-              type="text"
-              [(ngModel)]="qModel"
-              placeholder="Search tools: trim, mp3, reels, gif…"
-              aria-label="Search tools"
-            />
-
-            <button
-              class="clear"
-              type="button"
-              *ngIf="q()"
-              (click)="q.set('')"
-              aria-label="Clear search"
-            >
-              ✕
-            </button>
-          </div>
-
-          <div class="chips" role="tablist" aria-label="Tool categories">
-            <button class="chip" type="button" [class.on]="active()==='all'" (click)="setCat('all')">All</button>
-            <button class="chip" type="button" [class.on]="active()==='video'" (click)="setCat('video')">Video</button>
-            <button class="chip" type="button" [class.on]="active()==='audio'" (click)="setCat('audio')">Audio</button>
-            <button class="chip" type="button" [class.on]="active()==='creator'" (click)="setCat('creator')">Creator</button>
+    <div class="cols" [class.one]="shown().length === 1">
+      @for (g of shown(); track g.key) {
+        <div>
+          <h2>{{ g.title }}</h2>
+          <div class="rows">
+            @for (tool of g.rows; track tool.slug) {
+              <a [routerLink]="link(tool.slug)"><i><su-icon [name]="tool.icon" /></i><span><b>{{ tool.title }}</b><small>{{ tool.desc }}</small></span></a>
+            }
           </div>
         </div>
-      </header>
+      } @empty {
+        <p class="none">No audio or video tool matches that. Try a shorter word.</p>
+      }
+    </div>
 
-      <!-- QUICK LINKS -->
-      <section class="quickRow" aria-label="Quick actions">
-        <a class="qbtn" *ngFor="let t of quick()" [routerLink]="t.route">
-          <div
-            class="qIconTile"
-            [style.background]="t.iconBg || 'linear-gradient(135deg, #8b5cf6, #22d3ee)'"
-            aria-hidden="true"
-          >
-            <span class="emoji">{{ t.icon }}</span>
-          </div>
-
-          <span class="qt">
-            <span class="qtitle">{{ t.title }}</span>
-            <span class="qdesc">{{ t.desc }}</span>
-          </span>
-
-          <span class="qarrow" aria-hidden="true">→</span>
-        </a>
-      </section>
-
-      <!-- TOOL GRID -->
-      <section class="grid">
-        <a
-          class="toolCard"
-          [class.featured]="t.slug === 'video-editor'"
-          *ngFor="let t of filtered()"
-          [routerLink]="t.route"
-        >
-          <div class="cardTop">
-            <div
-              class="iconTile"
-              [style.background]="t.iconBg || 'linear-gradient(135deg, #8b5cf6, #22d3ee)'"
-              aria-hidden="true"
-            >
-              <span class="emoji">{{ t.icon }}</span>
-            </div>
-
-            <div class="cardHead">
-              <div class="titleRow">
-                <div class="title">{{ t.title }}</div>
-
-                <div class="badges" *ngIf="t.badges?.length">
-                  <span class="badge" *ngFor="let b of t.badges" [hidden]="!b?.trim()">{{ b }}</span>
-                </div>
-              </div>
-
-              <div class="desc">{{ t.desc }}</div>
-            </div>
-          </div>
-
-          <div class="go">
-            <span class="linkText">Open</span>
-            <span class="arrow" aria-hidden="true">→</span>
-          </div>
-        </a>
-      </section>
-
-      <!-- RECENTS -->
-      <section class="recents" *ngIf="recents().length">
-        <div class="secHead">
-          <h2>Recent files</h2>
-          <button class="btn ghost" type="button" (click)="clearRecents()">Clear</button>
-        </div>
-
-        <div class="recentList">
-          <div class="recentRow" *ngFor="let r of recents(); trackBy: trackRecent">
-            <div class="rMain">
-              <div class="rName">{{ r.name }}</div>
-              <div class="rMeta">
-                {{ fmtBytes(r.size) }} • {{ r.type }} • {{ fmtWhen(r.when) }}
-              </div>
-            </div>
-            <div class="rHint">Re-open the tool and select the file again</div>
-          </div>
-        </div>
-      </section>
-    </section>
-    
-  </div>
+    <p class="note">Your files stay on your device: these tools run in your browser, with no sign-up.</p>
+  </section>
 </div>

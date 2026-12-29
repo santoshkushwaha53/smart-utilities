@@ -1,133 +1,75 @@
-// =========================================================
-// FILE: src/app/pages/tools/audio-video-studio/audio-video-studio.page.ts
-// (FULL REPLACE) — Audio + Video Studio Hub (mobile-first)
-// =========================================================
+import { Component } from "@angular/core";
+import { RouterLink } from "@angular/router";
+import { IconComponent } from "../../../shared/ui/icon";
+import { AUDIO_VIDEO_TOOLS, AvCategory } from "./audio-video-studio.registry";
 
-import { CommonModule } from "@angular/common";
-import { Component, computed, signal } from "@angular/core";
-import { FormsModule } from "@angular/forms";
-import { RouterModule } from "@angular/router";
+type Row = { slug: string; title: string; desc: string; icon: string };
+type Group = { key: AvCategory; title: string; rows: Row[] };
 
-import { AUDIO_VIDEO_TOOLS, AvCategory, AvTool } from "./audio-video-studio.registry";
-
-type RecentItem = {
-  name: string;
-  size: number;
-  type: string;
-  lastModified: number;
-  when: number;
-};
-
-const RECENTS_KEY = "suai_av_recents_v1";
+const r = (slug: string, title: string, desc: string, icon: string): Row => ({ slug, title, desc, icon });
 
 @Component({
   standalone: true,
   selector: "app-audio-video-studio",
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [RouterLink, IconComponent],
   templateUrl: "./audio-video-studio.page.html",
   styleUrls: ["./audio-video-studio.page.scss"],
 })
 export class AudioVideoStudioPage {
-  q = signal("");
-  active = signal<AvCategory | "all">("all");
+  query = "";
+  active: AvCategory | "all" = "all";
 
-  get qModel(): string {
-    return this.q();
-  }
-  set qModel(v: string) {
-    this.q.set(v);
-  }
+  readonly chips: { key: AvCategory | "all"; label: string }[] = [
+    { key: "all", label: "All" }, { key: "video", label: "Video" }, { key: "audio", label: "Audio" }, { key: "creator", label: "Create" },
+  ];
 
-  recents = signal<RecentItem[]>(this.loadRecents());
+  private readonly groups: Group[] = [
+    { key: "video", title: "Video", rows: [
+      r("video-trim-split", "Trim or split video", "Cut the start, end or middle", "scissors"),
+      r("video-editor", "Video editor", "Rotate, speed, mute, flip", "video"),
+      r("video-converter", "Convert video", "MP4, WebM, social sizes", "video"),
+      r("gif-maker", "GIF maker", "Video to GIF", "image"),
+      r("thumbnail", "Thumbnail maker", "Save a frame as a picture", "image"),
+      r("merge-media", "Merge", "Join videos or audio", "merge"),
+    ] },
+    { key: "audio", title: "Audio", rows: [
+      r("extract-audio", "Extract audio", "Video to MP3, M4A or WAV", "music"),
+      r("trim-audio", "Trim or split audio", "Trim, fade, remove silence", "scissors"),
+      r("convert-audio", "Convert audio", "MP3, WAV, AAC, OGG", "music"),
+      r("audio-booster", "Audio booster", "Louder and clearer", "music"),
+    ] },
+    { key: "creator", title: "Create and record", rows: [
+      r("screen-recorder", "Screen recorder", "Screen, mic and webcam", "screen"),
+      r("creative-video-maker", "Creative video maker", "Photos and music to video", "video"),
+      r("animation-video", "Animation video", "Motion effects and captions", "video"),
+      r("ai-voice-story-studio", "AI voice story", "Text to narration", "mic"),
+      r("story-audio-reader", "Story audio reader", "Listen to any text", "mic"),
+      r("media-download-studio", "Media downloads", "Your own and public files", "download"),
+    ] },
+  ];
 
-  trackRecent = (_: number, r: RecentItem) => `${r.name}-${r.when}`;
-
-  tools = signal<AvTool[]>(AUDIO_VIDEO_TOOLS);
-
-  filtered = computed(() => {
-    const q = this.q().trim().toLowerCase();
-    const cat = this.active();
-
-    return this.tools().filter((t) => {
-      const catOk = cat === "all" ? true : t.category === cat;
-      if (!catOk) return false;
-      if (!q) return true;
-
-      return (
-        t.title.toLowerCase().includes(q) ||
-        t.desc.toLowerCase().includes(q) ||
-        t.slug.toLowerCase().includes(q) ||
-        t.category.toLowerCase().includes(q) ||
-        (t.badges || []).some(b => b.toLowerCase().includes(q))
-      );
-    });
-  });
-
-  quick = computed(() => {
-    const all = this.tools();
-
-    const featured = all.find((t) => t.slug === "video-editor");
-    const daily = all.filter((t) => (t.badges || []).includes("Daily") && t.slug !== "video-editor");
-
-    return [featured, ...daily].filter(Boolean).slice(0, 4) as AvTool[];
-  });
-
-  featuredTool = computed(() => this.tools().find(t => t.slug === "resize-aspect") || null);
-
-  setCat(c: AvCategory | "all") {
-    this.active.set(c);
+  link(slug: string): string {
+    return AUDIO_VIDEO_TOOLS.find((x) => x.slug === slug)!.route;
   }
 
-  addRecentFromFile(file: File) {
-    const item: RecentItem = {
-      name: file.name,
-      size: file.size,
-      type: file.type || "unknown",
-      lastModified: file.lastModified || Date.now(),
-      when: Date.now(),
-    };
-
-    const next = [item, ...this.recents()]
-      .filter((x, idx, arr) =>
-        idx === arr.findIndex((y) => y.name === x.name && y.size === x.size)
-      )
-      .slice(0, 12);
-
-    this.recents.set(next);
-    localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
+  /** The Reel Maker banner steps aside when the visitor is looking for something else. */
+  showReel(): boolean {
+    return !this.query.trim() && (this.active === "all" || this.active === "creator");
   }
 
-  clearRecents() {
-    this.recents.set([]);
-    localStorage.removeItem(RECENTS_KEY);
-  }
-
-  private loadRecents(): RecentItem[] {
-    try {
-      const raw = localStorage.getItem(RECENTS_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-
-  fmtBytes(n: number): string {
-    if (!Number.isFinite(n) || n <= 0) return "0 B";
-    const units = ["B", "KB", "MB", "GB"];
-    let v = n;
-    let i = 0;
-    while (v >= 1024 && i < units.length - 1) {
-      v = v / 1024;
-      i++;
-    }
-    const digits = i <= 1 ? 0 : 1;
-    return `${v.toFixed(digits)} ${units[i]}`;
-  }
-
-  fmtWhen(ms: number): string {
-    const d = new Date(ms);
-    return d.toLocaleString();
+  shown(): Group[] {
+    const terms = this.query.toLowerCase().split(/\s+/).filter(Boolean);
+    const reel = r("resize-aspect", "Reel Maker", "Clips and photos to a 9:16 video", "video");
+    return this.groups
+      .filter((g) => this.active === "all" || g.key === this.active)
+      .map((g) => ({
+        ...g,
+        rows: (terms.length && g.key === "creator" ? [reel, ...g.rows] : g.rows).filter((x) => {
+          const extra = AUDIO_VIDEO_TOOLS.find((a) => a.slug === x.slug)!;
+          const text = `${x.title} ${x.desc} ${extra.title} ${extra.desc} ${(extra.badges ?? []).join(" ")}`.toLowerCase();
+          return terms.every((w) => text.includes(w));
+        }),
+      }))
+      .filter((g) => g.rows.length);
   }
 }

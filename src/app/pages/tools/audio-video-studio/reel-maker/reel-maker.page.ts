@@ -3,6 +3,7 @@ import { CommonModule } from "@angular/common";
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
+import { IconComponent } from "../../../../shared/ui/icon";
 import { ensureAacEncoder, saveBlob } from "../../../../services/media/media-encode";
 import { CaptionLang, Cue, MODELS, RATE, Word, WorkerReply, WorkerRequest, makeCues, spreadWords, toSrt } from "./captions";
 
@@ -33,7 +34,7 @@ const FPS = 30;
 @Component({
   standalone: true,
   selector: "app-reel-maker",
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, IconComponent],
   templateUrl: "./reel-maker.page.html",
   styleUrls: ["./reel-maker.page.scss"],
 })
@@ -46,6 +47,11 @@ export class ReelMakerPage implements AfterViewInit, OnDestroy {
     { id: "1:1", label: "Square", w: 1080, h: 1080 },
     { id: "16:9", label: "YouTube", w: 1920, h: 1080 },
   ];
+
+  readonly tabs = [
+    { id: "clips", label: "Clips" }, { id: "shape", label: "Shape" }, { id: "text", label: "Text" }, { id: "sound", label: "Sound" },
+  ] as const;
+  tab = signal<"clips" | "shape" | "text" | "sound">("clips");
 
   clips = signal<Clip[]>([]);
   shape = signal<Shape>("9:16");
