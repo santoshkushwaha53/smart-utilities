@@ -6,6 +6,7 @@
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
+import { IconComponent } from "../../../shared/ui/icon";
 
 type CategoryKey = "all" | "convert" | "edit" | "security" | "optimize";
 
@@ -25,7 +26,7 @@ type Tab = { key: CategoryKey; label: string; emoji: string };
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, IconComponent],
   templateUrl: "./pdf-tools.page.html",
   styleUrls: ["./pdf-tools.page.scss"],
 })
@@ -33,14 +34,29 @@ export class PdfToolsPage implements OnInit {
   constructor(private router: Router) {}
 
   tabs: Tab[] = [
-    { key: "all", label: "All Tools", emoji: "🎯" },
-    { key: "convert", label: "Convert", emoji: "🔄" },
-    { key: "edit", label: "Edit", emoji: "✏️" },
-    { key: "security", label: "Security", emoji: "🔒" },
-    { key: "optimize", label: "Optimize", emoji: "⚡" },
+    { key: "all", label: "All", emoji: "" },
+    { key: "convert", label: "Convert", emoji: "" },
+    { key: "edit", label: "Edit", emoji: "" },
+    { key: "security", label: "Security", emoji: "" },
+    { key: "optimize", label: "Optimize", emoji: "" },
   ];
 
   activeCategory: CategoryKey = "all";
+  query = "";
+
+  // Most used first; anything not listed keeps its original order after these
+  private readonly order = ["merge", "compress", "pdf-to-word", "word-to-pdf", "split", "edit-sign", "from-images", "to-images"];
+
+  private readonly icons: Record<string, string> = {
+    merge: "merge", compress: "compress", split: "split", "edit-sign": "edit", "from-images": "image", "to-images": "image",
+    "scan-to-pdf": "image", "to-video": "video", "excel-to-pdf": "office", "pdf-to-excel": "office", unlock: "unlock",
+    protect: "lock", redact: "lock", "delete-pages": "trash", rotate: "rotate", ocr: "search", compare: "search",
+    highlight: "edit", watermark: "edit", "remove-watermark": "edit", crop: "edit", reorder: "merge", reorganize: "merge",
+  };
+
+  icon(tool: Tool): string {
+    return this.icons[tool.link.split("/").pop()!] ?? "pdf";
+  }
 
   setCategory(k: CategoryKey) {
     this.activeCategory = k;
@@ -352,17 +368,16 @@ export class PdfToolsPage implements OnInit {
   }
 
   filteredTools(): Tool[] {
-    if (this.activeCategory === "all") return this.tools;
-    return this.tools.filter((t) => t.category === this.activeCategory);
-  }
-
-  onToolClick(ev: MouseEvent, tool: Tool) {
-    if (!tool.exists) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      return;
-    }
-    this.router.navigateByUrl(tool.link);
+    const terms = this.query.toLowerCase().split(/\s+/).filter(Boolean);
+    const rank = (t: Tool) => {
+      const i = this.order.indexOf(t.link.split("/").pop()!);
+      return i < 0 ? this.order.length : i;
+    };
+    return this.tools
+      .filter((t) => t.exists)
+      .filter((t) => this.activeCategory === "all" || t.category === this.activeCategory)
+      .filter((t) => terms.every((w) => `${t.title} ${t.desc}`.toLowerCase().includes(w)))
+      .sort((a, b) => rank(a) - rank(b));
   }
 
   // ---------------------------

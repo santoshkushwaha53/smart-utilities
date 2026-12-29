@@ -1,0 +1,41 @@
+import { Component, computed, input } from "@angular/core";
+
+const PATHS: Record<string, string> = {
+  home: "m4 11 8-7 8 7v9H4z",
+  pdf: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01",
+  video: "M4 6h11v12H4zM15 10l5-3v10l-5-3",
+  office: "M4 5h16v14H4zM4 10h16M10 5v14",
+  calc: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01",
+  code: "m9 8-4 4 4 4M15 8l4 4-4 4",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3",
+  merge: "M8 4v5a4 4 0 0 0 4 4v7M16 4v5a4 4 0 0 1-4 4",
+  compress: "M12 3v6m0 0 3-3m-3 3L9 6M12 21v-6m0 0 3 3m-3-3-3 3M4 12h16",
+  split: "M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4",
+  edit: "M4 20h16M6 15l9-9 3 3-9 9H6z",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+  unlock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 7.5-2",
+  trash: "M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13",
+  rotate: "M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4",
+  search: "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM16 16l4 4",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  moon: "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.500z",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.500 1.5M6.5 17.5 5 19",
+  close: "m6 6 12 12M18 6 6 18",
+  back: "m14 6-6 6 6 6",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+};
+
+@Component({
+  selector: "su-icon",
+  standalone: true,
+  template: `<svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="d()" /></svg>`,
+  styles: [
+    `:host{display:inline-flex;width:22px;height:22px;flex:none}
+     svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}`,
+  ],
+})
+export class IconComponent {
+  readonly name = input.required<string>();
+  readonly d = computed(() => PATHS[this.name()] ?? PATHS["more"]);
+}

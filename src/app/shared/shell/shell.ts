@@ -13,10 +13,8 @@ import { Subscription } from "rxjs";
 import { toObservable } from "@angular/core/rxjs-interop";
 import { ToolWidgetsComponent } from "../tool-widgets/tool-widgets.component";
 
-import { ScrollProgressComponent } from "../scroll-progress/scroll-progress.component";
 import { HeaderComponent } from "../header/header";
 import { FooterComponent } from "../footer/footer";
-import { SocialFloatComponent } from "../social-float/social-float";
 import { AdsenseComponent } from "../../shared/adsense/adsense.component";
 
 import { SeoService } from "../../shared/seo/seo.service";
@@ -35,9 +33,7 @@ import { SubhomeLinksComponent } from "../nav/subhome-links";
     RouterLinkActive,
     HeaderComponent,
     FooterComponent,
-    SocialFloatComponent,
     AdsenseComponent,
-    ScrollProgressComponent,
     ToolWidgetsComponent,
     TrustHeroComponent,
     SubhomeLinksComponent
@@ -65,8 +61,6 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   bottomAdFilled = false;
   showSubhomeLinks = true;
-  showScrollProgress = true;
-  showSocialFloat = true;
 
   private readonly seoApi = inject(SeoApiService);
 
@@ -197,8 +191,6 @@ export class ShellComponent implements OnInit, OnDestroy {
   private applyShellFlagsFromRoute(): void {
     const data = this.getDeepestRouteData(this.route);
     this.showSubhomeLinks = data?.["showSubhomeLinks"] !== false;
-    this.showScrollProgress = data?.["showScrollProgress"] !== false;
-    this.showSocialFloat = data?.["showSocialFloat"] !== false;
   }
 
   private getDeepestRouteData(r: ActivatedRoute): any {

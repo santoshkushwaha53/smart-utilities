@@ -35,3 +35,46 @@ input, textarea, select, button{
     font-size: 16px !important;
   }
 }
+
+/* ---------- App shell: shared look ---------- */
+.theme { --su-accent: #5b3fd6; }
+.theme.theme-dark { --su-accent: #a99bff; }
+
+/* keep content and fixed bars clear of the bottom tab bar */
+@media (max-width: 1099px) {
+  app-shell { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+}
+
+/* the breadcrumb replaces each tool page's own back buttons */
+app-shell main.page:has(app-trust-hero .crumb) .topBackRow,
+app-shell main.page:has(app-trust-hero .crumb) .heroActions a[href="/tools"] { display: none; }
+
+/* a page with its own H1 doesn't need a second title above it */
+app-shell main.page:has(h1) app-trust-hero .pageHead { display: none; }
+
+/* ---------- File tool pages: title, then upload, nothing in between ---------- */
+app-shell main.page .theme:has(.heroPick),
+app-shell main.page .editSignPage { background: transparent; min-height: 0; }
+
+app-shell main.page .theme:has(.heroPick) .wrap { padding-top: 4px; }
+
+app-shell main.page .theme .heroMini {
+  text-align: left; padding: 4px 0 12px; margin: 0;
+  background: none; border: 0; box-shadow: none; backdrop-filter: none;
+}
+app-shell main.page .theme .heroMini h1 { font-size: clamp(24px, 3vw, 32px); line-height: 1.2; margin: 0; }
+app-shell main.page .theme .heroMini .sub { margin: 4px 0 0; font-size: 15px; line-height: 1.45; }
+
+/* step circles repeat what the page already shows */
+app-shell main.page .stepFlow { display: none; }
+
+/* the upload box is the one upload control (compare and scan keep their extra buttons) */
+app-shell main.page .theme:has(.heroPick):not(.pdfComparePage):not(.scanToPdfPage) .heroActions { display: none; }
+
+app-shell main.page .theme .heroPick { padding: 24px 14px; min-height: 0; }
+app-shell main.page .theme .heroPick .pickIconWrap { margin-bottom: 8px; }
+app-shell main.page .theme .heroPick .pickTitle { font-size: 19px; line-height: 1.3; }
+
+/* no empty "Output" panel before a file is chosen */
+app-shell main.page .theme:has(.heroPick):not(:has(.heroPick.hasFile)):not(.pdfComparePage) .sideCard:has(.emptyState) { display: none; }
+app-shell main.page .theme:has(.heroPick):not(:has(.heroPick.hasFile)):not(.pdfComparePage):has(.sideCard .emptyState) .mainGrid { grid-template-columns: minmax(0, 1fr); }

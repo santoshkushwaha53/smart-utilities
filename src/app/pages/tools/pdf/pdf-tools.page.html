@@ -1,100 +1,30 @@
-<!-- =========================================================
-     FILE: src/app/pages/tools/pdf/pdf-tools.page.html
-     (FULL REPLACE) — Home-style premium cards for PDF hub
-     ========================================================= -->
-
-<div class="theme pdfHub">
-  <!-- PREMIUM BACKDROP -->
-  <div class="bgFx" aria-hidden="true">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
-    <span class="gridGlow"></span>
-  </div>
-
-  <!-- HERO -->
-  <header class="hero">
-    <div class="heroInner">
-   
-
-      <div class="ctaRow">
-        <a class="btn ghost" routerLink="/tools/file-conversion">← File Conversion</a>
-        <a class="btn ghost" routerLink="/tools">← All Tools</a>
+<div class="hub tone-pdf">
+  <section class="wrap">
+    <div class="top">
+      <h1>PDF tools</h1>
+      <div class="search">
+        <su-icon name="search" />
+        <input #q type="search" placeholder="Search PDF tools" aria-label="Search PDF tools" [value]="query" (input)="query = q.value" />
       </div>
     </div>
-  </header>
 
-  <!-- CATEGORY TABS -->
-  <nav class="tabsWrap" aria-label="PDF tool categories">
-    <div class="tabs">
-      <button
-        class="tab"
-        type="button"
-        *ngFor="let t of tabs"
-        [class.active]="activeCategory === t.key"
-        (click)="setCategory(t.key)"
-      >
-        <span class="tEmoji" aria-hidden="true">{{ t.emoji }}</span>
-        <span class="tLabel">{{ t.label }}</span>
-      </button>
+    <div class="chips" role="group" aria-label="PDF tool categories">
+      @for (t of tabs; track t.key) {
+        <button type="button" [class.on]="activeCategory === t.key" [attr.aria-pressed]="activeCategory === t.key" (click)="setCategory(t.key)">{{ t.label }}</button>
+      }
     </div>
-  </nav>
 
-  <!-- GRID -->
-  <main class="wrap">
-    <div class="grid" aria-label="PDF tools grid">
-      <a
-        class="card"
-        *ngFor="let tool of filteredTools()"
-        [class.disabled]="!tool.exists"
-        [attr.aria-disabled]="!tool.exists"
-        [attr.tabindex]="tool.exists ? 0 : -1"
-        (click)="onToolClick($event, tool)"
-      >
-        <div class="cardTop">
-          <!-- Home-like icon tile -->
-          <div class="iconTile" [style.background]="tool.iconBg" aria-hidden="true">
-            <span class="emoji">{{ tool.emoji }}</span>
-          </div>
-
-          <div class="cardHead">
-            <div class="titleRow">
-              <div class="title">{{ tool.title }}</div>
-
-              <!-- Home-like badge -->
-              <span class="badge" *ngIf="!tool.exists">Coming soon</span>
-            </div>
-
-            <div class="desc">{{ tool.desc }}</div>
-          </div>
-        </div>
-
-        <!-- Home-like CTA row -->
-        <div class="linkRow">
-          <div class="link" [style.color]="tool.exists ? (tool.iconBg ? 'inherit' : 'inherit') : 'inherit'"
-               [style.--ctaBg]="tool.iconBg">
-            {{ tool.exists ? "Open tool" : "Not available yet" }}
-          </div>
-          <span class="arrow" aria-hidden="true">→</span>
-        </div>
-
-        <!-- subtle overlay when disabled -->
-        <div class="disabledOverlay" *ngIf="!tool.exists" aria-hidden="true"></div>
-      </a>
+    <div class="list">
+      @for (tool of filteredTools(); track tool.link) {
+        <a [routerLink]="tool.link">
+          <i><su-icon [name]="icon(tool)" /></i>
+          <span><b>{{ tool.title }}</b><small>{{ tool.desc }}</small></span>
+        </a>
+      } @empty {
+        <p class="none">No PDF tool matches that. Try a shorter word.</p>
+      }
     </div>
-  </main>
 
-  <!-- FOOTER STRIP -->
-  <section class="footerStrip">
-    <div class="wrap fsInner">
-      <div class="fsLeft">
-        <div class="fsTitle">Private by design.</div>
-        <div class="fsSub">Most tools run locally — no uploads, no tracking.</div>
-      </div>
-      <div class="fsRight">
-        <a class="btn ghost" routerLink="/privacy">Privacy</a>
-        <a class="btn ghost" routerLink="/contact">Contact</a>
-      </div>
-    </div>
+    <p class="note">Your files stay on your device: these tools run in your browser, with no sign-up.</p>
   </section>
 </div>

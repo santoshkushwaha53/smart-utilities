@@ -73,7 +73,7 @@ export class FileConversionHomePage {
       group: "pdf",
       title: "PDF Toolkit",
       desc: "Merge, split, reorder, rotate, protect, unlock (with password), export images — fully local.",
-      link: "/tools/file-conversion/pdf",
+      link: "/tools/pdf",
       badge: "Pro",
       accent: "orange",
       icon: "pdf",

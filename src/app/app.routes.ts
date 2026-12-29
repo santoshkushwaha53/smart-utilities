@@ -665,7 +665,7 @@ export const routes: Routes = [
           ),
         data: {
           trustHero: {
-            enabled: true,
+            enabled: false,
             title: "PDF Tools",
             subtitle:
               "Merge, split, rotate and more — process PDFs locally in your browser (no uploads).",
