@@ -1,0 +1,97 @@
+<div class="ctc">
+  <section class="card">
+    <label class="big">
+      <span>Yearly CTC (₹)</span>
+      <input type="number" inputmode="numeric" min="0" step="50000" [(ngModel)]="form.ctc" />
+    </label>
+    <div class="chips">
+      @for (p of presets; track p) {
+        <button type="button" [class.on]="form.ctc === p" (click)="form.ctc = p">{{ lakhs(p) }}</button>
+      }
+    </div>
+    <div class="seg" role="group" aria-label="Tax regime">
+      <button type="button" [class.on]="form.regime === 'new'" (click)="form.regime = 'new'">New tax regime</button>
+      <button type="button" [class.on]="form.regime === 'old'" (click)="form.regime = 'old'">Old tax regime</button>
+    </div>
+
+    <details>
+      <summary>Match your offer letter</summary>
+      <div class="grid">
+        <label><span>Basic (% of CTC)</span><input type="number" inputmode="decimal" [(ngModel)]="form.basicPct" /></label>
+        <label><span>HRA (% of basic)</span><input type="number" inputmode="decimal" [(ngModel)]="form.hraPct" /></label>
+        <label><span>Bonus / variable (₹ a year)</span><input type="number" inputmode="numeric" [(ngModel)]="form.variable" /></label>
+        <label><span>Insurance in CTC (₹ a year)</span><input type="number" inputmode="numeric" [(ngModel)]="form.insurance" /></label>
+        <label><span>Employer NPS (% of basic)</span><input type="number" inputmode="decimal" [(ngModel)]="form.npsPct" /></label>
+        <label><span>Professional tax (₹ a year)</span><input type="number" inputmode="numeric" [(ngModel)]="form.profTax" /></label>
+        @if (form.regime === 'old') {
+          <label><span>80C besides PF (₹ a year)</span><input type="number" inputmode="numeric" [(ngModel)]="form.other80c" /></label>
+          <label><span>HRA exemption, 80D, home loan (₹)</span><input type="number" inputmode="numeric" [(ngModel)]="form.deductions" /></label>
+        }
+      </div>
+      <label class="check"><input type="checkbox" [(ngModel)]="form.pfOnFullBasic" /> PF on full wages (not capped at ₹25,000 a month)</label>
+      <label class="check"><input type="checkbox" [(ngModel)]="form.gratuityInCtc" /> Gratuity is part of my CTC</label>
+    </details>
+  </section>
+
+  <app-result-share title="CTC breakup" [lines]="shareLines" [details]="shareDetails" />
+
+  <section class="card">
+    <div class="split">
+      <div><span>In-hand a year</span><b>{{ money(r.yearlyInHand) }}</b></div>
+      <div><span>Income tax a year</span><b>{{ money(r.tax) }}</b></div>
+    </div>
+    @if (otherRegime.difference !== 0) {
+      <p class="note">
+        @if (otherRegime.difference < -1) {
+          The {{ otherRegime.name }} regime would save you {{ money(-otherRegime.difference) }} a year.
+        } @else if (otherRegime.difference > 1) {
+          This regime saves you {{ money(otherRegime.difference) }} a year compared with the {{ otherRegime.name }} one.
+        }
+      </p>
+    }
+  </section>
+
+  <div class="dash">
+    <app-viz-donut title="Your CTC, split" centerLabel="CTC" [centerValue]="r.ctc" [parts]="split" />
+    <app-viz-steps title="From CTC to your bank" [steps]="steps" />
+    <app-viz-steps title="Which tax regime keeps more?" [steps]="regimes" />
+  </div>
+
+  <section class="card">
+    <h2>Where your CTC goes</h2>
+    <table>
+      <thead><tr><th scope="col"></th><th scope="col">Month</th><th scope="col">Year</th></tr></thead>
+      @for (g of table; track g.title) {
+        <tbody>
+          <tr class="head"><th colspan="3" scope="colgroup">{{ g.title }}</th></tr>
+          @for (row of g.rows; track row[0]) {
+            <tr><td>{{ row[0] }}</td><td>{{ row[0] === 'Bonus / variable' ? '—' : money(row[1] / 12) }}</td><td>{{ money(row[1]) }}</td></tr>
+          }
+          @if (g.total) {
+            <tr class="total"><td>{{ g.total[0] }}</td><td>{{ money(g.total[1] / 12) }}</td><td>{{ money(g.total[1]) }}</td></tr>
+          }
+        </tbody>
+      }
+    </table>
+    @if (r.ruleApplied) {
+      <p class="note">Your allowances are more than half of total pay, so PF and gratuity are worked out on {{ money(r.wages / 12) }} a month, not on basic alone (the 50% wage rule).</p>
+    }
+  </section>
+
+  <section class="card how">
+    <h2>How CTC works</h2>
+    <ol>
+      <li><b>CTC</b> is everything your employer spends on you in a year, not what reaches your bank.</li>
+      <li>Take out employer PF, gratuity, insurance and bonus. What is left is your <b>gross salary</b>.</li>
+      <li>From gross, your PF, professional tax and income tax are deducted. The rest is your <b>in-hand</b> pay.</li>
+    </ol>
+    <ul>
+      <li><b>50% wage rule:</b> if allowances pass half of total pay, the extra counts as wages for PF and gratuity.</li>
+      <li><b>PF:</b> 12% from you and 12% from your employer. The required ceiling is ₹25,000 a month since 17 September 2026.</li>
+      <li><b>Gratuity:</b> about 4.81% of wages. It is normally paid only after five years (one year on fixed-term contracts), so you may not receive it.</li>
+      <li><b>ESI:</b> applies when monthly wages are ₹21,000 or less.</li>
+      <li><b>New regime:</b> standard deduction ₹75,000, and no tax up to ₹12 lakh taxable income.</li>
+    </ul>
+    <p class="note">An estimate for a full year with a resident under 60. Company policy, state professional tax and exemptions change the real payslip.</p>
+  </section>
+</div>

@@ -14,6 +14,8 @@ import { TrustHeroService } from "../../../../shared/trust-hero/trust-hero.servi
 import { effect } from "@angular/core";
 // ✅ Needed for hard-typing the service observable
 import type { Observable } from "rxjs";
+import { ColumnRow, VizColumnsComponent, VizDonutComponent, money } from "../../../../shared/viz/viz";
+import { chartFor } from "../calc-charts";
 
 type NavItem = { slug: string; title: string; desc: string };
 
@@ -81,7 +83,7 @@ type EmiSummary = {
 
 @Component({
   standalone: true,
-  imports: [ResultShareComponent, CommonModule, FormsModule, RouterLink],
+  imports: [VizDonutComponent, VizColumnsComponent, ResultShareComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: "./calc-finance.page.html",
   styleUrl: "./calc-finance.page.scss",
 })
@@ -510,61 +512,19 @@ const annual = rr.annual;
   }
 
   // CHARTS
-  pieSlices = computed(() => {
-    const s = this.emiSummary();
-    if (!s) return [];
-
-    const a = Math.max(0.000001, s.principal);
-    const b = Math.max(0.000001, s.totalInterest);
-    const c = Math.max(0.000001, s.feesTotal + s.gstTotal);
-    const total = a + b + c;
-    const vals = [a, b, c].map((x) => x / total);
-
-    let start = -Math.PI / 2;
-    const out: { d: string; i: number }[] = [];
-
-    for (let i = 0; i < vals.length; i++) {
-      const end = start + vals[i] * Math.PI * 2;
-      out.push({ d: this.arcPath(0, 0, 46, start, end), i });
-      start = end;
-    }
-    return out;
+  loanYears = computed(() => {
+    const years: ColumnRow[] = [];
+    this.scheduleAll().forEach((r, i) => {
+      const y = Math.floor(i / 12);
+      years[y] ??= { label: `Year ${y + 1}`, values: [0, 0] };
+      years[y].values[0] += r.principal;
+      years[y].values[1] += r.interest;
+      years[y].note = `Still owed ${money(r.balance)}`;
+    });
+    return years;
   });
 
-  private arcPath(cx: number, cy: number, r: number, a0: number, a1: number) {
-    const x0 = cx + r * Math.cos(a0);
-    const y0 = cy + r * Math.sin(a0);
-    const x1 = cx + r * Math.cos(a1);
-    const y1 = cy + r * Math.sin(a1);
-    const large = a1 - a0 > Math.PI ? 1 : 0;
-    return [`M ${x0} ${y0}`, `A ${r} ${r} 0 ${large} 1 ${x1} ${y1}`, `L ${cx} ${cy}`, "Z"].join(" ");
-  }
-
-  linePaths = computed(() => {
-    const rows = this.scheduleAll();
-    if (!rows.length) return { balance: "", cumInterest: "" };
-
-    const W = 460, H = 120, left = 40, top = 20;
-
-    const balances = rows.map((r) => r.balance);
-    const cumInterest: number[] = [];
-    let acc = 0;
-    for (const r of rows) { acc += r.interest; cumInterest.push(acc); }
-
-    const maxY = Math.max(1, Math.max(...balances), Math.max(...cumInterest));
-    const toX = (i: number) => left + i * (W / Math.max(1, rows.length - 1));
-    const toY = (v: number) => top + (H - (v / maxY) * H);
-
-    const mk = (arr: number[]) => {
-      let d = "";
-      for (let i = 0; i < arr.length; i++) {
-        d += (i === 0 ? `M ${toX(i)} ${toY(arr[i])}` : ` L ${toX(i)} ${toY(arr[i])}`);
-      }
-      return d;
-    };
-
-    return { balance: mk(balances), cumInterest: mk(cumInterest) };
-  });
+  chart = computed(() => chartFor(this.cfg()?.slug ?? "", this.model()));
 
   // CSV
   downloadCsv(mode: "year" | "all") {

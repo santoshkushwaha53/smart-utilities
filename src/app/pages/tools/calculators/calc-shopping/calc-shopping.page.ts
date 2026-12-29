@@ -12,6 +12,8 @@ import type { Observable } from "rxjs";
 import { HttpClient } from "@angular/common/http";
 import { TrustHeroService } from "../../../../shared/trust-hero/trust-hero.service";
 import { effect } from "@angular/core";
+import { VizDonutComponent } from "../../../../shared/viz/viz";
+import { chartFor } from "../calc-charts";
 type NavItem = { slug: string; title: string; desc: string };
 
 type SeoFormula = { name?: string; formula?: string; explain?: string };
@@ -43,7 +45,7 @@ type CalcSeoAll = {
 
 @Component({
   standalone: true,
-  imports: [ResultShareComponent, CommonModule, FormsModule, RouterLink],
+  imports: [VizDonutComponent, ResultShareComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: "./calc-shopping.page.html",
   styleUrls: ["./calc-shopping.page.scss"],
 })
@@ -64,6 +66,7 @@ private trustHero = inject(TrustHeroService);
   model = signal<Record<string, any>>({});
   results = signal<CalcResult[]>([]);
   q = signal<string>("");
+  chart = computed(() => chartFor(this.cfg()?.slug ?? "", this.model()));
 
   // =========================
   // ✅ SEO JSON (Shopping)

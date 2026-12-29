@@ -22,7 +22,7 @@ export class ResultShareComponent {
 
   get head(): ShareLine | undefined {
     // lead with what the person came for, not the first row
-    return this.lines.find((l) => /take[- ]?home|in[- ]?hand/i.test(l.label)) ?? this.lines[0];
+    return this.lines.find((l) => /take[- ]?home|in[- ]?hand|maturity value/i.test(l.label)) ?? this.lines[0];
   }
 
   get href(): string {

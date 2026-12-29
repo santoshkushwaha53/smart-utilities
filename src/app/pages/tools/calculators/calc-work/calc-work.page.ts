@@ -11,6 +11,7 @@ import { TrustHeroService } from "../../../../shared/trust-hero/trust-hero.servi
 import { CALC_BY_SLUG } from "../data/calculators.registry";
 import type { CalcConfig, CalcResult } from "../data/calculators.types";
 import { CalcSeoService, CalcSeoEntry } from "../data/calc-seo.service";
+import { VizDonutComponent } from "../../../../shared/viz/viz";
 
 type Part = { key: string; label: string; value: number };
 type SeoFormula = { name?: string; formula?: string; explain?: string };
@@ -34,7 +35,7 @@ type NextAction = { slug: string; label: string; hint: string };
 
 @Component({
   standalone: true,
-  imports: [ResultShareComponent, CommonModule, FormsModule, RouterLink],
+  imports: [VizDonutComponent, ResultShareComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: "./calc-work.page.html",
   styleUrls: ["./calc-work.page.scss"],
 })

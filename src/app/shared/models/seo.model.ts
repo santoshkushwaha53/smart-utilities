@@ -234,6 +234,7 @@ export const ROUTE_CATALOG: Omit<SeoPageEntry, 'record' | 'source' | 'status'>[]
   { routePath: '/tools/calculators/finance/loan-eligibility',    defaultTitle: 'Loan Eligibility Calculator',             module: 'calculators', sitemapPriority: 0.7 },
   { routePath: '/tools/calculators/finance/simple-interest',     defaultTitle: 'Simple Interest Calculator',              module: 'calculators', sitemapPriority: 0.7 },
   { routePath: '/tools/calculators/work/salary',                 defaultTitle: 'Salary Calculator',                       module: 'calculators', sitemapPriority: 0.7 },
+  { routePath: '/tools/calculators/ctc-calculator',              defaultTitle: 'CTC Calculator',                          module: 'calculators', sitemapPriority: 0.8 },
   { routePath: '/tools/calculators/work/commute-cost',           defaultTitle: 'Commute Cost Calculator',                 module: 'calculators', sitemapPriority: 0.6 },
   { routePath: '/tools/calculators/work/income-tax',             defaultTitle: 'Income Tax Calculator',                   module: 'calculators', sitemapPriority: 0.7 },
   { routePath: '/tools/calculators/work/leave-encashment',       defaultTitle: 'Leave Encashment Calculator',             module: 'calculators', sitemapPriority: 0.6 },

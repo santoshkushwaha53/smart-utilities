@@ -1210,6 +1210,21 @@ export const routes: Routes = [
         pathMatch: "full",
         redirectTo: "tools/calculators/work/salary",
       },
+      { path: "tools/calculators/work/ctc-to-inhand", redirectTo: "tools/calculators/ctc-calculator" },
+      {
+        path: "tools/calculators/ctc-calculator",
+        loadComponent: () =>
+          import("./pages/tools/calculators/ctc/ctc.page").then(
+            (m) => m.CtcCalculatorPage
+          ),
+        data: {
+          trustHero: {
+            enabled: true,
+            title: "CTC Calculator",
+            subtitle: "Your offer letter, turned into monthly in-hand pay.",
+          },
+        },
+      },
       {
         path: "tools/calculators/work/:slug",
         loadComponent: () =>

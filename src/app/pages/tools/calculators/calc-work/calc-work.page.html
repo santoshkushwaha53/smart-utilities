@@ -151,35 +151,8 @@
         </div>
 
         <!-- Donut chart (only when breakdown exists — currently salary only) -->
-        <div class="chartWrap" *ngIf="(parts()?.length || 0) > 0">
-          <div class="chartTitle">Where your money goes</div>
-
-          <div class="chartRow">
-            <div class="donut" [style.background]="donutBg()">
-              <div class="donutHole">
-                <div class="donutLbl">100%</div>
-                <div class="donutHint">Split</div>
-              </div>
-            </div>
-
-            <div class="legend">
-              <div class="legItem" *ngFor="let p of parts(); let i = index">
-                <span class="swatch" [class]="'s' + ((i % 8) + 1)"></span>
-                <div class="legText">
-                  <div class="legTop">
-                    <div class="legName">{{ p.label }}</div>
-                    <div class="legPct">{{ pctOf(p) }}</div>
-                  </div>
-                  <div class="legVal">{{ p.value | number:'1.0-2' }}</div>
-                </div>
-              </div>
-
-              <div class="legNote">
-                Tip: Change any input to update the chart instantly. Runs locally — no uploads.
-              </div>
-            </div>
-          </div>
-        </div>
+        <app-viz-donut class="vizSolo" *ngIf="(parts()?.length || 0) > 0" title="Where your money goes" [parts]="parts()"
+          [currency]="model()['country'] === 'MY' ? 'MYR' : 'INR'" />
       </div>
     </div>
 

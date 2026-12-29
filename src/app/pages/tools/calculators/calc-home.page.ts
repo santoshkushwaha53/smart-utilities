@@ -45,8 +45,13 @@ GROUPS[0].tools.push(t("Currency converter", "Live rates and forecast", C + "cur
 
 GROUPS[2].tools.push(t("Fuel trip cost", "Fuel, toll and time for a drive", "/tools/car/car-fuel-calculator", "bag", "petrol diesel journey mileage"));
 
+// CTC has its own full page
+Object.assign(GROUPS[1].tools.find((x) => x.link === C + "work/ctc-to-inhand")!, {
+  title: "CTC calculator", desc: "Full breakup and in-hand", link: C + "ctc-calculator", words: "ctc salary offer in hand take home breakup pf gratuity",
+});
+
 const find = (path: string) => GROUPS.flatMap((g) => g.tools).find((x) => x.link === C + path)!;
-const MAIN: Tool[] = ["finance/emi", "shopping/gst", "finance/sip", "work/salary", "work/income-tax", "shopping/discount"]
+const MAIN: Tool[] = ["finance/emi", "shopping/gst", "finance/sip", "ctc-calculator", "work/income-tax", "shopping/discount"]
   .map(find).map((x) => (x.title === "GST" ? { ...x, icon: "percent" } : x));
 
 @Component({

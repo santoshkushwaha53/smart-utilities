@@ -195,65 +195,18 @@
         </div>
       </div>
 
-      <!-- ✅ EMI CHARTS -->
-      <ng-container *ngIf="isEmiNow() && showChartsNow()">
-        <div class="chartGrid" *ngIf="emiSummary() as s">
-          <!-- PIE -->
-          <div class="panel chartPanel">
-            <div class="panelTitle">Cost split</div>
-            <div class="hint2">Shows where your money goes overall.</div>
-
-            <div class="pieRow">
-              <svg class="pie" viewBox="0 0 120 120" aria-label="Cost split pie chart">
-                <g transform="translate(60,60)">
-                  <ng-container *ngFor="let sl of pieSlices()">
-                    <path [attr.d]="sl.d" class="slice" [attr.data-i]="sl.i"></path>
-                  </ng-container>
-                  <circle r="22" class="pieHole"></circle>
-                </g>
-              </svg>
-
-              <div class="legend">
-                <div class="lgRow">
-                  <span class="dot d0"></span>
-                  <span>Principal</span>
-                  <span class="mono">{{ s.principalFmt }}</span>
-                </div>
-                <div class="lgRow">
-                  <span class="dot d1"></span>
-                  <span>Total interest</span>
-                  <span class="mono">{{ s.totalInterestFmt }}</span>
-                </div>
-                <div class="lgRow">
-                  <span class="dot d2"></span>
-                  <span>Fees + GST</span>
-                  <span class="mono">{{ s.feesGstTotalFmt }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- LINE -->
-          <div class="panel chartPanel">
-            <div class="panelTitle">Balance &amp; interest trend</div>
-            <div class="hint2">Balance goes down, cumulative interest grows with time.</div>
-
-            <svg class="line" viewBox="0 0 520 180" aria-label="Balance and interest trend">
-              <path class="axis" d="M40,20 L40,150 L500,150"></path>
-
-              <path class="ln0" [attr.d]="linePaths().balance"></path>
-              <path class="ln1" [attr.d]="linePaths().cumInterest"></path>
-
-              <g class="lg">
-                <circle cx="285" cy="55" r="6" class="lgDot d0"></circle>
-                <text x="300" y="60">Balance</text>
-                <circle cx="365" cy="55" r="6" class="lgDot d1"></circle>
-                <text x="380" y="60">Cumulative Interest</text>
-              </g>
-            </svg>
-          </div>
-        </div>
-      </ng-container>
+      <!-- charts -->
+      <div class="vizGrid" *ngIf="isEmiNow() && showChartsNow() && emiSummary() as s">
+        <app-viz-donut title="Where your money goes" centerLabel="You pay" [parts]="[
+          { label: 'Loan amount', value: s.principal },
+          { label: 'Interest', value: s.totalInterest },
+          { label: 'Fees and GST', value: s.feesTotal + s.gstTotal }]" />
+        <app-viz-columns title="Each year's payments" [series]="['Principal', 'Interest']" [rows]="loanYears()" />
+      </div>
+      <div class="vizGrid" *ngIf="!isEmiNow() && chart() as c">
+        <app-viz-donut [title]="c.title" [centerLabel]="c.centerLabel" [parts]="c.parts" />
+        <app-viz-columns *ngIf="c.growth as g" [title]="g.title" [series]="g.series" [rows]="g.rows" />
+      </div>
 
       <!-- ✅ EMI SCHEDULE -->
       <ng-container *ngIf="isEmiNow() && showScheduleNow() && scheduleAll().length">
