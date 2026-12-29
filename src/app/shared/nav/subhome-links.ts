@@ -244,20 +244,18 @@ function buildSocialCards(): readonly SubhomeLink[] {
    CALCULATORS
    ========================================================= */
 const CALC_CARDS: readonly SubhomeLink[] = [
-  { title: "EMI Calculator", desc: "Monthly EMI, interest and total payable.", path: "/tools/calculators/emi", accent: "orange", icon: "calc", badge: "Most used" },
-  { title: "Loan Calculator", desc: "Quick loan estimate with rate and tenure.", path: "/tools/calculators/loan", accent: "orange", icon: "calc" },
-  { title: "Loan Eligibility", desc: "Estimate eligible loan by salary or income.", path: "/tools/calculators/loan-eligibility", accent: "green", icon: "search" },
-  { title: "Simple Interest", desc: "Calculate simple interest fast.", path: "/tools/calculators/simple-interest", accent: "blue", icon: "calc" },
-  { title: "Compound Interest", desc: "Compound growth with flexible frequency.", path: "/tools/calculators/compound-interest", accent: "purple", icon: "calc" },
-  { title: "SIP Calculator", desc: "Estimate SIP growth and maturity.", path: "/tools/calculators/sip", accent: "pink", icon: "calc" },
-  { title: "FD Calculator", desc: "Fixed deposit maturity estimate.", path: "/tools/calculators/fd", accent: "cyan", icon: "calc" },
-  { title: "RD Calculator", desc: "Recurring deposit maturity estimate.", path: "/tools/calculators/rd", accent: "cyan", icon: "calc" },
-  { title: "Currency Converter", desc: "Convert currency quickly in one place.", path: "/tools/calculators/currency", accent: "blue", icon: "repeat" },
-  { title: "GST + EMI Combo", desc: "Calculate GST and EMI together.", path: "/tools/calculators/gst-emi-combo", accent: "orange", icon: "repeat", badge: "High traffic" },
-  { title: "GST Calculator", desc: "Add or remove GST instantly.", path: "/tools/calculators/gst", accent: "orange", icon: "calc", badge: "Popular" },
-  { title: "Discount", desc: "Find discount amount and final price.", path: "/tools/calculators/discount", accent: "pink", icon: "calc" },
-  { title: "Price Compare", desc: "Compare price of multiple items.", path: "/tools/calculators/price-compare", accent: "purple", icon: "search" },
-  { title: "Profit Margin", desc: "Margin from cost and selling price.", path: "/tools/calculators/profit-margin", accent: "green", icon: "calc" },
+  { title: "EMI Calculator", desc: "Monthly EMI, interest and total payable.", path: "/tools/calculators/finance/emi", accent: "orange", icon: "calc", badge: "Most used" },
+  { title: "Loan Eligibility", desc: "Estimate eligible loan by salary or income.", path: "/tools/calculators/finance/loan-eligibility", accent: "green", icon: "search" },
+  { title: "Simple Interest", desc: "Calculate simple interest fast.", path: "/tools/calculators/finance/simple-interest", accent: "blue", icon: "calc" },
+  { title: "Compound Interest", desc: "Compound growth with flexible frequency.", path: "/tools/calculators/finance/compound-interest", accent: "purple", icon: "calc" },
+  { title: "SIP Calculator", desc: "Estimate SIP growth and maturity.", path: "/tools/calculators/finance/sip", accent: "pink", icon: "calc" },
+  { title: "FD Calculator", desc: "Fixed deposit maturity estimate.", path: "/tools/calculators/finance/fd", accent: "cyan", icon: "calc" },
+  { title: "RD Calculator", desc: "Recurring deposit maturity estimate.", path: "/tools/calculators/finance/rd", accent: "cyan", icon: "calc" },
+  { title: "Currency Converter", desc: "Convert currency quickly in one place.", path: "/tools/calculators/currency-converter-forecast", accent: "blue", icon: "repeat" },
+  { title: "GST Calculator", desc: "Add or remove GST instantly.", path: "/tools/calculators/shopping/gst", accent: "orange", icon: "calc", badge: "Popular" },
+  { title: "Discount", desc: "Find discount amount and final price.", path: "/tools/calculators/shopping/discount", accent: "pink", icon: "calc" },
+  { title: "Price Compare", desc: "Compare price of multiple items.", path: "/tools/calculators/shopping/price-compare", accent: "purple", icon: "search" },
+  { title: "Profit Margin", desc: "Margin from cost and selling price.", path: "/tools/calculators/shopping/profit-margin", accent: "green", icon: "calc" },
 ] as const;
 
 /* =========================================================
@@ -267,8 +265,7 @@ const DEV_HOME_CARDS: readonly SubhomeLink[] = [
   { title: "Data Formatters", desc: "JSON, XML, YAML, CSV, Markdown and text tools.", path: "/dev-tools/data-formatters", accent: "blue", icon: "format", badge: "Popular" },
   { title: "Code Beautifiers", desc: "Format and minify JS, TS, HTML, CSS, SQL and more.", path: "/dev-tools/code-beautifiers", accent: "purple", icon: "code", badge: "Daily" },
   { title: "Database & Query Tools", desc: "SQL formatter, query helper and JSON→SQL tools.", path: "/dev-tools/db-query/sql-beautifier", accent: "cyan", icon: "db", badge: "Pro" },
-  { title: "Converters", desc: "Convert between technical formats quickly.", path: "/dev-tools/converters", accent: "green", icon: "convert", badge: "Most used" },
-  { title: "Validation & Lint", desc: "Validate and lint input formats with clean errors.", path: "/dev-tools/validation", accent: "orange", icon: "validate", badge: "Pro" },
+  { title: "Validation & Lint", desc: "Validate and lint input formats with clean errors.", path: "/dev-tools/validation-lint", accent: "orange", icon: "validate", badge: "Pro" },
   { title: "Sitemap & Robots", desc: "Generate sitemap.xml and robots.txt locally.", path: "/dev-tools/sitemap-generator", accent: "blue", icon: "seo", badge: "SEO" },
 ] as const;
 

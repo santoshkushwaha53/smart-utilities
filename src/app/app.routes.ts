@@ -115,8 +115,9 @@ export const routes: Routes = [
             (m) => m.DevToolsHomePage
           ),
         data: {
-          trustHero: {
-            enabled: true,
+          showSubhomeLinks: false,
+            trustHero: {
+            enabled: false,
             title: "Dev Tools — Developer Utilities",
             subtitle:
               "Format, beautify, validate and generate files locally — no uploads, privacy-first.",
@@ -1173,6 +1174,11 @@ export const routes: Routes = [
         },
       },
 
+      { path: "tools/calculators/combo/:slug", redirectTo: "tools/calculators/shopping/:slug" },
+      { path: "tools/calculators/profit-margin", redirectTo: "tools/calculators/shopping/profit-margin" },
+      { path: "dev-tools/converters", pathMatch: "full", redirectTo: "dev-tools" },
+      { path: "dev-tools/validation", pathMatch: "full", redirectTo: "dev-tools/validation-lint" },
+
       // ✅ Daily Life Calculators
       {
         path: "tools/calculators",
@@ -1183,8 +1189,9 @@ export const routes: Routes = [
             (m) => m.CalcHomePage
           ),
         data: {
-          trustHero: {
-            enabled: true,
+          showSubhomeLinks: false,
+            trustHero: {
+            enabled: false,
             title: "Daily Calculators",
             subtitle:
               "EMI, GST, salary, discount and more — calculate locally (no uploads).",
@@ -1373,8 +1380,9 @@ export const routes: Routes = [
                 (m) => m.OfficeToolsPage
               ),
             data: {
-              trustHero: {
-                enabled: true,
+              showSubhomeLinks: false,
+            trustHero: {
+                enabled: false,
                 title: "Office & Productivity Conversions",
                 subtitle:
                   "Convert common office formats locally — quick, private, and work-ready.",

@@ -1,31 +1,11 @@
-<footer class="footer" role="contentinfo">
-  <div class="footer__inner">
-    <div class="footer__top">
-      <!-- Brand + blurb + social -->
-      <div class="footer__brandCol">
-        <a class="footerBrand" routerLink="/" aria-label="SmartUtilitiesAI home">
-          <span class="logoWrap" aria-hidden="true">
-            <img
-              class="logoImg"
-              src="assets/brand/logo.png"
-              alt="SmartUtilitiesAI logo"
-              width="44"
-              height="44"
-              decoding="async"
-              loading="lazy"
-            />
-          </span>
-          <span class="brandText">SmartUtilitiesAI</span>
-        </a>
-
-        <p class="footerBlurb">
-          50+ free, private tools for PDF, images, QR, AI, office work and more — most run fully
-          in your browser, with nothing uploaded to a server.
-        </p>
-
-        <div class="footer__note">🛡️ Client-side tools — your data stays on your device.</div>
-
-        <div class="footer__follow" aria-label="Follow SmartUtilitiesAI">
+<footer class="ft" role="contentinfo">
+  <div class="inner">
+    <div class="brand">
+      <a class="name" routerLink="/" aria-label="SmartUtilitiesAI home">
+        <img src="assets/brand/logo.png" alt="" width="30" height="30" loading="lazy" />SmartUtilitiesAI
+      </a>
+      <p>Free tools for PDF, images, video and office work. Most run in your browser.</p>
+      <div class="social" aria-label="Follow SmartUtilitiesAI">
           <a class="socialIcon fb"
              href="https://www.facebook.com/smartutilitiesai"
              target="_blank" rel="noopener noreferrer me"
@@ -65,31 +45,28 @@
                 d="M12.1 2C7 2 3.2 5.6 3.2 10.6c0 4.8 3.1 8.6 8 8.6 2.5 0 4.6-1 6-2.7-.2 2.7-2.1 5-6.1 5-2.4 0-4.4-.8-6-2.1l-1.5 2.1C5.5 22 8 23 11 23c6 0 9.8-3.7 9.8-10.4C20.8 6.1 17 2 12.1 2Zm5.1 9.9c-.1 2.6-1.8 4.6-4.9 4.6-3 0-4.8-2.2-4.8-5.5 0-3.2 1.8-5.3 4.6-5.3 2 0 3.3.8 4.1 2.1-.7.2-1.6.3-2.8.3-1.3 0-2.6-.2-3.6-.5l-.6 2.1c1.2.4 2.8.6 4.4.6 1.2 0 2.3-.1 3.2-.3.3.6.4 1.2.4 1.9Z"/>
             </svg>
           </a>
-        </div>
       </div>
-
-      <!-- Link columns -->
-      <nav class="footer__cols" aria-label="Footer">
-        <div class="footer__col" *ngFor="let col of columns">
-          <div class="footer__colHead">{{ col.heading }}</div>
-          <a
-            class="footer__colLink"
-            *ngFor="let link of col.links"
-            [routerLink]="link.path"
-            routerLinkActive="active"
-          >
-            {{ link.title }}
-          </a>
-        </div>
-      </nav>
     </div>
 
-    <div class="footer__bottom">
+    <nav class="cols" aria-label="Footer">
+      @for (col of columns; track col.heading) {
+        <div>
+          <h2>{{ col.heading }}</h2>
+          @for (link of col.links; track link.path) {
+            <a [routerLink]="link.path">{{ link.title }}</a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="bottom">
       <span>© {{ year }} SmartUtilitiesAI</span>
-      <span class="footer__sep">•</span>
-      <a class="footer__smallLink" [href]="'mailto:' + supportEmail">📧 Support</a>
-      <span class="footer__sep">•</span>
-      <a class="footer__adminLink" routerLink="/admin/login" title="Admin">⚙</a>
+      <span class="legal">
+        <a routerLink="/privacy-policy">Privacy</a>
+        <a routerLink="/terms">Terms</a>
+        <a [href]="'mailto:' + supportEmail">Support</a>
+        <a class="admin" routerLink="/admin/login" title="Admin">⚙</a>
+      </span>
     </div>
   </div>
 </footer>

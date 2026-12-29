@@ -7,15 +7,27 @@ import { ThemeService } from "../../core/theme.service";
 import { PwaService } from "../../core/pwa/pwa.service";
 import { IconComponent } from "../ui/icon";
 import { searchTools, type SearchHit } from "../ui/tool-search";
-import { TOOLS_CATALOG } from "../tools-catalog";
 
 const MAIN = [
-  { title: "PDF", path: "/tools/pdf", icon: "pdf" },
-  { title: "Images", path: "/tools/image-tools", icon: "image" },
-  { title: "Audio and video", path: "/tools/audio-video-studio", icon: "video" },
-  { title: "Office", path: "/tools/office-tools", icon: "office" },
-  { title: "Calculators", path: "/tools/calculators", icon: "calc" },
-  { title: "Developer", path: "/dev-tools", icon: "code" },
+  { title: "PDF", short: "PDF", path: "/tools/pdf", icon: "pdf", tone: "pdf" },
+  { title: "Images", short: "Images", path: "/tools/image-tools", icon: "image", tone: "image" },
+  { title: "Audio and video", short: "Audio/Video", path: "/tools/audio-video-studio", icon: "video", tone: "av" },
+  { title: "Office", short: "Office", path: "/tools/office-tools", icon: "office", tone: "office" },
+  { title: "Calculators", short: "Calculators", path: "/tools/calculators", icon: "calc", tone: "calc" },
+  { title: "Developer", short: "Developer", path: "/dev-tools", icon: "code", tone: "dev" },
+];
+
+const l = (title: string, path: string) => ({ title, path });
+const GROUPS = [
+  { title: "Create", links: [l("QR code", "/tools/qr-code"), l("Barcode", "/barcode"), l("AI tools", "/ai-tools"), l("Social media", "/tools/social")] },
+  { title: "Files and sharing", links: [
+    l("File converter", "/tools/file-conversion"), l("Compare files", "/tools/file-comparator"), l("Device share", "/tools/local-share"),
+    l("Screen share", "/screen-share"), l("Private messenger", "/private-messenger"), l("Camera monitor", "/live-camera-monitor"),
+  ] },
+  { title: "Check and live", links: [
+    l("Security tools", "/tools/security"), l("Web trust", "/tools/web-trust"), l("Currency rates", "/tools/calculators/currency-converter-forecast"),
+    l("Gold and silver", "/finance/gold-silver-live-rates"), l("Car parking", "/tools/car"), l("All tools", "/tools"),
+  ] },
 ];
 
 @Component({
@@ -31,10 +43,7 @@ export class HeaderComponent {
   readonly pwa = inject(PwaService);
 
   readonly main = MAIN;
-  readonly more = [
-    ...TOOLS_CATALOG.filter((t) => !MAIN.some((m) => m.path === t.path)).map((t) => ({ title: t.title, path: t.path })),
-    { title: "All tools", path: "/tools" },
-  ];
+  readonly groups = GROUPS;
 
   readonly theme = toSignal(this.themeSvc.theme$, { initialValue: this.themeSvc.current });
   readonly moreOpen = signal(false);

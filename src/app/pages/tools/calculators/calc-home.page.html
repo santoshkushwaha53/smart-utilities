@@ -1,232 +1,47 @@
-<!-- =========================================================
-     FILE: src/app/pages/tools/calculators/calc-home.page.html
-     (FULL REPLACE) — Premium hub UI (backdrop + sticky left + pro cards)
-     ========================================================= -->
+<div class="hub tone-calc">
+  <section class="wrap">
+    <div class="top">
+      <h1>Calculators</h1>
+      <div class="search">
+        <su-icon name="search" />
+        <input #q type="search" placeholder="Search calculators" aria-label="Search calculators" [value]="query" (input)="query = q.value" />
+      </div>
+    </div>
 
-<div class="theme">
-  <!-- PREMIUM BACKDROP -->
-  <div class="bgFx" aria-hidden="true">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
-    <span class="gridGlow"></span>
-  </div>
-
-  <div class="pageWrap">
-    <!-- TOP MINI -->
- 
-
-    <!-- HERO -->
-    <header class="hubHero">
-     
-
-      <!-- SEGMENT CHIPS (top quick pages) -->
-      <div class="segChips" role="tablist" aria-label="Quick pages">
-        <button class="chip"
-          type="button"
-          (click)="setSegment('finance')"
-          [class.active]="activeSeg()==='finance'"
-          role="tab"
-          [attr.aria-selected]="activeSeg()==='finance' ? 'true' : 'false'">
-          <span class="cEmoji">🏦</span><span>Banking &amp; Loans</span>
-        </button>
-
-        <button class="chip"
-          type="button"
-          (click)="setSegment('work')"
-          [class.active]="activeSeg()==='work'"
-          role="tab"
-          [attr.aria-selected]="activeSeg()==='work' ? 'true' : 'false'">
-          <span class="cEmoji">💼</span><span>Work &amp; Tax</span>
-        </button>
-
-        <button class="chip"
-          type="button"
-          (click)="setSegment('shopping')"
-          [class.active]="activeSeg()==='shopping'"
-          role="tab"
-          [attr.aria-selected]="activeSeg()==='shopping' ? 'true' : 'false'">
-          <span class="cEmoji">🛒</span><span>Shopping</span>
-        </button>
+    @if (query.trim()) {
+      <div class="rows results">
+        @for (tool of results(); track tool.link) {
+          <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><span><b>{{ tool.title }}</b><small>{{ tool.desc }}</small></span></a>
+        } @empty {
+          <p class="none">No calculator matches that. Try a shorter word.</p>
+        }
+      </div>
+    } @else {
+      <div class="tiles">
+        @for (tool of main; track tool.link) {
+          <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><b>{{ tool.title }}</b></a>
+        }
       </div>
 
-      <!-- SEARCH BAR + FILTERS -->
-      <div class="heroControls" role="navigation" aria-label="Calculator controls">
-        <div class="search" role="search">
-          <span class="sicon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
-                stroke="currentColor"
-                stroke-width="2"
-              />
-              <path
-                d="M21 21l-4.35-4.35"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
-            </svg>
-          </span>
-
-          <input
-            class="searchInput"
-            placeholder="Search EMI / GST / discount / salary…"
-            [ngModel]="q()"
-            (ngModelChange)="q.set($event)"
-            aria-label="Search calculators"
-          />
-        </div>
-
-        <select class="select" [ngModel]="activeCat()" (ngModelChange)="setCat($event)" aria-label="Category filter">
-          <option [ngValue]="'All'">All categories</option>
-          <option *ngFor="let c of cats" [ngValue]="c.id">{{ c.title }}</option>
-        </select>
-
-        <a class="btn ghost" routerLink="/learn-more">Privacy &amp; Trust</a>
+      <div class="chips" role="group" aria-label="Calculator groups">
+        @for (g of groups; track g.title; let i = $index) {
+          <button type="button" [class.on]="tab === i" [attr.aria-pressed]="tab === i" (click)="tab = i">{{ g.title.split(" ")[0] }}</button>
+        }
       </div>
-
-      <div class="ctaRow">
-        <a class="btn ghost" routerLink="/tools">All Tools</a>
-        <span class="metaPill">Tip: quick page auto-filters categories</span>
+      <div class="cols">
+        @for (g of groups; track g.title; let i = $index) {
+          <div class="col" [class.off]="tab !== i">
+            <h2>{{ g.title }}</h2>
+            <div class="rows">
+              @for (tool of g.tools; track tool.link) {
+                <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><span><b>{{ tool.title }}</b><small>{{ tool.desc }}</small></span></a>
+              }
+            </div>
+          </div>
+        }
       </div>
-    </header>
+    }
 
-    <!-- SHELL -->
-    <section class="shell">
-      <!-- LEFT PANEL -->
-      <aside class="side" aria-label="Quick pages and categories">
-        <div class="sideTitle">Quick pages</div>
-
-        <button class="segBtn" type="button" (click)="setSegment('finance')" [class.active]="activeSeg()==='finance'">
-          <span class="segLeft">
-            <span class="segIcon" data-accent="green">🏦</span>
-            <span class="segText">
-              <span class="segTitle">Banking &amp; Loans</span>
-              <span class="segDesc">EMI, loan, interest &amp; money tools</span>
-            </span>
-          </span>
-          <span class="segRight">›</span>
-        </button>
-
-        <button class="segBtn" type="button" (click)="setSegment('work')" [class.active]="activeSeg()==='work'">
-          <span class="segLeft">
-            <span class="segIcon" data-accent="purple">💼</span>
-            <span class="segText">
-              <span class="segTitle">Work &amp; Tax</span>
-              <span class="segDesc">Salary, income, tax &amp; office utilities</span>
-            </span>
-          </span>
-          <span class="segRight">›</span>
-        </button>
-
-        <button class="segBtn" type="button" (click)="setSegment('shopping')" [class.active]="activeSeg()==='shopping'">
-          <span class="segLeft">
-            <span class="segIcon" data-accent="orange">🛒</span>
-            <span class="segText">
-              <span class="segTitle">Shopping</span>
-              <span class="segDesc">Discount, compare, grocery budgeting</span>
-            </span>
-          </span>
-          <span class="segRight">›</span>
-        </button>
-
-        <div class="sideDivider"></div>
-
-        <div class="sideTitle">Categories</div>
-
-        <button class="navBtn" type="button" (click)="setCat('All')" [class.active]="activeCat()==='All'">
-          <span class="navLeft">✨ All calculators</span>
-          <span class="navRight">›</span>
-        </button>
-
-        <button
-          class="navBtn"
-          type="button"
-          *ngFor="let c of cats"
-          (click)="setCat(c.id)"
-          [class.active]="activeCat()===c.id"
-        >
-          <span class="navLeft">{{ c.title }}</span>
-          <span class="navRight">›</span>
-        </button>
-
-        <div class="sideTip">
-          <div class="tipTitle">SEO tip</div>
-          <div class="tipSub">Each calculator has its own URL → better indexing.</div>
-        </div>
-      </aside>
-
-      <!-- RIGHT PANEL -->
-      <main class="main" aria-label="Calculator cards">
-        <div class="mainHead">
-          <div class="mainTitle">Choose a calculator</div>
-          <div class="mainHint">No upload, no login. Everything stays on your device.</div>
-        </div>
-
-        <!-- Finance -->
-        <div class="catBlock" *ngIf="(activeCat()==='All' || activeCat()==='Finance') && groups().Finance?.length">
-          <div class="catTitle">Finance</div>
-          <div class="cardsGrid">
-            <a class="calcCard" *ngFor="let x of groups().Finance" [routerLink]="linkFor(x)">
-              <div class="cardTop">
-                <div class="iconTile" [attr.data-accent]="x.accent"><span class="emoji">{{ x.icon }}</span></div>
-                <div class="cardTitle">{{ x.title }}</div>
-              </div>
-              <div class="cardDesc">{{ x.desc }}</div>
-              <div class="link" [attr.data-accent]="x.accent">Open</div>
-            </a>
-          </div>
-        </div>
-
-        <!-- Work -->
-        <div class="catBlock" *ngIf="(activeCat()==='All' || activeCat()==='Work') && groups().Work?.length">
-          <div class="catTitle">Work &amp; Tax</div>
-          <div class="cardsGrid">
-            <a class="calcCard" *ngFor="let x of groups().Work" [routerLink]="linkFor(x)">
-              <div class="cardTop">
-                <div class="iconTile" [attr.data-accent]="x.accent"><span class="emoji">{{ x.icon }}</span></div>
-                <div class="cardTitle">{{ x.title }}</div>
-              </div>
-              <div class="cardDesc">{{ x.desc }}</div>
-              <div class="link" [attr.data-accent]="x.accent">Open</div>
-            </a>
-          </div>
-        </div>
-
-        <!-- Shopping -->
-        <div class="catBlock" *ngIf="(activeCat()==='All' || activeCat()==='Shopping') && groups().Shopping?.length">
-          <div class="catTitle">Shopping</div>
-          <div class="cardsGrid">
-            <a class="calcCard" *ngFor="let x of groups().Shopping" [routerLink]="linkFor(x)">
-              <div class="cardTop">
-                <div class="iconTile" [attr.data-accent]="x.accent"><span class="emoji">{{ x.icon }}</span></div>
-                <div class="cardTitle">{{ x.title }}</div>
-              </div>
-              <div class="cardDesc">{{ x.desc }}</div>
-              <div class="link" [attr.data-accent]="x.accent">Open</div>
-            </a>
-          </div>
-        </div>
-
-        <!-- Empty -->
-        <div class="emptyState" *ngIf="filtered().length === 0">
-          <div class="emptyTitle">No match</div>
-          <div class="emptySub">Try searching “emi”, “gst”, “discount”, “salary”.</div>
-        </div>
-
-        <!-- Rank block (bottom, full width) -->
-        <div class="rankBottom">
-          <div class="rankTitle">Why these tools rank</div>
-          <div class="rankCard">
-            <ul class="helpList">
-              <li>Each calculator has its own URL (indexable pages).</li>
-              <li>Fast + no login → better UX signals.</li>
-              <li>Segment pages contain full content + FAQs.</li>
-            </ul>
-          </div>
-        </div>
-      </main>
-    </section>
-  </div>
+    <p class="note">Results are estimates for planning. Everything is calculated on your device.</p>
+  </section>
 </div>

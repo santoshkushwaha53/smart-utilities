@@ -33,22 +33,36 @@
 
 @if (moreOpen()) {
   <div class="scrim" (click)="moreOpen.set(false)"></div>
-  <div class="sheet" role="dialog" aria-label="More tools">
-    <div class="sheetGrid">
+  <div class="sheet" role="dialog" aria-label="Menu">
+    <div class="sheetHead mobileOnly">
+      <b>Menu</b>
+      <button type="button" class="iconBtn" (click)="moreOpen.set(false)" aria-label="Close menu"><su-icon name="close" /></button>
+    </div>
+    <button type="button" class="menuSearch mobileOnly" (click)="openSearch()"><su-icon name="search" />Search all tools</button>
+    <div class="cats mobileOnly">
       @for (m of main; track m.path) {
-        <a class="mobileOnly" [routerLink]="m.path">{{ m.title }}</a>
-      }
-      @for (m of more; track m.path) {
-        <a [routerLink]="m.path">{{ m.title }}</a>
+        <a [routerLink]="m.path" [class]="'tone-' + m.tone"><i><su-icon [name]="m.icon" /></i>{{ m.short }}</a>
       }
     </div>
-    <div class="sheetFoot">
-      <a routerLink="/blog">Blog</a>
-      <a routerLink="/about">About</a>
-      @if (!pwa.isInstalled()) {
-        <button type="button" (click)="install()">Install app</button>
+    <div class="groups">
+      @for (g of groups; track g.title) {
+        <div class="group">
+          <h3>{{ g.title }}</h3>
+          <div class="glinks">
+            @for (x of g.links; track x.path) { <a [routerLink]="x.path">{{ x.title }}</a> }
+          </div>
+        </div>
       }
-      <button type="button" (click)="reload()">Reload app</button>
+      <div class="sheetFoot">
+        <button type="button" class="mobileOnly" (click)="toggleTheme()"><su-icon [name]="theme() === 'dark' ? 'sun' : 'moon'" />{{ theme() === 'dark' ? 'Light' : 'Dark' }} mode</button>
+        @if (!pwa.isInstalled()) {
+          <button type="button" (click)="install()"><su-icon name="download" />Install app</button>
+        }
+        <button type="button" (click)="reload()"><su-icon name="rotate" />Reload app</button>
+        <a routerLink="/blog">Blog</a>
+        <a routerLink="/about">About</a>
+        <a routerLink="/contact">Contact</a>
+      </div>
     </div>
     @if (installHint()) { <p class="hint">{{ installHint() }}</p> }
   </div>

@@ -48,11 +48,8 @@ type CalcSeoAll = {
 })
 export class CalcShoppingPage {
   private shoppingSlugs = [
-    "discount",
-    "percentage-off",
-    "price-compare",
-    "grocery-budget",
-    "gst",
+    "discount", "percentage-off", "unit-price", "price-compare", "grocery-budget",
+    "gst", "gst-discount", "discount-tax", "profit-margin",
   ];
 // Update financeSlugs
 private trustHero = inject(TrustHeroService);

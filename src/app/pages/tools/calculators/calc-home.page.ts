@@ -1,88 +1,71 @@
-import { Component, computed, signal } from "@angular/core";
-import { CommonModule } from "@angular/common";
+import { Component } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { FormsModule } from "@angular/forms";
+import { CALC_CARDS } from "./calc-catalog";
+import { IconComponent } from "../../../shared/ui/icon";
 
-import {
-  CALC_CARDS,
-  CALC_CATEGORIES,
-  SEGMENT_PAGES,
-  groupByCategory,
-  type CalcCategory,
-  type CalcCard,
-} from "./calc-catalog";
+type Tool = { title: string; desc: string; link: string; icon: string; words?: string };
+const t = (title: string, desc: string, link: string, icon: string, words = ""): Tool => ({ title, desc, link, icon, words });
 
-type SegmentId = "finance" | "work" | "shopping" | "combo";
+const C = "/tools/calculators/";
+const FOLDER: Record<string, string> = { Finance: "finance", Work: "work", Shopping: "shopping", Combo: "shopping" };
+/** slug, short name, one-line description */
+const NAMES: Record<string, [string, string]> = {
+  "emi": ["EMI", "Monthly loan payment"], "loan-eligibility": ["Loan eligibility", "How much you can borrow"],
+  "simple-interest": ["Simple interest", "Interest on the principal"], "compound-interest": ["Compound interest", "Interest on interest"],
+  "sip": ["SIP", "Monthly investment growth"], "fd": ["Fixed deposit", "Maturity amount"], "rd": ["Recurring deposit", "Maturity amount"],
+  "emi-car-loan": ["Car loan EMI", "Monthly car payment"], "cc-balance-transfer": ["Card balance transfer", "Cost of moving a balance"],
+  "loan-transfer": ["Loan refinance", "Is switching worth it?"],
+  "emi-home-loan": ["Home loan EMI", "Monthly home payment"], "emi-personal-loan": ["Personal loan EMI", "Monthly payment"],
+  "emi-credit-card-loan": ["Card loan EMI", "Monthly payment"], "cc-cash-withdrawal": ["Card cash withdrawal", "Fees and interest"],
+  "salary": ["Salary", "Take-home pay"], "income-tax": ["Income tax", "Quick estimate"], "hra": ["HRA exemption", "India"],
+  "pf": ["PF / EPF", "Employee and employer"], "gratuity": ["Gratuity", "India"], "ctc-to-inhand": ["CTC to in-hand", "Payroll estimate"],
+  "inhand-to-ctc": ["In-hand to CTC", "Reverse estimate"], "salary-hike": ["Salary hike", "Your appraisal in numbers"],
+  "hourly-rate": ["Hourly rate", "From a monthly salary"], "overtime-pay": ["Overtime pay", "Extra hours"],
+  "leave-encashment": ["Leave encashment", "Value of unused leave"], "notice-period-buyout": ["Notice buyout", "Cost of leaving early"],
+  "wfh-cost": ["Work from home cost", "Internet, power and meals"], "commute-cost": ["Commute cost", "Office days per month"],
+  "discount": ["Discount", "Price after discount"], "percentage-off": ["Percentage off", "Work out the saving"],
+  "unit-price": ["Unit price", "Which pack is cheaper"], "price-compare": ["Price compare", "Compare two offers"],
+  "grocery-budget": ["Grocery budget", "Plan your spend"], "gst": ["GST", "Add or remove tax"],
+  "gst-discount": ["GST and discount", "Both in one go"], "discount-tax": ["Discount and tax", "Final price"],
+  "profit-margin": ["Profit margin", "Cost and selling price"],
+};
+const ICON: Record<string, string> = { Money: "money", Work: "work", Shopping: "bag" };
+
+function group(title: string, cats: string[]) {
+  const icon = ICON[title.split(" ")[0]];
+  const tools = CALC_CARDS.filter((c) => cats.includes(c.category)).map((c) => {
+    const [name, desc] = NAMES[c.slug] ?? [c.title, c.desc];
+    return t(name, desc, C + FOLDER[c.category] + "/" + c.slug, icon, `${c.title} ${c.keywords.join(" ")}`);
+  });
+  return { title, tools };
+}
+
+const GROUPS = [group("Money and loans", ["Finance"]), group("Work and tax", ["Work"]), group("Shopping and GST", ["Shopping", "Combo"])];
+GROUPS[0].tools.push(t("Currency converter", "Live rates and forecast", C + "currency-converter-forecast", "calc", "exchange forex"));
+
+const find = (path: string) => GROUPS.flatMap((g) => g.tools).find((x) => x.link === C + path)!;
+const MAIN: Tool[] = ["finance/emi", "shopping/gst", "finance/sip", "work/salary", "work/income-tax", "shopping/discount"]
+  .map(find).map((x) => (x.title === "GST" ? { ...x, icon: "percent" } : x));
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  selector: "app-calc-home",
+  imports: [RouterLink, IconComponent],
   templateUrl: "./calc-home.page.html",
   styleUrls: ["./calc-home.page.scss"],
 })
 export class CalcHomePage {
-  q = signal<string>("");
-  activeCat = signal<CalcCategory | "All">("All");
+  query = "";
+  tab = 0;
+  readonly main = MAIN;
+  readonly groups = GROUPS;
+  private readonly all = GROUPS.flatMap((g) => g.tools);
 
-  // ✅ selected quick page
-  activeSeg = signal<SegmentId>("finance");
-
-  cats = CALC_CATEGORIES;
-  segments = SEGMENT_PAGES;
-
-  // Map quick page -> category focus
-  private segToCat(seg: SegmentId): CalcCategory | "All" {
-    if (seg === "finance") return "Finance";
-    if (seg === "work") return "Work";
-    if (seg === "shopping") return "Shopping";
-    if (seg === "combo") return "Combo";
-    return "All";
-  }
-
-  // ✅ Cards filtered by quick page + optional category dropdown + search
-  filtered = computed(() => {
-    const query = this.q().trim().toLowerCase();
-    const cat = this.activeCat();
-    const segCat = this.segToCat(this.activeSeg());
-
-    return CALC_CARDS.filter((c) => {
-      // Quick page filter (dominant)
-      if (segCat !== "All" && c.category !== segCat) return false;
-
-      // Category dropdown (optional extra filter)
-      if (cat !== "All" && c.category !== cat) return false;
-
-      if (!query) return true;
-      const hay = `${c.title} ${c.desc} ${c.keywords.join(" ")}`.toLowerCase();
-      return hay.includes(query);
+  results(): Tool[] {
+    const terms = this.query.toLowerCase().split(/\s+/).filter(Boolean);
+    return this.all.filter((x) => {
+      const text = `${x.title} ${x.desc} ${x.words}`.toLowerCase();
+      return terms.every((w) => text.includes(w));
     });
-  });
-
-  groups = computed(() => groupByCategory(this.filtered()));
-
-  setCat(v: any) {
-    this.activeCat.set(v);
-  }
-
-  // ✅ when quick page clicked, auto-set category dropdown
-  setSegment(seg: SegmentId) {
-    this.activeSeg.set(seg);
-    const autoCat = this.segToCat(seg);
-    this.activeCat.set(autoCat);
-  }
-
-  // ✅ cards go to segment calculator page (NOT calc-detail)
-  linkFor(x: CalcCard) {
-    switch (x.category) {
-      case "Finance":
-        return ["/tools/calculators/finance", x.slug];
-      case "Work":
-        return ["/tools/calculators/work", x.slug];
-      case "Shopping":
-        return ["/tools/calculators/shopping", x.slug];
-      case "Combo":
-      default:
-        return ["/tools/calculators/combo", x.slug];
-    }
   }
 }

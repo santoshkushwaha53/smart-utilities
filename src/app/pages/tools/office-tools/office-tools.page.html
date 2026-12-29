@@ -1,218 +1,45 @@
-<!-- =========================================================
-     FILE: src/app/pages/tools/office-tools/office-tools.page.html
-     (FULL REPLACE) — aligned with OfficeToolsPage TS
-     ========================================================= -->
-
-<div class="theme officeHub">
-  <!-- PREMIUM BACKDROP -->
-  <div class="bgFx" aria-hidden="true">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
-    <span class="gridGlow"></span>
-  </div>
-
-  <!-- TOP / MINI HERO -->
-  <header class="hero">
-    <div class="heroInner">
-      
-      <div class="ctaRow" role="navigation" aria-label="Office tools navigation">
-        <a class="btn ghost" routerLink="/tools/office-tools">Office Tools Home</a>
-        <a class="btn ghost" routerLink="/privacy">Privacy &amp; Trust</a>
-        <span class="metaPill" aria-label="Last updated">Updated: {{ lastUpdated }}</span>
+<div class="hub tone-office">
+  <section class="wrap">
+    <div class="top">
+      <h1>Office tools</h1>
+      <div class="search">
+        <su-icon name="search" />
+        <input #q type="search" placeholder="Search office tools" aria-label="Search office tools" [value]="query" (input)="query = q.value" />
       </div>
     </div>
-  </header>
 
-  <!-- SEARCH / ACTIONS -->
-  <section class="controlsWrap">
-    <div class="controlsInner">
-      <div class="searchRow" role="navigation" aria-label="Office tools actions">
-        <div class="search" role="search">
-          <span class="sicon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
-                stroke="currentColor"
-                stroke-width="2"
-              />
-              <path
-                d="M21 21l-4.35-4.35"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
-            </svg>
-          </span>
-
-          <input
-            [(ngModel)]="q"
-            type="text"
-            placeholder="Search tools… csv, excel, invoice, rename, json, xml"
-            aria-label="Search office tools"
-          />
-        </div>
-
-        <button class="btn ghost resetBtn" type="button" (click)="reset()" [disabled]="!q">
-          Reset
-        </button>
-
-        <a class="btn primary actionBtn" routerLink="/tools/office-tools/csv-to-excel">
-          Try CSV → Excel
-        </a>
+    @if (query.trim()) {
+      <div class="rows results">
+        @for (tool of results(); track tool.link) {
+          <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><span><b>{{ tool.title }}</b><small>{{ tool.desc }}</small></span></a>
+        } @empty {
+          <p class="none">No office tool matches that. Try a shorter word.</p>
+        }
       </div>
-    </div>
+    } @else {
+      <div class="tiles">
+        @for (tool of main; track tool.link) {
+          <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><b>{{ tool.title }}</b></a>
+        }
+      </div>
+
+      <div class="cols">
+        @for (g of groups; track g.title) {
+          <div>
+            <h2>{{ g.title }}</h2>
+            <div class="rows">
+              @for (tool of g.tools; track tool.link) {
+                <a [routerLink]="tool.link"><i><su-icon [name]="tool.icon" /></i><span><b>{{ tool.title }}</b><small>{{ tool.desc }}</small></span></a>
+              }
+            </div>
+          </div>
+        }
+      </div>
+      <details><summary>Which converter is best for sharing with non-technical people?</summary><p>CSV to Excel for viewing and filtering, or HTML to PDF for a fixed document.</p></details>
+      <details><summary>Can nested JSON be converted to CSV?</summary><p>It is flattened into columns. Deeply nested lists may become repeated rows or joined values.</p></details>
+      <details><summary>Why convert XML to JSON?</summary><p>JSON is easier to use in modern apps, while XML is still common in older systems and enterprise exports.</p></details>
+    }
+
+    <p class="note">Your files stay on your device: these tools run in your browser, with no sign-up.</p>
   </section>
-
-  <!-- TABS -->
-  <nav class="tabsWrap" aria-label="Office tool segments" role="tablist">
-    <div class="tabs">
-      <button
-        *ngFor="let s of segs"
-        class="tab"
-        type="button"
-        role="tab"
-        [class.active]="activeSeg() === s.key"
-        [attr.aria-selected]="activeSeg() === s.key"
-        (click)="activeSeg.set(s.key)"
-      >
-        <span class="tabEmoji" aria-hidden="true">{{ s.icon }}</span>
-        <span class="tLabel">{{ s.label }}</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- RESULT MINI -->
-  <section class="resultMini">
-    <span>Showing <strong>{{ filteredCards().length }}</strong> tools</span>
-    <span class="sep">•</span>
-    <span>Segment: <strong>{{ selectedSegLabel() }}</strong></span>
-  </section>
-
-  <main class="wrap" aria-label="Office conversion tools">
-    <!-- Segment hint -->
-    <section class="segHint" aria-live="polite">
-      <div class="segTitle">{{ selectedSegLabel() }}</div>
-      <div class="segBlurb">{{ selectedSegBlurb() }}</div>
-    </section>
-
-    <!-- GRID -->
-    <div class="grid">
-      <a
-        class="toolCard"
-        *ngFor="let t of filteredCards(); trackBy: trackByTitle"
-        [routerLink]="t.href"
-        [attr.aria-label]="t.title"
-        [attr.data-accent]="accentFor(t)"
-      >
-        <div class="toolIcon" [attr.data-accent]="accentFor(t)" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" focusable="false">
-            <path
-              [attr.d]="iconSvg(t.icon)"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            ></path>
-          </svg>
-        </div>
-
-        <div class="toolBody">
-          <div class="toolTop">
-            <h3 class="toolTitle">{{ t.title }}</h3>
-            <span class="badge" *ngIf="t.badge">{{ t.badge }}</span>
-          </div>
-
-          <p class="toolDesc">{{ t.desc }}</p>
-
-          <div class="chipList" *ngIf="t.tags?.length">
-            <span class="chipMini" *ngFor="let tg of t.tags" [title]="tg">{{ tg }}</span>
-          </div>
-
-          <div class="toolFooter">
-            <span class="toolCat">{{ activeSegLabelShort() }}</span>
-            <span class="toolCta">
-              Open tool
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M9 5l7 7-7 7"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </span>
-          </div>
-        </div>
-      </a>
-    </div>
-
-    <!-- EMPTY -->
-    <div class="empty" *ngIf="filteredCards().length === 0">
-      <div class="emptyTitle">No tools found</div>
-      <div class="emptySub">Try a different keyword or switch segment.</div>
-      <button class="btn ghost" type="button" (click)="reset()">Reset filters</button>
-    </div>
-
-    <!-- CONTENT -->
-    <section class="contentBlock" aria-label="About these converters">
-      <h2 class="cbTitle">About these converters</h2>
-
-      <p class="cbText">
-        Use these tools to quickly switch formats for reporting, sharing, analysis, and integrations.
-        Everything is designed to be <b>privacy-first</b> — where possible, processing happens in your browser.
-      </p>
-
-      <ul class="seoBullets">
-        <li><b>Office-ready:</b> turn rows into spreadsheets and printable documents.</li>
-        <li><b>Analyst-friendly:</b> flatten JSON, clean columns, export for BI tools.</li>
-        <li><b>Developer-ready:</b> prep payloads, transform schemas, and handle legacy XML.</li>
-        <li><b>Clean sharing:</b> export HTML/PDF outputs for offline viewing and archiving.</li>
-      </ul>
-
-      <div class="faq">
-        <h3 class="faqTitle">FAQ</h3>
-
-        <details class="faqItem">
-          <summary>Is my data uploaded anywhere?</summary>
-          <p>
-            No — this hub is built around local processing. If a specific converter uses a browser print/export step,
-            your content still stays on your device.
-          </p>
-        </details>
-
-        <details class="faqItem">
-          <summary>Which converter should I use for sharing with non-technical users?</summary>
-          <p>
-            Prefer <b>CSV → Excel</b> for easy viewing and filtering, or <b>HTML → PDF</b> for a locked, shareable document.
-          </p>
-        </details>
-
-        <details class="faqItem">
-          <summary>Can nested JSON be converted cleanly to CSV?</summary>
-          <p>
-            Usually it’s flattened into columns. Deep nested arrays may become repeated rows or joined values depending on the converter.
-          </p>
-        </details>
-
-        <details class="faqItem">
-          <summary>Why convert XML to JSON?</summary>
-          <p>
-            JSON is easier to handle in modern apps and APIs, while XML is still common in older integrations and enterprise exports.
-          </p>
-        </details>
-      </div>
-
-      <p class="adsNote">{{ adsenseSafeNote }}</p>
-    </section>
-  </main>
-
-  <footer class="hubFooter">
-    <p>Free online office tools. No installation required.</p>
-  </footer>
-
-  <script type="application/ld+json">
-    {{ jsonLd() | json }}
-  </script>
 </div>
