@@ -98,7 +98,7 @@ export const routes: Routes = [
           ),
         data: {
           trustHero: {
-            enabled: true,
+            enabled: false,
             title: "Security Tools",
             subtitle:
               "Privacy-first tools for developers. Test hashes, validate certificates, analyze headers — all locally in your browser.",
@@ -633,7 +633,7 @@ export const routes: Routes = [
           ),
         data: {
           trustHero: {
-            enabled: true,
+            enabled: false,
             title: "File Conversion Tools",
             subtitle:
               "Convert common files locally — fast, private, and work-ready (no uploads).",
@@ -1077,7 +1077,7 @@ export const routes: Routes = [
         loadComponent: () => import("./pages/qr/qr.page").then((m) => m.QrHubPage),
         data: {
           trustHero: {
-            enabled: true,
+            enabled: false,
             title: "QR Code Generator",
             subtitle:
               "Create QR codes locally and download PNG/SVG — no uploads, privacy-first.",
@@ -1128,7 +1128,7 @@ export const routes: Routes = [
           import("./pages/tools/tools.page").then((m) => m.ToolsDirectoryPage),
         data: {
           trustHero: {
-            enabled: true,
+            enabled: false,
             title: "Explore All SmartUtilitiesAI Tools",
             subtitle:
               "BFind PDF tools, image utilities, QR generators, converters, developer helpers, calculators, AI tools, and important site pages — all in one clean directory..",
@@ -1417,7 +1417,7 @@ export const routes: Routes = [
               ),
             data: {
               trustHero: {
-                enabled: true,
+                enabled: false,
                 title: "Excel Tools Hub",
                 subtitle:
                   "Manage Excel workflows with clean, convert, and merge tools — private and local.",
@@ -1602,7 +1602,7 @@ export const routes: Routes = [
         title: "Excel Tools — SmartUtilitiesAI",
         data: {
           trustHero: {
-            enabled: true,
+            enabled: false,
             title: "Excel Tools",
             subtitle:
               "Clean, convert, beautify, and merge spreadsheets locally in your browser.",
@@ -1617,7 +1617,7 @@ export const routes: Routes = [
               ),
             data: {
               trustHero: {
-                enabled: true,
+                enabled: false,
                 title: "Excel Tools Hub",
                 subtitle:
                   "Open every Excel workflow tool from one focused, mobile-friendly hub.",
@@ -2182,7 +2182,7 @@ export const routes: Routes = [
     ),
   data: {
     trustHero: {
-      enabled: true,
+      enabled: false,
       title: 'Car Tools',
       subtitle:
         'Open SmartUtilitiesAI car tools for parking help, private car contact stickers, and everyday driving support.',
@@ -2285,7 +2285,7 @@ export const routes: Routes = [
         "website trust checker, domain checker, internet speed tool, website history tool, data usage calculator, web trust tools",
     },
     trustHero: {
-      enabled: true,
+      enabled: false,
       title: "Web Trust & Network",
       subtitle:
         "Check website trust signals, domain origin, website history, internet speed, and data usage with privacy-friendly, easy-to-understand tools.",

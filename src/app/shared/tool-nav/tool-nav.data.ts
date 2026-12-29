@@ -27,6 +27,8 @@ export const NAV_GROUPS: NavGroup[] = [
   group('Security tools', '/tools/security', ['Password generator|password-generator', 'Password safety|password-safety-lab', 'Security headers|headers-analyzer', 'CORS checker|cors-validator', 'Web trust|/tools/web-trust']),
   group('Web trust', '/tools/web-trust', ['Speed test|internet-speed-test', 'Device check|device-security-check', 'Data usage|data-usage-calculator', 'Security tools|/tools/security']),
   group('Car tools', '/tools/car', ['Fuel trip cost|car-fuel-calculator', 'Find parked car|find-my-parked-car', 'Car connect|car-connect', 'EMI for a car|/tools/calculators/finance/emi-car-loan']),
+  group('File converters', '/tools/file-conversion', ['CSV to Excel|/tools/office-tools/csv-to-excel', 'Excel to CSV|/tools/office-tools/excel-to-csv', 'JSON to CSV|/tools/office-tools/json-to-csv', 'PDF tools|/tools/pdf']),
+  group('Excel tools', '/tools/excel-tools', ['Clean Excel|clean-excel', 'CSV to Excel|csv-to-excel', 'Excel to CSV|excel-to-csv', 'Join files|excel-append']),
   group('QR codes', '/tools/qr', ['Website link|url', 'Wi-Fi|wifi', 'Contact card|contact', 'WhatsApp|whatsapp', 'Email|email']),
 ];
 

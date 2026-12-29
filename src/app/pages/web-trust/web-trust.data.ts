@@ -171,45 +171,6 @@ export const WEB_TRUST_TOOLS: WebTrustToolItem[] = [
   ],
 },
 {
-  id: 'device-security-check',
-  slug: 'device-security-check',
-  title: 'Device Security Check',
-  short: 'Check browser permissions, storage pressure, and suspicious selected files.',
-  description:
-    'A privacy-friendly browser-based security check that reviews real browser-visible signals such as permission exposure, security context, local storage pressure, device hints, and suspicious files or folders selected by the user.',
-  icon: '🛡️',
-  accent: 'cyan',
-  category: 'Web Trust & Security',
-  badge: 'Utility',
-  route: '/tools/web-trust/device-security-check',
-  seoTitle: 'Device Security Check – Browser Permissions, Storage Risk and Suspicious File Scan',
-  seoDescription:
-    'Check real browser permissions, security context, storage pressure, device signals, and suspicious selected files with a privacy-friendly device security page.',
-  heroKicker: 'Web Trust & Security',
-  features: [
-    'Real browser permission audit',
-    'Secure context and browser safety checks',
-    'Storage usage and pressure insights',
-    'Suspicious file and folder scan',
-    'Security score with issue breakdown',
-    'Mobile-friendly responsive UI',
-  ],
-  faqs: [
-    {
-      q: 'Can this page scan my full device for malware?',
-      a: 'No. A normal website cannot silently inspect all installed software, processes, or system files. It only checks browser-visible signals and files or folders the user explicitly selects.',
-    },
-    {
-      q: 'Is the data real or simulated?',
-      a: 'The page uses real browser APIs and selected local files only. Unsupported browser features should be shown as unavailable instead of using fake values.',
-    },
-    {
-      q: 'Why do some checks show unavailable?',
-      a: 'Different browsers and devices expose different APIs. Some security, storage, or device details may be limited on iPhone, Android, or privacy-restricted browsers.',
-    },
-  ],
-},
-{
   id: 'device-system-assistant',
   slug: 'device-system-assistant',
   title: 'Device System Assistant',

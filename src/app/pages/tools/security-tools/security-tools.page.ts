@@ -1,88 +1,38 @@
-import { Component, Inject, PLATFORM_ID } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { Title, Meta } from '@angular/platform-browser';
-
-type SecurityTool = {
-  id: string;
-  name: string;
-  description: string;
-  icon: string;
-  path: string;
-  category: 'analysis' | 'encryption' | 'validation' | 'testing';
-  tags: string[];
-};
+import { Component, inject } from "@angular/core";
+import { Meta, Title } from "@angular/platform-browser";
+import { Hub, ToolHubComponent, tool as t } from "../../../shared/ui/tool-hub";
 
 @Component({
   standalone: true,
-  selector: 'app-security-tools-page',
-  imports: [CommonModule, RouterLink],
-  templateUrl: './security-tools.page.html',
-  styleUrls: ['./security-tools.page.scss'],
+  selector: "app-security-tools-page",
+  imports: [ToolHubComponent],
+  template: `<app-tool-hub [hub]="hub" />`,
 })
 export class SecurityToolsPage {
-  securityTools: SecurityTool[] = [
+  readonly hub: Hub = {
+    title: "Security tools",
+    tone: "security",
+    search: "Search security tools",
+    groups: [
+      { title: "Passwords and hashes", tab: "Passwords", tools: [
+        t("Password generator", "Strong passwords and easy-to-type passphrases", "/tools/security/password-generator", "lock", "random passphrase"),
+        t("Password safety lab", "See how strong a password is and why", "/tools/security/password-safety-lab", "shield", "strength checker entropy"),
+        t("Hash generator", "SHA-256, SHA-512, MD5, HMAC and BCrypt", "/tools/hash-generator/sha256", "code", "sha md5 hmac bcrypt checksum"),
+      ] },
+      { title: "Website settings", tab: "Websites", tools: [
+        t("Security headers analyzer", "Paste response headers, get a grade and fixes", "/tools/security/headers-analyzer", "search", "csp hsts x-frame-options"),
+        t("CORS checker", "Find risky cross-origin settings", "/tools/security/cors-validator", "share", "cors origin api"),
+      ] },
+      { title: "Also useful", tab: "More", tools: [
+        t("Device security check", "Browser permissions and risky files", "/tools/web-trust/device-security-check", "screen"),
+        t("Web trust and network", "Speed, device and data tools", "/tools/web-trust", "info"),
+      ] },
+    ],
+    note: "What you type stays on your device.",
+  };
 
-    {
-      id: 'password-strength',
-      name: 'Password Strength Checker',
-      description: 'Analyze password complexity and security. Get recommendations for stronger passwords.',
-      icon: '🔐',
-      path: '/tools/security/password-safety-lab',
-      category: 'validation',
-      tags: ['password', 'strength', 'entropy', 'validation'],
-    },
-
-    {
-      id: 'hash-generator',
-      name: 'Hash Generator',
-      description: 'Generate MD5, SHA-256, SHA-512, HMAC, BCrypt, and other secure hashes instantly.',
-      icon: '#️⃣',
-      path: '/tools/hash-generator/sha256',
-      category: 'validation',
-      tags: ['hash', 'sha256', 'sha512', 'md5', 'hmac', 'bcrypt', 'hashing'],
-    },
-
-    {
-      id: 'security-headers',
-      name: 'Security Headers Analyzer',
-      description: 'Paste a website\'s response headers and get a grade with fixes.',
-      icon: '🛡️',
-      path: '/tools/security/headers-analyzer',
-      category: 'analysis',
-      tags: ['headers', 'csp', 'hsts', 'x-frame-options', 'analysis'],
-    },
-  ];
-
-  categories = [
-    { id: 'analysis', name: '📊 Analysis', color: '#4a90e2' },
-    { id: 'encryption', name: '🔐 Encryption', color: '#50c878' },
-    { id: 'validation', name: '✓ Validation', color: '#f39c12' },
-    { id: 'testing', name: '🧪 Testing', color: '#e74c3c' },
-  ];
-
-  constructor(
-    @Inject(PLATFORM_ID) platformId: Object,
-    private title: Title,
-    private meta: Meta
-  ) {
-    this.title.setTitle('Security Tools — SmartUtilities');
-    this.meta.updateTag({
-      name: 'description',
-      content:
-        'Privacy-first security tools for developers. Test hashes, validate certificates, analyze headers, check passwords, and more — all locally in your browser.',
-    });
-  }
-
-  getCategoryTools(categoryId: string): SecurityTool[] {
-    return this.securityTools.filter((tool) => tool.category === categoryId);
-  }
-
-  getCategoryLabel(categoryId: string): string {
-    return this.categories.find((c) => c.id === categoryId)?.name || categoryId;
-  }
-
-  getCategoryColor(categoryId: string): string {
-    return this.categories.find((c) => c.id === categoryId)?.color || '#999';
+  constructor() {
+    inject(Title).setTitle("Security Tools — SmartUtilities");
+    inject(Meta).updateTag({ name: "description", content: "Privacy-first security tools: password generator and safety check, hash generator, security headers and CORS checks, all in your browser." });
   }
 }

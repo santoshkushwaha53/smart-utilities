@@ -1,0 +1,47 @@
+<div [class]="'hub tone-' + hub().tone">
+  <section class="wrap">
+    <div class="top">
+      <h1>{{ hub().title }}</h1>
+      <div class="search">
+        <su-icon name="search" />
+        <input #q type="search" [placeholder]="hub().search" [attr.aria-label]="hub().search" [value]="query" (input)="query = q.value" />
+      </div>
+    </div>
+
+    @if (query.trim()) {
+      <div class="rows results">
+        @for (t of results(); track t.link) {
+          <a [routerLink]="t.link"><i><su-icon [name]="t.icon" /></i><span><b>{{ t.title }}</b><small>{{ t.desc }}</small></span></a>
+        } @empty {
+          <p class="none">Nothing matches that. Try a shorter word.</p>
+        }
+      </div>
+    } @else {
+      <div class="chips" role="group" [attr.aria-label]="hub().title + ' categories'">
+        <button type="button" [class.on]="!active" [attr.aria-pressed]="!active" (click)="active = ''">All</button>
+        @for (g of hub().groups; track g.title) {
+          <button type="button" [class.on]="active === g.title" [attr.aria-pressed]="active === g.title" (click)="active = g.title">{{ g.tab ?? g.title }}</button>
+        }
+      </div>
+
+      <div class="cols">
+        @for (g of shown(); track g.title) {
+          <div>
+            <h2>{{ g.title }}</h2>
+            <div class="rows">
+              @for (t of g.tools; track t.link) {
+                <a [routerLink]="t.link"><i><su-icon [name]="t.icon" /></i><span><b>{{ t.title }}</b><small>{{ t.desc }}</small></span></a>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      @for (f of hub().faqs; track f.q) {
+        <details><summary>{{ f.q }}</summary><p>{{ f.a }}</p></details>
+      }
+    }
+
+    @if (hub().note) { <p class="note">{{ hub().note }}</p> }
+  </section>
+</div>
