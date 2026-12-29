@@ -82,3 +82,32 @@ app-shell main.page .theme:has(.heroPick):not(:has(.heroPick.hasFile)):not(.pdfC
 /* "hidden" overflow turns the shell into a scroll box, which stops sticky bars; "clip" doesn't */
 app-shell:has(app-reel-maker),
 app-shell main.page:has(app-reel-maker) { overflow: clip; }
+
+/* ---------- Dialogs on the file tools: the card follows the theme, so its text is always readable ----------
+   Many tools hard-coded a dark card under theme-coloured text, which vanished in light theme. */
+app-shell :is(.processModal, .helpModal, .setModal, .modalCard, .dlModal, .downloadModal__card, .exportModal,
+  .exportDialog, .settingsDialog, .downloadDialog, .modelModal, .guideModal, .progressModal, .modal) {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border);
+  --muted2: var(--muted);
+}
+app-shell :is(.processModal, .helpModal, .setModal, .modalCard, .dlModal, .downloadModal__card, .exportModal,
+  .exportDialog, .settingsDialog, .downloadDialog, .modelModal, .guideModal, .progressModal, .modal, .toast)
+  :not(button, a, button *, a *, input, select, textarea, option) { color: var(--text) !important; }
+app-shell :is(.processModal, .helpModal, .setModal, .modalCard, .dlModal, .downloadModal__card, .exportModal,
+  .exportDialog, .settingsDialog, .downloadDialog, .modelModal, .guideModal, .progressModal, .modal)
+  :is(button, a):not(.primary, .primaryBtn, .on, .active) { color: var(--text) !important; }
+/* the main action in a dialog (Download, Got it, Apply): one solid, readable button */
+app-shell :is(.processModal, .helpModal, .setModal, .modalCard, .dlModal, .downloadModal__card, .exportModal,
+  .exportDialog, .settingsDialog, .downloadDialog, .modelModal, .guideModal, .progressModal, .modal, .resultCard)
+  :is(.btn.primary, .primaryBtn, .bigDownload) { background: #5b3fd6 !important; color: #fff !important; border-color: #5b3fd6 !important; }
+/* secondary buttons (Close, Cancel) drop their dark fill so the label shows in both themes */
+app-shell :is(.processModal, .helpModal, .setModal, .modalCard, .dlModal, .downloadModal__card, .exportModal,
+  .modal, .previewModal, .sigModal, .editorModal) .btn.btn.btn:not(.primary) { background: transparent !important; color: var(--text) !important; border: 1px solid var(--border) !important; }
+app-shell :is(.previewModal, .sigModal, .editorModal) { background: var(--bg) !important; color: var(--text) !important; }
+app-shell :is(.previewModal, .sigModal, .editorModal) :is(.helpTitle, .sigModalTitle, .sigModalHint, td, th) { color: var(--text) !important; }
+app-shell .resultCard :is(.chipBtn, .chipBtn *) { color: var(--text) !important; }
+app-shell :is(.previewModal, .sigModal, .editorModal) .btn.primary { background: #5b3fd6 !important; color: #fff !important; border-color: #5b3fd6 !important; }
+app-shell .editorModal :is(.miniLbl, label) { color: var(--text) !important; }
+app-shell .previewModal :is(.processTitle.processTitle, .processText.processText) { color: var(--text) !important; }
