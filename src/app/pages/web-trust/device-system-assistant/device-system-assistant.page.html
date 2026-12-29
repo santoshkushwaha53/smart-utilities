@@ -28,7 +28,7 @@
         <div class="eyebrow">🖥️ Full Device Insight Dashboard</div>
         <h1>See what this device can handle</h1>
         <p class="heroSub">
-          Get a premium live overview of device identity, display, CPU, memory, graphics,
+          Get a live overview of device identity, display, CPU, memory, graphics,
           battery, network quality, storage signals, permissions, sensors, browser support,
           and practical optimization guidance in one informative page.
         </p>
@@ -36,18 +36,11 @@
         <div class="heroMeta">
           <span class="metaPill">📱 Mobile aware</span>
           <span class="metaPill">💻 Desktop aware</span>
-          <span class="metaPill">📊 Analysis charts</span>
           <span class="metaPill">📁 Folder analyzer</span>
           <span class="metaPill">📄 PDF report</span>
         </div>
 
         <div class="heroStatsGrid">
-          <article class="heroStat">
-            <span class="heroStatLabel">Readiness</span>
-            <strong>{{ healthScore }}/100</strong>
-            <small>{{ profileLabel }}</small>
-          </article>
-
           <article class="heroStat">
             <span class="heroStatLabel">Device</span>
             <strong>{{ snapshot.deviceType }}</strong>
@@ -106,7 +99,6 @@
 
     <nav class="quickNav" data-pdf-hide="true" aria-label="Quick navigation">
       <a href="#overview" class="quickNavChip">Overview</a>
-      <a href="#analysis" class="quickNavChip">Analysis</a>
       <a href="#details" class="quickNavChip">Details</a>
       <a href="#tips" class="quickNavChip">Tips</a>
       <a href="#storage-folders" class="quickNavChip">Folders</a>
@@ -123,14 +115,14 @@
 
       <div class="stepNode" [class.done]="!loading && !error">
         <span class="stepCircle">2</span>
-        <span class="stepText">Review health</span>
+        <span class="stepText">Review details</span>
       </div>
 
       <span class="stepConnector" aria-hidden="true"></span>
 
-      <div class="stepNode" [class.done]="analysisMetrics.length > 0">
+      <div class="stepNode" [class.done]="workloadGuide.length > 0">
         <span class="stepCircle">3</span>
-        <span class="stepText">Analyze with charts</span>
+        <span class="stepText">See best uses</span>
       </div>
 
       <span class="stepConnector" aria-hidden="true"></span>
@@ -262,58 +254,6 @@
     </section>
 
     <section class="dashboardGrid">
-      <article class="glassCard scoreCard">
-        <div class="cardHead">
-          <div>
-            <h2>Device readiness</h2>
-            <p>Estimated suitability for browser-based tools and heavier workflows</p>
-          </div>
-
-          <span
-            class="statusBadge"
-            [ngClass]="{
-              good: healthScore >= 85,
-              mid: healthScore >= 70 && healthScore < 85,
-              warn: healthScore < 70
-            }"
-          >
-            {{ profileLabel }}
-          </span>
-        </div>
-
-        <div class="scoreWrap">
-          <div class="scoreRing" [style.--score]="healthScore">
-            <div class="scoreInner">
-              <strong>{{ healthScore }}</strong>
-              <span>/100</span>
-            </div>
-          </div>
-
-          <div class="scoreText">
-            <h3>{{ profileLabel }}</h3>
-            <p>{{ readinessMessage }}</p>
-
-            <div class="miniPillRow">
-              <span class="softPill">🌐 {{ snapshot.secureContext ? "Secure context" : "Non-secure context" }}</span>
-              <span class="softPill">📡 {{ snapshot.online ? "Online" : "Offline" }}</span>
-              <span class="softPill">🎮 {{ snapshot.support.webgl ? "WebGL ready" : "WebGL unavailable" }}</span>
-              <span class="softPill">🌓 {{ snapshot.preferences.theme }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="meterBlock" *ngIf="snapshot.storage.usagePct !== null">
-          <div class="meterLabelRow">
-            <span>Site storage usage</span>
-            <strong>{{ snapshot.storage.usagePct }}%</strong>
-          </div>
-          <div class="meter">
-            <span class="meterFill" [style.width.%]="snapshot.storage.usagePct"></span>
-          </div>
-          <small class="muted">{{ snapshot.storage.note }}</small>
-        </div>
-      </article>
-
       <article class="glassCard">
         <div class="cardHead">
           <div>
@@ -367,101 +307,6 @@
         <span class="capPill" [class.ok]="snapshot.support.fsAccess" [class.no]="!snapshot.support.fsAccess">
           {{ snapshot.support.fsAccess ? "✅ Folder access API" : "❌ Folder access API" }}
         </span>
-      </div>
-    </section>
-
-    <section class="glassCard analysisHeroCard" id="analysis">
-      <div class="cardHead">
-        <div>
-          <h2>Pro analysis dashboard</h2>
-          <p>Visual charts to analyze performance, storage, network, compatibility, mobility, and privacy readiness.</p>
-        </div>
-
-        <span class="miniPill">Charts update on every scan</span>
-      </div>
-
-      <div class="analysisGrid">
-        <div class="chartCard radarCard">
-          <h3>Device profile radar</h3>
-
-          <div class="radarWrap">
-            <svg class="radarSvg" viewBox="0 0 220 220" aria-label="Device analysis radar chart">
-              <g class="radarRings">
-                <polygon *ngFor="let ring of radarRingPoints" [attr.points]="ring"></polygon>
-              </g>
-
-              <g class="radarAxes">
-                <line
-                  *ngFor="let axis of radarAxes"
-                  x1="110"
-                  y1="110"
-                  [attr.x2]="axis.x"
-                  [attr.y2]="axis.y"
-                ></line>
-              </g>
-
-              <polygon class="radarArea" [attr.points]="radarPolygonPoints"></polygon>
-
-              <g class="radarDots">
-                <circle
-                  *ngFor="let axis of radarAxes"
-                  [attr.cx]="110 + ((axis.x - 110) * axis.score / 100)"
-                  [attr.cy]="110 + ((axis.y - 110) * axis.score / 100)"
-                  r="4"
-                ></circle>
-              </g>
-            </svg>
-
-            <div class="radarLegend">
-              <div class="radarLegendItem" *ngFor="let axis of radarAxes">
-                <span class="legendIcon">{{ axis.icon }}</span>
-                <div>
-                  <strong>{{ axis.label }}</strong>
-                  <small>{{ axis.score }}/100</small>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="chartCard barsCard">
-          <h3>Category scores</h3>
-
-          <div class="scoreBars">
-            <div class="scoreRow" *ngFor="let metric of analysisMetrics">
-              <div class="scoreRowHead">
-                <span class="scoreLabel">{{ metric.icon }} {{ metric.label }}</span>
-                <strong>{{ metric.score }}</strong>
-              </div>
-
-              <div class="scoreTrack">
-                <span
-                  class="scoreFill"
-                  [ngClass]="statusTone(metric.score)"
-                  [style.width.%]="metric.score"
-                ></span>
-              </div>
-            </div>
-          </div>
-
-          <div class="analysisMiniStats">
-            <article class="miniStatCard" *ngFor="let metric of analysisMetrics">
-              <span>{{ metric.icon }}</span>
-              <strong>{{ metric.score }}</strong>
-              <small>{{ metric.label }}</small>
-            </article>
-          </div>
-        </div>
-      </div>
-
-      <div class="tipGrid analysisNotesGrid">
-        <article class="tipCard" *ngFor="let note of analysisNotes" [ngClass]="note.tone">
-          <div class="tipIcon">{{ note.icon }}</div>
-          <div class="tipBody">
-            <h3>{{ note.title }}</h3>
-            <p>{{ note.body }}</p>
-          </div>
-        </article>
       </div>
     </section>
 

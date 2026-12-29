@@ -44,10 +44,6 @@
             <span>Issues</span>
             <strong>{{ issues.length }}</strong>
           </div>
-          <div class="inlineStat">
-            <span>Risk score</span>
-            <strong>{{ scoreInverse }}/100</strong>
-          </div>
         </div>
       </div>
 
@@ -57,11 +53,11 @@
           [class.good]="scoreTone === 'good'"
           [class.warn]="scoreTone === 'warn'"
           [class.danger]="scoreTone === 'danger'"
-          [style.--score-angle]="scoreAngle"
+          style="--score-angle: 360deg"
         >
           <div class="scoreInner">
-            <div class="scoreValue">{{ securityScore }}</div>
-            <div class="scoreUnit">/ 100</div>
+            <div class="scoreValue">{{ issues.length }}</div>
+            <div class="scoreUnit">to review</div>
           </div>
         </div>
 
@@ -93,34 +89,6 @@
   </section>
 
   <section class="cardsGrid analyticsGrid">
-    <article class="card panel">
-      <div class="panelHead">
-        <div>
-          <h2>Exposure analytics</h2>
-          <p>Real breakdown from current browser and selected-file signals.</p>
-        </div>
-      </div>
-
-      <div class="barChart">
-        <div class="barRow" *ngFor="let bar of exposureBars">
-          <div class="barHead">
-            <div class="barLabel">{{ bar.label }}</div>
-            <div class="barValue" [ngClass]="toneClass(bar.tone)">{{ bar.value }}%</div>
-          </div>
-
-          <div class="barTrack">
-            <span
-              class="barFill"
-              [ngClass]="toneClass(bar.tone)"
-              [style.width.%]="bar.value"
-            ></span>
-          </div>
-
-          <div class="barDetail">{{ bar.detail }}</div>
-        </div>
-      </div>
-    </article>
-
     <article class="card panel">
       <div class="panelHead">
         <div>

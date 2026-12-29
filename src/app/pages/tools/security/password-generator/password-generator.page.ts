@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { EFF_WORDS } from './wordlist';
 
 type GeneratorMode = 'password' | 'passphrase' | 'pin';
 
@@ -35,7 +36,7 @@ export class PasswordGeneratorPage implements OnInit {
   readonly generatedPassword = signal('');
   readonly showPassword = signal(false);
 
-  readonly passphraseWords = signal(4);
+  readonly passphraseWords = signal(5);
   readonly passphraseSeparator = signal('-');
   readonly passphraseCapitalize = signal(false);
   readonly passphraseIncludeNumber = signal(false);
@@ -56,14 +57,7 @@ export class PasswordGeneratorPage implements OnInit {
   readonly numberChars = '0123456789';
   readonly symbolChars = '!@#$%^&*()_+-=[]{};:,.<>?/~';
 
-  readonly wordBank = [
-    'river', 'mango', 'planet', 'silver', 'tiger', 'cloud', 'forest', 'rocket',
-    'sunset', 'ocean', 'valley', 'candle', 'breeze', 'castle', 'pepper', 'lotus',
-    'comet', 'winter', 'summer', 'meadow', 'thunder', 'violet', 'harbor', 'stone',
-    'falcon', 'copper', 'shadow', 'golden', 'island', 'pencil', 'garden', 'marble',
-    'signal', 'saffron', 'ember', 'pearl', 'glacier', 'bamboo', 'dolphin', 'saturn',
-    'orchid', 'lantern', 'butter', 'crystal', 'anchor', 'desert', 'stream', 'mirror'
-  ];
+  readonly wordBank = EFF_WORDS;
 
   readonly strength = computed(() => {
     const value = this.generatedPassword();
@@ -380,8 +374,10 @@ export class PasswordGeneratorPage implements OnInit {
 
     if (this.mode() === 'passphrase') {
       pool = this.wordBank.length;
-      const words = value.split(this.passphraseSeparator() || '-').filter(Boolean).length;
-      return Math.round(words * Math.log2(pool));
+      const parts = value.split(this.passphraseSeparator() || '-').filter(Boolean);
+      const words = parts.filter((p) => !/^\d+$/.test(p)).length;
+      // the optional four-digit number is one of 9000
+      return Math.round(words * Math.log2(pool) + (parts.length - words) * Math.log2(9000));
     }
 
     if (this.mode() === 'pin') {

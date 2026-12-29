@@ -45,13 +45,6 @@ interface FaqItem {
   a: string;
 }
 
-interface ExposureBar {
-  label: string;
-  value: number;
-  tone: Tone;
-  detail: string;
-}
-
 @Component({
   standalone: true,
   selector: "app-device-security-check-page",
@@ -66,11 +59,9 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
   loading = false;
   scannedAt = "";
 
-  securityScore = 100;
-  scoreLabel = "Low risk";
+  scoreLabel = "Checking…";
   scoreTone: Tone = "good";
-  summaryText =
-    "This page checks real browser-visible security signals and suspicious files you choose locally.";
+  summaryText = "";
 
   browserInfo: MetricRow[] = [];
   systemInfo: MetricRow[] = [];
@@ -128,14 +119,6 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
     old?.remove();
   }
 
-  get scoreAngle(): string {
-    return `${Math.round((this.securityScore / 100) * 360)}deg`;
-  }
-
-  get scoreInverse(): number {
-    return Math.max(0, 100 - this.securityScore);
-  }
-
   get grantedCount(): number {
     return this.permissionRows.filter((p) => p.state === "granted").length;
   }
@@ -178,70 +161,6 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
       #f59e0b ${highEnd}deg ${mediumEnd}deg,
       #0f9f61 ${mediumEnd}deg 360deg
     )`;
-  }
-
-  get exposureBars(): ExposureBar[] {
-    const secureExposure = window.isSecureContext ? 0 : 100;
-
-    const permissionExposure = Math.min(
-      100,
-      this.permissionRows.reduce((sum, p) => {
-        if (p.state !== "granted") return sum;
-        if (["camera", "microphone", "geolocation", "clipboard-read"].includes(p.key)) return sum + 22;
-        if (p.key === "notifications") return sum + 8;
-        return sum + 5;
-      }, 0)
-    );
-
-    const storageExposure =
-      this.storageUsagePct === null
-        ? 0
-        : Math.min(100, Math.max(0, Math.round((this.storageUsagePct - 45) * 1.8)));
-
-    const fileExposure =
-      this.fileSummary.totalFiles === 0
-        ? 0
-        : Math.min(
-            100,
-            this.fileSummary.highRiskFiles * 25 +
-              (this.fileSummary.riskyFiles - this.fileSummary.highRiskFiles) * 10
-          );
-
-    return [
-      {
-        label: "Browser security context",
-        value: secureExposure,
-        tone: secureExposure >= 70 ? "danger" : secureExposure >= 30 ? "warn" : "good",
-        detail: window.isSecureContext ? "Running in secure context" : "Not running in secure context",
-      },
-      {
-        label: "Permission exposure",
-        value: permissionExposure,
-        tone: permissionExposure >= 70 ? "danger" : permissionExposure >= 30 ? "warn" : "good",
-        detail:
-          this.grantedCount > 0
-            ? `${this.grantedCount} permission(s) granted in this browser context`
-            : "No granted permissions detected",
-      },
-      {
-        label: "Selected file risk",
-        value: fileExposure,
-        tone: fileExposure >= 70 ? "danger" : fileExposure >= 30 ? "warn" : "good",
-        detail:
-          this.fileSummary.totalFiles > 0
-            ? `${this.fileSummary.riskyFiles} suspicious item(s) from selected scan`
-            : "No files or folders scanned yet",
-      },
-      {
-        label: "Local storage pressure",
-        value: storageExposure,
-        tone: storageExposure >= 70 ? "danger" : storageExposure >= 30 ? "warn" : "good",
-        detail:
-          this.storageUsagePct !== null
-            ? `${this.storageUsagePct.toFixed(1)}% of origin quota used`
-            : "Storage estimate unavailable in this browser",
-      },
-    ];
   }
 
   get recommendations(): string[] {
@@ -335,7 +254,6 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
   downloadJsonReport(): void {
     const payload = {
       scannedAt: this.scannedAt,
-      securityScore: this.securityScore,
       scoreLabel: this.scoreLabel,
       summaryText: this.summaryText,
       browserInfo: this.browserInfo,
@@ -805,19 +723,9 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
         lower
       );
 
+    // whole words only, so "celebration" or "operator" are not flagged for "rat"
     const suspiciousNameRegexes = [
-      /keygen/i,
-      /activator/i,
-      /crack/i,
-      /patcher/i,
-      /stealer/i,
-      /passwords?/i,
-      /cookies?/i,
-      /wallet/i,
-      /token/i,
-      /rat/i,
-      /remote[-_ ]?control/i,
-      /loader/i,
+      /(^|[^a-z])(keygen|activator|crack(ed)?|patcher|stealer|passwords?|cookies?|wallet|token|rat|remote[-_ ]?control|loader)([^a-z]|$)/i,
     ];
 
     if (riskyExecutables.has(extension)) {
@@ -866,19 +774,15 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
 
   private rebuildRiskModel(): void {
     const issues: SecurityIssue[] = [];
-    let deductions = 0;
-
-    const addIssue = (level: RiskLevel, title: string, detail: string, points: number) => {
+    const addIssue = (level: RiskLevel, title: string, detail: string) => {
       issues.push({ level, title, detail });
-      deductions += points;
     };
 
     if (!window.isSecureContext) {
       addIssue(
         "high",
         "Not running in a secure context",
-        "HTTPS is required for stronger browser security handling and several safer APIs.",
-        35
+        "HTTPS is required for stronger browser security handling and several safer APIs."
       );
     }
 
@@ -887,8 +791,7 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
       addIssue(
         "medium",
         "Browser automation detected",
-        "This browser reports automation or WebDriver. That may be normal for testing, but unexpected automation should be reviewed.",
-        10
+        "This browser reports automation or WebDriver. That may be normal for testing, but unexpected automation should be reviewed."
       );
     }
 
@@ -901,8 +804,7 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
       addIssue(
         "medium",
         "Sensitive permissions granted",
-        `${sensitiveGranted.map((p) => p.label).join(", ")} are currently allowed in this browser context.`,
-        Math.min(24, sensitiveGranted.length * 8)
+        `${sensitiveGranted.map((p) => p.label).join(", ")} are currently allowed in this browser context.`
       );
     }
 
@@ -913,8 +815,7 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
       addIssue(
         "low",
         "Notifications enabled",
-        "Notifications are not always risky, but they expand browser reach and should be enabled only for trusted sites.",
-        4
+        "Notifications are not always risky, but they expand browser reach and should be enabled only for trusted sites."
       );
     }
 
@@ -922,8 +823,7 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
       addIssue(
         "medium",
         "High origin storage usage",
-        "This origin is using a large share of browser storage quota, which may indicate heavy cached/local data.",
-        8
+        "This origin is using a large share of browser storage quota, which may indicate heavy cached/local data."
       );
     }
 
@@ -931,8 +831,7 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
       addIssue(
         "high",
         "High-risk files detected",
-        `${this.fileSummary.highRiskFiles} high-risk file(s) were found in the selected scan.`,
-        Math.min(30, this.fileSummary.highRiskFiles * 10)
+        `${this.fileSummary.highRiskFiles} high-risk file(s) were found in the selected scan.`
       );
     }
 
@@ -941,29 +840,23 @@ export class DeviceSecurityCheckPage implements OnInit, OnDestroy {
       addIssue(
         "medium",
         "Suspicious file names detected",
-        `${mediumOrLowRisk} additional suspicious item(s) matched risky file patterns.`,
-        Math.min(15, mediumOrLowRisk * 3)
+        `${mediumOrLowRisk} additional suspicious item(s) matched risky file patterns.`
       );
     }
 
     this.issues = issues;
-    this.securityScore = Math.max(0, 100 - deductions);
-
-    if (this.securityScore >= 85) {
-      this.scoreLabel = "Low risk";
-      this.scoreTone = "good";
-      this.summaryText =
-        "No critical browser-visible exposure was found. Keep permissions tight and avoid unknown downloads.";
-    } else if (this.securityScore >= 65) {
-      this.scoreLabel = "Needs attention";
-      this.scoreTone = "warn";
-      this.summaryText =
-        "Some browser or selected-file signals need review. Tightening permissions and checking flagged files is recommended.";
-    } else {
-      this.scoreLabel = "High risk";
+    if (issues.some((i) => i.level === "high")) {
+      this.scoreLabel = "Check now";
       this.scoreTone = "danger";
-      this.summaryText =
-        "Multiple high-risk signals were found from browser-visible checks or your selected files. Review them immediately.";
+      this.summaryText = "Something serious showed up. Review the items below.";
+    } else if (issues.some((i) => i.level === "medium")) {
+      this.scoreLabel = "Worth reviewing";
+      this.scoreTone = "warn";
+      this.summaryText = "A few things are worth a look below.";
+    } else {
+      this.scoreLabel = "Nothing to fix here";
+      this.scoreTone = "good";
+      this.summaryText = "Nothing in what a browser can see needs action. This is not a virus scan of your device.";
     }
   }
 

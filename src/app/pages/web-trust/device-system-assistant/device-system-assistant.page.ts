@@ -23,23 +23,6 @@ interface FolderItem {
   size: number;
 }
 
-interface AnalysisMetric {
-  key: string;
-  label: string;
-  icon: string;
-  score: number;
-}
-
-interface AnalysisAxis {
-  label: string;
-  icon: string;
-  x: number;
-  y: number;
-  lx: number;
-  ly: number;
-  score: number;
-}
-
 interface NetworkLike extends EventTarget {
   type?: string;
   effectiveType?: string;
@@ -69,7 +52,6 @@ export class DeviceSystemAssistantPage implements OnInit, OnDestroy {
   pdfBusy = false;
   error = '';
 
-  healthScore = 0;
   deviceTier: DeviceTier = 'balanced';
   profileLabel = 'Balanced device';
   readinessMessage = '';
@@ -77,11 +59,6 @@ export class DeviceSystemAssistantPage implements OnInit, OnDestroy {
   tips: TipCard[] = [];
   workloadGuide: WorkloadCard[] = [];
 
-  analysisMetrics: AnalysisMetric[] = [];
-  analysisNotes: TipCard[] = [];
-  radarAxes: AnalysisAxis[] = [];
-  radarRingPoints: string[] = [];
-  radarPolygonPoints = '';
 
   snapshot: any = this.createEmptySnapshot();
 
@@ -222,8 +199,6 @@ export class DeviceSystemAssistantPage implements OnInit, OnDestroy {
           fsAccess: this.folderAnalysisSupported,
         },
       };
-
-      this.healthScore = this.computeHealthScore(this.snapshot);
       this.deviceTier = this.computeDeviceTier(this.snapshot);
       this.profileLabel = this.getProfileLabel(this.deviceTier);
       this.readinessMessage = this.buildReadinessMessage(
@@ -235,7 +210,6 @@ export class DeviceSystemAssistantPage implements OnInit, OnDestroy {
         this.deviceTier
       );
       this.tips = this.buildTips(this.snapshot, this.deviceTier);
-      this.buildAnalysisDashboard();
     } catch (err: any) {
       this.error = err?.message || 'Unable to inspect this device.';
     } finally {
@@ -246,13 +220,10 @@ export class DeviceSystemAssistantPage implements OnInit, OnDestroy {
   exportReport(): void {
     const payload = {
       exportedAt: new Date().toISOString(),
-      healthScore: this.healthScore,
       deviceTier: this.deviceTier,
       profileLabel: this.profileLabel,
       readinessMessage: this.readinessMessage,
       snapshot: this.snapshot,
-      analysisMetrics: this.analysisMetrics,
-      analysisNotes: this.analysisNotes,
       folderAnalysis:
         this.folderStatus === 'done'
           ? {
@@ -481,12 +452,6 @@ export class DeviceSystemAssistantPage implements OnInit, OnDestroy {
   yesNo(value: boolean | null | undefined, yes = 'Yes', no = 'No'): string {
     if (value === null || value === undefined) return 'Not available';
     return value ? yes : no;
-  }
-
-  statusTone(score: number): 'good' | 'mid' | 'warn' {
-    if (score >= 80) return 'good';
-    if (score >= 60) return 'mid';
-    return 'warn';
   }
 
   valueLabel(value: any): string {
@@ -1067,52 +1032,6 @@ export class DeviceSystemAssistantPage implements OnInit, OnDestroy {
     }
   }
 
-  private computeHealthScore(snapshot: any): number {
-    let score = 78;
-
-    const mem = snapshot.hardware.memoryGb as number | null;
-    const cores = snapshot.hardware.cores as number | null;
-    const net = snapshot.network.effectiveType as string;
-    const battery = snapshot.battery.levelPct as number | null;
-
-    if (snapshot.secureContext) score += 2;
-    else score -= 4;
-
-    if (mem !== null) {
-      if (mem >= 16) score += 10;
-      else if (mem >= 8) score += 7;
-      else if (mem >= 4) score += 2;
-      else score -= 12;
-    }
-
-    if (cores !== null) {
-      if (cores >= 12) score += 9;
-      else if (cores >= 8) score += 7;
-      else if (cores >= 4) score += 3;
-      else score -= 10;
-    }
-
-    if (snapshot.support.webgl) score += 4;
-    else score -= 10;
-
-    if (net === '4g') score += 3;
-    if (net === '3g') score -= 5;
-    if (net === '2g' || net === 'slow-2g') score -= 12;
-
-    if (snapshot.network.saveData === true) score -= 5;
-
-    if (
-      snapshot.battery.supported &&
-      battery !== null &&
-      battery < 20 &&
-      snapshot.battery.charging === false
-    ) {
-      score -= 6;
-    }
-
-    return Math.max(45, Math.min(98, score));
-  }
-
   private computeDeviceTier(snapshot: any): DeviceTier {
     const mem = snapshot.hardware.memoryGb ?? 0;
     const cores = snapshot.hardware.cores ?? 0;
@@ -1314,208 +1233,6 @@ export class DeviceSystemAssistantPage implements OnInit, OnDestroy {
     });
 
     return tips.slice(0, 8);
-  }
-
-  private buildAnalysisDashboard(): void {
-    const performance = this.computePerformanceScore();
-    const storage = this.computeStorageScore();
-    const network = this.computeNetworkScore();
-    const compatibility = this.computeCompatibilityScore();
-    const mobility = this.computeMobilityScore();
-    const privacy = this.computePrivacyScore();
-
-    this.analysisMetrics = [
-      { key: 'performance', label: 'Performance', icon: '⚡', score: performance },
-      { key: 'storage', label: 'Storage', icon: '💾', score: storage },
-      { key: 'network', label: 'Network', icon: '📶', score: network },
-      { key: 'compatibility', label: 'Compatibility', icon: '🧩', score: compatibility },
-      { key: 'mobility', label: 'Mobility', icon: '📱', score: mobility },
-      { key: 'privacy', label: 'Privacy', icon: '🔒', score: privacy },
-    ];
-
-    const geometry = this.buildRadarGeometry(this.analysisMetrics);
-    this.radarAxes = geometry.axes;
-    this.radarRingPoints = geometry.rings;
-    this.radarPolygonPoints = geometry.points;
-
-    const lowest = [...this.analysisMetrics].sort((a, b) => a.score - b.score);
-    const highest = [...this.analysisMetrics].sort((a, b) => b.score - a.score);
-
-    this.analysisNotes = [
-      {
-        tone: 'good',
-        icon: highest[0]?.icon || '✅',
-        title: `${highest[0]?.label || 'Best area'} is your strongest area`,
-        body: `Current score: ${highest[0]?.score ?? 0}/100. This is where the device looks most comfortable right now.`,
-      },
-      {
-        tone: lowest[0]?.score < 60 ? 'warn' : 'info',
-        icon: lowest[0]?.icon || '⚠️',
-        title: `${lowest[0]?.label || 'Attention area'} needs the most attention`,
-        body: `Current score: ${lowest[0]?.score ?? 0}/100. This is the first place to optimize for a smoother experience.`,
-      },
-      {
-        tone: this.healthScore >= 80 ? 'good' : this.healthScore >= 65 ? 'info' : 'warn',
-        icon: '📊',
-        title: 'Overall device confidence',
-        body: `Readiness is ${this.healthScore}/100. ${this.readinessMessage}`,
-      },
-    ];
-  }
-
-  private computePerformanceScore(): number {
-    let score = 45;
-
-    const cores = this.snapshot.hardware.cores ?? 0;
-    const mem = this.snapshot.hardware.memoryGb ?? 0;
-
-    if (cores >= 12) score += 30;
-    else if (cores >= 8) score += 22;
-    else if (cores >= 4) score += 14;
-    else if (cores > 0) score += 6;
-
-    if (mem >= 16) score += 25;
-    else if (mem >= 8) score += 18;
-    else if (mem >= 4) score += 10;
-    else if (mem > 0) score += 4;
-
-    if (this.snapshot.support.webgl) score += 10;
-    if (this.snapshot.support.webAssembly) score += 8;
-
-    return Math.max(20, Math.min(100, score));
-  }
-
-  private computeStorageScore(): number {
-    let score = 55;
-
-    if (this.snapshot.storage.usagePct !== null) {
-      score = Math.max(20, 100 - this.snapshot.storage.usagePct);
-    }
-
-    if (this.snapshot.storage.persisted === true) score += 8;
-    if (this.snapshot.preferences.localStorage) score += 6;
-    if (this.snapshot.preferences.sessionStorage) score += 6;
-
-    return Math.max(20, Math.min(100, score));
-  }
-
-  private computeNetworkScore(): number {
-    if (!this.snapshot.online) return 15;
-
-    let score = 55;
-    const effectiveType = this.snapshot.network.effectiveType;
-    const downlink = this.snapshot.network.downlinkMbps ?? 0;
-    const rtt = this.snapshot.network.rttMs ?? null;
-
-    if (effectiveType === '4g') score += 22;
-    else if (effectiveType === '3g') score += 5;
-    else if (effectiveType === '2g' || effectiveType === 'slow-2g') score -= 18;
-
-    if (downlink >= 30) score += 14;
-    else if (downlink >= 10) score += 8;
-    else if (downlink >= 3) score += 3;
-    else if (downlink > 0) score -= 5;
-
-    if (rtt !== null) {
-      if (rtt <= 60) score += 8;
-      else if (rtt <= 120) score += 3;
-      else if (rtt >= 300) score -= 10;
-    }
-
-    if (this.snapshot.network.saveData === true) score -= 8;
-
-    return Math.max(10, Math.min(100, score));
-  }
-
-  private computeCompatibilityScore(): number {
-    const supportFlags = Object.values(this.snapshot.support || {});
-    const total = supportFlags.length || 1;
-    const supported = supportFlags.filter(Boolean).length;
-    return Math.round((supported / total) * 100);
-  }
-
-  private computeMobilityScore(): number {
-    let score = 40;
-
-    if (this.snapshot.deviceType === 'Mobile' || this.snapshot.deviceType === 'Tablet') {
-      score += 18;
-    }
-
-    if (this.snapshot.input.touchSupported) score += 14;
-    if (this.snapshot.input.shareSupported) score += 8;
-    if (this.snapshot.battery.supported) score += 12;
-    if (this.snapshot.battery.charging === true) score += 4;
-    if (
-      this.snapshot.battery.supported &&
-      this.snapshot.battery.levelPct !== null &&
-      this.snapshot.battery.levelPct < 20 &&
-      this.snapshot.battery.charging === false
-    ) {
-      score -= 10;
-    }
-
-    return Math.max(20, Math.min(100, score));
-  }
-
-  private computePrivacyScore(): number {
-    let score = this.snapshot.secureContext ? 75 : 48;
-
-    if (this.snapshot.permissions.geolocation === 'granted') score += 5;
-    if (this.snapshot.permissions.camera === 'granted') score += 4;
-    if (this.snapshot.permissions.microphone === 'granted') score += 4;
-    if (this.snapshot.permissions.notifications === 'denied') score += 2;
-    if (this.snapshot.preferences.cookiesEnabled) score += 3;
-
-    return Math.max(20, Math.min(100, score));
-  }
-
-  private buildRadarGeometry(metrics: AnalysisMetric[]) {
-    const center = 110;
-    const radius = 82;
-    const labelRadius = 101;
-    const steps = [25, 50, 75, 100];
-
-    const axes = metrics.map((metric, index) => {
-      const angle = -Math.PI / 2 + (index * 2 * Math.PI) / metrics.length;
-      const x = center + radius * Math.cos(angle);
-      const y = center + radius * Math.sin(angle);
-      const lx = center + labelRadius * Math.cos(angle);
-      const ly = center + labelRadius * Math.sin(angle);
-
-      return {
-        label: metric.label,
-        icon: metric.icon,
-        x,
-        y,
-        lx,
-        ly,
-        score: metric.score,
-      };
-    });
-
-    const rings = steps.map((step) =>
-      metrics
-        .map((_, index) => {
-          const angle = -Math.PI / 2 + (index * 2 * Math.PI) / metrics.length;
-          const r = (radius * step) / 100;
-          const x = center + r * Math.cos(angle);
-          const y = center + r * Math.sin(angle);
-          return `${x},${y}`;
-        })
-        .join(' ')
-    );
-
-    const points = metrics
-      .map((metric, index) => {
-        const angle = -Math.PI / 2 + (index * 2 * Math.PI) / metrics.length;
-        const r = (radius * metric.score) / 100;
-        const x = center + r * Math.cos(angle);
-        const y = center + r * Math.sin(angle);
-        return `${x},${y}`;
-      })
-      .join(' ');
-
-    return { axes, rings, points };
   }
 
   private async scanDirectoryRecursive(
