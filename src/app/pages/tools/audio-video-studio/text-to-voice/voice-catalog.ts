@@ -16,14 +16,14 @@ const shared = {
 
 export const MODELS: Model[] = [
   {
-    id: "light", name: "Light", about: "Best for phones",
+    id: "light", name: "Light", about: "Hindi, English + 30. Best for phones",
     files: { ...shared,
       encoder: { url: `${INT8}/text_encoder.int8.onnx`, bytes: 36416150 },
       estimator: { url: `${INT8}/vector_estimator.int8.onnx`, bytes: 78400833 },
       vocoder: { url: `${INT8}/vocoder.int8.onnx`, bytes: 25991073 } },
   },
   {
-    id: "best", name: "Full", about: "Original model, for computers",
+    id: "best", name: "Full", about: "Same languages, for computers",
     files: { ...shared,
       encoder: { url: `${FULL}/onnx/text_encoder.onnx`, bytes: 36416150 },
       estimator: { url: `${FULL}/onnx/vector_estimator.onnx`, bytes: 256534781 },

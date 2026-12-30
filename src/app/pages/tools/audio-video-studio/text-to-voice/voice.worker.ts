@@ -1,6 +1,7 @@
 /** Downloads the voice model once, keeps it in the browser's cache and speaks text off the main thread. */
 import * as ort from "onnxruntime-web/wasm";
 import { studioTextToIds } from "./ninada/studio_g2p.js";
+import { Part, parts as textParts } from "./pause";
 import { MODELS, ModelFile, ModelId, ninadaFile, voiceUrl } from "./voice-catalog";
 
 const CACHE = "voice-model-v1";
@@ -177,17 +178,28 @@ addEventListener("message", async ({ data }) => {
     else await load(data.model);
     if (data.type === "load") return say({ type: "ready", model: data.model });
     const v = small ? null : await voice(data.voice);
-    const list = pieces(data.text, small ? 180 : data.lang === "ja" || data.lang === "ko" ? 120 : 300)
-      .map((p) => (small ? p : prepare(p))).filter(Boolean);
-    const parts: Float32Array[] = [];
-    for (const [i, p] of list.entries()) {
-      say({ type: "speaking", model: data.model, done: i, of: list.length });
-      parts.push(small ? await speakNinada(p, ninadaFile(data.model).code, data.speed) : await speakPiece(p, data.lang, v!, data.speed));
-    }
     const rate = small ? 24000 : config.ae.sample_rate;
-    const gap = Math.floor(rate * 0.3);
-    const all = new Float32Array(parts.reduce((n, p) => n + p.length + gap, 0));
-    parts.reduce((at, p) => (all.set(p, at), at + p.length + gap), 0);
+    const max = small ? 180 : data.lang === "ja" || data.lang === "ko" ? 120 : 300;
+    const jobs = textParts(data.text).flatMap((part): Part[] =>
+      "seconds" in part ? [part] : pieces(part.text, max).map((p) => (small ? p : prepare(p))).filter(Boolean).map((text) => ({ text })));
+    const of = jobs.filter((j) => "text" in j).length;
+    const sound: Float32Array[] = [];
+    let done = 0, spoke = false;
+    for (const job of jobs) {
+      if ("seconds" in job) {
+        sound.push(new Float32Array(Math.round(job.seconds * rate)));
+        spoke = false;
+        continue;
+      }
+      say({ type: "speaking", model: data.model, done, of });
+      // a short breath between sentences, unless the writer asked for a pause there
+      if (spoke) sound.push(new Float32Array(Math.floor(rate * 0.3)));
+      sound.push(small ? await speakNinada(job.text, ninadaFile(data.model).code, data.speed) : await speakPiece(job.text, data.lang, v!, data.speed));
+      done++;
+      spoke = true;
+    }
+    const all = new Float32Array(sound.reduce((n, p) => n + p.length, 0));
+    sound.reduce((at, p) => (all.set(p, at), at + p.length), 0);
     say({ type: "audio", samples: all, rate }, [all.buffer]);
   } catch (e) {
     say({ type: "error", message: String((e as Error)?.message ?? e) });
