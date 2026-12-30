@@ -1,14 +1,18 @@
+import { DatePipe } from "@angular/common";
+import { IconComponent } from "../../../../shared/ui/icon";
 import { Component, OnDestroy, computed, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 
-import { AGES } from "./age";
+import { AGES, ageOf } from "./age";
+import { Saved, askToKeep, deleteAllSaved, deleteSaved, keepSaved, listSaved } from "./history";
 import { hasEnglish } from "./english";
 import { spokenText } from "./pause";
 import { INDIAN_LANGUAGES, INDIAN_NAME_LANGS, MODEL_TAG, OTHER_LANGUAGES, LANGUAGES, NINADA_VOICES, SCRIPTS, ninadaFile, LICENSE_URL, MODELS, ModelId, PACES, VOICES, megabytes, recommended } from "./voice-catalog";
 
 const CACHE = "voice-model-v1";
 const CHOICE = "voice-model-choice";
+const PREFS = "voice-prefs";
 /** an empty sound, played on the tap so phones allow the preview that follows */
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQAAAAA=";
 
@@ -17,7 +21,7 @@ type Speaker = { id: string; name: string; face: string; key: string };
 @Component({
   standalone: true,
   selector: "app-text-to-voice",
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, DatePipe, IconComponent],
   templateUrl: "./text-to-voice.page.html",
   styleUrls: ["./text-to-voice.page.scss"],
 })
@@ -43,6 +47,13 @@ export class TextToVoicePage implements OnDestroy {
   /** speaker whose sample is being made, and the one being heard */
   readonly previewing = signal("");
   readonly playing = signal("");
+
+  /** audio made earlier, newest first */
+  readonly history = signal<(Saved & { url: string })[]>([]);
+  readonly historyError = signal("");
+  readonly apple = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  /** what is being made, noted when it was asked for */
+  private making: { text: string; details: string } | null = null;
 
   private readonly player = new Audio();
   private readonly samples = new Map<string, string>();
@@ -71,13 +82,16 @@ export class TextToVoicePage implements OnDestroy {
       this.lang = phoneLang;
       this.pack.set(phoneLang in NINADA_VOICES);
     }
+    this.restoreChoices();
     this.findSaved();
+    this.loadHistory();
   }
 
   ngOnDestroy(): void {
     this.worker?.terminate();
     this.dropAudio();
     this.dropSamples();
+    this.history().forEach((h) => URL.revokeObjectURL(h.url));
   }
 
   get current() {
@@ -132,6 +146,81 @@ export class TextToVoicePage implements OnDestroy {
 
   get languageName() {
     return LANGUAGES.find((l) => l[0] === this.lang)![1].split(" · ")[0].replace(" (beta)", "");
+  }
+
+  /** come back to the same language and speaker as last time */
+  private restoreChoices() {
+    try {
+      const p = JSON.parse(localStorage.getItem(PREFS) ?? "null");
+      if (!p || !LANGUAGES.some((l) => l[0] === p.lang)) return;
+      this.lang = p.lang;
+      this.pack.set(p.lang in NINADA_VOICES);
+      if (VOICES.some((v) => v.id === p.voice)) this.voice = p.voice;
+      this.age = ageOf(p.age).id;
+      if (PACES.some((x) => x.speed === p.speed)) this.speed = p.speed;
+    } catch {
+      /* private mode or old data */
+    }
+  }
+
+  private keepChoices() {
+    try {
+      localStorage.setItem(PREFS, JSON.stringify({ lang: this.lang, voice: this.voice, age: this.age, speed: this.speed }));
+    } catch {
+      /* private mode */
+    }
+  }
+
+  private async loadHistory() {
+    try {
+      this.history.set((await listSaved()).map((h) => ({ ...h, url: URL.createObjectURL(h.blob) })));
+    } catch {
+      /* private mode: there is just no history */
+    }
+  }
+
+  private async remember(file: File) {
+    if (!this.making) return;
+    const item: Saved = { id: Date.now(), ...this.making, blob: file, name: file.name };
+    try {
+      await keepSaved(item);
+      this.history.update((list) => [{ ...item, url: URL.createObjectURL(file) }, ...list]);
+      this.historyError.set("");
+    } catch {
+      this.historyError.set("This audio could not be kept in your history. Your browser may be full or in private mode. Save it now.");
+    }
+  }
+
+  async deleteOne(id: number) {
+    if (!confirm("Delete this audio? This cannot be undone.")) return;
+    await deleteSaved(id).catch(() => {});
+    const gone = this.history().find((h) => h.id === id);
+    if (gone) URL.revokeObjectURL(gone.url);
+    this.history.update((list) => list.filter((h) => h.id !== id));
+  }
+
+  async deleteAll() {
+    if (!confirm("Delete all saved audio from this browser? This cannot be undone.")) return;
+    await deleteAllSaved().catch(() => {});
+    this.history().forEach((h) => URL.revokeObjectURL(h.url));
+    this.history.set([]);
+  }
+
+  get historyMb() {
+    return (this.history().reduce((n, h) => n + h.blob.size, 0) / 1e6).toFixed(1);
+  }
+
+  playSaved(item: Saved & { url: string }) {
+    const id = `h${item.id}`;
+    if (this.playing() === id) return this.stop();
+    this.onlyThis(null);
+    this.play(id, item.url);
+  }
+
+  /** only one thing should be heard at a time */
+  onlyThis(player: EventTarget | null) {
+    this.stop();
+    document.querySelectorAll<HTMLAudioElement>(".tv audio").forEach((a) => a !== player && a.pause());
   }
 
   private async findSaved() {
@@ -212,6 +301,8 @@ export class TextToVoicePage implements OnDestroy {
   }
 
   download() {
+    this.keepChoices();
+    askToKeep();
     this.error.set("");
     this.pct.set(0);
     this.engine().postMessage({ type: "load", model: this.key });
@@ -239,10 +330,14 @@ export class TextToVoicePage implements OnDestroy {
     }
     this.dropAudio();
     this.sample = null;
+    const speaker = this.speakers.find((v) => v.id === this.voice)!.name;
+    this.making = { text, details: [speaker, this.languageName, ageOf(this.age).name].join(" · ") };
     this.speak(text);
   }
 
   private speak(text: string) {
+    this.keepChoices();
+    askToKeep();
     if (this.missing(text).length) this.pct.set(0);
     this.working.set("Getting ready…");
     this.engine().postMessage({ type: "speak", model: this.key, text, lang: MODEL_TAG[this.lang] ?? this.lang, voice: this.voice, speed: this.speed, age: this.age, english: this.englishKey(text) });
@@ -271,7 +366,7 @@ export class TextToVoicePage implements OnDestroy {
     this.playing.set(id);
     this.player.play().catch(() => {
       this.playing.set("");
-      this.error.set("Tap ▶ again to hear the sample.");
+      this.error.set("Tap ▶ again to hear it.");
     });
   }
 
@@ -316,27 +411,30 @@ export class TextToVoicePage implements OnDestroy {
     const file = new File([view], `voice-${this.lang}.wav`, { type: "audio/wav" });
     const url = URL.createObjectURL(file);
     const sample = this.sample;
-    if (!sample) return this.audio.set({ file, url });
+    if (!sample) {
+      this.remember(file);
+      return this.audio.set({ file, url });
+    }
     this.sample = null;
     this.previewing.set("");
     this.samples.set(sample.cacheKey, url);
     this.play(sample.id, url);
   }
 
-  save() {
-    const a = this.audio();
+  save(audio?: Saved & { url: string }) {
+    const a = audio ?? this.audio();
     if (!a) return;
     const link = document.createElement("a");
     link.href = a.url;
-    link.download = a.file.name;
+    link.download = "file" in a ? a.file.name : a.name;
     link.click();
   }
 
-  async share() {
-    const a = this.audio();
-    if (!a) return;
-    if (!navigator.canShare?.({ files: [a.file] })) return this.save();
-    await navigator.share({ files: [a.file] }).catch(() => {});
+  async share(audio?: Saved & { url: string }) {
+    const file = audio ? new File([audio.blob], audio.name, { type: "audio/wav" }) : this.audio()?.file;
+    if (!file) return;
+    if (!navigator.canShare?.({ files: [file] })) return this.save(audio);
+    await navigator.share({ files: [file] }).catch(() => {});
   }
 
   async remove() {

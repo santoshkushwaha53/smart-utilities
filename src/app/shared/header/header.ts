@@ -126,7 +126,8 @@ export class HeaderComponent {
   reload(): void {
     const done = () => location.reload();
     if ("caches" in window) {
-      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).finally(done);
+      // only the site's own copies; downloaded voice and speech models stay on the device
+      caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("suai-")).map((k) => caches.delete(k)))).finally(done);
     } else {
       done();
     }
