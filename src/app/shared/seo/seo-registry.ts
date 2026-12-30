@@ -583,6 +583,21 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
     jsonLd: undefined,
   },
 
+  "/tools/dev-tools/device-preview": {
+    title: "Device Preview: See Your Website on Mobile — SmartUtilitiesAI",
+    description:
+      "Type a website or localhost address and see it at phone, tablet and desktop screen sizes, side by side. Free responsive design checker for developers.",
+    canonicalPath: "/tools/dev-tools/device-preview",
+    robots: "index,follow",
+    ogType: "website",
+    ogImage: "https://www.smartutilitiesai.com/assets/og/dev-tools-sitemap-generator.png",
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    twitterCard: "summary_large_image",
+    ogSiteName: "SmartUtilitiesAI",
+    jsonLd: undefined,
+  },
+
   "/dev-tools/emoji-categories-designer": {
     title: "Emoji Categories Designer — SmartUtilitiesAI",
     description:

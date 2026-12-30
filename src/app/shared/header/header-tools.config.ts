@@ -192,6 +192,7 @@ export const HEADER_TOOLS_CONFIG: HeaderToolNode[] = [
         ]
       },
       { id: "sitemap-generator", title: "Sitemap Generator", desc: "Generate sitemap.xml and robots.txt locally.", path: "/dev-tools/sitemap-generator", icon: "🗺️" },
+      { id: "device-preview", title: "Device Preview", desc: "See your website at phone, tablet and desktop sizes.", path: "/tools/dev-tools/device-preview", icon: "📱" },
       { id: "favicon-generator", title: "Favicon Generator", desc: "Create favicons from images locally.", path: "/tools/dev-tools/favicon", icon: "🟪" },
       { id: "color-lab", title: "Color Lab", desc: "Explore and convert colors for UI and design.", path: "/tools/dev-tools/color-lab", icon: "🌈" }
     ]

@@ -183,6 +183,7 @@ export const ROUTE_CATALOG: Omit<SeoPageEntry, 'record' | 'source' | 'status'>[]
   { routePath: '/dev-tools/validation-lint',              defaultTitle: 'Validation & Lint Tools',                     module: 'dev-tools', sitemapPriority: 0.8 },
   { routePath: '/dev-tools/sitemap-generator',            defaultTitle: 'Sitemap Generator',                           module: 'dev-tools', sitemapPriority: 0.7 },
   { routePath: '/dev-tools/emoji-categories-designer',    defaultTitle: 'Emoji Categories Designer',                   module: 'dev-tools', sitemapPriority: 0.7 },
+  { routePath: '/tools/dev-tools/device-preview',           defaultTitle: 'Device Preview',                              module: 'dev-tools', sitemapPriority: 0.7 },
   { routePath: '/tools/dev-tools/favicon',                defaultTitle: 'Favicon & App Icon Generator',                module: 'dev-tools', sitemapPriority: 0.7 },
   { routePath: '/tools/dev-tools/logo-maker',             defaultTitle: 'Logo Designer',                               module: 'dev-tools', sitemapPriority: 0.7 },
   { routePath: '/tools/dev-tools/color-lab',              defaultTitle: 'Color Lab',                                   module: 'dev-tools', sitemapPriority: 0.7 },

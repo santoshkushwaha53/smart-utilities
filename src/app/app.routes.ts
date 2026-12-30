@@ -125,6 +125,14 @@ export const routes: Routes = [
         },
       },
 
+      {
+        path: "tools/dev-tools/device-preview",
+        title: "Device Preview: See Your Website on Mobile — SmartUtilitiesAI",
+        loadComponent: () =>
+          import("./pages/dev-tools/device-preview/device-preview.page").then((m) => m.DevicePreviewPage),
+        data: { trustHero: { enabled: false } },
+      },
+
       // ✅ Data Formatters (SEO-friendly tool URLs)
 {
   path: "dev-tools/data-formatters",

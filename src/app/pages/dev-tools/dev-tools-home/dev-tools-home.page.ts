@@ -37,6 +37,7 @@ const GROUPS = [
   { title: "Site and design", tools: [
     t("Validation and lint", "Check for mistakes", D + "validation-lint", "sparkle", "validate"),
     t("Sitemap and robots", "For search engines", D + "sitemap-generator", "layers", "seo xml"),
+    t("Device preview", "Your site on mobile", "/tools/dev-tools/device-preview", "screen", "responsive mobile iphone android tablet simulator"),
     { ...favicon, title: "Favicon and app icons" },
     t("Logo maker", "Simple logos", "/tools/dev-tools/logo-maker", "image"),
     color,
