@@ -1,4 +1,5 @@
 import QRCodeStyling from "qr-code-styling";
+import { Photo, PhotoStyleId, photoCard } from "./qr-photo";
 
 /** Draws the finished design. The preview and every download use this one drawing. */
 export type Design = {
@@ -34,7 +35,7 @@ export const SIZES: Size[] = [
   { id: "sheet", name: "Stickers", hint: "12 on one A4 page", w: 1240, h: 1754 },
 ];
 
-export type Art = { design: Design; size: Size; data: string; headline: string; subline: string; logo: string; credit: boolean; color: string };
+export type Art = { photo: Photo | null; style: PhotoStyleId; dot: number; design: Design; size: Size; data: string; headline: string; subline: string; logo: string; credit: boolean; color: string };
 
 export async function codeImage(data: string, d: Design, color: string, logo: string, type: "png" | "svg"): Promise<Blob> {
   const code = color || d.code;
@@ -124,6 +125,7 @@ function decorate(c: CanvasRenderingContext2D, d: Design, W: number, H: number) 
 
 /** one design filling a W x H box at the origin */
 function card(c: CanvasRenderingContext2D, a: Art, code: ImageBitmap, W: number, H: number) {
+  if (a.photo) return photoCard(c, { ...a, photo: a.photo, code }, W, H);
   const d = a.design;
   const g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, d.bg[0]);

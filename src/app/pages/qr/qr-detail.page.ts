@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, effect, inject, signal, viewChild } from "@angular/core";
+import { Component, ElementRef, OnDestroy, effect, inject, signal, untracked, viewChild } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { FormsModule } from "@angular/forms";
@@ -8,6 +8,8 @@ import { QR_CATALOG, QrCatalogItem, QrSlug } from "./qr-catalog";
 import { QrService } from "../../shared/seo/qr.service";
 import { FIELDS, Field, HEADLINES, Model, payload, problem, subline } from "./qr-payload";
 import { DESIGNS, Design, SIZES, Size, Art, codeImage, drawArt, scannable } from "./qr-art";
+import { PHOTO_STYLES, Photo, PhotoStyleId, SAMPLES, loadPhoto, samplePhoto } from "./qr-photo";
+import { recordReel, reelType } from "./qr-reel";
 
 const SAMPLE = "https://smartutilitiesai.com/tools/qr";
 
@@ -25,6 +27,9 @@ export class QrDetailPage implements OnDestroy {
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>("art");
 
   readonly designs = DESIGNS;
+  readonly styles = PHOTO_STYLES;
+  readonly samples = SAMPLES;
+  readonly canRecord = !!reelType();
   readonly sizes = SIZES;
   readonly types = QR_CATALOG.map((c) => ({ slug: c.slug, label: c.title.replace(/ ?(QR Code Generator|QR Code|QR|Generator)\b.*$/i, "").replace(/ \(.*/, "") || c.title, icon: c.icon }));
 
@@ -37,6 +42,13 @@ export class QrDetailPage implements OnDestroy {
   logo = "";
   color = "";
   credit = true;
+  photo: Photo | null = null;
+  style: PhotoStyleId = "blend";
+  /** share of each square kept solid in the photo code: more photo, or easier scanning */
+  dot = 0.5;
+  readonly ideas = signal<{ style: PhotoStyleId; name: string; sample: string; url: string }[]>([]);
+  readonly video = signal<{ file: File; url: string } | null>(null);
+  readonly recording = signal(false);
 
   readonly ready = signal(false);
   readonly hint = signal("");
@@ -44,21 +56,30 @@ export class QrDetailPage implements OnDestroy {
   readonly busy = signal(false);
   private readonly tick = signal(0);
   private timer = 0;
+  private ideasStarted = false;
   private drawing: Promise<void> = Promise.resolve();
 
   constructor() {
     effect(() => {
       const slug = this.params().get("slug") as QrSlug;
-      this.load(QR_CATALOG.find((x) => x.slug === slug) ?? QR_CATALOG[0]);
+      // untracked: load() reads signals that must not re-run it and wipe the form
+      untracked(() => this.load(QR_CATALOG.find((x) => x.slug === slug) ?? QR_CATALOG[0]));
     }, { allowSignalWrites: true });
     effect(() => {
       this.tick();
-      if (this.canvas()) this.draw();
+      if (this.canvas()) {
+        untracked(() => this.draw());
+        if (!this.ideasStarted) {
+          this.ideasStarted = true;
+          window.setTimeout(() => this.makeIdeas().catch(() => {}), 400);
+        }
+      }
     }, { allowSignalWrites: true });
   }
 
   ngOnDestroy(): void {
     window.clearTimeout(this.timer);
+    this.dropVideo();
   }
 
   private load(item: QrCatalogItem) {
@@ -79,6 +100,7 @@ export class QrDetailPage implements OnDestroy {
   }
 
   changed() {
+    this.dropVideo();
     const wrong = problem(this.item.slug, this.model);
     this.ready.set(!wrong);
     this.hint.set(wrong);
@@ -89,6 +111,7 @@ export class QrDetailPage implements OnDestroy {
   private art(): Art {
     const ok = this.ready();
     return {
+      photo: this.photo, style: this.style, dot: this.dot,
       design: this.design, size: this.size, logo: this.logo, color: this.color && scannable(this.color) ? this.color : "", credit: this.credit,
       data: ok ? payload(this.item.slug, this.model) : SAMPLE,
       headline: this.headline.trim() || HEADLINES[this.item.slug],
@@ -100,6 +123,80 @@ export class QrDetailPage implements OnDestroy {
     const el = this.canvas()!.nativeElement;
     const art = this.art();
     this.drawing = this.drawing.then(() => drawArt(el, art)).catch(() => this.say("That is too much to fit in one code. Shorten the text."));
+  }
+
+  async pickPhoto(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    try {
+      this.photo = await loadPhoto(file);
+      this.changed();
+    } catch {
+      this.say("That picture could not be opened. Try a JPG or PNG.");
+    }
+  }
+
+  useSample(id: string, style: PhotoStyleId = this.style) {
+    this.photo = samplePhoto(id);
+    this.style = style;
+    this.changed();
+  }
+
+  /** small pictures of each photo layout, made from the sample pictures */
+  private async makeIdeas() {
+    const art = this.art();
+    const picks = ["sunset", "bloom", "neon", "neon", "sunset"];
+    const out = [];
+    for (const [i, s] of PHOTO_STYLES.entries()) {
+      const full = document.createElement("canvas");
+      await drawArt(full, { ...art, photo: samplePhoto(picks[i]), style: s.id, size: SIZES[0], data: SAMPLE, headline: ["Scan me", "Best day", "Tonight", "Our night", "Say hello"][i], subline: "", color: "", logo: "" });
+      const small = document.createElement("canvas");
+      small.width = small.height = 300;
+      small.getContext("2d")!.drawImage(full, 0, 0, 300, 300);
+      out.push({ style: s.id, name: s.name, sample: picks[i], url: small.toDataURL("image/jpeg", 0.85) });
+      this.ideas.set([...out]);
+    }
+  }
+
+  async makeReel() {
+    if (!this.ready() || this.busy()) return;
+    this.busy.set(true);
+    this.recording.set(true);
+    this.dropVideo();
+    try {
+      const design = document.createElement("canvas");
+      await drawArt(design, { ...this.art(), size: SIZES[1] });
+      const blob = await recordReel(design, this.photo);
+      const file = new File([blob], `${this.item.slug}-qr-reel.${blob.type.includes("mp4") ? "mp4" : "webm"}`, { type: blob.type });
+      this.video.set({ file, url: URL.createObjectURL(blob) });
+    } catch (e) {
+      console.error("reel", e);
+      this.say("This browser could not record a video.");
+    } finally {
+      this.busy.set(false);
+      this.recording.set(false);
+    }
+  }
+
+  saveVideo() {
+    const v = this.video();
+    if (v) this.save(v.file, v.file.name);
+  }
+
+  /** a separate tap: phones only open the share sheet straight after one */
+  async shareVideo() {
+    const v = this.video();
+    if (!v) return;
+    if (!navigator.canShare?.({ files: [v.file] })) return this.saveVideo();
+    await navigator.share({ files: [v.file] }).catch(() => {});
+  }
+
+  private dropVideo() {
+    const v = this.video();
+    if (v) URL.revokeObjectURL(v.url);
+    this.video.set(null);
   }
 
   get hasExtra(): boolean {

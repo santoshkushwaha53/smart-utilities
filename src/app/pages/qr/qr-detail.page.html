@@ -33,12 +33,32 @@
 
     <section class="style">
       <h2><em>2</em> Pick a look</h2>
-      <div class="designs" role="group" aria-label="Design">
-        @for (d of designs; track d.id) {
-          <button type="button" [class.on]="d === design" [attr.aria-pressed]="d === design" (click)="design = d; color = ''; changed()">
-            <i [style.background]="'linear-gradient(160deg,' + d.bg[0] + ',' + d.bg[1] + ')'"><b [style.borderColor]="d.code"></b></i>{{ d.name }}
-          </button>
+      <div class="row">
+        <label class="file primary">{{ photo ? "Change photo" : "📷 Use your photo" }}<input type="file" accept="image/*" (change)="pickPhoto($event)" /></label>
+        @if (photo) { <button type="button" (click)="photo = null; changed()">Back to colours</button> }
+      </div>
+      @if (photo) {
+        <div class="styles" role="group" aria-label="Photo layout">
+          @for (p of styles; track p.id) {
+            <button type="button" [class.on]="p.id === style" [attr.aria-pressed]="p.id === style" (click)="style = p.id; changed()"><b>{{ p.name }}</b><small>{{ p.hint }}</small></button>
+          }
+        </div>
+        @if (style === "blend") {
+          <label>More photo ↔ easier to scan
+            <input type="range" min="0.42" max="0.7" step="0.02" [(ngModel)]="dot" (ngModelChange)="changed()" />
+          </label>
         }
+      } @else {
+        <div class="designs" role="group" aria-label="Design">
+          @for (d of designs; track d.id) {
+            <button type="button" [class.on]="d === design" [attr.aria-pressed]="d === design" (click)="design = d; color = ''; changed()">
+              <i [style.background]="'linear-gradient(160deg,' + d.bg[0] + ',' + d.bg[1] + ')'"><b [style.borderColor]="d.code"></b></i>{{ d.name }}
+            </button>
+          }
+        </div>
+      }
+      <div class="samples"><span>Try a sample picture:</span>
+        @for (x of samples; track x.id) { <button type="button" (click)="useSample(x.id)">{{ x.name }}</button> }
       </div>
       <div class="sizes" role="group" aria-label="Size">
         @for (s of sizes; track s.id) {
@@ -68,6 +88,16 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15l-1.4 5 5.2-1.400A10 10 0 1 0 12 2zm0 18.200a8.200 8.200 0 0 1-4.200-1.100l-.3-.2-3 .8.8-3-.2-.3A8.200 8.200 0 1 1 12 20.200zm4.500-6.100c-.2-.1-1.500-.700-1.700-.800s-.4-.1-.6.100l-.8 1c-.1.2-.3.2-.5.100a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.300-.4.700-1.300.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3c-.2.3-.9.900-.9 2.200s1 2.600 1.100 2.800c.1.2 1.9 2.900 4.600 4.100 1.700.700 2.400.800 3.200.700.5-.1 1.500-.6 1.700-1.200s.2-1.100.2-1.200-.3-.2-.5-.3z"/></svg>
         Share on WhatsApp
       </button>
+      @if (canRecord) {
+        <button type="button" class="reel" [disabled]="!ready() || busy()" (click)="makeReel()">{{ recording() ? "Recording 7 seconds…" : "🎬 Make a reel video" }}</button>
+        @if (video(); as v) {
+          <video [src]="v.url" controls playsinline muted></video>
+          <div class="row">
+            <button type="button" (click)="shareVideo()">Share video</button>
+            <button type="button" (click)="saveVideo()">Save video</button>
+          </div>
+        }
+      }
       <div class="row">
         <button type="button" [disabled]="!ready() || busy()" (click)="downloadPng()">Save image</button>
         <button type="button" [disabled]="!ready() || busy()" (click)="downloadPdf()">PDF to print</button>
@@ -87,6 +117,17 @@
       <p class="note">Made on your device. Scan it with your own phone before you print or post it.</p>
     </section>
   </div>
+
+  @if (ideas().length) {
+    <section class="ideas">
+      <h3>Photo ideas to try</h3>
+      <div>
+        @for (i of ideas(); track i.style) {
+          <button type="button" (click)="useSample(i.sample, i.style)"><img [src]="i.url" [alt]="i.name + ' sample'" width="300" height="300" /><span>{{ i.name }}</span></button>
+        }
+      </div>
+    </section>
+  }
 
   @if (item.faq?.length) {
     <section class="faq">
