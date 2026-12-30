@@ -14,7 +14,7 @@
         <span class="pill">Screen / Mic / Webcam</span>
       </div>
     </header>
-<div class="stepFlow">
+<div class="stepFlow" *ngIf="!phoneOnly">
     <div class="stepNode" [class.done]="isRecording || hasRecording"><span class="stepCircle">1</span><span class="stepText">Set up</span></div>
     <span class="stepConnector" aria-hidden="true"></span>
     <div class="stepNode" [class.done]="hasRecording"><span class="stepCircle">2</span><span class="stepText">Record</span></div>
@@ -39,6 +39,14 @@
 
       <div class="recordingRailActions">
         <button
+          class="railAction ghostBtn"
+          type="button"
+          *ngIf="canFloatTimer && !floatingTimerOpen && (isRecording || isPaused)"
+          (click)="openFloatingTimer()"
+        >
+          🪟 Floating timer
+        </button>
+        <button
           class="railAction dangerBtn"
           type="button"
           [disabled]="(!isPreparing && !isRecording && !isPaused) || isStopping"
@@ -49,7 +57,30 @@
       </div>
     </div>
 
-    <section class="heroCardRecorder cardGlass">
+    <section class="phoneCard cardGlass" *ngIf="phoneOnly">
+      <h1>Screen Recorder</h1>
+      <p>Websites can't record a phone screen, but your phone can. It's free and already built in.</p>
+      <h2>iPhone</h2>
+      <ol>
+        <li>Open Control Centre (swipe down from the top right).</li>
+        <li>No record button? Add <b>Screen Recording</b> from the Control Centre edit screen.</li>
+        <li>For your voice, press and hold the button and turn <b>Microphone</b> on.</li>
+        <li>Tap <b>Start Recording</b>. Stop from the red indicator at the top. The video saves to Photos.</li>
+      </ol>
+      <h2>Android (names vary by brand)</h2>
+      <ol>
+        <li>Swipe down twice and tap <b>Screen record</b> (add it with the edit button if missing).</li>
+        <li>Choose device sound, microphone, both or none.</li>
+        <li>Tap <b>Start</b>. Stop from the notification.</li>
+      </ol>
+      <p>Then finish your video here:</p>
+      <div class="phoneActions">
+        <a class="primaryBtn" routerLink="/tools/audio-video-studio/video-trim-split">✂️ Trim it</a>
+        <a class="ghostBtn" routerLink="/tools/audio-video-studio/resize-aspect">📱 Make a Reel</a>
+      </div>
+    </section>
+
+    <section class="heroCardRecorder cardGlass" *ngIf="!phoneOnly">
       <div class="heroMain">
         <div class="eyebrow">Premium local screen capture</div>
         <h1>Screen Recorder</h1>
@@ -124,7 +155,7 @@
       </div>
     </section>
 
-    <section class="recorderShell">
+    <section class="recorderShell" *ngIf="!phoneOnly">
       <div class="setupPanel cardGlass">
         <div class="sectionHead compactHead">
           <div>
@@ -174,6 +205,18 @@
             <input
               type="checkbox"
               [(ngModel)]="includeSystemAudio"
+              [disabled]="isPreparing || isRecording || isStopping"
+            />
+          </label>
+
+          <label class="toggleCard" *ngIf="canFloatTimer">
+            <div>
+              <span class="labelTitle">🪟 Floating timer</span>
+              <span class="labelSub">Timer, Pause and Stop on top. Stays out of tab and window recordings.</span>
+            </div>
+            <input
+              type="checkbox"
+              [(ngModel)]="floatingTimer"
               [disabled]="isPreparing || isRecording || isStopping"
             />
           </label>
@@ -410,7 +453,8 @@
             </div>
             <div class="hudPill">💾 {{ recordedSizeText }}</div>
             <div class="hudPill">🎞️ {{ qualityBadgeText }}</div>
-            <div class="hudPill">{{ includeMic ? '🎤 Mic on' : '🔇 Mic off' }}</div>
+            <div class="hudPill">{{ hasMic ? '🎤 Mic on' : '🔇 Mic off' }}</div>
+            <div class="hudPill">{{ hasDeviceSound ? '🔊 Device sound on' : '🔈 No device sound' }}</div>
             <div class="hudPill">{{ includeCamera ? '📷 Camera on' : '🚫 Camera off' }}</div>
           </div>
         </div>

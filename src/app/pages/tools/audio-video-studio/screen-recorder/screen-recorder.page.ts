@@ -47,6 +47,9 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   includeMic = true;
   includeCamera = false;
   includeSystemAudio = true;
+  floatingTimer = true;
+  phoneOnly = false;
+  readonly canFloatTimer = typeof window !== 'undefined' && 'documentPictureInPicture' in window;
   countdownSeconds = 3;
   cameraPosition: CameraPosition = 'bottom-right';
   qualityPreset: QualityPreset = 'auto';
@@ -112,12 +115,12 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       desc: 'Best browser support for screen, tab, window, webcam, and system audio in a website-based recorder.',
     },
     {
-      title: 'Android Chrome',
-      desc: 'Support varies by browser and version. Expect more limits than desktop, especially around system audio.',
+      title: 'Mac',
+      desc: 'Chrome records tab sound. Sound from the whole Mac needs Chrome 141 or newer on macOS 14.2 or newer. Safari records without device sound.',
     },
     {
-      title: 'iPhone / iOS',
-      desc: 'Browser-based screen recording is more limited. Desktop Chrome or Edge gives the best experience.',
+      title: 'Android and iPhone',
+      desc: 'Websites cannot record a phone screen. Use the screen recorder built into your phone.',
     },
   ];
 
@@ -142,7 +145,10 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
 
   private compositionCanvas?: HTMLCanvasElement;
   private compositionContext?: CanvasRenderingContext2D | null;
-  private drawRafId = 0;
+  private drawWorker?: Worker;
+  private drawWorkerUrl = '';
+  private blurCanvas?: HTMLCanvasElement;
+  private pipWindow?: Window;
   private elapsedTimerId = 0;
   private processingTimerId = 0;
   private startEpoch = 0;
@@ -425,7 +431,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       this.startElapsedTimer();
       this.statusText = this.isBackgroundSafeMode
         ? '🔴 Recording is live. You can switch tabs or apps and capture will continue.'
-        : '🔴 Recording is live. Keep this tab active for webcam/social overlay composition.';
+        : '🔴 Recording is live. You can switch tabs or apps.';
       this.syncDocumentTitle();
       this.cdr.markForCheck();
     } catch (error: unknown) {
@@ -472,6 +478,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       this.isRecording = false;
       this.pausedAtEpoch = Date.now();
       this.statusText = '⏸️ Recording paused.';
+      this.updateFloatingTimer();
       this.syncDocumentTitle();
       this.cdr.markForCheck();
     } catch {
@@ -494,6 +501,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       this.isPaused = false;
       this.isRecording = true;
       this.statusText = '🔴 Recording resumed.';
+      this.updateFloatingTimer();
       this.syncDocumentTitle();
       this.cdr.markForCheck();
     } catch {
@@ -612,19 +620,17 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     const isAndroid = /android/.test(ua);
     const isChromeLike = /chrome|crios|edg|edge/.test(ua);
 
-    if (isIOS) {
-      this.browserHint = 'iPhone / iOS browser support is limited. Desktop Chrome or Edge gives the best experience.';
-    } else if (isAndroid) {
-      this.browserHint = 'Android support depends on browser and version. Chrome generally works better than many alternatives.';
-    } else if (isChromeLike) {
-      this.browserHint = 'Chrome or Edge on desktop usually provides the best browser-based recording support.';
+    this.phoneOnly = !this.canCaptureScreen && (isIOS || isAndroid || navigator.maxTouchPoints > 1);
+
+    if (isChromeLike) {
+      this.browserHint = 'Chrome or Edge on a computer gives the best recording support.';
     } else {
-      this.browserHint = 'For best results, use a recent version of Chrome or Edge.';
+      this.browserHint = 'For device sound and the floating timer, use a recent Chrome or Edge.';
     }
 
-    if (!this.canCaptureScreen) {
+    if (!this.canCaptureScreen && !this.phoneOnly) {
       this.errorText = 'This browser does not support screen capture through the web APIs used by this page.';
-    } else if (!this.supportsMediaRecorder) {
+    } else if (this.canCaptureScreen && !this.supportsMediaRecorder) {
       this.errorText = 'This browser does not support MediaRecorder, so recording cannot start here.';
     }
   }
@@ -632,9 +638,10 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   private async acquireMedia(): Promise<void> {
     this.cleanupMediaStreams();
 
-    this.displayStream = await navigator.mediaDevices.getDisplayMedia(
-      this.buildDisplayConstraints()
-    );
+    const pendingDisplay = navigator.mediaDevices.getDisplayMedia(this.buildDisplayConstraints());
+    // Opened in the same click as the picker, because browsers only allow it from a user action.
+    if (this.floatingTimer) void this.openFloatingTimer();
+    this.displayStream = await pendingDisplay;
 
     const videoTrack = this.displayStream.getVideoTracks()[0];
     if (!videoTrack) {
@@ -648,14 +655,18 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     });
 
     if (this.includeMic) {
-      this.micStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-        video: false,
-      });
+      try {
+        this.micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+          video: false,
+        });
+      } catch {
+        this.addWarning('Microphone was not allowed, so this recording has no voice.');
+      }
     }
 
     if (this.includeCamera) {
@@ -671,8 +682,14 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
 
     const displayHasAudio = this.displayStream.getAudioTracks().length > 0;
     if (this.includeSystemAudio && !displayHasAudio) {
-      this.warningText =
-        'No system audio track was provided by the browser picker. This is normal on some browsers and devices.';
+      this.addWarning(
+        'Device sound is not being captured. To get it, pick a browser tab and turn on its audio switch.'
+      );
+    }
+
+    if (videoTrack.getSettings().displaySurface === 'monitor' && this.pipWindow) {
+      this.closeFloatingTimer();
+      this.addWarning('Floating timer closed, because a full-screen recording would include it.');
     }
   }
 
@@ -699,7 +716,96 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     return {
       video,
       audio: this.includeSystemAudio,
+      systemAudio: this.includeSystemAudio ? 'include' : 'exclude',
+      windowAudio: this.includeSystemAudio ? 'system' : 'exclude',
+      selfBrowserSurface: 'exclude',
+    } as DisplayMediaStreamOptions;
+  }
+
+  get hasMic(): boolean {
+    return !!this.micStream?.getAudioTracks().length;
+  }
+
+  get hasDeviceSound(): boolean {
+    return !!this.displayStream?.getAudioTracks().length;
+  }
+
+  private addWarning(text: string): void {
+    this.warningText = this.warningText ? `${this.warningText} ${text}` : text;
+    this.cdr.markForCheck();
+  }
+
+  async openFloatingTimer(): Promise<void> {
+    const api = (window as unknown as {
+      documentPictureInPicture?: { requestWindow(o: { width: number; height: number }): Promise<Window> };
+    }).documentPictureInPicture;
+    if (!api || this.pipWindow) return;
+
+    let pip: Window;
+    try {
+      pip = await api.requestWindow({ width: 260, height: 120 });
+    } catch {
+      return; // the in-page banner still has the timer and Stop button
+    }
+
+    if (!this.isPreparing && !this.isRecording && !this.isPaused) {
+      pip.close();
+      return;
+    }
+
+    const doc = pip.document;
+    doc.body.style.cssText =
+      'margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#0b1020;color:#fff;font-family:system-ui,sans-serif';
+    const time = doc.createElement('div');
+    time.id = 'time';
+    time.style.cssText = 'font-size:26px;font-weight:800;font-variant-numeric:tabular-nums';
+    const row = doc.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px';
+    const button = (id: string, label: string, color: string, run: () => void) => {
+      const b = doc.createElement('button');
+      b.id = id;
+      b.textContent = label;
+      b.style.cssText = `border:0;border-radius:999px;padding:8px 18px;font:700 14px system-ui;color:#fff;cursor:pointer;background:${color}`;
+      b.addEventListener('click', run);
+      row.appendChild(b);
     };
+    button('pause', 'Pause', '#4f46e5', () => (this.isPaused ? this.resumeRecording() : this.pauseRecording()));
+    button('stop', 'Stop', '#dc2626', () => this.stopOrCancelRecording());
+    doc.body.append(time, row);
+
+    pip.addEventListener('pagehide', () => {
+      if (this.pipWindow === pip) this.pipWindow = undefined;
+      this.cdr.markForCheck();
+    });
+    this.pipWindow = pip;
+    this.updateFloatingTimer();
+    this.cdr.markForCheck();
+  }
+
+  get floatingTimerOpen(): boolean {
+    return !!this.pipWindow;
+  }
+
+  private updateFloatingTimer(): void {
+    const doc = this.pipWindow?.document;
+    if (!doc) return;
+    const time = doc.getElementById('time');
+    const pause = doc.getElementById('pause') as HTMLButtonElement | null;
+    if (time) {
+      time.textContent = this.isPreparing
+        ? this.countdownVisible ? `Starting in ${this.countdownValue}` : 'Choose a screen'
+        : `${this.isPaused ? '⏸' : '🔴'} ${this.elapsedText}`;
+    }
+    if (pause) {
+      pause.textContent = this.isPaused ? 'Resume' : 'Pause';
+      pause.disabled = this.isPreparing;
+    }
+  }
+
+  private closeFloatingTimer(): void {
+    const pip = this.pipWindow;
+    this.pipWindow = undefined;
+    pip?.close();
   }
 
   private async attachPreviewStreams(): Promise<void> {
@@ -885,10 +991,10 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
         this.drawCameraBubble(ctx, canvas.width, canvas.height, cameraVideo);
       }
 
-      this.drawRafId = requestAnimationFrame(draw);
     };
 
     draw();
+    this.startDrawTicker(draw);
   }
 
   private drawScreenScene(
@@ -906,10 +1012,12 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       return;
     }
 
-    ctx.save();
-    ctx.filter = 'blur(28px) brightness(0.45)';
-    ctx.drawImage(screenVideo, 0, 0, width, height);
-    ctx.restore();
+    // Soft background: shrink then stretch. A canvas blur filter this large was too slow to record live.
+    this.blurCanvas ??= Object.assign(document.createElement('canvas'), { width: 27, height: 48 });
+    this.blurCanvas.getContext('2d')?.drawImage(screenVideo, 0, 0, 27, 48);
+    ctx.drawImage(this.blurCanvas, 0, 0, width, height);
+    ctx.fillStyle = 'rgba(5, 8, 22, 0.55)';
+    ctx.fillRect(0, 0, width, height);
 
     const safeBoxW = Math.round(width * 0.88);
     const safeBoxH = Math.round(height * 0.56);
@@ -1221,6 +1329,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
   }
 
   private cleanupRecorderOnly(): void {
+    this.closeFloatingTimer();
     this.stopBackgroundAudio();
 
     this.recorderStream?.getTracks().forEach((track) => track.stop());
@@ -1283,6 +1392,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       }
 
       this.countdownValue = value;
+      this.updateFloatingTimer();
       this.cdr.markForCheck();
       await this.delay(1000);
     }
@@ -1301,6 +1411,7 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
       const elapsedMs = Math.max(0, now - this.startEpoch - this.pausedAccumulatedMs - pausedMs);
       this.elapsedText = this.formatElapsed(elapsedMs);
       this.syncDocumentTitle();
+      this.updateFloatingTimer();
       this.cdr.markForCheck();
     };
 
@@ -1338,10 +1449,27 @@ export class ScreenRecorderPage implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** requestAnimationFrame stops in a hidden tab, which froze the video. A worker timer keeps going. */
+  private startDrawTicker(draw: () => void): void {
+    const interval = Math.round(1000 / this.targetFrameRate);
+    this.drawWorkerUrl = URL.createObjectURL(
+      // Only one frame may be waiting at a time, so a slow computer drops frames instead of queueing them.
+      new Blob([`let ready = true; onmessage = () => (ready = true);
+        setInterval(() => { if (ready) { ready = false; postMessage(0); } }, ${interval});`], { type: 'text/javascript' })
+    );
+    this.drawWorker = new Worker(this.drawWorkerUrl);
+    this.drawWorker.onmessage = () => {
+      draw();
+      this.drawWorker?.postMessage(0);
+    };
+  }
+
   private stopCanvasLoop(): void {
-    if (this.drawRafId) {
-      cancelAnimationFrame(this.drawRafId);
-      this.drawRafId = 0;
+    this.drawWorker?.terminate();
+    this.drawWorker = undefined;
+    if (this.drawWorkerUrl) {
+      URL.revokeObjectURL(this.drawWorkerUrl);
+      this.drawWorkerUrl = '';
     }
   }
 
