@@ -190,7 +190,7 @@ export class PdfCompressPage {
 
     try {
       const inputBytes = new Uint8Array(await f.arrayBuffer());
-      const src = await (pdfjsLib as any).getDocument({ data: inputBytes }).promise;
+      const src = await (pdfjsLib as any).getDocument({ data: inputBytes.slice() }).promise;
 
       const totalPages = src.numPages;
       this.total.set(totalPages);
