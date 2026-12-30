@@ -2,7 +2,7 @@ import { Component, OnDestroy, computed, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 
-import { INDIAN_LANGUAGES, INDIAN_NAME_LANGS, MODEL_TAG, OTHER_LANGUAGES, LANGUAGES, LICENSE_URL, MODELS, ModelId, PACES, VOICES, megabytes, recommended } from "./voice-catalog";
+import { INDIAN_LANGUAGES, INDIAN_NAME_LANGS, MODEL_TAG, OTHER_LANGUAGES, LANGUAGES, NINADA_VOICES, SCRIPTS, ninadaFile, LICENSE_URL, MODELS, ModelId, PACES, VOICES, megabytes, recommended } from "./voice-catalog";
 
 const CACHE = "voice-model-v1";
 const CHOICE = "voice-model-choice";
@@ -27,8 +27,8 @@ export class TextToVoicePage implements OnDestroy {
   readonly max = 2000;
 
   readonly model = signal<ModelId>(this.suggested);
-  readonly saved = signal<ModelId[]>([]);
-  readonly ready = signal<ModelId | null>(null);
+  readonly saved = signal<string[]>([]);
+  readonly ready = signal<string | null>(null);
   readonly pct = signal<number | null>(null);
   readonly working = signal("");
   readonly error = signal("");
@@ -51,7 +51,7 @@ export class TextToVoicePage implements OnDestroy {
     }
     const phoneLang = navigator.language.slice(0, 2);
     // Hindi unless the device is set to another language from the Indian group
-    if (phoneLang === "mr" || phoneLang === "ne") this.lang = phoneLang;
+    if (INDIAN_LANGUAGES.some((l) => l[0] === phoneLang) && phoneLang !== "en") this.lang = phoneLang;
     this.findSaved();
   }
 
@@ -64,12 +64,33 @@ export class TextToVoicePage implements OnDestroy {
     return this.models.find((m) => m.id === this.model())!;
   }
 
+  /** true when the chosen language uses the small per-language voices */
+  get small() {
+    return this.lang in NINADA_VOICES;
+  }
+
+  /** what has to be on the device to speak with the current choices */
+  get key(): string {
+    return this.small ? `n:${this.lang}:${this.voice[0]}` : this.model();
+  }
+
+  get smallMb() {
+    return Math.round(ninadaFile(this.key).bytes / 1e6);
+  }
+
+  get languageName() {
+    return LANGUAGES.find((l) => l[0] === this.lang)![1].split(" · ")[0].replace(" (beta)", "");
+  }
+
   private async findSaved() {
     if (!this.supported) return;
     const cache = await caches.open(CACHE);
-    const out: ModelId[] = [];
+    const out: string[] = [];
     for (const m of MODELS) {
       if ((await Promise.all(Object.values(m.files).map((f) => cache.match(f.url)))).every(Boolean)) out.push(m.id);
+    }
+    for (const lang of Object.keys(NINADA_VOICES)) {
+      for (const g of ["F", "M"]) if (await cache.match(ninadaFile(`n:${lang}:${g}`).url)) out.push(`n:${lang}:${g}`);
     }
     this.saved.set(out);
   }
@@ -91,7 +112,7 @@ export class TextToVoicePage implements OnDestroy {
       if (data.type === "progress") this.pct.set(data.pct);
       else if (data.type === "ready") this.done(data.model);
       else if (data.type === "speaking") {
-        this.done(this.model());
+        this.done(data.model);
         this.working.set(data.of > 1 ? `Making part ${data.done + 1} of ${data.of}…` : "Making your audio…");
       } else if (data.type === "audio") this.finish(data.samples, data.rate);
       else if (data.type === "uncached") this.error.set("Your browser would not keep the voice, so it will download again next time.");
@@ -101,7 +122,7 @@ export class TextToVoicePage implements OnDestroy {
     return (this.worker = w);
   }
 
-  private done(id: ModelId) {
+  private done(id: string) {
     this.ready.set(id);
     if (this.pct() !== null) this.findSaved();
     this.pct.set(null);
@@ -123,15 +144,20 @@ export class TextToVoicePage implements OnDestroy {
   download() {
     this.error.set("");
     this.pct.set(0);
-    this.engine().postMessage({ type: "load", model: this.model() });
+    this.engine().postMessage({ type: "load", model: this.key });
   }
 
   make(text = this.text) {
     if (this.busy() || !text.trim()) return;
     this.error.set("");
+    const script = SCRIPTS[this.lang];
+    if (script && (text.match(script)?.length ?? 0) <= (text.match(/[a-z]|(?!\s)\p{L}/giu)?.length ?? 0) / 2) {
+      this.error.set(`Write the text in ${this.languageName} script. This voice cannot read other letters.`);
+      return;
+    }
     this.dropAudio();
     this.working.set("Getting ready…");
-    this.engine().postMessage({ type: "speak", model: this.model(), text, lang: MODEL_TAG[this.lang] ?? this.lang, voice: this.voice, speed: this.speed });
+    this.engine().postMessage({ type: "speak", model: this.key, text, lang: MODEL_TAG[this.lang] ?? this.lang, voice: this.voice, speed: this.speed });
   }
 
   /** hear the chosen voice say a short line */

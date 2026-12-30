@@ -1937,7 +1937,7 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   "/tools/audio-video-studio/text-to-voice": {
     title: "Text to Voice in Your Language, Free — SmartUtilitiesAI",
     description:
-      "Turn text into natural speech in 31 languages with 10 voices. The voice model runs on your device, so your text is not uploaded. Save the audio or share it.",
+      "Turn text into speech in Hindi, Tamil, Telugu, Bengali, English and more. The voice runs on your device, so your text is not uploaded. Save the audio or share it.",
     canonicalPath: "/tools/audio-video-studio/text-to-voice",
     robots: "index,follow",
     ogType: "website",

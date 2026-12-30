@@ -80,7 +80,7 @@ export const AUDIO_VIDEO_TOOLS: AvTool[] = [
   {
     slug: "text-to-voice",
     title: "Text to Voice",
-    desc: "Natural speech in 31 languages, made on your device.",
+    desc: "Speech in Indian and world languages, made on your device.",
     icon: "🗣️",
     iconBg: "linear-gradient(135deg, #6366f1, #ec4899)",
     category: "audio",

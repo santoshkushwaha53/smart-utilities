@@ -231,7 +231,7 @@ export const HEADER_TOOLS_CONFIG: HeaderToolNode[] = [
       { id: "animation-video", title: "Animation Video Studio", desc: "Create animated videos from images, clips, captions, motion effects, and audio locally in your browser.", path: "/tools/audio-video-studio/animation-video-studio", icon: "🎞️" },
       { id: "media-download-studio", title: "Media Download Studio", desc: "Download and organize your own audio/video files, safe direct media URLs, and public-domain media in a premium local-first workflow.", path: "/tools/audio-video-studio/media-download-studio", icon: "⬇️" },
       { id: "video-trim-split", title: "Trim / Split Video", desc: "Cut start/end, split into parts, remove middle section.", path: "/tools/audio-video-studio/video-trim-split", icon: "✂️" },
-      { id: "text-to-voice", title: "Text to Voice", desc: "Speech in 31 languages, made on your device.", path: "/tools/audio-video-studio/text-to-voice", icon: "🗣️" },
+      { id: "text-to-voice", title: "Text to Voice", desc: "Speech in Indian and world languages, made on your device.", path: "/tools/audio-video-studio/text-to-voice", icon: "🗣️" },
       { id: "trim-audio", title: "Trim / Split Audio", desc: "Trim, fade in/out, basic silence removal.", path: "/tools/audio-video-studio/trim-audio", icon: "🪄" },
       { id: "video-converter", title: "Convert Video", desc: "MP4/WebM/MOV (where possible) + social presets.", path: "/tools/audio-video-studio/video-converter", icon: "🎞️" },
       { id: "convert-audio", title: "Convert Audio", desc: "MP3/WAV/AAC/M4A/OGG + bitrate + mono/stereo.", path: "/tools/audio-video-studio/convert-audio", icon: "🎚️" },

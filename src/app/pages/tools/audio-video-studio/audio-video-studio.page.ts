@@ -33,7 +33,7 @@ export class AudioVideoStudioPage {
       r("merge-media", "Merge", "Join videos or audio", "merge"),
     ] },
     { key: "audio", title: "Audio", rows: [
-      r("text-to-voice", "Text to voice", "31 languages, runs on your device", "mic"),
+      r("text-to-voice", "Text to voice", "Indian and world languages, on your device", "mic"),
       r("extract-audio", "Extract audio", "Video to MP3, M4A or WAV", "music"),
       r("trim-audio", "Trim or split audio", "Trim, fade, remove silence", "scissors"),
       r("convert-audio", "Convert audio", "MP3, WAV, AAC, OGG", "music"),

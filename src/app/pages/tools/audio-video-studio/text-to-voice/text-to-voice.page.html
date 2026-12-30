@@ -7,31 +7,7 @@
   }
 
   <section>
-    <h2><em>1</em> Get the voice (once)</h2>
-    <div class="two" role="group" aria-label="Voice size">
-      @for (m of models; track m.id) {
-        <button type="button" [class.on]="m.id === model()" [attr.aria-pressed]="m.id === model()" [disabled]="busy()" (click)="pick(m.id)">
-          <b>{{ m.name }} · {{ m.mb }} MB</b>
-          <small>{{ m.about }}</small>
-          @if (saved().includes(m.id)) { <span class="tag ok">✓ On this device</span> } @else if (m.id === suggested) { <span class="tag">Recommended for you</span> }
-        </button>
-      }
-    </div>
-    @if (pct() !== null) {
-      <progress max="100" [value]="pct()"></progress>
-      <p class="note" aria-live="polite">{{ pct() === 100 ? "Opening the voice…" : "Downloading " + pct() + "%. Keep this page open." }}</p>
-    } @else if (ready() !== model()) {
-      <button type="button" class="primary" [disabled]="!supported || busy()" (click)="download()">
-        {{ saved().includes(model()) ? "Open the voice" : "Download " + current.mb + " MB" }}
-      </button>
-      @if (!saved().includes(model())) { <p class="note">Use Wi-Fi. It is kept in your browser for next time.</p> }
-    } @else {
-      <p class="status">✓ Voice is ready</p>
-    }
-  </section>
-
-  <section>
-    <h2><em>2</em> Choose how it sounds</h2>
+    <h2><em>1</em> Choose language and voice</h2>
     <label>Language
       <select [(ngModel)]="lang">
         <optgroup label="Indian languages">
@@ -42,7 +18,13 @@
         </optgroup>
       </select>
     </label>
-    <p class="note">Tamil, Telugu, Bengali, Malay and Chinese are not supported by this voice model yet. Marathi and Nepali are in beta.</p>
+    <p class="note">Beta voices may mispronounce words, so listen before you share. Malay and Chinese are not supported yet.</p>
+    @if (small) {
+      <div class="chips" role="group" aria-label="Voice">
+        <button type="button" [class.on]="voice[0] === 'F'" [attr.aria-pressed]="voice[0] === 'F'" [disabled]="busy()" (click)="voice = 'F1'">👩 Meera</button>
+        <button type="button" [class.on]="voice[0] === 'M'" [attr.aria-pressed]="voice[0] === 'M'" [disabled]="busy()" (click)="voice = 'M1'">👨 Arjun</button>
+      </div>
+    } @else {
     @for (g of ['Female', 'Male']; track g) {
       <div class="chips" role="group" [attr.aria-label]="g + ' voices'">
         @for (v of voices; track v.id) {
@@ -50,10 +32,39 @@
         }
       </div>
     }
+    }
     <div class="chips" role="group" aria-label="Pace">
       @for (p of paces; track p.name) { <button type="button" [class.on]="p.speed === speed" [attr.aria-pressed]="p.speed === speed" (click)="speed = p.speed">{{ p.name }}</button> }
     </div>
-    <button type="button" class="link" [disabled]="ready() !== model() || busy()" (click)="tryVoice()">▶ Try this voice</button>
+    <button type="button" class="link" [disabled]="ready() !== key || busy()" (click)="tryVoice()">▶ Try this voice</button>
+  </section>
+
+  <section>
+    <h2><em>2</em> Get the voice (once)</h2>
+    @if (small) {
+      <p class="note">{{ languageName }} {{ voice[0] === "F" ? "female" : "male" }} voice, {{ smallMb }} MB. Each voice is its own small download.</p>
+    } @else {
+    <div class="two" role="group" aria-label="Voice size">
+      @for (m of models; track m.id) {
+        <button type="button" [class.on]="m.id === model()" [attr.aria-pressed]="m.id === model()" [disabled]="busy()" (click)="pick(m.id)">
+          <b>{{ m.name }} · {{ m.mb }} MB</b>
+          <small>{{ m.about }}</small>
+          @if (saved().includes(m.id)) { <span class="tag ok">✓ On this device</span> } @else if (m.id === suggested) { <span class="tag">Recommended for you</span> }
+        </button>
+      }
+    </div>
+    }
+    @if (pct() !== null) {
+      <progress max="100" [value]="pct()"></progress>
+      <p class="note" aria-live="polite">{{ pct() === 100 ? "Opening the voice…" : "Downloading " + pct() + "%. Keep this page open." }}</p>
+    } @else if (ready() !== key) {
+      <button type="button" class="primary" [disabled]="!supported || busy()" (click)="download()">
+        {{ saved().includes(key) ? "Open the voice" : "Download " + (small ? smallMb : current.mb) + " MB" }}
+      </button>
+      @if (!saved().includes(key)) { <p class="note">Use Wi-Fi. It is kept in your browser for next time.</p> }
+    } @else {
+      <p class="status">✓ Voice is ready</p>
+    }
   </section>
 
   <section>
@@ -62,8 +73,8 @@
       <textarea rows="5" [maxlength]="max" [(ngModel)]="text" placeholder="Write or paste what the voice should say" dir="auto"></textarea>
     </label>
     <p class="note count">{{ text.length }} / {{ max }}</p>
-    <button type="button" class="primary" [disabled]="ready() !== model() || busy() || !text.trim()" (click)="make()">
-      {{ working() || (ready() !== model() ? "Get the voice in step 1 first" : "Make audio") }}
+    <button type="button" class="primary" [disabled]="ready() !== key || busy() || !text.trim()" (click)="make()">
+      {{ working() || (ready() !== key ? "Get the voice in step 2 first" : "Make audio") }}
     </button>
     @if (audio(); as a) {
       <audio [src]="a.url" controls autoplay></audio>
@@ -80,8 +91,12 @@
   @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
 
   <p class="note">
-    Voice model: Supertonic 3 by Supertone, used under the <a [href]="license" target="_blank" rel="noopener">OpenRAIL-M licence</a>.
-    By using it you agree to its use rules. Do not use it to pretend to be someone or to mislead, and say that the audio is AI-made when you share it.
+    @if (small) {
+      Voice model: <a href="https://huggingface.co/gnumanth/ninada" target="_blank" rel="noopener">Ninada</a> by gnumanth, licence CC BY 4.0.
+    } @else {
+      Voice model: Supertonic 3 by Supertone, used under the <a [href]="license" target="_blank" rel="noopener">OpenRAIL-M licence</a>. By using it you agree to its use rules.
+    }
+    Do not use it to pretend to be someone or to mislead, and say that the audio is AI-made when you share it.
   </p>
   <p class="note">
     <a routerLink="/tools/audio-video-studio">All audio and video tools</a>

@@ -1,13 +1,15 @@
 /** Downloads the voice model once, keeps it in the browser's cache and speaks text off the main thread. */
 import * as ort from "onnxruntime-web/wasm";
-import { MODELS, ModelFile, ModelId, voiceUrl } from "./voice-catalog";
+import { studioTextToIds } from "./ninada/studio_g2p.js";
+import { MODELS, ModelFile, ModelId, ninadaFile, voiceUrl } from "./voice-catalog";
 
 const CACHE = "voice-model-v1";
 ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ort.env.versions.web}/dist/`;
 
 type Sessions = { duration: ort.InferenceSession; encoder: ort.InferenceSession; estimator: ort.InferenceSession; vocoder: ort.InferenceSession };
 let loaded: ModelId | null = null;
-let s: Sessions;
+let s: Sessions | null = null;
+let ninada: { key: string; session: ort.InferenceSession } | null = null;
 let config: { ae: { sample_rate: number; base_chunk_size: number }; ttl: { chunk_compress_factor: number; latent_dim: number } };
 let indexer: number[];
 const voices = new Map<string, { ttl: ort.Tensor; dp: ort.Tensor }>();
@@ -43,10 +45,42 @@ async function file(f: ModelFile, progress: (bytes: number) => void): Promise<Ar
   return data.buffer;
 }
 
-async function load(id: ModelId) {
-  if (loaded === id) return;
+/** only one voice stays in memory: phones run out quickly */
+async function release() {
   loaded = null;
   if (s) await Promise.all(Object.values(s).map((x) => x.release()));
+  s = null;
+  await ninada?.session.release();
+  ninada = null;
+}
+
+async function loadNinada(key: string) {
+  if (ninada?.key === key) return;
+  await release();
+  const f = ninadaFile(key);
+  let have = 0, shown = -1;
+  const data = await file(f, (n) => {
+    have += n;
+    const pct = Math.floor((have / f.bytes) * 100);
+    if (pct !== shown) say({ type: "progress", pct: (shown = pct) });
+  });
+  ninada = { key, session: await ort.InferenceSession.create(new Uint8Array(data), { executionProviders: ["wasm"] }) };
+}
+
+async function speakNinada(text: string, code: string, speed: number): Promise<Float32Array> {
+  const ids = studioTextToIds(text, code).studioIds;
+  // rate, then the two noise amounts the model's authors use
+  const scales = new Float32Array([1.05 / speed, code === "en" ? 0.56 : 0.4, code === "en" ? 0.6 : 0]);
+  const out = await ninada!.session.run({
+    input_ids: new ort.Tensor("int64", BigInt64Array.from(ids, (i) => BigInt(i)), [1, ids.length]),
+    scales: new ort.Tensor("float32", scales, [3]),
+  });
+  return out["waveform"].data as Float32Array;
+}
+
+async function load(id: ModelId) {
+  if (loaded === id) return;
+  await release();
   const m = MODELS.find((x) => x.id === id)!;
   const total = Object.values(m.files).reduce((n, f) => n + f.bytes, 0);
   let have = 0, shown = -1;
@@ -114,8 +148,8 @@ async function speakPiece(text: string, lang: string, v: { ttl: ort.Tensor; dp: 
   const ids = BigInt64Array.from(chars, (c) => BigInt(indexer[c.codePointAt(0)!] ?? -1));
   const textIds = new ort.Tensor("int64", ids, [1, ids.length]);
   const textMask = new ort.Tensor("float32", new Float32Array(ids.length).fill(1), [1, 1, ids.length]);
-  const seconds = ((await s.duration.run({ text_ids: textIds, style_dp: v.dp, text_mask: textMask }))["duration"].data as Float32Array)[0] / speed;
-  const emb = (await s.encoder.run({ text_ids: textIds, style_ttl: v.ttl, text_mask: textMask }))["text_emb"];
+  const seconds = ((await s!.duration.run({ text_ids: textIds, style_dp: v.dp, text_mask: textMask }))["duration"].data as Float32Array)[0] / speed;
+  const emb = (await s!.encoder.run({ text_ids: textIds, style_ttl: v.ttl, text_mask: textMask }))["text_emb"];
 
   const samples = Math.floor(seconds * config.ae.sample_rate);
   const chunk = config.ae.base_chunk_size * config.ttl.chunk_compress_factor;
@@ -127,27 +161,30 @@ async function speakPiece(text: string, lang: string, v: { ttl: ort.Tensor; dp: 
   const STEPS = 8;
   const total = new ort.Tensor("float32", new Float32Array([STEPS]), [1]);
   for (let step = 0; step < STEPS; step++) {
-    latent = (await s.estimator.run({
+    latent = (await s!.estimator.run({
       noisy_latent: latent, text_emb: emb, style_ttl: v.ttl, latent_mask: latentMask, text_mask: textMask,
       current_step: new ort.Tensor("float32", new Float32Array([step]), [1]), total_step: total,
     }))["denoised_latent"];
   }
-  const wav = (await s.vocoder.run({ latent }))["wav_tts"].data as Float32Array;
+  const wav = (await s!.vocoder.run({ latent }))["wav_tts"].data as Float32Array;
   return wav.slice(0, samples);
 }
 
 addEventListener("message", async ({ data }) => {
   try {
-    await load(data.model);
+    const small = String(data.model).startsWith("n:");
+    if (small) await loadNinada(data.model);
+    else await load(data.model);
     if (data.type === "load") return say({ type: "ready", model: data.model });
-    const v = await voice(data.voice);
-    const list = pieces(data.text, data.lang === "ja" || data.lang === "ko" ? 120 : 300).map(prepare).filter(Boolean);
+    const v = small ? null : await voice(data.voice);
+    const list = pieces(data.text, small ? 180 : data.lang === "ja" || data.lang === "ko" ? 120 : 300)
+      .map((p) => (small ? p : prepare(p))).filter(Boolean);
     const parts: Float32Array[] = [];
     for (const [i, p] of list.entries()) {
-      say({ type: "speaking", done: i, of: list.length });
-      parts.push(await speakPiece(p, data.lang, v, data.speed));
+      say({ type: "speaking", model: data.model, done: i, of: list.length });
+      parts.push(small ? await speakNinada(p, ninadaFile(data.model).code, data.speed) : await speakPiece(p, data.lang, v!, data.speed));
     }
-    const rate = config.ae.sample_rate;
+    const rate = small ? 24000 : config.ae.sample_rate;
     const gap = Math.floor(rate * 0.3);
     const all = new Float32Array(parts.reduce((n, p) => n + p.length + gap, 0));
     parts.reduce((at, p) => (all.set(p, at), at + p.length + gap), 0);

@@ -42,7 +42,7 @@ export const VOICES = [
 ].map(([id, name, indian]) => ({ id, name, indian, group: id[0] === "F" ? "Female" : "Male" }));
 
 /** languages that show the Indian names */
-export const INDIAN_NAME_LANGS = ["hi", "mr", "ne", "en"];
+export const INDIAN_NAME_LANGS = ["hi", "mr", "ne", "en", "en-IN", "bn", "te", "ta", "gu", "kn", "ml", "pa", "or"];
 
 export const PACES = [{ name: "Calm", speed: 0.9 }, { name: "Normal", speed: 1.05 }, { name: "Lively", speed: 1.25 }];
 
@@ -50,10 +50,49 @@ export const PACES = [{ name: "Calm", speed: 0.9 }, { name: "Normal", speed: 1.0
 /** listed first, under "Indian languages" */
 export const INDIAN_LANGUAGES: [string, string, string][] = [
   ["hi", "Hindi · हिन्दी", "नमस्ते! मेरी आवाज़ ऐसी सुनाई देती है।"],
+  ["bn", "Bengali · বাংলা (beta)", "নমস্কার! আমার কণ্ঠ এরকম শোনায়।"],
   ["mr", "Marathi · मराठी (beta)", "नमस्कार! माझा आवाज असा ऐकू येतो."],
+  ["te", "Telugu · తెలుగు (beta)", "నమస్తే! నా గొంతు ఇలా వినిపిస్తుంది."],
+  ["ta", "Tamil · தமிழ் (beta)", "வணக்கம்! என் குரல் இப்படி இருக்கும்."],
+  ["gu", "Gujarati · ગુજરાતી (beta)", "નમસ્તે! મારો અવાજ આવો સંભળાય છે."],
+  ["kn", "Kannada · ಕನ್ನಡ (beta)", "ನಮಸ್ಕಾರ! ನನ್ನ ಧ್ವನಿ ಹೀಗೆ ಕೇಳಿಸುತ್ತದೆ."],
+  ["ml", "Malayalam · മലയാളം (beta)", "നമസ്കാരം! എന്റെ ശബ്ദം ഇങ്ങനെയാണ്."],
+  ["pa", "Punjabi · ਪੰਜਾਬੀ (beta)", "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਮੇਰੀ ਆਵਾਜ਼ ਇਸ ਤਰ੍ਹਾਂ ਸੁਣਾਈ ਦਿੰਦੀ ਹੈ।"],
+  ["or", "Odia · ଓଡ଼ିଆ (beta)", "ନମସ୍କାର! ମୋ ସ୍ୱର ଏପରି ଶୁଣାଯାଏ।"],
   ["ne", "Nepali · नेपाली (beta)", "नमस्ते! मेरो आवाज यस्तो सुनिन्छ।"],
+  ["en-IN", "English (India) (beta)", "Hello! This is how my voice sounds."],
   ["en", "English", "Hello! This is how my voice sounds."],
 ];
+
+/**
+ * Languages served by Ninada (gnumanth/ninada, CC BY 4.0): one small model per language and voice.
+ * [code the model knows, female bytes, male bytes]
+ */
+const NINADA = "https://huggingface.co/gnumanth/ninada/resolve/ea1b29d4520ca549df3f765ef9cb188046549a2d/onnx_mobile";
+export const NINADA_VOICES: Record<string, [string, number, number]> = {
+  bn: ["bn", 22735138, 22735138],
+  te: ["te", 22737098, 22737098],
+  ta: ["ta", 22727492, 22727492],
+  gu: ["gu", 22739842, 22739842],
+  kn: ["kn", 22732197, 22732196],
+  ml: ["ml", 22735334, 22735334],
+  pa: ["pa", 22732196, 22732196],
+  or: ["or", 22733962, 22733962],
+  "en-IN": ["en", 22735530, 22735530],
+};
+
+/** a "voice key" names what must be downloaded: "light", "best" or "n:ta:F" */
+export function ninadaFile(key: string): ModelFile & { code: string } {
+  const [, lang, gender] = key.split(":");
+  const [code, female, male] = NINADA_VOICES[lang];
+  return { code, url: `${NINADA}/${code}${gender === "F" ? "_female" : ""}.onnx`, bytes: gender === "F" ? female : male };
+}
+
+/** the script each Indian voice needs; other letters are read wrongly or skipped */
+export const SCRIPTS: Record<string, RegExp> = {
+  bn: /\p{Script=Bengali}/gu, te: /\p{Script=Telugu}/gu, ta: /\p{Script=Tamil}/gu, gu: /\p{Script=Gujarati}/gu,
+  kn: /\p{Script=Kannada}/gu, ml: /\p{Script=Malayalam}/gu, pa: /\p{Script=Gurmukhi}/gu, or: /\p{Script=Oriya}/gu,
+};
 
 /** the model has no tag for these; they share the Devanagari script, so they are read with the Hindi one */
 export const MODEL_TAG: Record<string, string> = { mr: "hi", ne: "hi" };
