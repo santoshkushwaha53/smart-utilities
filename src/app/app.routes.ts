@@ -1932,6 +1932,12 @@ export const routes: Routes = [
   },
 },
 {
+  path: "tools/audio-video-studio/text-to-voice",
+  title: "Text to Voice in Your Language — SmartUtilitiesAI",
+  loadComponent: () =>
+    import("./pages/tools/audio-video-studio/text-to-voice/text-to-voice.page").then((m) => m.TextToVoicePage),
+},
+{
   path: "tools/audio-video-studio/video-editor",
   title: "Video Editor — SmartUtilitiesAI",
   loadComponent: () =>

@@ -78,6 +78,16 @@ export const AUDIO_VIDEO_TOOLS: AvTool[] = [
     badges: ["Daily"],
   },
   {
+    slug: "text-to-voice",
+    title: "Text to Voice",
+    desc: "Natural speech in 31 languages, made on your device.",
+    icon: "🗣️",
+    iconBg: "linear-gradient(135deg, #6366f1, #ec4899)",
+    category: "audio",
+    route: "/tools/audio-video-studio/text-to-voice",
+    badges: ["Daily"],
+  },
+  {
     slug: "trim-audio",
     title: "Trim / Split Audio",
     desc: "Trim, fade in/out, basic silence removal.",

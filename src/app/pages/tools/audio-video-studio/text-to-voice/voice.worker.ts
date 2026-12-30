@@ -1,0 +1,158 @@
+/** Downloads the voice model once, keeps it in the browser's cache and speaks text off the main thread. */
+import * as ort from "onnxruntime-web/wasm";
+import { MODELS, ModelFile, ModelId, voiceUrl } from "./voice-catalog";
+
+const CACHE = "voice-model-v1";
+ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ort.env.versions.web}/dist/`;
+
+type Sessions = { duration: ort.InferenceSession; encoder: ort.InferenceSession; estimator: ort.InferenceSession; vocoder: ort.InferenceSession };
+let loaded: ModelId | null = null;
+let s: Sessions;
+let config: { ae: { sample_rate: number; base_chunk_size: number }; ttl: { chunk_compress_factor: number; latent_dim: number } };
+let indexer: number[];
+const voices = new Map<string, { ttl: ort.Tensor; dp: ort.Tensor }>();
+
+const say = (message: unknown, transfer: Transferable[] = []) => postMessage(message, { transfer });
+
+async function file(f: ModelFile, progress: (bytes: number) => void): Promise<ArrayBuffer> {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(f.url);
+  if (hit) {
+    const data = await hit.arrayBuffer();
+    if (data.byteLength === f.bytes) {
+      progress(f.bytes);
+      return data;
+    }
+  }
+  const res = await fetch(f.url);
+  if (!res.ok || !res.body) throw new Error(`download ${res.status}`);
+  const data = new Uint8Array(f.bytes);
+  const reader = res.body.getReader();
+  let at = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (at + value.length > f.bytes) throw new Error("download size");
+    data.set(value, at);
+    at += value.length;
+    progress(value.length);
+  }
+  if (at !== f.bytes) throw new Error("download incomplete");
+  // a full disk or private window must not stop this visit from working
+  await cache.put(f.url, new Response(data)).catch(() => say({ type: "uncached" }));
+  return data.buffer;
+}
+
+async function load(id: ModelId) {
+  if (loaded === id) return;
+  loaded = null;
+  if (s) await Promise.all(Object.values(s).map((x) => x.release()));
+  const m = MODELS.find((x) => x.id === id)!;
+  const total = Object.values(m.files).reduce((n, f) => n + f.bytes, 0);
+  let have = 0, shown = -1;
+  const progress = (n: number) => {
+    have += n;
+    const pct = Math.floor((have / total) * 100);
+    if (pct !== shown) say({ type: "progress", pct: (shown = pct) });
+  };
+  const json = async (f: ModelFile) => JSON.parse(new TextDecoder().decode(await file(f, progress)));
+  config = await json(m.files.config);
+  indexer = await json(m.files.indexer);
+  const session = async (f: ModelFile) => ort.InferenceSession.create(new Uint8Array(await file(f, progress)), { executionProviders: ["wasm"] });
+  s = {
+    duration: await session(m.files.duration),
+    encoder: await session(m.files.encoder),
+    estimator: await session(m.files.estimator),
+    vocoder: await session(m.files.vocoder),
+  };
+  loaded = id;
+}
+
+async function voice(id: string) {
+  let v = voices.get(id);
+  if (!v) {
+    const cache = await caches.open(CACHE);
+    let res = await cache.match(voiceUrl(id));
+    if (!res) {
+      res = await fetch(voiceUrl(id));
+      if (!res.ok) throw new Error(`voice ${res.status}`);
+      await cache.put(voiceUrl(id), res.clone()).catch(() => {});
+    }
+    const j = await res.json();
+    const tensor = (t: { data: unknown[]; dims: number[] }) => new ort.Tensor("float32", Float32Array.from((t.data as number[][][]).flat(2)), t.dims);
+    voices.set(id, (v = { ttl: tensor(j.style_ttl), dp: tensor(j.style_dp) }));
+  }
+  return v;
+}
+
+/** same clean-up as the official web example */
+function prepare(text: string): string {
+  let t = text.normalize("NFKD").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}]+/gu, "")
+    .replace(/[–‑—]/g, "-").replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019´`]/g, "'")
+    .replace(/[_\[\]|/#→←]/g, " ").replace(/[♥☆♡©\\]/g, "").replace(/@/g, " at ")
+    .replace(/ ([,.!?;:'])/g, "$1").replace(/\s+/g, " ").trim();
+  if (t && !/[.!?;:,'")\]}…。」』】〉》›»।]$/.test(t)) t += ".";
+  return t;
+}
+
+/** sentences grouped into pieces the model handles well */
+function pieces(text: string, max: number): string[] {
+  const out: string[] = [];
+  for (const sentence of text.split(/(?<=[.!?।。！？])\s*|\n+/).map((x) => x.trim()).filter(Boolean)) {
+    const words = sentence.length > max ? sentence.match(new RegExp(`.{1,${max}}(\\s|$)|.{1,${max}}`, "g"))! : [sentence];
+    for (const w of words) {
+      const last = out.length - 1;
+      if (last >= 0 && out[last].length + w.length < max) out[last] += " " + w.trim();
+      else out.push(w.trim());
+    }
+  }
+  return out;
+}
+
+async function speakPiece(text: string, lang: string, v: { ttl: ort.Tensor; dp: ort.Tensor }, speed: number): Promise<Float32Array> {
+  const chars = Array.from(`<${lang}>${text}</${lang}>`);
+  const ids = BigInt64Array.from(chars, (c) => BigInt(indexer[c.codePointAt(0)!] ?? -1));
+  const textIds = new ort.Tensor("int64", ids, [1, ids.length]);
+  const textMask = new ort.Tensor("float32", new Float32Array(ids.length).fill(1), [1, 1, ids.length]);
+  const seconds = ((await s.duration.run({ text_ids: textIds, style_dp: v.dp, text_mask: textMask }))["duration"].data as Float32Array)[0] / speed;
+  const emb = (await s.encoder.run({ text_ids: textIds, style_ttl: v.ttl, text_mask: textMask }))["text_emb"];
+
+  const samples = Math.floor(seconds * config.ae.sample_rate);
+  const chunk = config.ae.base_chunk_size * config.ttl.chunk_compress_factor;
+  const length = Math.ceil(samples / chunk);
+  const dims = [1, config.ttl.latent_dim * config.ttl.chunk_compress_factor, length];
+  const noise = Float32Array.from({ length: dims[1] * length }, () => Math.sqrt(-2 * Math.log(Math.max(1e-4, Math.random()))) * Math.cos(2 * Math.PI * Math.random()));
+  let latent: ort.Tensor = new ort.Tensor("float32", noise, dims);
+  const latentMask = new ort.Tensor("float32", new Float32Array(length).fill(1), [1, 1, length]);
+  const STEPS = 8;
+  const total = new ort.Tensor("float32", new Float32Array([STEPS]), [1]);
+  for (let step = 0; step < STEPS; step++) {
+    latent = (await s.estimator.run({
+      noisy_latent: latent, text_emb: emb, style_ttl: v.ttl, latent_mask: latentMask, text_mask: textMask,
+      current_step: new ort.Tensor("float32", new Float32Array([step]), [1]), total_step: total,
+    }))["denoised_latent"];
+  }
+  const wav = (await s.vocoder.run({ latent }))["wav_tts"].data as Float32Array;
+  return wav.slice(0, samples);
+}
+
+addEventListener("message", async ({ data }) => {
+  try {
+    await load(data.model);
+    if (data.type === "load") return say({ type: "ready", model: data.model });
+    const v = await voice(data.voice);
+    const list = pieces(data.text, data.lang === "ja" || data.lang === "ko" ? 120 : 300).map(prepare).filter(Boolean);
+    const parts: Float32Array[] = [];
+    for (const [i, p] of list.entries()) {
+      say({ type: "speaking", done: i, of: list.length });
+      parts.push(await speakPiece(p, data.lang, v, data.speed));
+    }
+    const rate = config.ae.sample_rate;
+    const gap = Math.floor(rate * 0.3);
+    const all = new Float32Array(parts.reduce((n, p) => n + p.length + gap, 0));
+    parts.reduce((at, p) => (all.set(p, at), at + p.length + gap), 0);
+    say({ type: "audio", samples: all, rate }, [all.buffer]);
+  } catch (e) {
+    say({ type: "error", message: String((e as Error)?.message ?? e) });
+  }
+});
