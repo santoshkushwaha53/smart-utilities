@@ -141,7 +141,8 @@ app-shell main.page .avx .stepFlow .stepCircle { width: 20px !important; height:
 app-shell main.page .avx .stepFlow .stepNode.done .stepCircle { font-size: 0 !important; }
 app-shell main.page .avx .stepFlow .stepConnector { margin: 9px 6px 0 !important; }
 @media (max-width: 600px) {
-  app-shell main.page .avx .stepFlow ~ .stage, app-shell main.page .avx .stage { max-height: 250px !important; min-height: 0 !important; }
+  app-shell main.page .avx .stage { max-height: none !important; min-height: 0 !important; }
+  app-shell main.page .avx .stage canvas { max-height: 200px !important; width: auto !important; max-width: 100%; }
 }
 
 /* ===== Calculators: inputs and the answer first ===== */
@@ -207,3 +208,127 @@ main.page:has(app-qr-detail) { overflow: visible !important; }
 /* headings promoted for page structure keep their old size */
 :where(h2.sub) { font-size: 1.17em; }
 :where(h3.sub) { font-size: 1em; }
+
+/* ===== Image and audio/video tools on phones: the work area comes first, nothing runs off the side ===== */
+
+/* one step row everywhere; some pages had their own step styles that stacked or pushed it off screen */
+app-shell main.page .stepFlow:has(> .stepNode) {
+  display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: flex-start;
+  height: auto !important; overflow: visible; gap: 8px;
+  > .stepNode { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+  > .stepConnector { display: block !important; flex: 1 1 0 !important; width: auto !important; min-width: 12px; }
+}
+
+@media (max-width: 760px) {
+  app-shell main.page {
+    /* panels may shrink to the screen */
+    .pageShell, .pageShell > *, .pageShell .panel, .workspace, .workGrid, .studioGrid, .mainGrid { min-width: 0 !important; max-width: 100%; }
+    .pageShell :is(section, div):has(> article.panel) { grid-template-columns: minmax(0, 1fr) !important; }
+    .pageShell article.panel { width: 100%; box-sizing: border-box; }
+
+    /* image converters: upload first, list of other conversions after */
+    .premiumImageConverterPage {
+      .topBackRow, .noteRow { display: none !important; }
+      .layout { display: flex !important; flex-direction: column; align-items: stretch; > * { min-width: 0 !important; width: 100%; box-sizing: border-box; } }
+      .work { order: 1; }
+      .hub { order: 2; }
+    }
+    /* resize and background remover */
+    .removeBgTheme, .theme:has(> .pageWrap > header.hubHero ~ .stepFlow) {
+      .topBackRow, .heroActions, .stepsHead { display: none !important; }
+      .layout { display: flex !important; flex-direction: column; align-items: stretch; > * { min-width: 0 !important; width: 100%; box-sizing: border-box; } }
+      .work { order: 1; }
+      .hub { order: 2; }
+    }
+    .premiumImageCompressPage { .topBackRow, .imageMenuCard { display: none !important; } }
+    .ppTheme {
+      .stepHero { display: none !important; }
+      .topBar .topActions { display: flex !important; flex-direction: row !important; flex-wrap: wrap; gap: 8px; > * { width: auto !important; flex: 1 1 auto; } }
+    }
+    .rawProcessorTheme {
+      .topMini, .statsGrid { display: none !important; }
+      .pageWrap { display: flex; flex-direction: column; }
+      .heroCard { order: 2; }
+      .workspace { order: 1; }
+    }
+    /* cropper: keep its tool bar above the app's bottom bar */
+    .cropPage .mobileDock { bottom: calc(66px + env(safe-area-inset-bottom)) !important; }
+
+    /* audio and video tools: drop the sideways-scrolling menus and intro text */
+    .avTheme {
+      .topMini, .topMiniNav, nav.toolMenu, .heroEyebrow, .heroMiniStat, .heroLeft p { display: none !important; }
+      .heroBar { display: flex !important; flex-direction: column; align-items: stretch; gap: 10px; min-height: 0 !important; }
+      .heroRight { display: flex !important; flex-wrap: wrap; gap: 8px; width: 100%; > button { flex: 1 1 140px; } }
+      .statusBar, .statusBar * { color: var(--text) !important; }
+    }
+    .extractAudioTheme { .topMini, .heroMiniCopy p, .heroMiniBadges, .stepFlowCard { display: none !important; } }
+    .srPage {
+      > .bgOrb, .topBar, .heroFooterSteps, .heroDesc, .eyebrow { display: none !important; }
+      .chipsRowScroll { flex-wrap: wrap !important; overflow: visible !important; }
+    }
+    .thumbnailPage {
+      .topBar, .heroMeta, .heroCard .eyebrow, .heroDesc { display: none !important; }
+      .heroActions { display: flex !important; flex-wrap: wrap; gap: 8px; overflow: visible !important; > * { flex: 1 1 130px; } }
+      .previewHeadActions, .jumpRow { display: flex !important; flex-wrap: wrap; gap: 8px; overflow: visible !important; max-width: 100%; }
+      .workGrid > .panel { box-sizing: border-box; overflow: hidden; }
+    }
+    .gifMakerPage {
+      > .pageWrap > .topBar, .heroStats, .heroSub, .featureChips, .brandStrip, .hero .eyebrow { display: none !important; }
+      .hero { min-height: 0 !important; }
+    }
+    .mergeMediaPage { .topMini, .heroSide, .heroSub, .heroChips, .hero .eyebrow { display: none !important; } }
+    .mediaStudioTheme { .topMini, .heroHead .sub, .heroHead .eyebrow, .heroHead .heroActions { display: none !important; } }
+    .avsTheme {
+      .topMini, .heroStats, .heroCopy p, .heroCopy a, .stepsStrip, .usageGuide { display: none !important; }
+      .studioGrid { grid-template-columns: minmax(0, 1fr) !important; }
+    }
+    .creativeVideoMakerTheme {
+      .topMini, .studioTrustStrip { display: none !important; }
+      .pageWrap { display: flex; flex-direction: column; }
+      .aiStudioSection, .alivePresetSection, .sceneEditorFullWidth { order: 2; }
+      .workspaceGrid { order: 1; }
+    }
+    .voice-studio-page { .hero-side, .badge-row, .subtitle, .hero .eyebrow { display: none !important; } }
+  }
+}
+
+/* Voice story presets had no styles of their own */
+app-shell main.page .voice-studio-page .preset-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0;
+  > button {
+    display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; margin: 0;
+    border: 1px solid var(--border, rgba(100, 116, 139, .3)); border-radius: 12px;
+    background: var(--card, transparent); color: var(--text); font: inherit; font-size: 13px; cursor: pointer;
+    strong { font-size: 14px; }
+    span { font-size: 12px; line-height: 1.35; }
+  }
+}
+
+/* Phone polish: crop, passport, audio booster, large titles */
+@media (max-width: 760px) {
+  app-shell main.page {
+    .cropPage .mobileDock { display: none !important; }
+    .cropPage .controlsCard .toggle, .cropPage .controlsCard .toggle span { color: var(--text) !important; opacity: 1 !important; }
+
+    .ppTheme .topBar .topActions {
+      display: flex !important; flex-wrap: nowrap !important; gap: 6px;
+      > * { flex: 1 1 0 !important; min-width: 0; width: auto !important; margin: 0; padding: 8px 6px; font-size: 13px; text-align: center; justify-content: center; white-space: nowrap; }
+      > :first-child { flex-grow: 2.2 !important; }
+    }
+
+    .avTheme .audioModeTabs, .avTheme .controlGroup .actionRow {
+      display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible !important;
+      > * { width: auto !important; min-width: 0; height: auto !important; min-height: 40px; margin: 0; padding: 8px 2px !important; border-radius: 12px; font-size: 12px !important; letter-spacing: -.2px; white-space: normal; }
+      > * * { font-size: inherit !important; }
+    }
+
+    .pageShell :is(h1, h2), .theme :is(h1, h2), .avTheme :is(h1, h2), .premiumImageConverterPage :is(h1, h2),
+    .ppTheme :is(h1, h2), .removeBgTheme :is(h1, h2), .mergeMediaPage :is(h1, h2), .gifMakerPage :is(h1, h2),
+    .avsTheme :is(h1, h2), .mediaStudioTheme :is(h1, h2), .thumbnailPage :is(h1, h2), .srPage :is(h1, h2),
+    .voice-studio-page :is(h1, h2) { font-size: 22px !important; line-height: 1.25 !important; letter-spacing: normal !important; }
+    .sar-page .hero { grid-template-columns: minmax(0, 1fr) !important; }
+    .sar-page .hero > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+    .hero-copy h1 { font-size: 24px !important; line-height: 1.25 !important; }
+    :is(.dropTitle, .dzTitle, .uploadTitle, .browseTitle) { font-size: 18px !important; line-height: 1.3 !important; }
+  }
+}
