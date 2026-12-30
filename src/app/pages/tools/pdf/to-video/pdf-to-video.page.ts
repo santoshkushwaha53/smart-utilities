@@ -122,8 +122,7 @@ export class PdfToVideoPage implements OnDestroy {
   // need far fewer bits than H.264 for the same visual quality, so the file
   // shrinks without the picture looking worse. If the browser can't encode
   // either, it silently falls back to the same H.264 path as "standard".
-  // "max" skips any size-saving: full-resolution rasterization (no adaptive
-  // downscale for big PDFs) plus roughly double the standard bitrate, for
+  // "max" skips any size-saving: roughly double the standard bitrate, for
   // the sharpest possible picture regardless of file size.
   compressionMode = signal<CompressionMode>("standard");
   readonly compressionOptions: { id: CompressionMode; label: string; sub: string }[] = [
@@ -136,7 +135,7 @@ export class PdfToVideoPage implements OnDestroy {
     {
       id: "max",
       label: "Maximum quality",
-      sub: "Highest bitrate and full resolution — largest file size",
+      sub: "Highest bitrate — largest file size",
     },
   ];
 
@@ -154,7 +153,7 @@ export class PdfToVideoPage implements OnDestroy {
   errorText = signal("");
   readonly pipelineSteps = [
     "Reading the file",
-    "Compressing the PDF",
+    "Preparing pages",
     "Splitting into pages",
     "Converting pages to images",
     "Making the video",
@@ -177,15 +176,6 @@ export class PdfToVideoPage implements OnDestroy {
   private previewGeneration = 0;
   private static readonly MAX_RASTER_EDGE = 1920;
   static readonly MAX_PDF_BYTES = 50 * 1024 * 1024;
-
-  // The actual per-export raster cap, set from the PDF's byte size right
-  // before conversion starts (see computeAdaptiveRasterEdge). Bigger PDFs are
-  // typically image/font-heavy and slowest to rasterize page-by-page, so we
-  // proactively render them at a lower max edge instead of only reacting to
-  // per-page timeouts after the fact — this is what actually makes a big
-  // file "compress and convert faster" in a pure-browser pipeline, since we
-  // never touch the PDF's own bytes, only how much detail we rasterize.
-  private rasterEdge = PdfToVideoPage.MAX_RASTER_EDGE;
 
   hasPdf = computed(() => !!this.file() && this.pageCount() > 0);
 
@@ -380,19 +370,7 @@ export class PdfToVideoPage implements OnDestroy {
       await this.sleep(0);
       if (this.cancelRequested) return;
 
-      // "Maximum quality" skips the adaptive downscale entirely — even a
-      // large PDF renders at full 1920px edge, trading speed for the
-      // sharpest possible picture, since the user explicitly asked for the
-      // best quality the browser can produce.
-      this.rasterEdge =
-        this.compressionMode() === "max"
-          ? PdfToVideoPage.MAX_RASTER_EDGE
-          : this.computeAdaptiveRasterEdge(pdfBytes.byteLength);
-      const compressionNote =
-        this.rasterEdge < PdfToVideoPage.MAX_RASTER_EDGE
-          ? `large file detected — rendering at reduced detail (${this.rasterEdge}px max) to keep things fast`
-          : "standard quality";
-      this.setPipeline(1, `Compressing the PDF… ${compressionNote}`, 12);
+      this.setPipeline(1, "Preparing the pages in full detail…", 12);
       await this.sleep(0);
       if (this.cancelRequested) return;
 
@@ -484,7 +462,7 @@ export class PdfToVideoPage implements OnDestroy {
         bitrate,
         hardwareAcceleration,
       });
-      output.addVideoTrack(videoSource);
+      output.addVideoTrack(videoSource, { frameRate: this.fps });
 
       const wantsAudio = !!this.audioFile();
       let audioSource: InstanceType<typeof AudioBufferSource> | null = null;
@@ -511,7 +489,7 @@ export class PdfToVideoPage implements OnDestroy {
 
         const pageStart = 28 + ((p - 1) / totalPages) * 64;
         const pageEnd = 28 + (p / totalPages) * 64;
-        const pageLabel = `Converting page ${p} of ${totalPages} into a compressed image…`;
+        const pageLabel = `Converting page ${p} of ${totalPages} into an image…`;
         this.setPipeline(3, pageLabel, Math.round(pageStart));
         let pageNote = "";
         const stopPulse = this.pulseProgress(
@@ -534,7 +512,7 @@ export class PdfToVideoPage implements OnDestroy {
               void this.withTimeout(Promise.resolve(this.destroyPdf(doc)), 1500);
               doc = await this.openPdf(pdfjs, pdfBytes, true);
             }
-            const timeoutMs = attempt === 0 ? 10000 : 8000;
+            const timeoutMs = attempt === 0 ? 25000 : 12000;
             const page = await this.withTimeout(doc!.getPage(p), timeoutMs);
             if (!page) continue;
             const factor = attempt === 0 ? 1 : attempt === 1 ? 0.55 : 0.3;
@@ -559,9 +537,19 @@ export class PdfToVideoPage implements OnDestroy {
           `Making the video — adding page ${p} of ${totalPages}…`,
           Math.round(pageStart + (32 / totalPages))
         );
-        await videoSource.add(timestamp, secondsPerPage, { keyFrame: true });
+        // Video encoders share the bitrate out per frame (assuming ~30 a second),
+        // so one long frame per page got a tiny share and came out blurry. Feed
+        // real frames instead: the repeats sharpen the page and cost very little.
+        const frames = Math.max(1, Math.round(secondsPerPage * this.fps));
+        for (let f = 0; f < frames; f++) {
+          if (this.cancelRequested) {
+            await output.cancel().catch(() => undefined);
+            return;
+          }
+          await videoSource.add(timestamp + f / this.fps, 1 / this.fps, { keyFrame: f === 0 });
+        }
         convertedPages++;
-        timestamp += secondsPerPage;
+        timestamp += frames / this.fps;
         this.progress.set(Math.max(this.progress(), Math.round(pageEnd)));
         await this.sleep(0);
       }
@@ -762,25 +750,8 @@ export class PdfToVideoPage implements OnDestroy {
     const base = page.getViewport({ scale: 1 });
     const contain = Math.min(targetW / base.width, targetH / base.height);
     const longest = Math.max(base.width, base.height);
-    const capped = this.rasterEdge / longest;
+    const capped = PdfToVideoPage.MAX_RASTER_EDGE / longest;
     return Math.max(0.35, Math.min(contain, capped));
-  }
-
-  // Picks the max rasterized-page edge for this export based on the PDF's
-  // byte size. Smaller PDFs get full quality; large ones (which take the
-  // longest to read and rasterize) get a smaller cap so every page renders
-  // faster and the whole export finishes sooner, instead of only recovering
-  // after a page times out.
-  private computeAdaptiveRasterEdge(pdfBytes: number): number {
-    const MB = 1024 * 1024;
-    // Floors raised so even large PDFs stay sharp at true 1080p output —
-    // this used to drop as low as 480px (visibly blurry once upscaled into
-    // a 1920x1080 canvas). Large files still get a smaller cap than small
-    // ones, for speed, but never so small that the result looks low-quality.
-    if (pdfBytes <= 8 * MB) return 1920; // full quality
-    if (pdfBytes <= 20 * MB) return 1600;
-    if (pdfBytes <= 35 * MB) return 1280;
-    return 1080; // up to the 50 MB hard limit
   }
 
   private async renderPdfPage(
