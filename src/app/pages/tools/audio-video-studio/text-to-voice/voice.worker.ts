@@ -2,6 +2,8 @@
 import * as ort from "onnxruntime-web/wasm";
 import { studioTextToIds } from "./ninada/studio_g2p.js";
 import { Part, parts as textParts } from "./pause";
+import { applyAge, modelSpeed } from "./age";
+import { byLanguage, trimQuiet } from "./english";
 import { MODELS, ModelFile, ModelId, ninadaFile, voiceUrl } from "./voice-catalog";
 
 const CACHE = "voice-model-v1";
@@ -10,7 +12,7 @@ ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ort.env
 type Sessions = { duration: ort.InferenceSession; encoder: ort.InferenceSession; estimator: ort.InferenceSession; vocoder: ort.InferenceSession };
 let loaded: ModelId | null = null;
 let s: Sessions | null = null;
-let ninada: { key: string; session: ort.InferenceSession } | null = null;
+const small_ = new Map<string, ort.InferenceSession>();
 let config: { ae: { sample_rate: number; base_chunk_size: number }; ttl: { chunk_compress_factor: number; latent_dim: number } };
 let indexer: number[];
 const voices = new Map<string, { ttl: ort.Tensor; dp: ort.Tensor }>();
@@ -51,13 +53,21 @@ async function release() {
   loaded = null;
   if (s) await Promise.all(Object.values(s).map((x) => x.release()));
   s = null;
-  await ninada?.session.release();
-  ninada = null;
+  await releaseSmall();
 }
 
+/** frees the small voices, except the ones named */
+async function releaseSmall(...keep: string[]) {
+  for (const [key, session] of small_) {
+    if (keep.includes(key)) continue;
+    small_.delete(key);
+    await session.release();
+  }
+}
+
+/** one Indian voice, plus the English voice when the text mixes the two */
 async function loadNinada(key: string) {
-  if (ninada?.key === key) return;
-  await release();
+  if (small_.has(key)) return;
   const f = ninadaFile(key);
   let have = 0, shown = -1;
   const data = await file(f, (n) => {
@@ -65,14 +75,15 @@ async function loadNinada(key: string) {
     const pct = Math.floor((have / f.bytes) * 100);
     if (pct !== shown) say({ type: "progress", pct: (shown = pct) });
   });
-  ninada = { key, session: await ort.InferenceSession.create(new Uint8Array(data), { executionProviders: ["wasm"] }) };
+  small_.set(key, await ort.InferenceSession.create(new Uint8Array(data), { executionProviders: ["wasm"] }));
 }
 
-async function speakNinada(text: string, code: string, speed: number): Promise<Float32Array> {
+async function speakNinada(text: string, key: string, speed: number): Promise<Float32Array> {
+  const { code } = ninadaFile(key);
   const ids = studioTextToIds(text, code).studioIds;
   // rate, then the two noise amounts the model's authors use
   const scales = new Float32Array([1.05 / speed, code === "en" ? 0.56 : 0.4, code === "en" ? 0.6 : 0]);
-  const out = await ninada!.session.run({
+  const out = await small_.get(key)!.run({
     input_ids: new ort.Tensor("int64", BigInt64Array.from(ids, (i) => BigInt(i)), [1, ids.length]),
     scales: new ort.Tensor("float32", scales, [3]),
   });
@@ -174,8 +185,13 @@ async function speakPiece(text: string, lang: string, v: { ttl: ort.Tensor; dp: 
 addEventListener("message", async ({ data }) => {
   try {
     const small = String(data.model).startsWith("n:");
-    if (small) await loadNinada(data.model);
-    else await load(data.model);
+    const english: string | undefined = small ? data.english : undefined;
+    if (small) {
+      if (s) await release();
+      await releaseSmall(data.model, english ?? "");
+      await loadNinada(data.model);
+      if (english) await loadNinada(english);
+    } else await load(data.model);
     if (data.type === "load") return say({ type: "ready", model: data.model });
     const v = small ? null : await voice(data.voice);
     const rate = small ? 24000 : config.ae.sample_rate;
@@ -194,7 +210,22 @@ addEventListener("message", async ({ data }) => {
       say({ type: "speaking", model: data.model, done, of });
       // a short breath between sentences, unless the writer asked for a pause there
       if (spoke) sound.push(new Float32Array(Math.floor(rate * 0.3)));
-      sound.push(small ? await speakNinada(job.text, ninadaFile(data.model).code, data.speed) : await speakPiece(job.text, data.lang, v!, data.speed));
+      const speed = modelSpeed(data.speed, data.age);
+      let spoken: Float32Array;
+      if (!small) spoken = await speakPiece(job.text, data.lang, v!, speed);
+      else if (!english) spoken = await speakNinada(job.text, data.model, speed);
+      else {
+        const runs: Float32Array[] = [];
+        for (const run of byLanguage(job.text)) {
+          if (runs.length) runs.push(new Float32Array(Math.floor(rate * 0.06)));
+          // the English voice swallows lone words unless they end with a stop and are said a little slower
+          const sound = run.english ? await speakNinada(`${run.text}.`, english, speed / 1.2) : await speakNinada(run.text, data.model, speed);
+          runs.push(trimQuiet(sound, rate));
+        }
+        spoken = new Float32Array(runs.reduce((n, p) => n + p.length, 0));
+        runs.reduce((at, p) => (spoken.set(p, at), at + p.length), 0);
+      }
+      sound.push(applyAge(spoken, rate, data.age));
       done++;
       spoke = true;
     }

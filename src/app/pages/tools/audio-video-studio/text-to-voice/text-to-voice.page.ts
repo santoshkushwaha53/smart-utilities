@@ -2,6 +2,8 @@ import { Component, OnDestroy, computed, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 
+import { AGES } from "./age";
+import { hasEnglish } from "./english";
 import { spokenText } from "./pause";
 import { INDIAN_LANGUAGES, INDIAN_NAME_LANGS, MODEL_TAG, OTHER_LANGUAGES, LANGUAGES, NINADA_VOICES, SCRIPTS, ninadaFile, LICENSE_URL, MODELS, ModelId, PACES, VOICES, megabytes, recommended } from "./voice-catalog";
 
@@ -21,6 +23,7 @@ type Speaker = { id: string; name: string; face: string; key: string };
 })
 export class TextToVoicePage implements OnDestroy {
   readonly models = MODELS.map((m) => ({ ...m, mb: megabytes(m) }));
+  readonly ages = AGES;
   readonly paces = PACES;
   readonly license = LICENSE_URL;
   readonly suggested = recommended();
@@ -49,6 +52,7 @@ export class TextToVoicePage implements OnDestroy {
   text = "";
   lang = "hi";
   voice = "F1";
+  age = "adult";
   speed = PACES[1].speed;
 
   private worker: Worker | null = null;
@@ -100,6 +104,21 @@ export class TextToVoicePage implements OnDestroy {
       ? [{ id: "F1", name: "Meera" }, { id: "M1", name: "Arjun" }]
       : VOICES.map((v) => ({ id: v.id, name: INDIAN_NAME_LANGS.includes(this.lang) ? v.indian : v.name }));
     return list.map((v) => ({ ...v, face: face(v.id), key: this.speakerKey(v.id) }));
+  }
+
+  /** the English voice an Indian voice borrows when the text has English words */
+  private englishKey(text: string): string | undefined {
+    if (!this.pack() || this.lang === "en-IN" || !hasEnglish(spokenText(text))) return undefined;
+    return `n:en-IN:${this.voice[0]}`;
+  }
+
+  /** what a text still needs downloading */
+  missing(text = this.text): string[] {
+    return [this.key, this.englishKey(text)].filter((k): k is string => !!k && !this.saved().includes(k) && this.ready() !== k);
+  }
+
+  missingMb() {
+    return this.missing().reduce((n, k) => n + this.mb(k), 0);
   }
 
   private speakerKey(voice: string) {
@@ -209,9 +228,14 @@ export class TextToVoicePage implements OnDestroy {
       return;
     }
     const script = SCRIPTS[this.lang];
-    if (script && (words.match(script)?.length ?? 0) <= (words.match(/[a-z]|(?!\s)\p{L}/giu)?.length ?? 0) / 2) {
-      this.error.set(`Write the text in ${this.languageName} script. This voice cannot read other letters.`);
-      return;
+    if (script) {
+      // English words are fine; letters of a third script cannot be read
+      const own = words.match(script)?.length ?? 0;
+      const other = (words.match(/(?!\s)\p{L}/giu)?.length ?? 0) - own - (words.match(/[a-z]/gi)?.length ?? 0);
+      if (other > 0 && other >= own) {
+        this.error.set(`Write the text in ${this.languageName} or English letters. This voice cannot read other letters.`);
+        return;
+      }
     }
     this.dropAudio();
     this.sample = null;
@@ -219,9 +243,9 @@ export class TextToVoicePage implements OnDestroy {
   }
 
   private speak(text: string) {
-    if (!this.saved().includes(this.key) && this.ready() !== this.key) this.pct.set(0);
+    if (this.missing(text).length) this.pct.set(0);
     this.working.set("Getting ready…");
-    this.engine().postMessage({ type: "speak", model: this.key, text, lang: MODEL_TAG[this.lang] ?? this.lang, voice: this.voice, speed: this.speed });
+    this.engine().postMessage({ type: "speak", model: this.key, text, lang: MODEL_TAG[this.lang] ?? this.lang, voice: this.voice, speed: this.speed, age: this.age, english: this.englishKey(text) });
   }
 
   /** ▶ beside a speaker: hear them say a short line, downloading the voice first if needed */
@@ -232,7 +256,7 @@ export class TextToVoicePage implements OnDestroy {
     document.querySelector<HTMLAudioElement>(".tv audio")?.pause();
     this.voice = id;
     this.error.set("");
-    const cacheKey = `${this.lang}|${id}|${this.speed}|${this.key}`;
+    const cacheKey = `${this.lang}|${id}|${this.age}|${this.speed}|${this.key}`;
     const made = this.samples.get(cacheKey);
     if (made) return this.play(id, made);
     this.player.src = SILENCE;

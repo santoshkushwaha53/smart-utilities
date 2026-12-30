@@ -74,6 +74,11 @@
         </li>
       }
     </ul>
+    <p class="label">Age <small>(voice effect)</small></p>
+    <div class="chips" role="group" aria-label="Age">
+      @for (a of ages; track a.id) { <button type="button" [class.on]="a.id === age" [attr.aria-pressed]="a.id === age" [disabled]="busy()" (click)="age = a.id">{{ a.name }}</button> }
+    </div>
+    <p class="label">Pace</p>
     <div class="chips" role="group" aria-label="Pace">
       @for (p of paces; track p.name) { <button type="button" [class.on]="p.speed === speed" [attr.aria-pressed]="p.speed === speed" (click)="speed = p.speed">{{ p.name }}</button> }
     </div>
@@ -89,8 +94,9 @@
       @for (n of [1, 2, 3]; track n) { <button type="button" (click)="addPause(box, n)">+ {{ n }}s pause</button> }
     </div>
     <p class="note">You can also type <b>pause 1</b> or <b>[pause 1.5]</b> anywhere in the text. The longest pause is 10 seconds.</p>
+    @if (pack() && lang !== "en-IN") { <p class="note">English words use the English voice (a one-time extra download). Single words inside a sentence can sound unclear; whole English sentences sound better.</p> }
     <button type="button" class="primary" [disabled]="!supported || busy() || !text.trim()" (click)="make()">
-      {{ working() && !previewing() ? working() : saved().includes(key) || ready() === key ? "Make audio" : "Download " + mb(key) + " MB and make audio" }}
+      {{ working() && !previewing() ? working() : missing().length ? "Download " + missingMb() + " MB and make audio" : "Make audio" }}
     </button>
     @if (audio(); as a) {
       <audio [src]="a.url" controls autoplay (play)="stop()"></audio>
