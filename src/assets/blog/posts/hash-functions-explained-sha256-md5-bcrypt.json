@@ -5,76 +5,181 @@
  "topicId": "security",
  "featured": false,
  "published": true,
- "title": "Hash Functions Explained: SHA-256, MD5, HMAC, and bcrypt",
- "subtitle": "What hash functions do, when to use each one, and why MD5 is not safe for passwords.",
+ "title": "SHA-256, MD5, HMAC and bcrypt: Which One, When?",
+ "subtitle": "Four names that get mixed up, explained by the job each one is for.",
  "author": "SmartUtilitiesAI",
  "coverEmoji": "🔒",
  "accent": "blue",
  "publishedAt": "2026-03-05",
- "readingMinutes": 7,
- "seoTitle": "SHA-256, MD5, bcrypt Explained — Hash Functions Guide",
- "seoDescription": "Learn what cryptographic hash functions do, when to use SHA-256 vs MD5 vs bcrypt, and why password storage requires a different approach.",
+ "readingMinutes": 3,
+ "seoTitle": "Hash Functions Explained: SHA-256, MD5, HMAC, bcrypt",
+ "seoDescription": "Understand SHA-256, MD5, HMAC and bcrypt: what each is for, what not to use for passwords, and how to try them safely in your browser.",
  "keywords": [
-  "sha256",
-  "md5 hash",
+  "SHA-256",
+  "MD5",
+  "HMAC",
   "bcrypt",
-  "hmac",
-  "hash function",
-  "cryptographic hash",
-  "password hashing"
+  "password hashing",
+  "hash generator"
  ],
- "quickSummary": "Hashing converts data into a fixed-length fingerprint. Understanding which algorithm to use — and when — is a core security skill.",
+ "quickSummary": "Use SHA-256 for file fingerprints, HMAC to prove a message came from someone holding a shared key, and a slow password hash such as Argon2id or bcrypt for passwords. Don't use MD5 for security.",
  "sections": [
   {
+   "h2": "What a hash is",
    "p": [
-    "A hash function takes any input — a word, a file, a 10 GB video — and produces a fixed-size output called a digest or hash. The same input always produces the same output. Change even one character and the output changes completely.",
-    "Hash functions are one-way: you cannot reverse a hash back to the original input. This makes them useful for verifying integrity without storing the original data."
+    "A hash function turns any input into a fixed-length string. The same input gives the same output, and a tiny change gives a completely different one. There is no key that turns it back, although weak or common inputs can be guessed by trying them."
    ],
-   "h2": "What a Hash Function Does",
-   "bullets": [
-    "Deterministic: same input = same output always",
-    "Fixed output size regardless of input size",
-    "One-way: cannot reverse the hash",
-    "Avalanche effect: tiny change → completely different hash"
+   "image": {
+    "src": "/assets/blog/img/shot-hash.webp",
+    "alt": "SHA-256 of the words hello world",
+    "caption": "SHA-256 of “hello world”.",
+    "width": 900,
+    "height": 789
+   }
+  },
+  {
+   "h2": "Pick by job",
+   "table": {
+    "head": [
+     "Job",
+     "Use"
+    ],
+    "rows": [
+     [
+      "Check a download is intact",
+      "SHA-256"
+     ],
+     [
+      "Sign an API request or webhook",
+      "HMAC-SHA256"
+     ],
+     [
+      "Store user passwords",
+      "Argon2id, or bcrypt for existing systems"
+     ],
+     [
+      "Spot accidental corruption",
+      "CRC32 is enough"
+     ],
+     [
+      "Old system that demands it",
+      "MD5 or SHA-1, not for security"
+     ]
+    ]
+   }
+  },
+  {
+   "h2": "Passwords are different",
+   "p": [
+    "SHA-256 is built to be fast, so an attacker with a stolen database can test enormous numbers of guesses. Password hashes are deliberately slow and add a random salt. OWASP's current advice is Argon2id first; bcrypt is for legacy systems, with a work factor of at least 10."
+   ],
+   "note": {
+    "type": "warn",
+    "text": "bcrypt only reads the first 72 bytes of a password. Longer input is cut off in many libraries."
+   }
+  },
+  {
+   "h2": "HMAC needs a real key",
+   "steps": [
+    "Choose HMAC-SHA256.",
+    "Enter your own test secret. Don't leave it empty, because the tool then uses a placeholder.",
+    "Paste the exact message bytes, including spacing.",
+    "Compare the output with the signature you received."
    ]
   },
   {
+   "h2": "Try, don't store",
    "p": [
-    "MD5 produces a 128-bit hash and is fast — too fast. Its speed makes it vulnerable to brute-force attacks. It's broken for security use and should only be used for non-security checksums.",
-    "SHA-256 is part of the SHA-2 family and produces a 256-bit hash. It's the current standard for file verification, digital signatures, and blockchain applications.",
-    "SHA-512 produces a 512-bit hash — more resistant to length-extension attacks, preferred for high-security applications."
+    "An online generator is good for learning and for checking test values. Production passwords and keys belong in your server's code and secret manager, not in any web form."
    ],
-   "h2": "MD5 vs SHA-256 vs SHA-512",
-   "bullets": [
-    "MD5: checksums only, never for passwords or signatures",
-    "SHA-256: standard for integrity verification and signing",
-    "SHA-512: extra security margin, slower on 32-bit hardware"
+   "links": [
+    {
+     "path": "/tools/security/password-generator",
+     "label": "Password generator"
+    }
    ]
   },
   {
-   "p": [
-    "Passwords must never be stored as plain hashes. If an attacker gets the database, they can run billions of MD5/SHA hashes per second and crack most passwords quickly.",
-    "bcrypt is a slow algorithm by design. It has a work factor that you increase as hardware gets faster. It also includes a salt automatically, preventing rainbow table attacks."
+   "h2": "Verify a download properly",
+   "steps": [
+    "Get the published SHA-256 value from the official site.",
+    "Compute the hash of the file you downloaded with your operating system's tool.",
+    "Compare the two strings exactly.",
+    "If they differ, delete the file and do not run it."
    ],
-   "h2": "Why bcrypt for Passwords",
-   "bullets": [
-    "Built-in salt prevents rainbow table attacks",
-    "Configurable work factor (cost)",
-    "1000x slower than SHA-256 — that's the point",
-    "Argon2 is the modern alternative"
-   ]
+   "note": {
+    "type": "tip",
+    "text": "On Windows use certutil -hashfile file SHA256. On a Mac use shasum -a 256 file."
+   }
+  },
+  {
+   "h2": "Common confusions",
+   "table": {
+    "head": [
+     "Term",
+     "Can you get the input back?",
+     "Needs a key?"
+    ],
+    "rows": [
+     [
+      "Encoding (Base64)",
+      "Yes, anyone can",
+      "No"
+     ],
+     [
+      "Encryption (AES)",
+      "Yes, with the key",
+      "Yes"
+     ],
+     [
+      "Hashing (SHA-256)",
+      "No",
+      "No"
+     ],
+     [
+      "HMAC",
+      "No",
+      "Yes, to check it"
+     ]
+    ]
+   }
   }
  ],
  "faq": [
   {
-   "a": "For security purposes, yes. MD5 collision attacks are trivially fast. Use it only for non-security checksums like verifying a file download.",
-   "q": "Is MD5 completely broken?"
+   "q": "Can a hash be reversed?",
+   "a": "Not directly, but short or common inputs can be found by guessing."
   },
   {
-   "a": "No. SHA-256 is too fast — billions of hashes per second on modern GPUs. Use bcrypt, scrypt, or Argon2 for passwords.",
-   "q": "Can I use SHA-256 for password storage?"
+   "q": "Is MD5 still useful?",
+   "a": "Only for non-security checks where nobody is trying to cheat."
+  },
+  {
+   "q": "Is SHA-512 better than SHA-256?",
+   "a": "It gives a longer output. For most everyday uses SHA-256 is enough."
   }
  ],
  "createdAt": "2026-03-29T14:20:13.831Z",
- "updatedAt": "2026-03-29T14:20:13.831Z"
+ "updatedAt": "2026-12-31",
+ "takeaways": [
+  "A hash is a fingerprint, not encryption.",
+  "A fast hash is the wrong tool for passwords.",
+  "MD5 and SHA-1 are legacy only."
+ ],
+ "tool": {
+  "path": "/tools/hash-generator",
+  "label": "Try the hash generator"
+ },
+ "pros": [
+  "Many algorithms side by side",
+  "Runs in your browser",
+  "Short explanation for each"
+ ],
+ "cons": [
+  "Not a substitute for a proper server library",
+  "Real secrets should not be pasted into web pages",
+  "Legacy algorithms are listed for compatibility only"
+ ],
+ "cover": "/assets/blog/img/hash-functions-explained-sha256-md5-bcrypt.jpg",
+ "thumb": "/assets/blog/img/hash-functions-explained-sha256-md5-bcrypt-thumb.webp"
 }

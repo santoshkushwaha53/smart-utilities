@@ -5,60 +5,166 @@
  "topicId": "office",
  "featured": false,
  "published": true,
- "title": "Convert Between Excel, CSV, and JSON Without Microsoft Office",
- "subtitle": "Open, convert, and export spreadsheet data directly in your browser — no Excel license, no cloud upload, no install.",
+ "title": "Convert Excel, CSV and JSON Without Losing Your Data",
+ "subtitle": "The conversions are easy. Keeping leading zeros, commas and dates intact is the part that needs care.",
  "author": "SmartUtilitiesAI",
  "coverEmoji": "📊",
  "accent": "cyan",
  "publishedAt": "2026-02-22",
- "readingMinutes": 5,
- "seoTitle": "Convert Excel to CSV to JSON Free — No Install | SmartUtilitiesAI",
- "seoDescription": "Convert Excel (.xlsx) to CSV, JSON, or Markdown tables directly in your browser. Free, private, and fast — no Microsoft Office needed.",
+ "readingMinutes": 3,
+ "seoTitle": "Excel to CSV and CSV to JSON in Your Browser (No Upload)",
+ "seoDescription": "Convert Excel to CSV and CSV to JSON in your browser. Keep leading zeros, choose the delimiter, pick the sheet and avoid the usual data mistakes.",
  "keywords": [
-  "excel to csv",
-  "csv to json",
-  "excel to json",
-  "convert spreadsheet",
-  "xlsx converter",
-  "office tools online"
+  "Excel to CSV",
+  "CSV to JSON",
+  "convert without upload",
+  "keep leading zeros",
+  "CSV delimiter"
  ],
- "quickSummary": "You don't need Microsoft Office or Google Sheets to work with spreadsheet data. These browser tools handle the most common conversion workflows.",
+ "quickSummary": "Pick the sheet and delimiter, read the preview, and turn off type detection when IDs must stay exactly as written.",
  "sections": [
   {
-   "p": [
-    "CSV is the universal interchange format — every database, analytics tool, and programming language reads it. Drag your .xlsx file into the converter, pick the sheet, and download a clean .csv in seconds."
-   ],
    "h2": "Excel to CSV",
+   "steps": [
+    "Open Excel to CSV and choose your file.",
+    "Select the sheet. Each export covers one sheet.",
+    "Choose comma, semicolon, tab or pipe.",
+    "Leave the UTF-8 BOM option on if the file will be opened in Excel.",
+    "Read the preview, then download."
+   ],
+   "image": {
+    "src": "/assets/blog/img/shot-excel.webp",
+    "alt": "Excel to CSV options with delimiter choice and preview",
+    "caption": "A comma inside a value is quoted, and the ID keeps its zeros.",
+    "width": 900,
+    "height": 900
+   }
+  },
+  {
+   "h2": "CSV to JSON",
+   "p": [
+    "The first row can become the field names. You can output a list of objects, a list of arrays, or NDJSON with one record per line."
+   ],
+   "image": {
+    "src": "/assets/blog/img/shot-csvjson.webp",
+    "alt": "CSV to JSON converter with delimiter and type options",
+    "caption": "Upload a file or paste CSV text.",
+    "width": 900,
+    "height": 979
+   }
+  },
+  {
+   "h2": "The leading-zero trap",
+   "p": [
+    "Phone numbers, postcodes, product codes and account references often start with zero. We converted a sample with IDs 00012 and 00013: with Infer data types on, they became 12 and 13. With it off, they stayed as written, as text."
+   ],
+   "note": {
+    "type": "warn",
+    "text": "Turn off Infer data types whenever a number is really a label."
+   }
+  },
+  {
+   "h2": "Before you upload the result elsewhere",
    "bullets": [
-    "Supports .xlsx and .xls formats",
-    "Choose which sheet to export",
-    "Control delimiter (comma, semicolon, tab)",
-    "UTF-8 output — no encoding issues"
+    "Count the rows in the source and the result.",
+    "Check dates, since day-month and month-day get confused.",
+    "Check accented and non-English letters.",
+    "Formulas are exported as their values, so keep the original workbook."
+   ],
+   "links": [
+    {
+     "path": "/tools/office-tools/csv-to-json",
+     "label": "CSV to JSON"
+    },
+    {
+     "path": "/tools/office-tools/json-to-csv",
+     "label": "JSON to CSV"
+    },
+    {
+     "path": "/tools/office-tools/csv-to-excel",
+     "label": "CSV to Excel"
+    }
    ]
   },
   {
+   "h2": "What the JSON looks like",
    "p": [
-    "Converting CSV to JSON lets you load data directly into JavaScript applications, REST APIs, and NoSQL databases like MongoDB. The converter uses the first row as keys automatically."
-   ],
-   "h2": "CSV to JSON",
+    "A CSV with the columns id, name and qty becomes a list with one object per row. A value containing a comma, such as “Pen, blue”, stays a single value as long as it is quoted in the CSV."
+   ]
+  },
+  {
+   "h2": "Choosing a delimiter",
+   "table": {
+    "head": [
+     "Delimiter",
+     "When"
+    ],
+    "rows": [
+     [
+      "Comma",
+      "The usual default"
+     ],
+     [
+      "Semicolon",
+      "Regions where the comma is the decimal mark"
+     ],
+     [
+      "Tab",
+      "Text that contains many commas"
+     ],
+     [
+      "Pipe",
+      "Some older import systems"
+     ]
+    ]
+   }
+  },
+  {
+   "h2": "If the result looks wrong",
    "bullets": [
-    "First row becomes JSON object keys",
-    "Nested arrays preserved",
-    "Output as array of objects or keyed by first column",
-    "Copy to clipboard or download .json"
+    "Everything in one column: the delimiter does not match.",
+    "Missing first record: check whether “first row is header” is set correctly.",
+    "Blank rows: turn on the skip blank rows option.",
+    "An Excel file will not open in the tool: save it again as .xlsx and retry."
    ]
   }
  ],
  "faq": [
   {
-   "a": "No. All processing happens in your browser. The file is read locally using the File API and the output is generated client-side.",
-   "q": "Does my spreadsheet data get uploaded anywhere?"
+   "q": "Is my spreadsheet uploaded?",
+   "a": "No, the conversion runs in your browser. Analytics and advertising still run on the website."
   },
   {
-   "a": "Up to around 50 MB works reliably in modern browsers. Larger files may slow the browser tab but won't crash it.",
-   "q": "What is the maximum file size supported?"
+   "q": "Why does Excel show strange characters?",
+   "a": "Export with the UTF-8 BOM option on."
+  },
+  {
+   "q": "Why did my numbers change?",
+   "a": "Type detection, or the spreadsheet program's own automatic formatting, converted them. Treat ID columns as text."
   }
  ],
  "createdAt": "2026-03-29T14:20:13.852Z",
- "updatedAt": "2026-03-29T14:20:13.852Z"
+ "updatedAt": "2026-12-31",
+ "takeaways": [
+  "CSV holds one sheet of plain values: no formulas, colours or second tab.",
+  "With type detection on, an ID like 00012 becomes 12.",
+  "Always read the preview before downloading."
+ ],
+ "tool": {
+  "path": "/tools/office-tools/excel-to-csv",
+  "label": "Convert Excel to CSV"
+ },
+ "pros": [
+  "The file is read in your browser",
+  "Preview before download",
+  "Sheet and delimiter choice",
+  "No Office licence needed"
+ ],
+ "cons": [
+  "One sheet per CSV export",
+  "Formatting and formulas are not kept",
+  "Very large files are limited by device memory"
+ ],
+ "cover": "/assets/blog/img/excel-csv-json-conversion-office-tools.jpg",
+ "thumb": "/assets/blog/img/excel-csv-json-conversion-office-tools-thumb.webp"
 }

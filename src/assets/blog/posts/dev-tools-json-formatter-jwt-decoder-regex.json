@@ -5,75 +5,172 @@
  "topicId": "dev",
  "featured": false,
  "published": true,
- "title": "10 Developer Tools You Should Have in Your Browser Bookmark",
- "subtitle": "JSON formatter, JWT decoder, regex tester, Base64 encoder, UUID generator — all in one place, all running locally.",
+ "title": "10 Browser Developer Tools Worth Bookmarking",
+ "subtitle": "Formatters, validators and generators for the small jobs that interrupt real work.",
  "author": "SmartUtilitiesAI",
  "coverEmoji": "🧩",
  "accent": "green",
  "publishedAt": "2026-02-28",
- "readingMinutes": 5,
- "seoTitle": "10 Dev Tools in Your Browser: JSON, JWT, Regex, Base64 | SmartUtilitiesAI",
- "seoDescription": "Bookmark these 10 browser-based developer tools: JSON formatter, JWT decoder, regex tester, Base64 encoder, UUID generator, and more. No install, no login.",
+ "readingMinutes": 3,
+ "seoTitle": "10 Free Browser Developer Tools: JSON, SQL, XML, Hash",
+ "seoDescription": "Ten browser tools for developers: JSON, XML, YAML and SQL formatting, code beautifiers, hashing and Base64, with tips on strict validation and secrets.",
  "keywords": [
-  "json formatter",
-  "jwt decoder",
-  "regex tester",
-  "base64 encoder",
-  "uuid generator",
-  "developer tools browser",
-  "online dev tools"
+  "JSON formatter",
+  "SQL formatter",
+  "YAML formatter",
+  "hash generator",
+  "Base64",
+  "developer tools online"
  ],
- "quickSummary": "These 10 tools save hours every week for developers. All run in your browser — paste your data and get the result instantly.",
+ "quickSummary": "Good for formatting and quick checks. Turn off auto-fix when you need a strict JSON answer, and never paste production secrets into any web page.",
  "sections": [
   {
-   "p": [
-    "Paste raw JSON from an API response and the formatter instantly applies proper indentation, highlights syntax errors, and lets you collapse nested objects.",
-    "It also validates the structure — if your JSON is malformed, you get the exact line number and character position of the error."
-   ],
-   "h2": "JSON Formatter and Validator",
-   "bullets": [
-    "Paste compact or minified JSON",
-    "Instant pretty-print with indentation",
-    "Syntax error detection with line + column",
-    "Copy formatted or minified output"
+   "h2": "The ten",
+   "table": {
+    "head": [
+     "Tool",
+     "Use it to"
+    ],
+    "rows": [
+     [
+      "JSON formatter",
+      "Beautify, minify, validate, sort keys"
+     ],
+     [
+      "XML formatter",
+      "Read dense XML"
+     ],
+     [
+      "YAML formatter",
+      "Tidy config files"
+     ],
+     [
+      "CSV viewer",
+      "See rows as a table"
+     ],
+     [
+      "SQL formatters",
+      "Make long queries readable"
+     ],
+     [
+      "Code beautifiers",
+      "Clean up JS, TS, HTML, CSS and more"
+     ],
+     [
+      "Hash generator",
+      "SHA-256, HMAC and others"
+     ],
+     [
+      "Base64 and Hex",
+      "Encode and decode"
+     ],
+     [
+      "Markdown preview",
+      "Check a README before commit"
+     ],
+     [
+      "Text cleaner",
+      "Remove stray spaces and blank lines"
+     ]
+    ]
+   },
+   "links": [
+    {
+     "path": "/dev-tools/data-formatters/json",
+     "label": "JSON formatter"
+    },
+    {
+     "path": "/tools/hash-generator",
+     "label": "Hash and Base64"
+    }
    ]
   },
   {
+   "h2": "JSON: strict or forgiving?",
    "p": [
-    "JSON Web Tokens are base64url-encoded strings with three parts: header, payload, and signature. The decoder splits the token and shows you the header algorithm, the payload claims (user ID, expiry, roles), and whether the signature is structurally valid.",
-    "The signature verification requires the secret key — but seeing the payload claims is enough for most debugging tasks."
+    "Fix trailing commas and Fix single quotes are on by default. That is handy when you copy a JavaScript object, but in our test a document with trailing commas was then reported as valid."
    ],
-   "h2": "JWT Decoder",
-   "bullets": [
-    "Paste any JWT and see header + payload instantly",
-    "Expiry time shown in human-readable format",
-    "Identifies algorithm (HS256, RS256, etc.)",
-    "Never logs or stores your tokens — runs locally"
+   "steps": [
+    "Paste your JSON.",
+    "For a strict check, untick both Fix options.",
+    "Tap Process JSON.",
+    "Read the error message, or copy the formatted output."
+   ],
+   "image": {
+    "src": "/assets/blog/img/shot-json.webp",
+    "alt": "JSON formatter with options and formatted output",
+    "caption": "Formatted, minified and tree views are available.",
+    "width": 900,
+    "height": 908
+   }
+  },
+  {
+   "h2": "Secrets and customer data",
+   "p": [
+    "Formatting happens in the browser, but the page still loads analytics and advertising scripts, and browser extensions can read pages. Use made-up or redacted data for tokens, keys and customer records, and follow your company's rules."
+   ],
+   "note": {
+    "type": "warn",
+    "text": "If a real key was pasted somewhere you don't trust, rotate it."
+   }
+  },
+  {
+   "h2": "What is not here",
+   "p": [
+    "You will not find a JWT decoder or a regex tester in these tools yet. For those, use your editor or a trusted local library."
    ]
   },
   {
+   "h2": "A debugging routine that works",
+   "steps": [
+    "Copy the response body and remove tokens and personal data.",
+    "Validate it strictly.",
+    "Turn on Sort keys and format two versions to compare them.",
+    "Minify again only when you need a compact test value."
+   ]
+  },
+  {
+   "h2": "Valid is not the same as correct",
    "p": [
-    "The regex tester lets you write a pattern and test it against multiple lines of sample text. Matches are highlighted in real time. You can also test flags (global, case-insensitive, multiline) and see capture groups."
-   ],
-   "h2": "Regex Tester",
-   "bullets": [
-    "Live highlighting as you type",
-    "Shows all matches and capture groups",
-    "Test flags: g, i, m, s",
-    "JavaScript, Python, and PCRE syntax modes"
+    "A validator checks syntax. It cannot tell you that a required field is missing, a number arrived as text or a date uses the wrong format. Use a schema and tests in your code for that."
    ]
   }
  ],
  "faq": [
   {
-   "a": "No. These formatting tools work on your text inside the browser. The website still uses analytics and advertising services, so check your company's policy before pasting secrets.",
-   "q": "Do these tools store my data?"
+   "q": "Is my pasted code uploaded?",
+   "a": "The formatters work in your browser. The site still runs analytics and ads."
   },
   {
-   "a": "Yes, once the page loads. The tools use no external APIs after the initial page load.",
-   "q": "Can I use these offline?"
+   "q": "Is Base64 secure?",
+   "a": "No. Anyone can decode it. It only changes how data is written."
+  },
+  {
+   "q": "Why does my JSON fail?",
+   "a": "Common causes are trailing commas, single quotes, comments and unquoted keys."
   }
  ],
  "createdAt": "2026-03-29T14:20:13.850Z",
- "updatedAt": "2026-03-29T14:20:13.850Z"
+ "updatedAt": "2026-12-31",
+ "takeaways": [
+  "Auto-fix can report broken JSON as valid.",
+  "Base64 is encoding, not encryption.",
+  "There is no JWT decoder or regex tester here yet."
+ ],
+ "tool": {
+  "path": "/dev-tools",
+  "label": "Open developer tools"
+ },
+ "pros": [
+  "Fast, no install",
+  "Many formats in one place",
+  "Data is formatted in the browser"
+ ],
+ "cons": [
+  "No JWT decoder or regex tester yet",
+  "Auto-fix is lenient unless you switch it off",
+  "Very large documents can freeze a tab"
+ ],
+ "cover": "/assets/blog/img/dev-tools-json-formatter-jwt-decoder-regex.jpg",
+ "thumb": "/assets/blog/img/dev-tools-json-formatter-jwt-decoder-regex-thumb.webp"
 }
