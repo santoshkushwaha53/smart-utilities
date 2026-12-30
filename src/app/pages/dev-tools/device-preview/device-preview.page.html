@@ -1,75 +1,122 @@
 <div class="dp">
-  <header>
-    <h1>Device Preview</h1>
-    <p>See how your website looks on phones, tablets and computers.</p>
-  </header>
+  <div class="layout" [class.folded]="!open()">
+    <header>
+      <h1>Device Preview</h1>
+      <p>See your website on phones, tablets and computers.</p>
+    </header>
 
-  <form class="bar" (submit)="show($event)" novalidate>
-    <input type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Website address"
-      placeholder="example.com or localhost:4200" [value]="typed()" (input)="typed.set($any($event.target).value)" />
-    <button type="submit" class="go">Show</button>
-  </form>
-  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-  @if (note()) { <p class="note">{{ note() }}</p> }
-
-  <div class="chips" role="group" aria-label="Device">
-    @for (d of devices; track d.id) {
-      <button type="button" [class.on]="!compare() && deviceId() === d.id" [attr.aria-pressed]="!compare() && deviceId() === d.id" (click)="pick(d.id)">
-        {{ d.name }}<small>{{ d.w }} × {{ d.h }}</small>
+    <aside class="panel">
+      <button type="button" class="fold" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-controls="dp-settings">
+        <span class="sum">
+          <b>{{ open() ? "Settings" : address() || "Settings" }}</b>
+          <small>{{ deviceName() }}{{ landscape() && canRotate() ? " · landscape" : "" }}</small>
+        </span>
+        <span class="chev" aria-hidden="true">{{ open() ? "▴" : "▾" }}</span>
       </button>
-    }
-    <button type="button" [class.on]="!compare() && deviceId() === 'custom'" [attr.aria-pressed]="!compare() && deviceId() === 'custom'" (click)="pick('custom')">Custom<small>any size</small></button>
-  </div>
 
-  @if (!compare() && deviceId() === "custom") {
-    <div class="custom">
-      <label>Width <input type="number" min="240" max="2560" [value]="customW()" (change)="setSize('w', $any($event.target).value)" /></label>
-      <label>Height <input type="number" min="240" max="2560" [value]="customH()" (change)="setSize('h', $any($event.target).value)" /></label>
-    </div>
-  }
-
-  <div class="actions">
-    <button type="button" (click)="landscape.set(!landscape())" [attr.aria-pressed]="landscape()">Rotate</button>
-    <button type="button" (click)="compare.set(!compare())" [class.on]="compare()" [attr.aria-pressed]="compare()">Compare 3</button>
-    @if (loaded(); as page) {
-      <button type="button" (click)="reload()">Reload</button>
-      <button type="button" (click)="share()">{{ copied() ? "Link copied" : "Share" }}</button>
-      <a [href]="page.href" target="_blank" rel="noopener noreferrer">Open in new tab</a>
-    }
-  </div>
-
-  <div class="stage" #stage>
-    @for (f of frames(); track f.key) {
-      <figure>
-        <div class="box" [style.width.px]="f.boxW" [style.height.px]="f.boxH">
-          <div [class]="'device is-' + f.kind" [style.padding.px]="f.pad" [style.transform]="'scale(' + f.scale + ')'">
-            <div class="screen" [style.width.px]="f.w" [style.height.px]="f.h">
-              @if (loaded(); as page) {
-                @for (n of [reloads()]; track n) {
-                  <iframe [src]="page.safe" [title]="'Preview on ' + f.name" referrerpolicy="no-referrer" allow="local-network-access"
-                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-                }
-              } @else {
-                <div class="empty">
-                  <strong>Your website appears here</strong>
-                  <span>Type an address above and tap Show.</span>
-                  <button type="button" (click)="trySample()">Try it with this site</button>
-                </div>
-              }
-            </div>
+      <div id="dp-settings" class="body" [hidden]="!open()">
+        <form (submit)="show($event)" novalidate>
+          <label for="dp-url">Website address</label>
+          <div class="urlRow">
+            <input id="dp-url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false"
+              placeholder="example.com" [value]="typed()" (input)="typed.set($any($event.target).value)" />
+            <button type="submit" class="go">Show</button>
           </div>
+        </form>
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        @if (note()) { <p class="note">{{ note() }}</p> }
+
+        <label for="dp-device">Device</label>
+        <select id="dp-device" (change)="pick($any($event.target).value)">
+          <optgroup label="Phones">
+            @for (d of devices; track d.id) {
+              @if (d.kind === "phone") { <option [value]="d.id" [selected]="!compare() && deviceId() === d.id">{{ d.name }} ({{ d.w }} × {{ d.h }})</option> }
+            }
+          </optgroup>
+          <optgroup label="Tablets">
+            @for (d of devices; track d.id) {
+              @if (d.kind === "tablet") { <option [value]="d.id" [selected]="!compare() && deviceId() === d.id">{{ d.name }} ({{ d.w }} × {{ d.h }})</option> }
+            }
+          </optgroup>
+          <optgroup label="Computers">
+            @for (d of devices; track d.id) {
+              @if (d.kind === "screen") { <option [value]="d.id" [selected]="!compare() && deviceId() === d.id">{{ d.name }} ({{ d.w }} × {{ d.h }})</option> }
+            }
+          </optgroup>
+          <optgroup label="More">
+            <option value="custom" [selected]="!compare() && deviceId() === 'custom'">Custom size</option>
+            <option value="compare" [selected]="compare()">Compare phone, tablet and laptop</option>
+          </optgroup>
+        </select>
+
+        @if (!compare() && deviceId() === "custom") {
+          <div class="custom">
+            <label>Width <input type="number" min="240" max="2560" [value]="customW()" (change)="setSize('w', $any($event.target).value)" /></label>
+            <label>Height <input type="number" min="240" max="2560" [value]="customH()" (change)="setSize('h', $any($event.target).value)" /></label>
+          </div>
+        }
+
+        <span class="lbl" id="dp-turn">Orientation</span>
+        <div class="seg" role="group" aria-labelledby="dp-turn">
+          <button type="button" [class.on]="!landscape()" [attr.aria-pressed]="!landscape()" [disabled]="!canRotate()" (click)="landscape.set(false)">Portrait</button>
+          <button type="button" [class.on]="landscape()" [attr.aria-pressed]="landscape()" [disabled]="!canRotate()" (click)="landscape.set(true)">Landscape</button>
         </div>
-        <figcaption>{{ f.name }} · {{ f.w }} × {{ f.h }}@if (f.scale < 1) { · shown at {{ (f.scale * 100).toFixed(0) }}% }</figcaption>
-      </figure>
-    }
+      </div>
+    </aside>
+
+    <section class="stageWrap" #wrap [class.full]="full()" aria-label="Preview">
+      <div class="tools">
+        <button type="button" (click)="setFull(!full())" [attr.aria-pressed]="full()">{{ full() ? "Exit full screen" : "Full screen" }}</button>
+        @if (loaded(); as page) {
+          <button type="button" (click)="reload()">Reload</button>
+          @if (!full()) {
+            <button type="button" (click)="share()">{{ copied() ? "Link copied" : "Share" }}</button>
+            <a [href]="page.href" target="_blank" rel="noopener noreferrer">New tab</a>
+          }
+        }
+        @if (full() && canRotate()) { <button type="button" (click)="landscape.set(!landscape())">Rotate</button> }
+      </div>
+
+      <div class="stage" #stage>
+        @for (f of frames(); track f.key) {
+          <figure>
+            <div class="box" [style.width.px]="f.boxW" [style.height.px]="f.boxH">
+              <div [class]="'device is-' + f.kind" [style.padding.px]="f.pad" [style.transform]="'scale(' + f.scale + ')'">
+                <div class="screen" [style.width.px]="f.w" [style.height.px]="f.h">
+                  @if (loaded(); as page) {
+                    @for (n of [reloads()]; track n) {
+                      <iframe [src]="page.safe" [title]="'Preview on ' + f.name" referrerpolicy="no-referrer" allow="local-network-access"
+                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                    }
+                  } @else {
+                    <div class="empty">
+                      <strong>Your website appears here</strong>
+                      <span>Enter an address and tap Show.</span>
+                      <button type="button" (click)="trySample()">Try it with this site</button>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+            <figcaption>{{ f.name }} · {{ f.w }} × {{ f.h }}@if (f.scale < 1) { · shown at {{ (f.scale * 100).toFixed(0) }}% }</figcaption>
+          </figure>
+        }
+      </div>
+    </section>
   </div>
 
   <section class="help">
-    <h2>Blank screen or "refused to connect"?</h2>
-    <p>Many sites, including most banks, Google and Facebook, do not allow other pages to show them. Use it for your own website. If your own site stays blank, check its <code>X-Frame-Options</code> and <code>Content-Security-Policy: frame-ancestors</code> settings.</p>
-    <h2>Testing while you build</h2>
-    <p>Start your development server and type its address, such as <code>localhost:4200</code> or <code>localhost:3000</code>. The page loads straight from your computer.</p>
-    <h2>What this does and does not do</h2>
-    <p>It shows your layout at each screen size. It does not turn your browser into iPhone Safari or Android Chrome, so touch behaviour, fonts and browser bars can differ. Check on a real device before release.</p>
+    <details>
+      <summary>Blank screen or "refused to connect"?</summary>
+      <p>Many sites, including most banks, Google and Facebook, do not allow other pages to show them. Use it for your own website. If your own site stays blank, check its <code>X-Frame-Options</code> and <code>Content-Security-Policy: frame-ancestors</code> settings.</p>
+    </details>
+    <details>
+      <summary>Testing while you build</summary>
+      <p>Start your development server on this computer and type its address, such as <code>localhost:4200</code> or <code>localhost:3000</code>.</p>
+    </details>
+    <details>
+      <summary>What this does and does not do</summary>
+      <p>It shows your layout at each screen size. It does not turn your browser into iPhone Safari or Android Chrome, so touch behaviour, fonts and browser bars can differ. Check on a real device before release.</p>
+    </details>
   </section>
 </div>

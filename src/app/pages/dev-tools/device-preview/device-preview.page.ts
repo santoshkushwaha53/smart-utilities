@@ -43,6 +43,7 @@ const isLocalhost = (u: URL) => u.hostname === "localhost" || u.hostname === "[:
 })
 export class DevicePreviewPage {
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly wrap = viewChild<ElementRef<HTMLElement>>("wrap");
   private readonly stage = viewChild<ElementRef<HTMLElement>>("stage");
 
   readonly devices = DEVICES;
@@ -50,6 +51,10 @@ export class DevicePreviewPage {
   readonly error = signal("");
   readonly note = signal("");
   readonly copied = signal(false);
+  /** the settings form: folds away so the preview gets the room */
+  readonly open = signal(true);
+  readonly full = signal(false);
+  readonly wide = signal(false);
   readonly deviceId = signal("iphone");
   readonly landscape = signal(false);
   readonly compare = signal(false);
@@ -60,12 +65,18 @@ export class DevicePreviewPage {
   private readonly stageWidth = signal(360);
   private readonly viewHeight = signal(800);
 
+  readonly deviceName = computed(() => this.compare() ? "3 devices" : DEVICES.find((d) => d.id === this.deviceId())?.name ?? "Custom size");
+  readonly canRotate = computed(() => this.compare() || !["laptop", "desktop"].includes(this.deviceId()));
+  readonly address = computed(() => this.loaded()?.href.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? "");
+
   /** what is on the stage, each drawn at its real CSS size and then scaled to fit */
   readonly frames = computed(() => {
     const turned = this.landscape();
     const many = this.compare();
     const width = this.stageWidth();
-    const tall = Math.max(420, Math.min(760, this.viewHeight() * 0.78));
+    // room left once the header, the bars and the caption are taken off
+    const chrome = this.full() ? 100 : this.wide() ? 205 : 215;
+    const tall = Math.max(360, this.viewHeight() - chrome);
     const list: Device[] = many
       ? DEVICES.filter((d) => d.id === "iphone" || d.id === "tablet" || d.id === "laptop")
       : [
@@ -78,7 +89,7 @@ export class DevicePreviewPage {
       const w = rotate ? d.h : d.w;
       const h = rotate ? d.w : d.h;
       const pad = BEZEL[d.kind];
-      const scale = Math.min(1, width / (w + pad * 2), (many ? Math.min(tall, 560) : tall) / (h + pad * 2));
+      const scale = Math.min(1, width / (w + pad * 2), (many && !this.full() ? Math.min(tall, 560) : tall) / (h + pad * 2));
       return {
         key: many ? d.id : "one",
         name: d.name, kind: d.kind, w, h, pad, scale,
@@ -96,11 +107,20 @@ export class DevicePreviewPage {
       const measure = () => {
         this.stageWidth.set(el.clientWidth || 360);
         this.viewHeight.set(window.innerHeight);
+        this.wide.set(window.matchMedia("(min-width: 1100px)").matches);
       };
       measure();
       const watch = new ResizeObserver(measure);
       watch.observe(el);
-      destroy.onDestroy(() => watch.disconnect());
+      const esc = (e: KeyboardEvent) => e.key === "Escape" && this.setFull(false);
+      window.addEventListener("resize", measure);
+      window.addEventListener("keydown", esc);
+      destroy.onDestroy(() => {
+        watch.disconnect();
+        window.removeEventListener("resize", measure);
+        window.removeEventListener("keydown", esc);
+        this.setFull(false);
+      });
       // a shared link only fills the box; the visitor decides whether to open it
       const shared = new URLSearchParams(location.search).get("url");
       if (shared && toWebAddress(shared)) this.typed.set(shared);
@@ -126,6 +146,16 @@ export class DevicePreviewPage {
     this.typed.set(u.href);
     this.loaded.set({ href: u.href, safe: this.sanitizer.bypassSecurityTrustResourceUrl(u.href) });
     this.reloads.update((n) => n + 1);
+    // on a phone, get the form out of the way once there is something to look at
+    if (!this.wide() && !this.note()) {
+      this.open.set(false);
+      setTimeout(() => this.wrap()?.nativeElement.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
+    }
+  }
+
+  setFull(on: boolean): void {
+    this.full.set(on);
+    document.body.style.overflow = on ? "hidden" : "";
   }
 
   reload(): void {
@@ -138,8 +168,13 @@ export class DevicePreviewPage {
   }
 
   pick(id: string): void {
+    if (id === "compare") {
+      this.compare.set(true);
+      return;
+    }
     this.compare.set(false);
     this.deviceId.set(id);
+    if (id === "laptop" || id === "desktop") this.landscape.set(false);
   }
 
   setSize(which: "w" | "h", value: string): void {
