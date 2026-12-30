@@ -1,6 +1,8 @@
 import { CommonModule } from "@angular/common";
 import { Component, computed, effect, inject, signal } from "@angular/core";
-import { ActivatedRoute, RouterModule, Router } from "@angular/router";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { map } from "rxjs";
+import { ActivatedRoute, RouterModule } from "@angular/router";
 import { Meta, Title } from "@angular/platform-browser";
 import { BlogStore, BlogPost, BlogTopic } from "./blog.store";
 
@@ -12,7 +14,6 @@ import { BlogStore, BlogPost, BlogTopic } from "./blog.store";
 })
 export class BlogPostPage {
   private route = inject(ActivatedRoute);
-  private router = inject(Router);
   private title = inject(Title);
   private meta = inject(Meta);
   private store = inject(BlogStore);
@@ -20,19 +21,14 @@ export class BlogPostPage {
   baseUrl = "https://www.smartutilitiesai.com";
   railQuery = signal("");
 
-  slug = computed(() => this.route.snapshot.paramMap.get("slug") || "");
+  // follows the address, so moving from one article to another loads the next one
+  slug = toSignal(this.route.paramMap.pipe(map((m) => m.get("slug") || "")), { initialValue: "" });
 
-  visiblePosts = computed(() =>
-    this.store.posts().filter((p) => p.published !== false)
-  );
+  visiblePosts = computed(() => this.store.posts());
 
-  post = computed<BlogPost | null>(() => {
-    const slug = this.slug();
-    if (!slug) return null;
-
-    const p = this.visiblePosts().find((x) => x.slug === slug) || null;
-    return p?.published === false ? null : p;
-  });
+  post = signal<BlogPost | null>(null);
+  loading = signal(true);
+  copied = signal(false);
 
   topic = computed<BlogTopic | null>(() => {
     const p = this.post();
@@ -42,14 +38,16 @@ export class BlogPostPage {
   constructor() {
     this.store.ensureLoaded();
 
-    effect(() => {
-      const p = this.post();
-
-      if (p) {
-        this.applySeo(p);
-      } else {
-        this.applyNotFoundSeo();
-      }
+    effect(async () => {
+      const slug = this.slug();
+      this.loading.set(true);
+      this.post.set(null);
+      const p = await this.store.loadPost(slug);
+      if (slug !== this.slug()) return;
+      this.post.set(p);
+      this.loading.set(false);
+      if (p) this.applySeo(p);
+      else this.applyNotFoundSeo();
     });
   }
 
@@ -66,6 +64,7 @@ export class BlogPostPage {
       name: "keywords",
       content: (p.keywords || []).join(", "),
     });
+    document.querySelector('link[rel="canonical"]')?.setAttribute("href", url);
     this.meta.updateTag({
       name: "robots",
       content: "index,follow,max-image-preview:large",
@@ -149,46 +148,6 @@ export class BlogPostPage {
     });
   }
 
-  articleJsonLd = computed(() => {
-    const p = this.post();
-    if (!p) return "";
-
-    const url = `${this.baseUrl}/blog/${p.slug}`;
-
-    const data: any = {
-      "@context": "https://schema.org",
-      "@type": "BlogPosting",
-      headline: p.title,
-      description: p.seoDescription || p.subtitle,
-      datePublished: p.publishedAt,
-      dateModified: p.updatedAt || p.publishedAt,
-      mainEntityOfPage: { "@type": "WebPage", "@id": url },
-      author: { "@type": "Organization", name: "SmartUtilitiesAI" },
-      publisher: { "@type": "Organization", name: "SmartUtilitiesAI" },
-      inLanguage: "en",
-      keywords: (p.keywords || []).join(", "),
-    };
-
-    return JSON.stringify(data);
-  });
-
-  faqJsonLd = computed(() => {
-    const p = this.post();
-    if (!p?.faq?.length) return "";
-
-    const data = {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: p.faq.map((x) => ({
-        "@type": "Question",
-        name: x.q,
-        acceptedAnswer: { "@type": "Answer", text: x.a },
-      })),
-    };
-
-    return JSON.stringify(data);
-  });
-
   formatDate(iso: string): string {
     const [y, m, d] = (iso || "").split("-").map((x) => Number(x));
     if (!y || !m || !d) return iso;
@@ -225,63 +184,38 @@ export class BlogPostPage {
     return p ? `${p.title} — ${p.subtitle}` : "SmartUtilitiesAI Blog";
   });
 
+  shareLinks = computed(() => {
+    const u = encodeURIComponent(this.shareUrl());
+    const t = encodeURIComponent(this.post()?.title || "SmartUtilitiesAI");
+    return [
+      { name: "WhatsApp", href: `https://wa.me/?text=${t}%20${u}` },
+      { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+      { name: "X", href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
+      { name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
+      { name: "Telegram", href: `https://t.me/share/url?url=${u}&text=${t}` },
+      { name: "Reddit", href: `https://www.reddit.com/submit?url=${u}&title=${t}` },
+      { name: "Email", href: `mailto:?subject=${t}&body=${u}` },
+    ];
+  });
+
   async shareNative() {
     const p = this.post();
     if (!p) return;
-
-    const data: any = {
-      title: p.title,
-      text: this.shareText(),
-      url: this.shareUrl(),
-    };
-
     try {
-      if (navigator && (navigator as any).share) {
-        await (navigator as any).share(data);
-      } else {
-        await this.copyLink();
-      }
+      if ((navigator as any).share) await (navigator as any).share({ title: p.title, url: this.shareUrl() });
+      else await this.copyLink();
     } catch {
-      // ignore
+      // the reader closed the share sheet
     }
   }
 
   async copyLink() {
     try {
       await navigator.clipboard.writeText(this.shareUrl());
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2000);
     } catch {
-      const ta = document.createElement("textarea");
-      ta.value = this.shareUrl();
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
+      // clipboard blocked: the address bar still has the link
     }
   }
-
-  openShare(kind: "facebook" | "x" | "whatsapp") {
-    const url = encodeURIComponent(this.shareUrl());
-    const text = encodeURIComponent(this.shareText());
-
-    let link = "";
-    if (kind === "facebook") {
-      link = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
-    }
-    if (kind === "x") {
-      link = `https://twitter.com/intent/tweet?url=${url}&text=${text}`;
-    }
-    if (kind === "whatsapp") {
-      link = `https://wa.me/?text=${text}%20${url}`;
-    }
-
-    window.open(link, "_blank", "noopener,noreferrer");
-  }
-
-  goBackToBlog() {
-    this.router.navigate(["/blog"]);
-  }
-
-  fbUrl = "https://facebook.com/";
-  igUrl = "https://instagram.com/";
-  xUrl = "https://x.com/";
 }

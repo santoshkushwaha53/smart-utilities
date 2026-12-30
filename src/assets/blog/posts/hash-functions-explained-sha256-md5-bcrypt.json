@@ -1,0 +1,80 @@
+{
+ "id": "a477d833-6fc2-4ba2-9c01-05294575e124",
+ "siteId": "smartutilitiesai",
+ "slug": "hash-functions-explained-sha256-md5-bcrypt",
+ "topicId": "security",
+ "featured": false,
+ "published": true,
+ "title": "Hash Functions Explained: SHA-256, MD5, HMAC, and bcrypt",
+ "subtitle": "What hash functions do, when to use each one, and why MD5 is not safe for passwords.",
+ "author": "SmartUtilitiesAI",
+ "coverEmoji": "🔒",
+ "accent": "blue",
+ "publishedAt": "2026-03-05",
+ "readingMinutes": 7,
+ "seoTitle": "SHA-256, MD5, bcrypt Explained — Hash Functions Guide",
+ "seoDescription": "Learn what cryptographic hash functions do, when to use SHA-256 vs MD5 vs bcrypt, and why password storage requires a different approach.",
+ "keywords": [
+  "sha256",
+  "md5 hash",
+  "bcrypt",
+  "hmac",
+  "hash function",
+  "cryptographic hash",
+  "password hashing"
+ ],
+ "quickSummary": "Hashing converts data into a fixed-length fingerprint. Understanding which algorithm to use — and when — is a core security skill.",
+ "sections": [
+  {
+   "p": [
+    "A hash function takes any input — a word, a file, a 10 GB video — and produces a fixed-size output called a digest or hash. The same input always produces the same output. Change even one character and the output changes completely.",
+    "Hash functions are one-way: you cannot reverse a hash back to the original input. This makes them useful for verifying integrity without storing the original data."
+   ],
+   "h2": "What a Hash Function Does",
+   "bullets": [
+    "Deterministic: same input = same output always",
+    "Fixed output size regardless of input size",
+    "One-way: cannot reverse the hash",
+    "Avalanche effect: tiny change → completely different hash"
+   ]
+  },
+  {
+   "p": [
+    "MD5 produces a 128-bit hash and is fast — too fast. Its speed makes it vulnerable to brute-force attacks. It's broken for security use and should only be used for non-security checksums.",
+    "SHA-256 is part of the SHA-2 family and produces a 256-bit hash. It's the current standard for file verification, digital signatures, and blockchain applications.",
+    "SHA-512 produces a 512-bit hash — more resistant to length-extension attacks, preferred for high-security applications."
+   ],
+   "h2": "MD5 vs SHA-256 vs SHA-512",
+   "bullets": [
+    "MD5: checksums only, never for passwords or signatures",
+    "SHA-256: standard for integrity verification and signing",
+    "SHA-512: extra security margin, slower on 32-bit hardware"
+   ]
+  },
+  {
+   "p": [
+    "Passwords must never be stored as plain hashes. If an attacker gets the database, they can run billions of MD5/SHA hashes per second and crack most passwords quickly.",
+    "bcrypt is a slow algorithm by design. It has a work factor that you increase as hardware gets faster. It also includes a salt automatically, preventing rainbow table attacks."
+   ],
+   "h2": "Why bcrypt for Passwords",
+   "bullets": [
+    "Built-in salt prevents rainbow table attacks",
+    "Configurable work factor (cost)",
+    "1000x slower than SHA-256 — that's the point",
+    "Argon2 is the modern alternative"
+   ]
+  }
+ ],
+ "faq": [
+  {
+   "a": "For security purposes, yes. MD5 collision attacks are trivially fast. Use it only for non-security checksums like verifying a file download.",
+   "q": "Is MD5 completely broken?"
+  },
+  {
+   "a": "No. SHA-256 is too fast — billions of hashes per second on modern GPUs. Use bcrypt, scrypt, or Argon2 for passwords.",
+   "q": "Can I use SHA-256 for password storage?"
+  }
+ ],
+ "createdAt": "2026-03-29T14:20:13.831Z",
+ "updatedAt": "2026-03-29T14:20:13.831Z"
+}

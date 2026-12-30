@@ -6,16 +6,12 @@
     <span class="gridGlow"></span>
   </div>
 
-  <!-- JSON-LD -->
-  <script type="application/ld+json">{{ articleJsonLd() }}</script>
-  <script type="application/ld+json" *ngIf="faqJsonLd()">{{ faqJsonLd() }}</script>
-
   <!-- HERO -->
   <section class="hero" *ngIf="post() as p">
     <div class="heroInner">
       <div class="pill">
         <span class="dot" aria-hidden="true"></span>
-        <span>{{ (topic()?.title || p.topicId) }} • Blog • Privacy-first</span>
+        <span>{{ (topic()?.title || p.topicId) }} • Guide</span>
       </div>
 
       <h1>{{ p.title }}</h1>
@@ -24,17 +20,22 @@
       <div class="metaRow">
         <span class="mPill" [attr.data-accent]="p.accent">{{ topic()?.title || p.topicId }}</span>
         <span class="mDot">•</span>
-        <span class="mText">{{ formatDate(p.publishedAt) }}</span>
+        <span class="mText">By {{ p.author || "SmartUtilitiesAI" }}</span>
+        <span class="mDot">•</span>
+        <span class="mText">{{ formatDate(p.updatedAt || p.publishedAt) }}</span>
         <span class="mDot">•</span>
         <span class="mText">{{ p.readingMinutes }} min read</span>
       </div>
 
       <div class="ctaRow">
-        <a class="btn ghost" routerLink="/blog">← Back to Blog</a>
-        <a class="btn ghost" routerLink="/tools">Explore Tools</a>
-        <a class="btn primary" routerLink="/tools/office-tools">Try Office Tools</a>
+        <a class="btn ghost" routerLink="/blog">← All articles</a>
+        <a class="btn primary" *ngIf="p.tool" [routerLink]="p.tool.path">{{ p.tool.label }}</a>
       </div>
     </div>
+  </section>
+
+  <section class="content" *ngIf="!post() && !loading()">
+    <p class="missing">This article is not available. <a routerLink="/blog">See all articles</a></p>
   </section>
 
   <!-- CONTENT -->
@@ -56,21 +57,30 @@
           </div>
         </div>
 
-        <!-- Ad placeholder -->
-        <div class="adSlot" aria-label="Advertisement placeholder">
-          <div class="adLabel">Ad</div>
-          <div class="adBox">AdSense Slot (Blog post)</div>
-        </div>
-
-        <!-- Sections -->
         <section class="sec" *ngFor="let s of p.sections">
           <h2>{{ s.h2 }}</h2>
-
           <p *ngFor="let para of s.p">{{ para }}</p>
-
           <ul *ngIf="s.bullets?.length">
             <li *ngFor="let b of s.bullets">{{ b }}</li>
           </ul>
+          <ol *ngIf="s.steps?.length">
+            <li *ngFor="let step of s.steps">{{ step }}</li>
+          </ol>
+          <div class="tableWrap" *ngIf="s.table as t">
+            <table>
+              <thead><tr><th *ngFor="let h of t.head">{{ h }}</th></tr></thead>
+              <tbody><tr *ngFor="let row of t.rows"><td *ngFor="let cell of row">{{ cell }}</td></tr></tbody>
+            </table>
+          </div>
+          <figure *ngIf="s.image as im">
+            <img [src]="im.src" [alt]="im.alt" [width]="im.width" [height]="im.height" loading="lazy" [class.tall]="im.height > im.width" />
+            <figcaption>{{ im.caption }}</figcaption>
+          </figure>
+        </section>
+
+        <section class="prosCons" *ngIf="p.pros?.length || p.cons?.length">
+          <div class="pc good"><h2>Pros</h2><ul><li *ngFor="let x of p.pros">{{ x }}</li></ul></div>
+          <div class="pc bad"><h2>Cons and limits</h2><ul><li *ngFor="let x of p.cons">{{ x }}</li></ul></div>
         </section>
 
         <!-- FAQ -->
@@ -83,46 +93,19 @@
           </details>
         </section>
 
-        <!-- Feedback CTA -->
-        <section class="feedback" aria-label="Feedback">
-          <div class="fbInner">
-            <div class="fbTitle">Help improve SmartUtilitiesAI</div>
-            <div class="fbSub">
-              Have an idea, bug, or feature request? Drop feedback on social — it directly helps improve the tools and blog.
-            </div>
-
-            <div class="fbRow">
-              <a class="btn ghost" [href]="fbUrl" target="_blank" rel="noopener">Facebook</a>
-              <a class="btn ghost" [href]="igUrl" target="_blank" rel="noopener">Instagram</a>
-              <a class="btn ghost" [href]="xUrl" target="_blank" rel="noopener">X (Twitter)</a>
-            </div>
-          </div>
-        </section>
-
-        <!-- Share (END = authentic) -->
         <section class="shareEnd" aria-label="Share this article">
-          <div class="shareTitle">Share this article</div>
+          <div class="shareTitle">Found this useful? Share it</div>
           <div class="shareRow">
-            <button class="btn primary" type="button" (click)="shareNative()">Share</button>
-            <button class="btn ghost" type="button" (click)="copyLink()">Copy link</button>
-            <button class="btn ghost" type="button" (click)="openShare('x')">X</button>
-            <button class="btn ghost" type="button" (click)="openShare('facebook')">Facebook</button>
-            <button class="btn ghost" type="button" (click)="openShare('whatsapp')">WhatsApp</button>
+            <a class="btn ghost" *ngFor="let l of shareLinks()" [href]="l.href" target="_blank" rel="noopener">{{ l.name }}</a>
+            <button class="btn ghost" type="button" (click)="copyLink()">{{ copied() ? "Copied ✓" : "Copy link" }}</button>
+            <button class="btn primary" type="button" (click)="shareNative()">More…</button>
           </div>
         </section>
 
-        <!-- Try tools CTA -->
-        <section class="ctaStrip" aria-label="Try tools">
+        <section class="ctaStrip" *ngIf="p.tool" aria-label="Try the tool">
           <div class="ctaInner">
-            <div class="ctaLeft">
-              <div class="ctaTitle">Ready to try SmartUtilitiesAI?</div>
-              <div class="ctaSub">Start with PDF, QR or Office tools — everything runs locally for most tasks.</div>
-            </div>
-            <div class="ctaRight">
-              <a class="btn primary" routerLink="/tools">Open Tools</a>
-              <a class="btn ghost" routerLink="/tools/pdf">PDF Tools</a>
-              <a class="btn ghost" routerLink="/tools/qr">QR Studio</a>
-            </div>
+            <div class="ctaTitle">Try it with your own file</div>
+            <a class="btn primary" [routerLink]="p.tool.path">{{ p.tool.label }}</a>
           </div>
         </section>
       </article>
@@ -153,9 +136,6 @@
             <span class="rArrow" aria-hidden="true">→</span>
           </a>
 
-          <div class="railHint">
-            Tip: Add more posts anytime by updating <b>blog-posts.json</b>.
-          </div>
         </div>
 
         <div class="railCard">

@@ -89,4 +89,62 @@ for (const path of paths) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);
 }
+// Articles: the whole text goes into the HTML, so search engines and link previews read it without JavaScript.
+const POSTS = "src/assets/blog/posts";
+const posts = readdirSync(POSTS)
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => JSON.parse(readFileSync(join(POSTS, f), "utf8")))
+  .filter((p) => p.published !== false)
+  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+const list = (tag, items) => (items?.length ? `<${tag}>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</${tag}>` : "");
+const section = (s) =>
+  `<h2>${esc(s.h2)}</h2>` +
+  (s.p ?? []).map((x) => `<p>${esc(x)}</p>`).join("") +
+  list("ul", s.bullets) +
+  list("ol", s.steps) +
+  (s.table ? `<table><tr>${s.table.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${s.table.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>` : "") +
+  (s.image ? `<figure><img src="${esc(s.image.src)}" alt="${esc(s.image.alt)}" width="${s.image.width}" height="${s.image.height}" style="max-width:100%;height:auto"><figcaption>${esc(s.image.caption)}</figcaption></figure>` : "");
+const head = (html, { title, description, url, type, image, data }) => {
+  let out = set(html, /<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`);
+  out = set(out, /<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${url}">`);
+  for (const [attr, name, value] of [
+    ["name", "description", description],
+    ["property", "og:title", title],
+    ["property", "og:description", description],
+    ["property", "og:url", url],
+    ["name", "twitter:title", title],
+    ["name", "twitter:description", description],
+  ]) out = set(out, new RegExp(`<meta ${attr}="${name}"[^>]*>`), `<meta ${attr}="${name}" content="${esc(value)}">`);
+  out = out.replace(/<meta (property="og:(type|image)"|name="twitter:(image|card)")[^>]*>/g, "");
+  return set(out, /<\/head>/, `<meta property="og:type" content="${type}">${image ? `<meta property="og:image" content="${image}"><meta name="twitter:image" content="${image}"><meta name="twitter:card" content="summary_large_image">` : ""}<script id="seo-jsonld" type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script></head>`);
+};
+const body = (html, text) => set(html, /<app-root>[\s\S]*<\/app-root>|<app-root><\/app-root>/, `<app-root><main style="max-width:680px;margin:0 auto;padding:16px;font-family:system-ui,sans-serif;line-height:1.6">${text}</main></app-root>`);
+
+for (const p of posts) {
+  const url = `${SITE}/blog/${p.slug}`;
+  const image = p.cover ? SITE + p.cover : undefined;
+  const author = p.author === "Santosh Kushwaha" ? { "@type": "Person", name: p.author } : { "@type": "Organization", name: "SmartUtilitiesAI" };
+  const data = { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.seoDescription, datePublished: p.publishedAt, dateModified: p.updatedAt || p.publishedAt, mainEntityOfPage: url, author, publisher: { "@type": "Organization", name: "SmartUtilitiesAI" }, inLanguage: "en", ...(image && { image }) };
+  const text =
+    `<article><h1>${esc(p.title)}</h1><p>By ${esc(p.author || "SmartUtilitiesAI")} · ${esc(p.updatedAt || p.publishedAt)}</p>` +
+    (p.quickSummary ? `<p>${esc(p.quickSummary)}</p>` : "") +
+    p.sections.map(section).join("") +
+    (p.pros ? `<h2>Pros</h2>${list("ul", p.pros)}` : "") +
+    (p.cons ? `<h2>Cons and limits</h2>${list("ul", p.cons)}` : "") +
+    (p.faq?.length ? `<h2>FAQ</h2>${p.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")}` : "") +
+    (p.tool ? `<p><a href="${p.tool.path}">${esc(p.tool.label)}</a></p>` : "") +
+    `</article><p><a href="/blog">All articles</a></p>`;
+  const file = join(OUT, "blog", p.slug, "index.html");
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, body(head(template, { title: p.seoTitle || p.title, description: p.seoDescription || p.subtitle || p.title, url, type: "article", image, data }), text));
+}
+
+const blogIndex = join(OUT, "blog", "index.html");
+writeFileSync(blogIndex, set(readFileSync(blogIndex, "utf8"), /<\/main>/, `<nav><h2>Articles</h2><ul>${posts.map((p) => `<li><a href="/blog/${p.slug}">${esc(p.title)}</a></li>`).join("")}</ul></nav></main>`));
+
+const sitemap = join(OUT, "sitemap.xml");
+const entries = posts.map((p) => `  <url><loc>${SITE}/blog/${p.slug}</loc><lastmod>${p.updatedAt || p.publishedAt}</lastmod></url>\n`).join("");
+writeFileSync(sitemap, set(readFileSync(sitemap, "utf8"), /<\/urlset>/, `${entries}</urlset>`));
+console.log(`prerender: ${posts.length} articles written and added to the sitemap`);
+
 console.log(`prerender: ${paths.length - missing} of ${paths.length} pages written`);
