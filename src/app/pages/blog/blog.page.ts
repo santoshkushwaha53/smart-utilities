@@ -1,6 +1,6 @@
 import { CommonModule } from "@angular/common";
 import { Component, computed, inject, signal } from "@angular/core";
-import { RouterModule, Router } from "@angular/router";
+import { RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { BlogStore, BlogPost } from "./blog.store";
 
@@ -12,11 +12,9 @@ import { BlogStore, BlogPost } from "./blog.store";
 })
 export class BlogPage {
   private store = inject(BlogStore);
-  private router = inject(Router);
 
   q = signal("");
   activeTopic = signal<string>("all");
-  isRefreshing = signal(false);
 
   topics = computed(() => this.store.topics());
   posts = computed(() => this.store.posts());
@@ -28,11 +26,6 @@ export class BlogPage {
   // Base list for public UI
   visiblePosts = computed(() =>
     this.posts().filter((p) => p.published !== false)
-  );
-
-  // Featured posts
-  featured = computed(() =>
-    this.visiblePosts().filter((p) => !!p.featured)
   );
 
   // Filtered posts by topic + search
@@ -56,48 +49,16 @@ export class BlogPage {
     });
   });
 
-  // Normal grid list
-  normalList = computed(() => {
-    const topic = this.activeTopic();
-    const list = this.filtered();
-
-    if (topic === "featured") return [];
-    if (topic === "all") return list.filter((p) => !p.featured);
-
-    return list;
-  });
-
   // Topic pills
   topicPills = computed(() =>
-    this.topics().filter((t) => t.id !== "featured" && t.id !== "all")
+    this.topics().filter((t) => this.visiblePosts().some((p) => p.topicId === t.id))
   );
 
   // Counters
   postsCount = computed(() => this.filtered().length);
 
-  topicsCount = computed(() => {
-    const set = new Set(this.filtered().map((p) => p.topicId));
-    return set.size;
-  });
-
   setTopic(id: string) {
     this.activeTopic.set(id);
-  }
-
-  openPost(p: BlogPost) {
-    this.store.setCurrent(p.slug);
-    this.router.navigate(["/blog", p.slug]);
-  }
-
-  async refreshBlog() {
-    this.isRefreshing.set(true);
-    try {
-      await this.store.refresh();
-      this.q.set("");
-      this.activeTopic.set("all");
-    } finally {
-      this.isRefreshing.set(false);
-    }
   }
 
   topicLabel(topicId: string): string {

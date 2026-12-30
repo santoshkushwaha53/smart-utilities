@@ -1,71 +1,51 @@
 <div class="theme postPage">
-  <div class="bgFx" aria-hidden="true">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
-    <span class="gridGlow"></span>
-  </div>
+  <div class="progress" aria-hidden="true"><i [style.width.%]="progress()"></i></div>
 
-  <!-- HERO -->
-  <section class="hero" *ngIf="post() as p">
-    <div class="heroInner">
-      <div class="pill">
-        <span class="dot" aria-hidden="true"></span>
-        <span>{{ (topic()?.title || p.topicId) }} • Guide</span>
-      </div>
+  <p class="missing" *ngIf="!post() && !loading()">This article is not available. <a routerLink="/blog">See all articles</a></p>
 
+  <ng-container *ngIf="post() as p">
+    <div class="head">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a routerLink="/blog">Blog</a><span aria-hidden="true">/</span><span>{{ topic()?.title || p.topicId }}</span>
+      </nav>
       <h1>{{ p.title }}</h1>
-      <p class="sub">{{ p.subtitle }}</p>
-
-      <div class="metaRow">
-        <span class="mPill" [attr.data-accent]="p.accent">{{ topic()?.title || p.topicId }}</span>
-        <span class="mDot">•</span>
-        <span class="mText">By {{ p.author || "SmartUtilitiesAI" }}</span>
-        <span class="mDot">•</span>
-        <span class="mText">{{ formatDate(p.updatedAt || p.publishedAt) }}</span>
-        <span class="mDot">•</span>
-        <span class="mText">{{ p.readingMinutes }} min read</span>
+      <p class="dek">{{ p.subtitle }}</p>
+      <div class="byline">
+        <span class="avatar" aria-hidden="true">{{ (p.author || "S").charAt(0) }}</span>
+        <span><b>{{ p.author || "SmartUtilitiesAI" }}</b><br />{{ formatDate(p.updatedAt || p.publishedAt) }} · {{ p.readingMinutes }} min read</span>
       </div>
-
-      <div class="ctaRow">
-        <a class="btn ghost" routerLink="/blog">← All articles</a>
-        <a class="btn primary" *ngIf="p.tool" [routerLink]="p.tool.path">{{ p.tool.label }}</a>
+      <div class="share" aria-label="Share this article">
+        <a class="sBtn wa" [href]="shareLinks()[0].href" target="_blank" rel="noopener" aria-label="Share on WhatsApp" title="WhatsApp">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.450 4.436-9.884 9.888-9.884 2.64 0 5.122 1.030 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.450-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.050 0C5.495 0 .160 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.890-5.335 11.893-11.893a11.821 11.821 0 00-3.480-8.413Z"/></svg>
+        </a>
+        <button class="sBtn" type="button" (click)="copyLink()">{{ copied() ? "Copied ✓" : "Copy link" }}</button>
+        <button class="sBtn" type="button" (click)="shareNative()">Share…</button>
       </div>
     </div>
-  </section>
 
-  <section class="content" *ngIf="!post() && !loading()">
-    <p class="missing">This article is not available. <a routerLink="/blog">See all articles</a></p>
-  </section>
+    <div class="layout">
+      <article class="body">
+        <aside class="key">
+          <h2>{{ p.takeaways?.length ? "Key takeaways" : "In short" }}</h2>
+          <ul *ngIf="p.takeaways?.length"><li *ngFor="let t of p.takeaways">{{ t }}</li></ul>
+          <p *ngIf="!p.takeaways?.length">{{ p.quickSummary || p.subtitle }}</p>
+          <a class="btn" *ngIf="p.tool" [routerLink]="p.tool.path">{{ p.tool.label }} →</a>
+        </aside>
 
-  <!-- CONTENT -->
-  <section class="content" *ngIf="post() as p">
-    <div class="container">
-      <!-- Article -->
-      <article class="article">
-        <!-- Quick summary -->
-        <div class="cover">
-          <div class="coverTile" [attr.data-accent]="p.accent" aria-hidden="true">
-            <div class="coverEmoji">{{ p.coverEmoji }}</div>
-          </div>
-
-          <div class="coverText">
-            <div class="coverTitle">Quick summary</div>
-            <div class="coverSub">
-              {{ p.quickSummary || "Fast, practical tools — privacy-first. Runs locally in your browser for most tasks." }}
-            </div>
-          </div>
+        <div class="toc inline" *ngIf="p.sections.length > 2">
+          <button type="button" class="tocHead" (click)="tocOpen.set(!tocOpen())" [attr.aria-expanded]="tocOpen()">
+            In this article <span aria-hidden="true">{{ tocOpen() ? "−" : "+" }}</span>
+          </button>
+          <ol *ngIf="tocOpen()">
+            <li *ngFor="let s of p.sections; let i = index"><button type="button" (click)="goTo(i)">{{ s.h2 }}</button></li>
+          </ol>
         </div>
 
-        <section class="sec" *ngFor="let s of p.sections">
+        <section class="sec" *ngFor="let s of p.sections; let i = index" [id]="'s' + i">
           <h2>{{ s.h2 }}</h2>
           <p *ngFor="let para of s.p">{{ para }}</p>
-          <ul *ngIf="s.bullets?.length">
-            <li *ngFor="let b of s.bullets">{{ b }}</li>
-          </ul>
-          <ol *ngIf="s.steps?.length">
-            <li *ngFor="let step of s.steps">{{ step }}</li>
-          </ol>
+          <ul *ngIf="s.bullets?.length"><li *ngFor="let b of s.bullets">{{ b }}</li></ul>
+          <ol class="steps" *ngIf="s.steps?.length"><li *ngFor="let step of s.steps">{{ step }}</li></ol>
           <div class="tableWrap" *ngIf="s.table as t">
             <table>
               <thead><tr><th *ngFor="let h of t.head">{{ h }}</th></tr></thead>
@@ -76,6 +56,10 @@
             <img [src]="im.src" [alt]="im.alt" [width]="im.width" [height]="im.height" loading="lazy" [class.tall]="im.height > im.width" />
             <figcaption>{{ im.caption }}</figcaption>
           </figure>
+          <div class="note" *ngIf="s.note as n" [class.warn]="n.type === 'warn'">
+            <b>{{ n.type === "warn" ? "Watch out" : "Tip" }}</b> {{ n.text }}
+          </div>
+          <p class="links" *ngIf="s.links?.length"><a *ngFor="let l of s.links" [routerLink]="l.path">{{ l.label }} →</a></p>
         </section>
 
         <section class="prosCons" *ngIf="p.pros?.length || p.cons?.length">
@@ -83,69 +67,40 @@
           <div class="pc bad"><h2>Cons and limits</h2><ul><li *ngFor="let x of p.cons">{{ x }}</li></ul></div>
         </section>
 
-        <!-- FAQ -->
         <section class="faq" *ngIf="p.faq?.length">
-          <h2>FAQ</h2>
-
-          <details class="faqItem" *ngFor="let f of p.faq">
-            <summary>{{ f.q }}</summary>
-            <div class="faqA">{{ f.a }}</div>
-          </details>
+          <h2>Questions people ask</h2>
+          <details *ngFor="let f of p.faq"><summary>{{ f.q }}</summary><p>{{ f.a }}</p></details>
         </section>
 
-        <section class="shareEnd" aria-label="Share this article">
-          <div class="shareTitle">Found this useful? Share it</div>
-          <div class="shareRow">
-            <a class="btn ghost" *ngFor="let l of shareLinks()" [href]="l.href" target="_blank" rel="noopener">{{ l.name }}</a>
-            <button class="btn ghost" type="button" (click)="copyLink()">{{ copied() ? "Copied ✓" : "Copy link" }}</button>
-            <button class="btn primary" type="button" (click)="shareNative()">More…</button>
-          </div>
+        <section class="end">
+          <h2>Found this useful? Share it</h2>
+          <div class="share" aria-label="Share this article">
+        <a class="sBtn wa" [href]="shareLinks()[0].href" target="_blank" rel="noopener" aria-label="Share on WhatsApp" title="WhatsApp">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.450 4.436-9.884 9.888-9.884 2.64 0 5.122 1.030 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.450-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.050 0C5.495 0 .160 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.890-5.335 11.893-11.893a11.821 11.821 0 00-3.480-8.413Z"/></svg>
+        </a>
+        <a class="sBtn" *ngFor="let l of shareLinks().slice(1)" [href]="l.href" target="_blank" rel="noopener">{{ l.name }}</a>
+        <button class="sBtn" type="button" (click)="copyLink()">{{ copied() ? "Copied ✓" : "Copy link" }}</button>
+        <button class="sBtn" type="button" (click)="shareNative()">More…</button>
+      </div>
+          <a class="btn" *ngIf="p.tool" [routerLink]="p.tool.path">{{ p.tool.label }} →</a>
         </section>
 
-        <section class="ctaStrip" *ngIf="p.tool" aria-label="Try the tool">
-          <div class="ctaInner">
-            <div class="ctaTitle">Try it with your own file</div>
-            <a class="btn primary" [routerLink]="p.tool.path">{{ p.tool.label }}</a>
-          </div>
+        <section class="related" *ngIf="related().length">
+          <h2>Read next</h2>
+          <a *ngFor="let r of related()" [routerLink]="['/blog', r.slug]">
+            <span class="emo" aria-hidden="true">{{ r.coverEmoji }}</span>
+            <span><b>{{ r.title }}</b><small>{{ r.readingMinutes }} min read</small></span>
+          </a>
         </section>
       </article>
 
-      <!-- Right rail -->
-      <aside class="rail" aria-label="More articles">
-        <div class="railCard">
-          <div class="railTitle">More articles</div>
-
-          <div class="railSearch">
-            <input
-              class="railInput"
-              type="search"
-              placeholder="Search articles…"
-              [value]="railQuery()"
-              (input)="railQuery.set(($any($event.target)).value)"
-            />
-          </div>
-
-          <a class="rItem" *ngFor="let r of moreArticles()" [routerLink]="['/blog', r.slug]">
-            <div class="rLeft">
-              <div class="rEmoji">{{ r.coverEmoji }}</div>
-              <div class="rText">
-                <div class="rName">{{ r.title }}</div>
-                <div class="rMeta">{{ r.topicId }} • {{ r.readingMinutes }} min</div>
-              </div>
-            </div>
-            <span class="rArrow" aria-hidden="true">→</span>
-          </a>
-
+      <aside class="side">
+        <div class="toc" *ngIf="p.sections.length > 2">
+          <div class="tocHead">In this article</div>
+          <ol><li *ngFor="let s of p.sections; let i = index"><button type="button" (click)="goTo(i)">{{ s.h2 }}</button></li></ol>
         </div>
-
-        <div class="railCard">
-          <div class="railTitle">Popular tools</div>
-          <a class="rLink" routerLink="/tools/pdf">PDF Tools →</a>
-          <a class="rLink" routerLink="/tools/office-tools">Office Tools →</a>
-          <a class="rLink" routerLink="/tools/qr">QR Studio →</a>
-          <a class="rLink" routerLink="/tools/image-tools">Image Tools →</a>
-        </div>
+        <a class="btn" *ngIf="p.tool" [routerLink]="p.tool.path">{{ p.tool.label }} →</a>
       </aside>
     </div>
-  </section>
+  </ng-container>
 </div>

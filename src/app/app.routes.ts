@@ -1728,13 +1728,13 @@ export const routes: Routes = [
   path: "blog",
   loadComponent: () =>
     import("./pages/blog/blog.page").then((m) => m.BlogPage),
-  data: { trustHero: { enabled: false } },
+  data: { trustHero: { enabled: false }, showSubhomeLinks: false },
 },
 {
   path: "blog/:slug",
   loadComponent: () =>
     import("./pages/blog/blog-post.page").then((m) => m.BlogPostPage),
-  data: { trustHero: { enabled: false } },
+  data: { trustHero: { enabled: false }, showSubhomeLinks: false },
 },{
   path: "ai-tools",
   title: "AI Tools Hub — Prompt, Creative & Productivity AI Tools | SmartUtilitiesAI",

@@ -102,6 +102,8 @@ const section = (s) =>
   (s.p ?? []).map((x) => `<p>${esc(x)}</p>`).join("") +
   list("ul", s.bullets) +
   list("ol", s.steps) +
+  (s.note ? `<p><strong>${s.note.type === "warn" ? "Watch out" : "Tip"}:</strong> ${esc(s.note.text)}</p>` : "") +
+  (s.links ?? []).map((l) => `<p><a href="${l.path}">${esc(l.label)}</a></p>`).join("") +
   (s.table ? `<table><tr>${s.table.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${s.table.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>` : "") +
   (s.image ? `<figure><img src="${esc(s.image.src)}" alt="${esc(s.image.alt)}" width="${s.image.width}" height="${s.image.height}" style="max-width:100%;height:auto"><figcaption>${esc(s.image.caption)}</figcaption></figure>` : "");
 const head = (html, { title, description, url, type, image, data }) => {
@@ -127,7 +129,7 @@ for (const p of posts) {
   const data = { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.seoDescription, datePublished: p.publishedAt, dateModified: p.updatedAt || p.publishedAt, mainEntityOfPage: url, author, publisher: { "@type": "Organization", name: "SmartUtilitiesAI" }, inLanguage: "en", ...(image && { image }) };
   const text =
     `<article><h1>${esc(p.title)}</h1><p>By ${esc(p.author || "SmartUtilitiesAI")} · ${esc(p.updatedAt || p.publishedAt)}</p>` +
-    (p.quickSummary ? `<p>${esc(p.quickSummary)}</p>` : "") +
+    (p.takeaways?.length ? `<h2>Key takeaways</h2>${list("ul", p.takeaways)}` : p.quickSummary ? `<p>${esc(p.quickSummary)}</p>` : "") +
     p.sections.map(section).join("") +
     (p.pros ? `<h2>Pros</h2>${list("ul", p.pros)}` : "") +
     (p.cons ? `<h2>Cons and limits</h2>${list("ul", p.cons)}` : "") +

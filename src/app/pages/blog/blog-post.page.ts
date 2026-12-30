@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, computed, effect, inject, signal } from "@angular/core";
+import { Component, DestroyRef, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { map } from "rxjs";
 import { ActivatedRoute, RouterModule } from "@angular/router";
@@ -29,6 +29,29 @@ export class BlogPostPage {
   post = signal<BlogPost | null>(null);
   loading = signal(true);
   copied = signal(false);
+  progress = signal(0);
+  tocOpen = signal(false);
+
+  onScroll() {
+    const el = document.querySelector<HTMLElement>(".postPage .body");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const total = r.height - window.innerHeight * 0.6;
+    this.progress.set(total > 0 ? Math.min(100, Math.max(0, ((window.innerHeight * 0.4 - r.top) / total) * 100)) : 0);
+  }
+
+  goTo(i: number) {
+    this.tocOpen.set(false);
+    // scroll once the list has folded away, or the page moves under the target
+    setTimeout(() => document.getElementById("s" + i)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  }
+
+  related = computed(() => {
+    const p = this.post();
+    const others = this.visiblePosts().filter((x) => x.slug !== p?.slug);
+    const same = others.filter((x) => x.topicId === p?.topicId);
+    return [...same, ...others.filter((x) => !same.includes(x))].slice(0, 3);
+  });
 
   topic = computed<BlogTopic | null>(() => {
     const p = this.post();
@@ -37,6 +60,11 @@ export class BlogPostPage {
 
   constructor() {
     this.store.ensureLoaded();
+
+    // the page may scroll inside the app frame, so listen in the capture phase
+    const onScroll = () => this.onScroll();
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    inject(DestroyRef).onDestroy(() => document.removeEventListener("scroll", onScroll, { capture: true }));
 
     effect(async () => {
       const slug = this.slug();

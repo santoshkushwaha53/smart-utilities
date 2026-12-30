@@ -41,11 +41,15 @@ export type BlogPost = {
     p?: string[];
     bullets?: string[];
     steps?: string[];
+    note?: { type: "tip" | "warn"; text: string };
+    links?: { path: string; label: string }[];
     table?: { head: string[]; rows: string[][] };
     image?: { src: string; alt: string; caption: string; width: number; height: number };
   }>;
 
   cover?: string;
+  thumb?: string;
+  takeaways?: string[];
   pros?: string[];
   cons?: string[];
   tool?: { path: string; label: string };

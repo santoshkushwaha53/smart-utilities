@@ -196,6 +196,10 @@ export class ShellComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // an article sets its own title and description once its file arrives; a late
+    // reply from the SEO server must not put the site-wide text back over them
+    if (page.routeConfig?.path === "blog/:slug") return;
+
     // a page with no entry of its own still points to itself, never to the home page
     this.seo.apply(apiConfig || registryConfig ? configToApply : { ...configToApply, canonicalPath: cleanPath });
   }
