@@ -42,7 +42,7 @@ export class SeoService {
     if (!config) return;
 
     // search results cut long titles, so the brand name goes first
-    if (config.title && config.title.length > 65) config = { ...config, title: config.title.replace(/\s+[—|-]\s+SmartUtilitiesAI$/, "") };
+    if (config.title && config.title.length > 60) config = { ...config, title: config.title.replace(/\s+[—|-]\s+SmartUtilitiesAI$/, "") };
     if (config.title) this.setTitle(config.title);
     if (config.description) this.setDescription(config.description);
 

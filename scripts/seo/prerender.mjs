@@ -57,7 +57,7 @@ for (const path of paths) {
     missing++;
     continue;
   }
-  if (title.length > 65) title = title.replace(/\s+[—|-]\s+SmartUtilitiesAI$/, "");
+  if (title.length > 60) title = title.replace(/\s+[—|-]\s+SmartUtilitiesAI$/, "");
   const url = SITE + path;
 
   const tool = widgets.get(path);

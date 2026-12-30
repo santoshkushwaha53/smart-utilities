@@ -513,6 +513,10 @@ export class CodeBeautifiersPage implements OnInit, OnDestroy {
     return this.sanitizer.bypassSecurityTrustHtml(svg);
   }
 
+  get heading(): string {
+    return this.store.snapshot.activeTool?.title ?? "Code Beautifiers";
+  }
+
   // ---------------- SEO (PRODUCTION READY) ----------------
 
   private applySeo(): void {

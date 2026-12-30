@@ -1116,7 +1116,7 @@ export const routes: Routes = [
         data: {
           trustHero: {
             enabled: true,
-            title: "About SmartUtilitiesAI",
+            title: "Why SmartUtilitiesAI was built",
             subtitle:
               "SmartUtilities is a modern, lightweight toolbox built to solve everyday “small but painful” tasks — formatting data, cleaning text, beautifying code, generating QR codes, and working with images — without uploading your content to a server.",
           },

@@ -283,7 +283,7 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   "/ai-tools": {
     title: "Free AI Tools — Video & Image Prompts, Captions | SmartUtilitiesAI",
     description:
-      "Free AI-powered tools: video prompt generators for Sora/Runway, image prompts for Midjourney/DALL-E, social media captions, and an AI tool finder — no login required.",
+      "Free AI tools: video prompts for Sora and Runway, image prompts for Midjourney, social captions and an AI tool finder. No login required.",
     canonicalPath: "/ai-tools",
     robots: "index,follow",
     ogType: "website",
@@ -661,9 +661,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   // ─── Image Tools ──────────────────────────────────────────────────────────
 
   "/tools/image-tools": {
-    title: "Free Online Image Tools — Compress, Resize, Convert & Edit Images | SmartUtilitiesAI",
+    title: "Free Online Image Tools: Compress, Resize and Convert | SmartUtilitiesAI",
     description:
-      "18+ free online image tools: compress, resize, crop, convert (JPG, PNG, WebP, AVIF), remove background, create passport photos, and more. All processing runs locally in your browser — 100% private, no uploads.",
+      "Free online image tools: compress, resize, crop, convert JPG, PNG and WebP, remove backgrounds and make passport photos in your browser.",
     canonicalPath: "/tools/image-tools",
     robots: "index,follow",
     ogType: "website",
@@ -686,9 +686,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/compress": {
-    title: "Free Image Compressor Online — Reduce File Size Without Quality Loss | SmartUtilitiesAI",
+    title: "Free Image Compressor Online: Reduce File Size | SmartUtilitiesAI",
     description:
-      "Compress JPG, PNG, WebP and AVIF images without noticeable quality loss. Reduce file size for web, WhatsApp, email and social media. Batch compress up to 60 images at once — 100% free, no uploads.",
+      "Compress JPG, PNG, WebP and AVIF images to smaller files for web, WhatsApp and email. Batch compress up to 60 images free, with no uploads.",
     canonicalPath: "/tools/image-tools/compress",
     robots: "index,follow",
     ogType: "website",
@@ -711,9 +711,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/crop": {
-    title: "Free Image Crop & Editor Online — Crop, Rotate, Flip, Blur & Add Text | SmartUtilitiesAI",
+    title: "Free Online Image Cropper: Crop, Rotate, Flip and Blur | SmartUtilitiesAI",
     description:
-      "Crop images to any size or aspect ratio, rotate, flip, blur backgrounds, add text overlays, and apply one-click filters — all free in your browser. No uploads, no account needed.",
+      "Crop, rotate, flip, blur and add text to images in your browser. Use any size or aspect ratio. Free, with no uploads and no account.",
     canonicalPath: "/tools/image-tools/crop",
     robots: "index,follow",
     ogType: "website",
@@ -756,9 +756,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/passport-photo": {
-    title: "Free Passport Photo Maker Online — Create ID Photos for Any Country | SmartUtilitiesAI",
+    title: "Free Passport Photo Maker Online for Any Country | SmartUtilitiesAI",
     description:
-      "Create passport and ID photos for India, USA, UK, UAE, Saudi Arabia, Malaysia, Singapore and 20+ countries. Auto-crop, background removal, correct sizing — free and 100% local.",
+      "Create passport and ID photos for India, the USA, UK, UAE, Malaysia, Singapore and more, with auto-crop and background removal. Free.",
     canonicalPath: "/tools/image-tools/passport-photo",
     robots: "index,follow",
     ogType: "website",
@@ -796,9 +796,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/raw-processor": {
-    title: "Free RAW Photo Processor Online — Convert RAW to JPG, PNG, WebP | SmartUtilitiesAI",
+    title: "Free RAW Photo Converter: RAW to JPG, PNG, WebP | SmartUtilitiesAI",
     description:
-      "Process DSLR and mirrorless camera RAW photos in your browser. Convert CR2, NEF, ARW and more to JPG, PNG, WebP. Add watermarks, control quality. Batch processing with ZIP export — 100% local.",
+      "Convert CR2, NEF, ARW and other camera RAW photos to JPG, PNG or WebP in your browser, with watermarks, quality control and ZIP export.",
     canonicalPath: "/tools/image-tools/raw-processor",
     robots: "index,follow",
     ogType: "website",
@@ -811,17 +811,17 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/image-compressor": {
-    title: "Free Batch Image Compressor with Presets — WhatsApp, Instagram, Web | SmartUtilitiesAI",
+    title: "Batch Image Compressor for WhatsApp, Instagram, Web | SmartUtilitiesAI",
     description:
-      "Batch compress images with presets for WhatsApp, Instagram, and web. Reduce file sizes without quality loss — 100% free, runs locally in your browser, no uploads.",
+      "Batch compress images with presets for WhatsApp, Instagram and the web. Free image compressor that runs in your browser, with no uploads.",
     canonicalPath: "/tools/image-tools/image-compressor",
     ogImage: "https://www.smartutilitiesai.com/assets/og/tools-image-tools-image-compressor.png",
   },
 
   "/tools/image-tools/remove-background/remove-bg": {
-    title: "Free AI Background Remover — Remove Background from Photo Online | SmartUtilitiesAI",
+    title: "Free AI Background Remover for Photos, Online | SmartUtilitiesAI",
     description:
-      "Remove background from any photo instantly using AI. Perfect cutouts for portraits, products, and logos — free, no signup, runs locally in your browser, no uploads.",
+      "Remove the background from a photo with AI for portraits, products and logos. Free, no sign-up, and it runs in your browser with no uploads.",
     canonicalPath: "/tools/image-tools/remove-background/remove-bg",
     ogImage: "https://www.smartutilitiesai.com/assets/og/tools-image-tools-remove-background-remove-bg.png",
   },
@@ -837,7 +837,7 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   "/tools/image-tools/resize-image/custom": {
     title: "Free Custom Image Resizer — Resize to Exact Pixels Online | SmartUtilitiesAI",
     description:
-      "Resize images to exact custom pixel dimensions online for free. Set width and height independently or lock aspect ratio — instant download, no uploads, fully private.",
+      "Resize images to exact pixel dimensions online for free. Set width and height or lock the aspect ratio. No uploads, so your images stay private.",
     canonicalPath: "/tools/image-tools/resize-image/custom",
     ogImage: "https://www.smartutilitiesai.com/assets/og/tools-image-tools-resize-image-custom.png",
   },
@@ -845,7 +845,7 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   "/tools/image-tools/jpg-to-png": {
     title: "Free JPG to PNG Converter Online — Convert JPEG to PNG | SmartUtilitiesAI",
     description:
-      "Convert JPG and JPEG images to PNG format online for free. Supports batch conversion, preserves quality, and adds transparent background — runs locally, no uploads.",
+      "Convert JPG and JPEG images to PNG online for free, one or many at a time. The conversion runs in your browser, so nothing is uploaded.",
     canonicalPath: "/tools/image-tools/jpg-to-png",
     ogImage: "https://www.smartutilitiesai.com/assets/og/tools-image-tools-jpg-to-png.png",
   },
@@ -859,7 +859,7 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/to-webp": {
-    title: "Free Image to WebP Converter — Convert JPG/PNG to WebP Online | SmartUtilitiesAI",
+    title: "Free Image to WebP Converter for JPG and PNG | SmartUtilitiesAI",
     description:
       "Convert JPG, PNG, GIF and other image formats to WebP for faster web loading. Batch convert, control quality, instant download — 100% free, no uploads.",
     canonicalPath: "/tools/image-tools/to-webp",
@@ -883,9 +883,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/image-tools/filters/grayscale": {
-    title: "Free Grayscale Image Converter — Convert Photo to Black & White | SmartUtilitiesAI",
+    title: "Grayscale Converter: Photo to Black and White, Free | SmartUtilitiesAI",
     description:
-      "Convert any photo to grayscale or black and white online for free. Supports batch conversion with adjustable contrast — instant download, no uploads, 100% private.",
+      "Convert any photo to grayscale or black and white for free. Batch convert, adjust the contrast and download. No uploads, so photos stay private.",
     canonicalPath: "/tools/image-tools/filters/grayscale",
     ogImage: "https://www.smartutilitiesai.com/assets/og/tools-image-tools-grayscale.png",
   },
@@ -893,9 +893,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   // ─── PDF Tools ────────────────────────────────────────────────────────────
 
   "/tools/pdf": {
-    title: "Free Online PDF Tools — 25+ Tools: Merge, Split, Compress, Convert & More",
+    title: "Free Online PDF Tools: Merge, Split, Compress, Convert — SmartUtilitiesAI",
     description:
-      "25+ free online PDF tools: merge, split, compress, convert, OCR, protect, watermark, crop, redact, repair, add page numbers, Excel to PDF, scan to PDF and more. 100% private — all processing happens locally in your browser, no uploads ever.",
+      "Free online PDF tools: merge, split, compress, convert, OCR, protect, watermark, crop and redact. Your files are processed in your browser.",
     canonicalPath: "/tools/pdf",
     robots: "index,follow",
     ogType: "website",
@@ -1924,9 +1924,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/audio-video-studio/resize-aspect": {
-    title: "Free Reel Maker with Auto Captions in Hindi, Hinglish and English — SmartUtilitiesAI",
+    title: "Free Reel Maker with Auto Captions (Hindi, English) — SmartUtilitiesAI",
     description:
-      "Make Instagram Reels and YouTube Shorts in your browser. Join clips and photos, resize to 9:16, add automatic Hindi, Hinglish or English captions and music, and download an MP4 with no watermark.",
+      "Make Reels and Shorts in your browser: join clips, resize to 9:16, add Hindi or English captions and music, and download an MP4 with no watermark.",
     canonicalPath: "/tools/audio-video-studio/resize-aspect",
     robots: "index,follow",
     ogType: "website",
@@ -1937,7 +1937,7 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   "/tools/audio-video-studio/text-to-voice": {
     title: "Text to Voice in Your Language, Free — SmartUtilitiesAI",
     description:
-      "Turn text into speech in Hindi, Tamil, Telugu, Bengali, English and more. The voice runs on your device, so your text is not uploaded. Save the audio or share it.",
+      "Turn text into speech in Hindi, Tamil, Telugu, Bengali, English and more. The voice runs on your device. Save the audio or share it.",
     canonicalPath: "/tools/audio-video-studio/text-to-voice",
     robots: "index,follow",
     ogType: "website",
@@ -2092,9 +2092,9 @@ export const SEO_REGISTRY: Record<string, SeoConfig> = {
   },
 
   "/tools/audio-video-studio/story-audio-reader": {
-    title: "Story Audio Reader — Browser Text-to-Speech for Stories & Articles | SmartUtilitiesAI",
+    title: "Story Audio Reader: Text to Speech for Stories | SmartUtilitiesAI",
     description:
-      "Listen to any story, article, or script aloud in your browser. Private, browser-based text-to-speech reader with paragraph navigation, reading modes, and comfortable playback — no uploads, no cloud.",
+      "Listen to any story, article or script read aloud in your browser, with paragraph navigation and reading modes. No uploads needed.",
     canonicalPath: "/tools/audio-video-studio/story-audio-reader",
     robots: "index,follow",
     ogType: "website",
@@ -2502,60 +2502,60 @@ const PLAIN_PAGES: [path: string, title: string, description: string][] = [
   ['/dev-tools/code-beautifiers/ts-minifier', 'TypeScript Minifier Online Free', 'Minify TypeScript source to make it compact. Paste your code, get the result and copy it. Free online developer tool, no sign-up needed.'],
   ['/dev-tools/data-formatters/clean', 'Text Cleaner Online Free', 'Clean messy text: remove extra spaces, blank lines and unwanted characters, then copy the tidy result. Free, no sign-up.'],
   ['/dev-tools/data-formatters/ini', 'INI and Properties Formatter Online', 'Format and tidy INI and .properties configuration files. Paste, format and copy. Free developer tool, no sign-up.'],
-  ['/dev-tools/data-formatters/md', 'Markdown Preview and Formatter Online', 'Write or paste Markdown, preview the formatted result and tidy the source. Free online tool, no sign-up.'],
-  ['/dev-tools/db-query/json-to-sql', 'JSON to SQL Converter Online', 'Turn JSON data into SQL statements you can run in your database. Free online developer tool, no sign-up.'],
-  ['/dev-tools/db-query/sql-explain-helper', 'SQL Explain Plan Helper Online', 'Make sense of a SQL query plan and spot slow steps. Free online developer tool, no sign-up.'],
-  ['/dev-tools/db-query/sqlserver-formatter', 'SQL Server Query Formatter Online', 'Format SQL Server (T-SQL) queries so they are easy to read and review. Free, no sign-up.'],
-  ['/tools/audio-video-studio/ai-voice-story-studio', 'AI Voice Story Studio', 'Turn a written story into narrated audio and a shareable video. Free online studio, no sign-up.'],
+  ['/dev-tools/data-formatters/md', 'Markdown Preview and Formatter Online', 'Write or paste Markdown, preview the formatted result and tidy the source text. Free online Markdown previewer and formatter, no sign-up needed.'],
+  ['/dev-tools/db-query/json-to-sql', 'JSON to SQL Converter Online', 'Turn JSON data into SQL INSERT statements you can run in your database. Free online JSON to SQL converter for developers, no sign-up needed.'],
+  ['/dev-tools/db-query/sql-explain-helper', 'SQL Explain Plan Helper Online', 'Make sense of a SQL query plan and spot the slow steps before you tune it. Free online SQL EXPLAIN helper for developers, no sign-up needed.'],
+  ['/dev-tools/db-query/sqlserver-formatter', 'SQL Server Query Formatter Online', 'Format SQL Server (T-SQL) queries so they are easy to read, review and debug. Free online SQL formatter for developers, no sign-up needed.'],
+  ['/tools/audio-video-studio/ai-voice-story-studio', 'AI Voice Story Studio', 'Turn a written story into narrated audio and a video you can share. Free online voice story studio that opens in your browser, no sign-up needed.'],
   ['/tools/audio-video-studio/animation-video-studio', 'Animated Video Maker Online Free', 'Create social-ready animated videos from built-in templates with a call-to-action ending. Free, in your browser.'],
   ['/tools/audio-video-studio/creative-video-maker', 'Creative Video Maker Online Free', 'Build creative videos from your photos and text for reels and shorts. Free video maker that runs in your browser.'],
   ['/tools/calculators/ctc-calculator', 'CTC to In-Hand Salary Calculator (India)', 'See where your CTC goes: in-hand salary, PF, tax and gratuity, with charts. Free CTC calculator for employees in India.'],
   ['/tools/calculators/finance/cc-balance-transfer', 'Credit Card Balance Transfer Calculator', 'Compare the cost of moving a credit card balance with what you pay now, including fees. Free online calculator, no sign-up.'],
-  ['/tools/calculators/finance/cc-cash-withdrawal', 'Credit Card Cash Withdrawal Charges Calculator', 'Work out the fee and interest for withdrawing cash on a credit card. Free online calculator, no sign-up.'],
-  ['/tools/calculators/finance/compound-interest', 'Compound Interest Calculator', 'See how your money grows with compound interest over months or years. Free online calculator, no sign-up.'],
-  ['/tools/calculators/finance/emi', 'EMI Calculator for Home, Car and Other Loans', 'Calculate your monthly EMI, total interest and total payment for a loan. Free online calculator, no sign-up.'],
+  ['/tools/calculators/finance/cc-cash-withdrawal', 'Credit Card Cash Withdrawal Charges Calculator', 'Work out the fee and interest you pay for withdrawing cash on a credit card, before you do it. Free online calculator, no sign-up.'],
+  ['/tools/calculators/finance/compound-interest', 'Compound Interest Calculator', 'See how your money grows with compound interest over months or years, and how much is interest. Free online calculator, no sign-up.'],
+  ['/tools/calculators/finance/emi', 'EMI Calculator for Home, Car and Other Loans', 'Calculate your monthly EMI, total interest and total payment for a home, car or personal loan. Free online calculator, no sign-up.'],
   ['/tools/calculators/finance/emi-credit-card-loan', 'Credit Card Loan EMI Calculator', 'Find the monthly EMI and total interest for a loan taken on your credit card. Free online calculator, no sign-up.'],
-  ['/tools/calculators/finance/emi-personal-loan', 'Personal Loan EMI Calculator', 'Work out the monthly EMI and total interest for a personal loan. Free online calculator, no sign-up.'],
-  ['/tools/calculators/finance/fd', 'FD Calculator: Fixed Deposit Maturity', 'Calculate the maturity amount and interest earned on a fixed deposit. Free online calculator, no sign-up.'],
-  ['/tools/calculators/finance/gst', 'GST Calculator: Add or Remove GST', 'Add GST to a price or remove it, and see the tax amount. Free online calculator, no sign-up.'],
-  ['/tools/calculators/finance/gst-discount', 'GST and Discount Calculator', 'Apply a discount and GST together and see the final price. Free online calculator, no sign-up.'],
-  ['/tools/calculators/finance/loan-transfer', 'Loan Balance Transfer Savings Calculator', 'Check how much you could save by moving a loan to a lower interest rate. Free online calculator, no sign-up.'],
-  ['/tools/calculators/finance/rd', 'RD Calculator: Recurring Deposit Maturity', 'Calculate the maturity value of a monthly recurring deposit. Free online calculator, no sign-up.'],
-  ['/tools/calculators/finance/sip', 'SIP Calculator: Mutual Fund Returns Estimate', 'Estimate what a monthly SIP could grow to at a return rate you choose. Free online calculator, no sign-up.'],
-  ['/tools/calculators/shopping/grocery-budget', 'Grocery Budget Calculator', 'Plan your grocery spending and see whether it fits your budget. Free, no sign-up.'],
-  ['/tools/calculators/shopping/gst', 'GST Calculator for Shopping', 'Check the GST amount and final price while you shop. Free, no sign-up.'],
-  ['/tools/calculators/shopping/percentage-off', 'Percentage Off Calculator', 'Find the sale price and how much you save from a percentage discount. Free, no sign-up.'],
-  ['/tools/calculators/shopping/price-compare', 'Unit Price Comparison Calculator', 'Compare pack sizes and prices to find the better value. Free, no sign-up.'],
-  ['/tools/calculators/work/gratuity', 'Gratuity Calculator (India)', 'Estimate the gratuity due based on salary and years of service. Free online calculator.'],
-  ['/tools/calculators/work/hourly-rate', 'Hourly Rate Calculator', 'Turn a monthly or yearly salary into an hourly rate. Free online calculator.'],
-  ['/tools/calculators/work/hra', 'HRA Exemption Calculator (India)', 'Work out how much of your house rent allowance is exempt from tax. Free online calculator.'],
-  ['/tools/calculators/work/inhand-to-ctc', 'In-Hand Salary to CTC Calculator', 'Estimate the CTC needed to get the take-home salary you want. Free online calculator.'],
-  ['/tools/calculators/work/notice-period-buyout', 'Notice Period Buyout Calculator', 'Estimate what it costs to buy out the rest of your notice period. Free online calculator.'],
-  ['/tools/calculators/work/overtime-pay', 'Overtime Pay Calculator', 'Calculate overtime pay from your wage, hours and overtime rate. Free online calculator.'],
-  ['/tools/calculators/work/pf', 'PF Calculator: Provident Fund Estimate', 'Estimate your provident fund contributions and balance over time. Free online calculator.'],
-  ['/tools/calculators/work/salary-hike', 'Salary Hike Calculator', 'See your new salary and the increase from a hike percentage. Free online calculator.'],
-  ['/tools/calculators/work/wfh-cost', 'Work From Home Cost Calculator', 'Add up what working from home costs you each month. Free online calculator.'],
-  ['/barcode/code128', 'Barcode Generator Online Free', 'Create barcodes, sticker sheets and bulk exports. Free online barcode generator, no sign-up.'],
+  ['/tools/calculators/finance/emi-personal-loan', 'Personal Loan EMI Calculator', 'Work out the monthly EMI, total interest and total repayment for a personal loan before you apply. Free online calculator, no sign-up.'],
+  ['/tools/calculators/finance/fd', 'FD Calculator: Fixed Deposit Maturity', 'Calculate the maturity amount and interest earned on a fixed deposit for your rate and term. Free online calculator, no sign-up.'],
+  ['/tools/calculators/finance/gst', 'GST Calculator: Add or Remove GST', 'Add GST to a price or remove it from a total, and see the tax amount and final price clearly. Free online calculator, no sign-up.'],
+  ['/tools/calculators/finance/gst-discount', 'GST and Discount Calculator', 'Apply a discount and GST together to see the tax amount and the final price you will pay. Free online calculator, no sign-up.'],
+  ['/tools/calculators/finance/loan-transfer', 'Loan Balance Transfer Savings Calculator', 'Check how much you could save by moving your loan to a lender with a lower interest rate. Free online calculator, no sign-up.'],
+  ['/tools/calculators/finance/rd', 'RD Calculator: Recurring Deposit Maturity', 'Calculate the maturity value and interest earned on a monthly recurring deposit over your term. Free online calculator, no sign-up.'],
+  ['/tools/calculators/finance/sip', 'SIP Calculator: Mutual Fund Returns Estimate', 'Estimate what a monthly SIP could grow to at the return rate and time period you choose. Free online calculator, no sign-up.'],
+  ['/tools/calculators/shopping/grocery-budget', 'Grocery Budget Calculator', 'Plan your grocery spending, add up what you expect to buy and see whether it fits your budget. Free online calculator, no sign-up needed.'],
+  ['/tools/calculators/shopping/gst', 'GST Calculator for Shopping', 'Check the GST amount and the final price of an item while you shop, so you know what you will pay at the counter. Free online calculator.'],
+  ['/tools/calculators/shopping/percentage-off', 'Percentage Off Calculator', 'Find the sale price of an item and how much money you save from a percentage discount. Free online percentage off calculator, no sign-up.'],
+  ['/tools/calculators/shopping/price-compare', 'Unit Price Comparison Calculator', 'Compare two or more pack sizes by unit price to find which one is better value for money. Free online price comparison calculator, no sign-up.'],
+  ['/tools/calculators/work/gratuity', 'Gratuity Calculator (India)', 'Estimate the gratuity due to you in India, based on your last drawn salary and years of service. Free online gratuity calculator, no sign-up.'],
+  ['/tools/calculators/work/hourly-rate', 'Hourly Rate Calculator', 'Turn a monthly or yearly salary into an hourly rate to compare job offers or price your own time. Free online hourly rate calculator.'],
+  ['/tools/calculators/work/hra', 'HRA Exemption Calculator (India)', 'Work out how much of your house rent allowance (HRA) is exempt from income tax in India, using salary and rent paid. Free online calculator.'],
+  ['/tools/calculators/work/inhand-to-ctc', 'In-Hand Salary to CTC Calculator', 'Estimate the CTC you need to ask for to get the monthly take-home salary you want. Free online in-hand salary to CTC calculator, no sign-up.'],
+  ['/tools/calculators/work/notice-period-buyout', 'Notice Period Buyout Calculator', 'Estimate what it costs to buy out the remaining days of your notice period before you join a new job. Free online calculator, no sign-up.'],
+  ['/tools/calculators/work/overtime-pay', 'Overtime Pay Calculator', 'Calculate your overtime pay from your wage, extra hours worked and overtime rate. Free online overtime calculator, no sign-up needed.'],
+  ['/tools/calculators/work/pf', 'PF Calculator: Provident Fund Estimate', 'Estimate your provident fund (PF) contributions and how the balance could build up over the years. Free online PF calculator, no sign-up.'],
+  ['/tools/calculators/work/salary-hike', 'Salary Hike Calculator', 'See your new salary and how much extra you get each month and year from a hike percentage. Free online salary hike calculator, no sign-up.'],
+  ['/tools/calculators/work/wfh-cost', 'Work From Home Cost Calculator', 'Add up what working from home costs you each month, such as power, internet and supplies. Free online work from home cost calculator.'],
+  ['/barcode/code128', 'Barcode Generator Online Free', 'Create Code 128 and other barcodes, print sticker sheets and export in bulk. Free online barcode generator that works in your browser, no sign-up.'],
   ['/tools/hash-generator/sha256', 'SHA-256 Hash Generator Online', 'Generate SHA-256 and other popular hashes from text. Free online tool, no sign-up.'],
-  ['/tools/car', 'Car Tools and Calculators', 'Free car tools in one place: calculators and helpers for car owners and buyers, no sign-up.'],
-  ['/tools/image-tools/batch-convert', 'Batch Image Converter Online Free', 'Convert many images at once to another format. Free batch converter that works in your browser.'],
-  ['/tools/image-tools/create-gif', 'GIF Maker: Create an Animated GIF', 'Turn a set of photos into an animated GIF. Free GIF maker that works in your browser.'],
-  ['/tools/image-tools/png-to-webp', 'PNG to WebP Converter Online Free', 'Convert PNG to WebP in your browser. Choose a file, convert and download. Free, no sign-up.'],
-  ['/tools/image-tools/svg-to-png', 'SVG to PNG Converter Online Free', 'Convert SVG to PNG in your browser. Choose a file, convert and download. Free, no sign-up.'],
-  ['/tools/image-tools/to-gif', 'Image to GIF Converter Online Free', 'Convert an image to GIF in your browser. Choose a file, convert and download. Free, no sign-up.'],
-  ['/tools/image-tools/webp-to-jpg', 'WebP to JPG Converter Online Free', 'Convert WebP to JPG in your browser. Choose a file, convert and download. Free, no sign-up.'],
-  ['/tools/image-tools/webp-to-png', 'WebP to PNG Converter Online Free', 'Convert WebP to PNG in your browser. Choose a file, convert and download. Free, no sign-up.'],
-  ['/tools/qr/appointment', 'Appointment Booking QR Code Generator Free', 'Make a QR code that opens your booking page. Download it to print or share. Free QR generator, no sign-up.'],
+  ['/tools/car', 'Car Tools and Calculators', 'Free car tools in one place: calculators and helpers for people who own a car or are planning to buy one. Works in your browser, no sign-up.'],
+  ['/tools/image-tools/batch-convert', 'Batch Image Converter Online Free', 'Convert many images at once to another format such as JPG, PNG or WebP. Free batch image converter that works in your browser, no sign-up.'],
+  ['/tools/image-tools/create-gif', 'GIF Maker: Create an Animated GIF', 'Turn a set of photos into an animated GIF and download it. Free online GIF maker that works in your browser, with no sign-up and no install.'],
+  ['/tools/image-tools/png-to-webp', 'PNG to WebP Converter Online Free', 'Convert PNG images to WebP in your browser to make smaller files for your website. Choose a file, convert and download. Free, no sign-up.'],
+  ['/tools/image-tools/svg-to-png', 'SVG to PNG Converter Online Free', 'Convert SVG vector files to PNG images in your browser. Choose a file, convert and download. Free SVG to PNG converter, no sign-up needed.'],
+  ['/tools/image-tools/to-gif', 'Image to GIF Converter Online Free', 'Convert a JPG, PNG or other image to GIF in your browser. Choose a file, convert and download. Free image to GIF converter, no sign-up.'],
+  ['/tools/image-tools/webp-to-jpg', 'WebP to JPG Converter Online Free', 'Convert WebP images to JPG so they open in any app or site. Choose a file, convert in your browser and download. Free, no sign-up.'],
+  ['/tools/image-tools/webp-to-png', 'WebP to PNG Converter Online Free', 'Convert WebP images to PNG and keep transparency. Choose a file, convert in your browser and download. Free converter, no sign-up needed.'],
+  ['/tools/qr/appointment', 'Appointment Booking QR Code Generator Free', 'Make a QR code that opens your booking page, so customers can scan and pick a time. Download it to print or share. Free, no sign-up.'],
   ['/tools/qr/assignment', 'Assignment Submission QR Code Generator Free', 'Make a QR code that opens your assignment submission link. Download it to print or share. Free QR generator, no sign-up.'],
-  ['/tools/qr/attendance', 'Attendance QR Code Generator Free', 'Make a QR code that opens your attendance form. Download it to print or share. Free QR generator, no sign-up.'],
-  ['/tools/qr/brochure', 'Brochure or PDF QR Code Generator Free', 'Make a QR code that opens your brochure or PDF. Download it to print or share. Free QR generator, no sign-up.'],
+  ['/tools/qr/attendance', 'Attendance QR Code Generator Free', 'Make a QR code that opens your attendance form, so people can scan and check in. Download it to print or share. Free, no sign-up.'],
+  ['/tools/qr/brochure', 'Brochure or PDF QR Code Generator Free', 'Make a QR code that opens your brochure or PDF on any phone. Download it to print on flyers or share online. Free QR generator, no sign-up.'],
   ['/tools/qr/business-website', 'Business Website QR Code Generator Free', 'Make a QR code that opens your business website. Download it to print or share. Free QR generator, no sign-up.'],
   ['/tools/qr/class-notes', 'Class Notes QR Code Generator Free', 'Make a QR code that opens class notes or instructions. Download it to print or share. Free QR generator, no sign-up.'],
   ['/tools/qr/email', 'Email QR Code Generator Free', 'Make a QR code that opens a ready-to-send email. Download it to print or share. Free QR generator, no sign-up.'],
   ['/tools/qr/emergency', 'Emergency Call QR Code Generator Free', 'Make a QR code that opens an emergency phone number. Download it to print or share. Free QR generator, no sign-up.'],
   ['/tools/qr/google-review', 'Google Review QR Code Generator Free', 'Make a QR code that opens your Google review page. Download it to print or share. Free QR generator, no sign-up.'],
-  ['/tools/qr/menu', 'Restaurant Menu QR Code Generator Free', 'Make a QR code that opens your menu. Download it to print or share. Free QR generator, no sign-up.'],
-  ['/tools/qr/phone', 'Phone Call QR Code Generator Free', 'Make a QR code that opens your phone number. Download it to print or share. Free QR generator, no sign-up.'],
+  ['/tools/qr/menu', 'Restaurant Menu QR Code Generator Free', 'Make a QR code that opens your restaurant menu, so guests can scan it at the table. Download it to print or share. Free, no sign-up.'],
+  ['/tools/qr/phone', 'Phone Call QR Code Generator Free', 'Make a QR code that opens your phone number, so people can scan it and call you. Download it to print or share. Free, no sign-up.'],
   ['/tools/qr/report', 'Report or Result QR Code Generator Free', 'Make a QR code that opens a report or result link. Download it to print or share. Free QR generator, no sign-up.'],
 ];
 

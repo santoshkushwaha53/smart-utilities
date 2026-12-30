@@ -51,7 +51,7 @@ export class TrustHeroComponent implements OnDestroy {
 
   constructor() {
     afterEveryRender(() => {
-      const own = Array.from(document.querySelectorAll("h1")).some((h) => !this.host.nativeElement.contains(h));
+      const own = Array.from(document.querySelectorAll("h1")).some((h) => !this.host.nativeElement.contains(h) && h.getClientRects().length > 0);
       if (own !== this.pageHasH1()) this.pageHasH1.set(own);
     });
 
