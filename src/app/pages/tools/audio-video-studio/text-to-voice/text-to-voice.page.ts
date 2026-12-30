@@ -2,7 +2,7 @@ import { Component, OnDestroy, computed, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 
-import { INDIAN_NAME_LANGS, LANGUAGES, LICENSE_URL, MODELS, ModelId, PACES, VOICES, megabytes, recommended } from "./voice-catalog";
+import { INDIAN_LANGUAGES, INDIAN_NAME_LANGS, MODEL_TAG, OTHER_LANGUAGES, LANGUAGES, LICENSE_URL, MODELS, ModelId, PACES, VOICES, megabytes, recommended } from "./voice-catalog";
 
 const CACHE = "voice-model-v1";
 const CHOICE = "voice-model-choice";
@@ -19,7 +19,8 @@ export class TextToVoicePage implements OnDestroy {
   readonly voices = VOICES;
   readonly indianNameLangs = INDIAN_NAME_LANGS;
   readonly paces = PACES;
-  readonly languages = LANGUAGES;
+  readonly indianLanguages = INDIAN_LANGUAGES;
+  readonly otherLanguages = OTHER_LANGUAGES;
   readonly license = LICENSE_URL;
   readonly suggested = recommended();
   readonly supported = typeof Worker !== "undefined" && typeof caches !== "undefined" && typeof WebAssembly !== "undefined";
@@ -35,7 +36,7 @@ export class TextToVoicePage implements OnDestroy {
   readonly busy = computed(() => this.pct() !== null || !!this.working());
 
   text = "";
-  lang = "en";
+  lang = "hi";
   voice = "F1";
   speed = PACES[1].speed;
 
@@ -49,7 +50,8 @@ export class TextToVoicePage implements OnDestroy {
       /* private mode */
     }
     const phoneLang = navigator.language.slice(0, 2);
-    if (LANGUAGES.some((l) => l[0] === phoneLang)) this.lang = phoneLang;
+    // Hindi unless the device is set to another language from the Indian group
+    if (phoneLang === "mr" || phoneLang === "ne") this.lang = phoneLang;
     this.findSaved();
   }
 
@@ -129,7 +131,7 @@ export class TextToVoicePage implements OnDestroy {
     this.error.set("");
     this.dropAudio();
     this.working.set("Getting ready…");
-    this.engine().postMessage({ type: "speak", model: this.model(), text, lang: this.lang, voice: this.voice, speed: this.speed });
+    this.engine().postMessage({ type: "speak", model: this.model(), text, lang: MODEL_TAG[this.lang] ?? this.lang, voice: this.voice, speed: this.speed });
   }
 
   /** hear the chosen voice say a short line */

@@ -42,14 +42,23 @@ export const VOICES = [
 ].map(([id, name, indian]) => ({ id, name, indian, group: id[0] === "F" ? "Female" : "Male" }));
 
 /** languages that show the Indian names */
-export const INDIAN_NAME_LANGS = ["en", "hi"];
+export const INDIAN_NAME_LANGS = ["hi", "mr", "ne", "en"];
 
 export const PACES = [{ name: "Calm", speed: 0.9 }, { name: "Normal", speed: 1.05 }, { name: "Lively", speed: 1.25 }];
 
 /** code, name, a short line used to try a voice */
-export const LANGUAGES: [string, string, string][] = [
-  ["en", "English", "Hello! This is how my voice sounds."],
+/** listed first, under "Indian languages" */
+export const INDIAN_LANGUAGES: [string, string, string][] = [
   ["hi", "Hindi · हिन्दी", "नमस्ते! मेरी आवाज़ ऐसी सुनाई देती है।"],
+  ["mr", "Marathi · मराठी (beta)", "नमस्कार! माझा आवाज असा ऐकू येतो."],
+  ["ne", "Nepali · नेपाली (beta)", "नमस्ते! मेरो आवाज यस्तो सुनिन्छ।"],
+  ["en", "English", "Hello! This is how my voice sounds."],
+];
+
+/** the model has no tag for these; they share the Devanagari script, so they are read with the Hindi one */
+export const MODEL_TAG: Record<string, string> = { mr: "hi", ne: "hi" };
+
+export const OTHER_LANGUAGES: [string, string, string][] = [
   ["id", "Indonesian · Bahasa Indonesia", "Halo! Beginilah suara saya."],
   ["es", "Spanish · Español", "¡Hola! Así suena mi voz."],
   ["ar", "Arabic · العربية", "مرحبا! هكذا يبدو صوتي."],
@@ -80,6 +89,8 @@ export const LANGUAGES: [string, string, string][] = [
   ["lv", "Latvian · Latviešu", "Sveiki! Tā skan mana balss."],
   ["lt", "Lithuanian · Lietuvių", "Sveiki! Taip skamba mano balsas."],
 ];
+
+export const LANGUAGES = [...INDIAN_LANGUAGES, ...OTHER_LANGUAGES];
 
 /** Which one to offer first. Browsers reveal little, so the rule is cautious. */
 export function recommended(): ModelId {

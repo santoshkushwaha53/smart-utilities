@@ -34,10 +34,15 @@
     <h2><em>2</em> Choose how it sounds</h2>
     <label>Language
       <select [(ngModel)]="lang">
-        @for (l of languages; track l[0]) { <option [value]="l[0]">{{ l[1] }}</option> }
+        <optgroup label="Indian languages">
+          @for (l of indianLanguages; track l[0]) { <option [value]="l[0]">{{ l[1] }}</option> }
+        </optgroup>
+        <optgroup label="Other languages">
+          @for (l of otherLanguages; track l[0]) { <option [value]="l[0]">{{ l[1] }}</option> }
+        </optgroup>
       </select>
     </label>
-    <p class="note">Malay, Tamil and Chinese are not supported by this voice model yet.</p>
+    <p class="note">Tamil, Telugu, Bengali, Malay and Chinese are not supported by this voice model yet. Marathi and Nepali are in beta.</p>
     @for (g of ['Female', 'Male']; track g) {
       <div class="chips" role="group" [attr.aria-label]="g + ' voices'">
         @for (v of voices; track v.id) {
