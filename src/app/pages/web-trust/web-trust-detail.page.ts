@@ -27,7 +27,7 @@ export class WebTrustDetailPage {
     return WEB_TRUST_TOOLS.filter((x) => x.slug !== current.slug).slice(0, 3);
   });
 
-  protected readonly urlInput = signal('https://smartutilitiesai.com');
+  protected readonly urlInput = signal('https://www.smartutilitiesai.com');
   protected readonly inputError = signal('');
   protected readonly hasAnalyzed = signal(false);
 

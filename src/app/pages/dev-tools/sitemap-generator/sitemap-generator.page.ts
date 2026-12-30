@@ -110,7 +110,7 @@ export class SitemapGeneratorPage {
   brand = 'SmartUtilitiesAI';
 
   // ---------- Inputs ----------
-  baseUrl = signal<string>('https://smartutilitiesai.com');
+  baseUrl = signal<string>('https://www.smartutilitiesai.com');
   includeWww = signal<boolean>(true);
   includeNonWww = signal<boolean>(false);
 
@@ -164,7 +164,7 @@ export class SitemapGeneratorPage {
   warnings = computed(() => {
     const w: string[] = [];
     const base = this.baseNormalized();
-    if (!base) w.push('Enter a valid Base URL (example: https://smartutilitiesai.com).');
+    if (!base) w.push('Enter a valid Base URL (example: https://www.smartutilitiesai.com).');
     if (base && !/^https:\/\//i.test(base)) w.push('Tip: Use HTTPS for best SEO (https://...).');
 
     const count = this.enabledRows().length;
@@ -354,7 +354,7 @@ export class SitemapGeneratorPage {
 
   // Helpful on-page guidance text for SEO (AdSense friendly)
   seoTips = [
-    'Host your sitemap at https://smartutilitiesai.com/sitemap.xml (root).',
+    'Host your sitemap at https://www.smartutilitiesai.com/sitemap.xml (root).',
     'Submit it in Google Search Console: Indexing → Sitemaps.',
     'Keep URLs clean: avoid query params (?ref=) in sitemaps.',
     'Use canonical tags on pages to prevent duplicates.',

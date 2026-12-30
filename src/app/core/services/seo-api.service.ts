@@ -190,7 +190,7 @@ export class SeoApiService {
         canonicalPath: reg.canonicalPath ?? entry.routePath,
         robots:        (reg.robots ?? 'index,follow') as SeoRecord['robots'],
         ogType:        reg.ogType ?? 'website',
-        ogImage:       reg.ogImage ?? 'https://smartutilitiesai.com/assets/og/default.png',
+        ogImage:       reg.ogImage ?? 'https://www.smartutilitiesai.com/assets/og/default.png',
         ogImageWidth:  reg.ogImageWidth ?? 1200,
         ogImageHeight: reg.ogImageHeight ?? 630,
         twitterCard:   (reg.twitterCard ?? 'summary_large_image') as SeoRecord['twitterCard'],

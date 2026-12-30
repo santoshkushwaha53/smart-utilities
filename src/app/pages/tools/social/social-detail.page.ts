@@ -43,7 +43,7 @@ export class SocialDetailPage {
   tool = signal(findSocialTool("instagram-bio-generator"));
 
   copiedToast = "";
-  currentUrl = "https://smartutilitiesai.com/tools/social/instagram-bio-generator";
+  currentUrl = "https://www.smartutilitiesai.com/tools/social/instagram-bio-generator";
 
   /** ✅ TrustHeroService injected */
   private trustHero = inject(TrustHeroService);
@@ -151,7 +151,7 @@ ngOnDestroy(): void
     const found = findSocialTool(slug);
     this.tool.set(found || findSocialTool("instagram-bio-generator"));
 
-    this.currentUrl = `https://smartutilitiesai.com/tools/social/${this.slug}`;
+    this.currentUrl = `https://www.smartutilitiesai.com/tools/social/${this.slug}`;
 
     const t = this.tool();
 
@@ -438,7 +438,7 @@ ngOnDestroy(): void
       return;
     }
 
-    const url = new URL(base, "https://smartutilitiesai.com");
+    const url = new URL(base, "https://www.smartutilitiesai.com");
     const setIf = (k: string, v: string) => {
       const val = (v || "").trim();
       if (val) url.searchParams.set(k, val);

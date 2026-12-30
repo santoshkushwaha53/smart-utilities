@@ -168,7 +168,7 @@ export class EmailTextUtilsPage {
   // ============ Page copy ============
   privacyLine = "Privacy-first: runs locally in your browser — no uploads.";
   adsenseSafeNote = "No data is uploaded. Everything stays on your device.";
-  currentUrl = "https://smartutilitiesai.com/tools/office-tools/email-text-utils";
+  currentUrl = "https://www.smartutilitiesai.com/tools/office-tools/email-text-utils";
 
   // ============ Share widget ============
   shareWidgetEnabled = true;

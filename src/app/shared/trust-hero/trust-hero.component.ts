@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, inject, signal, OnDestroy } from "@angular/core";
+import { Component, ElementRef, afterEveryRender, inject, signal, OnDestroy } from "@angular/core";
 import { ActivatedRoute, NavigationEnd, Router } from "@angular/router";
 import { filter, Subscription } from "rxjs";
 import { TrustHeroService } from "./trust-hero.service";
@@ -37,6 +37,9 @@ export class TrustHeroComponent implements OnDestroy {
   private trustHeroSvc = inject(TrustHeroService);
 
   private sub = new Subscription();
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** true when the page below brings its own main heading */
+  readonly pageHasH1 = signal(false);
 
   cfg = signal<Required<TrustHeroConfig>>({
     enabled: true,
@@ -47,6 +50,11 @@ export class TrustHeroComponent implements OnDestroy {
   });
 
   constructor() {
+    afterEveryRender(() => {
+      const own = Array.from(document.querySelectorAll("h1")).some((h) => !this.host.nativeElement.contains(h));
+      if (own !== this.pageHasH1()) this.pageHasH1.set(own);
+    });
+
     // 1) When route changes, recompute base from route + then apply override (if any)
     this.sub.add(
       this.router.events

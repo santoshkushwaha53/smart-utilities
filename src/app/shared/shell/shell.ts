@@ -94,28 +94,28 @@ export class ShellComponent implements OnInit, OnDestroy {
       "@graph": [
         {
           "@type": "WebSite",
-          "@id": "https://smartutilitiesai.com/#website",
+          "@id": "https://www.smartutilitiesai.com/#website",
           "name": "SmartUtilitiesAI",
-          "url": "https://smartutilitiesai.com",
+          "url": "https://www.smartutilitiesai.com",
           "description": "100+ free browser-based tools: PDF utilities, image compressor, QR generator, AI prompts, calculators, and developer helpers.",
           "inLanguage": "en-US",
           "potentialAction": {
             "@type": "SearchAction",
             "target": {
               "@type": "EntryPoint",
-              "urlTemplate": "https://smartutilitiesai.com/?q={search_term_string}"
+              "urlTemplate": "https://www.smartutilitiesai.com/?q={search_term_string}"
             },
             "query-input": "required name=search_term_string"
           }
         },
         {
           "@type": "Organization",
-          "@id": "https://smartutilitiesai.com/#organization",
+          "@id": "https://www.smartutilitiesai.com/#organization",
           "name": "SmartUtilitiesAI",
-          "url": "https://smartutilitiesai.com",
+          "url": "https://www.smartutilitiesai.com",
           "logo": {
             "@type": "ImageObject",
-            "url": "https://smartutilitiesai.com/assets/favicon/android-chrome-192x192.png",
+            "url": "https://www.smartutilitiesai.com/assets/favicon/android-chrome-192x192.png",
             "width": 192,
             "height": 192
           }
@@ -166,7 +166,7 @@ export class ShellComponent implements OnInit, OnDestroy {
           "Compress, convert, QR tools, and developer helpers — runs locally in your browser.",
         canonicalPath: "/",
         ogType: "website",
-        ogImage: "https://smartutilitiesai.com/assets/og/default.png",
+        ogImage: "https://www.smartutilitiesai.com/assets/og/default.png",
         ogImageWidth: 1200,
         ogImageHeight: 630,
         twitterCard: "summary_large_image",
@@ -187,7 +187,17 @@ export class ShellComponent implements OnInit, OnDestroy {
         ? { ...fallback, ...registryConfig }
         : fallback;
 
-    this.seo.apply(configToApply);
+    let page = this.route;
+    while (page.firstChild) page = page.firstChild;
+    if (page.routeConfig?.path === "**") {
+      // an address that does not exist: keep it out of search, the page sets its own title
+      this.seo.setRobots("noindex,follow");
+      this.seo.removeCanonical();
+      return;
+    }
+
+    // a page with no entry of its own still points to itself, never to the home page
+    this.seo.apply(apiConfig || registryConfig ? configToApply : { ...configToApply, canonicalPath: cleanPath });
   }
 
   private applyShellFlagsFromRoute(): void {

@@ -71,7 +71,7 @@ export class SocialHubPage {
   ) {}
 
   ngOnInit() {
-    const url = "https://smartutilitiesai.com/tools/social";
+    const url = "https://www.smartutilitiesai.com/tools/social";
 
     // SEO for hub
     const pageTitle = "Social Media Tools – Bio, Hashtags, Captions, Hooks, WhatsApp, UTM";

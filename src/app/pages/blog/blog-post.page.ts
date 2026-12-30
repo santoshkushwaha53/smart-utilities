@@ -17,7 +17,7 @@ export class BlogPostPage {
   private meta = inject(Meta);
   private store = inject(BlogStore);
 
-  baseUrl = "https://smartutilitiesai.com";
+  baseUrl = "https://www.smartutilitiesai.com";
   railQuery = signal("");
 
   slug = computed(() => this.route.snapshot.paramMap.get("slug") || "");

@@ -1,7 +1,11 @@
 @if (cfg().enabled) {
   <section class="pageHead">
     <!-- Visual heading only: pages keep their own H1 where they have one -->
-    <div class="pageTitle" role="heading" aria-level="2">{{ cfg().title }}</div>
+    @if (pageHasH1()) {
+      <div class="pageTitle" role="heading" aria-level="2">{{ cfg().title }}</div>
+    } @else {
+      <h1 class="pageTitle">{{ cfg().title }}</h1>
+    }
     <p class="pageSub">{{ cfg().subtitle }}</p>
   </section>
 }

@@ -701,7 +701,7 @@ Tip: Keep title under ~60 chars, description under ~160 chars.`;
     try {
       if (isPlatformBrowser(this.platformId)) return location.href;
     } catch {}
-    return "https://smartutilitiesai.com/tools/social";
+    return "https://www.smartutilitiesai.com/tools/social";
   }
 
   private safeOriginFallback(base: string): string {
@@ -709,7 +709,7 @@ Tip: Keep title under ~60 chars, description under ~160 chars.`;
       if (isPlatformBrowser(this.platformId)) return location.origin;
     } catch {}
     // If SSR or invalid base: try common domain
-    return "https://smartutilitiesai.com";
+    return "https://www.smartutilitiesai.com";
   }
 
   // =========================

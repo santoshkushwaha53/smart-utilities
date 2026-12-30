@@ -23,7 +23,7 @@ export interface SeoConfig {
 @Injectable({ providedIn: "root" })
 export class SeoService {
   /** ✅ Set your real production origin here (or from environment) */
-  private readonly SITE_ORIGIN = "https://smartutilitiesai.com";
+  private readonly SITE_ORIGIN = "https://www.smartutilitiesai.com";
 
   constructor(
     private titleSrv: Title,
@@ -34,7 +34,6 @@ export class SeoService {
 
   /** ✅ origin that works in browser + SSR */
   private getOrigin(): string {
-    if (isPlatformBrowser(this.platformId)) return window.location.origin;
     return this.SITE_ORIGIN;
   }
 
@@ -42,6 +41,8 @@ export class SeoService {
   apply(config: SeoConfig): void {
     if (!config) return;
 
+    // search results cut long titles, so the brand name goes first
+    if (config.title && config.title.length > 65) config = { ...config, title: config.title.replace(/\s+[—|-]\s+SmartUtilitiesAI$/, "") };
     if (config.title) this.setTitle(config.title);
     if (config.description) this.setDescription(config.description);
 
@@ -102,8 +103,13 @@ export class SeoService {
     this.setMetaTag("name", "robots", value);
   }
 
+  removeCanonical(): void {
+    this.doc.querySelector('link[rel="canonical"]')?.remove();
+  }
+
   setCanonical(pathOrUrl: string): void {
-    const href = this.getAbsoluteUrl(pathOrUrl);
+    // saved records may still use the address without www
+    const href = this.getAbsoluteUrl(pathOrUrl)?.replace("//smartutilitiesai.com", "//www.smartutilitiesai.com");
     if (!href) return;
 
     let link = this.doc.querySelector<HTMLLinkElement>('link[rel="canonical"]');

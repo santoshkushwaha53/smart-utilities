@@ -11,7 +11,7 @@ import { DESIGNS, Design, SIZES, Size, Art, codeImage, drawArt, scannable } from
 import { PHOTO_STYLES, Photo, PhotoStyleId, SAMPLES, loadPhoto, samplePhoto } from "./qr-photo";
 import { recordReel, reelType } from "./qr-reel";
 
-const SAMPLE = "https://smartutilitiesai.com/tools/qr";
+const SAMPLE = "https://www.smartutilitiesai.com/tools/qr";
 
 @Component({
   standalone: true,
