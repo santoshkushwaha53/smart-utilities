@@ -1,5 +1,5 @@
 <div class="dp">
-  <div class="split" [class.folded]="!open()" [class.full]="full()" [class.clean]="clean()">
+  <div class="split" [class.folded]="!open()" [class.full]="full()" [class.clean]="clean()" [class.recording]="rec.recording()">
     <header>
       <h1>Device Preview</h1>
       <p>See your website on phones, tablets and computers, and record it.</p>
@@ -25,32 +25,9 @@
 
         @if (open()) {
           <span class="lbl">Device</span>
-          <label class="pick">
-            <su-icon name="device" />
-            <span class="txt">{{ deviceName() }}</span>
-            <small aria-hidden="true">▾</small>
-            <select id="dp-device" aria-label="Device" (change)="pick($any($event.target).value)">
-          <optgroup label="Phones">
-            @for (d of devices; track d.id) {
-              @if (d.kind === "phone") { <option [value]="d.id" [selected]="!compare() && deviceId() === d.id">{{ d.name }} ({{ d.w }} × {{ d.h }})</option> }
-            }
-          </optgroup>
-          <optgroup label="Tablets">
-            @for (d of devices; track d.id) {
-              @if (d.kind === "tablet") { <option [value]="d.id" [selected]="!compare() && deviceId() === d.id">{{ d.name }} ({{ d.w }} × {{ d.h }})</option> }
-            }
-          </optgroup>
-          <optgroup label="Computers">
-            @for (d of devices; track d.id) {
-              @if (d.kind === "screen") { <option [value]="d.id" [selected]="!compare() && deviceId() === d.id">{{ d.name }} ({{ d.w }} × {{ d.h }})</option> }
-            }
-          </optgroup>
-          <optgroup label="More">
-            <option value="custom" [selected]="!compare() && deviceId() === 'custom'">Custom size</option>
-            <option value="compare" [selected]="compare()">Compare phone, tablet and laptop</option>
-          </optgroup>
-            </select>
-          </label>
+          <button type="button" class="pick" id="dp-device" aria-haspopup="dialog" (click)="picking.set(true)">
+            <su-icon name="device" /><span class="txt">{{ deviceName() }}</span><small aria-hidden="true">▾</small>
+          </button>
 
           @if (!compare() && deviceId() === "custom") {
             <div class="custom">
@@ -74,7 +51,7 @@
           </button>
         }
         @if (open() && canRecord) {
-          <p class="hint">{{ rec.recording() ? "Recording only the device. Click Stop to save the video." : "One click, then Allow. The video saves to your Downloads folder." }}</p>
+          <p class="hint">{{ rec.recording() ? "Recording only the device screen. Click Stop to save the video." : "Records only what is on the device screen. Click, then Allow. Saves to Downloads." }}</p>
         }
         @if (open() && loaded(); as page) {
           <button type="button" class="act" (click)="reload()"><su-icon name="rotate" /><span class="txt">Reload</span></button>
@@ -99,7 +76,7 @@
                   @if (loaded(); as page) {
                     @for (n of [reloads()]; track n) {
                       <iframe (load)="nudge($event)" [src]="page.safe" [title]="'Preview on ' + f.name" referrerpolicy="no-referrer" allow="local-network-access"
-                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe><div class="crop" aria-hidden="true"></div>
                     }
                   } @else {
                     <div class="empty">
@@ -122,8 +99,8 @@
         <div class="card" role="dialog" aria-label="Recording">
           <button type="button" class="x" aria-label="Close" (click)="howTo.set(false)">×</button>
           <b>Record with your phone</b>
-          <p>This browser cannot record the screen from a web page. Open the clean view, start your phone's screen recorder (iPhone: Control Center, Android: Quick Settings), then stop it when done. The video is saved on your phone, ready to share.</p>
-          <p>On a computer, Chrome or Edge can record just the device frame here.</p>
+          <p>This browser cannot record the screen from a web page. The clean view shows only the device screen. Open it, start your phone's screen recorder (iPhone: Control Center, Android: Quick Settings), then stop it when done. The video is saved on your phone, ready to share.</p>
+          <p>On a computer, Chrome or Edge can record just the device screen here.</p>
           <button type="button" (click)="openCleanView()">Open clean view</button>
         </div>
       }
@@ -157,6 +134,32 @@
       <p>It shows your layout at each screen size. It does not turn your browser into iPhone Safari or Android Chrome, so touch behaviour, fonts and browser bars can differ. Check on a real device before release.</p>
     </details>
   </section>
+
+    @if (picking()) {
+      <div class="shade" (click)="picking.set(false)"></div>
+      <div class="picker" role="dialog" aria-label="Choose a device">
+        <div class="find">
+          <input type="search" aria-label="Search devices" placeholder="Search: iPhone 16, S24, Oppo…" [value]="query()" (input)="query.set($any($event.target).value)" />
+          <button type="button" aria-label="Close" (click)="picking.set(false)">×</button>
+        </div>
+        <div class="quick">
+          <button type="button" [class.on]="!compare() && deviceId() === 'custom'" (click)="choose('custom')">Custom size</button>
+          <button type="button" [class.on]="compare()" (click)="choose('compare')">Compare 3</button>
+        </div>
+        <div class="list">
+          @for (g of found(); track g.name) {
+            <h3>{{ g.name }}</h3>
+            @for (d of g.devices; track d.id) {
+              <button type="button" [attr.data-id]="d.id" [class.on]="!compare() && deviceId() === d.id" (click)="choose(d.id)">
+                <span>{{ d.name }}</span><small>{{ d.w }} × {{ d.h }}</small>
+              </button>
+            }
+          } @empty {
+            <p>No device matches. Use Custom size.</p>
+          }
+        </div>
+      </div>
+    }
 
     @if (clean()) { <button type="button" class="leave" aria-label="Exit clean view" (click)="setFull(false)">×</button> }
   </div>

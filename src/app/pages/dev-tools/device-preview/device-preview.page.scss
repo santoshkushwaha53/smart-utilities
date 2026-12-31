@@ -167,3 +167,29 @@ header { grid-area: head; }
   .split .rail > .rec { min-height: 48px !important; }
   .rail .lbl { font-size: 11px; }
 }
+
+/* device list with search */
+.shade { position: fixed; inset: 0; z-index: 3150; background: rgba(10, 10, 25, .5); }
+.picker { position: fixed; z-index: 3200; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: 460px; height: min(640px, 80vh); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 20px; background: var(--bg, #fff); color: var(--text); box-shadow: 0 24px 60px rgba(0, 0, 0, .4); }
+.picker .find, .picker .quick { display: flex; gap: 8px; }
+.picker input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.picker button { min-height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; font-size: 14px !important; cursor: pointer; }
+.picker .find button { width: 48px; font-size: 22px !important; }
+.picker .quick button { flex: 1; }
+.picker .list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.picker h3 { position: sticky; top: 0; margin: 0; padding: 8px 2px 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--bg, #fff); }
+.picker .list button { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; text-align: left; }
+.picker .list small { font-weight: 500; opacity: .75; white-space: nowrap; }
+@media (min-width: 900px) { .picker { top: 50%; bottom: auto; transform: translateY(-50%); } }
+/* a recording is a rectangle: no rounded corners showing the frame */
+.split.recording .screen { border-radius: 0; }
+.split.clean { padding: 0; background: #000; }
+.split.clean .device { background: none; box-shadow: none; border-radius: 0; }
+.split.clean .screen { border-radius: 0; }
+.split.clean .stage { min-height: 100%; padding: 0; gap: 0; }
+.split.clean .stageWrap { height: 100%; border: 0; border-radius: 0; background: #000; position: static; }
+.split.clean .bar { display: none; }
+.leave { opacity: .55; }
+/* the recorded area: a few pixels inside the screen, so no frame edge gets into the video */
+.crop { position: absolute; inset: 3px; pointer-events: none; }
+.split.recording .screen { position: relative; }

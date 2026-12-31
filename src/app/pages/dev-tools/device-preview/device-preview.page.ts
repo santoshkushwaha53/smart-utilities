@@ -1,21 +1,9 @@
 import { Component, ElementRef, afterNextRender, computed, inject, signal, viewChild, DestroyRef } from "@angular/core";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { PreviewRecorder } from "./preview-recorder";
+import { DEVICES, Device, Kind } from "./devices";
 import { IconComponent } from "../../../shared/ui/icon";
 
-type Kind = "phone" | "tablet" | "screen";
-type Device = { id: string; name: string; w: number; h: number; kind: Kind };
-
-const DEVICES: Device[] = [
-  { id: "small", name: "Small phone", w: 360, h: 640, kind: "phone" },
-  { id: "android", name: "Android phone", w: 360, h: 800, kind: "phone" },
-  { id: "iphone", name: "iPhone size", w: 390, h: 844, kind: "phone" },
-  { id: "large", name: "Large phone", w: 430, h: 932, kind: "phone" },
-  { id: "tablet", name: "Tablet", w: 768, h: 1024, kind: "tablet" },
-  { id: "tablet-l", name: "Large tablet", w: 1024, h: 1366, kind: "tablet" },
-  { id: "laptop", name: "Laptop", w: 1366, h: 768, kind: "screen" },
-  { id: "desktop", name: "Desktop", w: 1920, h: 1080, kind: "screen" },
-];
 const BEZEL: Record<Kind, number> = { phone: 12, tablet: 18, screen: 14 };
 
 /** Turns what was typed into a web address, or null. Only http and https are ever framed. */
@@ -64,7 +52,22 @@ export class DevicePreviewPage {
   /** the side menu: folds to a thin strip so the preview gets the room */
   readonly open = signal(true);
   readonly full = signal(false);
-  readonly deviceId = signal("iphone");
+  readonly deviceId = signal("iphone-15");
+  readonly picking = signal(false);
+  readonly query = signal("");
+  /** every typed word must appear in the brand, name or size */
+  readonly found = computed(() => {
+    const words = this.query().toLowerCase().split(/\s+/).filter(Boolean);
+    const groups: { name: string; devices: Device[] }[] = [];
+    for (const d of DEVICES) {
+      const text = `${d.group} ${d.name} ${d.w}x${d.h}`.toLowerCase();
+      if (!words.every((w) => text.includes(w))) continue;
+      const last = groups[groups.length - 1];
+      if (last?.name === d.group) last.devices.push(d);
+      else groups.push({ name: d.group, devices: [d] });
+    }
+    return groups;
+  });
   readonly landscape = signal(false);
   readonly compare = signal(false);
   readonly customW = signal(375);
@@ -77,7 +80,7 @@ export class DevicePreviewPage {
 
   readonly deviceName = computed(() => this.compare() ? "3 devices" : DEVICES.find((d) => d.id === this.deviceId())?.name ?? "Custom size");
   readonly address = computed(() => this.loaded()?.href.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? "");
-  readonly canRotate = computed(() => this.compare() || !["laptop", "desktop"].includes(this.deviceId()));
+  readonly canRotate = computed(() => this.compare() || DEVICES.find((d) => d.id === this.deviceId())?.kind !== "screen");
 
   /** what is on the stage, each drawn at its real CSS size and then scaled to fit */
   readonly frames = computed(() => {
@@ -85,20 +88,21 @@ export class DevicePreviewPage {
     const many = this.compare();
     const width = this.stageWidth();
     // room left under the site header and address bar, so the whole device is in view
-    const chrome = this.full() ? (this.clean() ? 24 : 90) : this.tabBar() ? 215 : 248;
+    const chrome = this.full() ? (this.clean() ? 0 : 90) : this.tabBar() ? 215 : 248;
     const tall = Math.max(320, this.viewHeight() - chrome);
     const list: Device[] = many
-      ? DEVICES.filter((d) => d.id === "iphone" || d.id === "tablet" || d.id === "laptop")
+      ? DEVICES.filter((d) => d.id === "iphone-15" || d.id === "ipad-10th-gen" || d.id === "laptop")
       : [
           this.deviceId() === "custom"
-            ? { id: "custom", name: "Custom size", w: this.customW(), h: this.customH(), kind: "phone" as Kind }
+            ? { id: "custom", group: "", name: "Custom size", w: this.customW(), h: this.customH(), kind: "phone" as Kind }
             : DEVICES.find((d) => d.id === this.deviceId())!,
         ];
     return list.map((d) => {
       const rotate = turned && d.kind !== "screen";
       const w = rotate ? d.h : d.w;
       const h = rotate ? d.w : d.h;
-      const pad = BEZEL[d.kind];
+      // the clean view is for a phone's own recorder: just the screen, no frame
+      const pad = this.clean() ? 0 : BEZEL[d.kind];
       const scale = Math.min(1, width / (w + pad * 2), (!many || this.full() ? tall : this.tabBar() ? Math.min(tall, 560) : tall * (d.kind === "screen" ? 0.36 : 0.52)) / (h + pad * 2));
       return {
         key: many ? d.id : "one",
@@ -122,7 +126,7 @@ export class DevicePreviewPage {
       measure();
       const watch = new ResizeObserver(measure);
       watch.observe(el);
-      const esc = (e: KeyboardEvent) => e.key === "Escape" && this.setFull(false);
+      const esc = (e: KeyboardEvent) => e.key === "Escape" && (this.picking() ? this.picking.set(false) : this.setFull(false));
       window.addEventListener("resize", measure);
       window.addEventListener("keydown", esc);
       destroy.onDestroy(() => {
@@ -175,8 +179,8 @@ export class DevicePreviewPage {
       return;
     }
     const stage = this.stage()?.nativeElement;
-    // one device: just its frame. Comparing: all of them.
-    const target = this.compare() ? stage : stage?.querySelector(".box");
+    // only what is inside the device: no frame, no page. When comparing, the phone's screen.
+    const target = stage?.querySelector(".screen .crop");
     if (!target) return;
     if (!this.loaded()) {
       this.rec.problem.set("Enter a website address and click Show first.");
@@ -248,6 +252,12 @@ export class DevicePreviewPage {
     this.show();
   }
 
+  choose(id: string): void {
+    this.pick(id);
+    this.picking.set(false);
+    this.query.set("");
+  }
+
   pick(id: string): void {
     if (id === "compare") {
       this.compare.set(true);
@@ -255,7 +265,7 @@ export class DevicePreviewPage {
     }
     this.compare.set(false);
     this.deviceId.set(id);
-    if (id === "laptop" || id === "desktop") this.landscape.set(false);
+    if (DEVICES.find((d) => d.id === id)?.kind === "screen") this.landscape.set(false);
   }
 
   setSize(which: "w" | "h", value: string): void {
