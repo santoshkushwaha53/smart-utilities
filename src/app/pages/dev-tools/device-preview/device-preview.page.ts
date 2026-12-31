@@ -1,10 +1,9 @@
 import { Component, ElementRef, afterNextRender, computed, inject, signal, viewChild, DestroyRef } from "@angular/core";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { PreviewRecorder } from "./preview-recorder";
-import { DEVICES, Device, Kind } from "./devices";
+import { BODY, DEVICES, Device, Kind, lookOf } from "./devices";
 import { IconComponent } from "../../../shared/ui/icon";
 
-const BEZEL: Record<Kind, number> = { phone: 12, tablet: 18, screen: 14 };
 
 /** Turns what was typed into a web address, or null. Only http and https are ever framed. */
 export function toWebAddress(typed: string): URL | null {
@@ -101,14 +100,29 @@ export class DevicePreviewPage {
       const rotate = turned && d.kind !== "screen";
       const w = rotate ? d.h : d.w;
       const h = rotate ? d.w : d.h;
+      const look = lookOf(d);
+      const body = BODY[look];
       // the clean view is for a phone's own recorder: just the screen, no frame
-      const pad = this.clean() ? 0 : BEZEL[d.kind];
-      const scale = Math.min(1, width / (w + pad * 2), (!many || this.full() ? tall : this.tabBar() ? Math.min(tall, 560) : tall * (d.kind === "screen" ? 0.36 : 0.52)) / (h + pad * 2));
+      const bare = this.clean();
+      const px = bare ? 0 : body.side;
+      const top = bare ? 0 : body.top;
+      const bottom = bare ? 0 : body.bottom;
+      // turned phones hide the status bar, like a full-screen browser
+      const status = rotate && d.kind === "phone" ? 0 : body.status;
+      const outerW = w + px * 2;
+      const outerH = h + top + bottom;
+      // phones share one ruler (the largest of them), so a small phone looks small
+      const toScale = !many && !this.full() && d.kind === "phone" && d.id !== "custom";
+      const rulerW = toScale ? Math.max(outerW, rotate ? 980 : 466) : outerW;
+      const rulerH = toScale ? Math.max(outerH, rotate ? 466 : 980) : outerH;
+      const room = !many || this.full() ? tall : this.tabBar() ? Math.min(tall, 560) : tall * (d.kind === "screen" ? 0.36 : 0.52);
+      const scale = Math.min(1, width / rulerW, room / rulerH);
       return {
         key: many ? d.id : "one",
-        name: d.name, kind: d.kind, w, h, pad, scale,
-        boxW: Math.floor((w + pad * 2) * scale),
-        boxH: Math.ceil((h + pad * 2) * scale),
+        name: d.name, kind: d.kind, look, turned: rotate, w, h, status, scale,
+        pad: `${top}px ${px}px ${bottom}px`,
+        boxW: Math.floor(outerW * scale),
+        boxH: Math.ceil(outerH * scale),
       };
     });
   });

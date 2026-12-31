@@ -71,11 +71,14 @@
         @for (f of frames(); track f.key) {
           <figure>
             <div class="box" [style.width.px]="f.boxW" [style.height.px]="f.boxH">
-              <div [class]="'device is-' + f.kind" [style.padding.px]="f.pad" [style.transform]="'scale(' + f.scale + ')'">
+              <div [class]="'device is-' + f.kind + ' look-' + f.look + (f.turned ? ' turned' : '')" [style.padding]="f.pad" [style.transform]="'scale(' + f.scale + ')'">
                 <div class="screen" [style.width.px]="f.w" [style.height.px]="f.h">
+                  @if (f.status) {
+                    <div class="status" aria-hidden="true" [style.height.px]="f.status"><b>9:41</b><i class="cut"></i><span><i class="bars"></i><i class="batt"></i></span></div>
+                  }
                   @if (loaded(); as page) {
                     @for (n of [reloads()]; track n) {
-                      <iframe (load)="nudge($event)" [src]="page.safe" [title]="'Preview on ' + f.name" referrerpolicy="no-referrer" allow="local-network-access"
+                      <iframe (load)="nudge($event)" [src]="page.safe" [title]="'Preview on ' + f.name" [style.height.px]="f.h - f.status" referrerpolicy="no-referrer" allow="local-network-access"
                         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe><div class="crop" aria-hidden="true"></div>
                     }
                   } @else {

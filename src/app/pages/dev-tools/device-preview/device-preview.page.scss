@@ -193,3 +193,51 @@ header { grid-area: head; }
 /* the recorded area: a few pixels inside the screen, so no frame edge gets into the video */
 .crop { position: absolute; inset: 3px; pointer-events: none; }
 .split.recording .screen { position: relative; }
+
+/* ---------- each family has its own body ---------- */
+.screen { display: flex; flex-direction: column; }
+.screen > iframe, .screen > .empty { flex: 0 0 auto; }
+.screen > .empty { flex: 1; min-height: 0; }
+.status { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; background: #fff; color: #000; font: 600 16px/1 system-ui, sans-serif; }
+.status span { display: flex; align-items: center; gap: 7px; }
+.status .bars { width: 18px; height: 12px; background: linear-gradient(90deg, #000 3px, transparent 3px) 0 100% / 5px 40% no-repeat, linear-gradient(90deg, #000 3px, transparent 3px) 5px 100% / 5px 60% no-repeat, linear-gradient(90deg, #000 3px, transparent 3px) 10px 100% / 5px 80% no-repeat, linear-gradient(90deg, #000 3px, transparent 3px) 15px 100% / 5px 100% no-repeat; }
+.status .batt { width: 24px; height: 12px; border: 1.5px solid #000; border-radius: 3px; background: linear-gradient(#000, #000) 2px 2px / 15px 6px no-repeat; }
+.cut { position: absolute; left: 50%; transform: translateX(-50%); background: #000; }
+.device::before, .device::after { content: ""; position: absolute; pointer-events: none; }
+/* iPhone: round corners, buttons on both sides */
+.look-island, .look-notch { background: #2b2a33 !important; }
+.device.look-island { border-radius: 66px; }
+.look-island .screen { border-radius: 55px; }
+.look-island .cut { top: 11px; width: 122px; height: 35px; border-radius: 20px; }
+.look-island .status, .look-notch .status { padding: 0 34px; }
+.device.look-notch { border-radius: 62px; }
+.look-notch .screen { border-radius: 48px; }
+.look-notch .cut { top: 0; width: 170px; height: 31px; border-radius: 0 0 20px 20px; }
+.look-notch .status { font-size: 15px; padding: 0 28px; }
+.look-island::before, .look-notch::before, .look-home::before { left: -4px; top: 170px; width: 4px; height: 70px; border-radius: 3px 0 0 3px; background: #2b2a33; box-shadow: 0 85px 0 #2b2a33; }
+.look-island::after, .look-notch::after, .look-home::after { right: -4px; top: 220px; width: 4px; height: 100px; border-radius: 0 3px 3px 0; background: #2b2a33; }
+/* iPhone SE / 8: forehead, chin and home button */
+.device.look-home { border-radius: 64px; background: #2b2a33; }
+.look-home .screen { border-radius: 2px; }
+.look-home .status { padding: 0 8px; font-size: 13px; }
+.device.look-home:not(.turned) { background: radial-gradient(circle 34px at 50% calc(100% - 52px), #111 0 28px, #777 29px 32px, transparent 33px), linear-gradient(#444, #444) 50% 46px / 64px 8px no-repeat, #2b2a33; }
+/* Android: thin frame, camera hole, buttons on the right only */
+.device.look-punch { border-radius: 44px; background: #101014; }
+.look-punch .screen { border-radius: 36px; }
+.device.look-ultra { border-radius: 18px; background: #3b3a40; }
+.look-ultra .screen { border-radius: 10px; }
+.look-punch .cut, .look-ultra .cut { top: 10px; width: 17px; height: 17px; border-radius: 50%; }
+.device.look-drop { border-radius: 40px; background: #16161b; }
+.look-drop .screen { border-radius: 28px; }
+.look-drop .cut { top: 0; width: 34px; height: 22px; border-radius: 0 0 18px 18px; }
+.look-punch::after, .look-ultra::after, .look-drop::after { right: -4px; top: 180px; width: 4px; height: 110px; border-radius: 0 3px 3px 0; background: #2b2a33; box-shadow: 0 130px 0 0 #2b2a33; }
+.look-punch .status, .look-ultra .status, .look-drop .status { font-size: 14px; padding: 0 22px; }
+.turned::before, .turned::after { display: none; }
+/* tablet, laptop, monitor */
+.look-tablet::before { top: 8px; left: 50%; width: 8px; height: 8px; border-radius: 50%; background: #3a3a48; }
+.device.look-laptop { border-radius: 18px 18px 6px 6px; }
+.look-laptop::after { left: 0; right: 0; bottom: -2px; height: 16px; border-radius: 2px 2px 16px 16px; background: linear-gradient(#cfd2dc, #8b8f9c); }
+.look-monitor::after { left: 50%; bottom: 10px; width: 16%; height: 8px; transform: translateX(-50%); border-radius: 4px; background: #8b8f9c; }
+.split.clean .device { background: none !important; }
+.split.clean .device::before, .split.clean .device::after, .split.clean .cut { display: none; }
+.split.clean .screen, .split.recording .screen { border-radius: 0; }

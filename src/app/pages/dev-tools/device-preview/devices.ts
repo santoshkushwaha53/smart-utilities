@@ -17,3 +17,33 @@ export const DEVICES: Device[] = [
   ...list("Tablets", "tablet", "iPad mini:744x1133,iPad 9th gen:810x1080,iPad 10th gen:820x1180,iPad Air 11:820x1180,iPad Air 13:1024x1366,iPad Pro 11:834x1194,iPad Pro 13:1032x1376,Galaxy Tab S9:800x1280,Galaxy Tab S9 Ultra:924x1480,Surface Pro:912x1368"),
   ...list("Computers", "screen", "Small laptop:1280x800,Laptop:1366x768,MacBook Air 13:1470x956,MacBook Pro 14:1512x982,MacBook Pro 16:1728x1117,Desktop:1440x900,Full HD desktop:1920x1080,Large desktop:2560x1440"),
 ];
+
+/** what the body of a device looks like: its camera cut-out, corners, bezels and status bar */
+export type Look = "island" | "notch" | "home" | "punch" | "ultra" | "drop" | "tablet" | "laptop" | "monitor" | "plain";
+
+export function lookOf(d: { name: string; kind: Kind; id: string }): Look {
+  const n = d.name;
+  if (d.kind === "tablet") return "tablet";
+  if (d.kind === "screen") return /desktop/i.test(n) ? "monitor" : "laptop";
+  if (d.id === "custom" || n === "Small phone") return "plain";
+  if (/^iPhone (SE|8)/.test(n)) return "home";
+  if (/^iPhone (11|12|13|14($| Plus)|16e)/.test(n)) return "notch";
+  if (n.startsWith("iPhone")) return "island";
+  if (/Ultra/.test(n)) return "ultra";
+  if (/A15|Oppo A|Redmi|P30/.test(n)) return "drop";
+  return "punch";
+}
+
+/** frame thickness around the screen, and the height of the status bar, in CSS px */
+export const BODY: Record<Look, { side: number; top: number; bottom: number; status: number }> = {
+  island: { side: 12, top: 12, bottom: 12, status: 54 },
+  notch: { side: 14, top: 14, bottom: 14, status: 47 },
+  home: { side: 18, top: 96, bottom: 104, status: 20 },
+  punch: { side: 9, top: 11, bottom: 13, status: 36 },
+  ultra: { side: 7, top: 10, bottom: 11, status: 36 },
+  drop: { side: 11, top: 13, bottom: 24, status: 34 },
+  tablet: { side: 22, top: 22, bottom: 22, status: 24 },
+  laptop: { side: 14, top: 22, bottom: 34, status: 0 },
+  monitor: { side: 14, top: 14, bottom: 54, status: 0 },
+  plain: { side: 12, top: 12, bottom: 12, status: 0 },
+};
