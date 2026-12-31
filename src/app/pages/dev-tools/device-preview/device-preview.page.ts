@@ -1,5 +1,7 @@
 import { Component, ElementRef, afterNextRender, computed, inject, signal, viewChild, DestroyRef } from "@angular/core";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
+import { PreviewRecorder } from "./preview-recorder";
+import { IconComponent } from "../../../shared/ui/icon";
 
 type Kind = "phone" | "tablet" | "screen";
 type Device = { id: string; name: string; w: number; h: number; kind: Kind };
@@ -38,6 +40,7 @@ const isLocalhost = (u: URL) => u.hostname === "localhost" || u.hostname === "[:
 @Component({
   selector: "app-device-preview-page",
   standalone: true,
+  imports: [IconComponent],
   templateUrl: "./device-preview.page.html",
   styleUrls: ["./device-preview.page.scss"],
 })
@@ -47,14 +50,18 @@ export class DevicePreviewPage {
   private readonly stage = viewChild<ElementRef<HTMLElement>>("stage");
 
   readonly devices = DEVICES;
+  readonly rec = new PreviewRecorder();
+  readonly canRecord = PreviewRecorder.supported();
+  /** full screen with every button hidden, for a phone's own screen recorder */
+  readonly clean = signal(false);
+  readonly howTo = signal(false);
   readonly typed = signal("");
   readonly error = signal("");
   readonly note = signal("");
   readonly copied = signal(false);
-  /** the settings form: folds away so the preview gets the room */
+  /** the side menu: folds to a thin strip so the preview gets the room */
   readonly open = signal(true);
   readonly full = signal(false);
-  readonly wide = signal(false);
   readonly deviceId = signal("iphone");
   readonly landscape = signal(false);
   readonly compare = signal(false);
@@ -62,21 +69,21 @@ export class DevicePreviewPage {
   readonly customH = signal(700);
   readonly loaded = signal<{ href: string; safe: SafeResourceUrl } | null>(null);
   readonly reloads = signal(0);
+  private readonly tabBar = signal(true);
   private readonly stageWidth = signal(360);
   private readonly viewHeight = signal(800);
 
   readonly deviceName = computed(() => this.compare() ? "3 devices" : DEVICES.find((d) => d.id === this.deviceId())?.name ?? "Custom size");
   readonly canRotate = computed(() => this.compare() || !["laptop", "desktop"].includes(this.deviceId()));
-  readonly address = computed(() => this.loaded()?.href.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? "");
 
   /** what is on the stage, each drawn at its real CSS size and then scaled to fit */
   readonly frames = computed(() => {
     const turned = this.landscape();
     const many = this.compare();
     const width = this.stageWidth();
-    // room left once the header, the bars and the caption are taken off
-    const chrome = this.full() ? 100 : this.wide() ? 205 : 215;
-    const tall = Math.max(360, this.viewHeight() - chrome);
+    // room left under the site header and address bar, so the whole device is in view
+    const chrome = this.full() ? (this.clean() ? 24 : 60) : this.tabBar() ? 215 : 160;
+    const tall = Math.max(320, this.viewHeight() - chrome);
     const list: Device[] = many
       ? DEVICES.filter((d) => d.id === "iphone" || d.id === "tablet" || d.id === "laptop")
       : [
@@ -107,7 +114,7 @@ export class DevicePreviewPage {
       const measure = () => {
         this.stageWidth.set(el.clientWidth || 360);
         this.viewHeight.set(window.innerHeight);
-        this.wide.set(window.matchMedia("(min-width: 1100px)").matches);
+        this.tabBar.set(window.matchMedia("(max-width: 1099px)").matches);
       };
       measure();
       const watch = new ResizeObserver(measure);
@@ -120,6 +127,7 @@ export class DevicePreviewPage {
         window.removeEventListener("resize", measure);
         window.removeEventListener("keydown", esc);
         this.setFull(false);
+        this.rec.destroy();
       });
       // a shared link only fills the box; the visitor decides whether to open it
       const shared = new URLSearchParams(location.search).get("url");
@@ -146,16 +154,59 @@ export class DevicePreviewPage {
     this.typed.set(u.href);
     this.loaded.set({ href: u.href, safe: this.sanitizer.bypassSecurityTrustResourceUrl(u.href) });
     this.reloads.update((n) => n + 1);
-    // on a phone, get the form out of the way once there is something to look at
-    if (!this.wide() && !this.note()) {
-      this.open.set(false);
-      setTimeout(() => this.wrap()?.nativeElement.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
-    }
+    // bring the address bar to the top so the whole device is on screen
+    setTimeout(() => this.wrap()?.nativeElement.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
   }
 
   setFull(on: boolean): void {
     this.full.set(on);
+    if (!on) this.clean.set(false);
     document.body.style.overflow = on ? "hidden" : "";
+  }
+
+  record(): void {
+    if (this.rec.recording()) return this.rec.stop();
+    if (!this.canRecord) {
+      this.howTo.set(!this.howTo());
+      return;
+    }
+    const stage = this.stage()?.nativeElement;
+    // one device: just its frame. Comparing: all of them.
+    const target = this.compare() ? stage : stage?.querySelector(".box");
+    if (!target) return;
+    target.scrollIntoView({ block: "nearest" });
+    void this.rec.start(target);
+  }
+
+  openCleanView(): void {
+    this.howTo.set(false);
+    this.setFull(true);
+    this.clean.set(true);
+  }
+
+  closeSheet(): void {
+    this.howTo.set(false);
+    this.rec.discard();
+    this.rec.problem.set("");
+  }
+
+  time(total: number): string {
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  }
+
+  async shareClip(): Promise<void> {
+    const clip = this.rec.clip();
+    if (!clip) return;
+    try {
+      await navigator.share({ files: [clip.file], title: "Device preview recording" });
+    } catch {
+      /* the share sheet was closed */
+    }
+  }
+
+  canShareClip(): boolean {
+    const clip = this.rec.clip();
+    return !!clip && !!navigator.canShare?.({ files: [clip.file] });
   }
 
   reload(): void {

@@ -1,33 +1,32 @@
 <div class="dp">
-  <div class="layout" [class.folded]="!open()">
-    <header>
-      <h1>Device Preview</h1>
-      <p>See your website on phones, tablets and computers.</p>
-    </header>
+  <header>
+    <h1>Device Preview</h1>
+    <p>See your website on phones, tablets and computers.</p>
+  </header>
 
-    <aside class="panel">
-      <button type="button" class="fold" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-controls="dp-settings">
-        <span class="sum">
-          <b>{{ open() ? "Settings" : address() || "Settings" }}</b>
-          <small>{{ deviceName() }}{{ landscape() && canRotate() ? " · landscape" : "" }}</small>
-        </span>
-        <span class="chev" aria-hidden="true">{{ open() ? "▴" : "▾" }}</span>
-      </button>
+  <div class="work" #wrap>
+    <form class="urlRow" (submit)="show($event)" novalidate>
+      <input type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Website address" id="dp-url"
+        placeholder="example.com or localhost:4200" [value]="typed()" (input)="typed.set($any($event.target).value)" />
+      <button type="submit" class="go">Show</button>
+    </form>
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (note()) { <p class="note">{{ note() }}</p> }
+    @if (rec.problem()) { <p class="error" role="alert">{{ rec.problem() }}</p> }
 
-      <div id="dp-settings" class="body" [hidden]="!open()">
-        <form (submit)="show($event)" novalidate>
-          <label for="dp-url">Website address</label>
-          <div class="urlRow">
-            <input id="dp-url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false"
-              placeholder="example.com" [value]="typed()" (input)="typed.set($any($event.target).value)" />
-            <button type="submit" class="go">Show</button>
-          </div>
-        </form>
-        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-        @if (note()) { <p class="note">{{ note() }}</p> }
+    <div class="split" [class.folded]="!open()" [class.full]="full()" [class.clean]="clean()">
+      <aside class="rail" aria-label="Preview controls">
+        <button type="button" class="fold" (click)="open.set(!open())" [attr.aria-expanded]="open()">
+          <span aria-hidden="true">{{ open() ? "‹" : "›" }}</span><span class="txt">{{ open() ? "Hide" : "" }}</span>
+          <span class="sr">{{ open() ? "Hide menu" : "Show menu" }}</span>
+        </button>
 
-        <label for="dp-device">Device</label>
-        <select id="dp-device" (change)="pick($any($event.target).value)">
+        @if (open()) {
+          <label class="pick">
+            <su-icon name="device" />
+            <span class="txt">{{ deviceName() }}</span>
+            <small aria-hidden="true">▾</small>
+            <select id="dp-device" aria-label="Device" (change)="pick($any($event.target).value)">
           <optgroup label="Phones">
             @for (d of devices; track d.id) {
               @if (d.kind === "phone") { <option [value]="d.id" [selected]="!compare() && deviceId() === d.id">{{ d.name }} ({{ d.w }} × {{ d.h }})</option> }
@@ -47,36 +46,39 @@
             <option value="custom" [selected]="!compare() && deviceId() === 'custom'">Custom size</option>
             <option value="compare" [selected]="compare()">Compare phone, tablet and laptop</option>
           </optgroup>
-        </select>
+            </select>
+          </label>
 
-        @if (!compare() && deviceId() === "custom") {
-          <div class="custom">
-            <label>Width <input type="number" min="240" max="2560" [value]="customW()" (change)="setSize('w', $any($event.target).value)" /></label>
-            <label>Height <input type="number" min="240" max="2560" [value]="customH()" (change)="setSize('h', $any($event.target).value)" /></label>
-          </div>
+          @if (!compare() && deviceId() === "custom") {
+            <div class="custom">
+              <label>Width <input type="number" min="240" max="2560" [value]="customW()" (change)="setSize('w', $any($event.target).value)" /></label>
+              <label>Height <input type="number" min="240" max="2560" [value]="customH()" (change)="setSize('h', $any($event.target).value)" /></label>
+            </div>
+          }
+
+          <button type="button" class="turn" (click)="landscape.set(!landscape())" [disabled]="!canRotate()" [attr.aria-pressed]="landscape()">
+            <su-icon name="device" [style.transform]="landscape() ? 'rotate(90deg)' : 'none'" /><span class="txt">{{ landscape() && canRotate() ? "Landscape" : "Portrait" }}</span>
+          </button>
+          <button type="button" class="size" (click)="setFull(!full())" [attr.aria-pressed]="full()">
+            <su-icon [name]="full() ? 'close' : 'expand'" /><span class="txt">{{ full() ? "Exit" : "Full screen" }}</span>
+          </button>
         }
 
-        <span class="lbl" id="dp-turn">Orientation</span>
-        <div class="seg" role="group" aria-labelledby="dp-turn">
-          <button type="button" [class.on]="!landscape()" [attr.aria-pressed]="!landscape()" [disabled]="!canRotate()" (click)="landscape.set(false)">Portrait</button>
-          <button type="button" [class.on]="landscape()" [attr.aria-pressed]="landscape()" [disabled]="!canRotate()" (click)="landscape.set(true)">Landscape</button>
-        </div>
-      </div>
-    </aside>
-
-    <section class="stageWrap" #wrap [class.full]="full()" aria-label="Preview">
-      <div class="tools">
-        <button type="button" (click)="setFull(!full())" [attr.aria-pressed]="full()">{{ full() ? "Exit full screen" : "Full screen" }}</button>
         @if (loaded(); as page) {
-          <button type="button" (click)="reload()">Reload</button>
-          @if (!full()) {
-            <button type="button" (click)="share()">{{ copied() ? "Link copied" : "Share" }}</button>
-            <a [href]="page.href" target="_blank" rel="noopener noreferrer">New tab</a>
+          @if (open() || rec.recording()) {
+            <button type="button" class="rec" [class.live]="rec.recording()" [disabled]="rec.starting()" (click)="record()">
+              <span class="dot" aria-hidden="true"></span><span class="txt">{{ rec.recording() ? "Stop " + time(rec.seconds()) : "Record" }}</span>
+            </button>
+          }
+          @if (open()) {
+            <button type="button" (click)="reload()"><su-icon name="rotate" /><span class="txt">Reload</span></button>
+            <button type="button" (click)="share()"><su-icon name="share" /><span class="txt">{{ copied() ? "Copied" : "Share link" }}</span></button>
+            <a [href]="page.href" target="_blank" rel="noopener noreferrer"><su-icon name="upload" /><span class="txt">New tab</span></a>
           }
         }
-        @if (full() && canRotate()) { <button type="button" (click)="landscape.set(!landscape())">Rotate</button> }
-      </div>
+      </aside>
 
+      <section class="stageWrap" aria-label="Preview">
       <div class="stage" #stage>
         @for (f of frames(); track f.key) {
           <figure>
@@ -102,8 +104,31 @@
           </figure>
         }
       </div>
-    </section>
+      </section>
+      @if (clean()) { <button type="button" class="leave" aria-label="Exit clean view" (click)="setFull(false)">×</button> }
+    </div>
   </div>
+
+      @if (howTo()) {
+        <div class="card" role="dialog" aria-label="Recording">
+          <button type="button" class="x" aria-label="Close" (click)="howTo.set(false)">×</button>
+          <b>Record with your phone</b>
+          <p>This browser cannot record the screen from a web page. Open the clean view, start your phone's screen recorder (iPhone: Control Center, Android: Quick Settings), then stop it when done. The video is saved on your phone, ready to share.</p>
+          <p>On a computer, Chrome or Edge can record just the device frame here.</p>
+          <button type="button" (click)="openCleanView()">Open clean view</button>
+        </div>
+      }
+      @if (rec.clip(); as clip) {
+        <div class="card" role="dialog" aria-label="Your recording">
+          <b>Your recording · {{ time(clip.seconds) }} · {{ clip.file.size < 1048576 ? (clip.file.size / 1024).toFixed(0) + " KB" : (clip.file.size / 1048576).toFixed(1) + " MB" }}</b>
+          <video [src]="clip.url" controls playsinline></video>
+          <div class="row">
+            <a class="primary" [href]="clip.url" [download]="clip.file.name">Download</a>
+            @if (canShareClip()) { <button type="button" (click)="shareClip()">Share</button> }
+            <button type="button" (click)="rec.discard()">Delete</button>
+          </div>
+        </div>
+      }
 
   <section class="help">
     <details>
