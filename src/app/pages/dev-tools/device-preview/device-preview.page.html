@@ -1,10 +1,11 @@
 <div class="dp">
-  <header>
-    <h1>Device Preview</h1>
-    <p>See your website on phones, tablets and computers.</p>
-  </header>
+  <div class="split" [class.folded]="!open()" [class.full]="full()" [class.clean]="clean()">
+    <header>
+      <h1>Device Preview</h1>
+      <p>See your website on phones, tablets and computers, and record it.</p>
+    </header>
 
-  <div class="work" #wrap>
+    <div class="top" #wrap>
     <form class="urlRow" (submit)="show($event)" novalidate>
       <input type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Website address" id="dp-url"
         placeholder="example.com or localhost:4200" [value]="typed()" (input)="typed.set($any($event.target).value)" />
@@ -14,7 +15,8 @@
     @if (note()) { <p class="note">{{ note() }}</p> }
     @if (rec.problem()) { <p class="error" role="alert">{{ rec.problem() }}</p> }
 
-    <div class="split" [class.folded]="!open()" [class.full]="full()" [class.clean]="clean()">
+    </div>
+
       <aside class="rail" aria-label="Preview controls">
         <button type="button" class="fold" (click)="open.set(!open())" [attr.aria-expanded]="open()">
           <span aria-hidden="true">{{ open() ? "‹" : "›" }}</span><span class="txt">{{ open() ? "Hide" : "" }}</span>
@@ -22,6 +24,7 @@
         </button>
 
         @if (open()) {
+          <span class="lbl">Device</span>
           <label class="pick">
             <su-icon name="device" />
             <span class="txt">{{ deviceName() }}</span>
@@ -56,29 +59,37 @@
             </div>
           }
 
+          <span class="lbl">View</span>
           <button type="button" class="turn" (click)="landscape.set(!landscape())" [disabled]="!canRotate()" [attr.aria-pressed]="landscape()">
             <su-icon name="device" [style.transform]="landscape() ? 'rotate(90deg)' : 'none'" /><span class="txt">{{ landscape() && canRotate() ? "Landscape" : "Portrait" }}</span>
           </button>
-          <button type="button" class="size" (click)="setFull(!full())" [attr.aria-pressed]="full()">
+          <button type="button" class="size act" (click)="setFull(!full())" [attr.aria-pressed]="full()">
             <su-icon [name]="full() ? 'close' : 'expand'" /><span class="txt">{{ full() ? "Exit" : "Full screen" }}</span>
           </button>
         }
 
-        @if (loaded(); as page) {
-          @if (open() || rec.recording()) {
-            <button type="button" class="rec" [class.live]="rec.recording()" [disabled]="rec.starting()" (click)="record()">
-              <span class="dot" aria-hidden="true"></span><span class="txt">{{ rec.recording() ? "Stop " + time(rec.seconds()) : "Record" }}</span>
-            </button>
-          }
-          @if (open()) {
-            <button type="button" (click)="reload()"><su-icon name="rotate" /><span class="txt">Reload</span></button>
-            <button type="button" (click)="share()"><su-icon name="share" /><span class="txt">{{ copied() ? "Copied" : "Share link" }}</span></button>
-            <a [href]="page.href" target="_blank" rel="noopener noreferrer"><su-icon name="upload" /><span class="txt">New tab</span></a>
-          }
+        @if (open() || rec.recording()) {
+          <button type="button" class="rec" [class.live]="rec.recording()" [disabled]="rec.starting()" (click)="record()">
+            <span class="dot" aria-hidden="true"></span><span class="txt">{{ rec.recording() ? "Stop " + time(rec.seconds()) : "Record" }}</span>
+          </button>
+        }
+        @if (open() && canRecord) {
+          <p class="hint">{{ rec.recording() ? "Recording only the device. Click Stop to save the video." : "One click, then Allow. The video saves to your Downloads folder." }}</p>
+        }
+        @if (open() && loaded(); as page) {
+          <button type="button" class="act" (click)="reload()"><su-icon name="rotate" /><span class="txt">Reload</span></button>
+          <button type="button" class="act" (click)="share()"><su-icon name="share" /><span class="txt">{{ copied() ? "Copied" : "Share link" }}</span></button>
+          <a class="act" [href]="page.href" target="_blank" rel="noopener noreferrer"><su-icon name="upload" /><span class="txt">New tab</span></a>
         }
       </aside>
 
+
       <section class="stageWrap" aria-label="Preview">
+        <div class="bar">
+          <b>{{ deviceName() }}</b>
+          <span>{{ address() || "No website yet" }}</span>
+          @if (rec.recording()) { <em>● REC {{ time(rec.seconds()) }}</em> }
+        </div>
       <div class="stage" #stage>
         @for (f of frames(); track f.key) {
           <figure>
@@ -87,7 +98,7 @@
                 <div class="screen" [style.width.px]="f.w" [style.height.px]="f.h">
                   @if (loaded(); as page) {
                     @for (n of [reloads()]; track n) {
-                      <iframe [src]="page.safe" [title]="'Preview on ' + f.name" referrerpolicy="no-referrer" allow="local-network-access"
+                      <iframe (load)="nudge($event)" [src]="page.safe" [title]="'Preview on ' + f.name" referrerpolicy="no-referrer" allow="local-network-access"
                         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
                     }
                   } @else {
@@ -105,10 +116,8 @@
         }
       </div>
       </section>
-      @if (clean()) { <button type="button" class="leave" aria-label="Exit clean view" (click)="setFull(false)">×</button> }
-    </div>
-  </div>
 
+    <div class="result">
       @if (howTo()) {
         <div class="card" role="dialog" aria-label="Recording">
           <button type="button" class="x" aria-label="Close" (click)="howTo.set(false)">×</button>
@@ -120,15 +129,19 @@
       }
       @if (rec.clip(); as clip) {
         <div class="card" role="dialog" aria-label="Your recording">
+          <button type="button" class="x" aria-label="Close" (click)="closeSheet()">×</button>
           <b>Your recording · {{ time(clip.seconds) }} · {{ clip.file.size < 1048576 ? (clip.file.size / 1024).toFixed(0) + " KB" : (clip.file.size / 1048576).toFixed(1) + " MB" }}</b>
           <video [src]="clip.url" controls playsinline></video>
+          @if (canRecord) { <p>Saved to your Downloads folder as {{ clip.file.name }}.</p> }
           <div class="row">
-            <a class="primary" [href]="clip.url" [download]="clip.file.name">Download</a>
+            @if (canPickFolder) { <button type="button" class="primary" (click)="saveAs()">{{ saved() ? "Saved" : "Save to Desktop…" }}</button> }
+            <a [class.primary]="!canPickFolder" [href]="clip.url" [download]="clip.file.name">Download</a>
             @if (canShareClip()) { <button type="button" (click)="shareClip()">Share</button> }
             <button type="button" (click)="rec.discard()">Delete</button>
           </div>
         </div>
       }
+    </div>
 
   <section class="help">
     <details>
@@ -144,4 +157,7 @@
       <p>It shows your layout at each screen size. It does not turn your browser into iPhone Safari or Android Chrome, so touch behaviour, fonts and browser bars can differ. Check on a real device before release.</p>
     </details>
   </section>
+
+    @if (clean()) { <button type="button" class="leave" aria-label="Exit clean view" (click)="setFull(false)">×</button> }
+  </div>
 </div>

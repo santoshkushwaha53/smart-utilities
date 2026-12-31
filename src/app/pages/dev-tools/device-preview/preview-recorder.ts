@@ -82,6 +82,11 @@ export class PreviewRecorder {
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
     const file = new File(chunks, `device-preview-${stamp}.${type.includes("mp4") ? "mp4" : "webm"}`, { type });
     this.clip.set({ url: URL.createObjectURL(file), file, seconds: this.seconds() });
+    // one click on Stop is enough: the video goes to the Downloads folder by itself
+    const link = document.createElement("a");
+    link.href = this.clip()!.url;
+    link.download = file.name;
+    link.click();
   }
 
   private release(): void {

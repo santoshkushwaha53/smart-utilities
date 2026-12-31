@@ -52,6 +52,8 @@ export class DevicePreviewPage {
   readonly devices = DEVICES;
   readonly rec = new PreviewRecorder();
   readonly canRecord = PreviewRecorder.supported();
+  readonly canPickFolder = typeof window !== "undefined" && "showSaveFilePicker" in window;
+  readonly saved = signal(false);
   /** full screen with every button hidden, for a phone's own screen recorder */
   readonly clean = signal(false);
   readonly howTo = signal(false);
@@ -74,6 +76,7 @@ export class DevicePreviewPage {
   private readonly viewHeight = signal(800);
 
   readonly deviceName = computed(() => this.compare() ? "3 devices" : DEVICES.find((d) => d.id === this.deviceId())?.name ?? "Custom size");
+  readonly address = computed(() => this.loaded()?.href.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? "");
   readonly canRotate = computed(() => this.compare() || !["laptop", "desktop"].includes(this.deviceId()));
 
   /** what is on the stage, each drawn at its real CSS size and then scaled to fit */
@@ -82,7 +85,7 @@ export class DevicePreviewPage {
     const many = this.compare();
     const width = this.stageWidth();
     // room left under the site header and address bar, so the whole device is in view
-    const chrome = this.full() ? (this.clean() ? 24 : 60) : this.tabBar() ? 215 : 160;
+    const chrome = this.full() ? (this.clean() ? 24 : 90) : this.tabBar() ? 215 : 248;
     const tall = Math.max(320, this.viewHeight() - chrome);
     const list: Device[] = many
       ? DEVICES.filter((d) => d.id === "iphone" || d.id === "tablet" || d.id === "laptop")
@@ -96,7 +99,7 @@ export class DevicePreviewPage {
       const w = rotate ? d.h : d.w;
       const h = rotate ? d.w : d.h;
       const pad = BEZEL[d.kind];
-      const scale = Math.min(1, width / (w + pad * 2), (many && !this.full() ? Math.min(tall, 560) : tall) / (h + pad * 2));
+      const scale = Math.min(1, width / (w + pad * 2), (!many || this.full() ? tall : this.tabBar() ? Math.min(tall, 560) : tall * (d.kind === "screen" ? 0.36 : 0.52)) / (h + pad * 2));
       return {
         key: many ? d.id : "one",
         name: d.name, kind: d.kind, w, h, pad, scale,
@@ -155,7 +158,7 @@ export class DevicePreviewPage {
     this.loaded.set({ href: u.href, safe: this.sanitizer.bypassSecurityTrustResourceUrl(u.href) });
     this.reloads.update((n) => n + 1);
     // bring the address bar to the top so the whole device is on screen
-    setTimeout(() => this.wrap()?.nativeElement.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
+    if (this.tabBar()) setTimeout(() => this.wrap()?.nativeElement.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
   }
 
   setFull(on: boolean): void {
@@ -166,6 +169,7 @@ export class DevicePreviewPage {
 
   record(): void {
     if (this.rec.recording()) return this.rec.stop();
+    this.saved.set(false);
     if (!this.canRecord) {
       this.howTo.set(!this.howTo());
       return;
@@ -174,6 +178,10 @@ export class DevicePreviewPage {
     // one device: just its frame. Comparing: all of them.
     const target = this.compare() ? stage : stage?.querySelector(".box");
     if (!target) return;
+    if (!this.loaded()) {
+      this.rec.problem.set("Enter a website address and click Show first.");
+      return;
+    }
     target.scrollIntoView({ block: "nearest" });
     void this.rec.start(target);
   }
@@ -182,6 +190,21 @@ export class DevicePreviewPage {
     this.howTo.set(false);
     this.setFull(true);
     this.clean.set(true);
+  }
+
+  /** lets the visitor choose the folder, opening on the desktop */
+  async saveAs(): Promise<void> {
+    const clip = this.rec.clip();
+    if (!clip) return;
+    try {
+      const handle = await (window as any).showSaveFilePicker({ suggestedName: clip.file.name, startIn: "desktop" });
+      const out = await handle.createWritable();
+      await out.write(clip.file);
+      await out.close();
+      this.saved.set(true);
+    } catch {
+      /* the dialog was closed */
+    }
   }
 
   closeSheet(): void {
@@ -207,6 +230,13 @@ export class DevicePreviewPage {
   canShareClip(): boolean {
     const clip = this.rec.clip();
     return !!clip && !!navigator.canShare?.({ files: [clip.file] });
+  }
+
+  /** Chrome can report a width of 0 while a framed page starts; a 1px change sends it a resize event. */
+  nudge(event: Event): void {
+    const frame = event.target as HTMLIFrameElement;
+    frame.style.width = "calc(100% - 1px)";
+    setTimeout(() => (frame.style.width = ""), 150);
   }
 
   reload(): void {
