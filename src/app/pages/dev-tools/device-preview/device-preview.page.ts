@@ -1,7 +1,7 @@
 import { Component, ElementRef, afterNextRender, computed, inject, signal, viewChild, DestroyRef } from "@angular/core";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { PreviewRecorder } from "./preview-recorder";
-import { BODY, DEVICES, Device, Kind, lookOf } from "./devices";
+import { BODY, DEVICES, Device, Kind, barsOf, lookOf } from "./devices";
 import { IconComponent } from "../../../shared/ui/icon";
 
 
@@ -68,6 +68,10 @@ export class DevicePreviewPage {
     return groups;
   });
   readonly landscape = signal(false);
+  /** draw at 100% and scroll, in place of shrinking the device into view */
+  readonly actual = signal(false);
+  /** show the browser's own bars, so the site gets the height a real visitor has */
+  readonly bars = signal(true);
   readonly compare = signal(false);
   readonly customW = signal(375);
   readonly customH = signal(700);
@@ -87,7 +91,7 @@ export class DevicePreviewPage {
     const many = this.compare();
     const width = this.stageWidth();
     // room left under the site header and address bar, so the whole device is in view
-    const chrome = this.full() ? (this.clean() ? 0 : 90) : this.tabBar() ? 215 : 248;
+    const chrome = this.full() ? (this.clean() ? 0 : 90) : this.tabBar() ? 253 : 248;
     const tall = Math.max(320, this.viewHeight() - chrome);
     const list: Device[] = many
       ? DEVICES.filter((d) => d.id === "iphone-15" || d.id === "ipad-10th-gen" || d.id === "laptop")
@@ -116,10 +120,12 @@ export class DevicePreviewPage {
       const rulerW = toScale ? Math.max(outerW, rotate ? 980 : 466) : outerW;
       const rulerH = toScale ? Math.max(outerH, rotate ? 466 : 980) : outerH;
       const room = !many || this.full() ? tall : this.tabBar() ? Math.min(tall, 560) : tall * (d.kind === "screen" ? 0.36 : 0.52);
-      const scale = Math.min(1, width / rulerW, room / rulerH);
+      const scale = this.actual() && !this.clean() ? 1 : Math.min(1, width / rulerW, room / rulerH);
+      const bar = this.bars() ? barsOf(look, d.kind, rotate) : { top: 0, bottom: 0 };
       return {
         key: many ? d.id : "one",
-        name: d.name, kind: d.kind, look, turned: rotate, w, h, status, scale,
+        name: d.name, kind: d.kind, look, turned: rotate, w, h, status, scale, bar,
+        view: h - status - bar.top - bar.bottom,
         pad: `${top}px ${px}px ${bottom}px`,
         boxW: Math.floor(outerW * scale),
         boxH: Math.ceil(outerH * scale),
@@ -200,6 +206,7 @@ export class DevicePreviewPage {
       this.rec.problem.set("Enter a website address and click Show first.");
       return;
     }
+    this.actual.set(false); // the whole screen has to be in view to be recorded
     target.scrollIntoView({ block: "nearest" });
     void this.rec.start(target);
   }

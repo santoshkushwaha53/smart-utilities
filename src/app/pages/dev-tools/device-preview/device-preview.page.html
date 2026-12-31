@@ -65,6 +65,10 @@
         <div class="bar">
           <b>{{ deviceName() }}</b>
           <span>{{ address() || "No website yet" }}</span>
+          <div class="opts">
+            <button type="button" class="zoom" (click)="actual.set(!actual())" [attr.aria-pressed]="actual()">{{ actual() ? "Fit" : "100%" }}</button>
+            <button type="button" class="chrome" (click)="bars.set(!bars())" [attr.aria-pressed]="bars()">{{ bars() ? "Bars on" : "Bars off" }}</button>
+          </div>
           @if (rec.recording()) { <em>● REC {{ time(rec.seconds()) }}</em> }
         </div>
       <div class="stage" #stage>
@@ -77,9 +81,16 @@
                     <div class="status" aria-hidden="true" [style.height.px]="f.status"><b>9:41</b><i class="cut"></i><span><i class="bars"></i><i class="batt"></i></span></div>
                   }
                   @if (loaded(); as page) {
+                    @if (f.bar.top) { <div class="webbar top" aria-hidden="true" [style.height.px]="f.bar.top"><span>{{ address() }}</span></div> }
                     @for (n of [reloads()]; track n) {
-                      <iframe (load)="nudge($event)" [src]="page.safe" [title]="'Preview on ' + f.name" [style.height.px]="f.h - f.status" referrerpolicy="no-referrer" allow="local-network-access"
+                      <iframe (load)="nudge($event)" [src]="page.safe" [title]="'Preview on ' + f.name" [style.height.px]="f.view" referrerpolicy="no-referrer" allow="local-network-access"
                         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe><div class="crop" aria-hidden="true"></div>
+                    }
+                    @if (f.bar.bottom) {
+                      <div class="webbar bottom" aria-hidden="true" [style.height.px]="f.bar.bottom">
+                        @if (f.look === "island" || f.look === "notch" || f.look === "home") { <span>{{ address() }}</span><em>‹ &nbsp; › &nbsp; ⬆ &nbsp; ▤ &nbsp; ▢</em> }
+                        @else { <em>|||&nbsp;&nbsp;&nbsp; ◯ &nbsp;&nbsp;&nbsp;‹</em> }
+                      </div>
                     }
                   } @else {
                     <div class="empty">
@@ -91,7 +102,7 @@
                 </div>
               </div>
             </div>
-            <figcaption>{{ f.name }} · {{ f.w }} × {{ f.h }}@if (f.scale < 1) { · shown at {{ (f.scale * 100).toFixed(0) }}% }</figcaption>
+            <figcaption>{{ f.name }} · {{ f.w }} × {{ f.h }}<br />site sees {{ f.w }} × {{ f.view }}@if (f.scale < 1) { · shown at {{ (f.scale * 100).toFixed(0) }}% }</figcaption>
           </figure>
         }
       </div>

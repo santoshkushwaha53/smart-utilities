@@ -47,3 +47,14 @@ export const BODY: Record<Look, { side: number; top: number; bottom: number; sta
   monitor: { side: 14, top: 14, bottom: 54, status: 0 },
   plain: { side: 12, top: 12, bottom: 12, status: 0 },
 };
+
+/** Approximate height the phone or tablet browser takes from the page, portrait, below the status bar. */
+export function barsOf(look: Look, kind: Kind, turned: boolean): { top: number; bottom: number } {
+  if (kind === "screen") return { top: 80, bottom: 0 };
+  if (look === "plain" || (turned && kind === "phone")) return { top: 0, bottom: 0 };
+  if (look === "island") return { top: 0, bottom: 139 };
+  if (look === "notch") return { top: 0, bottom: 133 };
+  if (look === "home") return { top: 0, bottom: 99 };
+  if (look === "tablet") return { top: 50, bottom: 0 };
+  return { top: 56, bottom: 48 };
+}
